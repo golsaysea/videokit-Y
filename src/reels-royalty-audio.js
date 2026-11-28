@@ -300,17 +300,16 @@
         return `${m}:${String(r).padStart(2, '0')}`;
     }
 
-    function openRoyaltyAudioDialog(opts = {}) {
-        if (typeof document === 'undefined') return;
-        const existing = document.getElementById('vk-royalty-audio-modal');
-        if (existing) existing.remove();
+    function _mountRoyaltyAudioBrowser(hostEl, opts = {}) {
+        if (!hostEl || typeof document === 'undefined') return null;
 
+        const compact = Boolean(opts.compact);
         const mode = opts.mode || 'bgm'; // 'bgm' | 'batch_bgm' | 'intro'
         const state = {
             source: 'curated',
             category: 'all',
             licenseFilter: 'all',
-            kind: mode === 'intro' ? 'sfx' : 'all',
+            kind: mode === 'intro' ? 'sfx' : (mode === 'bgm' ? 'music' : 'all'),
             search: '',
             page: 1,
             loading: false,
@@ -319,55 +318,44 @@
             playingId: '',
         };
 
-        const overlay = document.createElement('div');
-        overlay.id = 'vk-royalty-audio-modal';
-        overlay.style.cssText = 'position:fixed;inset:0;z-index:100500;background:rgba(6,10,20,0.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;';
-
-        const modal = document.createElement('div');
-        modal.style.cssText = 'width:min(960px,94vw);height:min(740px,90vh);background:#121726;border:1px solid rgba(56,189,248,0.35);border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,0.75);display:flex;flex-direction:column;overflow:hidden;color:#f1f5f9;';
-
-        // Header
-        const header = document.createElement('div');
-        header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(15,23,42,0.85);';
-        const titleWrap = document.createElement('div');
-        const hTitle = document.createElement('div');
-        hTitle.style.cssText = 'font-size:15px;font-weight:700;color:#7dd3fc;';
-        hTitle.textContent = mode === 'intro'
-            ? '☁️ 无版权在线音库 · 扩展开场音效 & 配乐'
-            : '☁️ 无版权在线配乐云库 (Incompetech + Openverse CC0/BY)';
-        const hSub = document.createElement('div');
-        hSub.style.cssText = 'font-size:11px;color:#94a3b8;margin-top:2px;';
-        hSub.textContent = '支持在线试听与按需缓存到本地（不占安装包体积） · 自动标记 CC0 免署名 / CC-BY 需署名并生成导出 credits 清单';
-        titleWrap.appendChild(hTitle);
-        titleWrap.appendChild(hSub);
-        const closeBtn = document.createElement('button');
-        closeBtn.type = 'button';
-        closeBtn.textContent = '✕ 关闭';
-        closeBtn.style.cssText = 'padding:5px 11px;border-radius:6px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#e2e8f0;cursor:pointer;font-size:12px;';
-        header.appendChild(titleWrap);
-        header.appendChild(closeBtn);
+        hostEl.replaceChildren();
+        const root = document.createElement('div');
+        root.style.cssText = compact
+            ? 'display:flex;flex-direction:column;gap:6px;background:rgba(15,23,42,0.55);border:1px solid rgba(56,189,248,0.28);border-radius:8px;overflow:hidden;color:#f1f5f9;'
+            : 'display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;color:#f1f5f9;';
 
         // Source & Filter toolbar
         const toolbar = document.createElement('div');
-        toolbar.style.cssText = 'padding:10px 18px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid rgba(255,255,255,0.08);background:#0f1422;';
+        toolbar.style.cssText = compact
+            ? 'padding:8px;display:flex;flex-direction:column;gap:6px;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(15,20,34,0.85);'
+            : 'padding:10px 18px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid rgba(255,255,255,0.08);background:#0f1422;';
 
         const sourceRow = document.createElement('div');
-        sourceRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;';
+        sourceRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:space-between;';
         const sourceTabs = document.createElement('div');
-        sourceTabs.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
-        const sourceDefs = [
-            ['curated', '🌟 精选福音/圣诞/木吉他 (直连)'],
-            ['incompetech', '🎼 Incompetech 大片库 (1443首 · CC-BY)'],
-            ['openverse', '🌍 Openverse 全网搜 (CC0/BY)'],
-            ['local', '💾 已缓存本地文件'],
-        ];
+        sourceTabs.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;';
+        const sourceDefs = compact
+            ? [
+                ['curated', '🌟 精选'],
+                ['incompetech', '🎼 Incompetech(1443)'],
+                ['openverse', '🌍 全网搜'],
+                ['local', '💾 已缓存'],
+            ]
+            : [
+                ['curated', '🌟 精选福音/圣诞/木吉他 (直连)'],
+                ['incompetech', '🎼 Incompetech 大片库 (1443首 · CC-BY)'],
+                ['openverse', '🌍 Openverse 全网搜 (CC0/BY)'],
+                ['local', '💾 已缓存本地文件'],
+            ];
         const sourceBtns = new Map();
         for (const [id, label] of sourceDefs) {
             const b = document.createElement('button');
             b.type = 'button';
             b.textContent = label;
             b.dataset.sourceId = id;
-            b.style.cssText = 'padding:5px 10px;border-radius:6px;font-size:11.5px;cursor:pointer;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04);color:#cbd5e1;';
+            b.style.cssText = compact
+                ? 'padding:3px 7px;border-radius:5px;font-size:10.5px;cursor:pointer;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04);color:#cbd5e1;'
+                : 'padding:5px 10px;border-radius:6px;font-size:11.5px;cursor:pointer;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04);color:#cbd5e1;';
             b.onclick = () => {
                 state.source = id;
                 state.page = 1;
@@ -378,19 +366,39 @@
             sourceTabs.appendChild(b);
         }
 
+        const utilWrap = document.createElement('div');
+        utilWrap.style.cssText = 'display:flex;gap:4px;align-items:center;';
+        if (compact) {
+            const popBtn = document.createElement('button');
+            popBtn.type = 'button';
+            popBtn.textContent = '↗ 放大曲库';
+            popBtn.title = '在大弹窗中浏览全部 1400+ 首无版权配乐与音效';
+            popBtn.style.cssText = 'padding:3px 7px;border-radius:5px;font-size:10px;cursor:pointer;border:1px solid rgba(56,189,248,0.35);background:rgba(14,165,233,0.14);color:#7dd3fc;';
+            popBtn.onclick = () => openRoyaltyAudioDialog({ mode });
+            utilWrap.appendChild(popBtn);
+        }
         const openCacheFolderBtn = document.createElement('button');
         openCacheFolderBtn.type = 'button';
-        openCacheFolderBtn.textContent = '📂 打开本地缓存目录';
-        openCacheFolderBtn.style.cssText = 'padding:4px 9px;border-radius:6px;font-size:11px;cursor:pointer;border:1px solid rgba(148,163,184,0.3);background:rgba(255,255,255,0.05);color:#cbd5e1;';
+        openCacheFolderBtn.textContent = compact ? '📂 缓存' : '📂 打开本地缓存目录';
+        openCacheFolderBtn.style.cssText = compact
+            ? 'padding:3px 7px;border-radius:5px;font-size:10px;cursor:pointer;border:1px solid rgba(148,163,184,0.3);background:rgba(255,255,255,0.05);color:#cbd5e1;'
+            : 'padding:4px 9px;border-radius:6px;font-size:11px;cursor:pointer;border:1px solid rgba(148,163,184,0.3);background:rgba(255,255,255,0.05);color:#cbd5e1;';
         openCacheFolderBtn.onclick = () => _callRoyaltyApi('royalty-audio/open-folder', {}).catch(() => {});
+        utilWrap.appendChild(openCacheFolderBtn);
 
         sourceRow.appendChild(sourceTabs);
-        sourceRow.appendChild(openCacheFolderBtn);
+        sourceRow.appendChild(utilWrap);
 
         const searchRow = document.createElement('div');
-        searchRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;';
+        searchRow.style.cssText = compact
+            ? 'display:flex;flex-wrap:wrap;gap:4px;align-items:center;'
+            : 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;';
+        const selectStyle = compact
+            ? 'height:24px;border-radius:5px;border:1px solid rgba(255,255,255,0.16);background:#1b2234;color:#f1f5f9;font-size:10.5px;padding:0 5px;flex:1 1 110px;min-width:95px;'
+            : 'height:28px;border-radius:6px;border:1px solid rgba(255,255,255,0.16);background:#1b2234;color:#f1f5f9;font-size:11.5px;padding:0 8px;';
+
         const catSelect = document.createElement('select');
-        catSelect.style.cssText = 'height:28px;border-radius:6px;border:1px solid rgba(255,255,255,0.16);background:#1b2234;color:#f1f5f9;font-size:11.5px;padding:0 8px;';
+        catSelect.style.cssText = selectStyle;
         for (const [cid, cname] of [
             ['all', '全部分类'],
             ['christian_devotional', '✝️ 敬拜钢琴弦乐 (Atonement风格)'],
@@ -407,7 +415,7 @@
         catSelect.onchange = () => { state.category = catSelect.value; state.page = 1; loadCatalog(); };
 
         const licSelect = document.createElement('select');
-        licSelect.style.cssText = 'height:28px;border-radius:6px;border:1px solid rgba(255,255,255,0.16);background:#1b2234;color:#f1f5f9;font-size:11.5px;padding:0 8px;';
+        licSelect.style.cssText = selectStyle;
         for (const [lid, lname] of [
             ['all', '授权: 全部 (CC0 + CC-BY)'],
             ['cc0', '🟢 仅看 CC0 免署名'],
@@ -421,7 +429,7 @@
         licSelect.onchange = () => { state.licenseFilter = licSelect.value; state.page = 1; loadCatalog(); };
 
         const kindSelect = document.createElement('select');
-        kindSelect.style.cssText = 'height:28px;border-radius:6px;border:1px solid rgba(255,255,255,0.16);background:#1b2234;color:#f1f5f9;font-size:11.5px;padding:0 8px;';
+        kindSelect.style.cssText = selectStyle;
         for (const [kid, kname] of [
             ['all', '类型: 全部'],
             ['music', '🎵 背景配乐 (BGM)'],
@@ -437,8 +445,10 @@
 
         const searchInput = document.createElement('input');
         searchInput.type = 'text';
-        searchInput.placeholder = '输入英文关键词搜索，如 christmas / piano / worship / sleigh bells / guitar...';
-        searchInput.style.cssText = 'flex:1;min-width:180px;height:28px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);background:#1b2234;color:#f8fafc;padding:0 10px;font-size:12px;';
+        searchInput.placeholder = compact ? '搜索英文词: christmas / piano / worship...' : '输入英文关键词搜索，如 christmas / piano / worship / sleigh bells / guitar...';
+        searchInput.style.cssText = compact
+            ? 'flex:1 1 140px;min-width:110px;height:24px;border-radius:5px;border:1px solid rgba(255,255,255,0.18);background:#1b2234;color:#f8fafc;padding:0 7px;font-size:11px;'
+            : 'flex:1;min-width:180px;height:28px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);background:#1b2234;color:#f8fafc;padding:0 10px;font-size:12px;';
         searchInput.onkeydown = (e) => {
             if (e.key === 'Enter') {
                 state.search = searchInput.value;
@@ -449,8 +459,10 @@
 
         const searchBtn = document.createElement('button');
         searchBtn.type = 'button';
-        searchBtn.textContent = '🔍 搜索 / 刷新';
-        searchBtn.style.cssText = 'height:28px;padding:0 12px;border-radius:6px;border:none;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;';
+        searchBtn.textContent = compact ? '🔍 搜索' : '🔍 搜索 / 刷新';
+        searchBtn.style.cssText = compact
+            ? 'height:24px;padding:0 9px;border-radius:5px;border:none;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-size:10.5px;font-weight:700;cursor:pointer;'
+            : 'height:28px;padding:0 12px;border-radius:6px;border:none;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;';
         searchBtn.onclick = () => { state.search = searchInput.value; state.page = 1; loadCatalog(); };
 
         searchRow.appendChild(catSelect);
@@ -464,102 +476,107 @@
 
         // Audition Audio Element
         const playerBar = document.createElement('div');
-        playerBar.style.cssText = 'padding:8px 18px;background:#0b101d;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;gap:10px;';
+        playerBar.style.cssText = compact
+            ? 'padding:5px 8px;background:#0b101d;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;flex-direction:column;gap:4px;'
+            : 'padding:8px 18px;background:#0b101d;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;gap:10px;';
         const nowPlayingLabel = document.createElement('span');
-        nowPlayingLabel.style.cssText = 'font-size:11.5px;color:#94a3b8;min-width:180px;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+        nowPlayingLabel.style.cssText = compact
+            ? 'font-size:10.5px;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
+            : 'font-size:11.5px;color:#94a3b8;min-width:180px;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
         nowPlayingLabel.textContent = '🔊 点击列表「试听」即可在线播放';
         const audioEl = document.createElement('audio');
         audioEl.controls = true;
-        audioEl.style.cssText = 'flex:1;height:30px;';
+        audioEl.style.cssText = compact ? 'width:100%;height:26px;' : 'flex:1;height:30px;';
         playerBar.appendChild(nowPlayingLabel);
         playerBar.appendChild(audioEl);
 
         // List body
         const listWrap = document.createElement('div');
-        listWrap.style.cssText = 'flex:1;overflow-y:auto;padding:10px 18px;display:flex;flex-direction:column;gap:8px;';
+        listWrap.style.cssText = compact
+            ? 'max-height:360px;overflow-y:auto;padding:6px 8px;display:flex;flex-direction:column;gap:6px;'
+            : 'flex:1;overflow-y:auto;padding:10px 18px;display:flex;flex-direction:column;gap:8px;';
 
         // Footer with Attribution Automation controls & Copy Credits
         const footer = document.createElement('div');
-        footer.style.cssText = 'padding:10px 18px;border-top:1px solid rgba(255,255,255,0.08);background:#0f1422;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;';
+        footer.style.cssText = compact
+            ? 'padding:6px 8px;border-top:1px solid rgba(255,255,255,0.08);background:rgba(15,20,34,0.85);display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;'
+            : 'padding:10px 18px;border-top:1px solid rgba(255,255,255,0.08);background:#0f1422;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;';
 
-        const complianceLeft = document.createElement('div');
-        complianceLeft.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:11.5px;color:#cbd5e1;';
+        if (!compact) {
+            const complianceLeft = document.createElement('div');
+            complianceLeft.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:11.5px;color:#cbd5e1;';
 
-        const autoCreditsLabel = document.createElement('label');
-        autoCreditsLabel.style.cssText = 'display:flex;align-items:center;gap:5px;cursor:pointer;';
-        const autoCreditsCb = document.createElement('input');
-        autoCreditsCb.type = 'checkbox';
-        autoCreditsCb.checked = isAutoCreditsTxtEnabled();
-        autoCreditsCb.onchange = () => {
-            setAutoCreditsTxtEnabled(autoCreditsCb.checked);
-            refreshSelectedTaskAttributionUI(window._reelsState?.tasks?.[window._reelsState?.selectedIdx]);
-        };
-        const autoCreditsSpan = document.createElement('span');
-        autoCreditsSpan.textContent = '导出时自动生成「署名清单_credits.txt」';
-        autoCreditsLabel.appendChild(autoCreditsCb);
-        autoCreditsLabel.appendChild(autoCreditsSpan);
+            const autoCreditsLabel = document.createElement('label');
+            autoCreditsLabel.style.cssText = 'display:flex;align-items:center;gap:5px;cursor:pointer;';
+            const autoCreditsCb = document.createElement('input');
+            autoCreditsCb.type = 'checkbox';
+            autoCreditsCb.checked = isAutoCreditsTxtEnabled();
+            autoCreditsCb.onchange = () => {
+                setAutoCreditsTxtEnabled(autoCreditsCb.checked);
+                refreshSelectedTaskAttributionUI(window._reelsState?.tasks?.[window._reelsState?.selectedIdx]);
+            };
+            const autoCreditsSpan = document.createElement('span');
+            autoCreditsSpan.textContent = '导出时自动生成「署名清单_credits.txt」';
+            autoCreditsLabel.appendChild(autoCreditsCb);
+            autoCreditsLabel.appendChild(autoCreditsSpan);
 
-        const cornerWmLabel = document.createElement('label');
-        cornerWmLabel.style.cssText = 'display:flex;align-items:center;gap:5px;cursor:pointer;';
-        const cornerWmCb = document.createElement('input');
-        cornerWmCb.type = 'checkbox';
-        cornerWmCb.checked = isCornerAttributionWatermarkEnabled();
-        cornerWmCb.onchange = () => {
-            setCornerAttributionWatermarkEnabled(cornerWmCb.checked);
-            refreshSelectedTaskAttributionUI(window._reelsState?.tasks?.[window._reelsState?.selectedIdx]);
-            if (typeof window.reelsUpdatePreview === 'function') window.reelsUpdatePreview();
-        };
-        const cornerWmSpan = document.createElement('span');
-        cornerWmSpan.textContent = '可选：画面角落极简署名小字水印';
-        cornerWmLabel.appendChild(cornerWmCb);
-        cornerWmLabel.appendChild(cornerWmSpan);
+            const cornerWmLabel = document.createElement('label');
+            cornerWmLabel.style.cssText = 'display:flex;align-items:center;gap:5px;cursor:pointer;';
+            const cornerWmCb = document.createElement('input');
+            cornerWmCb.type = 'checkbox';
+            cornerWmCb.checked = isCornerAttributionWatermarkEnabled();
+            cornerWmCb.onchange = () => {
+                setCornerAttributionWatermarkEnabled(cornerWmCb.checked);
+                refreshSelectedTaskAttributionUI(window._reelsState?.tasks?.[window._reelsState?.selectedIdx]);
+                if (typeof window.reelsUpdatePreview === 'function') window.reelsUpdatePreview();
+            };
+            const cornerWmSpan = document.createElement('span');
+            cornerWmSpan.textContent = '可选：画面角落极简署名小字水印';
+            cornerWmLabel.appendChild(cornerWmCb);
+            cornerWmLabel.appendChild(cornerWmSpan);
 
-        complianceLeft.appendChild(autoCreditsLabel);
-        complianceLeft.appendChild(cornerWmLabel);
+            complianceLeft.appendChild(autoCreditsLabel);
+            complianceLeft.appendChild(cornerWmLabel);
+            footer.appendChild(complianceLeft);
+        }
 
         const footerRight = document.createElement('div');
-        footerRight.style.cssText = 'display:flex;gap:8px;align-items:center;';
+        footerRight.style.cssText = 'display:flex;gap:5px;align-items:center;flex-wrap:wrap;width:' + (compact ? '100%;justify-content:space-between;' : 'auto;');
         const statusInfo = document.createElement('span');
-        statusInfo.style.cssText = 'font-size:11px;color:#94a3b8;';
+        statusInfo.style.cssText = 'font-size:10.5px;color:#94a3b8;';
+        const navGroup = document.createElement('div');
+        navGroup.style.cssText = 'display:flex;gap:4px;align-items:center;';
         const prevPageBtn = document.createElement('button');
         prevPageBtn.type = 'button';
-        prevPageBtn.textContent = '◀ 上一页';
-        prevPageBtn.style.cssText = 'padding:4px 8px;border-radius:5px;border:1px solid rgba(255,255,255,0.16);background:transparent;color:#cbd5e1;font-size:11px;cursor:pointer;';
+        prevPageBtn.textContent = compact ? '◀' : '◀ 上一页';
+        prevPageBtn.style.cssText = 'padding:3px 7px;border-radius:5px;border:1px solid rgba(255,255,255,0.16);background:transparent;color:#cbd5e1;font-size:10.5px;cursor:pointer;';
         prevPageBtn.onclick = () => { if (state.page > 1) { state.page--; loadCatalog(); } };
         const nextPageBtn = document.createElement('button');
         nextPageBtn.type = 'button';
-        nextPageBtn.textContent = '下一页 ▶';
-        nextPageBtn.style.cssText = 'padding:4px 8px;border-radius:5px;border:1px solid rgba(255,255,255,0.16);background:transparent;color:#cbd5e1;font-size:11px;cursor:pointer;';
+        nextPageBtn.textContent = compact ? '▶' : '下一页 ▶';
+        nextPageBtn.style.cssText = 'padding:3px 7px;border-radius:5px;border:1px solid rgba(255,255,255,0.16);background:transparent;color:#cbd5e1;font-size:10.5px;cursor:pointer;';
         nextPageBtn.onclick = () => { state.page++; loadCatalog(); };
 
         const copyAllCreditsBtn = document.createElement('button');
         copyAllCreditsBtn.type = 'button';
-        copyAllCreditsBtn.textContent = '📋 一键复制本批 CC-BY 署名文案';
-        copyAllCreditsBtn.style.cssText = 'padding:5px 10px;border-radius:6px;border:1px solid rgba(251,191,36,0.45);background:rgba(245,158,11,0.16);color:#fcd34d;font-size:11.5px;font-weight:700;cursor:pointer;';
+        copyAllCreditsBtn.textContent = compact ? '📋 复制本批署名' : '📋 一键复制本批 CC-BY 署名文案';
+        copyAllCreditsBtn.style.cssText = compact
+            ? 'padding:3px 8px;border-radius:5px;border:1px solid rgba(251,191,36,0.45);background:rgba(245,158,11,0.16);color:#fcd34d;font-size:10.5px;font-weight:700;cursor:pointer;'
+            : 'padding:5px 10px;border-radius:6px;border:1px solid rgba(251,191,36,0.45);background:rgba(245,158,11,0.16);color:#fcd34d;font-size:11.5px;font-weight:700;cursor:pointer;';
         copyAllCreditsBtn.onclick = () => copyCreditsForTasks(window._reelsState?.tasks || []);
 
+        navGroup.appendChild(prevPageBtn);
+        navGroup.appendChild(nextPageBtn);
+        navGroup.appendChild(copyAllCreditsBtn);
         footerRight.appendChild(statusInfo);
-        footerRight.appendChild(prevPageBtn);
-        footerRight.appendChild(nextPageBtn);
-        footerRight.appendChild(copyAllCreditsBtn);
-
-        footer.appendChild(complianceLeft);
+        footerRight.appendChild(navGroup);
         footer.appendChild(footerRight);
 
-        modal.appendChild(header);
-        modal.appendChild(toolbar);
-        modal.appendChild(playerBar);
-        modal.appendChild(listWrap);
-        modal.appendChild(footer);
-        overlay.appendChild(modal);
-        document.body.appendChild(overlay);
-
-        const cleanupModal = () => {
-            try { audioEl.pause(); } catch {}
-            overlay.remove();
-        };
-        closeBtn.onclick = cleanupModal;
-        overlay.onclick = (e) => { if (e.target === overlay) cleanupModal(); };
+        root.appendChild(toolbar);
+        root.appendChild(playerBar);
+        root.appendChild(listWrap);
+        root.appendChild(footer);
+        hostEl.appendChild(root);
 
         function syncToolbarStyles() {
             for (const [id, btn] of sourceBtns.entries()) {
@@ -692,27 +709,31 @@
 
             for (const track of state.items) {
                 const card = document.createElement('div');
-                card.style.cssText = 'display:flex;flex-direction:column;gap:5px;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.08);';
+                card.style.cssText = compact
+                    ? 'display:flex;flex-direction:column;gap:4px;padding:7px 8px;border-radius:7px;background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.08);'
+                    : 'display:flex;flex-direction:column;gap:5px;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.08);';
 
                 const topRow = document.createElement('div');
-                topRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;';
+                topRow.style.cssText = compact
+                    ? 'display:flex;flex-direction:column;gap:5px;'
+                    : 'display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;';
 
                 const infoLeft = document.createElement('div');
-                infoLeft.style.cssText = 'display:flex;align-items:center;gap:7px;min-width:0;flex:1;';
+                infoLeft.style.cssText = 'display:flex;align-items:center;gap:5px;min-width:0;flex:1;flex-wrap:wrap;';
 
                 const licPill = document.createElement('span');
                 const isCc0 = !track.requiresAttribution;
                 licPill.style.cssText = isCc0
-                    ? 'font-size:10px;padding:2px 6px;border-radius:999px;font-weight:700;white-space:nowrap;background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.45);'
-                    : 'font-size:10px;padding:2px 6px;border-radius:999px;font-weight:700;white-space:nowrap;background:rgba(245,158,11,0.2);color:#fcd34d;border:1px solid rgba(251,191,36,0.45);';
+                    ? 'font-size:9.5px;padding:1px 5px;border-radius:999px;font-weight:700;white-space:nowrap;background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.45);'
+                    : 'font-size:9.5px;padding:1px 5px;border-radius:999px;font-weight:700;white-space:nowrap;background:rgba(245,158,11,0.2);color:#fcd34d;border:1px solid rgba(251,191,36,0.45);';
                 licPill.textContent = isCc0 ? '🟢 CC0 免署名' : `🟠 CC-BY ${track.licenseVersion || '4.0'}`;
 
                 const titleEl = document.createElement('span');
-                titleEl.style.cssText = 'font-size:13px;font-weight:700;color:#f8fafc;';
+                titleEl.style.cssText = compact ? 'font-size:11.5px;font-weight:700;color:#f8fafc;' : 'font-size:13px;font-weight:700;color:#f8fafc;';
                 titleEl.textContent = track.title;
 
                 const metaEl = document.createElement('span');
-                metaEl.style.cssText = 'font-size:11px;color:#94a3b8;';
+                metaEl.style.cssText = compact ? 'font-size:10px;color:#94a3b8;' : 'font-size:11px;color:#94a3b8;';
                 metaEl.textContent = `${track.creator} · ${_formatDurSec(track.durationSec)}${track.feel ? ` · ${track.feel}` : ''}`;
 
                 infoLeft.appendChild(licPill);
@@ -720,12 +741,14 @@
                 infoLeft.appendChild(metaEl);
 
                 const actionBtns = document.createElement('div');
-                actionBtns.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;align-items:center;';
+                actionBtns.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;align-items:center;';
+                const btnPad = compact ? '2px 6px' : '4px 9px';
+                const btnFs = compact ? '10px' : '11px';
 
                 const playBtn = document.createElement('button');
                 playBtn.type = 'button';
                 playBtn.textContent = state.playingId === track.id ? '⏸ 暂停' : '🔊 试听';
-                playBtn.style.cssText = 'padding:4px 9px;border-radius:5px;border:1px solid rgba(56,189,248,0.4);background:rgba(14,165,233,0.16);color:#bae6fd;font-size:11px;cursor:pointer;';
+                playBtn.style.cssText = `padding:${btnPad};border-radius:5px;border:1px solid rgba(56,189,248,0.4);background:rgba(14,165,233,0.16);color:#bae6fd;font-size:${btnFs};cursor:pointer;`;
                 playBtn.onclick = () => {
                     const playable = (track.downloaded && track.localPath && window.electronAPI?.toFileUrl)
                         ? window.electronAPI.toFileUrl(track.localPath)
@@ -747,28 +770,28 @@
                     const useIntroBtn = document.createElement('button');
                     useIntroBtn.type = 'button';
                     useIntroBtn.textContent = track.downloaded ? '✅ 设为开场音效' : '⬇️ 缓存并设为开场音效';
-                    useIntroBtn.style.cssText = 'padding:4px 10px;border-radius:5px;border:none;background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-size:11px;font-weight:700;cursor:pointer;';
+                    useIntroBtn.style.cssText = `padding:${btnPad};border-radius:5px;border:none;background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-size:${btnFs};font-weight:700;cursor:pointer;`;
                     useIntroBtn.onclick = () => handleAction(track, 'intro', useIntroBtn);
                     actionBtns.appendChild(useIntroBtn);
                 } else {
                     const useCurBtn = document.createElement('button');
                     useCurBtn.type = 'button';
-                    useCurBtn.textContent = track.downloaded ? '✅ 设为当前配乐' : '⬇️ 缓存并设为当前';
-                    useCurBtn.style.cssText = 'padding:4px 9px;border-radius:5px;border:none;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-size:11px;font-weight:700;cursor:pointer;';
+                    useCurBtn.textContent = track.downloaded ? '✅ 设为当前' : '⬇️ 缓存并应用';
+                    useCurBtn.style.cssText = `padding:${btnPad};border-radius:5px;border:none;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-size:${btnFs};font-weight:700;cursor:pointer;`;
                     useCurBtn.onclick = () => handleAction(track, 'single', useCurBtn);
                     actionBtns.appendChild(useCurBtn);
 
                     const addPoolBtn = document.createElement('button');
                     addPoolBtn.type = 'button';
                     addPoolBtn.textContent = '+ 配乐池';
-                    addPoolBtn.style.cssText = 'padding:4px 8px;border-radius:5px;border:1px solid rgba(16,185,129,0.45);background:rgba(16,185,129,0.16);color:#6ee7b7;font-size:11px;cursor:pointer;';
+                    addPoolBtn.style.cssText = `padding:${btnPad};border-radius:5px;border:1px solid rgba(16,185,129,0.45);background:rgba(16,185,129,0.16);color:#6ee7b7;font-size:${btnFs};cursor:pointer;`;
                     addPoolBtn.onclick = () => handleAction(track, 'pool', addPoolBtn);
                     actionBtns.appendChild(addPoolBtn);
 
                     const batchBtn = document.createElement('button');
                     batchBtn.type = 'button';
-                    batchBtn.textContent = '📋 批量应用';
-                    batchBtn.style.cssText = 'padding:4px 8px;border-radius:5px;border:1px solid rgba(168,85,247,0.45);background:rgba(168,85,247,0.18);color:#e9d5ff;font-size:11px;cursor:pointer;';
+                    batchBtn.textContent = '📋 批量';
+                    batchBtn.style.cssText = `padding:${btnPad};border-radius:5px;border:1px solid rgba(168,85,247,0.45);background:rgba(168,85,247,0.18);color:#e9d5ff;font-size:${btnFs};cursor:pointer;`;
                     batchBtn.onclick = () => handleAction(track, 'batch', batchBtn);
                     actionBtns.appendChild(batchBtn);
                 }
@@ -838,6 +861,66 @@
 
         syncToolbarStyles();
         loadCatalog();
+        return {
+            reload: loadCatalog,
+            stopAudio: () => { try { audioEl.pause(); } catch {} },
+        };
+    }
+
+    function mountInlineRoyaltyAudioBrowser(hostEl, opts = {}) {
+        if (!hostEl || typeof document === 'undefined') return null;
+        if (hostEl.dataset.royaltyMounted === '1') return null;
+        hostEl.dataset.royaltyMounted = '1';
+        return _mountRoyaltyAudioBrowser(hostEl, { ...opts, compact: true });
+    }
+
+    function openRoyaltyAudioDialog(opts = {}) {
+        if (typeof document === 'undefined') return;
+        const existing = document.getElementById('vk-royalty-audio-modal');
+        if (existing) existing.remove();
+
+        const mode = opts.mode || 'bgm';
+        const overlay = document.createElement('div');
+        overlay.id = 'vk-royalty-audio-modal';
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:100500;background:rgba(6,10,20,0.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;';
+
+        const modal = document.createElement('div');
+        modal.style.cssText = 'width:min(960px,94vw);height:min(740px,90vh);background:#121726;border:1px solid rgba(56,189,248,0.35);border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,0.75);display:flex;flex-direction:column;overflow:hidden;color:#f1f5f9;';
+
+        const header = document.createElement('div');
+        header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(15,23,42,0.85);';
+        const titleWrap = document.createElement('div');
+        const hTitle = document.createElement('div');
+        hTitle.style.cssText = 'font-size:15px;font-weight:700;color:#7dd3fc;';
+        hTitle.textContent = mode === 'intro'
+            ? '☁️ 无版权在线音库 · 扩展开场音效 & 配乐'
+            : '☁️ 无版权在线配乐云库 (Incompetech + Openverse CC0/BY)';
+        const hSub = document.createElement('div');
+        hSub.style.cssText = 'font-size:11px;color:#94a3b8;margin-top:2px;';
+        hSub.textContent = '支持在线试听与按需缓存到本地（不占安装包体积） · 自动标记 CC0 免署名 / CC-BY 需署名并生成导出 credits 清单';
+        titleWrap.appendChild(hTitle);
+        titleWrap.appendChild(hSub);
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.textContent = '✕ 关闭';
+        closeBtn.style.cssText = 'padding:5px 11px;border-radius:6px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#e2e8f0;cursor:pointer;font-size:12px;';
+        header.appendChild(titleWrap);
+        header.appendChild(closeBtn);
+
+        const bodyWrap = document.createElement('div');
+        bodyWrap.style.cssText = 'flex:1;min-height:0;display:flex;flex-direction:column;';
+        modal.appendChild(header);
+        modal.appendChild(bodyWrap);
+        overlay.appendChild(modal);
+        document.body.appendChild(overlay);
+
+        const ctrl = _mountRoyaltyAudioBrowser(bodyWrap, { ...opts, compact: false });
+        const cleanupModal = () => {
+            ctrl?.stopAudio?.();
+            overlay.remove();
+        };
+        closeBtn.onclick = cleanupModal;
+        overlay.onclick = (e) => { if (e.target === overlay) cleanupModal(); };
     }
 
     if (typeof window !== 'undefined') {
@@ -852,6 +935,7 @@
         hydrateTaskAttributionsFromCache,
         refreshSelectedTaskAttributionUI,
         copyCreditsForTasks,
+        mountInlineRoyaltyAudioBrowser,
         openRoyaltyAudioDialog,
         isAutoCreditsTxtEnabled,
         setAutoCreditsTxtEnabled,

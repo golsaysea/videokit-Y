@@ -15684,174 +15684,173 @@ function evaluateCloudFbmSample(nx, ny, opts = {}) {
     return { fbm: fbmVal, macro: macroVal, detail: detailVal, alpha };
 }
 
-function _cloudHash2(ix, iy, seed) {
-    let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041)) | 0;
-    h = Math.imul(h ^ (h >>> 13), 1274126177) | 0;
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+const _MIST_BANK_W = 160;
+const _MIST_BANK_H = 284;
+const _CLOUD_GRAD_COUNT = 256;
+const _CLOUD_GRAD_X = [];
+const _CLOUD_GRAD_Y = [];
+for (let _gi = 0; _gi < _CLOUD_GRAD_COUNT; _gi++) {
+    const _ga = _gi * ((Math.PI * 2) / _CLOUD_GRAD_COUNT);
+    _CLOUD_GRAD_X.push(Math.cos(_ga));
+    _CLOUD_GRAD_Y.push(Math.sin(_ga));
 }
 
-function _cloudVNoise(x, y, seed) {
-    const x0 = Math.floor(x), y0 = Math.floor(y);
-    const tx = x - x0, ty = y - y0;
-    const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
-    const n00 = _cloudHash2(x0, y0, seed), n10 = _cloudHash2(x0 + 1, y0, seed);
-    const n01 = _cloudHash2(x0, y0 + 1, seed), n11 = _cloudHash2(x0 + 1, y0 + 1, seed);
-    const nx0 = n00 + (n10 - n00) * sx;
-    const nx1 = n01 + (n11 - n01) * sx;
-    return nx0 + (nx1 - nx0) * sy;
+function _cloudGradDot(ix, iy, fx, fy, seed) {
+    let h = (ix * 1973 + iy * 9277 + seed * 26699) | 0;
+    h = (h ^ (h >> 13));
+    h = ((h * 1274126177) | 0);
+    const gi = ((h ^ (h >> 16)) >>> 0) & 255;
+    return _CLOUD_GRAD_X[gi] * fx + _CLOUD_GRAD_Y[gi] * fy;
 }
 
-function _cloudFbm3D(x, y, seed) {
-    return (
-        _cloudVNoise(x, y, seed) * 0.50 +
-        _cloudVNoise(x * 2.05 + 3.1, y * 2.05 + 7.4, seed + 19) * 0.27 +
-        _cloudVNoise(x * 4.13 + 8.3, y * 4.13 + 1.9, seed + 43) * 0.14 +
-        _cloudVNoise(x * 8.37 + 2.7, y * 8.37 + 5.2, seed + 79) * 0.09
-    );
+function _cloudGradNoise(x, y, seed) {
+    const x0 = x >= 0 ? (x | 0) : ((x | 0) - 1);
+    const y0 = y >= 0 ? (y | 0) : ((y | 0) - 1);
+    const fx = x - x0;
+    const fy = y - y0;
+    const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10);
+    const v = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
+    const d00 = _cloudGradDot(x0, y0, fx, fy, seed);
+    const d10 = _cloudGradDot(x0 + 1, y0, fx - 1, fy, seed);
+    const d01 = _cloudGradDot(x0, y0 + 1, fx, fy - 1, seed);
+    const d11 = _cloudGradDot(x0 + 1, y0 + 1, fx - 1, fy - 1, seed);
+    const nx0 = d00 + (d10 - d00) * u;
+    const nx1 = d01 + (d11 - d01) * u;
+    return (nx0 + (nx1 - nx0) * v) * 0.72 + 0.5;
 }
 
-function _cumulusWorley(x, y, seed) {
-    const ix = Math.floor(x), iy = Math.floor(y);
-    let maxLobe = 0;
-    for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-            const cx = ix + dx, cy = iy + dy;
-            const jx = _cloudHash2(cx, cy, seed) * 0.72 + 0.14;
-            const jy = _cloudHash2(cx, cy, seed + 97) * 0.72 + 0.14;
-            const radius = 0.58 + _cloudHash2(cx, cy, seed + 193) * 0.36;
-            const px = cx + jx - x, py = cy + jy - y;
-            const d = Math.hypot(px, py) / radius;
-            if (d < 1.0) {
-                const lobe = 1.0 - d * d;
-                const dome = lobe * lobe;
-                if (dome > maxLobe) maxLobe = dome;
-            }
-        }
+function _cloudSmoothFbm(x, y, seed, octaves = 5, gain = 0.45) {
+    let sum = 0;
+    let amp = 0.55;
+    let freq = 1.0;
+    let norm = 0;
+    for (let i = 0; i < octaves; i++) {
+        const rx = x * freq * 0.94 - y * freq * 0.34 + i * 3.7;
+        const ry = x * freq * 0.34 + y * freq * 0.94 + i * 5.3;
+        sum += _cloudGradNoise(rx, ry, seed + i * 37) * amp;
+        norm += amp;
+        amp *= gain;
+        freq *= 2.02;
     }
-    return maxLobe;
+    return sum / norm;
 }
 
-function _bakeCumulusBankCanvas(seed, opts = {}) {
-    const W = 300, H = 534;
-    const oc = document.createElement('canvas');
-    oc.width = W; oc.height = H;
-    const octx = oc.getContext('2d');
-    const img = octx.createImageData(W, H);
-    const data = img.data;
-    const heightMap = new Float32Array(W * H);
+function _harmonizeMistPalette(hiRgb, midRgb, shRgb, skyRgb) {
+    // Keep neutral white-mist presets creamy and atmospheric (matching Muse AI thin-mist softness)
+    // while preserving warm gold / rose / storm theme hues without dark soot contrast.
+    const shMax = Math.max(shRgb[0], shRgb[1], shRgb[2]);
+    const shMin = Math.min(shRgb[0], shRgb[1], shRgb[2]);
+    const isNeutral = (shMax - shMin) < 42;
+    const softHi = isNeutral
+        ? [Math.min(248, hiRgb[0]), Math.min(245, hiRgb[1]), Math.min(246, hiRgb[2])]
+        : [
+            Math.round(hiRgb[0] * 0.88 + 245 * 0.12),
+            Math.round(hiRgb[1] * 0.88 + 242 * 0.12),
+            Math.round(hiRgb[2] * 0.88 + 244 * 0.12),
+        ];
+    const softMid = isNeutral
+        ? [196, 196, 208]
+        : [
+            Math.round(midRgb[0] * 0.65 + hiRgb[0] * 0.35),
+            Math.round(midRgb[1] * 0.65 + hiRgb[1] * 0.35),
+            Math.round(midRgb[2] * 0.65 + hiRgb[2] * 0.35),
+        ];
+    const softSh = isNeutral
+        ? [128, 134, 149]
+        : [
+            Math.max(120, Math.round(shRgb[0] * 0.68 + midRgb[0] * 0.24 + skyRgb[0] * 0.08)),
+            Math.max(124, Math.round(shRgb[1] * 0.68 + midRgb[1] * 0.24 + skyRgb[1] * 0.08)),
+            Math.max(138, Math.round(shRgb[2] * 0.68 + midRgb[2] * 0.24 + skyRgb[2] * 0.08)),
+        ];
+    return { softHi, softMid, softSh };
+}
 
-    const freq = opts.freq || 4.6;
-    const holeR = opts.holeR || 0;
-    const holeFeather = opts.holeFeather || 0.32;
-    const solidBias = opts.solidBias ?? 0.22;
+function _bakeMuseMistField(seed, palette, opts = {}) {
+    const W = _MIST_BANK_W;
+    const H = _MIST_BANK_H;
+    const dens = new Float32Array(W * H);
+    const edgeNoise = new Float32Array(W * H);
+    const rgb = new Uint8ClampedArray(W * H * 3);
+    const rawH = new Float32Array(W * H);
 
+    const scaleX = opts.scaleX || 1.15;
+    const scaleY = opts.scaleY || 1.72;
+    const shear = opts.shear ?? 0.46;
+    const warpAmt = opts.warpAmt ?? 0.54;
+    const hi = opts.hiRgb || palette.softHi;
+    const mid = opts.midRgb || palette.softMid;
+    const sh = opts.shadowRgb || palette.softSh;
+
+    let hMin = 1e9;
+    let hMax = -1e9;
     for (let py = 0; py < H; py++) {
         const ny = py / (H - 1);
         for (let px = 0; px < W; px++) {
             const nx = px / (W - 1);
-            const macroEnv = _cloudFbm3D(nx * 1.8 + 4.2, ny * 2.6 + 1.9, seed + 251);
-            const wX = (_cloudFbm3D(nx * 2.8 + 1.1, ny * 4.6 + 0.8, seed + 5) - 0.5) * 0.14;
-            const wY = (_cloudFbm3D(nx * 2.8 + 6.4, ny * 4.6 + 4.2, seed + 13) - 0.5) * 0.12;
-            const sx = (nx + wX) * freq * 0.72;
-            const sy = (ny * (H / W) + wY) * freq * 1.05;
+            const sx = (nx + ny * shear) * scaleX + (opts.offsetX || 0);
+            const sy = (ny * (1.0 - shear * 0.16) - nx * shear * 0.24) * scaleY + (opts.offsetY || 0);
 
-            const c1 = _cumulusWorley(sx, sy, seed + 31);
-            const c2 = _cumulusWorley(sx * 2.10 + 1.7, sy * 2.10 + 3.3, seed + 67);
-            const c3 = _cumulusWorley(sx * 4.35 + 5.1, sy * 4.35 + 2.2, seed + 113);
-            const fineWisp = _cloudFbm3D(sx * 3.1, sy * 3.1, seed + 157);
+            const qx = _cloudSmoothFbm(sx * 0.70 + 1.2, sy * 0.70 + 2.4, seed + 13, 2, 0.42) - 0.5;
+            const qy = _cloudSmoothFbm(sx * 0.70 + 5.8, sy * 0.70 + 3.9, seed + 29, 2, 0.42) - 0.5;
+            const wx = sx + qx * warpAmt;
+            const wy = sy + qy * warpAmt;
 
-            let cloudMass = c1 * 0.48 + c2 * 0.30 + c3 * 0.16 + macroEnv * 0.24;
-            cloudMass = cloudMass * 0.78 + fineWisp * 0.32 - 0.18 + solidBias;
+            const macro = _cloudSmoothFbm(wx * 0.88, wy * 0.88, seed + 53, 4, 0.44);
+            const midCloud = _cloudSmoothFbm(wx * 1.95 + 3.4, wy * 1.95 + 1.9, seed + 97, 3, 0.46);
+            const fineMist = _cloudSmoothFbm(sx * 3.8 + qx, sy * 3.8 + qy, seed + 151, 2, 0.45);
 
-            let shapeMask = 1.0;
-            if (holeR > 0) {
-                const rx = (nx - 0.50) / 0.88;
-                const ry = (ny - 0.46) / 1.05;
-                const dist = Math.hypot(rx, ry);
-                const canyonNoise = (c1 * 0.45 + fineWisp * 0.55 - 0.5) * 0.28;
-                shapeMask = Math.max(0, Math.min(1, (dist - holeR + canyonNoise) / holeFeather));
-            }
-            if (opts.side === 'left') {
-                const edge = 0.56 + (c1 * 0.5 + fineWisp * 0.5 - 0.5) * 0.32;
-                shapeMask *= Math.max(0, Math.min(1, (edge - nx) / 0.24));
-            } else if (opts.side === 'right') {
-                const edge = 0.44 - (c1 * 0.5 + fineWisp * 0.5 - 0.5) * 0.32;
-                shapeMask *= Math.max(0, Math.min(1, (nx - edge) / 0.24));
-            } else if (opts.side === 'top') {
-                const edge = opts.topCut || 0.58;
-                const edgeW = edge + (c1 * 0.5 + fineWisp * 0.5 - 0.5) * 0.30;
-                shapeMask *= Math.max(0, Math.min(1, (edgeW - ny) / 0.26));
-            } else if (opts.side === 'bottom') {
-                const edge = 0.42 - (c1 * 0.5 + fineWisp * 0.5 - 0.5) * 0.30;
-                shapeMask *= Math.max(0, Math.min(1, (ny - edge) / 0.26));
-            }
-            heightMap[py * W + px] = Math.max(0, Math.min(1.2, cloudMass * shapeMask));
+            const val = macro * 0.60 + midCloud * 0.27 + fineMist * 0.13;
+            const idx = py * W + px;
+            rawH[idx] = val;
+            edgeNoise[idx] = midCloud * 0.62 + fineMist * 0.38;
+            if (val < hMin) hMin = val;
+            if (val > hMax) hMax = val;
         }
     }
 
-    const hi = opts.hiRgb || [255, 255, 255];
-    const mid = opts.midRgb || [236, 242, 249];
-    const sh = opts.shadowRgb || [148, 166, 192];
-    const deep = opts.deepRgb || [92, 110, 142];
-    const lx = -4.2, ly = -10.0;
+    const hSpan = Math.max(0.08, hMax - hMin);
+    const height = new Float32Array(W * H);
+    for (let i = 0; i < W * H; i++) {
+        let t = (rawH[i] - hMin) / hSpan;
+        t = Math.max(0, Math.min(1, (t - 0.06) / 0.88));
+        height[i] = t * t * (3 - 2 * t);
+        dens[i] = height[i];
+    }
 
     for (let py = 0; py < H; py++) {
-        const ny = py / H;
+        const ny = py / (H - 1);
         for (let px = 0; px < W; px++) {
-            const h = heightMap[py * W + px];
-            const alpha = Math.max(0, Math.min(1, (h - 0.08) / 0.30));
-            if (alpha <= 0.004) continue;
+            const idx = py * W + px;
+            const h = height[idx];
+            const sx1 = Math.max(0, Math.min(W - 1, px - 8));
+            const sy1 = Math.max(0, Math.min(H - 1, py - 14));
+            const slope = (h - height[sy1 * W + sx1]) * 0.55;
+            const lit = Math.max(0, Math.min(1, 0.22 + h * 0.72 + slope * 0.36 - ny * 0.14));
 
-            const sx1 = Math.max(0, Math.min(W - 1, Math.round(px + lx)));
-            const sy1 = Math.max(0, Math.min(H - 1, Math.round(py + ly)));
-            const sx2 = Math.max(0, Math.min(W - 1, Math.round(px + lx * 2.2)));
-            const sy2 = Math.max(0, Math.min(H - 1, Math.round(py + ly * 2.2)));
-
-            // Confine deep underbelly shadow to thick opaque cloud interior so thin translucent margins stay luminous & soft!
-            const bellyDepth = Math.max(0, Math.min(1, (alpha - 0.35) / 0.55));
-            const hSun1 = heightMap[sy1 * W + sx1];
-            const hSun2 = heightMap[sy2 * W + sx2];
-            const dirGrad = (h - hSun1) * 1.45 + (h - hSun2) * 0.72;
-            const bellyShadow = Math.max(0, hSun1 * 0.32 + hSun2 * 0.22 - 0.14) * bellyDepth;
-            const rawLit = 0.74 + dirGrad * (0.65 + 0.45 * bellyDepth) - bellyShadow * 0.55 - ny * 0.05;
-            const lit = Math.max(0.0, Math.min(1.0, rawLit));
-
-            let r, g, b;
-            if (lit > 0.62) {
-                const k = (lit - 0.62) / 0.38;
+            let r; let g; let b;
+            if (lit > 0.54) {
+                const k = (lit - 0.54) / 0.46;
                 r = mid[0] + (hi[0] - mid[0]) * k;
                 g = mid[1] + (hi[1] - mid[1]) * k;
                 b = mid[2] + (hi[2] - mid[2]) * k;
-            } else if (lit > 0.28) {
-                const k = (lit - 0.28) / 0.34;
+            } else {
+                const k = lit / 0.54;
                 r = sh[0] + (mid[0] - sh[0]) * k;
                 g = sh[1] + (mid[1] - sh[1]) * k;
                 b = sh[2] + (mid[2] - sh[2]) * k;
-            } else {
-                const k = lit / 0.28;
-                r = deep[0] + (sh[0] - deep[0]) * k;
-                g = deep[1] + (sh[1] - deep[1]) * k;
-                b = deep[2] + (sh[2] - deep[2]) * k;
             }
-
-            // Feather thin wispy outer cotton margins into luminous bright mist (eliminates dark halo contour!)
-            if (alpha < 0.65) {
-                const edgeBright = Math.pow(1 - alpha / 0.65, 1.35) * 0.72;
-                r = r + (hi[0] - r) * edgeBright;
-                g = g + (hi[1] - g) * edgeBright;
-                b = b + (hi[2] - b) * edgeBright;
-            }
-
-            const idx = (py * W + px) * 4;
-            data[idx] = r & 255;
-            data[idx + 1] = g & 255;
-            data[idx + 2] = b & 255;
-            const denseA = Math.min(1, Math.pow(alpha, 0.72) * (opts.maxAlpha ?? 0.99));
-            data[idx + 3] = Math.round(denseA * 255);
+            rgb[idx * 3] = Math.round(r);
+            rgb[idx * 3 + 1] = Math.round(g);
+            rgb[idx * 3 + 2] = Math.round(b);
         }
     }
-    octx.putImageData(img, 0, 0);
-    return oc;
+
+    const workCanvas = document.createElement('canvas');
+    workCanvas.width = W;
+    workCanvas.height = H;
+    const workCtx = workCanvas.getContext('2d');
+    const imgData = workCtx.createImageData(W, H);
+    return { dens, edgeNoise, rgb, workCanvas, workCtx, imgData, liftRgb: hi };
 }
 
 function _getVolumetricCloudDeckCache(hiRgb, midRgb, shRgb, skyRgb) {
@@ -15859,61 +15858,134 @@ function _getVolumetricCloudDeckCache(hiRgb, midRgb, shRgb, skyRgb) {
     if (_cloudFbmCache.volumetricDecks.has(key)) {
         return _cloudFbmCache.volumetricDecks.get(key);
     }
-    // Derive darker cool-shadow tones while preserving warm dawn/rose theme hues cleanly
-    const blendShadow = (base, depth) => [
-        Math.round(base[0] * depth + skyRgb[0] * (1 - depth) * 0.38),
-        Math.round(base[1] * depth + skyRgb[1] * (1 - depth) * 0.42),
-        Math.round(base[2] * depth + skyRgb[2] * (1 - depth) * 0.48),
+    const palette = _harmonizeMistPalette(hiRgb, midRgb, shRgb, skyRgb);
+    const { softHi, softMid, softSh } = palette;
+    const veilHi = [
+        Math.min(255, Math.round(softHi[0] * 0.72 + 250 * 0.28)),
+        Math.min(255, Math.round(softHi[1] * 0.72 + 249 * 0.28)),
+        Math.min(255, Math.round(softHi[2] * 0.72 + 252 * 0.28)),
     ];
-    const brightMid = [
-        Math.round(hiRgb[0] * 0.52 + midRgb[0] * 0.48),
-        Math.round(hiRgb[1] * 0.52 + midRgb[1] * 0.48),
-        Math.round(hiRgb[2] * 0.52 + midRgb[2] * 0.48),
+    const veilMid = [
+        Math.round(softMid[0] * 0.65 + veilHi[0] * 0.35),
+        Math.round(softMid[1] * 0.65 + veilHi[1] * 0.35),
+        Math.round(softMid[2] * 0.65 + veilHi[2] * 0.35),
     ];
-    const softShBack = [
-        Math.round(midRgb[0] * 0.65 + shRgb[0] * 0.35),
-        Math.round(midRgb[1] * 0.65 + shRgb[1] * 0.35),
-        Math.round(midRgb[2] * 0.65 + shRgb[2] * 0.35),
+    const veilSh = [
+        Math.round(softSh[0] * 0.55 + veilMid[0] * 0.45),
+        Math.round(softSh[1] * 0.55 + veilMid[1] * 0.45),
+        Math.round(softSh[2] * 0.55 + veilMid[2] * 0.45),
     ];
-    const midShL = blendShadow(shRgb, 0.76);
-    const frontSh = blendShadow(shRgb, 0.62);
+
+    const baked = {};
     const decks = {
-        bankBack: _bakeCumulusBankCanvas(11, { freq: 5.4, holeR: 0.20, holeFeather: 0.28, solidBias: 0.26, hiRgb, midRgb: brightMid, shadowRgb: softShBack, deepRgb: midRgb }),
-        bankMidL: _bakeCumulusBankCanvas(29, { freq: 4.5, side: 'left', solidBias: 0.30, hiRgb, midRgb: brightMid, shadowRgb: softShBack, deepRgb: midShL }),
-        bankMidR: _bakeCumulusBankCanvas(47, { freq: 4.5, side: 'right', solidBias: 0.30, hiRgb, midRgb: brightMid, shadowRgb: softShBack, deepRgb: midShL }),
-        bankFrontTop: _bakeCumulusBankCanvas(73, { freq: 3.7, side: 'top', solidBias: 0.36, hiRgb, midRgb: brightMid, shadowRgb: shRgb, deepRgb: frontSh }),
-        bankFrontBot: _bakeCumulusBankCanvas(89, { freq: 3.7, side: 'bottom', solidBias: 0.36, hiRgb, midRgb: brightMid, shadowRgb: shRgb, deepRgb: frontSh }),
-        bankTopSky: _bakeCumulusBankCanvas(131, { freq: 4.4, side: 'top', topCut: 0.42, solidBias: 0.28, hiRgb, midRgb: brightMid, shadowRgb: softShBack, deepRgb: midShL, maxAlpha: 0.88 }),
-        bankPerimeter: _bakeCumulusBankCanvas(173, { freq: 4.8, holeR: 0.42, holeFeather: 0.28, solidBias: 0.22, hiRgb, midRgb: brightMid, shadowRgb: softShBack, deepRgb: midShL, maxAlpha: 0.76 }),
+        get main() {
+            if (!baked.main) baked.main = _bakeMuseMistField(137, palette, { scaleX: 1.12, scaleY: 1.68, shear: 0.48, warpAmt: 0.56 });
+            return baked.main;
+        },
+        get midSheet() {
+            if (!baked.midSheet) {
+                baked.midSheet = _bakeMuseMistField(283, palette, {
+                    scaleX: 1.40, scaleY: 2.05, shear: 0.34, warpAmt: 0.50,
+                    hiRgb: veilHi, midRgb: veilMid, shadowRgb: veilSh, offsetX: 2.4, offsetY: 1.1,
+                });
+            }
+            return baked.midSheet;
+        },
+        get rimMist() {
+            if (!baked.rimMist) {
+                baked.rimMist = _bakeMuseMistField(419, palette, {
+                    scaleX: 1.95, scaleY: 2.75, shear: -0.24, warpAmt: 0.46,
+                    hiRgb: veilHi, midRgb: veilMid, shadowRgb: veilSh, offsetX: 4.1, offsetY: 2.3,
+                });
+            }
+            return baked.rimMist;
+        },
+        _baked: baked,
     };
     if (_cloudFbmCache.volumetricDecks.size > 6) {
         const firstKey = _cloudFbmCache.volumetricDecks.keys().next().value;
-        _releaseCanvasSurface(_cloudFbmCache.volumetricDecks.get(firstKey)?.bankBack);
+        const old = _cloudFbmCache.volumetricDecks.get(firstKey);
+        if (old && old._baked) {
+            Object.values(old._baked).forEach((entry) => _releaseCanvasSurface(entry?.workCanvas || entry));
+        }
         _cloudFbmCache.volumetricDecks.delete(firstKey);
     }
     _cloudFbmCache.volumetricDecks.set(key, decks);
     return decks;
 }
 
-function _drawVolumetricCloudBank(ctx, bank, x, y, w, h, scale, dxNorm, dyNorm, alpha, shadowAlpha = 0) {
-    if (!bank || alpha <= 0.01) return;
-    const cx = x + w * (0.5 + dxNorm);
-    const cy = y + h * (0.5 + dyNorm);
-    const dw = w * scale;
-    const dh = h * scale;
-    if (shadowAlpha > 0.01 && typeof ctx.save === 'function') {
-        ctx.save();
-        ctx.globalAlpha *= alpha * shadowAlpha;
-        if ('filter' in ctx) ctx.filter = 'blur(12px)';
-        ctx.drawImage(bank, cx - dw * 0.5 + Math.max(4, w * 0.015), cy - dh * 0.5 + Math.max(6, h * 0.018), dw, dh);
-        ctx.restore();
+function _evalMistPortalLayer(layer, opts) {
+    const W = _MIST_BANK_W;
+    const H = _MIST_BANK_H;
+    const mode = opts.mode || 'portal';
+    const holeR = opts.holeR ?? -0.5;
+    const feather = opts.feather ?? 0.14;
+    const erodeAmp = opts.erodeAmp ?? 0.22;
+    const baseOpacity = opts.baseOpacity ?? 1.0;
+    const bandOnly = Boolean(opts.bandOnly);
+    const minSolid = opts.minSolid ?? 0.92;
+    const driftShift = opts.driftShift || 0;
+    const liftRgb = layer.liftRgb || [244, 243, 248];
+
+    const { dens, edgeNoise, rgb, workCanvas, workCtx, imgData } = layer;
+    const d = imgData.data;
+    const pxAspectY = H / W;
+    const ovalRx = 0.50;
+    const ovalRy = 0.68;
+
+    for (let py = 0; py < H; py++) {
+        const ny = py / (H - 1);
+        const pySigned = ((ny - 0.44) * pxAspectY) / ovalRy;
+        for (let px = 0; px < W; px++) {
+            const nx = px / (W - 1);
+            const idx = py * W + px;
+            const en = edgeNoise[idx];
+            const c = dens[idx];
+
+            let mask = 1.0;
+            let dist = 0;
+            if (mode === 'top_sky') {
+                const wave = (en - 0.5) * 0.20 + Math.sin(nx * 5.2 + driftShift) * 0.04;
+                const cut = Math.max(0, Math.min(1, ((0.50 + wave) - ny) / 0.30));
+                mask = cut * cut * (3 - 2 * cut);
+            } else {
+                const pxSigned = (nx - 0.50) / ovalRx;
+                dist = Math.hypot(pxSigned, pySigned);
+                if (holeR > -0.4) {
+                    const perturb = (en - 0.50) * erodeAmp + (c - 0.50) * (erodeAmp * 0.55);
+                    const edgeT = Math.max(0, Math.min(1, (dist - holeR + perturb) / feather));
+                    mask = edgeT * edgeT * (3 - 2 * edgeT);
+                }
+            }
+
+            let alpha;
+            if (mode === 'top_sky') {
+                alpha = mask * (0.28 + 0.72 * c) * baseOpacity;
+            } else if (bandOnly) {
+                const rimProx = holeR > -0.35
+                    ? Math.max(0, Math.min(1, 1 - Math.abs(dist - Math.max(0.05, holeR) - 0.10) / 0.46))
+                    : 1.0;
+                alpha = mask * (0.25 + 0.75 * rimProx) * (0.24 + 0.76 * c) * baseOpacity;
+            } else {
+                const solidFactor = mask >= 0.85 ? 1.0 : Math.min(1.0, mask * (minSolid + (1 - minSolid) * (0.20 + 0.80 * c)));
+                alpha = solidFactor * baseOpacity;
+            }
+
+            const oi = idx * 4;
+            if (alpha <= 0.004) {
+                d[oi + 3] = 0;
+                continue;
+            }
+            const ri = idx * 3;
+            const rimLift = mask < 0.72 ? (1 - mask / 0.72) * 0.38 : 0;
+            d[oi] = Math.min(255, Math.round(rgb[ri] + (liftRgb[0] - rgb[ri]) * rimLift));
+            d[oi + 1] = Math.min(255, Math.round(rgb[ri + 1] + (liftRgb[1] - rgb[ri + 1]) * rimLift));
+            d[oi + 2] = Math.min(255, Math.round(rgb[ri + 2] + (liftRgb[2] - rgb[ri + 2]) * rimLift));
+            d[oi + 3] = Math.min(255, Math.round(alpha * 255));
+        }
     }
-    ctx.save();
-    ctx.globalAlpha *= alpha;
-    if ('imageSmoothingEnabled' in ctx) ctx.imageSmoothingEnabled = true;
-    if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(bank, cx - dw * 0.5, cy - dh * 0.5, dw, dh);
-    ctx.restore();
+    workCtx.putImageData(imgData, 0, 0);
+    return workCanvas;
 }
 
 function _drawProceduralCloudFieldOverlay(ctx, opts = {}) {
@@ -15933,7 +16005,7 @@ function _drawProceduralCloudFieldOverlay(ctx, opts = {}) {
     const shRgb = _parseHexRgbTuple(opts.shadowHex, [100, 116, 139]);
     const skyRgb = _parseHexRgbTuple(opts.skyHex, [186, 230, 253]);
 
-    // Real HTML5 Canvas / Electron Chromium path: multi-layer 3D volumetric Worley+FBM cumulus banks!
+    // Real HTML5 Canvas / Electron Chromium path: multi-layer silky Perlin thin mist (Muse AI matched)!
     let hasFull2DCanvas = false;
     if (typeof document !== 'undefined' && typeof document.createElement === 'function' && typeof ctx.drawImage === 'function') {
         try {
@@ -15951,85 +16023,103 @@ function _drawProceduralCloudFieldOverlay(ctx, opts = {}) {
                 ctx.beginPath();
                 ctx.rect(x, y, w, h);
                 ctx.clip();
+                if ('imageSmoothingEnabled' in ctx) ctx.imageSmoothingEnabled = true;
+                if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
 
                 if (mode === 'top_sky') {
-                    const drift = Math.sin(timeSec * 0.45) * 0.035;
-                    _drawVolumetricCloudBank(ctx, decks.bankTopSky, x, y, w, h, 1.06, drift, -0.02, 0.92, 0.20);
+                    const cTopMain = _evalMistPortalLayer(decks.main, {
+                        mode: 'top_sky', baseOpacity: 0.72, driftShift: timeSec * 0.45,
+                    });
+                    const cTopVeil = _evalMistPortalLayer(decks.rimMist, {
+                        mode: 'top_sky', baseOpacity: 0.44, driftShift: timeSec * 0.72 + 1.8,
+                    });
+                    ctx.save();
+                    if ('filter' in ctx) ctx.filter = 'blur(2px)';
+                    ctx.drawImage(cTopMain, x - w * 0.04 + Math.sin(timeSec * 0.35) * w * 0.025, y, w * 1.08, h * 1.05);
+                    if ('filter' in ctx) ctx.filter = 'blur(3.5px)';
+                    ctx.drawImage(cTopVeil, x - w * 0.06 - Math.cos(timeSec * 0.45) * w * 0.03, y, w * 1.12, h * 1.08);
                     ctx.restore();
-                    return;
-                }
-                if (mode === 'ambient_perimeter') {
-                    const scale = 0.85 + Math.max(0.2, centerClear) * 0.35;
-                    const drift = Math.sin(timeSec * 0.40) * 0.03;
-                    _drawVolumetricCloudBank(ctx, decks.bankPerimeter, x, y, w, h, scale, drift, 0, 0.86, 0.22);
                     ctx.restore();
                     return;
                 }
 
-                // Compute parting factor: iris_clear opens steadily 0 -> 1; mid_transition gathers in (0..0.24) then parts (0.24..1.0)
-                let openP = progress;
+                if (mode === 'ambient_perimeter') {
+                    const ambHole = 0.48 + Math.max(0.15, Math.min(0.95, centerClear)) * 0.24;
+                    const cAmbMain = _evalMistPortalLayer(decks.midSheet, {
+                        holeR: ambHole, feather: 0.34, erodeAmp: 0.28, baseOpacity: 0.56, bandOnly: true,
+                    });
+                    const cAmbVeil = _evalMistPortalLayer(decks.rimMist, {
+                        holeR: ambHole - 0.08, feather: 0.38, erodeAmp: 0.30, baseOpacity: 0.36, bandOnly: true,
+                    });
+                    ctx.save();
+                    if ('filter' in ctx) ctx.filter = 'blur(3px)';
+                    ctx.drawImage(cAmbMain, x - w * 0.04 + Math.sin(timeSec * 0.36) * w * 0.02, y - h * 0.03, w * 1.08, h * 1.06);
+                    if ('filter' in ctx) ctx.filter = 'blur(4.5px)';
+                    ctx.drawImage(cAmbVeil, x - w * 0.06 - Math.cos(timeSec * 0.44) * w * 0.025, y - h * 0.04, w * 1.12, h * 1.08);
+                    ctx.restore();
+                    ctx.restore();
+                    return;
+                }
+
+                // Compute parting factor: iris_clear opens 0 -> 1; mid_transition gathers (0..0.24) then parts (0.24..1.0)
+                let p = progress;
                 let veilOpacity = 1;
                 if (mode === 'mid_transition') {
                     if (progress < 0.24) {
                         const inK = ease(progress / 0.24);
-                        openP = Math.max(0, 1 - inK) * 0.78;
-                        veilOpacity = 0.35 + 0.65 * inK;
+                        p = Math.max(0, 1 - inK) * 0.88;
+                        veilOpacity = 0.25 + 0.75 * inK;
                     } else {
-                        openP = (progress - 0.24) / 0.76;
+                        p = (progress - 0.24) / 0.76;
                     }
                 }
                 if (veilOpacity > 0.01) {
                     ctx.globalAlpha *= veilOpacity;
-                    const pFront = ease((openP - 0.05) / 0.48);
-                    const pMid = ease((openP - 0.16) / 0.56);
-                    const pBack = ease((openP - 0.28) / 0.72);
-                    const driftX = Math.sin(timeSec * 0.55) * 0.016;
+                    const fadeEnd = p > 0.86 ? Math.max(0, 1 - ease((p - 0.86) / 0.14)) : 1.0;
+                    const openT = Math.max(0, Math.min(1, (p - 0.20) / 0.74));
 
-                    // Layer 4: Luminous deep cumulus blanket while clouds seal screen cleanly
-                    if (pBack < 0.72) {
-                        const floorA = openP < 0.14 ? 0.95 : Math.max(0, 1 - ease((openP - 0.14) / 0.32)) * 0.95;
-                        if (floorA > 0.01 && typeof ctx.createLinearGradient === 'function') {
-                            ctx.save();
-                            ctx.globalAlpha *= floorA;
-                            const cg = ctx.createLinearGradient(x, y, x, y + h);
-                            cg.addColorStop(0, `rgb(${hiRgb[0]},${hiRgb[1]},${hiRgb[2]})`);
-                            cg.addColorStop(0.55, `rgb(${midRgb[0]},${midRgb[1]},${midRgb[2]})`);
-                            cg.addColorStop(1, `rgb(${Math.round(shRgb[0] * 0.5 + midRgb[0] * 0.5)},${Math.round(shRgb[1] * 0.5 + midRgb[1] * 0.5)},${Math.round(shRgb[2] * 0.5 + midRgb[2] * 0.5)})`);
-                            ctx.fillStyle = cg;
-                            ctx.fillRect(x, y, w, h);
-                            ctx.restore();
-                        }
-                    }
+                    // Layer 1: Main deep billowy cloud deck (sealed initially, parting along organic clouds)
+                    const holeMain = p < 0.18 ? -0.50 : (-0.12 + Math.pow(openT, 0.92) * 1.48);
+                    const scaleMain = 1.00 + p * 0.24;
+                    const cMain = _evalMistPortalLayer(decks.main, {
+                        holeR: holeMain, feather: 0.14, erodeAmp: 0.22, baseOpacity: fadeEnd, minSolid: 0.92,
+                    });
+                    ctx.save();
+                    if ('filter' in ctx) ctx.filter = 'blur(1.5px)';
+                    ctx.drawImage(
+                        cMain,
+                        x + w * (0.5 - scaleMain * 0.5) + Math.sin(timeSec * 0.45) * (w * 0.01),
+                        y + h * (0.44 - scaleMain * 0.44),
+                        w * scaleMain,
+                        h * scaleMain,
+                    );
+                    ctx.restore();
 
-                    // Layer 3: Far sky cumulus canyon rim framing center sunlight
-                    const backA = pBack < 0.80 ? 1.0 : Math.max(0, (1 - pBack) / 0.20);
-                    _drawVolumetricCloudBank(ctx, decks.bankBack, x, y, w, h, 1.00 + pBack * 1.15, driftX * 0.4, -pBack * 0.04, backA, 0);
+                    // Layer 2: Floating parallax mid-sheet ("薄雾一层层")
+                    const holeMid = p < 0.16 ? -0.50 : (-0.16 + Math.pow(openT, 0.90) * 1.46);
+                    const scaleMid = 1.02 + p * 0.36;
+                    const cMid = _evalMistPortalLayer(decks.midSheet, {
+                        holeR: holeMid, feather: 0.24, erodeAmp: 0.28, baseOpacity: (p < 0.22 ? 0.36 : 0.48) * fadeEnd, bandOnly: true,
+                    });
+                    ctx.save();
+                    ctx.translate(x + w * 0.5, y + h * 0.44);
+                    ctx.rotate(p * 0.035);
+                    if ('filter' in ctx) ctx.filter = 'blur(2.6px)';
+                    ctx.drawImage(cMid, -w * scaleMid * 0.5 - Math.cos(timeSec * 0.5) * (w * 0.012), -h * scaleMid * 0.44, w * scaleMid, h * scaleMid);
+                    ctx.restore();
 
-                    // Radial sunlight god-ray bloom emerging from parted canyon
-                    const rayA = Math.sin(Math.max(0, Math.min(1, (openP - 0.10) / 0.85)) * Math.PI) * 0.70;
-                    if (rayA > 0.02 && typeof ctx.createRadialGradient === 'function') {
-                        ctx.save();
-                        ctx.globalCompositeOperation = 'screen';
-                        ctx.globalAlpha *= rayA;
-                        const rg = ctx.createRadialGradient(x + w * 0.5, y + h * 0.42, w * 0.03, x + w * 0.5, y + h * 0.42, Math.max(w, h) * 0.55);
-                        rg.addColorStop(0, 'rgba(255, 252, 235, 0.92)');
-                        rg.addColorStop(0.30, 'rgba(254, 243, 199, 0.46)');
-                        rg.addColorStop(0.68, 'rgba(224, 242, 254, 0.16)');
-                        rg.addColorStop(1, 'rgba(224, 242, 254, 0)');
-                        ctx.fillStyle = rg;
-                        ctx.fillRect(x, y, w, h);
-                        ctx.restore();
-                    }
-
-                    // Layer 2: Mid-depth Left & Right cumulus cliff decks with cast depth shadow
-                    const midA = pMid < 0.78 ? 1.0 : Math.max(0, (1 - pMid) / 0.22);
-                    _drawVolumetricCloudBank(ctx, decks.bankMidL, x, y, w, h, 1.04 + pMid * 0.82, -pMid * 0.78 + driftX, -pMid * 0.12, midA, 0.28);
-                    _drawVolumetricCloudBank(ctx, decks.bankMidR, x, y, w, h, 1.04 + pMid * 0.82, pMid * 0.78 + driftX, pMid * 0.12, midA, 0.28);
-
-                    // Layer 1: Closest Foreground Cumulus Decks rushing past camera vertically/diagonally
-                    const frontA = pFront < 0.75 ? 1.0 : Math.max(0, (1 - pFront) / 0.25);
-                    _drawVolumetricCloudBank(ctx, decks.bankFrontTop, x, y, w, h, 1.02 + pFront * 0.90, -pFront * 0.08 + driftX * 1.2, -pFront * 0.82, frontA, 0.30);
-                    _drawVolumetricCloudBank(ctx, decks.bankFrontBot, x, y, w, h, 1.02 + pFront * 0.90, pFront * 0.08 - driftX * 1.2, pFront * 0.82, frontA, 0.30);
+                    // Layer 3: Feather-soft inner rim mist halo gliding smoothly past edges
+                    const holeRim = p < 0.20 ? -0.50 : (-0.22 + Math.pow(openT, 0.88) * 1.42);
+                    const scaleRim = 1.05 + p * 0.50;
+                    const cRim = _evalMistPortalLayer(decks.rimMist, {
+                        holeR: holeRim, feather: 0.30, erodeAmp: 0.30, baseOpacity: 0.42 * fadeEnd, bandOnly: true,
+                    });
+                    ctx.save();
+                    ctx.translate(x + w * 0.5, y + h * 0.44);
+                    ctx.rotate(-p * 0.045);
+                    if ('filter' in ctx) ctx.filter = 'blur(3.6px)';
+                    ctx.drawImage(cRim, -w * scaleRim * 0.5 + Math.sin(timeSec * 0.7) * (w * 0.015), -h * scaleRim * 0.44, w * scaleRim, h * scaleRim);
+                    ctx.restore();
                 }
 
                 ctx.restore();
@@ -20652,7 +20742,8 @@ function clearRuntimeCaches() {
     if (_cloudFbmCache && _cloudFbmCache.volumetricDecks) {
         for (const deck of _cloudFbmCache.volumetricDecks.values()) {
             if (!deck) continue;
-            Object.values(deck).forEach(_releaseCanvasSurface);
+            const targetMap = deck._baked || deck;
+            Object.values(targetMap).forEach((entry) => _releaseCanvasSurface(entry?.workCanvas || entry));
         }
         _cloudFbmCache.volumetricDecks.clear();
     }

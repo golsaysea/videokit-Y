@@ -16151,10 +16151,58 @@ test('2026 Novel Viral Openers, Audio Tracks, Decor FX, T-Subtitles & Scroll Car
     assert.equal(attrSummary.requiresAttributionCount, 1, 'Duplicate CC-BY tracks across batch must deduplicate cleanly');
     assert.ok(attrSummary.plainText.includes('Kevin MacLeod') && attrSummary.creditsFileContent.includes('v1.mp4'));
 
-    // Verify Batch Table Scene Mode Pills & Cloud BGM buttons exist
+    // Verify Batch Table Scene Mode Pills & Cloud BGM buttons + Dedicated 🎵 配乐 Inspector Tab
     const batchTableSrc = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
+    const indexHtmlSrc = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
     assert.ok(batchTableSrc.includes('id="rbt-scene-mode-bar"') && batchTableSrc.includes('rbt-scene-pill'), 'Batch table must render scene mode pills');
     assert.ok(batchTableSrc.includes('id="rbt-open-royalty-bgm-btn"') && batchTableSrc.includes('id="rbt-copy-bgm-credits-btn"'), 'Batch table must expose cloud BGM and copy credits buttons');
+    assert.ok(indexHtmlSrc.includes('data-tab="bgm"') && indexHtmlSrc.includes('id="inspector-tab-bgm"'), 'Inspector must include dedicated top-level bgm tab aligned with sticker/intro tabs');
+    assert.ok(indexHtmlSrc.includes('id="reels-bgm-inline-royalty-container"'), '#inspector-tab-bgm must embed inline royalty audio library container');
+    assert.ok(/var tabs\s*=\s*\[[^\]]*'bgm'[^\]]*\]/.test(indexHtmlSrc), 'reelsInspectorSwitch must register bgm tab');
+    assert.equal(typeof RoyaltyUI.mountInlineRoyaltyAudioBrowser, 'function', 'ReelsRoyaltyAudio must export mountInlineRoyaltyAudioBrowser');
+
+    // Verify full 2D Canvas Perlin thin-mist multi-layer cloud rendering path + cache cleanup
+    {
+        const canvasDraws = [];
+        const makeCanvas2d = () => {
+            const c = {
+                width: 160,
+                height: 284,
+                _released: false,
+                getContext() {
+                    return {
+                        createImageData(w, h) { return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; },
+                        putImageData() {},
+                        drawImage() { canvasDraws.push(1); },
+                    };
+                },
+            };
+            return c;
+        };
+        const fullCanvasSandbox = loadBrowserScript('src/reels-intro-audio.js', { window: { addEventListener() {} } });
+        fullCanvasSandbox.document = { createElement: (tag) => (tag === 'canvas' ? makeCanvas2d() : {}) };
+        loadBrowserScript('src/reels-overlay.js', fullCanvasSandbox);
+        const fullRO = fullCanvasSandbox.window.ReelsOverlay;
+        const fullOv = fullRO.createIntroCountdownOverlay({ intro_style: 'cloud_part_white_iris' });
+        const fullCtx = {
+            globalAlpha: 1, font: '', fillStyle: '#000', strokeStyle: '#fff', lineWidth: 1,
+            textAlign: 'center', textBaseline: 'middle', imageSmoothingEnabled: true, imageSmoothingQuality: 'high', filter: 'none',
+            save() {}, restore() {}, translate() {}, rotate() {}, scale() {}, setLineDash() {},
+            beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, quadraticCurveTo() {}, bezierCurveTo() {},
+            arc() {}, ellipse() {}, rect() {}, clip() {}, fill() {}, stroke() {}, fillRect() {}, strokeRect() {}, fillText() {},
+            createLinearGradient() { return { addColorStop() {} }; },
+            createRadialGradient() { return { addColorStop() {} }; },
+            drawImage() { canvasDraws.push(2); },
+        };
+        fullRO.drawOverlay(fullCtx, { ...fullOv, _previewPlaying: true }, 0.9, 1080, 1920);
+        assert.equal(canvasDraws.filter(x => x === 2).length, 3, '2D Canvas cloud render must composite all 3 layered thin-mist planes');
+        for (const modeId of ['cloud_mist_ambient_drift', 'cloud_heavenly_top_wisps']) {
+            const dec = fullRO.createDecorOverlay({ decor_style: modeId, start: 0, end: 2.2 });
+            fullRO.drawOverlay(fullCtx, dec, 0.8, 1080, 1920);
+        }
+        assert.ok(canvasDraws.filter(x => x === 2).length >= 7, 'Decor top_sky and ambient_perimeter mist modes must composite multi-layer wisps');
+        fullRO.clearRuntimeCaches();
+    }
 });
 
 test('CRF quality restoration, GPU->CPU export fallback, precise quick-cut respect, and Electron-safe template naming dialogs', async () => {

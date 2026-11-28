@@ -5105,6 +5105,7 @@
                   <button class="inspector-tab" data-tab="decor" onclick="reelsInspectorSwitch('decor',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#fde68a; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="独立调节 30 款点缀、黑色氛围模板、飘浮粒子、电影颗粒与圣诞装饰">✨ 点缀与颗粒</button>
                   <button class="inspector-tab" data-tab="sticker" onclick="reelsInspectorSwitch('sticker',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#86efac; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="独立调节 40 款节日/圣诞画面小图标、持续动效、显示时段与跨页同步">🎄 小图标</button>
                   <button class="inspector-tab" data-tab="intro" onclick="reelsInspectorSwitch('intro',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#fcd34d; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="独立调节光环倒计时、爆款白黄斜体与红色幕布拉开开场效果">🎬 开场效果</button>
+                  <button class="inspector-tab" data-tab="bgm" onclick="reelsInspectorSwitch('bgm',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#7dd3fc; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="独立调节本任务配乐、多配乐池、音量与联网免版权配乐库">🎵 配乐</button>
                   <button class="inspector-tab" data-tab="watermark" onclick="reelsInspectorSwitch('watermark',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:var(--text-secondary); font-size:11px; font-weight:600; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;">🔒 水印</button>
                   <button class="inspector-tab" data-tab="background" onclick="reelsInspectorSwitch('background',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:var(--text-secondary); font-size:11px; font-weight:600; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;">🎞️ 背景与内容视频</button>
                 </div>
@@ -7338,90 +7339,98 @@
                     </div>
                   </details>
 
-                  <!-- Section 3: 配乐素材设置 (BGM Settings) -->
-                  <details open style="margin-bottom: 10px;">
-                    <summary style="cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-color);">3. 配乐素材设置</summary>
-                    <div style="padding: 8px; background: var(--bg-secondary); border-radius: 6px; margin-top: 4px; border: 1px solid var(--border-color); display:flex; flex-direction:column; gap:8px;">
+                  <!-- Section 3: 配乐快捷入口 (独立「🎵 配乐」标签页已置顶对齐) -->
+                  <div style="margin-bottom:10px; padding:8px 10px; border-radius:6px; background:rgba(14,165,233,0.08); border:1px solid rgba(56,189,248,0.28); display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                    <span style="font-size:11.5px; color:#bae6fd;">🎵 本地配乐与联网曲库已移至独立标签页</span>
+                    <button type="button" class="btn btn-secondary" style="font-size:10.5px; padding:3px 8px; flex-shrink:0; color:#7dd3fc; border-color:rgba(56,189,248,0.4);" onclick="var btn=document.querySelector('.inspector-tab[data-tab=\'bgm\']'); if(typeof reelsInspectorSwitch==='function') reelsInspectorSwitch('bgm', btn);">↗ 前往「🎵 配乐」</button>
+                  </div>
+                </div>
 
-                      <!-- 配乐队列批量快捷栏 -->
-                      <div style="display:flex; gap:4px; flex-wrap:wrap; padding-bottom:6px; border-bottom:1px dashed var(--border-color);">
-                        <button type="button" class="btn btn-secondary" style="flex:1; font-size:10px; padding:3px 6px; background:rgba(59,130,246,0.14); border:1px solid rgba(59,130,246,0.35); color:#93c5fd; font-weight:600;" onclick="window.reelsApplyBgmConfigToAllTasks?.()" title="将当前配乐音量、组合方式应用到整个队列（不覆盖各任务自己的配乐文件）">📋 应用配乐参数到队列</button>
-                        <button type="button" class="btn btn-secondary" style="flex:1; font-size:10px; padding:3px 6px;" onclick="window.reelsApplyBgmMediaAndConfigToAllTasks?.()" title="将当前配乐素材/配乐池及音量参数一键复制到整个队列所有任务">🎵 同步配乐文件+参数到队列</button>
-                      </div>
-                      
-                      <!-- 配乐模式 -->
-                      <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">配乐模式:</label>
-                        <select id="reels-bgm-mode-ui" class="select" style="height:26px; font-size:11px; padding:2px 6px;" onchange="reelsToggleBgmModeUI(this.value)">
-                          <option value="single">🔁 单素材模式</option>
-                          <option value="multi">🎞 多素材模式 (随机库)</option>
-                        </select>
-                      </div>
+                <!-- Tab: 🎵 独立配乐与联网曲库 -->
+                <div id="inspector-tab-bgm" style="display:none; flex:1; overflow-y:scroll; scrollbar-gutter: stable; padding:10px;">
+                  <h3 class="section-title" style="margin-bottom:8px;">🎵 配乐设置 &amp; 联网免版权曲库</h3>
 
-                      <!-- 单配乐模式容器 -->
-                      <div id="reels-bgm-single-container" style="display:flex; flex-direction:column; gap:8px;">
-                        <!-- 配乐文件选择 -->
-                        <div style="display:flex; flex-direction:column; gap:4px;">
-                          <label style="margin:0; font-size:12px; color:var(--text-secondary);">配乐素材:</label>
-                          <div style="display:flex; gap:4px; align-items:center; min-width:0;">
-                            <input type="text" id="reels-bgm-path-ui" class="input file-path" placeholder="(未选择配乐素材)" title="右键打开文件所在位置" readonly style="flex:1; font-size:10px; height:24px; padding:2px 4px; cursor:context-menu;">
-                            <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0;" onclick="reelsSelectBgmPathUI()">选择</button>
-                            <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0; background:rgba(14,165,233,0.18); border-color:rgba(56,189,248,0.45); color:#7dd3fc;" onclick="window.openRoyaltyAudioDialog?.({ mode: 'bgm' })" title="在线试听/下载欧美无版权配乐 (Incompetech + Openverse CC0/CC-BY)">☁️ 云曲库</button>
-                            <button class="btn btn-secondary" style="font-size:10px; padding:2px 5px; flex-shrink:0;" onclick="window.reelsRevealPathInFolder?.(document.getElementById('reels-bgm-path-ui')?.value)" title="打开配乐所在文件夹 (也可右键输入框)">📂</button>
-                            <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0; color:#f87171;" onclick="reelsClearBgmPathUI()">清除</button>
-                          </div>
-                          <div id="reels-bgm-attribution-bar" style="display:none; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; padding:4px 6px; border-radius:6px; background:rgba(15,23,42,0.55); border:1px solid rgba(255,255,255,0.08);">
-                            <span id="reels-bgm-attribution-badge" style="font-size:10px; padding:1px 6px; border-radius:999px; border:1px solid transparent; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:210px;"></span>
-                            <button type="button" id="reels-bgm-copy-credit-btn" class="btn btn-secondary" style="display:none; font-size:10px; padding:1px 6px; color:#fcd34d;" onclick="window.ReelsRoyaltyAudio?.copyCreditsForTasks([window._reelsState?.tasks?.[window._reelsState?.selectedIdx]])">📋 复制署名</button>
-                          </div>
-                          <div style="display:flex; flex-direction:column; gap:3px; padding:4px 2px 0; font-size:10.5px; color:var(--text-secondary);">
-                            <label style="display:flex; align-items:center; gap:5px; cursor:pointer; margin:0;">
-                              <input type="checkbox" id="reels-bgm-auto-credits-cb" checked onchange="window.ReelsRoyaltyAudio?.setAutoCreditsTxtEnabled?.(this.checked)">
-                              <span>导出时自动生成 CC-BY「署名清单_credits.txt」</span>
-                            </label>
-                            <label style="display:flex; align-items:center; gap:5px; cursor:pointer; margin:0;">
-                              <input type="checkbox" id="reels-bgm-corner-wm-cb" onchange="window.ReelsRoyaltyAudio?.setCornerAttributionWatermarkEnabled?.(this.checked); window.reelsUpdatePreview?.();">
-                              <span>可选：在画面左下角显示极简配乐署名小字</span>
-                            </label>
-                          </div>
-                        </div>
-                      </div>
+                  <!-- 配乐队列批量快捷栏 -->
+                  <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:8px;">
+                    <button type="button" class="btn btn-secondary" style="flex:1; font-size:10px; padding:3px 6px; background:rgba(59,130,246,0.14); border:1px solid rgba(59,130,246,0.35); color:#93c5fd; font-weight:600;" onclick="window.reelsApplyBgmConfigToAllTasks?.()" title="将当前配乐音量、组合方式应用到整个队列（不覆盖各任务自己的配乐文件）">📋 应用配乐参数到队列</button>
+                    <button type="button" class="btn btn-secondary" style="flex:1; font-size:10px; padding:3px 6px;" onclick="window.reelsApplyBgmMediaAndConfigToAllTasks?.()" title="将当前配乐素材/配乐池及音量参数一键复制到整个队列所有任务">🎵 同步配乐文件+参数到队列</button>
+                  </div>
 
-                      <!-- 多配乐模式容器 -->
-                      <div id="reels-bgm-multi-container" style="display:none; flex-direction:column; gap:8px;">
-                        <div style="display:flex; flex-direction:column; gap:4px;">
-                          <label style="margin:0; font-size:12px; color:var(--text-secondary);">配乐池:</label>
-                          <div style="display:flex; gap:6px; align-items:center; min-width:0;">
-                            <span id="reels-bgm-pool-count" style="font-size:11px; color:var(--text-secondary); cursor:context-menu;" title="右键打开首个配乐文件位置">已添加 0 个配乐</span>
-                            <button class="btn btn-secondary" style="font-size:10px; padding:3px 8px; flex-shrink:0;" onclick="reelsManageBgmPoolUI()">⚙️ 管理配乐池</button>
-                            <button class="btn btn-secondary" style="font-size:10px; padding:3px 6px; flex-shrink:0;" onclick="window.reelsRevealActiveTaskMedia?.('bgm')" title="打开配乐文件所在位置">📂</button>
-                          </div>
-                        </div>
-
-                        <!-- 随机拼接配乐设置 -->
-                        <div style="border-top:1px dashed var(--border-color); padding-top:6px; display:flex; flex-direction:column; gap:6px;">
-                          <div style="display:flex; flex-direction:column; gap:4px;">
-                            <label style="margin:0; font-size:11px; color:var(--text-secondary);">组合方式:</label>
-                            <select id="reels-bgm-cliporder-ui" class="select" style="height:26px; font-size:11px; padding:1px 4px;" onchange="reelsSaveBgConfigUI()">
-                              <option value="random">🎲 随机组合</option>
-                              <option value="sequence">↧ 按顺序组合</option>
-                            </select>
-                          </div>
-                        </div>
-                      </div>
-
-                      <!-- 配乐音量 -->
-                      <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">配乐音量 (%):</label>
-                        <div style="display:flex; gap:8px; align-items:center; min-width:0;">
-                          <input type="range" id="reels-bgm-task-volume-range" min="0" max="100" value="30" style="flex:1; min-width:80px;" oninput="document.getElementById('reels-bgm-task-volume-num').value=this.value; reelsSaveBgConfigUI();">
-                          <input type="number" id="reels-bgm-task-volume-num" class="input input-small" value="30" min="0" max="100" style="width: 54px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-bgm-task-volume-range').value=this.value; reelsSaveBgConfigUI();">
-                          <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetParamUI('reels-bgm-task-volume', 30)" title="重置为全局默认">↺</button>
-                        </div>
-                      </div>
-
+                  <div style="padding: 8px; background: var(--bg-secondary); border-radius: 6px; border: 1px solid var(--border-color); display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+                    <!-- 配乐模式 -->
+                    <div style="display:flex; flex-direction:column; gap:4px;">
+                      <label style="margin:0; font-size:12px; color:var(--text-secondary);">配乐模式:</label>
+                      <select id="reels-bgm-mode-ui" class="select" style="height:26px; font-size:11px; padding:2px 6px;" onchange="reelsToggleBgmModeUI(this.value)">
+                        <option value="single">🔁 单素材模式</option>
+                        <option value="multi">🎞 多素材模式 (随机库)</option>
+                      </select>
                     </div>
-                  </details>
+
+                    <!-- 单配乐模式容器 -->
+                    <div id="reels-bgm-single-container" style="display:flex; flex-direction:column; gap:8px;">
+                      <div style="display:flex; flex-direction:column; gap:4px;">
+                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">当前任务配乐:</label>
+                        <div style="display:flex; gap:4px; align-items:center; min-width:0;">
+                          <input type="text" id="reels-bgm-path-ui" class="input file-path" placeholder="(未选择配乐素材)" title="右键打开文件所在位置" readonly style="flex:1; font-size:10px; height:24px; padding:2px 4px; cursor:context-menu;">
+                          <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0;" onclick="reelsSelectBgmPathUI()">本地</button>
+                          <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0; background:rgba(14,165,233,0.18); border-color:rgba(56,189,248,0.45); color:#7dd3fc;" onclick="window.openRoyaltyAudioDialog?.({ mode: 'bgm' })" title="弹窗打开大图版在线试听/下载无版权配乐 (Incompetech + Openverse CC0/CC-BY)">☁️ 弹窗曲库</button>
+                          <button class="btn btn-secondary" style="font-size:10px; padding:2px 5px; flex-shrink:0;" onclick="window.reelsRevealPathInFolder?.(document.getElementById('reels-bgm-path-ui')?.value)" title="打开配乐所在文件夹 (也可右键输入框)">📂</button>
+                          <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0; color:#f87171;" onclick="reelsClearBgmPathUI()">清除</button>
+                        </div>
+                        <div id="reels-bgm-attribution-bar" style="display:none; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; padding:4px 6px; border-radius:6px; background:rgba(15,23,42,0.55); border:1px solid rgba(255,255,255,0.08);">
+                          <span id="reels-bgm-attribution-badge" style="font-size:10px; padding:1px 6px; border-radius:999px; border:1px solid transparent; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:210px;"></span>
+                          <button type="button" id="reels-bgm-copy-credit-btn" class="btn btn-secondary" style="display:none; font-size:10px; padding:1px 6px; color:#fcd34d;" onclick="window.ReelsRoyaltyAudio?.copyCreditsForTasks([window._reelsState?.tasks?.[window._reelsState?.selectedIdx]])">📋 复制署名</button>
+                        </div>
+                        <div style="display:flex; flex-direction:column; gap:3px; padding:4px 2px 0; font-size:10.5px; color:var(--text-secondary);">
+                          <label style="display:flex; align-items:center; gap:5px; cursor:pointer; margin:0;">
+                            <input type="checkbox" id="reels-bgm-auto-credits-cb" checked onchange="window.ReelsRoyaltyAudio?.setAutoCreditsTxtEnabled?.(this.checked)">
+                            <span>导出时自动生成 CC-BY「署名清单_credits.txt」</span>
+                          </label>
+                          <label style="display:flex; align-items:center; gap:5px; cursor:pointer; margin:0;">
+                            <input type="checkbox" id="reels-bgm-corner-wm-cb" onchange="window.ReelsRoyaltyAudio?.setCornerAttributionWatermarkEnabled?.(this.checked); window.reelsUpdatePreview?.();">
+                            <span>可选：在画面左下角显示极简配乐署名小字</span>
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- 多配乐模式容器 -->
+                    <div id="reels-bgm-multi-container" style="display:none; flex-direction:column; gap:8px;">
+                      <div style="display:flex; flex-direction:column; gap:4px;">
+                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">配乐池:</label>
+                        <div style="display:flex; gap:6px; align-items:center; min-width:0;">
+                          <span id="reels-bgm-pool-count" style="font-size:11px; color:var(--text-secondary); cursor:context-menu;" title="右键打开首个配乐文件位置">已添加 0 个配乐</span>
+                          <button class="btn btn-secondary" style="font-size:10px; padding:3px 8px; flex-shrink:0;" onclick="reelsManageBgmPoolUI()">⚙️ 管理配乐池</button>
+                          <button class="btn btn-secondary" style="font-size:10px; padding:3px 6px; flex-shrink:0;" onclick="window.reelsRevealActiveTaskMedia?.('bgm')" title="打开配乐文件所在位置">📂</button>
+                        </div>
+                      </div>
+                      <div style="border-top:1px dashed var(--border-color); padding-top:6px; display:flex; flex-direction:column; gap:6px;">
+                        <div style="display:flex; flex-direction:column; gap:4px;">
+                          <label style="margin:0; font-size:11px; color:var(--text-secondary);">组合方式:</label>
+                          <select id="reels-bgm-cliporder-ui" class="select" style="height:26px; font-size:11px; padding:1px 4px;" onchange="reelsSaveBgConfigUI()">
+                            <option value="random">🎲 随机组合</option>
+                            <option value="sequence">↧ 按顺序组合</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- 配乐音量 -->
+                    <div style="display:flex; flex-direction:column; gap:4px;">
+                      <label style="margin:0; font-size:12px; color:var(--text-secondary);">配乐音量 (%):</label>
+                      <div style="display:flex; gap:8px; align-items:center; min-width:0;">
+                        <input type="range" id="reels-bgm-task-volume-range" min="0" max="100" value="30" style="flex:1; min-width:80px;" oninput="document.getElementById('reels-bgm-task-volume-num').value=this.value; reelsSaveBgConfigUI();">
+                        <input type="number" id="reels-bgm-task-volume-num" class="input input-small" value="30" min="0" max="100" style="width: 54px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-bgm-task-volume-range').value=this.value; reelsSaveBgConfigUI();">
+                        <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetParamUI('reels-bgm-task-volume', 30)" title="重置为全局默认">↺</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 联网无版权配乐云库 (直接内嵌在本标签页) -->
+                  <div style="display:flex; align-items:center; justify-content:space-between; margin:4px 0 6px;">
+                    <span style="font-size:12px; font-weight:700; color:#7dd3fc;">☁️ 联网免版权配乐库 (CC0 / CC-BY)</span>
+                  </div>
+                  <div id="reels-bgm-inline-royalty-container"></div>
                 </div>
 
               </div><!-- /reels-col-subtitle -->
@@ -7659,7 +7668,7 @@
           <script>
           function reelsInspectorSwitch(tab, btn) {
             // 切换 Tab 内容可见性
-            var tabs = ['subtitle', 'overlay', 'decor', 'sticker', 'intro', 'watermark', 'background'];
+            var tabs = ['subtitle', 'overlay', 'decor', 'sticker', 'intro', 'bgm', 'watermark', 'background'];
             for (var i = 0; i < tabs.length; i++) {
               var el = document.getElementById('inspector-tab-' + tabs[i]);
               if (el) el.style.display = tabs[i] === tab ? '' : 'none';
@@ -7680,6 +7689,15 @@
             }
             if (tab === 'intro' && window._reelsState && window._reelsState.introPanel && typeof window._reelsState.introPanel.refresh === 'function') {
               window._reelsState.introPanel.refresh();
+            }
+            if (tab === 'bgm') {
+              var host = document.getElementById('reels-bgm-inline-royalty-container');
+              if (host && window.ReelsRoyaltyAudio && typeof window.ReelsRoyaltyAudio.mountInlineRoyaltyAudioBrowser === 'function') {
+                window.ReelsRoyaltyAudio.mountInlineRoyaltyAudioBrowser(host, { mode: 'bgm' });
+              }
+              if (window.ReelsRoyaltyAudio && typeof window.ReelsRoyaltyAudio.refreshSelectedTaskAttributionUI === 'function' && window._reelsState) {
+                window.ReelsRoyaltyAudio.refreshSelectedTaskAttributionUI(window._reelsState.tasks && window._reelsState.tasks[window._reelsState.selectedIdx]);
+              }
             }
             if (typeof window.reelsUpdatePreview === 'function') {
               window.reelsUpdatePreview();
