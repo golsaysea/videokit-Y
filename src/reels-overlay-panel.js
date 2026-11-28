@@ -1155,6 +1155,16 @@ class ReelsOverlayPanel {
                                         <option value="xmas_gingerbread_tag">🍪 圣诞姜饼屋糖霜礼物签</option>
                                         <option value="xmas_frost_ice">❄️ 圣诞冰雪极光半高底条</option>
                                     </optgroup>
+                                    <optgroup label="🤍 美式极简与圣诞微边框系列">
+                                        <option value="us_minimal_oat_hairline">🤍 美式燕麦奶油细金框</option>
+                                        <option value="us_minimal_sage_brass">🌿 鼠尾草绿圣诞细金框</option>
+                                        <option value="us_minimal_burgundy_velvet">🍷 红酒勃艮第丝绒细框</option>
+                                        <option value="us_minimal_midnight_star">🌌 午夜蓝静夜微星框</option>
+                                        <option value="us_minimal_nordic_frost">❄️ 北欧极简冰雪细银框</option>
+                                        <option value="us_minimal_deckle_paper">📄 极简手撕棉纸双框</option>
+                                        <option value="us_minimal_cinnamon_stitch">🤎 肉桂拿铁缝线毛边框</option>
+                                        <option value="us_minimal_black_brass">🖤 极简曜石黑烫金框</option>
+                                    </optgroup>
                                     <optgroup label="🇺🇸 美国退伍军人节限定绶带 / 铭牌">
                                         <option value="vet_stars_stripes_ribbon">🇺🇸 美国星条旗荣耀绶带</option>
                                         <option value="vet_honor_medal_banner">🎖️ 退伍军人金章深蓝横幅</option>
@@ -1269,6 +1279,16 @@ class ReelsOverlayPanel {
                                         <option value="xmas_pine_snow">🎄 圣诞松林绿覆雪字幕带 (积雪顶边+冬青彩球)</option>
                                         <option value="xmas_gingerbread_tag">🍪 圣诞姜饼屋糖霜礼物签 (白糖霜花边+冬青果)</option>
                                     </optgroup>
+                                    <optgroup label="🤍 美式极简与圣诞微边框系列">
+                                        <option value="us_minimal_oat_hairline">🤍 美式燕麦奶油细金框 (Minimal Oat Brass)</option>
+                                        <option value="us_minimal_sage_brass">🌿 鼠尾草绿圣诞细金框 (Minimal Sage Brass)</option>
+                                        <option value="us_minimal_burgundy_velvet">🍷 红酒勃艮第丝绒细框 (Burgundy Micro-Gold)</option>
+                                        <option value="us_minimal_midnight_star">🌌 午夜蓝静夜微星框 (Midnight Star Hairline)</option>
+                                        <option value="us_minimal_nordic_frost">❄️ 北欧极简冰雪细银框 (Nordic Frost Hairline)</option>
+                                        <option value="us_minimal_deckle_paper">📄 极简手撕棉纸双框 (Deckle Cotton Hairline)</option>
+                                        <option value="us_minimal_cinnamon_stitch">🤎 肉桂拿铁缝线毛边框 (Cinnamon Knit Stitch)</option>
+                                        <option value="us_minimal_black_brass">🖤 极简曜石黑烫金框 (Obsidian Matte Brass)</option>
+                                    </optgroup>
                                     <optgroup label="🇺🇸 美国退伍军人节限定绶带 / 铭牌系列">
                                         <option value="vet_stars_stripes_ribbon">🇺🇸 美国星条旗荣耀绶带 (深蓝星区+红白条纹+金星角花)</option>
                                         <option value="vet_honor_medal_banner">🎖️ 退伍军人金章深蓝横幅 (海军蓝礼服+双层烫金绶带+紫心勋章)</option>
@@ -1327,7 +1347,18 @@ class ReelsOverlayPanel {
                         </summary>
                         <div class="rop-scroll-acc-body">
                             <div class="rop-chip-section-head">
-                                <span>🖼️ 设计师卡片画板 (24款)</span>
+                                <span>💠 卡片轮廓形状 (方形 / 圆形 / 爱心 / 不规则纸 / 拱门)</span>
+                            </div>
+                            <div class="rop-chip-grid cols-3" id="rop-scroll-card-shape-pills" style="margin-bottom:8px;">
+                                <button type="button" class="rop-btn rop-scroll-card-shape-btn rop-chip-btn" data-card-shape="rect">⬛ 矩形卡片</button>
+                                <button type="button" class="rop-btn rop-scroll-card-shape-btn rop-chip-btn" data-card-shape="circle">⚪ 圆形徽章</button>
+                                <button type="button" class="rop-btn rop-scroll-card-shape-btn rop-chip-btn" data-card-shape="oval">🥚 椭圆形</button>
+                                <button type="button" class="rop-btn rop-scroll-card-shape-btn rop-chip-btn" data-card-shape="heart">❤️ 爱心形状</button>
+                                <button type="button" class="rop-btn rop-scroll-card-shape-btn rop-chip-btn" data-card-shape="irregular_paper">📜 不规则纸</button>
+                                <button type="button" class="rop-btn rop-scroll-card-shape-btn rop-chip-btn" data-card-shape="arch">🏛️ 教堂拱门</button>
+                            </div>
+                            <div class="rop-chip-section-head">
+                                <span>🖼️ 设计师卡片画板 (28款)</span>
                                 <button type="button" class="rop-btn rop-scroll-card-bg-preset" data-bg-preset="off" style="padding:1px 6px;font-size:10px;background:rgba(255,255,255,0.08);color:#cbd5e1;border:1px solid rgba(255,255,255,0.15);border-radius:4px;cursor:pointer;">关闭大背景</button>
                             </div>
                             <div class="rop-chip-grid">
@@ -1340,6 +1371,10 @@ class ReelsOverlayPanel {
                                 <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="royal_olive_emerald">🌿 [sc-45] 翡翠金线卡+桂冠</button>
                                 <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="editorial_quote_obsidian">❝ [sc-46] 曜石黑金卡+引号</button>
                                 <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="sacred_ivory_crown">👑 [sc-47] 皇家紫檀卡+皇冠</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="us_minimal_oat_hairline_board">🤍 美式燕麦细金板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="us_minimal_sage_brass_board">🌿 鼠尾草绿圣诞板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="us_minimal_burgundy_velvet_board">🍷 勃艮第丝绒极简板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="us_minimal_black_brass_board">🖤 曜石黑烫金极简板</button>
                                 <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="newspaper_page">📰 旧报纸整版</button>
                                 <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="newspaper_sepia_page">🗞️ 泛黄报刊板</button>
                                 <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="torn_parchment_board">📜 烫金羊皮卷</button>
@@ -1436,6 +1471,12 @@ class ReelsOverlayPanel {
                                         <button type="button" class="rop-btn rop-scroll-body-bg-preset rop-chip-btn" data-body-bg-preset="vet_honor_medal_banner">🎖️ 老兵金章带</button>
                                         <button type="button" class="rop-btn rop-scroll-body-bg-preset rop-chip-btn" data-body-bg-preset="vet_dogtag_steel">🏷️ 钢印铭牌条</button>
                                         <button type="button" class="rop-btn rop-scroll-body-bg-preset rop-chip-btn" data-body-bg-preset="vet_poppy_parchment">🌺 虞美人花条</button>
+                                        <button type="button" class="rop-btn rop-scroll-body-bg-preset rop-chip-btn" data-body-bg-preset="us_minimal_oat_hairline">🤍 燕麦细金条</button>
+                                        <button type="button" class="rop-btn rop-scroll-body-bg-preset rop-chip-btn" data-body-bg-preset="us_minimal_sage_brass">🌿 鼠尾草金条</button>
+                                        <button type="button" class="rop-btn rop-scroll-body-bg-preset rop-chip-btn" data-body-bg-preset="us_minimal_burgundy_velvet">🍷 勃艮第细金条</button>
+                                        <button type="button" class="rop-btn rop-scroll-body-bg-preset rop-chip-btn" data-body-bg-preset="us_minimal_midnight_star">🌌 午夜微星条</button>
+                                        <button type="button" class="rop-btn rop-scroll-body-bg-preset rop-chip-btn" data-body-bg-preset="us_minimal_deckle_paper">📄 手撕棉纸条</button>
+                                        <button type="button" class="rop-btn rop-scroll-body-bg-preset rop-chip-btn" data-body-bg-preset="us_minimal_black_brass">🖤 曜石黑金条</button>
                                     </div>
                                     <div class="rop-quick-dim-box" style="margin-bottom:0;">
                                         <span style="color:#93c5fd;white-space:nowrap;" title="调节每行剪报条/圣诞带左右两端的伸出长度（支持负数收窄）">左右长度</span>
@@ -2012,6 +2053,25 @@ class ReelsOverlayPanel {
                                         <option value="thx_espresso_gold_minimal">☕ 深萃可可极简烫金秋日卡 (醇厚可可棕底+纤细暖金双框)</option>
                                         <option value="thx_heirloom_kraft_twine">📦 感恩节极简牛皮手撕信札 (温润牛皮纸+燕麦单线框)</option>
                                     </optgroup>
+                                    <optgroup label="🤍 美式极简微边框与圣诞画板 (8款)">
+                                        <option value="us_minimal_oat_hairline_board">🤍 美式燕麦奶油细金边框画板 (Minimal Oat Brass)</option>
+                                        <option value="us_minimal_sage_brass_board">🌿 鼠尾草绿圣诞细金边框画板 (Minimal Sage Christmas)</option>
+                                        <option value="us_minimal_burgundy_velvet_board">🍷 红酒勃艮第丝绒极简画板 (Burgundy Gold Frame)</option>
+                                        <option value="us_minimal_midnight_star_board">🌌 午夜蓝静夜微星画板 (Midnight Star Frame)</option>
+                                        <option value="us_minimal_nordic_frost_board">❄️ 北欧极简冰雪细银画板 (Nordic Frost Frame)</option>
+                                        <option value="us_minimal_deckle_paper_board">📄 极简手撕棉纸双框画板 (Deckle Cotton Card)</option>
+                                        <option value="us_minimal_cinnamon_stitch_board">🤎 肉桂拿铁缝线微边框画板 (Cinnamon Stitch Frame)</option>
+                                        <option value="us_minimal_black_brass_board">🖤 极简曜石黑烫金画板 (Obsidian Brass Frame)</option>
+                                    </optgroup>
+                                </select>
+                                <label>轮廓形状</label>
+                                <select id="rop-scroll-bg-shape" class="rop-select">
+                                    <option value="rect">⬛ 矩形卡片 (默认)</option>
+                                    <option value="circle">⚪ 圆形徽章</option>
+                                    <option value="oval">🥚 椭圆形</option>
+                                    <option value="heart">❤️ 爱心形状</option>
+                                    <option value="irregular_paper">📜 不规则手撕纸</option>
+                                    <option value="arch">🏛️ 教堂拱门形</option>
                                 </select>
                                 <label>颜色</label><input type="color" id="rop-scroll-bg-color" class="rop-color" value="#000000">
                                 <label>透明度%</label><input type="number" id="rop-scroll-bg-opacity" class="rop-input" min="0" max="100" value="75">
@@ -2240,6 +2300,16 @@ class ReelsOverlayPanel {
                                     <option value="vet_dogtag_steel">🏷️ 美军拉丝钢印铭牌底衬</option>
                                     <option value="vet_poppy_parchment">🌺 纪念虞美人花宣纸贴条</option>
                                 </optgroup>
+                                <optgroup label="🤍 美式极简与圣诞微边框系列">
+                                    <option value="us_minimal_oat_hairline">🤍 美式燕麦奶油细金框</option>
+                                    <option value="us_minimal_sage_brass">🌿 鼠尾草绿圣诞细金框</option>
+                                    <option value="us_minimal_burgundy_velvet">🍷 红酒勃艮第丝绒细框</option>
+                                    <option value="us_minimal_midnight_star">🌌 午夜蓝静夜微星框</option>
+                                    <option value="us_minimal_nordic_frost">❄️ 北欧极简冰雪细银框</option>
+                                    <option value="us_minimal_deckle_paper">📄 极简手撕棉纸双框</option>
+                                    <option value="us_minimal_cinnamon_stitch">🤎 肉桂拿铁缝线毛边框</option>
+                                    <option value="us_minimal_black_brass">🖤 极简曜石黑烫金框</option>
+                                </optgroup>
                                 <option value="custom">➕ 导入单张笔刷图...</option>
                             </select>
                             <button id="rop-title-brush-upload-btn" class="rop-btn" type="button" title="选取单张笔刷图片导入 (PNG/JPG/WEBP)" style="padding:4px 7px; font-size:11px; white-space:nowrap; cursor:pointer; background:var(--bg-secondary, #333); border:1px solid var(--border-color, #555); border-radius:4px; color:var(--text-color, #fff);">📁 导入单图</button>
@@ -2394,6 +2464,16 @@ class ReelsOverlayPanel {
                                     <option value="vet_honor_medal_banner">🎖️ 退伍军人金章深蓝横幅</option>
                                     <option value="vet_dogtag_steel">🏷️ 美军拉丝钢印铭牌底衬</option>
                                     <option value="vet_poppy_parchment">🌺 纪念虞美人花宣纸贴条</option>
+                                </optgroup>
+                                <optgroup label="🤍 美式极简与圣诞微边框系列">
+                                    <option value="us_minimal_oat_hairline">🤍 美式燕麦奶油细金框</option>
+                                    <option value="us_minimal_sage_brass">🌿 鼠尾草绿圣诞细金框</option>
+                                    <option value="us_minimal_burgundy_velvet">🍷 红酒勃艮第丝绒细框</option>
+                                    <option value="us_minimal_midnight_star">🌌 午夜蓝静夜微星框</option>
+                                    <option value="us_minimal_nordic_frost">❄️ 北欧极简冰雪细银框</option>
+                                    <option value="us_minimal_deckle_paper">📄 极简手撕棉纸双框</option>
+                                    <option value="us_minimal_cinnamon_stitch">🤎 肉桂拿铁缝线毛边框</option>
+                                    <option value="us_minimal_black_brass">🖤 极简曜石黑烫金框</option>
                                 </optgroup>
                                 <option value="custom">➕ 导入单张笔刷图...</option>
                             </select>
@@ -3241,7 +3321,7 @@ class ReelsOverlayPanel {
             'rop-scroll-feather-mode',
             'rop-scroll-feather-top', 'rop-scroll-feather-bottom', 'rop-scroll-feather-top-offset', 'rop-scroll-feather-bottom-offset',
             'rop-scroll-feather-left', 'rop-scroll-feather-right', 'rop-scroll-feather-left-offset', 'rop-scroll-feather-right-offset',
-            'rop-scroll-bg-enabled', 'rop-scroll-bg-style', 'rop-scroll-bg-color', 'rop-scroll-bg-opacity',
+            'rop-scroll-bg-enabled', 'rop-scroll-bg-shape', 'rop-scroll-bg-style', 'rop-scroll-bg-color', 'rop-scroll-bg-opacity',
             'rop-scroll-bg-scroll-follow',
             'rop-scroll-bg-offset-x', 'rop-scroll-bg-offset-y',
             'rop-scroll-bg-radius', 'rop-scroll-bg-pad-top', 'rop-scroll-bg-pad-bottom',
@@ -3541,6 +3621,40 @@ class ReelsOverlayPanel {
                 this._syncToOverlay();
             });
         }
+        // 一键切换滚动卡片轮廓形状 (方形 / 圆形 / 椭圆 / 爱心 / 不规则纸 / 拱门)
+        this.container.querySelectorAll('.rop-scroll-card-shape-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const shape = btn.dataset.cardShape || 'rect';
+                this._val('rop-scroll-bg-shape', shape);
+                this.container.querySelectorAll('.rop-scroll-card-shape-btn').forEach(b => {
+                    b.classList.toggle('is-active', (b.dataset.cardShape || 'rect') === shape);
+                });
+                if (shape !== 'rect') {
+                    this._val('rop-scroll-bg-enabled', true);
+                    if (Number(this._get('rop-scroll-bg-opacity') || 0) < 85) {
+                        this._val('rop-scroll-bg-opacity', 95);
+                        this._val('rop-scroll-bg-opacity-quick', 95);
+                        this._val('rop-scroll-bg-opacity-quick-num', 95);
+                    }
+                    const curStyle = this._get('rop-scroll-bg-style') || 'solid';
+                    if (curStyle === 'solid' && !this._get('rop-scroll-bg-border-enabled')) {
+                        this._val('rop-scroll-bg-style', 'us_minimal_oat_hairline_board');
+                        this._val('rop-scroll-color', '#231C16');
+                        this._val('rop-scroll-stroke-width', 0);
+                        this._val('rop-scroll-title-color', '#7C5826');
+                        this._val('rop-scroll-bg-edge-feather', 0);
+                    }
+                    if (shape === 'circle' || shape === 'heart') {
+                        const storedW = this._getScrollBgStoredSize('width');
+                        const storedH = this._getScrollBgStoredSize('height');
+                        if (storedW <= 0) this._setScrollBgSizeField('width', 860, this._selectedOv);
+                        if (storedH <= 0) this._setScrollBgSizeField('height', 860, this._selectedOv);
+                    }
+                }
+                this._syncToOverlay();
+            });
+        });
         // 一键切换左上角小图标角标设计
         this.container.querySelectorAll('.rop-scroll-corner-badge-quick').forEach(btn => {
             btn.addEventListener('click', (e) => {
@@ -3670,6 +3784,9 @@ class ReelsOverlayPanel {
                     thx_terracotta_botanical: { body: '#2B1D17', stroke: '#FAF6F0', sw: 1.2, title: '#9E472A', ts: '#FAF6F0' },
                     thx_sage_gratitude_frame: { body: '#233025', stroke: '#FBF9F5', sw: 1.2, title: '#4F614A', ts: '#FBF9F5' },
                     thx_heirloom_kraft_twine: { body: '#291D15', stroke: '#EDE0C8', sw: 1.4, title: '#843A22', ts: '#EDE0C8' },
+                    us_minimal_oat_hairline_board: { body: '#231C16', stroke: '#FAF6EE', sw: 0, title: '#7C5826', ts: '#FAF6EE' },
+                    us_minimal_nordic_frost_board: { body: '#0F233A', stroke: '#EBF2F9', sw: 0, title: '#1E40AF', ts: '#EBF2F9' },
+                    us_minimal_deckle_paper_board: { body: '#1F1A17', stroke: '#FAF7F0', sw: 0, title: '#7C2D12', ts: '#FAF7F0' },
                 };
                 const darkBoards = {
                     kraft_clipboard: { body: '#FFFDF9', stroke: '#3E2723', sw: 2.5, title: '#FFE082', ts: '#3E2723' },
@@ -3688,6 +3805,11 @@ class ReelsOverlayPanel {
                     vet_dogtag_steel_board: { body: '#F8FAFC', stroke: '#0F172A', sw: 2.4, title: '#E2E8F0', ts: '#0F172A' },
                     thx_spiced_amber_hearth: { body: '#FAF4EA', stroke: '#22120B', sw: 1.8, title: '#E5C28E', ts: '#22120B' },
                     thx_espresso_gold_minimal: { body: '#F8F3EA', stroke: '#1B130F', sw: 1.8, title: '#DFB67E', ts: '#1B130F' },
+                    us_minimal_sage_brass_board: { body: '#FAF6EE', stroke: '#16251D', sw: 0, title: '#F5D68E', ts: '#16251D' },
+                    us_minimal_burgundy_velvet_board: { body: '#FFF9F0', stroke: '#2D070E', sw: 0, title: '#F5D692', ts: '#2D070E' },
+                    us_minimal_midnight_star_board: { body: '#F8FAFC', stroke: '#07101E', sw: 0, title: '#F6DE9C', ts: '#07101E' },
+                    us_minimal_cinnamon_stitch_board: { body: '#FFF8F0', stroke: '#2A160E', sw: 0, title: '#FCD34D', ts: '#2A160E' },
+                    us_minimal_black_brass_board: { body: '#FFFFFF', stroke: '#000000', sw: 0, title: '#E4C484', ts: '#000000' },
                 };
                 const palette = lightBoards[preset] || darkBoards[preset];
                 if (palette) {
@@ -3701,7 +3823,7 @@ class ReelsOverlayPanel {
                 this._syncToOverlay();
             });
         });
-        // 一键切换滚动字幕逐行贴字底衬（旧报纸剪报条 / 圣诞拐杖糖带 / 红丝绒带 / 松林覆雪带 / 姜饼签 / 退伍军人节）
+        // 一键切换滚动字幕逐行贴字底衬（旧报纸剪报条 / 圣诞拐杖糖带 / 红丝绒带 / 松林覆雪带 / 姜饼签 / 退伍军人节 / 美式极简）
         this.container.querySelectorAll('.rop-scroll-body-bg-preset').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.preventDefault();
@@ -3719,7 +3841,9 @@ class ReelsOverlayPanel {
                 this._val('rop-scroll-body-bg-pad-h', 24);
                 this._val('rop-scroll-body-bg-pad-top', 11);
                 this._val('rop-scroll-body-bg-pad-bottom', 11);
-                const isLightCutout = style === 'newspaper_cutout' || style === 'newspaper_sepia' || style === 'torn_cream_paper' || style === 'vet_poppy_parchment' || style === 'vet_dogtag_steel';
+                const isLightCutout = style === 'newspaper_cutout' || style === 'newspaper_sepia' || style === 'torn_cream_paper'
+                    || style === 'vet_poppy_parchment' || style === 'vet_dogtag_steel'
+                    || style === 'us_minimal_oat_hairline' || style === 'us_minimal_nordic_frost' || style === 'us_minimal_deckle_paper';
                 if (isLightCutout) {
                     this._val('rop-scroll-color', style === 'vet_dogtag_steel' ? '#0F172A' : (style === 'vet_poppy_parchment' ? '#1C1917' : (style === 'newspaper_sepia' ? '#3E2616' : '#3B2220')));
                     this._val('rop-scroll-stroke-color', style === 'vet_dogtag_steel' ? '#F8FAFC' : '#F4F0E8');
@@ -7391,6 +7515,11 @@ class ReelsOverlayPanel {
             this._val('rop-scroll-focus-end-pct', ov.scroll_focus_end_pct ?? 54);
             // 卡片背景
             this._val('rop-scroll-bg-enabled', ov.bg_enabled || false);
+            const _curCardShape = ov.bg_shape || 'rect';
+            this._val('rop-scroll-bg-shape', _curCardShape);
+            this.container.querySelectorAll('.rop-scroll-card-shape-btn').forEach(b => {
+                b.classList.toggle('is-active', (b.dataset.cardShape || 'rect') === _curCardShape);
+            });
             this._val('rop-scroll-bg-style', ov.bg_style || 'solid');
             this._val('rop-scroll-bg-color', ov.bg_color || '#000000');
             const _bgOpPct = Math.round((ov.bg_opacity ?? 191) / 255 * 100);
@@ -8080,6 +8209,10 @@ class ReelsOverlayPanel {
             ov.scroll_focus_end_pct = Number(this._get('rop-scroll-focus-end-pct') ?? 54);
             // 卡片背景
             ov.bg_enabled = this._get('rop-scroll-bg-enabled');
+            ov.bg_shape = this._get('rop-scroll-bg-shape') || 'rect';
+            this.container.querySelectorAll('.rop-scroll-card-shape-btn').forEach(b => {
+                b.classList.toggle('is-active', (b.dataset.cardShape || 'rect') === ov.bg_shape);
+            });
             ov.bg_style = this._get('rop-scroll-bg-style') || 'solid';
             ov.bg_color = this._get('rop-scroll-bg-color');
             ov.bg_opacity = Math.round(this._get('rop-scroll-bg-opacity') / 100 * 255);
@@ -9354,6 +9487,11 @@ class ReelsOverlayPanel {
             const tags = [];
             if (/kraft|牛皮/.test(hay)) { flags.add('kraft'); tags.push('牛皮纸'); }
             if (/minimal|简约|极简|linen|vellum/.test(hay)) { flags.add('minimal'); tags.push('简约纸张'); }
+            if (st.bg_shape && st.bg_shape !== 'rect') {
+                flags.add('shaped');
+                const shapeTagMap = { circle: '⚪ 圆形', oval: '🥚 椭圆', heart: '❤️ 爱心', irregular_paper: '📜 不规则纸', arch: '🏛️ 拱门' };
+                tags.push(shapeTagMap[st.bg_shape] || st.bg_shape);
+            }
             if (/plaid|grid|tartan|格子|格纹|方格/.test(hay)) { flags.add('plaid'); tags.push('格子'); }
             if (/vintage|newspaper|parchment|herbarium|hymnal|letterpress|复古|古书|报刊|手稿|圣诗/.test(hay)) { flags.add('vintage'); tags.push('复古纸张'); }
             if (/old_photo|老照片|拍立得|胶卷/.test(hay)) { flags.add('oldphoto'); tags.push('老照片'); }
@@ -9474,6 +9612,7 @@ class ReelsOverlayPanel {
         const countBadgeText = `共 ${items.length} 款 · sc-01 ~ sc-${builtinCount}`;
 
         const FILTER_CHIPS = [
+            ['shaped', '💠 异形/圆/心/不规则纸'],
             ['thanksgiving', '🍂 感恩节简约'],
             ['christmas', '🎄 圣诞贺卡'],
             ['kraft', '📦 牛皮纸'],

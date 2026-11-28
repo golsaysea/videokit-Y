@@ -547,19 +547,19 @@ test('A20: All 114 preset IDs (se-*, sub-*, scroll-*, ov-*), Canvas style routin
         resolveBuiltinPreset,
     } = require('../src/reels-presets-init.js');
 
-    // 1. All 300 subtitle/scroll preset IDs + 40 overlay preset IDs + 444 scroll style IDs (sc-01..sc-222 & scroll-01..scroll-222) must resolve
+    // 1. All 308 subtitle/scroll preset IDs + 40 overlay preset IDs + 464 scroll style IDs (sc-01..sc-232 & scroll-01..scroll-232) must resolve
     const subIds = Object.keys(REELS_PRESET_ID_MAP);
     const ovIds = Object.keys(REELS_OVERLAY_PRESET_ID_MAP);
     const scIds = Object.keys(REELS_SCROLL_PRESET_ID_MAP);
-    assert.equal(subIds.length, 300, 'Expected 300 subtitle/scroll preset IDs (including sub-256..sub-267)');
+    assert.equal(subIds.length, 308, 'Expected 308 subtitle/scroll preset IDs (including sub-256..sub-275)');
     assert.equal(ovIds.length, 40, 'Expected 40 overlay preset IDs (including ov-37..ov-40)');
-    assert.equal(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 222, 'Expected all 222 builtin scroll style presets');
-    assert.equal(scIds.length, 444, 'Expected all 444 scroll style ID mappings (sc-01..sc-222 & scroll-01..scroll-222)');
+    assert.equal(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 232, 'Expected all 232 builtin scroll style presets');
+    assert.equal(scIds.length, 464, 'Expected all 464 scroll style ID mappings (sc-01..sc-232 & scroll-01..scroll-232)');
     for (const id of [...subIds, ...ovIds, ...scIds]) {
         const resolved = resolveBuiltinPreset(id);
         assert.ok(resolved, `Preset ID ${id} must resolve`);
     }
-    for (let n = 1; n <= 222; n++) {
+    for (let n = 1; n <= 232; n++) {
         const pad = n < 10 ? `0${n}` : `${n}`;
         assert.ok(resolveBuiltinPreset(`sc-${pad}`), `Legacy preset ID sc-${pad} must still resolve`);
         assert.ok(resolveBuiltinPreset(`scroll-${pad}`), `Legacy preset alias scroll-${pad} must still resolve`);
@@ -828,10 +828,10 @@ test('A25: Canva bridge SSRF protection, preset catalog, async job queue, tokeni
     assert.ok(segs[0].end > 0 && segs[0].end <= segs[1].start + 0.001);
     assert.equal(segs[1].end, 8);
 
-    // 3. Preset catalog reflects restored 222 scroll styles + 267 subtitles + Cardinal feather cursor + sentence reveal
+    // 3. Preset catalog reflects restored 232 scroll styles + 275 subtitles + Cardinal feather cursor + sentence reveal
     const catalog = buildCanvaPresetCatalog();
-    assert.equal(catalog.scrolls.length, 222, 'Canva catalog must expose all 222 sc-* presets');
-    assert.equal(catalog.subtitles.length, 267, 'Canva catalog must expose all 267 sub-* presets');
+    assert.equal(catalog.scrolls.length, 232, 'Canva catalog must expose all 232 sc-* presets');
+    assert.equal(catalog.subtitles.length, 275, 'Canva catalog must expose all 275 sub-* presets');
     assert.equal(catalog.overlays.length, 40, 'Canva catalog must expose all 40 ov-* presets');
     assert.ok(catalog.cursorIcons.some(c => c.id === 'cardinal_feather'), 'Canva catalog must include cardinal_feather');
     assert.ok(catalog.revealTypes.some(r => r.id === 'sentence'), 'Canva catalog must include sentence reveal option');
@@ -883,7 +883,7 @@ test('A25: Canva bridge SSRF protection, preset catalog, async job queue, tokeni
         });
         assert.equal(presetsRes.status, 200);
         const presetsBody = await presetsRes.json();
-        assert.equal(presetsBody.scrolls.length, 222);
+        assert.equal(presetsBody.scrolls.length, 232);
 
         // Submit Canva render job with Cardinal feather & sentence reveal behind forwarded HTTPS proxy headers
         const renderRes = await fetch(`${base}/api/canva/render`, {

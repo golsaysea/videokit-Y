@@ -4935,9 +4935,9 @@ test('Scroll subtitle inspector organizes controls into clean collapsibles while
     assert.match(scrollBlock, /<details class="rop-scroll-subacc" id="rop-scroll-acc-tw-icons">/);
 
     // All preset/button counts remain intact inside accordions
-    assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-card-bg-preset/g) || []).length, 25);
+    assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-card-bg-preset/g) || []).length, 29);
     assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-corner-badge-quick/g) || []).length, 13);
-    assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-body-bg-preset/g) || []).length, 13);
+    assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-body-bg-preset/g) || []).length, 19);
     assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-tw-style-preset/g) || []).length, 14);
     assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-tw-icon-chip/g) || []).length, 64);
     assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-feather-preset/g) || []).length, 5);
@@ -7680,7 +7680,7 @@ test('Decor panel supports explicit apply-this-page (task) and apply-this-tab (t
     assert.strictEqual(tB1.overlays.find(o => o.type === 'decor')?.decor_style, 'cinema_35mm_grain', 'In task mode, tabB must remain untouched');
 });
 
-test('All 222 scroll presets (sc-01..sc-222) + all 31 boards & 78 emblems render cleanly without collapsing variants', () => {
+test('All 232 scroll presets (sc-01..sc-232) + all boards & 78 emblems render cleanly without collapsing variants', () => {
     const sandbox = loadBrowserScript('src/reels-anim-engine.js', {
         window: { addEventListener() {} },
     });
@@ -7695,8 +7695,8 @@ test('All 222 scroll presets (sc-01..sc-222) + all 31 boards & 78 emblems render
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, REELS_SCROLL_PRESET_ID_MAP, resolveBuiltinPreset } = sandbox.window;
 
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 222, 'Expected all 222 built-in scroll style presets');
-    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 444, 'Expected all 444 scroll preset ID mappings (sc-01..222 & scroll-01..222)');
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 232, 'Expected all 232 built-in scroll style presets');
+    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 464, 'Expected all 464 scroll preset ID mappings (sc-01..232 & scroll-01..232)');
 
     const newBoardIds = [
         'kraft_torn_note', 'kraft_stamped_letter', 'kraft_espresso_prayer',
@@ -7763,12 +7763,12 @@ test('All 222 scroll presets (sc-01..sc-222) + all 31 boards & 78 emblems render
         createPattern() { return null; },
     };
 
-    // 1. Validate & render all 222 scroll presets sc-01..sc-222 directly without alias collapsing
+    // 1. Validate & render all 232 scroll presets sc-01..sc-232 directly without alias collapsing
     const seenNames = new Set();
     const seenCardBoardsInNaSpecs = new Set();
     const seenCategories = new Set();
     const seenXmasEmblems = new Set();
-    for (let num = 1; num <= 222; num++) {
+    for (let num = 1; num <= 232; num++) {
         const pad = num < 10 ? `0${num}` : `${num}`;
         const scId = `sc-${pad}`;
         const aliasId = `scroll-${pad}`;
@@ -8087,7 +8087,7 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     const modal = appendedById['rop-scroll-style-picker-popover'];
     assert.ok(modal && modal.classList.contains('rsl-backdrop'), 'Modal #rop-scroll-style-picker-popover must use rsl-backdrop class');
     assert.ok(modal.innerHTML.includes('rsl-dialog'), 'Modal must render centered .rsl-dialog');
-    assert.strictEqual(modal.querySelectorAll('.rsl-card').length, 222, 'All 222 scroll cards must render inside studio grid');
+    assert.strictEqual(modal.querySelectorAll('.rsl-card').length, 232, 'All 232 scroll cards must render inside studio grid');
     assert.ok(modal.querySelectorAll('.rsl-chip').length >= 12, 'Expected full material/element filter chips including life and christmas');
     assert.ok(rafQueue.length > 0, 'Lazy canvas thumbnail & stage RAF loops must be scheduled');
 
@@ -8101,8 +8101,8 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     assert.ok(oldPhotoChip, 'Expected 老照片 filter chip');
     oldPhotoChip.dispatchEvent({ type: 'click' });
     const visibleAfterChip = modal.querySelectorAll('.rsl-card').filter(c => c.style.display !== 'none');
-    assert.ok(visibleAfterChip.length > 0 && visibleAfterChip.length < 222, 'Selecting oldphoto chip should filter cards');
-    assert.ok(modal.querySelector('.rsl-count-readout').textContent.includes(`显示 ${visibleAfterChip.length} / 222`));
+    assert.ok(visibleAfterChip.length > 0 && visibleAfterChip.length < 232, 'Selecting oldphoto chip should filter cards');
+    assert.ok(modal.querySelector('.rsl-count-readout').textContent.includes(`显示 ${visibleAfterChip.length} / 232`));
 
     // Verify Christmas chip shows all 50 Christmas cards sc-149..sc-198 (and does NOT include sc-199..sc-214 Thanksgiving cards)
     oldPhotoChip.dispatchEvent({ type: 'click' });
@@ -8110,7 +8110,7 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     assert.ok(xmasChip, 'Expected 🎄 圣诞贺卡 filter chip');
     xmasChip.dispatchEvent({ type: 'click' });
     const xmasCards = modal.querySelectorAll('.rsl-card').filter(c => c.style.display !== 'none');
-    assert.ok(xmasCards.length >= 50 && xmasCards.length < 222, `Expected >= 50 Christmas scroll cards without overflowing into sc-199..214, got ${xmasCards.length}`);
+    assert.ok(xmasCards.length >= 50 && xmasCards.length < 232, `Expected >= 50 Christmas scroll cards without overflowing into sc-199..214, got ${xmasCards.length}`);
 
     // Verify Thanksgiving chip shows all 16 Thanksgiving cards sc-199..sc-214 minimalist autumn/prayer cards
     xmasChip.dispatchEvent({ type: 'click' });
@@ -8118,7 +8118,7 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     assert.ok(thxChip, 'Expected 🍂 感恩节极简 filter chip');
     thxChip.dispatchEvent({ type: 'click' });
     const thxCards = modal.querySelectorAll('.rsl-card').filter(c => c.style.display !== 'none');
-    assert.ok(thxCards.length >= 16 && thxCards.length < 222, `Expected >= 16 Thanksgiving scroll cards without leaking Christmas deck, got ${thxCards.length}`);
+    assert.ok(thxCards.length >= 16 && thxCards.length < 232, `Expected >= 16 Thanksgiving scroll cards without leaking Christmas deck, got ${thxCards.length}`);
 
     // Clear chip & search for 白头鹰
     thxChip.dispatchEvent({ type: 'click' });
@@ -16914,6 +16914,179 @@ test('ReelsPreviewV2 opens, loads intro audio, and syncs audio without Reference
 
     v2.close();
 });
+
+test('American minimalist T-subtitles (sub-268~275) and multi-shape bordered scroll cards (sc-223~232) register and render cleanly', () => {
+    const ops = { arc: 0, ellipse: 0, bezier: 0, quad: 0, lineTo: 0, clip: 0, stroke: 0, fill: 0, texts: [] };
+    const mockGrad = { addColorStop() {} };
+    const createShapeCtx = () => {
+        let saveDepth = 0;
+        return {
+            font: '48px Lora',
+            fillStyle: '#ffffff',
+            strokeStyle: '#000000',
+            textBaseline: 'alphabetic',
+            textAlign: 'center',
+            direction: 'ltr',
+            globalAlpha: 1,
+            lineWidth: 1,
+            lineJoin: 'round',
+            canvas: { width: 1080, height: 1920 },
+            get saveDepth() { return saveDepth; },
+            save() { saveDepth++; },
+            restore() { saveDepth--; },
+            translate() {},
+            rotate() {},
+            scale() {},
+            beginPath() {},
+            closePath() {},
+            moveTo() {},
+            lineTo() { ops.lineTo++; },
+            quadraticCurveTo() { ops.quad++; },
+            bezierCurveTo() { ops.bezier++; },
+            ellipse() { ops.ellipse++; },
+            arc() { ops.arc++; },
+            roundRect() {},
+            rect() {},
+            clip() { ops.clip++; },
+            fill() { ops.fill++; },
+            stroke() { ops.stroke++; },
+            clearRect() {},
+            fillRect() { ops.fill++; },
+            strokeRect() { ops.stroke++; },
+            setLineDash() {},
+            drawImage() {},
+            measureText(str) {
+                return { width: String(str || '').length * 22, actualBoundingBoxAscent: 38, actualBoundingBoxDescent: 9 };
+            },
+            fillText(str, x, y) { ops.texts.push({ str: String(str), x, y }); },
+            strokeText() {},
+            createPattern() { return {}; },
+            createLinearGradient() { return mockGrad; },
+            createRadialGradient() { return mockGrad; },
+        };
+    };
+
+    const sandbox = {
+        console,
+        Math,
+        document: {
+            createElement(tag) {
+                if (tag === 'canvas') {
+                    const ctx = createShapeCtx();
+                    return { width: 1080, height: 1920, getContext: () => ctx };
+                }
+                return {};
+            },
+        },
+        navigator: { hardwareConcurrency: 4 },
+        localStorage: { getItem: () => null, setItem() {} },
+        window: null,
+    };
+    sandbox.window = sandbox;
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-presets-init.js', sandbox);
+
+    const engine = sandbox.window.ReelsBrushEngine;
+    assert.ok(engine && engine.MINIMAL_RIBBON_SPECS, 'ReelsBrushEngine.MINIMAL_RIBBON_SPECS must be exposed');
+
+    const minimalIds = [
+        'us_minimal_oat_hairline',
+        'us_minimal_sage_brass',
+        'us_minimal_burgundy_velvet',
+        'us_minimal_midnight_star',
+        'us_minimal_nordic_frost',
+        'us_minimal_deckle_paper',
+        'us_minimal_cinnamon_stitch',
+        'us_minimal_black_brass',
+    ];
+    for (const id of minimalIds) {
+        assert.ok(engine.TEXT_BACKING_STYLES[id], `Missing TEXT_BACKING_STYLES entry: ${id}`);
+        assert.equal(engine.TEXT_BACKING_STYLES[id].mode, 'minimal_ribbon');
+        assert.ok(engine.CARD_BACKGROUND_STYLES[`${id}_board`], `Missing CARD_BACKGROUND_STYLES board: ${id}_board`);
+        assert.equal(engine._resolveCardStyleId(id), `${id}_board`);
+        assert.equal(engine._resolveCutoutStyleId(`${id}_board`), id);
+
+        const rCtx = createShapeCtx();
+        engine.drawTextCutoutBacking(rCtx, [
+            { text: 'Grace & Peace', x: 240, y: 900, w: 600, h: 64, fontSize: 56, lineIndex: 0 },
+            { text: 'This Christmas', x: 260, y: 980, w: 560, h: 64, fontSize: 56, lineIndex: 1 },
+        ], { style: id, padX: 24, padY: 12 });
+        assert.equal(rCtx.saveDepth, 0, `drawTextCutoutBacking must balance save/restore for ${id}`);
+    }
+
+    // 1) Verify sub-268 ~ sub-275 subtitle presets
+    for (let i = 0; i < 8; i++) {
+        const code = `sub-${268 + i}`;
+        const presetName = sandbox.window.REELS_PRESET_ID_MAP[code];
+        assert.ok(presetName, `Missing ${code} in REELS_PRESET_ID_MAP`);
+        const resolved = sandbox.window.resolveBuiltinPreset(code);
+        assert.ok(resolved && resolved.kind === 'subtitle', `Expected resolveBuiltinPreset(${code}) to resolve subtitle`);
+        assert.equal(resolved.preset.use_box, true);
+        assert.equal(resolved.preset.box_brush_style, minimalIds[i]);
+    }
+
+    // 2) Verify sc-223 ~ sc-232 scroll presets + scroll-223 ~ scroll-232 aliases + bg_shape coverage
+    const expectedShapes = ['rect', 'heart', 'circle', 'oval', 'irregular_paper', 'arch', 'heart', 'circle', 'irregular_paper', 'arch'];
+    for (let i = 0; i < expectedShapes.length; i++) {
+        const num = 223 + i;
+        const scCode = `sc-${num}`;
+        const scrollCode = `scroll-${num}`;
+        const resSc = sandbox.window.resolveBuiltinPreset(scCode);
+        const resScroll = sandbox.window.resolveBuiltinPreset(scrollCode);
+        assert.ok(resSc && resSc.kind === 'scroll_style', `Expected ${scCode} to resolve as scroll_style preset`);
+        assert.ok(resScroll && resScroll.kind === 'scroll_style', `Expected ${scrollCode} to resolve as scroll_style preset`);
+        assert.equal(resSc.style.bg_shape, expectedShapes[i], `${scCode} must carry expected bg_shape`);
+    }
+
+    // 3) Geometry & full scroll overlay render checks across all 6 card shapes
+    const circleBox = engine._getCardShapeEffectiveBox('circle', 100, 500, 880, 1020);
+    assert.equal(circleBox.w, circleBox.h, 'Circle shape effective box must produce equal width & height');
+    assert.equal(circleBox.w, 880);
+
+    for (const shape of ['rect', 'circle', 'oval', 'heart', 'irregular_paper', 'arch']) {
+        ops.arc = 0; ops.ellipse = 0; ops.bezier = 0; ops.quad = 0; ops.lineTo = 0; ops.texts = [];
+        const cardCtx = createShapeCtx();
+        const ov = sandbox.window.ReelsOverlay.createScrollOverlay({
+            x: 110, y: 600, w: 860, h: 860,
+            bg_enabled: true,
+            bg_shape: shape,
+            bg_style: 'us_minimal_oat_hairline_board',
+            bg_opacity: 250,
+            scroll_title: 'PRAYER CARD',
+            content: 'Lord fill our home\nwith stillness and light.\nAmen.',
+            start: 0,
+            end: 10,
+            scroll_from_y: 850,
+            scroll_to_y: 500,
+        });
+        assert.equal(ov.bg_shape, shape);
+        assert.doesNotThrow(
+            () => sandbox.window.ReelsOverlay.drawOverlay(cardCtx, ov, 2.5, 1080, 1920),
+            `Drawing scroll overlay with shape=${shape} must not throw`
+        );
+        assert.equal(cardCtx.saveDepth, 0, `Shape=${shape} drawOverlay must keep saveDepth balanced`);
+        assert.ok(ops.texts.length >= 2, `Expected rendered text inside shape=${shape}, got ${ops.texts.length}`);
+        if (shape === 'oval') assert.ok(ops.ellipse > 0, 'Oval shape must trace ctx.ellipse');
+        if (shape === 'heart') assert.ok(ops.bezier > 0, 'Heart shape must trace ctx.bezierCurveTo');
+        if (shape === 'arch') assert.ok(ops.ellipse > 0 && ops.quad > 0, 'Arch shape must trace dome + corners');
+        if (shape === 'irregular_paper') assert.ok(ops.lineTo > 15, 'Irregular paper must trace multi-segment organic edges');
+    }
+
+    // 4) UI selectors check
+    const indexHtml = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    const panelJs = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    const batchJs = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
+    for (const id of minimalIds) {
+        assert.ok(indexHtml.includes(id), `index.html must expose ${id}`);
+        assert.ok(panelJs.includes(id), `reels-overlay-panel.js must expose ${id}`);
+        assert.ok(batchJs.includes(id), `batch-reels.js reelsApplyTextBackingPreset must support ${id}`);
+    }
+    assert.ok(panelJs.includes('rop-scroll-bg-shape'), 'reels-overlay-panel.js must expose #rop-scroll-bg-shape selector');
+    for (const shape of ['rect', 'circle', 'oval', 'heart', 'irregular_paper', 'arch']) {
+        assert.ok(panelJs.includes(`data-card-shape="${shape}"`), `Panel must have quick shape chip for ${shape}`);
+    }
+});
+
 
 
 

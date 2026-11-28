@@ -6537,6 +6537,102 @@ const REELS_VIRAL_100_CODES = {};
             pos_y: 0.58, wrap_width_percent: 84, wrap_lines: 3, line_spacing: 18, max_words_per_segment: 8, max_words_per_line: 4,
             anim_in_type: 'holy_glow', anim_in_duration: 0.30, anim_in_easing: 'ease_out',
         })],
+        ['sub-268', '🤍 美式极简_燕麦细金边框T字幕', mk({
+            font_family: 'Lora', font_weight: 700, italic: true, fontsize: 56, bold: true,
+            color_text: '#231C16', color_high: '#8F6224', highlight_enabled: true, karaoke_highlight: true,
+            hide_until_spoken: false, unread_opacity: 255,
+            use_stroke: false, border_width: 0, shadow_blur: 0, opacity_shadow: 0,
+            use_box: true, box_adaptive_width: true, box_connected: false,
+            box_brush_style: 'us_minimal_oat_hairline',
+            color_bg: '#F5EFE2', opacity_bg: 252, box_padding_x: 24, box_padding_y: 12, box_radius: 11,
+            pos_y: 0.56, wrap_width_percent: 72, wrap_lines: 2, line_spacing: 16,
+            max_words_per_segment: 6, max_words_per_line: 3, balanced_two_line_wrap: true,
+            anim_in_type: 'fade', anim_in_duration: 0.20, anim_in_easing: 'ease_out',
+        })],
+        ['sub-269', '🌿 美式极简_鼠尾草绿圣诞金框', mk({
+            font_family: 'Playfair Display', font_weight: 700, italic: true, fontsize: 56, bold: true,
+            color_text: '#FAF6EE', color_high: '#F6DE8A', highlight_enabled: true, karaoke_highlight: true,
+            hide_until_spoken: false, unread_opacity: 255,
+            use_stroke: false, border_width: 0, shadow_blur: 2, opacity_shadow: 110, color_shadow: '#08150E',
+            use_box: true, box_adaptive_width: true, box_connected: false,
+            box_brush_style: 'us_minimal_sage_brass',
+            color_bg: '#25392F', opacity_bg: 252, box_padding_x: 24, box_padding_y: 12, box_radius: 12,
+            pos_y: 0.56, wrap_width_percent: 72, wrap_lines: 2, line_spacing: 16,
+            max_words_per_segment: 6, max_words_per_line: 3, balanced_two_line_wrap: true,
+            anim_in_type: 'fade', anim_in_duration: 0.20, anim_in_easing: 'ease_out',
+        })],
+        ['sub-270', '🍷 美式极简_勃艮第丝绒微金框', mk({
+            font_family: 'Cormorant Garamond', font_weight: 700, italic: true, fontsize: 60, bold: true,
+            color_text: '#FFF9F0', color_high: '#F5D692', highlight_enabled: true, karaoke_highlight: true,
+            hide_until_spoken: false, unread_opacity: 255,
+            use_stroke: false, border_width: 0, shadow_blur: 2, opacity_shadow: 120, color_shadow: '#24050B',
+            use_box: true, box_adaptive_width: true, box_connected: false,
+            box_brush_style: 'us_minimal_burgundy_velvet',
+            color_bg: '#52111D', opacity_bg: 252, box_padding_x: 24, box_padding_y: 12, box_radius: 12,
+            pos_y: 0.56, wrap_width_percent: 72, wrap_lines: 2, line_spacing: 16,
+            max_words_per_segment: 6, max_words_per_line: 3, balanced_two_line_wrap: true,
+            anim_in_type: 'fade', anim_in_duration: 0.20, anim_in_easing: 'ease_out',
+        })],
+        ['sub-271', '🌌 美式极简_午夜静夜微星金框', mk({
+            font_family: 'Playfair Display', font_weight: 700, italic: true, fontsize: 56, bold: true,
+            color_text: '#F8FAFC', color_high: '#FDE68A', highlight_enabled: true, karaoke_highlight: true,
+            hide_until_spoken: false, unread_opacity: 255,
+            use_stroke: false, border_width: 0, shadow_blur: 2, opacity_shadow: 110, color_shadow: '#040914',
+            use_box: true, box_adaptive_width: true, box_connected: false,
+            box_brush_style: 'us_minimal_midnight_star',
+            color_bg: '#0D1B2F', opacity_bg: 252, box_padding_x: 24, box_padding_y: 12, box_radius: 12,
+            pos_y: 0.56, wrap_width_percent: 72, wrap_lines: 2, line_spacing: 16,
+            max_words_per_segment: 6, max_words_per_line: 3, balanced_two_line_wrap: true,
+            anim_in_type: 'fade', anim_in_duration: 0.20, anim_in_easing: 'ease_out',
+        })],
+        ['sub-272', '❄️ 美式极简_北欧冰雪细银框', mk({
+            font_family: 'Gelasio', font_weight: 700, italic: true, fontsize: 54, bold: true,
+            color_text: '#0F233A', color_high: '#1D4ED8', highlight_enabled: true, karaoke_highlight: true,
+            hide_until_spoken: false, unread_opacity: 255,
+            use_stroke: false, border_width: 0, shadow_blur: 0, opacity_shadow: 0,
+            use_box: true, box_adaptive_width: true, box_connected: false,
+            box_brush_style: 'us_minimal_nordic_frost',
+            color_bg: '#EBF2F9', opacity_bg: 252, box_padding_x: 24, box_padding_y: 12, box_radius: 12,
+            pos_y: 0.56, wrap_width_percent: 72, wrap_lines: 2, line_spacing: 16,
+            max_words_per_segment: 6, max_words_per_line: 3, balanced_two_line_wrap: true,
+            anim_in_type: 'fade', anim_in_duration: 0.20, anim_in_easing: 'ease_out',
+        })],
+        ['sub-273', '📄 美式极简_手撕棉纸双线边框', mk({
+            font_family: 'Lora', font_weight: 700, italic: true, fontsize: 55, bold: true,
+            color_text: '#1F1A17', color_high: '#7C2D12', highlight_enabled: true, karaoke_highlight: true,
+            hide_until_spoken: false, unread_opacity: 255,
+            use_stroke: false, border_width: 0, shadow_blur: 0, opacity_shadow: 0,
+            use_box: true, box_adaptive_width: true, box_connected: false,
+            box_brush_style: 'us_minimal_deckle_paper',
+            color_bg: '#FAF7F0', opacity_bg: 252, box_padding_x: 24, box_padding_y: 12, box_radius: 8,
+            pos_y: 0.56, wrap_width_percent: 72, wrap_lines: 2, line_spacing: 16,
+            max_words_per_segment: 6, max_words_per_line: 3, balanced_two_line_wrap: true,
+            anim_in_type: 'fade', anim_in_duration: 0.20, anim_in_easing: 'ease_out',
+        })],
+        ['sub-274', '🤎 美式极简_肉桂拿铁缝线冬日框', mk({
+            font_family: 'Merriweather', font_weight: 700, italic: true, fontsize: 52, bold: true,
+            color_text: '#FFF8F0', color_high: '#FCD34D', highlight_enabled: true, karaoke_highlight: true,
+            hide_until_spoken: false, unread_opacity: 255,
+            use_stroke: false, border_width: 0, shadow_blur: 2, opacity_shadow: 110, color_shadow: '#1E0E06',
+            use_box: true, box_adaptive_width: true, box_connected: false,
+            box_brush_style: 'us_minimal_cinnamon_stitch',
+            color_bg: '#4E2D1F', opacity_bg: 252, box_padding_x: 24, box_padding_y: 12, box_radius: 12,
+            pos_y: 0.56, wrap_width_percent: 72, wrap_lines: 2, line_spacing: 16,
+            max_words_per_segment: 6, max_words_per_line: 3, balanced_two_line_wrap: true,
+            anim_in_type: 'fade', anim_in_duration: 0.20, anim_in_easing: 'ease_out',
+        })],
+        ['sub-275', '🖤 美式极简_曜石黑烫金细框', mk({
+            font_family: 'Montserrat', font_weight: 700, fontsize: 50, bold: true,
+            color_text: '#FFFFFF', color_high: '#E4C484', highlight_enabled: true, karaoke_highlight: true,
+            hide_until_spoken: false, unread_opacity: 255,
+            use_stroke: false, border_width: 0, shadow_blur: 2, opacity_shadow: 100, color_shadow: '#000000',
+            use_box: true, box_adaptive_width: true, box_connected: false,
+            box_brush_style: 'us_minimal_black_brass',
+            color_bg: '#131519', opacity_bg: 248, box_padding_x: 26, box_padding_y: 12, box_radius: 11,
+            pos_y: 0.56, wrap_width_percent: 72, wrap_lines: 2, line_spacing: 16,
+            max_words_per_segment: 6, max_words_per_line: 3, balanced_two_line_wrap: true,
+            anim_in_type: 'fade', anim_in_duration: 0.20, anim_in_easing: 'ease_out',
+        })],
     ];
     for (const [code, name, styleObj] of entries) {
         REELS_BUILTIN_PRESETS[name] = styleObj;
@@ -8663,6 +8759,7 @@ function _buildScrollPreset(presetId, category, overrides = {}) {
         scroll_body_bg_pad_top: 0,
         scroll_body_bg_pad_bottom: 0,
         bg_enabled: false,
+        bg_shape: 'rect',
         bg_style: 'solid',
         bg_color: '#000000',
         bg_opacity: 191,
@@ -9633,6 +9730,54 @@ const _SCROLL_ARCHETYPES = {
         scroll_title_color: '#14532D', scroll_tw_active_color: '#8C2D19', scroll_tw_underline_color: '#166534',
         bg_bookmark_color: '#166534', font_family: 'Lora', fontsize: 44, materialTag: '拍立得杂志',
     },
+    us_minimal_oat_hairline: {
+        bg_style: 'us_minimal_oat_hairline_board', bg_color: '#F5EFE2', bg_opacity: 252, bg_radius: 14, bg_edge_feather: 0,
+        color: '#231C16', use_stroke: false, stroke_width: 0, shadow_enabled: false,
+        scroll_title_color: '#7C5826', scroll_tw_active_color: '#9F6B24', scroll_tw_underline_color: '#B89658',
+        bg_bookmark_color: '#B89658', font_family: 'Lora', fontsize: 44, materialTag: '美式极简',
+    },
+    us_minimal_sage_brass: {
+        bg_style: 'us_minimal_sage_brass_board', bg_color: '#25392F', bg_opacity: 250, bg_radius: 16, bg_edge_feather: 0,
+        color: '#FAF6EE', use_stroke: false, stroke_width: 0, shadow_enabled: true, shadow_color: 'rgba(6,14,10,0.45)', shadow_blur: 4,
+        scroll_title_color: '#F5D68E', scroll_tw_active_color: '#FDE68A', scroll_tw_underline_color: '#D4AF37',
+        bg_bookmark_color: '#D4AF37', font_family: 'Playfair Display', fontsize: 44, materialTag: '美式极简',
+    },
+    us_minimal_burgundy_velvet: {
+        bg_style: 'us_minimal_burgundy_velvet_board', bg_color: '#52111D', bg_opacity: 250, bg_radius: 16, bg_edge_feather: 0,
+        color: '#FFF9F0', use_stroke: false, stroke_width: 0, shadow_enabled: true, shadow_color: 'rgba(20,4,8,0.5)', shadow_blur: 4,
+        scroll_title_color: '#F5D692', scroll_tw_active_color: '#FDE68A', scroll_tw_underline_color: '#E7C58B',
+        bg_bookmark_color: '#E7C58B', font_family: 'Cormorant Garamond', fontsize: 46, materialTag: '美式极简',
+    },
+    us_minimal_midnight_star: {
+        bg_style: 'us_minimal_midnight_star_board', bg_color: '#0D1B2F', bg_opacity: 250, bg_radius: 16, bg_edge_feather: 0,
+        color: '#F8FAFC', use_stroke: false, stroke_width: 0, shadow_enabled: true, shadow_color: 'rgba(2,6,14,0.55)', shadow_blur: 4,
+        scroll_title_color: '#F6DE9C', scroll_tw_active_color: '#FDE047', scroll_tw_underline_color: '#E2C17A',
+        bg_bookmark_color: '#E2C17A', font_family: 'DM Serif Display', fontsize: 44, materialTag: '美式极简',
+    },
+    us_minimal_nordic_frost: {
+        bg_style: 'us_minimal_nordic_frost_board', bg_color: '#EBF2F9', bg_opacity: 250, bg_radius: 16, bg_edge_feather: 0,
+        color: '#0F233A', use_stroke: false, stroke_width: 0, shadow_enabled: false,
+        scroll_title_color: '#1E40AF', scroll_tw_active_color: '#0369A1', scroll_tw_underline_color: '#698BA8',
+        bg_bookmark_color: '#698BA8', font_family: 'Lora', fontsize: 44, materialTag: '美式极简',
+    },
+    us_minimal_deckle_paper: {
+        bg_style: 'us_minimal_deckle_paper_board', bg_color: '#FAF7F0', bg_opacity: 252, bg_radius: 10, bg_edge_feather: 0,
+        color: '#1F1A17', use_stroke: false, stroke_width: 0, shadow_enabled: false,
+        scroll_title_color: '#7C2D12', scroll_tw_active_color: '#9A3412', scroll_tw_underline_color: '#78634E',
+        bg_bookmark_color: '#78634E', font_family: 'Gelasio', fontsize: 44, materialTag: '美式极简',
+    },
+    us_minimal_cinnamon_stitch: {
+        bg_style: 'us_minimal_cinnamon_stitch_board', bg_color: '#4E2D1F', bg_opacity: 250, bg_radius: 16, bg_edge_feather: 0,
+        color: '#FFF8F0', use_stroke: false, stroke_width: 0, shadow_enabled: true, shadow_color: 'rgba(18,8,4,0.5)', shadow_blur: 4,
+        scroll_title_color: '#FCD34D', scroll_tw_active_color: '#FDE68A', scroll_tw_underline_color: '#EFE4D4',
+        bg_bookmark_color: '#E5B97C', font_family: 'Handlee', fontsize: 44, materialTag: '美式极简',
+    },
+    us_minimal_black_brass: {
+        bg_style: 'us_minimal_black_brass_board', bg_color: '#131519', bg_opacity: 248, bg_radius: 14, bg_edge_feather: 0,
+        color: '#FFFFFF', use_stroke: false, stroke_width: 0, shadow_enabled: true, shadow_color: 'rgba(0,0,0,0.55)', shadow_blur: 4,
+        scroll_title_color: '#E4C484', scroll_tw_active_color: '#FDE047', scroll_tw_underline_color: '#D4B06A',
+        bg_bookmark_color: '#D4B06A', font_family: 'DM Serif Display', fontsize: 44, materialTag: '美式极简',
+    },
 };
 
 // [id, category, name, archetype, emblemId, mode ('badge'|'mascot'|'both'), fontOverride, cursorKind]
@@ -9834,6 +9979,18 @@ const _NA_PRAYER_STYLE_SPECS = [
     ['sc-220', '📸 2026新锐·拍立得/黑金杂志祈祷卡', '🌿 植物标本馆旧奶油档案纸+橄榄枝平安应许卡', 'herbarium_botanical_press', 'na_thx_olive_wreath', 'both', 'Lora', 'olive_branch'],
     ['sc-221', '📸 2026新锐·拍立得/黑金杂志祈祷卡', '🌹 植物标本馆旧奶油档案纸+玫瑰恩典晨间赞美', 'herbarium_botanical_press', 'na_rose', 'mascot', 'Cormorant Garamond', 'quill'],
     ['sc-222', '📸 2026新锐·拍立得/黑金杂志祈祷卡', '☕ 极简莫兰迪燕麦卡片+清晨咖啡灵修伴读笔记', 'thx_oat_minimal', 'na_coffee_cup', 'both', 'Gelasio', 'fountain_pen'],
+
+    // ── 十三、美式极简 · 异形/圣诞祈祷卡 (sc-223 ~ sc-232, 10款) ──
+    ['sc-223', '🤍 美式极简·异形/圣诞祈祷卡', '🤍 极简美式燕麦细金矩形祷告卡+十字恩典晨祷', 'us_minimal_oat_hairline', 'na_cross_gold', 'both', 'Playfair Display', 'quill', 'rect'],
+    ['sc-224', '🤍 美式极简·异形/圣诞祈祷卡', '❤️ 圣诞勃艮第丝绒爱心祈祷卡+神圣爱心平安祝福', 'us_minimal_burgundy_velvet', 'na_sacred_heart', 'mascot', 'Lora', 'heart', 'heart', { x: 90, y: 640, w: 900, h: 840, text_width: 560 }],
+    ['sc-225', '🤍 美式极简·异形/圣诞祈祷卡', '💚 鼠尾草绿圣诞细金圆形祝祷卡+松树平安喜乐', 'us_minimal_sage_brass', 'na_christmas_tree', 'mascot', 'Cormorant Garamond', 'christmas_tree', 'circle', { x: 110, y: 640, w: 860, h: 860, text_width: 580 }],
+    ['sc-226', '🤍 美式极简·异形/圣诞祈祷卡', '🌌 午夜静夜微星椭圆形圣夜祷告卡+伯利恒圣星守望', 'us_minimal_midnight_star', 'na_xmas_bethlehem_star', 'mascot', 'DM Serif Display', 'candle_flame', 'oval', { x: 120, y: 580, w: 840, h: 960, text_width: 600 }],
+    ['sc-227', '🤍 美式极简·异形/圣诞祈祷卡', '📜 手工撕边不规则棉纸极简赞美笺+和平白鸽应许', 'us_minimal_deckle_paper', 'na_peace_dove', 'mascot', 'Gelasio', 'fountain_pen', 'irregular_paper', { x: 100, y: 620, w: 880, h: 900, text_width: 700 }],
+    ['sc-228', '🤍 美式极简·异形/圣诞祈祷卡', '🏛️ 教堂拱门丝绒烫金圣诞祷告卡+圣夜金钟颂赞', 'fest_xmas_velvet', 'na_xmas_bell', 'mascot', 'Playfair Display', 'jingle_bell', 'arch', { x: 110, y: 590, w: 860, h: 960, text_width: 680 }],
+    ['sc-229', '🤍 美式极简·异形/圣诞祈祷卡', '💗 暖燕麦极简爱心感恩祈祷卡+浪漫玫瑰恩典灵修', 'thx_oat_minimal', 'na_rose', 'mascot', 'Cormorant Garamond', 'quill', 'heart', { x: 90, y: 640, w: 900, h: 840, text_width: 560 }],
+    ['sc-230', '🤍 美式极简·异形/圣诞祈祷卡', '❄️ 北欧冰雪细银圆形冬日祈祷徽章+纯洁雪花祈愿', 'us_minimal_nordic_frost', 'na_xmas_snowflake', 'mascot', 'Lora', 'snowflake_wand', 'circle', { x: 110, y: 640, w: 860, h: 860, text_width: 580 }],
+    ['sc-231', '🤍 美式极简·异形/圣诞祈祷卡', '🤎 肉桂拿铁缝线不规则圣诞手札+姜饼甜心暖心卡', 'us_minimal_cinnamon_stitch', 'na_xmas_gingerbread_man', 'mascot', 'Handlee', 'candy_cane', 'irregular_paper', { x: 100, y: 620, w: 880, h: 900, text_width: 700 }],
+    ['sc-232', '🤍 美式极简·异形/圣诞祈祷卡', '🖤 曜石黑烫金极简拱门诗篇卡片+圣经金句典藏', 'us_minimal_black_brass', 'na_open_book', 'mascot', 'DM Serif Display', 'feather_gold', 'arch', { x: 110, y: 590, w: 860, h: 960, text_width: 680 }],
 ];
 
 const REELS_SCROLL_PRESET_ID_MAP = {
@@ -9887,7 +10044,7 @@ const REELS_SCROLL_PRESET_ID_MAP = {
     "sc-48": "🪶 三行黑透圆角条+金羽绿字跟读滚动 (Anointed Woman同款)",
 };
 
-for (const [id, cat, name, archKey, emblemId, mode, fontOverride, cursorKind] of _NA_PRAYER_STYLE_SPECS) {
+for (const [id, cat, name, archKey, emblemId, mode, fontOverride, cursorKind, shapeOverride, cardOverrides] of _NA_PRAYER_STYLE_SPECS) {
     const a = _SCROLL_ARCHETYPES[archKey] || _SCROLL_ARCHETYPES.minimal_ivory;
     const useBadge = (mode === 'badge' || mode === 'both');
     const useMascot = (mode === 'mascot' || mode === 'both');
@@ -9910,6 +10067,7 @@ for (const [id, cat, name, archKey, emblemId, mode, fontOverride, cursorKind] of
         shadow_color: a.shadow_color || '#000000',
         shadow_blur: a.shadow_blur || 0,
         bg_enabled: true,
+        bg_shape: shapeOverride || a.bg_shape || 'rect',
         bg_style: a.bg_style,
         bg_color: a.bg_color,
         bg_opacity: a.bg_opacity,
@@ -9966,6 +10124,7 @@ for (const [id, cat, name, archKey, emblemId, mode, fontOverride, cursorKind] of
         scroll_tw_cursor_kind: cursorKind || 'quill',
         scroll_tw_cursor_scale: 0.95,
         scroll_tw_cursor_angle: -8,
+        ...(cardOverrides || {}),
     });
     REELS_SCROLL_PRESET_ID_MAP[id] = name;
 }

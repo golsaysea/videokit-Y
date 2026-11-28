@@ -4181,6 +4181,62 @@ window.reelsApplyTextBackingPreset = function(styleId) {
             use_stroke: true, color_outline: '#FFFDF9', border_width: 1.5, opacity_outline: 235,
             color_bg: '#FBF7EF', opacity_bg: 255, box_padding_x: 24, box_padding_y: 12, box_radius: 12,
             box_connected: true
+        },
+        us_minimal_oat_hairline: {
+            font_family: 'Lora', bold: true, italic: true,
+            color_text: '#231C16', color_high: '#8F6224', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#F5EFE2', opacity_bg: 252, box_padding_x: 24, box_padding_y: 12, box_radius: 11,
+            box_connected: false
+        },
+        us_minimal_sage_brass: {
+            font_family: 'Playfair Display', bold: true, italic: true,
+            color_text: '#FAF6EE', color_high: '#F6DE8A', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#25392F', opacity_bg: 252, box_padding_x: 24, box_padding_y: 12, box_radius: 12,
+            box_connected: false
+        },
+        us_minimal_burgundy_velvet: {
+            font_family: 'Cormorant Garamond', bold: true, italic: true,
+            color_text: '#FFF9F0', color_high: '#F5D692', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#52111D', opacity_bg: 252, box_padding_x: 24, box_padding_y: 12, box_radius: 12,
+            box_connected: false
+        },
+        us_minimal_midnight_star: {
+            font_family: 'Playfair Display', bold: true, italic: true,
+            color_text: '#F8FAFC', color_high: '#FDE68A', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#0D1B2F', opacity_bg: 252, box_padding_x: 24, box_padding_y: 12, box_radius: 12,
+            box_connected: false
+        },
+        us_minimal_nordic_frost: {
+            font_family: 'Gelasio', bold: true, italic: true,
+            color_text: '#0F233A', color_high: '#1D4ED8', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#EBF2F9', opacity_bg: 252, box_padding_x: 24, box_padding_y: 12, box_radius: 12,
+            box_connected: false
+        },
+        us_minimal_deckle_paper: {
+            font_family: 'Lora', bold: true, italic: true,
+            color_text: '#1F1A17', color_high: '#7C2D12', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FAF7F0', opacity_bg: 252, box_padding_x: 24, box_padding_y: 12, box_radius: 8,
+            box_connected: false
+        },
+        us_minimal_cinnamon_stitch: {
+            font_family: 'Merriweather', bold: true, italic: true,
+            color_text: '#FFF8F0', color_high: '#FCD34D', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#4E2D1F', opacity_bg: 252, box_padding_x: 24, box_padding_y: 12, box_radius: 12,
+            box_connected: false
+        },
+        us_minimal_black_brass: {
+            font_family: 'Montserrat', bold: true, italic: false,
+            color_text: '#FFFFFF', color_high: '#E4C484', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#131519', opacity_bg: 248, box_padding_x: 26, box_padding_y: 12, box_radius: 11,
+            box_connected: false
         }
     };
 

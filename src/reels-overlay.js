@@ -1059,6 +1059,7 @@ function createScrollOverlay(opts = {}) {
         scroll_min_fontsize: opts.scroll_min_fontsize ?? 16,
         // 卡片背景
         bg_enabled: opts.bg_enabled || false,
+        bg_shape: opts.bg_shape || 'rect',                  // 'rect' | 'circle' | 'oval' | 'heart' | 'irregular_paper' | 'arch'
         bg_style: opts.bg_style || 'solid',
         bg_color: opts.bg_color || '#000000',
         bg_opacity: opts.bg_opacity || 191,
@@ -5614,17 +5615,32 @@ function _parseHexOrRgbColor(colorStr, fallback = [21, 57, 53]) {
  */
 function _drawFeatheredPrayerCardBackground(ctx, rx, ry, rw, rh, rad = 0, opts = {}) {
     if (!ctx || rw <= 2 || rh <= 2) return;
+    const shape = opts.shape || 'rect';
+    const box = (typeof ReelsBrushEngine !== 'undefined' && ReelsBrushEngine._getCardShapeEffectiveBox)
+        ? ReelsBrushEngine._getCardShapeEffectiveBox(shape, rx, ry, rw, rh)
+        : { x: rx, y: ry, w: rw, h: rh };
+    const ex = box.x;
+    const ey = box.y;
+    const ew = box.w;
+    const eh = box.h;
     const [r, g, b] = _parseHexOrRgbColor(opts.color || '#153935', [21, 57, 53]);
     const opacity = opts.opacity != null ? Math.max(0, Math.min(1, Number(opts.opacity))) : 0.84;
     if (opacity <= 0.001) return;
     const edgeFeatherPx = Math.max(0, parseFloat(opts.edgeFeatherPx ?? 38) || 0);
-    const fRatio = Math.max(0, Math.min(0.45, edgeFeatherPx / Math.max(1, rh)));
-    const cornerRad = Math.max(0, Math.min(rad, rw / 2, rh / 2));
+    const fRatio = Math.max(0, Math.min(0.45, edgeFeatherPx / Math.max(1, eh)));
+    const cornerRad = Math.max(0, Math.min(rad, ew / 2, eh / 2));
+    const traceShape = (insetPx = 0) => {
+        if (typeof ReelsBrushEngine !== 'undefined' && ReelsBrushEngine._traceInsetCardShape) {
+            ReelsBrushEngine._traceInsetCardShape(ctx, shape, ex, ey, ew, eh, cornerRad, insetPx, 0);
+        } else {
+            _roundRect(ctx, ex + insetPx, ey + insetPx, Math.max(4, ew - insetPx * 2), Math.max(4, eh - insetPx * 2), Math.max(0, cornerRad - insetPx));
+        }
+    };
 
     ctx.save();
     ctx.globalAlpha = opacity * ctx.globalAlpha;
 
-    const grad = ctx.createLinearGradient(rx, ry, rx, ry + rh);
+    const grad = ctx.createLinearGradient(ex, ey, ex, ey + eh);
     if (fRatio > 0.002) {
         grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0)`);
         grad.addColorStop(fRatio * 0.45, `rgba(${r}, ${g}, ${b}, 0.58)`);
@@ -5638,13 +5654,13 @@ function _drawFeatheredPrayerCardBackground(ctx, rx, ry, rw, rh, rad = 0, opts =
     }
 
     ctx.fillStyle = grad;
-    _roundRect(ctx, rx, ry, rw, rh, cornerRad);
+    traceShape(0);
     ctx.fill();
 
     // Optional subtle designer side hairline / inner accent lines that also feather vertically
     if (opts.innerAccentColor) {
         const [ar, ag, ab] = _parseHexOrRgbColor(opts.innerAccentColor, [222, 192, 117]);
-        const lineGrad = ctx.createLinearGradient(rx, ry, rx, ry + rh);
+        const lineGrad = ctx.createLinearGradient(ex, ey, ex, ey + eh);
         const lineAlpha = opts.innerAccentAlpha != null ? opts.innerAccentAlpha : 0.42;
         if (fRatio > 0.002) {
             lineGrad.addColorStop(0, `rgba(${ar}, ${ag}, ${ab}, 0)`);
@@ -5655,15 +5671,20 @@ function _drawFeatheredPrayerCardBackground(ctx, rx, ry, rw, rh, rad = 0, opts =
             lineGrad.addColorStop(0, `rgba(${ar}, ${ag}, ${ab}, ${lineAlpha})`);
             lineGrad.addColorStop(1, `rgba(${ar}, ${ag}, ${ab}, ${lineAlpha})`);
         }
-        const inset = Math.max(8, Math.min(22, rw * 0.022));
+        const inset = Math.max(8, Math.min(22, ew * 0.024));
         ctx.strokeStyle = lineGrad;
-        ctx.lineWidth = 1.35;
-        ctx.beginPath();
-        ctx.moveTo(rx + inset, ry + edgeFeatherPx * 0.25);
-        ctx.lineTo(rx + inset, ry + rh - edgeFeatherPx * 0.25);
-        ctx.moveTo(rx + rw - inset, ry + edgeFeatherPx * 0.25);
-        ctx.lineTo(rx + rw - inset, ry + rh - edgeFeatherPx * 0.25);
-        ctx.stroke();
+        ctx.lineWidth = 1.45;
+        if (shape === 'rect') {
+            ctx.beginPath();
+            ctx.moveTo(ex + inset, ey + edgeFeatherPx * 0.25);
+            ctx.lineTo(ex + inset, ey + eh - edgeFeatherPx * 0.25);
+            ctx.moveTo(ex + ew - inset, ey + edgeFeatherPx * 0.25);
+            ctx.lineTo(ex + ew - inset, ey + eh - edgeFeatherPx * 0.25);
+            ctx.stroke();
+        } else {
+            traceShape(inset);
+            ctx.stroke();
+        }
     }
 
     ctx.restore();
@@ -7509,7 +7530,7 @@ function _drawScrollCardTopMascot(ctx, rx, ry, rw, rh, currentTime = 0, opts = {
 /**
  * 计算滚动字幕主题画板的安全内边距，保证正文/固定标题始终位于装饰边框与角花之内。
  */
-function _getScrollCardFrameInsets(styleId, rw, rh, bgEnabled, hasBorder, borderW) {
+function _getScrollCardFrameInsets(styleId, rw, rh, bgEnabled, hasBorder, borderW, shape = 'rect') {
     let insetX = 0;
     let insetY = 0;
     if (bgEnabled && styleId && styleId !== 'solid' && styleId !== 'none') {
@@ -7536,8 +7557,60 @@ function _getScrollCardFrameInsets(styleId, rw, rh, bgEnabled, hasBorder, border
         insetX = Math.max(insetX, minBorderInset);
         insetY = Math.max(insetY, minBorderInset);
     }
-    const maxWInset = Math.max(0, Math.floor((rw || 800) * 0.16));
-    const maxHInset = Math.max(0, Math.floor((rh || 800) * 0.16));
+
+    const effW = rw || 800;
+    const effH = rh || 800;
+    if (shape === 'circle') {
+        const d = Math.min(effW, effH);
+        const hPad = Math.max(0, (effW - d) * 0.5) + Math.round(d * 0.145);
+        const vPad = Math.max(0, (effH - d) * 0.5) + Math.round(d * 0.145);
+        insetX = Math.max(insetX, hPad);
+        insetY = Math.max(insetY, vPad);
+        return {
+            left: Math.min(insetX, Math.floor(effW * 0.34)),
+            right: Math.min(insetX, Math.floor(effW * 0.34)),
+            top: Math.min(insetY, Math.floor(effH * 0.34)),
+            bottom: Math.min(insetY, Math.floor(effH * 0.34)),
+        };
+    }
+    if (shape === 'oval') {
+        insetX = Math.max(insetX, Math.round(effW * 0.145));
+        insetY = Math.max(insetY, Math.round(effH * 0.135));
+        return {
+            left: Math.min(insetX, Math.floor(effW * 0.25)),
+            right: Math.min(insetX, Math.floor(effW * 0.25)),
+            top: Math.min(insetY, Math.floor(effH * 0.24)),
+            bottom: Math.min(insetY, Math.floor(effH * 0.24)),
+        };
+    }
+    if (shape === 'heart') {
+        insetX = Math.max(insetX, Math.round(effW * 0.18));
+        const topIns = Math.max(insetY, Math.round(effH * 0.235));
+        const botIns = Math.max(insetY, Math.round(effH * 0.245));
+        return {
+            left: Math.min(insetX, Math.floor(effW * 0.25)),
+            right: Math.min(insetX, Math.floor(effW * 0.25)),
+            top: Math.min(topIns, Math.floor(effH * 0.30)),
+            bottom: Math.min(botIns, Math.floor(effH * 0.30)),
+        };
+    }
+    if (shape === 'arch') {
+        insetX = Math.max(insetX, 32);
+        const topIns = Math.max(insetY, Math.round(effH * 0.135));
+        return {
+            left: Math.min(insetX, Math.floor(effW * 0.18)),
+            right: Math.min(insetX, Math.floor(effW * 0.18)),
+            top: Math.min(topIns, Math.floor(effH * 0.22)),
+            bottom: Math.min(Math.max(insetY, 28), Math.floor(effH * 0.16)),
+        };
+    }
+    if (shape === 'irregular_paper') {
+        insetX = Math.max(insetX, 38);
+        insetY = Math.max(insetY, 42);
+    }
+
+    const maxWInset = Math.max(0, Math.floor(effW * 0.16));
+    const maxHInset = Math.max(0, Math.floor(effH * 0.16));
     const left = Math.min(insetX, maxWInset);
     const top = Math.min(insetY, maxHInset);
     return { left, right: left, top, bottom: top };
@@ -7613,13 +7686,15 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
     const _origClipH = clipH;
     const _preEstW = _rawBgW > 0 ? Math.max(60, _rawBgW) : Math.max(60, _origClipW + _padL0 + _padR0);
     const _preEstH = _rawBgH > 0 ? Math.max(60, _rawBgH) : Math.max(60, _origClipH + _padT0 + _padB0);
+    const _cardShape = ov.bg_fullscreen ? 'rect' : (ov.bg_shape || 'rect');
     const _preFrameInset = _getScrollCardFrameInsets(
         ov.bg_style || 'solid',
         _preEstW,
         _preEstH,
         Boolean(ov.bg_enabled && !ov.bg_fullscreen),
         Boolean(ov.bg_border_enabled && !ov.bg_fullscreen),
-        parseFloat(ov.bg_border_width ?? 3)
+        parseFloat(ov.bg_border_width ?? 3),
+        _cardShape
     );
     if (!ov.bg_fullscreen && (_rawBgW > 0 || _padL0 < 0 || _padR0 < 0 || _bgOffX !== 0)) {
         const targetCardW = _rawBgW > 0 ? Math.max(60, _rawBgW) : Math.max(60, _origClipW + _padL0 + _padR0);
@@ -8098,6 +8173,8 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
         ctx.save();
         if (ov.bg_fullscreen) {
             ctx.rect(0, 0, canvasW, canvasH);
+        } else if (typeof ReelsBrushEngine !== 'undefined' && ReelsBrushEngine._traceCardShapePath) {
+            ReelsBrushEngine._traceCardShapePath(ctx, _cardShape, _cardX, _cardY, _cardW, _cardH, _cardRad, _bgScrollOffsetY);
         } else {
             _roundRect(ctx, _cardX, _cardY, _cardW, _cardH, _cardRad);
         }
@@ -8126,14 +8203,16 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
         _cardH,
         Boolean(_bgEnabled && !ov.bg_fullscreen),
         _bgBorderEnabled,
-        parseFloat(ov.bg_border_width ?? 3)
+        parseFloat(ov.bg_border_width ?? 3),
+        _cardShape
     );
-    const _cardInteriorClip = (_bgEnabled && !ov.bg_fullscreen && (_cardFrameInsets.left > 0 || _cardFrameInsets.top > 0))
+    const _cardInteriorClip = ((_bgEnabled || _bgBorderEnabled) && !ov.bg_fullscreen && (_cardFrameInsets.left > 0 || _cardFrameInsets.top > 0 || _cardShape !== 'rect'))
         ? {
             x: _cardX + _cardFrameInsets.left,
             y: _cardY + _cardFrameInsets.top,
             w: Math.max(40, _cardW - _cardFrameInsets.left - _cardFrameInsets.right),
             h: Math.max(40, _cardH - _cardFrameInsets.top - _cardFrameInsets.bottom),
+            shape: _cardShape,
         }
         : null;
     const _bookmarkEnabled = _bgEnabled && !ov.bg_fullscreen && (
@@ -8169,11 +8248,9 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
             ? `${ov.bg_bookmark_style || _bgStyleCfg?.bookmarkStyle || 'swallowtail'}|${ov.bg_bookmark_pos || 'top-left'}|${ov.bg_bookmark_color || _bgStyleCfg?.bookmarkColor || '#DEC075'}|${ov.bg_bookmark_width ?? 46}|${ov.bg_bookmark_height ?? 88}|${ov.bg_bookmark_inset ?? 42}`
             : 'nbm';
         const _scrollOffQ = Math.round(_bgScrollOffsetY * 2) / 2;
-        // 导出逐帧推进或正在连续滚动时每帧偏移都不同，跳过离屏位图缓存并复用单一工作 Canvas，
-        // 防止长文案数千帧反复创建/淘汰原生 Skia Canvas 引发 GPU 进程崩溃。
         const _allowCardBitmapCache = !ov._exporting && _scrollOffQ === 0;
         const _cardCacheKey = (_allowCardBitmapCache && !ov.bg_fullscreen && !ov.bg_blur_enabled)
-            ? `${_bgEnabled ? 1 : 0}|${_bgStyle}|${ov.bg_color || '#000000'}|${bgAlpha.toFixed(3)}|${Math.round(_cardW)}x${Math.round(_cardH)}|${_cardRad}|${_edgeFeatherPx}|${_scrollOffQ}|${_bmKey}|${_borderKey}|${cardFeatherSpec.top}|${cardFeatherSpec.bottom}|${cardFeatherSpec.left}|${cardFeatherSpec.right}|${cardFeatherSpec.inT}|${cardFeatherSpec.inB}|${cardFeatherSpec.inL}|${cardFeatherSpec.inR}`
+            ? `${_bgEnabled ? 1 : 0}|${_cardShape}|${_bgStyle}|${ov.bg_color || '#000000'}|${bgAlpha.toFixed(3)}|${Math.round(_cardW)}x${Math.round(_cardH)}|${_cardRad}|${_edgeFeatherPx}|${_scrollOffQ}|${_bmKey}|${_borderKey}|${cardFeatherSpec.top}|${cardFeatherSpec.bottom}|${cardFeatherSpec.left}|${cardFeatherSpec.right}|${cardFeatherSpec.inT}|${cardFeatherSpec.inB}|${cardFeatherSpec.inL}|${cardFeatherSpec.inR}`
             : null;
 
         const _paintCardStack = (targetCtx, x, y, w, h, maskedSeparately) => {
@@ -8181,6 +8258,7 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
             if (_bgEnabled) {
                 if (_isPrayerBookmarkStyle || (_bgStyle === 'solid' && effectiveEdgeFeather > 0 && !ov.bg_fullscreen)) {
                     _drawFeatheredPrayerCardBackground(targetCtx, x, y, w, h, _cardRad, {
+                        shape: _cardShape,
                         color: (ov.bg_color && ov.bg_color !== '#000000') ? ov.bg_color : (_bgStyleCfg?.baseColor || ov.bg_color || '#153935'),
                         opacity: bgAlpha,
                         edgeFeatherPx: effectiveEdgeFeather,
@@ -8188,6 +8266,7 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
                     });
                 } else if (_bgStyle !== 'solid' && typeof ReelsBrushEngine !== 'undefined' && ReelsBrushEngine.drawThemedCardBackground) {
                     ReelsBrushEngine.drawThemedCardBackground(targetCtx, x, y, w, h, _cardRad, {
+                        shape: _cardShape,
                         style: _bgStyle,
                         color: ov.bg_color || '#000000',
                         opacity: bgAlpha,
@@ -8199,7 +8278,11 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
                     targetCtx.save();
                     targetCtx.globalAlpha = bgAlpha * targetCtx.globalAlpha;
                     targetCtx.fillStyle = ov.bg_color || '#000000';
-                    _roundRect(targetCtx, x, y, w, h, _cardRad);
+                    if (typeof ReelsBrushEngine !== 'undefined' && ReelsBrushEngine._traceCardShapePath) {
+                        ReelsBrushEngine._traceCardShapePath(targetCtx, _cardShape, x, y, w, h, _cardRad, _bgScrollOffsetY);
+                    } else {
+                        _roundRect(targetCtx, x, y, w, h, _cardRad);
+                    }
                     targetCtx.fill();
                     targetCtx.restore();
                 }
@@ -8234,8 +8317,12 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
                 } else {
                     targetCtx.setLineDash([]);
                 }
-                if (borderSides === 'all') {
-                    _roundRect(targetCtx, x, y, w, h, _cardRad);
+                if (borderSides === 'all' || _cardShape !== 'rect') {
+                    if (typeof ReelsBrushEngine !== 'undefined' && ReelsBrushEngine._traceCardShapePath) {
+                        ReelsBrushEngine._traceCardShapePath(targetCtx, _cardShape, x, y, w, h, _cardRad, _bgScrollOffsetY);
+                    } else {
+                        _roundRect(targetCtx, x, y, w, h, _cardRad);
+                    }
                     targetCtx.stroke();
                 } else {
                     targetCtx.beginPath();
@@ -8414,6 +8501,14 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
         );
         const ovForBlock = _drewBodyBlockBg ? Object.assign({}, baseOv, { _skipBodyBlockBg: true }) : baseOv;
         const _clipBlockBg = (clipBaseX, clipBaseY, clipBaseW, clipBaseH, paintFn) => {
+            const _clipNonRectShape = () => {
+                if (_cardInteriorClip && _cardInteriorClip.shape && _cardInteriorClip.shape !== 'rect'
+                    && typeof ReelsBrushEngine !== 'undefined' && ReelsBrushEngine._traceInsetCardShape) {
+                    const _shapeClipInset = Math.max(6, Math.min(_cardFrameInsets.left, _cardFrameInsets.top) * 0.55);
+                    ReelsBrushEngine._traceInsetCardShape(ctx, _cardInteriorClip.shape, _cardX, _cardY, _cardW, _cardH, _cardRad, _shapeClipInset, _bgScrollOffsetY);
+                    ctx.clip();
+                }
+            };
             if (_drewBodyBlockBg && typeof _drewBodyBlockBg === 'object') {
                 if (!_drewBodyBlockBg.clippedEmpty) {
                     ctx.save();
@@ -8425,6 +8520,7 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
                         : (_drewBodyBlockBg.y + _drewBodyBlockBg.h);
                     _roundRect(ctx, cx, cy, cw, Math.max(1, cBot - cy), _drewBodyBlockBg.r);
                     ctx.clip();
+                    _clipNonRectShape();
                     paintFn();
                     ctx.restore();
                 }
@@ -8437,6 +8533,7 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
                     ctx.rect(fWin.drawX, fWin.drawY, fWin.cW, fWin.cH);
                 }
                 ctx.clip();
+                _clipNonRectShape();
                 paintFn();
                 ctx.restore();
             }
@@ -10984,7 +11081,165 @@ function _drawOrganicBlobPath(ctx, x, y, w, h, seed, rnd) {
     ctx.closePath();
 }
 
+const _REELS_MINIMAL_RIBBON_SPECS = {
+    us_minimal_oat_hairline: {
+        label: '🤍 美式燕麦奶油细金框 (Minimal Oat & Brass)',
+        cardLabel: '🤍 美式燕麦细金边框画板 (Minimal Oat Brass)',
+        gradTop: '#FCF8F0',
+        gradBot: '#EFE6D5',
+        baseColor: '#F5EFE2',
+        borderColor: '#B89658',
+        innerLineColor: 'rgba(184, 150, 88, 0.38)',
+        borderWidth: 1.8,
+        cornerRadius: 11,
+        accent: 'corner_ticks',
+        accentColor: '#A17E3F',
+        tornEdge: false,
+        shadowColor: 'rgba(42, 32, 20, 0.22)',
+    },
+    us_minimal_sage_brass: {
+        label: '🌿 鼠尾草绿圣诞细金框 (Minimal Sage & Brass)',
+        cardLabel: '🌿 鼠尾草绿细金边框画板 (Minimal Sage Christmas)',
+        gradTop: '#2E4539',
+        gradBot: '#1D2E25',
+        baseColor: '#25392F',
+        borderColor: '#D4AF37',
+        innerLineColor: 'rgba(212, 175, 55, 0.34)',
+        borderWidth: 1.8,
+        cornerRadius: 12,
+        accent: 'mini_sprig',
+        accentColor: '#E5C35A',
+        tornEdge: false,
+        shadowColor: 'rgba(10, 22, 16, 0.42)',
+    },
+    us_minimal_burgundy_velvet: {
+        label: '🍷 红酒勃艮第丝绒细框 (Burgundy Micro-Gold)',
+        cardLabel: '🍷 红酒勃艮第丝绒极简画板 (Burgundy Gold Frame)',
+        gradTop: '#641725',
+        gradBot: '#3E0B15',
+        baseColor: '#52111D',
+        borderColor: '#E7C58B',
+        innerLineColor: 'rgba(231, 197, 139, 0.34)',
+        borderWidth: 1.8,
+        cornerRadius: 12,
+        accent: 'mini_sprig',
+        accentColor: '#F3D79B',
+        tornEdge: false,
+        shadowColor: 'rgba(28, 4, 10, 0.46)',
+    },
+    us_minimal_midnight_star: {
+        label: '🌌 午夜蓝静夜微星框 (Midnight Star Hairline)',
+        cardLabel: '🌌 午夜蓝静夜微星画板 (Midnight Star Frame)',
+        gradTop: '#12223A',
+        gradBot: '#091323',
+        baseColor: '#0D1B2F',
+        borderColor: '#E2C17A',
+        innerLineColor: 'rgba(226, 193, 122, 0.30)',
+        borderWidth: 1.7,
+        cornerRadius: 12,
+        accent: 'star4',
+        accentColor: '#F6DE9C',
+        tornEdge: false,
+        shadowColor: 'rgba(4, 9, 20, 0.48)',
+    },
+    us_minimal_nordic_frost: {
+        label: '❄️ 北欧极简冰雪细银框 (Nordic Frost Hairline)',
+        cardLabel: '❄️ 北欧极简冰雪细银画板 (Nordic Frost Frame)',
+        gradTop: '#F4F8FC',
+        gradBot: '#E1ECF6',
+        baseColor: '#EBF2F9',
+        borderColor: '#698BA8',
+        innerLineColor: 'rgba(105, 139, 168, 0.32)',
+        borderWidth: 1.7,
+        cornerRadius: 12,
+        accent: 'star4',
+        accentColor: '#5B80A0',
+        tornEdge: false,
+        shadowColor: 'rgba(18, 38, 60, 0.22)',
+    },
+    us_minimal_deckle_paper: {
+        label: '📄 极简手撕棉纸双框 (Deckle Cotton Hairline)',
+        cardLabel: '📄 极简手撕棉纸双框画板 (Deckle Cotton Card)',
+        gradTop: '#FEFDFB',
+        gradBot: '#F7F2E7',
+        baseColor: '#FAF7F0',
+        borderColor: '#78634E',
+        innerLineColor: 'rgba(120, 99, 78, 0.34)',
+        borderWidth: 1.6,
+        cornerRadius: 8,
+        accent: 'corner_ticks',
+        accentColor: '#8B735B',
+        tornEdge: true,
+        shadowColor: 'rgba(24, 18, 12, 0.26)',
+    },
+    us_minimal_cinnamon_stitch: {
+        label: '🤎 肉桂拿铁缝线毛边框 (Cinnamon Knit Stitch)',
+        cardLabel: '🤎 肉桂拿铁缝线微边框画板 (Cinnamon Stitch Frame)',
+        gradTop: '#5E3827',
+        gradBot: '#3E2216',
+        baseColor: '#4E2D1F',
+        borderColor: '#EFE4D4',
+        innerLineColor: 'rgba(239, 228, 212, 0.38)',
+        borderWidth: 1.8,
+        cornerRadius: 12,
+        dashed: true,
+        accent: 'end_dots',
+        accentColor: '#E5B97C',
+        tornEdge: false,
+        shadowColor: 'rgba(22, 10, 4, 0.44)',
+    },
+    us_minimal_black_brass: {
+        label: '🖤 极简曜石黑烫金框 (Obsidian Matte Brass)',
+        cardLabel: '🖤 极简曜石黑烫金画板 (Obsidian Brass Frame)',
+        gradTop: '#1A1C21',
+        gradBot: '#0D0E12',
+        baseColor: '#131519',
+        borderColor: '#D4B06A',
+        innerLineColor: 'rgba(212, 176, 106, 0.30)',
+        borderWidth: 1.7,
+        cornerRadius: 11,
+        accent: 'corner_ticks',
+        accentColor: '#E4C484',
+        tornEdge: false,
+        shadowColor: 'rgba(0, 0, 0, 0.52)',
+    },
+};
+
+function _buildMinimalTextBackingStyles() {
+    const out = {};
+    for (const [id, spec] of Object.entries(_REELS_MINIMAL_RIBBON_SPECS)) {
+        out[id] = {
+            label: spec.label,
+            mode: 'minimal_ribbon',
+            baseColor: spec.baseColor,
+            rimColor: spec.borderColor,
+            rimWidth: spec.borderWidth,
+            shadowColor: spec.shadowColor,
+            shadowBlur: 10,
+            shadowOffsetY: 3,
+            tornEdge: !!spec.tornEdge,
+            minimalSpec: spec,
+        };
+    }
+    return out;
+}
+
+function _buildMinimalCardBackgroundStyles() {
+    const out = {};
+    for (const [id, spec] of Object.entries(_REELS_MINIMAL_RIBBON_SPECS)) {
+        out[`${id}_board`] = {
+            label: spec.cardLabel,
+            tileStyle: spec.tornEdge ? 'torn_cream_paper' : null,
+            baseColor: spec.baseColor,
+            tornEdge: !!spec.tornEdge,
+            minimalSpec: spec,
+        };
+    }
+    return out;
+}
+
 const ReelsBrushEngine = {
+    MINIMAL_RIBBON_SPECS: _REELS_MINIMAL_RIBBON_SPECS,
     _masks: {},
     _tintCache: {},
     _rawImages: {},
@@ -11743,6 +11998,7 @@ const ReelsBrushEngine = {
             shadowBlur: 11,
             shadowOffsetY: 4,
         },
+        ..._buildMinimalTextBackingStyles(),
     },
 
     CARD_BACKGROUND_STYLES: {
@@ -12170,6 +12426,7 @@ const ReelsBrushEngine = {
             baseColor: '#CBB18D',
             tornEdge: true,
         },
+        ..._buildMinimalCardBackgroundStyles(),
     },
 
     _backingTileCache: {},
@@ -12403,6 +12660,8 @@ const ReelsBrushEngine = {
     _resolveCutoutStyleId(style) {
         if (!style) return 'newspaper_cutout';
         if (this.TEXT_BACKING_STYLES && this.TEXT_BACKING_STYLES[style]) return style;
+        const clean = String(style).endsWith('_board') ? String(style).slice(0, -6) : style;
+        if (this.TEXT_BACKING_STYLES && this.TEXT_BACKING_STYLES[clean]) return clean;
         const map = {
             newspaper_page: 'newspaper_cutout',
             newspaper_sepia_page: 'newspaper_sepia',
@@ -12448,6 +12707,9 @@ const ReelsBrushEngine = {
     _resolveCardStyleId(style) {
         if (!style) return 'newspaper_page';
         if (this.CARD_BACKGROUND_STYLES && this.CARD_BACKGROUND_STYLES[style]) return style;
+        if (_REELS_MINIMAL_RIBBON_SPECS[style] && this.CARD_BACKGROUND_STYLES?.[`${style}_board`]) {
+            return `${style}_board`;
+        }
         const map = {
             newspaper_cutout: 'newspaper_page',
             newspaper_sepia: 'newspaper_sepia_page',
@@ -12523,6 +12785,198 @@ const ReelsBrushEngine = {
     },
 
     /**
+     * 计算指定卡片形状的有效几何包围盒（如正圆形会居中取正方形）。
+     */
+    _getCardShapeEffectiveBox(shape, rx, ry, rw, rh) {
+        if (shape === 'circle') {
+            const d = Math.max(20, Math.min(rw, rh));
+            return {
+                x: rx + (rw - d) * 0.5,
+                y: ry + (rh - d) * 0.5,
+                w: d,
+                h: d,
+                cx: rx + rw * 0.5,
+                cy: ry + rh * 0.5,
+            };
+        }
+        return { x: rx, y: ry, w: rw, h: rh, cx: rx + rw * 0.5, cy: ry + rh * 0.5 };
+    },
+
+    /**
+     * 绘制不规则手工撕纸 / 毛边信纸轮廓（带内偏有机波浪，确保不超出画板缓存边界）。
+     */
+    _traceIrregularPaperPath(ctx, eff, inset = 0, scrollOffsetY = 0) {
+        const sx = Math.max(0.15, 1 - (inset * 2) / Math.max(24, eff.w));
+        const sy = Math.max(0.15, 1 - (inset * 2) / Math.max(24, eff.h));
+        const mapPt = (px, py) => [eff.cx + (px - eff.cx) * sx, eff.cy + (py - eff.cy) * sy];
+        const jit = (idx, salt) => {
+            const h = Math.sin(idx * 91.7 + salt * 173.3) * 43758.5453;
+            return h - Math.floor(h); // [0..1]
+        };
+        const edgeAmp = Math.max(4, Math.min(13, Math.min(eff.w, eff.h) * 0.017));
+        const vOff = Number.isFinite(Number(scrollOffsetY)) ? Number(scrollOffsetY) : 0;
+        const smoothWave = (frac, cycles, salt) => (
+            Math.sin(frac * Math.PI * cycles + salt) * 0.45 +
+            Math.sin(frac * Math.PI * (cycles * 2.3) + salt * 1.9) * 0.35 + 0.5
+        ) * edgeAmp;
+        const seg = 22;
+        const nx = Math.max(6, Math.round(eff.w / seg));
+        const ny = Math.max(6, Math.round(eff.h / seg));
+        const padT = Math.min(eff.h * 0.04, 10);
+        const pts = [];
+        // Top edge (slightly angled top-left to top-right organic tear + deckle waves)
+        for (let i = 0; i <= nx; i++) {
+            const f = i / nx;
+            const deckle = 2 + smoothWave(f, 3.2, 1.3) + jit(i, 11) * 3.2;
+            const slope = Math.sin(f * Math.PI) < 0.12 ? padT * 0.45 : 0;
+            pts.push(mapPt(eff.x + eff.w * f, eff.y + Math.max(1, deckle + slope * (1 - f))));
+        }
+        // Right edge
+        for (let i = 1; i <= ny; i++) {
+            const f = i / ny;
+            const wave = smoothWave(f + vOff * 0.0005, 4.1, 2.7);
+            const cornerClip = (i <= 1 || i >= ny - 1) ? 5 : 0;
+            const dx = 2 + wave + jit(i + Math.round(vOff * 0.04), 23) * 3.0 + cornerClip;
+            pts.push(mapPt(eff.x + eff.w - dx, eff.y + eff.h * f));
+        }
+        // Bottom edge
+        for (let i = nx - 1; i >= 0; i--) {
+            const f = i / nx;
+            const deckle = 2 + smoothWave(f, 3.6, 4.1) + jit(i, 37) * 3.2;
+            const cornerClip = (i <= 1 || i >= nx - 1) ? 5 : 0;
+            pts.push(mapPt(eff.x + eff.w * f, eff.y + eff.h - deckle - cornerClip));
+        }
+        // Left edge
+        for (let i = ny - 1; i >= 1; i--) {
+            const f = i / ny;
+            const wave = smoothWave(f + vOff * 0.0005, 4.3, 5.5);
+            const cornerClip = (i <= 1 || i >= ny - 1) ? 5 : 0;
+            const dx = 2 + wave + jit(i + Math.round(vOff * 0.04), 51) * 3.0 + cornerClip;
+            pts.push(mapPt(eff.x + dx, eff.y + eff.h * f));
+        }
+        ctx.beginPath();
+        if (pts.length > 0) {
+            ctx.moveTo(pts[0][0], pts[0][1]);
+            for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        }
+        ctx.closePath();
+    },
+
+    /**
+     * 沿多形状卡片几何路径追踪 Canvas 子路径（支持 rect / circle / oval / heart / irregular_paper / arch）。
+     */
+    _traceCardShapePath(ctx, shape = 'rect', rx, ry, rw, rh, rad = 16, scrollOffsetY = 0, inset = 0) {
+        const eff = this._getCardShapeEffectiveBox(shape, rx, ry, rw, rh);
+        if (shape === 'circle') {
+            const radius = Math.max(4, Math.min(eff.w, eff.h) * 0.5 - inset);
+            ctx.beginPath();
+            ctx.arc(eff.cx, eff.cy, radius, 0, Math.PI * 2);
+            ctx.closePath();
+            return;
+        }
+        if (shape === 'oval') {
+            const rxE = Math.max(4, eff.w * 0.5 - inset);
+            const ryE = Math.max(4, eff.h * 0.5 - inset);
+            ctx.beginPath();
+            ctx.ellipse(eff.cx, eff.cy, rxE, ryE, 0, 0, Math.PI * 2);
+            ctx.closePath();
+            return;
+        }
+        if (shape === 'arch') {
+            const bx = eff.x + inset;
+            const by = eff.y + inset;
+            const bw = Math.max(12, eff.w - inset * 2);
+            const bh = Math.max(12, eff.h - inset * 2);
+            const archRy = Math.min(bw * 0.5, bh * 0.42);
+            const botR = Math.max(2, Math.min(Math.max(0, rad - inset * 0.45), 18, bw * 0.14, bh * 0.14));
+            ctx.beginPath();
+            ctx.moveTo(bx, by + bh - botR);
+            ctx.lineTo(bx, by + archRy);
+            ctx.ellipse(bx + bw * 0.5, by + archRy, bw * 0.5, archRy, 0, Math.PI, 0, false);
+            ctx.lineTo(bx + bw, by + bh - botR);
+            ctx.quadraticCurveTo(bx + bw, by + bh, bx + bw - botR, by + bh);
+            ctx.lineTo(bx + botR, by + bh);
+            ctx.quadraticCurveTo(bx, by + bh, bx, by + bh - botR);
+            ctx.closePath();
+            return;
+        }
+        if (shape === 'heart') {
+            const sx = Math.max(0.15, 1 - (inset * 2) / Math.max(24, eff.w));
+            const sy = Math.max(0.15, 1 - (inset * 2) / Math.max(24, eff.h));
+            const hx = (u) => eff.cx + (u - 0.5) * eff.w * sx;
+            const hy = (v) => eff.y + eff.h * 0.46 + (v - 0.46) * eff.h * sy;
+            ctx.beginPath();
+            ctx.moveTo(hx(0.50), hy(0.20));
+            ctx.bezierCurveTo(hx(0.58), hy(0.01), hx(0.98), hy(0.01), hx(0.99), hy(0.36));
+            ctx.bezierCurveTo(hx(1.00), hy(0.62), hx(0.72), hy(0.82), hx(0.50), hy(0.99));
+            ctx.bezierCurveTo(hx(0.28), hy(0.82), hx(0.00), hy(0.62), hx(0.01), hy(0.36));
+            ctx.bezierCurveTo(hx(0.02), hy(0.01), hx(0.42), hy(0.01), hx(0.50), hy(0.20));
+            ctx.closePath();
+            return;
+        }
+        if (shape === 'irregular_paper') {
+            this._traceIrregularPaperPath(ctx, eff, inset, scrollOffsetY);
+            return;
+        }
+        const bx = eff.x + inset;
+        const by = eff.y + inset;
+        const bw = Math.max(4, eff.w - inset * 2);
+        const bh = Math.max(4, eff.h - inset * 2);
+        const br = Math.max(0, Math.min(Math.max(0, rad - inset * 0.55), bw * 0.5, bh * 0.5));
+        _roundRect(ctx, bx, by, bw, bh, br);
+    },
+
+    _traceInsetCardShape(ctx, shape, rx, ry, rw, rh, rad = 16, inset = 0, scrollOffsetY = 0) {
+        return this._traceCardShapePath(ctx, shape, rx, ry, rw, rh, rad, scrollOffsetY, inset);
+    },
+
+    _getCardOrnamentAnchors(shape, rx, ry, rw, rh, pad = 20) {
+        const eff = this._getCardShapeEffectiveBox(shape, rx, ry, rw, rh);
+        if (shape === 'circle' || shape === 'oval') {
+            const ax = eff.w * 0.5 - pad * 1.15;
+            const ay = eff.h * 0.5 - pad * 1.15;
+            const d7 = 0.7071;
+            return {
+                tl: [eff.cx - ax * d7, eff.cy - ay * d7],
+                tr: [eff.cx + ax * d7, eff.cy - ay * d7],
+                bl: [eff.cx - ax * d7, eff.cy + ay * d7],
+                br: [eff.cx + ax * d7, eff.cy + ay * d7],
+                tc: [eff.cx, eff.cy - ay * 0.96],
+                bc: [eff.cx, eff.cy + ay * 0.96],
+            };
+        }
+        if (shape === 'heart') {
+            return {
+                tl: [eff.x + eff.w * 0.25, eff.y + eff.h * 0.14],
+                tr: [eff.x + eff.w * 0.75, eff.y + eff.h * 0.14],
+                bl: [eff.x + eff.w * 0.22, eff.y + eff.h * 0.67],
+                br: [eff.x + eff.w * 0.78, eff.y + eff.h * 0.67],
+                tc: [eff.cx, eff.y + eff.h * 0.23],
+                bc: [eff.cx, eff.y + eff.h * 0.89],
+            };
+        }
+        if (shape === 'arch') {
+            const archRy = Math.min(eff.w * 0.5, eff.h * 0.42);
+            return {
+                tl: [eff.x + eff.w * 0.21, eff.y + archRy * 0.34],
+                tr: [eff.x + eff.w * 0.79, eff.y + archRy * 0.34],
+                bl: [eff.x + pad, eff.y + eff.h - pad],
+                br: [eff.x + eff.w - pad, eff.y + eff.h - pad],
+                tc: [eff.cx, eff.y + Math.max(14, pad * 0.85)],
+                bc: [eff.cx, eff.y + eff.h - pad * 0.85],
+            };
+        }
+        return {
+            tl: [eff.x + pad, eff.y + pad],
+            tr: [eff.x + eff.w - pad, eff.y + pad],
+            bl: [eff.x + pad, eff.y + eff.h - pad],
+            br: [eff.x + eff.w - pad, eff.y + eff.h - pad],
+            tc: [eff.cx, eff.y + Math.max(14, pad * 0.85)],
+            bc: [eff.cx, eff.y + eff.h - Math.max(14, pad * 0.85)],
+        };
+    },
+
+    /**
      * 绘制滚动字幕 / 文字卡片的整块主题背景画板（旧报纸整版、羊皮卷、牛皮纸画板、圣诞拐杖糖框、圣诞红丝绒贺卡、松林覆雪板、姜饼屋糖霜卡、飘雪夜空等）
      * 支持 opts.scrollOffsetY 让报纸版面、纹理、折痕与内嵌装饰跟随字幕向上循环卷动。
      */
@@ -12537,6 +12991,7 @@ const ReelsBrushEngine = {
         if (cfg.isPrayerBookmark) {
             const ef = opts.edgeFeatherPx != null ? Number(opts.edgeFeatherPx) : (cfg.edgeFeather || 38);
             _drawFeatheredPrayerCardBackground(ctx, rx, ry, rw, rh, rad, {
+                shape: opts.shape || 'rect',
                 color: (opts.color && opts.color !== '#000000') ? opts.color : (cfg.baseColor || '#153935'),
                 opacity,
                 edgeFeatherPx: ef,
@@ -12555,6 +13010,7 @@ const ReelsBrushEngine = {
             return;
         }
 
+        const cardShape = opts.shape || 'rect';
         const rawScrollY = Number.isFinite(Number(opts.scrollOffsetY)) ? Number(opts.scrollOffsetY) : 0;
         const r = Math.max(0, Math.min(rad, rw / 2, rh / 2));
         const standaloneEdgeFeather = opts._skipCardEdgeFeather ? 0 : Math.max(0, parseFloat(opts.edgeFeatherPx ?? 0) || 0);
@@ -12569,6 +13025,16 @@ const ReelsBrushEngine = {
             });
             return;
         }
+        const traceOuter = () => {
+            if (cardShape === 'rect' && cfg.tornEdge) {
+                this._traceHandTornCardPath(ctx, rx, ry, rw, rh, 4.2, styleId.length * 37, rawScrollY);
+            } else {
+                this._traceCardShapePath(ctx, cardShape, rx, ry, rw, rh, r, rawScrollY, 0);
+            }
+        };
+        const traceInner = (insetPx) => {
+            this._traceInsetCardShape(ctx, cardShape, rx, ry, rw, rh, r, insetPx, rawScrollY);
+        };
         ctx.save();
         try {
             ctx.globalAlpha = opacity * ctx.globalAlpha;
@@ -12581,17 +13047,15 @@ const ReelsBrushEngine = {
                 ctx.shadowOffsetX = 0;
                 ctx.shadowOffsetY = 6;
 
-                if (styleId === 'kraft_clipboard') {
+                if (cardShape === 'rect' && styleId === 'kraft_clipboard') {
                     // Outer white die-cut sticker rim for kraft clipboard
                     this._traceHandTornCardPath(ctx, rx - 6, ry - 6, rw + 12, rh + 12, 4.0, 202, rawScrollY);
                     ctx.fillStyle = '#FAF5EB';
                     ctx.fill();
                     ctx.shadowColor = 'transparent';
                     this._traceHandTornCardPath(ctx, rx, ry, rw, rh, 3.5, 101, rawScrollY);
-                } else if (cfg.tornEdge) {
-                    this._traceHandTornCardPath(ctx, rx, ry, rw, rh, 4.2, styleId.length * 37, rawScrollY);
                 } else {
-                    _roundRect(ctx, rx, ry, rw, rh, r);
+                    traceOuter();
                 }
                 ctx.fillStyle = cfg.baseColor || '#F3EFE6';
                 ctx.fill();
@@ -12602,11 +13066,7 @@ const ReelsBrushEngine = {
             // 2. Clip to the card shape for interior textures & patterns
             ctx.save();
             try {
-                if (cfg.tornEdge) {
-                    this._traceHandTornCardPath(ctx, rx, ry, rw, rh, 4.2, styleId.length * 37, rawScrollY);
-                } else {
-                    _roundRect(ctx, rx, ry, rw, rh, r);
-                }
+                traceOuter();
                 ctx.clip();
 
                 // Fill tiled paper/newspaper/gingerbread texture with upward looping scroll translation
@@ -12785,10 +13245,12 @@ const ReelsBrushEngine = {
                         // Antique double-line inner frame
                         ctx.strokeStyle = inkColor;
                         ctx.lineWidth = 2;
-                        ctx.strokeRect(rx + 12, ry + 12, rw - 24, rh - 24);
+                        traceInner(12);
+                        ctx.stroke();
                         ctx.strokeStyle = faintInk;
                         ctx.lineWidth = 1;
-                        ctx.strokeRect(rx + 17, ry + 17, rw - 34, rh - 34);
+                        traceInner(17);
+                        ctx.stroke();
                     }
                 } else if (styleId === 'torn_parchment_board' || styleId === 'kraft_clipboard') {
                     // Scrolling horizontal parchment / kraft fold creases & manuscript rules
@@ -12812,15 +13274,18 @@ const ReelsBrushEngine = {
                         const inset = 14;
                         ctx.strokeStyle = '#C59B27';
                         ctx.lineWidth = 2.5;
-                        ctx.strokeRect(rx + inset, ry + inset, rw - inset * 2, rh - inset * 2);
+                        traceInner(inset);
+                        ctx.stroke();
                         ctx.strokeStyle = 'rgba(197, 155, 39, 0.55)';
                         ctx.lineWidth = 1.2;
-                        ctx.strokeRect(rx + inset + 6, ry + inset + 6, rw - (inset + 6) * 2, rh - (inset + 6) * 2);
+                        traceInner(inset + 6);
+                        ctx.stroke();
                         const starR = Math.max(8, Math.min(14, Math.min(rw, rh) * 0.025));
-                        this._drawStar8(ctx, rx + inset + 16, ry + inset + 16, starR, '#C59B27');
-                        this._drawStar8(ctx, rx + rw - inset - 16, ry + inset + 16, starR, '#C59B27');
-                        this._drawStar8(ctx, rx + inset + 16, ry + rh - inset - 16, starR, '#C59B27');
-                        this._drawStar8(ctx, rx + rw - inset - 16, ry + rh - inset - 16, starR, '#C59B27');
+                        const anc = this._getCardOrnamentAnchors(cardShape, rx, ry, rw, rh, inset + 16);
+                        this._drawStar8(ctx, anc.tl[0], anc.tl[1], starR, '#C59B27');
+                        this._drawStar8(ctx, anc.tr[0], anc.tr[1], starR, '#C59B27');
+                        this._drawStar8(ctx, anc.bl[0], anc.bl[1], starR, '#C59B27');
+                        this._drawStar8(ctx, anc.br[0], anc.br[1], starR, '#C59B27');
                     }
                 } else if (styleId === 'grid_notebook_page') {
                     // Scrolling horizontal ruled lines & binder punch holes + red margin line
@@ -12867,11 +13332,11 @@ const ReelsBrushEngine = {
                     const inset = 12;
                     ctx.strokeStyle = '#D4AF37';
                     ctx.lineWidth = 2.2;
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
                     ctx.strokeStyle = 'rgba(212, 175, 55, 0.45)';
                     ctx.lineWidth = 1;
-                    _roundRect(ctx, rx + inset + 6, ry + inset + 6, rw - (inset + 6) * 2, rh - (inset + 6) * 2, Math.max(2, r - 10));
+                    traceInner(inset + 6);
                     ctx.stroke();
                 } else if (styleId === 'xmas_candy_frame') {
                     // Outer candy-cane striped frame (scrolls upward with rawScrollY) + deep crimson velvet interior + gold rule
@@ -12883,29 +13348,23 @@ const ReelsBrushEngine = {
                     ctx.fillRect(-10, -64, rw + 20, rh + 128);
                     ctx.restore();
 
-                    const irx = rx + borderW;
-                    const iry = ry + borderW;
-                    const irw = Math.max(10, rw - borderW * 2);
-                    const irh = Math.max(10, rh - borderW * 2);
-                    const irad = Math.max(4, r - borderW * 0.6);
-
-                    const vg = ctx.createLinearGradient(irx, iry, irx, iry + irh);
+                    const vg = ctx.createLinearGradient(rx + borderW, ry + borderW, rx + borderW, ry + rh - borderW);
                     vg.addColorStop(0, '#7C0D18');
                     vg.addColorStop(0.5, '#590710');
                     vg.addColorStop(1, '#3D040A');
-                    _roundRect(ctx, irx, iry, irw, irh, irad);
+                    traceInner(borderW);
                     ctx.fillStyle = vg;
                     ctx.fill();
 
                     ctx.strokeStyle = '#FFD700';
                     ctx.lineWidth = 2.4;
-                    _roundRect(ctx, irx, iry, irw, irh, irad);
+                    traceInner(borderW);
                     ctx.stroke();
 
                     ctx.strokeStyle = 'rgba(255, 215, 0, 0.45)';
                     ctx.lineWidth = 1.2;
                     ctx.setLineDash([7, 5]);
-                    _roundRect(ctx, irx + 7, iry + 7, irw - 14, irh - 14, Math.max(2, irad - 4));
+                    traceInner(borderW + 7);
                     ctx.stroke();
                     ctx.setLineDash([]);
                 } else if (styleId === 'xmas_velvet_gold_board') {
@@ -12935,13 +13394,13 @@ const ReelsBrushEngine = {
                     const inset = 12;
                     ctx.strokeStyle = '#F5D061';
                     ctx.lineWidth = 3;
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
 
                     ctx.strokeStyle = 'rgba(245, 208, 97, 0.72)';
                     ctx.lineWidth = 1.5;
                     ctx.setLineDash([8, 6]);
-                    _roundRect(ctx, rx + inset + 8, ry + inset + 8, rw - (inset + 8) * 2, rh - (inset + 8) * 2, Math.max(2, r - 10));
+                    traceInner(inset + 8);
                     ctx.stroke();
                     ctx.setLineDash([]);
                 } else if (styleId === 'xmas_pine_snow_board') {
@@ -12970,23 +13429,24 @@ const ReelsBrushEngine = {
                     const inset = 12;
                     ctx.strokeStyle = '#E5C158';
                     ctx.lineWidth = 2.4;
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
 
-                    // Thick organic white snowdrift along the top edge
-                    const snowBaseH = Math.max(18, Math.min(34, rh * 0.055));
+                    // Thick organic white snowdrift along the top edge (tracks effective shape top)
+                    const snowEff = this._getCardShapeEffectiveBox(cardShape, rx, ry, rw, rh);
+                    const snowBaseH = Math.max(18, Math.min(34, snowEff.h * 0.055));
                     ctx.save();
                     ctx.beginPath();
-                    ctx.moveTo(rx, ry);
-                    ctx.lineTo(rx + rw, ry);
-                    ctx.lineTo(rx + rw, ry + snowBaseH);
-                    const waves = Math.max(5, Math.round(rw / 65));
-                    const segW = rw / waves;
+                    ctx.moveTo(snowEff.x, snowEff.y);
+                    ctx.lineTo(snowEff.x + snowEff.w, snowEff.y);
+                    ctx.lineTo(snowEff.x + snowEff.w, snowEff.y + snowBaseH);
+                    const waves = Math.max(5, Math.round(snowEff.w / 65));
+                    const segW = snowEff.w / waves;
                     for (let w = waves; w >= 1; w--) {
-                        const xEnd = rx + (w - 1) * segW;
-                        const xMid = rx + (w - 0.5) * segW;
+                        const xEnd = snowEff.x + (w - 1) * segW;
+                        const xMid = snowEff.x + (w - 0.5) * segW;
                         const swell = snowBaseH + ((w % 2 === 0) ? 9 : -4);
-                        ctx.quadraticCurveTo(xMid, ry + swell, xEnd, ry + snowBaseH * 0.85);
+                        ctx.quadraticCurveTo(xMid, snowEff.y + swell, xEnd, snowEff.y + snowBaseH * 0.85);
                     }
                     ctx.closePath();
                     ctx.fillStyle = '#F8FAFC';
@@ -13009,7 +13469,7 @@ const ReelsBrushEngine = {
                     // White royal icing scalloped outer border
                     ctx.strokeStyle = '#FFFDF9';
                     ctx.lineWidth = 5;
-                    _roundRect(ctx, rx + 8, ry + 8, rw - 16, rh - 16, Math.max(6, r - 4));
+                    traceInner(8);
                     ctx.stroke();
 
                     // Inner dashed icing stitch
@@ -13017,7 +13477,7 @@ const ReelsBrushEngine = {
                     ctx.lineWidth = 2.2;
                     ctx.setLineDash([10, 8]);
                     ctx.lineDashOffset = -rawScrollY * 0.5;
-                    _roundRect(ctx, rx + 18, ry + 18, rw - 36, rh - 36, Math.max(4, r - 10));
+                    traceInner(18);
                     ctx.stroke();
                     ctx.lineDashOffset = 0;
                     ctx.setLineDash([]);
@@ -13065,11 +13525,11 @@ const ReelsBrushEngine = {
                     const inset = 12;
                     ctx.strokeStyle = 'rgba(125, 211, 252, 0.78)';
                     ctx.lineWidth = 2.4;
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
                     ctx.strokeStyle = 'rgba(224, 242, 254, 0.35)';
                     ctx.lineWidth = 1;
-                    _roundRect(ctx, rx + inset + 6, ry + inset + 6, rw - (inset + 6) * 2, rh - (inset + 6) * 2, Math.max(2, r - 10));
+                    traceInner(inset + 6);
                     ctx.stroke();
                 } else if (styleId === 'xmas_cream_holly_letter') {
                     // Warm cream parchment letter + scrolling faint stationery lines + festive crimson & pine-green double border
@@ -13088,12 +13548,12 @@ const ReelsBrushEngine = {
                     const inset = 12;
                     ctx.strokeStyle = '#C92A2A';
                     ctx.lineWidth = 3.2;
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
 
                     ctx.strokeStyle = '#1E5631';
                     ctx.lineWidth = 1.6;
-                    _roundRect(ctx, rx + inset + 7, ry + inset + 7, rw - (inset + 7) * 2, rh - (inset + 7) * 2, Math.max(2, r - 10));
+                    traceInner(inset + 7);
                     ctx.stroke();
                 } else if (styleId === 'xmas_burgundy_gold_foil') {
                     const bg = ctx.createRadialGradient(
@@ -13117,11 +13577,11 @@ const ReelsBrushEngine = {
                     const inset = 13;
                     ctx.strokeStyle = '#D4AF37';
                     ctx.lineWidth = 2.8;
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
                     ctx.strokeStyle = 'rgba(243, 229, 171, 0.55)';
                     ctx.lineWidth = 1.1;
-                    _roundRect(ctx, rx + inset + 7, ry + inset + 7, rw - (inset + 7) * 2, rh - (inset + 7) * 2, Math.max(2, r - 10));
+                    traceInner(inset + 7);
                     ctx.stroke();
                 } else if (styleId === 'xmas_nativity_bethlehem') {
                     const ng = ctx.createLinearGradient(rx, ry, rx, ry + rh);
@@ -13153,11 +13613,11 @@ const ReelsBrushEngine = {
                     const inset = 12;
                     ctx.strokeStyle = '#F5D061';
                     ctx.lineWidth = 2.6;
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
                     ctx.strokeStyle = 'rgba(245, 208, 97, 0.4)';
                     ctx.lineWidth = 1;
-                    _roundRect(ctx, rx + inset + 6, ry + inset + 6, rw - (inset + 6) * 2, rh - (inset + 6) * 2, Math.max(2, r - 10));
+                    traceInner(inset + 6);
                     ctx.stroke();
                 } else if (styleId === 'xmas_cathedral_stained_glass') {
                     ctx.fillStyle = '#131A2E';
@@ -13181,15 +13641,15 @@ const ReelsBrushEngine = {
                     }
                     const pad = 18;
                     ctx.fillStyle = '#FAF3E3';
-                    _roundRect(ctx, rx + pad, ry + pad, rw - pad * 2, rh - pad * 2, Math.max(6, r - 4));
+                    traceInner(pad);
                     ctx.fill();
                     ctx.strokeStyle = '#C59B27';
                     ctx.lineWidth = 2.4;
-                    _roundRect(ctx, rx + pad, ry + pad, rw - pad * 2, rh - pad * 2, Math.max(6, r - 4));
+                    traceInner(pad);
                     ctx.stroke();
                     ctx.strokeStyle = '#78350F';
                     ctx.lineWidth = 1.1;
-                    _roundRect(ctx, rx + pad + 5, ry + pad + 5, rw - (pad + 5) * 2, rh - (pad + 5) * 2, Math.max(4, r - 8));
+                    traceInner(pad + 5);
                     ctx.stroke();
                 } else if (styleId === 'xmas_kraft_winter_botanical') {
                     const kg = ctx.createRadialGradient(rx + rw * 0.5, ry + rh * 0.5, Math.min(rw, rh) * 0.15, rx + rw * 0.5, ry + rh * 0.5, Math.max(rw, rh) * 0.75);
@@ -13201,17 +13661,17 @@ const ReelsBrushEngine = {
                     const inset = 12;
                     ctx.strokeStyle = '#FFFDF7';
                     ctx.lineWidth = 2.4;
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
                     ctx.strokeStyle = '#B91C1C';
                     ctx.lineWidth = 2.4;
                     ctx.setLineDash([9, 9]);
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
                     ctx.setLineDash([]);
                     ctx.strokeStyle = '#14532D';
                     ctx.lineWidth = 1.2;
-                    _roundRect(ctx, rx + inset + 6, ry + inset + 6, rw - (inset + 6) * 2, rh - (inset + 6) * 2, Math.max(2, r - 10));
+                    traceInner(inset + 6);
                     ctx.stroke();
                 } else if (styleId === 'xmas_cotton_letterpress') {
                     const ruleStep = 40;
@@ -13229,11 +13689,11 @@ const ReelsBrushEngine = {
                     const inset = 14;
                     ctx.strokeStyle = '#991B1B';
                     ctx.lineWidth = 2.4;
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(3, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
                     ctx.strokeStyle = '#C59B27';
                     ctx.lineWidth = 1.3;
-                    _roundRect(ctx, rx + inset + 6, ry + inset + 6, rw - (inset + 6) * 2, rh - (inset + 6) * 2, Math.max(2, r - 9));
+                    traceInner(inset + 6);
                     ctx.stroke();
                 } else if (styleId === 'xmas_winter_sage_wreath') {
                     const sg = ctx.createLinearGradient(rx, ry, rx, ry + rh);
@@ -13244,15 +13704,15 @@ const ReelsBrushEngine = {
 
                     const matPad = Math.max(16, Math.min(28, Math.min(rw, rh) * 0.045));
                     ctx.fillStyle = '#FBF8F0';
-                    _roundRect(ctx, rx + matPad, ry + matPad, rw - matPad * 2, rh - matPad * 2, Math.max(6, r - 4));
+                    traceInner(matPad);
                     ctx.fill();
                     ctx.strokeStyle = '#C59B27';
                     ctx.lineWidth = 2;
-                    _roundRect(ctx, rx + matPad, ry + matPad, rw - matPad * 2, rh - matPad * 2, Math.max(6, r - 4));
+                    traceInner(matPad);
                     ctx.stroke();
                     ctx.strokeStyle = 'rgba(22, 101, 52, 0.35)';
                     ctx.lineWidth = 1;
-                    _roundRect(ctx, rx + matPad + 5, ry + matPad + 5, rw - (matPad + 5) * 2, rh - (matPad + 5) * 2, Math.max(4, r - 7));
+                    traceInner(matPad + 5);
                     ctx.stroke();
                 } else if (styleId === 'xmas_candlelit_hearth') {
                     const hg = ctx.createRadialGradient(
@@ -13276,11 +13736,11 @@ const ReelsBrushEngine = {
                     const inset = 12;
                     ctx.strokeStyle = '#E2A458';
                     ctx.lineWidth = 2.6;
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
                     ctx.strokeStyle = 'rgba(253, 230, 138, 0.42)';
                     ctx.lineWidth = 1;
-                    _roundRect(ctx, rx + inset + 6, ry + inset + 6, rw - (inset + 6) * 2, rh - (inset + 6) * 2, Math.max(2, r - 10));
+                    traceInner(inset + 6);
                     ctx.stroke();
                 } else if (styleId === 'xmas_frosted_ice_silver') {
                     const ig = ctx.createLinearGradient(rx, ry, rx, ry + rh);
@@ -13300,11 +13760,11 @@ const ReelsBrushEngine = {
                     const inset = 12;
                     ctx.strokeStyle = '#64748B';
                     ctx.lineWidth = 2.4;
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
                     ctx.strokeStyle = '#94A3B8';
                     ctx.lineWidth = 1.1;
-                    _roundRect(ctx, rx + inset + 6, ry + inset + 6, rw - (inset + 6) * 2, rh - (inset + 6) * 2, Math.max(2, r - 10));
+                    traceInner(inset + 6);
                     ctx.stroke();
                 } else if (styleId === 'xmas_advent_violet_gold') {
                     const ag = ctx.createRadialGradient(
@@ -13328,12 +13788,12 @@ const ReelsBrushEngine = {
                     const inset = 12;
                     ctx.strokeStyle = '#F3D27A';
                     ctx.lineWidth = 2.8;
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
                     ctx.strokeStyle = 'rgba(243, 210, 122, 0.52)';
                     ctx.lineWidth = 1.2;
                     ctx.setLineDash([7, 5]);
-                    _roundRect(ctx, rx + inset + 7, ry + inset + 7, rw - (inset + 7) * 2, rh - (inset + 7) * 2, Math.max(2, r - 10));
+                    traceInner(inset + 7);
                     ctx.stroke();
                     ctx.setLineDash([]);
                 } else if (styleId === 'xmas_silent_night_hymnal') {
@@ -13361,19 +13821,18 @@ const ReelsBrushEngine = {
                     const inset = 12;
                     ctx.strokeStyle = '#6B2D26';
                     ctx.lineWidth = 2.4;
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
                     ctx.strokeStyle = '#8B5A2B';
                     ctx.lineWidth = 1.1;
-                    _roundRect(ctx, rx + inset + 6, ry + inset + 6, rw - (inset + 6) * 2, rh - (inset + 6) * 2, Math.max(2, r - 10));
+                    traceInner(inset + 6);
                     ctx.stroke();
                 } else if (styleId.startsWith('thx_')) {
                     const thxModY = ((rawScrollY % 48) + 48) % 48;
                     const drawThxPaperWeave = (dotColor, lineColor, padInset) => {
                         const weaveStep = 48;
                         ctx.save();
-                        ctx.beginPath();
-                        _roundRect(ctx, rx + padInset, ry + padInset, Math.max(10, rw - padInset * 2), Math.max(10, rh - padInset * 2), Math.max(4, r - 6));
+                        traceInner(padInset);
                         ctx.clip();
                         ctx.translate(0, thxModY);
                         if (lineColor) {
@@ -13406,10 +13865,11 @@ const ReelsBrushEngine = {
                         const inset = 16;
                         ctx.strokeStyle = '#C6A982';
                         ctx.lineWidth = 1.6;
-                        _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                        traceInner(inset);
                         ctx.stroke();
                         ctx.fillStyle = '#9E472A';
-                        for (const [dx, dy] of [[rx + inset + 8, ry + inset + 8], [rx + rw - inset - 8, ry + inset + 8], [rx + inset + 8, ry + rh - inset - 8], [rx + rw - inset - 8, ry + rh - inset - 8]]) {
+                        const anc = this._getCardOrnamentAnchors(cardShape, rx, ry, rw, rh, inset + 8);
+                        for (const [dx, dy] of [anc.tl, anc.tr, anc.bl, anc.br]) {
                             ctx.beginPath(); ctx.arc(dx, dy, 2.2, 0, Math.PI * 2); ctx.fill();
                         }
                     } else if (styleId === 'thx_terracotta_botanical') {
@@ -13421,12 +13881,12 @@ const ReelsBrushEngine = {
 
                         const matPad = Math.max(16, Math.min(26, Math.min(rw, rh) * 0.042));
                         ctx.fillStyle = '#FAF6F0';
-                        _roundRect(ctx, rx + matPad, ry + matPad, rw - matPad * 2, rh - matPad * 2, Math.max(6, r - 4));
+                        traceInner(matPad);
                         ctx.fill();
                         drawThxPaperWeave('rgba(158, 71, 42, 0.10)', 'rgba(198, 139, 89, 0.08)', matPad + 6);
                         ctx.strokeStyle = '#C68B59';
                         ctx.lineWidth = 1.6;
-                        _roundRect(ctx, rx + matPad, ry + matPad, rw - matPad * 2, rh - matPad * 2, Math.max(6, r - 4));
+                        traceInner(matPad);
                         ctx.stroke();
                     } else if (styleId === 'thx_sage_gratitude_frame') {
                         const sg = ctx.createLinearGradient(rx, ry, rx, ry + rh);
@@ -13437,12 +13897,12 @@ const ReelsBrushEngine = {
 
                         const matPad = Math.max(16, Math.min(26, Math.min(rw, rh) * 0.042));
                         ctx.fillStyle = '#FBF9F5';
-                        _roundRect(ctx, rx + matPad, ry + matPad, rw - matPad * 2, rh - matPad * 2, Math.max(6, r - 4));
+                        traceInner(matPad);
                         ctx.fill();
                         drawThxPaperWeave('rgba(104, 119, 99, 0.11)', 'rgba(138, 154, 134, 0.08)', matPad + 6);
                         ctx.strokeStyle = 'rgba(110, 125, 102, 0.55)';
                         ctx.lineWidth = 1.4;
-                        _roundRect(ctx, rx + matPad + 4, ry + matPad + 4, rw - (matPad + 4) * 2, rh - (matPad + 4) * 2, Math.max(4, r - 6));
+                        traceInner(matPad + 4);
                         ctx.stroke();
                     } else if (styleId === 'thx_spiced_amber_hearth') {
                         const hg = ctx.createRadialGradient(
@@ -13459,7 +13919,7 @@ const ReelsBrushEngine = {
                         const inset = 15;
                         ctx.strokeStyle = '#C68B59';
                         ctx.lineWidth = 1.6;
-                        _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                        traceInner(inset);
                         ctx.stroke();
                     } else if (styleId === 'thx_espresso_gold_minimal') {
                         const eg = ctx.createLinearGradient(rx, ry, rx, ry + rh);
@@ -13472,11 +13932,11 @@ const ReelsBrushEngine = {
                         const inset = 15;
                         ctx.strokeStyle = '#C69C6D';
                         ctx.lineWidth = 1.6;
-                        _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                        traceInner(inset);
                         ctx.stroke();
                         ctx.strokeStyle = 'rgba(198, 156, 109, 0.42)';
                         ctx.lineWidth = 1;
-                        _roundRect(ctx, rx + inset + 6, ry + inset + 6, rw - (inset + 6) * 2, rh - (inset + 6) * 2, Math.max(2, r - 10));
+                        traceInner(inset + 6);
                         ctx.stroke();
                     } else if (styleId === 'thx_heirloom_kraft_twine') {
                         const kg = ctx.createRadialGradient(rx + rw * 0.5, ry + rh * 0.5, Math.min(rw, rh) * 0.15, rx + rw * 0.5, ry + rh * 0.5, Math.max(rw, rh) * 0.76);
@@ -13489,14 +13949,56 @@ const ReelsBrushEngine = {
                         const inset = 14;
                         ctx.strokeStyle = '#F5EFE6';
                         ctx.lineWidth = 2.0;
-                        _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                        traceInner(inset);
                         ctx.stroke();
                         ctx.strokeStyle = 'rgba(158, 71, 42, 0.55)';
                         ctx.lineWidth = 1.2;
                         ctx.setLineDash([8, 6]);
-                        _roundRect(ctx, rx + inset + 5, ry + inset + 5, rw - (inset + 5) * 2, rh - (inset + 5) * 2, Math.max(3, r - 9));
+                        traceInner(inset + 5);
                         ctx.stroke();
                         ctx.setLineDash([]);
+                    }
+                } else if (cfg.minimalSpec) {
+                    const ms = cfg.minimalSpec;
+                    const eff = this._getCardShapeEffectiveBox(cardShape, rx, ry, rw, rh);
+                    const mg = ctx.createLinearGradient(eff.x, eff.y, eff.x, eff.y + eff.h);
+                    mg.addColorStop(0, ms.gradTop || ms.baseColor);
+                    mg.addColorStop(1, ms.gradBot || ms.baseColor);
+                    ctx.fillStyle = mg;
+                    ctx.fillRect(rx, ry, rw, rh);
+
+                    const inset = 12;
+                    ctx.strokeStyle = ms.borderColor;
+                    ctx.lineWidth = Math.max(2.0, (ms.borderWidth || 1.8) * 1.15);
+                    if (ms.dashed) ctx.setLineDash([8, 6]);
+                    traceInner(inset);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    if (ms.innerLineColor) {
+                        ctx.strokeStyle = ms.innerLineColor;
+                        ctx.lineWidth = 1.0;
+                        traceInner(inset + 7);
+                        ctx.stroke();
+                    }
+
+                    const anc = this._getCardOrnamentAnchors(cardShape, rx, ry, rw, rh, inset + 12);
+                    const accColor = ms.accentColor || ms.borderColor;
+                    if (ms.accent === 'star4') {
+                        const sr = Math.max(6, Math.min(11, Math.min(eff.w, eff.h) * 0.02));
+                        this._drawStar8(ctx, anc.tc[0], anc.tc[1], sr, accColor);
+                        this._drawStar8(ctx, anc.bc[0], anc.bc[1], sr, accColor);
+                    } else if (ms.accent === 'mini_sprig') {
+                        this._drawHollyOrnament(ctx, anc.tl[0], anc.tl[1], 0.65, false);
+                        this._drawHollyOrnament(ctx, anc.tr[0], anc.tr[1], 0.65, true);
+                        this._drawStar8(ctx, anc.tc[0], anc.tc[1], 7, accColor);
+                    } else {
+                        ctx.fillStyle = accColor;
+                        for (const [dx, dy] of [anc.tl, anc.tr, anc.bl, anc.br]) {
+                            ctx.beginPath();
+                            ctx.arc(dx, dy, 2.3, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
                     }
                 } else if (styleId === 'vet_stars_stripes_board') {
                     // 🇺🇸 US Stars & Stripes patriotic frame + deep navy interior + subtle red/white header bunting & gold rule
@@ -13521,7 +14023,7 @@ const ReelsBrushEngine = {
                     const inset = trimH + 6;
                     ctx.strokeStyle = '#F5D061';
                     ctx.lineWidth = 2.8;
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 8));
+                    traceInner(inset);
                     ctx.stroke();
                 } else if (styleId === 'vet_honor_medal_board') {
                     // 🎖️ Dress uniform navy-blue board + gold bullion double border + diagonal honor ribbon sheen
@@ -13538,12 +14040,12 @@ const ReelsBrushEngine = {
                     const inset = 12;
                     ctx.strokeStyle = '#FFD700';
                     ctx.lineWidth = 3.2;
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
 
                     ctx.strokeStyle = '#DC2626';
                     ctx.lineWidth = 1.6;
-                    _roundRect(ctx, rx + inset + 6, ry + inset + 6, rw - (inset + 6) * 2, rh - (inset + 6) * 2, Math.max(2, r - 10));
+                    traceInner(inset + 6);
                     ctx.stroke();
                 } else if (styleId === 'vet_dogtag_steel_board') {
                     // 🏷️ Brushed gunmetal steel plaque + metallic sheen + inner stamped bevel
@@ -13558,31 +14060,31 @@ const ReelsBrushEngine = {
                     const inset = 12;
                     ctx.strokeStyle = '#CBD5E1';
                     ctx.lineWidth = 2.6;
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
 
                     ctx.strokeStyle = 'rgba(15, 23, 42, 0.75)';
                     ctx.lineWidth = 2.0;
-                    _roundRect(ctx, rx + inset + 4, ry + inset + 4, rw - (inset + 4) * 2, rh - (inset + 4) * 2, Math.max(2, r - 8));
+                    traceInner(inset + 4);
                     ctx.stroke();
                 } else if (styleId === 'vet_poppy_memorial_board') {
                     // 🌺 Warm memorial parchment + crimson & navy double border
                     const inset = 12;
                     ctx.strokeStyle = '#B91C1C';
                     ctx.lineWidth = 3.0;
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
 
                     ctx.strokeStyle = '#1E3A8A';
                     ctx.lineWidth = 1.6;
-                    _roundRect(ctx, rx + inset + 7, ry + inset + 7, rw - (inset + 7) * 2, rh - (inset + 7) * 2, Math.max(2, r - 10));
+                    traceInner(inset + 7);
                     ctx.stroke();
                 } else if (styleId === 'kraft_torn_note' || styleId === 'kraft_stamped_letter') {
                     const inset = styleId === 'kraft_torn_note' ? 14 : 18;
                     ctx.strokeStyle = 'rgba(92, 61, 30, 0.55)';
                     ctx.lineWidth = 1.6;
                     ctx.setLineDash(styleId === 'kraft_torn_note' ? [7, 5] : []);
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
                     ctx.setLineDash([]);
                     // Soft warm vignette
@@ -13598,10 +14100,10 @@ const ReelsBrushEngine = {
                         : (styleId === 'minimal_sage_linen' ? 'rgba(46, 86, 62, 0.32)' : (styleId === 'minimal_blush_vellum' ? 'rgba(159, 68, 92, 0.28)' : 'rgba(148, 120, 78, 0.35)'));
                     ctx.strokeStyle = lineColor;
                     ctx.lineWidth = 1.3;
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
                     ctx.lineWidth = 0.7;
-                    _roundRect(ctx, rx + inset + 5, ry + inset + 5, rw - (inset + 5) * 2, rh - (inset + 5) * 2, Math.max(2, r - 8));
+                    traceInner(inset + 5);
                     ctx.stroke();
                 } else if (cfg.plaidPalette) {
                     const pl = cfg.plaidPalette;
@@ -13635,17 +14137,12 @@ const ReelsBrushEngine = {
                         ctx.stroke();
                     }
                     // Crisp inner stationery card panel for high-contrast readability
-                    const irx = rx + matPad;
-                    const iry = ry + matPad;
-                    const irw = Math.max(20, rw - matPad * 2);
-                    const irh = Math.max(20, rh - matPad * 2);
-                    const irad = Math.max(4, r - 4);
                     ctx.fillStyle = pl.inner;
-                    _roundRect(ctx, irx, iry, irw, irh, irad);
+                    traceInner(matPad);
                     ctx.fill();
                     ctx.strokeStyle = pl.frame;
                     ctx.lineWidth = 2.0;
-                    _roundRect(ctx, irx, iry, irw, irh, irad);
+                    traceInner(matPad);
                     ctx.stroke();
                 } else if (styleId === 'vintage_aged_manuscript' || styleId === 'vintage_botanical_herbarium' || styleId === 'vintage_hymnal_navy') {
                     const isDark = styleId === 'vintage_hymnal_navy';
@@ -13657,11 +14154,11 @@ const ReelsBrushEngine = {
                     const inset = 14;
                     ctx.strokeStyle = isDark ? '#D4AF37' : '#78350F';
                     ctx.lineWidth = 2.0;
-                    _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                    traceInner(inset);
                     ctx.stroke();
                     ctx.strokeStyle = isDark ? 'rgba(212, 175, 55, 0.48)' : 'rgba(120, 53, 15, 0.38)';
                     ctx.lineWidth = 1.0;
-                    _roundRect(ctx, rx + inset + 6, ry + inset + 6, rw - (inset + 6) * 2, rh - (inset + 6) * 2, Math.max(2, r - 8));
+                    traceInner(inset + 6);
                     ctx.stroke();
                 } else if (styleId === 'old_photo_sepia_mount' || styleId === 'old_photo_polaroid_frame' || styleId === 'old_photo_film_strip' || styleId === 'old_photo_archive_matte') {
                     if (styleId === 'old_photo_sepia_mount') {
@@ -13672,7 +14169,7 @@ const ReelsBrushEngine = {
                         ctx.fillRect(rx, ry, rw, rh);
                         ctx.strokeStyle = '#6B4423';
                         ctx.lineWidth = 2;
-                        _roundRect(ctx, rx + 10, ry + 10, rw - 20, rh - 20, Math.max(3, r - 4));
+                        traceInner(10);
                         ctx.stroke();
                     } else if (styleId === 'old_photo_polaroid_frame') {
                         ctx.fillStyle = '#F7F3EA';
@@ -13680,7 +14177,11 @@ const ReelsBrushEngine = {
                         const padSide = Math.max(14, rw * 0.032);
                         const padBot = Math.max(32, rh * 0.068);
                         ctx.fillStyle = '#241F1B';
-                        _roundRect(ctx, rx + padSide, ry + padSide, Math.max(20, rw - padSide * 2), Math.max(20, rh - padSide - padBot), 4);
+                        if (cardShape !== 'rect') {
+                            traceInner(padSide);
+                        } else {
+                            _roundRect(ctx, rx + padSide, ry + padSide, Math.max(20, rw - padSide * 2), Math.max(20, rh - padSide - padBot), 4);
+                        }
                         ctx.fill();
                         ctx.strokeStyle = 'rgba(214, 198, 170, 0.55)';
                         ctx.lineWidth = 1.2;
@@ -13703,10 +14204,18 @@ const ReelsBrushEngine = {
                         fg.addColorStop(0.5, '#1B1612');
                         fg.addColorStop(1, '#261F1A');
                         ctx.fillStyle = fg;
-                        ctx.fillRect(rx + railW + 4, ry + 10, Math.max(20, rw - (railW + 4) * 2), Math.max(20, rh - 20));
-                        ctx.strokeStyle = 'rgba(217, 178, 118, 0.38)';
-                        ctx.lineWidth = 1.4;
-                        ctx.strokeRect(rx + railW + 4, ry + 10, Math.max(20, rw - (railW + 4) * 2), Math.max(20, rh - 20));
+                        if (cardShape !== 'rect') {
+                            traceInner(railW + 4);
+                            ctx.fill();
+                            ctx.strokeStyle = 'rgba(217, 178, 118, 0.38)';
+                            ctx.lineWidth = 1.4;
+                            ctx.stroke();
+                        } else {
+                            ctx.fillRect(rx + railW + 4, ry + 10, Math.max(20, rw - (railW + 4) * 2), Math.max(20, rh - 20));
+                            ctx.strokeStyle = 'rgba(217, 178, 118, 0.38)';
+                            ctx.lineWidth = 1.4;
+                            ctx.strokeRect(rx + railW + 4, ry + 10, Math.max(20, rw - (railW + 4) * 2), Math.max(20, rh - 20));
+                        }
                     } else {
                         // old_photo_archive_matte
                         ctx.fillStyle = '#1E1B18';
@@ -13714,11 +14223,11 @@ const ReelsBrushEngine = {
                         const inset = 18;
                         ctx.strokeStyle = '#E5D5B5';
                         ctx.lineWidth = 3.2;
-                        _roundRect(ctx, rx + inset, ry + inset, rw - inset * 2, rh - inset * 2, Math.max(4, r - 6));
+                        traceInner(inset);
                         ctx.stroke();
                         ctx.strokeStyle = '#B4915A';
                         ctx.lineWidth = 1.1;
-                        _roundRect(ctx, rx + inset + 6, ry + inset + 6, rw - (inset + 6) * 2, rh - (inset + 6) * 2, Math.max(2, r - 10));
+                        traceInner(inset + 6);
                         ctx.stroke();
                     }
                 }
@@ -13728,14 +14237,15 @@ const ReelsBrushEngine = {
 
             // 3. Exterior / corner 3D ornaments (masking tape, holly berries, Bethlehem stars, Veterans Day stars/poppies)
             if (styleId === 'kraft_clipboard' || styleId === 'grid_notebook_page') {
-                // Semi-transparent masking tape strips at top center or top corners
+                // Semi-transparent masking tape strips at top center or effective shape top
+                const ancTape = this._getCardOrnamentAnchors(cardShape, rx, ry, rw, rh, 12);
                 ctx.save();
                 ctx.fillStyle = 'rgba(255, 248, 225, 0.72)';
                 ctx.strokeStyle = 'rgba(180, 160, 120, 0.35)';
                 ctx.lineWidth = 1;
                 const tapeW = Math.min(110, rw * 0.24);
                 const tapeH = 22;
-                ctx.translate(rx + rw * 0.5, ry + 2);
+                ctx.translate(ancTape.tc[0], ancTape.tc[1] - 6);
                 ctx.rotate(-0.03);
                 ctx.fillRect(-tapeW / 2, -tapeH / 2, tapeW, tapeH);
                 ctx.strokeRect(-tapeW / 2, -tapeH / 2, tapeW, tapeH);
@@ -13755,14 +14265,15 @@ const ReelsBrushEngine = {
             ) {
                 const ornScale = Math.max(0.85, Math.min(1.45, Math.min(rw, rh) / 480));
                 const padCorner = styleId === 'xmas_candy_frame' ? 20 : 18;
-                this._drawHollyOrnament(ctx, rx + padCorner, ry + padCorner, ornScale, false);
-                this._drawHollyOrnament(ctx, rx + rw - padCorner, ry + padCorner, ornScale, true);
-                this._drawHollyOrnament(ctx, rx + padCorner, ry + rh - padCorner, ornScale, false);
-                this._drawHollyOrnament(ctx, rx + rw - padCorner, ry + rh - padCorner, ornScale, true);
+                const anc = this._getCardOrnamentAnchors(cardShape, rx, ry, rw, rh, padCorner);
+                this._drawHollyOrnament(ctx, anc.tl[0], anc.tl[1], ornScale, false);
+                this._drawHollyOrnament(ctx, anc.tr[0], anc.tr[1], ornScale, true);
+                this._drawHollyOrnament(ctx, anc.bl[0], anc.bl[1], ornScale, false);
+                this._drawHollyOrnament(ctx, anc.br[0], anc.br[1], ornScale, true);
                 if (styleId === 'xmas_velvet_gold_board' || styleId === 'xmas_burgundy_gold_foil') {
                     const starR = 12 * ornScale;
-                    this._drawStar8(ctx, rx + rw * 0.5, ry + 16, starR, '#FFF3B0');
-                    this._drawStar8(ctx, rx + rw * 0.5, ry + rh - 16, starR, '#FFF3B0');
+                    this._drawStar8(ctx, anc.tc[0], anc.tc[1], starR, '#FFF3B0');
+                    this._drawStar8(ctx, anc.bc[0], anc.bc[1], starR, '#FFF3B0');
                 }
             } else if (
                 styleId === 'xmas_nativity_bethlehem' ||
@@ -13772,38 +14283,33 @@ const ReelsBrushEngine = {
             ) {
                 const ornScale = Math.max(0.85, Math.min(1.4, Math.min(rw, rh) / 480));
                 const starR = 10.5 * ornScale;
-                const padC = 19;
+                const anc = this._getCardOrnamentAnchors(cardShape, rx, ry, rw, rh, 19);
                 const starFill = styleId === 'xmas_cathedral_stained_glass' ? '#EAB308' : '#FFF3B0';
-                this._drawStar8(ctx, rx + padC, ry + padC, starR, starFill);
-                this._drawStar8(ctx, rx + rw - padC, ry + padC, starR, starFill);
-                this._drawStar8(ctx, rx + padC, ry + rh - padC, starR, starFill);
-                this._drawStar8(ctx, rx + rw - padC, ry + rh - padC, starR, starFill);
-                this._drawStar8(ctx, rx + rw * 0.5, ry + 16, starR * 1.25, '#FDE047');
+                this._drawStar8(ctx, anc.tl[0], anc.tl[1], starR, starFill);
+                this._drawStar8(ctx, anc.tr[0], anc.tr[1], starR, starFill);
+                this._drawStar8(ctx, anc.bl[0], anc.bl[1], starR, starFill);
+                this._drawStar8(ctx, anc.br[0], anc.br[1], starR, starFill);
+                this._drawStar8(ctx, anc.tc[0], anc.tc[1], starR * 1.25, '#FDE047');
             } else if (styleId === 'xmas_frosted_ice_silver') {
                 const ornScale = Math.max(0.85, Math.min(1.4, Math.min(rw, rh) / 480));
                 const flakeR = 11 * ornScale;
-                const padC = 20;
-                this._drawSnowflakeOrnament(ctx, rx + padC, ry + padC, flakeR, '#38BDF8');
-                this._drawSnowflakeOrnament(ctx, rx + rw - padC, ry + padC, flakeR, '#38BDF8');
-                this._drawSnowflakeOrnament(ctx, rx + padC, ry + rh - padC, flakeR, '#38BDF8');
-                this._drawSnowflakeOrnament(ctx, rx + rw - padC, ry + rh - padC, flakeR, '#38BDF8');
+                const anc = this._getCardOrnamentAnchors(cardShape, rx, ry, rw, rh, 20);
+                this._drawSnowflakeOrnament(ctx, anc.tl[0], anc.tl[1], flakeR, '#38BDF8');
+                this._drawSnowflakeOrnament(ctx, anc.tr[0], anc.tr[1], flakeR, '#38BDF8');
+                this._drawSnowflakeOrnament(ctx, anc.bl[0], anc.bl[1], flakeR, '#38BDF8');
+                this._drawSnowflakeOrnament(ctx, anc.br[0], anc.br[1], flakeR, '#38BDF8');
             } else if (styleId === 'vet_stars_stripes_board' || styleId === 'vet_honor_medal_board') {
                 const ornScale = Math.max(0.85, Math.min(1.45, Math.min(rw, rh) / 480));
-                const padC = 22;
+                const anc = this._getCardOrnamentAnchors(cardShape, rx, ry, rw, rh, 22);
                 const starR = 11 * ornScale;
-                this._drawFivePointStar(ctx, rx + padC, ry + padC, starR, '#FFD700', '#92400E');
-                this._drawFivePointStar(ctx, rx + rw - padC, ry + padC, starR, '#FFD700', '#92400E');
-                this._drawFivePointStar(ctx, rx + padC, ry + rh - padC, starR, '#FFD700', '#92400E');
-                this._drawFivePointStar(ctx, rx + rw - padC, ry + rh - padC, starR, '#FFD700', '#92400E');
-                this._drawFivePointStar(ctx, rx + rw * 0.5, ry + 18, starR * 1.15, '#FFF3B0', '#92400E');
+                this._drawFivePointStar(ctx, anc.tl[0], anc.tl[1], starR, '#FFD700', '#92400E');
+                this._drawFivePointStar(ctx, anc.tr[0], anc.tr[1], starR, '#FFD700', '#92400E');
+                this._drawFivePointStar(ctx, anc.bl[0], anc.bl[1], starR, '#FFD700', '#92400E');
+                this._drawFivePointStar(ctx, anc.br[0], anc.br[1], starR, '#FFD700', '#92400E');
+                this._drawFivePointStar(ctx, anc.tc[0], anc.tc[1], starR * 1.15, '#FFF3B0', '#92400E');
             } else if (styleId === 'vet_dogtag_steel_board') {
-                const padC = 20;
-                for (const [cx, cy] of [
-                    [rx + padC, ry + padC],
-                    [rx + rw - padC, ry + padC],
-                    [rx + padC, ry + rh - padC],
-                    [rx + rw - padC, ry + rh - padC],
-                ]) {
+                const anc = this._getCardOrnamentAnchors(cardShape, rx, ry, rw, rh, 20);
+                for (const [cx, cy] of [anc.tl, anc.tr, anc.bl, anc.br]) {
                     ctx.save();
                     ctx.fillStyle = '#94A3B8';
                     ctx.strokeStyle = '#0F172A';
@@ -13816,13 +14322,13 @@ const ReelsBrushEngine = {
                 }
             } else if (styleId === 'vet_poppy_memorial_board') {
                 const ornScale = Math.max(0.85, Math.min(1.4, Math.min(rw, rh) / 480));
-                const padC = 20;
-                this._drawRemembrancePoppyOrnament(ctx, rx + padC, ry + padC, ornScale, false);
-                this._drawRemembrancePoppyOrnament(ctx, rx + rw - padC, ry + padC, ornScale, true);
-                this._drawRemembrancePoppyOrnament(ctx, rx + padC, ry + rh - padC, ornScale, false);
-                this._drawRemembrancePoppyOrnament(ctx, rx + rw - padC, ry + rh - padC, ornScale, true);
+                const anc = this._getCardOrnamentAnchors(cardShape, rx, ry, rw, rh, 20);
+                this._drawRemembrancePoppyOrnament(ctx, anc.tl[0], anc.tl[1], ornScale, false);
+                this._drawRemembrancePoppyOrnament(ctx, anc.tr[0], anc.tr[1], ornScale, true);
+                this._drawRemembrancePoppyOrnament(ctx, anc.bl[0], anc.bl[1], ornScale, false);
+                this._drawRemembrancePoppyOrnament(ctx, anc.br[0], anc.br[1], ornScale, true);
             } else if (styleId === 'old_photo_sepia_mount' || styleId === 'old_photo_archive_matte') {
-                // Classic vintage black/brass triangle photo corner mounts
+                // Classic vintage black/brass triangle photo corner mounts on rect, brass rivets on shaped cards
                 const cornerS = Math.max(18, Math.min(34, Math.min(rw, rh) * 0.05));
                 const off = styleId === 'old_photo_archive_matte' ? 8 : 6;
                 const cornerColor = styleId === 'old_photo_archive_matte' ? '#C49A45' : '#29221C';
@@ -13830,19 +14336,29 @@ const ReelsBrushEngine = {
                 ctx.fillStyle = cornerColor;
                 ctx.strokeStyle = 'rgba(255, 248, 225, 0.45)';
                 ctx.lineWidth = 1.1;
-                for (const [cx0, cy0, dx, dy] of [
-                    [rx + off, ry + off, 1, 1],
-                    [rx + rw - off, ry + off, -1, 1],
-                    [rx + off, ry + rh - off, 1, -1],
-                    [rx + rw - off, ry + rh - off, -1, -1],
-                ]) {
-                    ctx.beginPath();
-                    ctx.moveTo(cx0, cy0);
-                    ctx.lineTo(cx0 + dx * cornerS, cy0);
-                    ctx.lineTo(cx0, cy0 + dy * cornerS);
-                    ctx.closePath();
-                    ctx.fill();
-                    ctx.stroke();
+                if (cardShape === 'rect') {
+                    for (const [cx0, cy0, dx, dy] of [
+                        [rx + off, ry + off, 1, 1],
+                        [rx + rw - off, ry + off, -1, 1],
+                        [rx + off, ry + rh - off, 1, -1],
+                        [rx + rw - off, ry + rh - off, -1, -1],
+                    ]) {
+                        ctx.beginPath();
+                        ctx.moveTo(cx0, cy0);
+                        ctx.lineTo(cx0 + dx * cornerS, cy0);
+                        ctx.lineTo(cx0, cy0 + dy * cornerS);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                } else {
+                    const anc = this._getCardOrnamentAnchors(cardShape, rx, ry, rw, rh, 20);
+                    for (const [px, py] of [anc.tl, anc.tr, anc.bl, anc.br]) {
+                        ctx.beginPath();
+                        ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    }
                 }
                 ctx.restore();
             }
@@ -14063,6 +14579,88 @@ const ReelsBrushEngine = {
         return c;
     },
 
+    _drawMinimalRibbonBacking(ctx, activeLines, padX, padTop, padBottom, cfg) {
+        const spec = cfg.minimalSpec || {};
+        const px = Math.max(-8, padX * 0.92);
+        const pt = Math.max(-8, padTop * 0.65);
+        const pb = Math.max(-8, padBottom * 0.65);
+        for (let i = 0; i < activeLines.length; i++) {
+            const ln = activeLines[i];
+            const fs = ln.fontSize || 60;
+            const bx = ln.x - px;
+            const by = ln.y - pt * 0.65;
+            const bw = Math.max(16, ln.w + px * 2);
+            const bh = Math.max(14, Math.max(fs * 1.04, ln.h) + pt * 0.72 + pb * 0.72);
+            const r = Math.min(spec.cornerRadius ?? 12, bh * 0.36, bw / 2);
+
+            ctx.save();
+            ctx.shadowColor = cfg.shadowColor || 'rgba(0,0,0,0.28)';
+            ctx.shadowBlur = cfg.shadowBlur ?? 10;
+            ctx.shadowOffsetY = cfg.shadowOffsetY ?? 3;
+
+            const grad = ctx.createLinearGradient(bx, by, bx, by + bh);
+            grad.addColorStop(0, spec.gradTop || cfg.baseColor || '#FAF6EE');
+            grad.addColorStop(1, spec.gradBot || cfg.baseColor || '#EFE6D5');
+            ctx.fillStyle = grad;
+            if (spec.tornEdge) {
+                this._traceHandTornCardPath(ctx, bx, by, bw, bh, 2.2, 41 + i * 19, 0);
+            } else {
+                _roundRect(ctx, bx, by, bw, bh, r);
+            }
+            ctx.fill();
+
+            ctx.shadowColor = 'transparent';
+            const borderW = Math.max(1.2, Math.min(2.4, fs * 0.032));
+            ctx.strokeStyle = spec.borderColor || cfg.rimColor || '#B89658';
+            ctx.lineWidth = borderW;
+            if (spec.dashed) ctx.setLineDash([6, 5]);
+            if (spec.tornEdge) {
+                this._traceHandTornCardPath(ctx, bx + 1.5, by + 1.5, Math.max(4, bw - 3), Math.max(4, bh - 3), 2.0, 41 + i * 19, 0);
+            } else {
+                _roundRect(ctx, bx + 1.5, by + 1.5, Math.max(4, bw - 3), Math.max(4, bh - 3), Math.max(2, r - 1));
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            if (spec.innerLineColor && !spec.tornEdge && bh > 20 && bw > 24) {
+                ctx.strokeStyle = spec.innerLineColor;
+                ctx.lineWidth = 0.85;
+                _roundRect(ctx, bx + 4.5, by + 4.5, Math.max(2, bw - 9), Math.max(2, bh - 9), Math.max(1, r - 3));
+                ctx.stroke();
+            }
+
+            const accColor = spec.accentColor || spec.borderColor || '#D4AF37';
+            const ornScale = Math.max(0.45, Math.min(0.85, fs / 68));
+            if (spec.accent === 'star4') {
+                if (i === 0) this._drawStar8(ctx, bx + 6, by + 5, 6 * ornScale, accColor);
+                if (i === activeLines.length - 1) this._drawStar8(ctx, bx + bw - 6, by + bh - 5, 6 * ornScale, accColor);
+            } else if (spec.accent === 'mini_sprig') {
+                if (i === 0) this._drawHollyOrnament(ctx, bx + 6, by + 5, ornScale * 0.72, false);
+                if (i === activeLines.length - 1) this._drawHollyOrnament(ctx, bx + bw - 6, by + bh - 5, ornScale * 0.72, true);
+            } else if (spec.accent === 'end_dots' && bw > 44) {
+                ctx.fillStyle = accColor;
+                for (const dx of [bx + 8, bx + bw - 8]) {
+                    ctx.beginPath();
+                    ctx.arc(dx, by + bh * 0.5, 2.2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (spec.accent === 'corner_ticks' && bw > 36) {
+                const tick = Math.min(8, bh * 0.22);
+                ctx.strokeStyle = accColor;
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                if (i === 0) {
+                    ctx.moveTo(bx + 5, by + 5 + tick); ctx.lineTo(bx + 5, by + 5); ctx.lineTo(bx + 5 + tick, by + 5);
+                }
+                if (i === activeLines.length - 1) {
+                    ctx.moveTo(bx + bw - 5 - tick, by + bh - 5); ctx.lineTo(bx + bw - 5, by + bh - 5); ctx.lineTo(bx + bw - 5, by + bh - 5 - tick);
+                }
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+    },
+
     /**
      * 绘制贴字剪报轮廓 / 杂志拼贴块 / 文字底部半高托底条 / 圣诞节装饰字幕带
      * @param {CanvasRenderingContext2D} ctx
@@ -14094,6 +14692,13 @@ const ReelsBrushEngine = {
 
         ctx.save();
         ctx.globalAlpha *= opacity;
+
+        // ── Mode 1.0: 美式极简微边框/圣诞简约丝带底衬 ──
+        if (cfg.mode === 'minimal_ribbon') {
+            this._drawMinimalRibbonBacking(ctx, activeLines, padX, padTop, padBottom, cfg);
+            ctx.restore();
+            return;
+        }
 
         // ── Mode 1: 文字底部半高托底条 (Bottom Half-Height Strip) ──
         if (cfg.mode === 'bottom_strip') {
