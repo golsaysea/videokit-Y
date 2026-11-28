@@ -547,11 +547,11 @@ test('A20: All 114 preset IDs (se-*, sub-*, scroll-*, ov-*), Canvas style routin
         resolveBuiltinPreset,
     } = require('../src/reels-presets-init.js');
 
-    // 1. All 297 subtitle/scroll preset IDs + 40 overlay preset IDs + 444 scroll style IDs (sc-01..sc-222 & scroll-01..scroll-222) must resolve
+    // 1. All 300 subtitle/scroll preset IDs + 40 overlay preset IDs + 444 scroll style IDs (sc-01..sc-222 & scroll-01..scroll-222) must resolve
     const subIds = Object.keys(REELS_PRESET_ID_MAP);
     const ovIds = Object.keys(REELS_OVERLAY_PRESET_ID_MAP);
     const scIds = Object.keys(REELS_SCROLL_PRESET_ID_MAP);
-    assert.equal(subIds.length, 297, 'Expected 297 subtitle/scroll preset IDs (including sub-256..sub-264)');
+    assert.equal(subIds.length, 300, 'Expected 300 subtitle/scroll preset IDs (including sub-256..sub-267)');
     assert.equal(ovIds.length, 40, 'Expected 40 overlay preset IDs (including ov-37..ov-40)');
     assert.equal(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 222, 'Expected all 222 builtin scroll style presets');
     assert.equal(scIds.length, 444, 'Expected all 444 scroll style ID mappings (sc-01..sc-222 & scroll-01..scroll-222)');
@@ -828,10 +828,10 @@ test('A25: Canva bridge SSRF protection, preset catalog, async job queue, tokeni
     assert.ok(segs[0].end > 0 && segs[0].end <= segs[1].start + 0.001);
     assert.equal(segs[1].end, 8);
 
-    // 3. Preset catalog reflects restored 222 scroll styles + 264 subtitles + Cardinal feather cursor + sentence reveal
+    // 3. Preset catalog reflects restored 222 scroll styles + 267 subtitles + Cardinal feather cursor + sentence reveal
     const catalog = buildCanvaPresetCatalog();
     assert.equal(catalog.scrolls.length, 222, 'Canva catalog must expose all 222 sc-* presets');
-    assert.equal(catalog.subtitles.length, 264, 'Canva catalog must expose all 264 sub-* presets');
+    assert.equal(catalog.subtitles.length, 267, 'Canva catalog must expose all 267 sub-* presets');
     assert.equal(catalog.overlays.length, 40, 'Canva catalog must expose all 40 ov-* presets');
     assert.ok(catalog.cursorIcons.some(c => c.id === 'cardinal_feather'), 'Canva catalog must include cardinal_feather');
     assert.ok(catalog.revealTypes.some(r => r.id === 'sentence'), 'Canva catalog must include sentence reveal option');
@@ -962,24 +962,27 @@ test('A25: Canva bridge SSRF protection, preset catalog, async job queue, tokeni
     assert.ok(fs.existsSync(path.join(repoRoot, 'docs', 'CANVA_APP_SETUP.md')));
 });
 
-test('A26: Cloud CLI & HTTP servers recognize all 113 openers, auto-route to wysiwyg, and validate shorthands', async () => {
+test('A26: Cloud CLI & HTTP servers recognize all 131 openers, auto-route to wysiwyg, and validate shorthands', async () => {
     const http = require('node:http');
     const { buildCanvaPresetCatalog, CanvaJobManager } = require('../electron/services/canva-bridge');
     const { createWebServer } = require('../bin/videokit-web-server.cjs');
 
-    // 1. videokit-cli presets exposes all 113 visible intro_presets & 33 intro_themes
+    // 1. videokit-cli presets exposes all 131 visible intro_presets & 33 intro_themes
     const presetsRes = runCliProcess(['presets']);
     assert.equal(presetsRes.status, 0, `presets failed: ${presetsRes.stderr}`);
     const presetsJson = JSON.parse(presetsRes.stdout.trim());
-    assert.equal(presetsJson.intro_count, 113);
-    assert.equal(Object.keys(presetsJson.intro_presets).length, 113);
+    assert.equal(presetsJson.intro_count, 131);
+    assert.equal(Object.keys(presetsJson.intro_presets).length, 131);
     for (const id of [
         'curtain_red_reveal', 'doors_rustic_barn_cedar', 'black_slit_fb',
         'eagle_ink_slash', 'flag_usa_wave', 'cardinal_snow_pine',
         'paper_parchment_turn', 'watercolor_morandi_sage',
         'glitch_crt_power_on', 'film_burn_amber_flash', 'polaroid_snap_toss', 'prism_triple_panel',
         'cloud_part_white_iris', 'cloud_part_golden_dawn', 'cloud_part_rose_heaven', 'cloud_part_blue_storm_clear',
+        'neon_bulb_1_day', 'neon_bulb_321_count', 'neon_bulb_7_gold', 'iris_white_bloom_cross',
         'sfx_cinema_boom', 'sfx_riser_slam', 'sfx_sacred_bell', 'sfx_boom_zero_sync',
+        'sfx_dark_braam', 'sfx_808_sub_drop', 'sfx_angelic_choir', 'sfx_orthodox_sanctuary', 'sfx_oak_doors_foley',
+        'sfx_atonement_piano', 'sfx_autumn_guitar', 'sfx_xmas_sleigh', 'sfx_blinds_pull',
     ]) {
         assert.ok(presetsJson.intro_presets[id], `intro_presets missing ${id}`);
     }
@@ -1076,7 +1079,7 @@ test('A26: Cloud CLI & HTTP servers recognize all 113 openers, auto-route to wys
 
         // 3. HTTP /api/presets + /api/canva/presets + /api/canva/render intro forwarding
         const canvaCatalog = buildCanvaPresetCatalog();
-        assert.equal(canvaCatalog.intros.length, 113);
+        assert.equal(canvaCatalog.intros.length, 131);
         assert.ok(Object.keys(canvaCatalog.introThemes).length >= 33);
 
         const recorded = [];
@@ -1113,8 +1116,9 @@ test('A26: Cloud CLI & HTTP servers recognize all 113 openers, auto-route to wys
         });
         assert.equal(webPresetsRes.status, 200);
         const webPresetsJson = await webPresetsRes.json();
-        assert.equal(webPresetsJson.intro_count, 113);
+        assert.equal(webPresetsJson.intro_count, 131);
         assert.ok(webPresetsJson.intro_presets.sfx_cinema_boom);
+        assert.ok(webPresetsJson.intro_presets.neon_bulb_1_day);
 
         const canvaBadRes = await fetch(`${base}/api/canva/render`, {
             method: 'POST',

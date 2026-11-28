@@ -32,6 +32,7 @@ const geminiService = require('./services/gemini');
 const templateService = require('./services/templates');
 const autoEditService = require('./services/autoEdit');
 const cloudHubService = require('./services/cloud-hub');
+const royaltyAudioService = require('./services/royaltyAudio');
 const activeAutoEditRequests = new Map();
 
 function normalizeNumbers(text) {
@@ -764,6 +765,21 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
                 code: cloudHubService.getWorkerTemplateCode(data.variant),
                 variant: data.variant === 'simple' ? 'simple' : 'kv',
             };
+
+        case 'royalty-audio/catalog':
+            return await royaltyAudioService.searchCatalog(data || {});
+
+        case 'royalty-audio/download':
+            return await royaltyAudioService.downloadTrack(data || {});
+
+        case 'royalty-audio/local-list':
+            return royaltyAudioService.listLocalTracks();
+
+        case 'royalty-audio/delete-cached':
+            return royaltyAudioService.deleteLocalTrack(data?.id || data?.localPath || '');
+
+        case 'royalty-audio/open-folder':
+            return await settingsService.openFolder(royaltyAudioService.getCacheRootDir());
 
         case 'languages':
             return { languages: settingsService.getLanguages() };

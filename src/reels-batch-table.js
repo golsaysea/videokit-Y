@@ -4231,6 +4231,8 @@ function _renderBatchTable() {
                         <span style="color:rgba(255,255,255,0.2);margin:0 2px;">|</span>
                         <span class="rbt-batch-subgroup">配乐</span>
                         <button class="rbt-btn" id="rbt-set-bgm-btn" style="padding:2px 8px;font-size:11px;background:rgba(155,89,182,0.15);border:1px solid rgba(155,89,182,0.3);color:#b8a0ff;margin-right:4px;" title="批量设置同一个本地配乐文件到勾选配乐框（或全部）的行">批量设置配乐文件</button>
+                        <button class="rbt-btn" id="rbt-open-royalty-bgm-btn" style="padding:2px 8px;font-size:11px;background:rgba(14,165,233,0.18);border:1px solid rgba(56,189,248,0.42);color:#7dd3fc;font-weight:700;margin-right:4px;" title="打开在线无版权配乐与音效云库（试听、下载、自动跟踪 CC-BY 署名）">☁️ 无版权曲库</button>
+                        <button class="rbt-btn" id="rbt-copy-bgm-credits-btn" style="padding:2px 7px;font-size:11px;background:rgba(245,158,11,0.16);border:1px solid rgba(251,191,36,0.42);color:#fcd34d;margin-right:4px;" title="一键复制本批使用的 CC-BY 配乐署名文案">📋 复制署名</button>
                         <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#ccc;" title="批量设置配乐音量；留空表示不改">配乐音量
                             <input type="number" id="rbt-batch-bgmvol" min="0" max="1000" step="5" placeholder="%" style="width:45px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.1);color:#ccc;padding:2px;font-size:11px;text-align:center;">
                         </label>
@@ -4442,6 +4444,16 @@ function _renderBatchTable() {
             <input type="file" id="rbt-file-bgm" class="rbt-hidden-input" accept=".mp3,.wav,.m4a,.aac,.flac,.ogg">
             <input type="file" id="rbt-file-single" class="rbt-hidden-input" accept="*/*">
             <input type="file" id="rbt-file-folder" class="rbt-hidden-input" webkitdirectory directory multiple>
+            <div id="rbt-scene-mode-bar" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 10px;background:rgba(15,23,42,0.65);border-bottom:1px solid rgba(255,255,255,0.06);font-size:11px;">
+                <span style="color:#94a3b8;font-weight:700;margin-right:2px;">🎛️ 表格简繁视图:</span>
+                <button type="button" class="rbt-btn rbt-scene-pill" data-scene-mode="showall" style="padding:2px 9px;font-size:11px;border-radius:999px;" title="显示所有列（完整专业视图）">📋 全部展开</button>
+                <button type="button" class="rbt-btn rbt-scene-pill" data-scene-mode="builtin:5" style="padding:2px 9px;font-size:11px;border-radius:999px;" title="只看滚动字幕制作列：背景 + 人声 + 滚动标题/正文 + 配乐">📜 滚动字幕(手动)</button>
+                <button type="button" class="rbt-btn rbt-scene-pill" data-scene-mode="builtin:6" style="padding:2px 9px;font-size:11px;border-radius:999px;" title="滚动字幕 + AI 文案配音流水线">🤖 滚动字幕(AI)</button>
+                <button type="button" class="rbt-btn rbt-scene-pill" data-scene-mode="builtin:3" style="padding:2px 9px;font-size:11px;border-radius:999px;" title="只看逐句制作列：背景 + 音频 + SRT/断行字幕 + 配乐">💬 逐句字幕(手动)</button>
+                <button type="button" class="rbt-btn rbt-scene-pill" data-scene-mode="builtin:4" style="padding:2px 9px;font-size:11px;border-radius:999px;" title="完整口播全自动列：AI文案 + TTS配音 + 字幕 + 背景 + 配乐">🎙️ 口播全自动</button>
+                <button type="button" class="rbt-btn rbt-scene-pill" data-scene-mode="builtin:2" style="padding:2px 9px;font-size:11px;border-radius:999px;" title="纯图文动画列：背景 + 卡片标题/正文/结尾/翻转 + 配乐">🖼️ 图文翻转</button>
+                <button type="button" class="rbt-btn" id="rbt-scene-custom-btn" style="padding:2px 8px;font-size:10.5px;border-radius:999px;background:rgba(255,255,255,0.05);color:#cbd5e1;" title="打开精细列勾选菜单">⚙️ 更多/自定义列</button>
+            </div>
             <div class="rbt-table-wrap">
                 <table class="rbt-table" id="rbt-table">
                     <thead>
@@ -7409,9 +7421,17 @@ function _bindBatchTableEvents() {
 
 
 
-    // Column visibility settings
+    // Column visibility settings & Scene Mode Pills
     container.querySelector('#rbt-col-settings-btn')?.addEventListener('click', (e) => {
         _showColumnSettingsPopup(e.target);
+    });
+    container.querySelector('#rbt-scene-custom-btn')?.addEventListener('click', (e) => {
+        _showColumnSettingsPopup(e.target);
+    });
+    container.querySelectorAll('.rbt-scene-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+            _applyRbtSceneMode(pill.dataset.sceneMode || 'showall');
+        });
     });
 
     // 循环填充素材
@@ -7816,6 +7836,12 @@ function _bindBatchTableEvents() {
         // 点击“设置配乐”按钮，先选文件，然后应用到勾选的行
         _batchTableState._bgmBatchMode = true;
         container.querySelector('#rbt-file-bgm').click();
+    });
+    container.querySelector('#rbt-open-royalty-bgm-btn')?.addEventListener('click', () => {
+        window.openRoyaltyAudioDialog?.({ mode: 'batch_bgm' });
+    });
+    container.querySelector('#rbt-copy-bgm-credits-btn')?.addEventListener('click', () => {
+        window.ReelsRoyaltyAudio?.copyCreditsForTasks?.(window._reelsState?.tasks || []);
     });
     container.querySelector('#rbt-bgm-select-all')?.addEventListener('change', (e) => {
         const checked = e.target.checked;
@@ -11277,6 +11303,106 @@ function _ensureAIColumnsVisible() {
     }
 }
 
+const _RBT_SCENE_COL_PRESETS = [
+    {
+        name: '🚀 一键工作流',
+        desc: '一键工作流常用列：背景视频、原文案、音色、配音与字幕结果、常用调整参数、命名和模板',
+        cols: [
+            'exportname',
+            'bg', 'bgscale', 'bgdurscale', 'bgvol',
+            'ai_script', 'tts_text', 'txtcontent', 'tts_voice',
+            'audio', 'voicevol', 'audiodurscale', 'srt',
+            'bgm', 'dur', 'tpl'
+        ]
+    },
+    {
+        name: 'HeyGen匹配字幕',
+        desc: '背景视频 + 根据背景素材声音对齐字幕',
+        cols: ['bg', 'bgscale', 'bgdurscale', 'srt', 'txtcontent', 'dur', 'tpl', 'exportname']
+    },
+    {
+        name: '无字幕动画Reels',
+        desc: '背景素材 + 覆层(标题/内容/结尾) + 图像覆层 + 配乐',
+        cols: ['bg', 'bgscale', 'bgdurscale', 'bgm', 'title', 'body', 'footer', 'flipper-enabled', 'flipper-duration', 'flipper-lines', 'flipper-effect', 'flipper-loop', 'dur', 'tpl', 'exportname']
+    },
+    {
+        name: '动态字幕(手动)',
+        desc: '背景素材 + 手动提供人声-音频文件/人声-SRT字幕/人声-断行文案 + 配乐',
+        cols: ['bg', 'bgscale', 'bgdurscale', 'audio', 'audiodurscale', 'bgm', 'srt', 'txtcontent', 'dur', 'tpl', 'exportname']
+    },
+    {
+        name: '动态字幕(AI自动)',
+        desc: '背景素材 + AI文案→TTS→字幕 全自动流水线 + 配乐',
+        cols: ['bg', 'bgscale', 'bgdurscale', 'ai_script', 'tts_text', 'tts_voice', 'audio', 'audiodurscale', 'bgm', 'srt', 'txtcontent', 'dur', 'tpl', 'exportname']
+    },
+    {
+        name: '滚动字幕(手动)',
+        desc: '背景素材 + 手动提供人声-音频文件 + 滚动标题/内容 + 配乐',
+        cols: ['bg', 'bgscale', 'bgdurscale', 'audio', 'audiodurscale', 'bgm', 'scroll-title', 'scroll-body', 'dur', 'tpl', 'exportname']
+    },
+    {
+        name: '滚动字幕(AI自动)',
+        desc: '背景素材 + AI文案→TTS→人声 + 滚动标题/内容 + 配乐',
+        cols: ['bg', 'bgscale', 'bgdurscale', 'ai_script', 'tts_text', 'tts_voice', 'audio', 'audiodurscale', 'bgm', 'scroll-title', 'scroll-body', 'dur', 'tpl', 'exportname']
+    },
+    {
+        name: '达芬奇剪辑',
+        desc: '背景 + 内容视频(裁切/缩放/位置/音量) + 覆层文案 + 配乐',
+        cols: ['bg', 'bgscale', 'bgdurscale', 'contentvideo', 'cvtrim', 'cvcrop', 'cvblurbg', 'cvscale', 'cvpos', 'cvvol', 'bgm', 'title', 'body', 'footer', 'flipper-enabled', 'flipper-duration', 'flipper-lines', 'flipper-effect', 'flipper-loop', 'dur', 'tpl', 'exportname']
+    },
+    {
+        name: '加Hook版口播',
+        desc: 'Hook + 封面 + 背景 + 全套人声/字幕 + 配乐',
+        cols: ['hook', 'cover-media', 'cover-text', 'bg', 'bgscale', 'bgdurscale', 'ai_script', 'tts_text', 'tts_voice', 'audio', 'audiodurscale', 'bgm', 'srt', 'txtcontent', 'dur', 'tpl', 'exportname']
+    }
+];
+
+function _syncRbtSceneModeBarHighlight(vis) {
+    if (typeof document === 'undefined') return;
+    const bar = document.getElementById('rbt-scene-mode-bar');
+    if (!bar) return;
+    const activeMode = localStorage.getItem('rbt-col-active-mode') || '';
+    const v = vis || _getColVisibility();
+    const matchesCols = (cols) => {
+        const set = new Set(cols || []);
+        return _RBT_COLUMNS.every(c => (v[c.key] !== false) === set.has(c.key));
+    };
+    const allVis = _RBT_COLUMNS.every(c => v[c.key] !== false);
+    const matchedBuiltinIdx = _RBT_SCENE_COL_PRESETS.findIndex(p => matchesCols(p.cols));
+    let resolvedMode = activeMode;
+    if (!resolvedMode) {
+        if (matchedBuiltinIdx >= 0) resolvedMode = `builtin:${matchedBuiltinIdx}`;
+        else if (allVis) resolvedMode = 'showall';
+    }
+    bar.querySelectorAll('.rbt-scene-pill').forEach((pill) => {
+        const mode = pill.dataset.sceneMode || '';
+        const act = mode === 'showall'
+            ? (resolvedMode === 'showall' || (allVis && !resolvedMode))
+            : (resolvedMode === mode || (matchedBuiltinIdx >= 0 && mode === `builtin:${matchedBuiltinIdx}`));
+        pill.style.background = act ? 'linear-gradient(135deg,#059669,#10b981)' : 'rgba(255,255,255,0.06)';
+        pill.style.borderColor = act ? '#34d399' : 'rgba(255,255,255,0.12)';
+        pill.style.color = act ? '#ffffff' : '#cbd5e1';
+        pill.style.fontWeight = act ? '700' : '400';
+    });
+}
+
+function _applyRbtSceneMode(modeKey) {
+    const vis = _getColVisibility();
+    if (modeKey === 'showall') {
+        for (const col of _RBT_COLUMNS) vis[col.key] = true;
+        localStorage.setItem('rbt-col-active-mode', 'showall');
+    } else if (String(modeKey).startsWith('builtin:')) {
+        const idx = parseInt(String(modeKey).split(':')[1], 10);
+        const preset = _RBT_SCENE_COL_PRESETS[idx];
+        if (!preset) return;
+        for (const col of _RBT_COLUMNS) vis[col.key] = false;
+        for (const k of preset.cols) vis[k] = true;
+        localStorage.setItem('rbt-col-active-mode', `builtin:${idx}`);
+    }
+    _saveColVisibility(vis);
+    _applyColVisibility();
+}
+
 function _applyColVisibility() {
     const vis = _getColVisibility();
     // Remove old style
@@ -11298,6 +11424,7 @@ function _applyColVisibility() {
     styleEl.textContent = rules.join('\n');
     const table=document.getElementById('rbt-table');
     if(table?._rbtColumnLayout)_syncBatchColumnWidths(table);
+    _syncRbtSceneModeBarHighlight(vis);
 }
 
 // ═══════════════════════════════════════════════════════
@@ -11681,60 +11808,8 @@ function _showColumnSettingsPopup(anchor) {
     popup.style.cssText = `position:fixed;z-index:100000;background:#141420;border:1px solid #2a2a4a;border-radius:10px;padding:16px;min-width:320px;max-width:380px;box-shadow:0 12px 40px rgba(0,0,0,0.7);` +
         `top:${rect.bottom + 4}px;right:${window.innerWidth - rect.right}px;max-height:${maxHeight}px;overflow-y:auto;`;
 
-    // ── 预设方案定义 ──
-    const presets = [
-        {
-            name: '🚀 一键工作流',
-            desc: '一键工作流常用列：背景视频、原文案、音色、配音与字幕结果、常用调整参数、命名和模板',
-            cols: [
-                'exportname',
-                'bg', 'bgscale', 'bgdurscale', 'bgvol',
-                'ai_script', 'tts_text', 'txtcontent', 'tts_voice',
-                'audio', 'voicevol', 'audiodurscale', 'srt',
-                'bgm', 'dur', 'tpl'
-            ]
-        },
-        {
-            name: 'HeyGen匹配字幕',
-            desc: '背景视频 + 根据背景素材声音对齐字幕',
-            cols: ['bg', 'bgscale', 'bgdurscale', 'srt', 'txtcontent', 'dur', 'tpl', 'exportname']
-        },
-        {
-            name: '无字幕动画Reels',
-            desc: '背景素材 + 覆层(标题/内容/结尾) + 图像覆层 + 配乐',
-            cols: ['bg', 'bgscale', 'bgdurscale', 'bgm', 'title', 'body', 'footer', 'flipper-enabled', 'flipper-duration', 'flipper-lines', 'flipper-effect', 'flipper-loop', 'dur', 'tpl', 'exportname']
-        },
-        {
-            name: '动态字幕(手动)',
-            desc: '背景素材 + 手动提供人声-音频文件/人声-SRT字幕/人声-断行文案 + 配乐',
-            cols: ['bg', 'bgscale', 'bgdurscale', 'audio', 'audiodurscale', 'bgm', 'srt', 'txtcontent', 'dur', 'tpl', 'exportname']
-        },
-        {
-            name: '动态字幕(AI自动)',
-            desc: '背景素材 + AI文案→TTS→字幕 全自动流水线 + 配乐',
-            cols: ['bg', 'bgscale', 'bgdurscale', 'ai_script', 'tts_text', 'tts_voice', 'audio', 'audiodurscale', 'bgm', 'srt', 'txtcontent', 'dur', 'tpl', 'exportname']
-        },
-        {
-            name: '滚动字幕(手动)',
-            desc: '背景素材 + 手动提供人声-音频文件 + 滚动标题/内容 + 配乐',
-            cols: ['bg', 'bgscale', 'bgdurscale', 'audio', 'audiodurscale', 'bgm', 'scroll-title', 'scroll-body', 'dur', 'tpl', 'exportname']
-        },
-        {
-            name: '滚动字幕(AI自动)',
-            desc: '背景素材 + AI文案→TTS→人声 + 滚动标题/内容 + 配乐',
-            cols: ['bg', 'bgscale', 'bgdurscale', 'ai_script', 'tts_text', 'tts_voice', 'audio', 'audiodurscale', 'bgm', 'scroll-title', 'scroll-body', 'dur', 'tpl', 'exportname']
-        },
-        {
-            name: '达芬奇剪辑',
-            desc: '背景 + 内容视频(裁切/缩放/位置/音量) + 覆层文案 + 配乐',
-            cols: ['bg', 'bgscale', 'bgdurscale', 'contentvideo', 'cvtrim', 'cvcrop', 'cvblurbg', 'cvscale', 'cvpos', 'cvvol', 'bgm', 'title', 'body', 'footer', 'flipper-enabled', 'flipper-duration', 'flipper-lines', 'flipper-effect', 'flipper-loop', 'dur', 'tpl', 'exportname']
-        },
-        {
-            name: '加Hook版口播',
-            desc: 'Hook + 封面 + 背景 + 全套人声/字幕 + 配乐',
-            cols: ['hook', 'cover-media', 'cover-text', 'bg', 'bgscale', 'bgdurscale', 'ai_script', 'tts_text', 'tts_voice', 'audio', 'audiodurscale', 'bgm', 'srt', 'txtcontent', 'dur', 'tpl', 'exportname']
-        }
-    ];
+    // ── 预设方案定义 (复用模块级共享数组 _RBT_SCENE_COL_PRESETS) ──
+    const presets = _RBT_SCENE_COL_PRESETS;
 
     // ── 列分类 ──
     const colGroups = [

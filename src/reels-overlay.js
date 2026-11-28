@@ -1573,6 +1573,7 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
     ['iris_sunrise_glow', '🌅 朝阳暖光圆形淡扩开场', '清晨日光暖圈温柔扩开进入正片', 'iris', 'iris_spotlight', 'sunset_amber', 'circle_iris', 2.0, 0],
     ['iris_bethlehem_star', '⭐ 伯利恒圣星四芒扩亮开场', '闪耀四角星孔洞逐帧扩张点亮全屏', 'iris', 'iris_spotlight', 'crimson_velvet', 'star_iris', 2.0, 0],
     ['iris_chapel_cross', '✝️ 圣光十字裂隙展开开场', '金色圣光十字架中央光芒扩开全画幅', 'iris', 'iris_spotlight', 'royal_navy_gold', 'cross_light', 2.2, 0],
+    ['iris_white_bloom_cross', '✝️ 圣光白闪十字转场 (FB932同款)', '圣体金白光华闪现绽放十字光芒后温柔渐入正片', 'iris', 'iris_spotlight', 'ivory_linen', 'white_bloom_cross', 1.8, 0, true],
     ['iris_camera_shutter', '📷 单反8叶机械快门张开开场', '真机械多边形光圈叶片旋转张开', 'iris', 'iris_spotlight', 'charcoal_studio', 'shutter_blades', 1.6, 0],
     ['iris_diamond_luxury', '💎 菱形钻切聚焦高奢展开', '钻石四棱镜面扩开配铂金光泽细边', 'iris', 'iris_spotlight', 'silver_tinsel', 'diamond_iris', 1.8, 0],
     ['iris_midnight_keyhole', '🎭 星夜歌剧院暗角圆孔开启', '深蓝夜幕圆孔舒缓放大引出主讲人', 'iris', 'iris_spotlight', 'midnight_star', 'circle_iris', 2.0, 0],
@@ -1653,18 +1654,32 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
     ['cloud_part_rose_heaven', '🌸 玫瑰粉霞穿云_温柔治愈开场', '柔粉天霞云海由中心缓散退至四周，营造神圣温暖氛围', 'clouds', 'cloud_reveal', 'cloud_rose_heaven', 'cloud_part_rose', 2.1, 0, true],
     ['cloud_part_blue_storm_clear', '🌤️ 拨云见日_蓝调云雾散开(0s直开)', '晴空蓝白银云迅速向四周拨云见日+0s语音字幕同步起爆', 'clouds', 'cloud_reveal', 'cloud_azure_clear', 'cloud_part_iris_fast', 1.8, 0, false],
 
-    // —— 💥 纯音效冲击开场 (11款 · 画面零遮挡，仅开篇冲击声效紧接人声与字幕) ——
-    ['sfx_cinema_boom', '💥 纯音效·电影重低音轰击 (无画面遮挡)', '0s直出纯净画面+1.2s震撼重低音冲击后，人声配音与字幕重磅切入', 'sfx_only', 'audio_only', '', 'audio_only', 1.2, 0, true],
-    ['sfx_riser_slam', '⚡ 纯音效·极速蓄力撞击 (无画面遮挡)', '0.48s气流蓄力拉升撞击落地，紧接着开启配音与字幕', 'sfx_only', 'audio_only', '', 'audio_only', 1.1, 0, true],
-    ['sfx_whip_whoosh', '💨 纯音效·利落甩屏破空风声 (无画面)', '0.75s干脆利落甩屏风声，无缝紧接开口金句', 'sfx_only', 'audio_only', '', 'audio_only', 0.75, 0, true],
-    ['sfx_sacred_bell', '🔔 纯音效·教堂沉钟震颤 (祷告开场)', '1.4s庄严教堂钟声回荡后接入晨祷或信仰金句朗读', 'sfx_only', 'audio_only', '', 'audio_only', 1.4, 0, true],
-    ['sfx_heartbeat_drop', '💓 纯音效·沉重双心跳声 (走心悬念)', '1.0s揪心双心跳声抓人入戏，随后温柔开启正文配音', 'sfx_only', 'audio_only', '', 'audio_only', 1.0, 0, true],
-    ['sfx_thunder_crack', '⛈️ 纯音效·惊雷震撼劈落 (命运转折)', '1.3s惊雷劈落轰鸣定调后切入极具感染力的旁白与字幕', 'sfx_only', 'audio_only', '', 'audio_only', 1.3, 0, true],
-    ['sfx_shutter_freeze', '📸 纯音效·单反快门定格 (故事吸睛)', '0.75s清脆机械快门咔嚓声+低频暗涌瞬间定住注意力', 'sfx_only', 'audio_only', '', 'audio_only', 0.75, 0, true],
-    ['sfx_piano_deep_drop', '🎹 纯音效·深情钢琴低音和弦 (共鸣泪目)', '1.3s深沉钢琴重和弦开篇，不遮挡画面直接拉满情感张力', 'sfx_only', 'audio_only', '', 'audio_only', 1.3, 0, true],
-    ['sfx_sword_ring', '⚔️ 纯音效·寒锋出鞘铿锵 (干货破局)', '0.95s清冽锐利金属出鞘声，极适合干货科普与反常识金句', 'sfx_only', 'audio_only', '', 'audio_only', 0.95, 0, true],
-    ['sfx_news_breaking_hit', '🚨 纯音效·突发快讯双响重击 (紧凑开篇)', '0.9s干脆双响节奏定调，立刻引入紧凑快节奏口播', 'sfx_only', 'audio_only', '', 'audio_only', 0.9, 0, true],
-    ['sfx_boom_zero_sync', '🔥 纯音效·重低音冲击+0s配音同起 (不延后)', '0s直接叠加重低音冲击声与人声字幕同起，节奏 zero-delay', 'sfx_only', 'audio_only', '', 'audio_only', 1.2, 0, false],
+    // —— 💥 纯音效冲击开场 (21款 · 画面零遮挡：电影重低音 + 圣殿基督教神圣合唱/号角 + 真实推门拟音) ——
+    ['sfx_cinema_boom', '💥 纯音效·影院胸腔重低音 (无画面遮挡)', '0s直出纯净画面+1.2s纯正Sub震撼重击后，人声配音与字幕切入', 'sfx_only', 'audio_only', '', 'audio_only', 1.2, 0, true],
+    ['sfx_808_sub_drop', '🔉 纯音效·808超低音重坠 (FB Reels绝无高频)', '1.1s纯净极低频下潜撞击后立刻出配音字幕，深沉高级', 'sfx_only', 'audio_only', '', 'audio_only', 1.1, 0, true],
+    ['sfx_dark_braam', '📽️ 纯音效·电影预告黑暗铜管Braam (史诗震撼)', '1.3s好莱坞电影感超低音铜管轰鸣，瞬间拉满敬畏大片氛围', 'sfx_only', 'audio_only', '', 'audio_only', 1.3, 0, true],
+    ['sfx_epic_taiko', '🥁 纯音效·太古巨鼓一槌定音 (战鼓胸腔爆发)', '1.1s实录超大鼓面低频重敲，厚实抓人绝不尖锐', 'sfx_only', 'audio_only', '', 'audio_only', 1.1, 0, true],
+    ['sfx_tuba_impact', '🖤 纯音效·深渊大号定音鼓一击 (宿命感)', '1.2s真交响大号配定音鼓重槌，沉稳低频奠定叙事张力', 'sfx_only', 'audio_only', '', 'audio_only', 1.2, 0, true],
+    ['sfx_angelic_choir', '😇 纯音效·天使圣咏天籁合唱 (基督教神圣开场)', '1.6s天使合唱长音与圣殿低音托底，适合主日祈祷与见证开篇', 'sfx_only', 'audio_only', '', 'audio_only', 1.6, 0, true],
+    ['sfx_orthodox_sanctuary', '🕯️ 纯音效·千年教堂诗班诵咏 (石殿真实合唱)', '1.7s真实教堂庄严诗班和声回响，神圣肃穆敬畏人心', 'sfx_only', 'audio_only', '', 'audio_only', 1.7, 0, true],
+    ['sfx_celestial_horn', '🎺 纯音效·荣耀天界号角 (圣殿大号震撼起调)', '1.4s天界号角齐鸣配教堂混响，壮阔宣告好消息与经文金句', 'sfx_only', 'audio_only', '', 'audio_only', 1.4, 0, true],
+    ['sfx_worship_strings', '🎻 纯音效·圣灵降临交响弦乐 (倍大提琴深沉)', '1.5s温暖低沉大提琴弦乐涌动，温柔却极具感染力', 'sfx_only', 'audio_only', '', 'audio_only', 1.5, 0, true],
+    ['sfx_oak_doors_foley', '🏛️ 纯音效·实录教堂厚重橡木大门推开 (真实拟音)', '1.5s真实橡木门闩推门吱呀+大厅回响，开启祷告与启示之旅', 'sfx_only', 'audio_only', '', 'audio_only', 1.5, 0, true],
+    ['sfx_gospel_scroll', '📖 纯音效·实录羊皮经卷展开 (真实纸响+低音)', '1.3s真实羊皮纸展开摩挲声配低音大提琴，适合每日经文灵修', 'sfx_only', 'audio_only', '', 'audio_only', 1.3, 0, true],
+    ['sfx_riser_slam', '⚡ 纯音效·交响蓄力大鼓撞击 (无画面遮挡)', '1.1s真实大镲蓄力拉升+太古重锤落地，紧接着开启配音与字幕', 'sfx_only', 'audio_only', '', 'audio_only', 1.1, 0, true],
+    ['sfx_whip_whoosh', '💨 纯音效·暗黑甩屏破空风声 (无画面)', '0.75s干脆利落低沉甩屏风声，无缝紧接开口金句', 'sfx_only', 'audio_only', '', 'audio_only', 0.75, 0, true],
+    ['sfx_sacred_bell', '🔔 纯音效·古教堂巨型青铜沉钟 (祷告开场)', '1.4s纯正古教堂低频沉钟震颤回荡后接入晨祷或信仰金句朗读', 'sfx_only', 'audio_only', '', 'audio_only', 1.4, 0, true],
+    ['sfx_heartbeat_drop', '💓 纯音效·实录沉重双心跳声 (胸腔低频悸动)', '1.0s真实揪心双心跳声抓人入戏，随后温柔开启正文配音', 'sfx_only', 'audio_only', '', 'audio_only', 1.0, 0, true],
+    ['sfx_thunder_crack', '⛈️ 纯音效·实录暴风雨远山惊雷 (低频震撼)', '1.3s真雷劈落低频滚动定调后切入极具感染力的旁白与字幕', 'sfx_only', 'audio_only', '', 'audio_only', 1.3, 0, true],
+    ['sfx_shutter_freeze', '📸 纯音效·机械柯达相机快门 (实录咔嚓定格)', '0.75s真实机械快门咔嚓声+低频暗底瞬间定住注意力', 'sfx_only', 'audio_only', '', 'audio_only', 0.75, 0, true],
+    ['sfx_piano_deep_drop', '🎹 纯音效·极低八度大钢琴重音 (C1/C2共鸣)', '1.3s真钢琴极低音区重和弦开篇，不遮挡画面直接拉满情感张力', 'sfx_only', 'audio_only', '', 'audio_only', 1.3, 0, true],
+    ['sfx_sword_ring', '⚔️ 纯音效·真钢利刃出鞘破空 (暗黑铜锣尾韵)', '0.95s清冽利剑破空配低沉铜共鸣，适合观点破局开场', 'sfx_only', 'audio_only', '', 'audio_only', 0.95, 0, true],
+    ['sfx_news_breaking_hit', '🥁 纯音效·交响定音鼓双响重击 (沉稳权威)', '0.9s干脆真定音鼓双响定调，立刻引入紧凑高质感口播', 'sfx_only', 'audio_only', '', 'audio_only', 0.9, 0, true],
+    ['sfx_boom_zero_sync', '🔥 纯音效·重低音冲击+0s配音同起 (不延后)', '0s直接叠加重低音冲击声与人声字幕同起，节奏零延迟', 'sfx_only', 'audio_only', '', 'audio_only', 1.2, 0, false],
+    ['sfx_atonement_piano', '🎹 纯音效·感人福音钢琴弦乐 (Atonement风格)', '0.0s温柔感人钢琴伴温暖弦乐渐起，适合长祷告与见证(可设0s延迟)', 'sfx_only', 'audio_only', '', 'audio_only', 2.0, 0, false],
+    ['sfx_autumn_guitar', '🎸 纯音效·治愈木吉他晨光 (Autumn风格)', '温和愉悦手指木吉他分解和弦伴轻弦，百听不厌日常灵修', 'sfx_only', 'audio_only', '', 'audio_only', 1.8, 0, false],
+    ['sfx_xmas_sleigh', '🎅 纯音效·圣诞欢庆雪橇铃管弦 (节日喜庆)', '真实雪橇铃+圣诞欢快旋律配温暖弦乐，瞬间点亮节日氛围', 'sfx_only', 'audio_only', '', 'audio_only', 1.8, 0, false],
+    ['sfx_blinds_pull', '🪟 纯音效·实录百叶窗拉动动作音 (无钢琴)', '纯粹物理百叶窗拉绳与叶片翻转声，绝无钢琴伴奏混入', 'sfx_only', 'audio_only', '', 'audio_only', 1.2, 0, true],
 ].forEach(([id, name, tag, intro_category, intro_layout, intro_curtain_theme, intro_curtain_style, duration, extra, delayBody]) => {
     const isBlinds = intro_layout === 'blinds_reveal' || intro_curtain_style === 'black_slats';
     const isValanceCurtain = intro_layout === 'curtain_reveal' && Boolean(extra);
@@ -1698,6 +1713,43 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
     };
 });
 
+// —— 💡 霓虹灯泡发光悬浮大数字预设 (3款 · FB Reel 4481060895451003 同款) ——
+[
+    ['neon_bulb_1_day', '💡 霓虹灯泡发光数字 "1" (FB448同款)', '空中悬浮紫红霓虹发光框+暖白亮灯点阵，配正片直接开讲', 'neon_digit', 'neon_bulb_digit', 'fixed', '1', '#D946EF', '#FFFBEB', 4.5, -390, false, 'warm_piano_strings_atonement'],
+    ['neon_bulb_321_count', '💡 霓虹灯泡 3→2→1 动态倒数', '每秒逐格点亮暖白灯泡3→2→1倒数切入正文配音', 'neon_digit', 'neon_bulb_digit', 'countdown_sec', '3', '#EC4899', '#FEF08A', 3.0, -340, true, 'countdown_321_tension'],
+    ['neon_bulb_7_gold', '✨ 暖金圣殿霓虹灯泡大数字 "7"', '晨光圣金霓虹发光轮廓+暖白灯珠闪烁，适合"第X天/7个祷告"', 'neon_digit', 'neon_bulb_digit', 'fixed', '7', '#F59E0B', '#FFFFFF', 4.5, -390, false, 'sacred_worship_strings_swell'],
+].forEach(([id, name, tag, cat, layout, mode, txt, glowHex, bulbHex, dur, offY, delayBody, audioId]) => {
+    INTRO_COUNTDOWN_PRESETS[id] = {
+        id, name, tag,
+        intro_category: cat,
+        intro_layout: layout,
+        duration: dur,
+        intro_delay_body: delayBody,
+        intro_curtain_theme: 'midnight_star',
+        intro_curtain_style: mode,
+        intro_color1: glowHex,
+        intro_color2: bulbHex,
+        intro_top_text: '',
+        intro_center_mode: mode,
+        intro_center_text: txt,
+        intro_target_date: '12-25',
+        intro_day_offset: 0,
+        intro_bottom_text: '',
+        intro_top_font_family: 'Montserrat',
+        intro_center_font_family: 'Georgia',
+        intro_bottom_font_family: 'Montserrat',
+        intro_center_fontsize: 280,
+        intro_center_color: glowHex,
+        intro_center_stroke_color: bulbHex,
+        intro_ring_theme: 'gold_ivory',
+        intro_snow_enabled: false,
+        intro_snow_density: 0,
+        intro_backdrop_scrim: 0,
+        intro_offset_y: offY,
+        intro_audio_preset: audioId,
+    };
+});
+
 function _getIntroAudioModule() {
     if (typeof globalThis !== 'undefined' && globalThis.ReelsIntroAudio) return globalThis.ReelsIntroAudio;
     if (typeof require === 'function') {
@@ -1716,16 +1768,17 @@ const _FALLBACK_AUDIO_BY_CAT = {
     prism: 'prism_glass_shimmer',
     clouds: 'cloud_part_heavenly_breeze',
     sfx_only: 'impact_cinema_boom',
+    neon_digit: 'warm_piano_strings_atonement',
     paper: 'parchment_paper_quill',
     black: 'dark_cinema_pulse',
     frost: 'winter_crystal_bells',
-    blinds: 'wooden_doors_sanctuary',
+    blinds: 'foley_blinds_slat_pull',
     doors: 'wooden_doors_sanctuary',
     iris: 'curtain_grand_fanfare',
     gift: 'holiday_gift_sparkle',
     curtain: 'curtain_grand_fanfare',
     kinetic: 'viral_hook_punch',
-    ring: 'xmas_wonder_glockenspiel',
+    ring: 'xmas_festive_sleigh_orchestra',
 };
 
 function _defaultIntroAudioPresetFor(presetOrOv) {
@@ -1908,8 +1961,8 @@ function applyIntroCountdownPreset(ov, presetId) {
         ov.intro_curtain_valance = Boolean(preset.intro_curtain_valance);
     }
     ov.intro_slat_count = Number(preset.intro_slat_count ?? 12) || 12;
-    ov.intro_color1 = '';
-    ov.intro_color2 = '';
+    ov.intro_color1 = preset.intro_color1 || '';
+    ov.intro_color2 = preset.intro_color2 || '';
     ov.intro_top_text = preset.intro_top_text ?? '';
     ov.intro_center_mode = preset.intro_center_mode || 'fixed';
     ov.intro_center_text = preset.intro_center_text ?? '';
@@ -15493,6 +15546,7 @@ const _cloudFbmCache = {
     scratchCanvas: null,
     scratchCtx: null,
     imgData: null,
+    volumetricDecks: new Map(),
 };
 
 function _parseHexRgbTuple(hex, fallback) {
@@ -15630,6 +15684,238 @@ function evaluateCloudFbmSample(nx, ny, opts = {}) {
     return { fbm: fbmVal, macro: macroVal, detail: detailVal, alpha };
 }
 
+function _cloudHash2(ix, iy, seed) {
+    let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177) | 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+
+function _cloudVNoise(x, y, seed) {
+    const x0 = Math.floor(x), y0 = Math.floor(y);
+    const tx = x - x0, ty = y - y0;
+    const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+    const n00 = _cloudHash2(x0, y0, seed), n10 = _cloudHash2(x0 + 1, y0, seed);
+    const n01 = _cloudHash2(x0, y0 + 1, seed), n11 = _cloudHash2(x0 + 1, y0 + 1, seed);
+    const nx0 = n00 + (n10 - n00) * sx;
+    const nx1 = n01 + (n11 - n01) * sx;
+    return nx0 + (nx1 - nx0) * sy;
+}
+
+function _cloudFbm3D(x, y, seed) {
+    return (
+        _cloudVNoise(x, y, seed) * 0.50 +
+        _cloudVNoise(x * 2.05 + 3.1, y * 2.05 + 7.4, seed + 19) * 0.27 +
+        _cloudVNoise(x * 4.13 + 8.3, y * 4.13 + 1.9, seed + 43) * 0.14 +
+        _cloudVNoise(x * 8.37 + 2.7, y * 8.37 + 5.2, seed + 79) * 0.09
+    );
+}
+
+function _cumulusWorley(x, y, seed) {
+    const ix = Math.floor(x), iy = Math.floor(y);
+    let maxLobe = 0;
+    for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+            const cx = ix + dx, cy = iy + dy;
+            const jx = _cloudHash2(cx, cy, seed) * 0.72 + 0.14;
+            const jy = _cloudHash2(cx, cy, seed + 97) * 0.72 + 0.14;
+            const radius = 0.58 + _cloudHash2(cx, cy, seed + 193) * 0.36;
+            const px = cx + jx - x, py = cy + jy - y;
+            const d = Math.hypot(px, py) / radius;
+            if (d < 1.0) {
+                const lobe = 1.0 - d * d;
+                const dome = lobe * lobe;
+                if (dome > maxLobe) maxLobe = dome;
+            }
+        }
+    }
+    return maxLobe;
+}
+
+function _bakeCumulusBankCanvas(seed, opts = {}) {
+    const W = 300, H = 534;
+    const oc = document.createElement('canvas');
+    oc.width = W; oc.height = H;
+    const octx = oc.getContext('2d');
+    const img = octx.createImageData(W, H);
+    const data = img.data;
+    const heightMap = new Float32Array(W * H);
+
+    const freq = opts.freq || 4.6;
+    const holeR = opts.holeR || 0;
+    const holeFeather = opts.holeFeather || 0.32;
+    const solidBias = opts.solidBias ?? 0.22;
+
+    for (let py = 0; py < H; py++) {
+        const ny = py / (H - 1);
+        for (let px = 0; px < W; px++) {
+            const nx = px / (W - 1);
+            const macroEnv = _cloudFbm3D(nx * 1.8 + 4.2, ny * 2.6 + 1.9, seed + 251);
+            const wX = (_cloudFbm3D(nx * 2.8 + 1.1, ny * 4.6 + 0.8, seed + 5) - 0.5) * 0.14;
+            const wY = (_cloudFbm3D(nx * 2.8 + 6.4, ny * 4.6 + 4.2, seed + 13) - 0.5) * 0.12;
+            const sx = (nx + wX) * freq * 0.72;
+            const sy = (ny * (H / W) + wY) * freq * 1.05;
+
+            const c1 = _cumulusWorley(sx, sy, seed + 31);
+            const c2 = _cumulusWorley(sx * 2.10 + 1.7, sy * 2.10 + 3.3, seed + 67);
+            const c3 = _cumulusWorley(sx * 4.35 + 5.1, sy * 4.35 + 2.2, seed + 113);
+            const fineWisp = _cloudFbm3D(sx * 3.1, sy * 3.1, seed + 157);
+
+            let cloudMass = c1 * 0.48 + c2 * 0.30 + c3 * 0.16 + macroEnv * 0.24;
+            cloudMass = cloudMass * 0.78 + fineWisp * 0.32 - 0.18 + solidBias;
+
+            let shapeMask = 1.0;
+            if (holeR > 0) {
+                const rx = (nx - 0.50) / 0.88;
+                const ry = (ny - 0.46) / 1.05;
+                const dist = Math.hypot(rx, ry);
+                const canyonNoise = (c1 * 0.45 + fineWisp * 0.55 - 0.5) * 0.28;
+                shapeMask = Math.max(0, Math.min(1, (dist - holeR + canyonNoise) / holeFeather));
+            }
+            if (opts.side === 'left') {
+                const edge = 0.56 + (c1 * 0.5 + fineWisp * 0.5 - 0.5) * 0.32;
+                shapeMask *= Math.max(0, Math.min(1, (edge - nx) / 0.24));
+            } else if (opts.side === 'right') {
+                const edge = 0.44 - (c1 * 0.5 + fineWisp * 0.5 - 0.5) * 0.32;
+                shapeMask *= Math.max(0, Math.min(1, (nx - edge) / 0.24));
+            } else if (opts.side === 'top') {
+                const edge = opts.topCut || 0.58;
+                const edgeW = edge + (c1 * 0.5 + fineWisp * 0.5 - 0.5) * 0.30;
+                shapeMask *= Math.max(0, Math.min(1, (edgeW - ny) / 0.26));
+            } else if (opts.side === 'bottom') {
+                const edge = 0.42 - (c1 * 0.5 + fineWisp * 0.5 - 0.5) * 0.30;
+                shapeMask *= Math.max(0, Math.min(1, (ny - edge) / 0.26));
+            }
+            heightMap[py * W + px] = Math.max(0, Math.min(1.2, cloudMass * shapeMask));
+        }
+    }
+
+    const hi = opts.hiRgb || [255, 255, 255];
+    const mid = opts.midRgb || [236, 242, 249];
+    const sh = opts.shadowRgb || [148, 166, 192];
+    const deep = opts.deepRgb || [92, 110, 142];
+    const lx = -4.2, ly = -10.0;
+
+    for (let py = 0; py < H; py++) {
+        const ny = py / H;
+        for (let px = 0; px < W; px++) {
+            const h = heightMap[py * W + px];
+            const alpha = Math.max(0, Math.min(1, (h - 0.08) / 0.30));
+            if (alpha <= 0.004) continue;
+
+            const sx1 = Math.max(0, Math.min(W - 1, Math.round(px + lx)));
+            const sy1 = Math.max(0, Math.min(H - 1, Math.round(py + ly)));
+            const sx2 = Math.max(0, Math.min(W - 1, Math.round(px + lx * 2.2)));
+            const sy2 = Math.max(0, Math.min(H - 1, Math.round(py + ly * 2.2)));
+
+            // Confine deep underbelly shadow to thick opaque cloud interior so thin translucent margins stay luminous & soft!
+            const bellyDepth = Math.max(0, Math.min(1, (alpha - 0.35) / 0.55));
+            const hSun1 = heightMap[sy1 * W + sx1];
+            const hSun2 = heightMap[sy2 * W + sx2];
+            const dirGrad = (h - hSun1) * 1.45 + (h - hSun2) * 0.72;
+            const bellyShadow = Math.max(0, hSun1 * 0.32 + hSun2 * 0.22 - 0.14) * bellyDepth;
+            const rawLit = 0.74 + dirGrad * (0.65 + 0.45 * bellyDepth) - bellyShadow * 0.55 - ny * 0.05;
+            const lit = Math.max(0.0, Math.min(1.0, rawLit));
+
+            let r, g, b;
+            if (lit > 0.62) {
+                const k = (lit - 0.62) / 0.38;
+                r = mid[0] + (hi[0] - mid[0]) * k;
+                g = mid[1] + (hi[1] - mid[1]) * k;
+                b = mid[2] + (hi[2] - mid[2]) * k;
+            } else if (lit > 0.28) {
+                const k = (lit - 0.28) / 0.34;
+                r = sh[0] + (mid[0] - sh[0]) * k;
+                g = sh[1] + (mid[1] - sh[1]) * k;
+                b = sh[2] + (mid[2] - sh[2]) * k;
+            } else {
+                const k = lit / 0.28;
+                r = deep[0] + (sh[0] - deep[0]) * k;
+                g = deep[1] + (sh[1] - deep[1]) * k;
+                b = deep[2] + (sh[2] - deep[2]) * k;
+            }
+
+            // Feather thin wispy outer cotton margins into luminous bright mist (eliminates dark halo contour!)
+            if (alpha < 0.65) {
+                const edgeBright = Math.pow(1 - alpha / 0.65, 1.35) * 0.72;
+                r = r + (hi[0] - r) * edgeBright;
+                g = g + (hi[1] - g) * edgeBright;
+                b = b + (hi[2] - b) * edgeBright;
+            }
+
+            const idx = (py * W + px) * 4;
+            data[idx] = r & 255;
+            data[idx + 1] = g & 255;
+            data[idx + 2] = b & 255;
+            const denseA = Math.min(1, Math.pow(alpha, 0.72) * (opts.maxAlpha ?? 0.99));
+            data[idx + 3] = Math.round(denseA * 255);
+        }
+    }
+    octx.putImageData(img, 0, 0);
+    return oc;
+}
+
+function _getVolumetricCloudDeckCache(hiRgb, midRgb, shRgb, skyRgb) {
+    const key = [hiRgb.join(','), midRgb.join(','), shRgb.join(','), skyRgb.join(',')].join('|');
+    if (_cloudFbmCache.volumetricDecks.has(key)) {
+        return _cloudFbmCache.volumetricDecks.get(key);
+    }
+    // Derive darker cool-shadow tones while preserving warm dawn/rose theme hues cleanly
+    const blendShadow = (base, depth) => [
+        Math.round(base[0] * depth + skyRgb[0] * (1 - depth) * 0.38),
+        Math.round(base[1] * depth + skyRgb[1] * (1 - depth) * 0.42),
+        Math.round(base[2] * depth + skyRgb[2] * (1 - depth) * 0.48),
+    ];
+    const brightMid = [
+        Math.round(hiRgb[0] * 0.52 + midRgb[0] * 0.48),
+        Math.round(hiRgb[1] * 0.52 + midRgb[1] * 0.48),
+        Math.round(hiRgb[2] * 0.52 + midRgb[2] * 0.48),
+    ];
+    const softShBack = [
+        Math.round(midRgb[0] * 0.65 + shRgb[0] * 0.35),
+        Math.round(midRgb[1] * 0.65 + shRgb[1] * 0.35),
+        Math.round(midRgb[2] * 0.65 + shRgb[2] * 0.35),
+    ];
+    const midShL = blendShadow(shRgb, 0.76);
+    const frontSh = blendShadow(shRgb, 0.62);
+    const decks = {
+        bankBack: _bakeCumulusBankCanvas(11, { freq: 5.4, holeR: 0.20, holeFeather: 0.28, solidBias: 0.26, hiRgb, midRgb: brightMid, shadowRgb: softShBack, deepRgb: midRgb }),
+        bankMidL: _bakeCumulusBankCanvas(29, { freq: 4.5, side: 'left', solidBias: 0.30, hiRgb, midRgb: brightMid, shadowRgb: softShBack, deepRgb: midShL }),
+        bankMidR: _bakeCumulusBankCanvas(47, { freq: 4.5, side: 'right', solidBias: 0.30, hiRgb, midRgb: brightMid, shadowRgb: softShBack, deepRgb: midShL }),
+        bankFrontTop: _bakeCumulusBankCanvas(73, { freq: 3.7, side: 'top', solidBias: 0.36, hiRgb, midRgb: brightMid, shadowRgb: shRgb, deepRgb: frontSh }),
+        bankFrontBot: _bakeCumulusBankCanvas(89, { freq: 3.7, side: 'bottom', solidBias: 0.36, hiRgb, midRgb: brightMid, shadowRgb: shRgb, deepRgb: frontSh }),
+        bankTopSky: _bakeCumulusBankCanvas(131, { freq: 4.4, side: 'top', topCut: 0.42, solidBias: 0.28, hiRgb, midRgb: brightMid, shadowRgb: softShBack, deepRgb: midShL, maxAlpha: 0.88 }),
+        bankPerimeter: _bakeCumulusBankCanvas(173, { freq: 4.8, holeR: 0.42, holeFeather: 0.28, solidBias: 0.22, hiRgb, midRgb: brightMid, shadowRgb: softShBack, deepRgb: midShL, maxAlpha: 0.76 }),
+    };
+    if (_cloudFbmCache.volumetricDecks.size > 6) {
+        const firstKey = _cloudFbmCache.volumetricDecks.keys().next().value;
+        _releaseCanvasSurface(_cloudFbmCache.volumetricDecks.get(firstKey)?.bankBack);
+        _cloudFbmCache.volumetricDecks.delete(firstKey);
+    }
+    _cloudFbmCache.volumetricDecks.set(key, decks);
+    return decks;
+}
+
+function _drawVolumetricCloudBank(ctx, bank, x, y, w, h, scale, dxNorm, dyNorm, alpha, shadowAlpha = 0) {
+    if (!bank || alpha <= 0.01) return;
+    const cx = x + w * (0.5 + dxNorm);
+    const cy = y + h * (0.5 + dyNorm);
+    const dw = w * scale;
+    const dh = h * scale;
+    if (shadowAlpha > 0.01 && typeof ctx.save === 'function') {
+        ctx.save();
+        ctx.globalAlpha *= alpha * shadowAlpha;
+        if ('filter' in ctx) ctx.filter = 'blur(12px)';
+        ctx.drawImage(bank, cx - dw * 0.5 + Math.max(4, w * 0.015), cy - dh * 0.5 + Math.max(6, h * 0.018), dw, dh);
+        ctx.restore();
+    }
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    if ('imageSmoothingEnabled' in ctx) ctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bank, cx - dw * 0.5, cy - dh * 0.5, dw, dh);
+    ctx.restore();
+}
+
 function _drawProceduralCloudFieldOverlay(ctx, opts = {}) {
     const x = Number(opts.x) || 0;
     const y = Number(opts.y) || 0;
@@ -15647,7 +15933,114 @@ function _drawProceduralCloudFieldOverlay(ctx, opts = {}) {
     const shRgb = _parseHexRgbTuple(opts.shadowHex, [100, 116, 139]);
     const skyRgb = _parseHexRgbTuple(opts.skyHex, [186, 230, 253]);
 
-    const hasScratchCanvas = typeof document !== 'undefined' && typeof document.createElement === 'function' && typeof ctx.drawImage === 'function';
+    // Real HTML5 Canvas / Electron Chromium path: multi-layer 3D volumetric Worley+FBM cumulus banks!
+    let hasFull2DCanvas = false;
+    if (typeof document !== 'undefined' && typeof document.createElement === 'function' && typeof ctx.drawImage === 'function') {
+        try {
+            const probeCanvas = document.createElement('canvas');
+            const probeCtx = probeCanvas && typeof probeCanvas.getContext === 'function' ? probeCanvas.getContext('2d') : null;
+            hasFull2DCanvas = Boolean(probeCtx && typeof probeCtx.createImageData === 'function' && typeof probeCtx.putImageData === 'function' && typeof probeCtx.drawImage === 'function');
+            if (hasFull2DCanvas) {
+                const decks = _getVolumetricCloudDeckCache(hiRgb, midRgb, shRgb, skyRgb);
+                const ease = (t) => {
+                    const c = Math.max(0, Math.min(1, t));
+                    return c * c * (3 - 2 * c);
+                };
+                ctx.save();
+                ctx.globalAlpha *= opacity;
+                ctx.beginPath();
+                ctx.rect(x, y, w, h);
+                ctx.clip();
+
+                if (mode === 'top_sky') {
+                    const drift = Math.sin(timeSec * 0.45) * 0.035;
+                    _drawVolumetricCloudBank(ctx, decks.bankTopSky, x, y, w, h, 1.06, drift, -0.02, 0.92, 0.20);
+                    ctx.restore();
+                    return;
+                }
+                if (mode === 'ambient_perimeter') {
+                    const scale = 0.85 + Math.max(0.2, centerClear) * 0.35;
+                    const drift = Math.sin(timeSec * 0.40) * 0.03;
+                    _drawVolumetricCloudBank(ctx, decks.bankPerimeter, x, y, w, h, scale, drift, 0, 0.86, 0.22);
+                    ctx.restore();
+                    return;
+                }
+
+                // Compute parting factor: iris_clear opens steadily 0 -> 1; mid_transition gathers in (0..0.24) then parts (0.24..1.0)
+                let openP = progress;
+                let veilOpacity = 1;
+                if (mode === 'mid_transition') {
+                    if (progress < 0.24) {
+                        const inK = ease(progress / 0.24);
+                        openP = Math.max(0, 1 - inK) * 0.78;
+                        veilOpacity = 0.35 + 0.65 * inK;
+                    } else {
+                        openP = (progress - 0.24) / 0.76;
+                    }
+                }
+                if (veilOpacity > 0.01) {
+                    ctx.globalAlpha *= veilOpacity;
+                    const pFront = ease((openP - 0.05) / 0.48);
+                    const pMid = ease((openP - 0.16) / 0.56);
+                    const pBack = ease((openP - 0.28) / 0.72);
+                    const driftX = Math.sin(timeSec * 0.55) * 0.016;
+
+                    // Layer 4: Luminous deep cumulus blanket while clouds seal screen cleanly
+                    if (pBack < 0.72) {
+                        const floorA = openP < 0.14 ? 0.95 : Math.max(0, 1 - ease((openP - 0.14) / 0.32)) * 0.95;
+                        if (floorA > 0.01 && typeof ctx.createLinearGradient === 'function') {
+                            ctx.save();
+                            ctx.globalAlpha *= floorA;
+                            const cg = ctx.createLinearGradient(x, y, x, y + h);
+                            cg.addColorStop(0, `rgb(${hiRgb[0]},${hiRgb[1]},${hiRgb[2]})`);
+                            cg.addColorStop(0.55, `rgb(${midRgb[0]},${midRgb[1]},${midRgb[2]})`);
+                            cg.addColorStop(1, `rgb(${Math.round(shRgb[0] * 0.5 + midRgb[0] * 0.5)},${Math.round(shRgb[1] * 0.5 + midRgb[1] * 0.5)},${Math.round(shRgb[2] * 0.5 + midRgb[2] * 0.5)})`);
+                            ctx.fillStyle = cg;
+                            ctx.fillRect(x, y, w, h);
+                            ctx.restore();
+                        }
+                    }
+
+                    // Layer 3: Far sky cumulus canyon rim framing center sunlight
+                    const backA = pBack < 0.80 ? 1.0 : Math.max(0, (1 - pBack) / 0.20);
+                    _drawVolumetricCloudBank(ctx, decks.bankBack, x, y, w, h, 1.00 + pBack * 1.15, driftX * 0.4, -pBack * 0.04, backA, 0);
+
+                    // Radial sunlight god-ray bloom emerging from parted canyon
+                    const rayA = Math.sin(Math.max(0, Math.min(1, (openP - 0.10) / 0.85)) * Math.PI) * 0.70;
+                    if (rayA > 0.02 && typeof ctx.createRadialGradient === 'function') {
+                        ctx.save();
+                        ctx.globalCompositeOperation = 'screen';
+                        ctx.globalAlpha *= rayA;
+                        const rg = ctx.createRadialGradient(x + w * 0.5, y + h * 0.42, w * 0.03, x + w * 0.5, y + h * 0.42, Math.max(w, h) * 0.55);
+                        rg.addColorStop(0, 'rgba(255, 252, 235, 0.92)');
+                        rg.addColorStop(0.30, 'rgba(254, 243, 199, 0.46)');
+                        rg.addColorStop(0.68, 'rgba(224, 242, 254, 0.16)');
+                        rg.addColorStop(1, 'rgba(224, 242, 254, 0)');
+                        ctx.fillStyle = rg;
+                        ctx.fillRect(x, y, w, h);
+                        ctx.restore();
+                    }
+
+                    // Layer 2: Mid-depth Left & Right cumulus cliff decks with cast depth shadow
+                    const midA = pMid < 0.78 ? 1.0 : Math.max(0, (1 - pMid) / 0.22);
+                    _drawVolumetricCloudBank(ctx, decks.bankMidL, x, y, w, h, 1.04 + pMid * 0.82, -pMid * 0.78 + driftX, -pMid * 0.12, midA, 0.28);
+                    _drawVolumetricCloudBank(ctx, decks.bankMidR, x, y, w, h, 1.04 + pMid * 0.82, pMid * 0.78 + driftX, pMid * 0.12, midA, 0.28);
+
+                    // Layer 1: Closest Foreground Cumulus Decks rushing past camera vertically/diagonally
+                    const frontA = pFront < 0.75 ? 1.0 : Math.max(0, (1 - pFront) / 0.25);
+                    _drawVolumetricCloudBank(ctx, decks.bankFrontTop, x, y, w, h, 1.02 + pFront * 0.90, -pFront * 0.08 + driftX * 1.2, -pFront * 0.82, frontA, 0.30);
+                    _drawVolumetricCloudBank(ctx, decks.bankFrontBot, x, y, w, h, 1.02 + pFront * 0.90, pFront * 0.08 - driftX * 1.2, pFront * 0.82, frontA, 0.30);
+                }
+
+                ctx.restore();
+                return;
+            }
+        } catch (_) {
+            hasFull2DCanvas = false;
+        }
+    }
+
+    const hasScratchCanvas = !hasFull2DCanvas && typeof document !== 'undefined' && typeof document.createElement === 'function' && typeof ctx.drawImage === 'function';
     if (hasScratchCanvas) {
         if (!_cloudFbmCache.scratchCanvas) {
             const sc = document.createElement('canvas');
@@ -15697,7 +16090,6 @@ function _drawProceduralCloudFieldOverlay(ctx, opts = {}) {
                         data[outIdx + 3] = 0;
                         continue;
                     }
-                    // Internal volumetric cloud puff shading: billowy bright crests + cool grey/slate bases + wispy edge sky scatter
                     const crest = Math.max(0, Math.min(1, (fbmVal - 0.28) / 0.56));
                     let r; let g; let b;
                     if (crest > 0.54) {
@@ -17274,7 +17666,7 @@ function _drawIntroCountdownOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, c
     const layoutMode = ov.intro_layout || 'ring';
     // 纯音效冲击开场 (audio_only): 画面保持 100% 透明纯净，仅在开篇播放冲击音效
     if (layoutMode === 'audio_only') return;
-    const isRevealTransition = layoutMode !== 'ring' && layoutMode !== 'kinetic_stack';
+    const isRevealTransition = layoutMode !== 'ring' && layoutMode !== 'kinetic_stack' && layoutMode !== 'neon_bulb_digit';
     const isSnapshotPausedAtZero = !ov._exporting && !ov._previewPlaying && rawElapsed <= 0.001;
     const fadeInDur = isRevealTransition
         ? 0
@@ -17345,6 +17737,12 @@ function _drawIntroCountdownOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, c
 
     if ((ov.intro_layout || 'ring') === 'kinetic_stack') {
         return _drawIntroKineticStackOverlay(
+            ctx, ov, currentTime, start, end, dur, rawElapsed,
+            isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW || 1080, canvasH || 1920
+        );
+    }
+    if ((ov.intro_layout || 'ring') === 'neon_bulb_digit') {
+        return _drawNeonBulbDigitIntroOverlay(
             ctx, ov, currentTime, start, end, dur, rawElapsed,
             isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW || 1080, canvasH || 1920
         );
@@ -17760,6 +18158,195 @@ function _drawIntroKineticStackOverlay(ctx, ov, currentTime, start, end, dur, ra
     ov._renderedY = cy - totalH * 0.55;
     ov._renderedW = Math.max(180, maxDrawnW * 1.1);
     ov._renderedH = Math.max(120, totalH * 1.1);
+}
+
+const _neonBulbSampleCache = new Map();
+const _NEON_DIGIT_FALLBACK_PTS = {
+    '1': [[0.35,0.22],[0.45,0.16],[0.52,0.12],[0.52,0.25],[0.52,0.38],[0.52,0.50],[0.52,0.62],[0.52,0.74],[0.52,0.86],[0.36,0.88],[0.44,0.88],[0.60,0.88],[0.68,0.88]],
+    '2': [[0.28,0.26],[0.38,0.16],[0.52,0.14],[0.66,0.18],[0.72,0.30],[0.66,0.44],[0.52,0.56],[0.38,0.70],[0.28,0.86],[0.42,0.86],[0.56,0.86],[0.72,0.86]],
+    '3': [[0.30,0.18],[0.46,0.14],[0.64,0.18],[0.68,0.32],[0.56,0.46],[0.44,0.48],[0.64,0.58],[0.70,0.74],[0.60,0.86],[0.42,0.88],[0.28,0.82]],
+    '7': [[0.26,0.15],[0.40,0.15],[0.54,0.15],[0.68,0.15],[0.64,0.30],[0.58,0.44],[0.52,0.58],[0.46,0.72],[0.40,0.86]],
+};
+
+function _sampleNeonMarqueeBulbPoints(text, fontFamily, fsPx) {
+    const key = `${text}|${fontFamily}|${Math.round(fsPx)}`;
+    if (_neonBulbSampleCache.has(key)) return _neonBulbSampleCache.get(key);
+
+    let pts = [];
+    if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+        try {
+            const cSize = 140;
+            const c = document.createElement('canvas');
+            c.width = cSize; c.height = cSize;
+            const cctx = c && typeof c.getContext === 'function' ? c.getContext('2d') : null;
+            if (cctx && typeof cctx.getImageData === 'function' && typeof cctx.fillText === 'function') {
+                const probeFs = text.length >= 3 ? 62 : (text.length === 2 ? 84 : 104);
+                cctx.clearRect(0, 0, cSize, cSize);
+                cctx.fillStyle = '#FFFFFF';
+                cctx.textAlign = 'center';
+                cctx.textBaseline = 'middle';
+                cctx.font = `900 ${probeFs}px "${fontFamily || 'Georgia'}", "Times New Roman", serif`;
+                cctx.fillText(text, cSize * 0.5, cSize * 0.5);
+                const img = cctx.getImageData(0, 0, cSize, cSize).data;
+
+                // Prioritize interior pixels (eroded mask where 4-neighbors are also opaque)
+                const hits = [];
+                const rOff = 2;
+                for (let py = 3; py < cSize - 3; py += 2) {
+                    for (let px = 3; px < cSize - 3; px += 2) {
+                        const a = img[(py * cSize + px) * 4 + 3];
+                        if (a < 180) continue;
+                        const aL = img[(py * cSize + (px - rOff)) * 4 + 3];
+                        const aR = img[(py * cSize + (px + rOff)) * 4 + 3];
+                        const aU = img[((py - rOff) * cSize + px) * 4 + 3];
+                        const aD = img[((py + rOff) * cSize + px) * 4 + 3];
+                        const interiorScore = (aL > 150 && aR > 150 && aU > 150 && aD > 150) ? 2 : 1;
+                        if (interiorScore === 2 || text.length >= 2) {
+                            hits.push({ px, py, interiorScore });
+                        }
+                    }
+                }
+                hits.sort((a, b) => b.interiorScore - a.interiorScore || a.py - b.py || a.px - b.px);
+                const minDist = text.length >= 3 ? 8.5 : (text.length === 2 ? 10.0 : 12.2);
+                const chosen = [];
+                for (const h of hits) {
+                    if (chosen.every(p => Math.hypot(p.px - h.px, p.py - h.py) >= minDist)) {
+                        chosen.push(h);
+                        if (chosen.length >= 32) break;
+                    }
+                }
+                const normScale = fsPx / probeFs;
+                pts = chosen.map(p => ({
+                    dx: (p.px - cSize * 0.5) * normScale,
+                    dy: (p.py - cSize * 0.5) * normScale,
+                }));
+            }
+        } catch (_) {
+            pts = [];
+        }
+    }
+
+    if (pts.length < 4) {
+        const template = _NEON_DIGIT_FALLBACK_PTS[text] || _NEON_DIGIT_FALLBACK_PTS['1'];
+        pts = template.map(([nx, ny]) => ({
+            dx: (nx - 0.5) * fsPx * 0.72,
+            dy: (ny - 0.5) * fsPx * 0.88,
+        }));
+    }
+
+    if (_neonBulbSampleCache.size > 48) {
+        const oldest = _neonBulbSampleCache.keys().next().value;
+        _neonBulbSampleCache.delete(oldest);
+    }
+    _neonBulbSampleCache.set(key, pts);
+    return pts;
+}
+
+/**
+ * 渲染悬浮霓虹灯泡大数字覆层 (FB Reel 4481060895451003 同款: 发光紫红霓虹轮廓 + 暖白小灯泡点阵 + 柔和光晕)
+ */
+function _drawNeonBulbDigitIntroOverlay(ctx, ov, currentTime, start, end, dur, rawElapsed, isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW, canvasH) {
+    const mode = ov.intro_center_mode || 'fixed';
+    let displayTxt = String(ov.intro_center_text ?? '1').trim() || '1';
+    if (!isSnapshotPausedAtZero) {
+        if (mode === 'countdown_sec') {
+            const remSec = Math.max(1, Math.ceil(Math.max(0.01, dur - rawElapsed)));
+            displayTxt = String(remSec);
+        } else if (mode === 'countup_sec') {
+            displayTxt = String(1 + Math.floor(Math.max(0, rawElapsed)));
+        } else if (mode === 'days_to_date') {
+            displayTxt = String(computeIntroDaysRemaining(ov.intro_target_date || '12-25', ov.intro_day_offset || 0));
+        }
+    } else if (mode === 'days_to_date') {
+        displayTxt = String(computeIntroDaysRemaining(ov.intro_target_date || '12-25', ov.intro_day_offset || 0));
+    }
+
+    const cx = canvasW * 0.5 + (Number(ov.intro_offset_x) || 0) * (canvasW / 1080);
+    const baseCy = canvasH * 0.46 + (Number(ov.intro_offset_y ?? -390) || 0) * (canvasH / 1920);
+    const floatDy = isSnapshotPausedAtZero ? 0 : Math.sin(rawElapsed * 2.2) * 8 * unitScale;
+    const cy = baseCy + floatDy;
+    const fsPx = Math.max(48, (Number(ov.intro_center_fontsize) || 235) * unitScale);
+    const fontFamily = ov.intro_center_font_family || 'Georgia';
+
+    const glowHex = (ov.intro_color1 && ov.intro_color1.startsWith('#')) ? ov.intro_color1 : (ov.intro_center_color || '#D946EF');
+    const bulbCoreHex = (ov.intro_color2 && ov.intro_color2.startsWith('#')) ? ov.intro_color2 : '#FFFBEB';
+    const bodyDeepHex = _shiftHexColor(glowHex, 0.56);
+    const bodyHiHex = _shiftHexColor(glowHex, 1.32);
+
+    ctx.save();
+    ctx.globalAlpha = baseOpacity;
+
+    // 1. Wide radial neon aura floating gently in sky
+    const haloR = fsPx * (1.28 + 0.05 * Math.sin((isSnapshotPausedAtZero ? 0 : rawElapsed) * 3.1));
+    if (typeof ctx.createRadialGradient === 'function') {
+        const rg = ctx.createRadialGradient(cx, cy, fsPx * 0.12, cx, cy, haloR);
+        rg.addColorStop(0, _withAlpha(glowHex, 0.55));
+        rg.addColorStop(0.42, _withAlpha(glowHex, 0.24));
+        rg.addColorStop(1, 'rgba(217, 70, 239, 0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 2. Sculpted serif neon casing body + glowing magenta stroke
+    ctx.font = `900 ${fsPx.toFixed(1)}px "${fontFamily}", "Times New Roman", serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = _withAlpha(glowHex, 0.88);
+    ctx.shadowBlur = Math.max(12, fsPx * 0.18);
+    ctx.lineWidth = Math.max(4, fsPx * 0.065);
+    ctx.strokeStyle = bodyHiHex;
+    if (typeof ctx.strokeText === 'function') {
+        ctx.strokeText(displayTxt, cx, cy);
+    }
+
+    if (typeof ctx.createLinearGradient === 'function') {
+        const fg = ctx.createLinearGradient(cx, cy - fsPx * 0.5, cx, cy + fsPx * 0.5);
+        fg.addColorStop(0, bodyHiHex);
+        fg.addColorStop(0.55, glowHex);
+        fg.addColorStop(1, bodyDeepHex);
+        ctx.fillStyle = fg;
+    } else {
+        ctx.fillStyle = glowHex;
+    }
+    if (typeof ctx.fillText === 'function') {
+        ctx.fillText(displayTxt, cx, cy);
+    }
+
+    // 3. Marquee warm-white glowing bulbs arranged along stroke interior
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    const bulbPts = _sampleNeonMarqueeBulbPoints(displayTxt, fontFamily, fsPx);
+    const bulbR = Math.max(3.2, fsPx * (displayTxt.length >= 3 ? 0.028 : 0.042));
+    const tAnim = isSnapshotPausedAtZero ? 0.6 : rawElapsed;
+    for (let i = 0; i < bulbPts.length; i++) {
+        const pt = bulbPts[i];
+        const bx = cx + pt.dx;
+        const by = cy + pt.dy;
+        const pulse = 0.80 + 0.20 * Math.sin(tAnim * 4.8 + i * 0.85);
+        if (typeof ctx.createRadialGradient === 'function') {
+            const bg = ctx.createRadialGradient(bx, by, bulbR * 0.2, bx, by, bulbR * 2.4);
+            bg.addColorStop(0, _withAlpha(bulbCoreHex, 0.96 * pulse));
+            bg.addColorStop(0.45, _withAlpha('#FDE047', 0.45 * pulse));
+            bg.addColorStop(1, 'rgba(255, 251, 235, 0)');
+            ctx.fillStyle = bg;
+            ctx.beginPath();
+            ctx.arc(bx, by, bulbR * 2.4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.fillStyle = _withAlpha('#FFFFFF', Math.min(1, 0.96 * pulse));
+        ctx.beginPath();
+        ctx.arc(bx, by, bulbR, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.restore();
+    ov._renderedX = cx - fsPx * 0.65;
+    ov._renderedY = cy - fsPx * 0.60;
+    ov._renderedW = Math.max(140, fsPx * 1.3);
+    ov._renderedH = Math.max(160, fsPx * 1.2);
 }
 
 function _buildCurtainPleatsGradient(ctx, x0, x1, foldCount, theme) {
@@ -19646,6 +20233,57 @@ function _drawIntroRevealEngineOverlay(ctx, ov, dur, rawElapsed, isSnapshotPause
         ctx.restore();
     } else if (layout === 'iris_spotlight') {
         const irisStyle = subStyle || 'circle_iris';
+        if (irisStyle === 'white_bloom_cross') {
+            // FB 932192816359418 圣光白闪十字架渐入转场: 圣洁白金耀眼光辉伴柔和十字圣芒消散过渡正片
+            const fadeA = baseOpacity * Math.pow(Math.max(0, 1 - p), 1.35);
+            if (fadeA > 0.01) {
+                const crossCy = halfH * 0.84;
+                ctx.save();
+                ctx.globalAlpha = fadeA;
+                ctx.fillStyle = '#FFFDF7';
+                ctx.fillRect(0, 0, canvasW, canvasH);
+                if (typeof ctx.createRadialGradient === 'function') {
+                    const cg = ctx.createRadialGradient(halfW, crossCy, 10, halfW, crossCy, Math.hypot(halfW, halfH) * 0.88);
+                    cg.addColorStop(0, 'rgba(255,255,255,1)');
+                    cg.addColorStop(0.24, 'rgba(254,243,199,0.85)');
+                    cg.addColorStop(0.55, 'rgba(253,224,71,0.22)');
+                    cg.addColorStop(1, 'rgba(255,253,245,0)');
+                    ctx.fillStyle = cg;
+                    ctx.fillRect(0, 0, canvasW, canvasH);
+                }
+                // Soft feathered divine cross beams (horizontal & vertical gradient fade, zero sharp box corners!)
+                const beamW = Math.max(20, canvasW * (0.075 + 0.12 * (1 - p)));
+                const crossBarY = crossCy - canvasH * 0.08;
+                ctx.save();
+                ctx.shadowColor = '#FFFFFF';
+                ctx.shadowBlur = Math.max(20, canvasW * 0.08);
+                if (typeof ctx.createLinearGradient === 'function') {
+                    const vGrad = ctx.createLinearGradient(0, crossCy - canvasH * 0.34, 0, crossCy + canvasH * 0.36);
+                    vGrad.addColorStop(0, 'rgba(255,255,255,0)');
+                    vGrad.addColorStop(0.28, 'rgba(255,255,255,0.96)');
+                    vGrad.addColorStop(0.65, 'rgba(255,255,255,0.96)');
+                    vGrad.addColorStop(1, 'rgba(255,255,255,0)');
+                    ctx.fillStyle = vGrad;
+                    ctx.fillRect(halfW - beamW * 0.5, crossCy - canvasH * 0.34, beamW, canvasH * 0.70);
+
+                    const hGrad = ctx.createLinearGradient(halfW - canvasW * 0.34, 0, halfW + canvasW * 0.34, 0);
+                    hGrad.addColorStop(0, 'rgba(255,255,255,0)');
+                    hGrad.addColorStop(0.25, 'rgba(255,255,255,0.96)');
+                    hGrad.addColorStop(0.75, 'rgba(255,255,255,0.96)');
+                    hGrad.addColorStop(1, 'rgba(255,255,255,0)');
+                    ctx.fillStyle = hGrad;
+                    ctx.fillRect(halfW - canvasW * 0.34, crossBarY - beamW * 0.48, canvasW * 0.68, beamW * 0.96);
+                } else {
+                    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+                    ctx.fillRect(halfW - beamW * 0.5, crossCy - canvasH * 0.30, beamW, canvasH * 0.62);
+                    ctx.fillRect(halfW - canvasW * 0.30, crossBarY - beamW * 0.5, canvasW * 0.60, beamW);
+                }
+                ctx.restore();
+                ctx.restore();
+            }
+            ctx.restore();
+            return;
+        }
         const maxR = Math.hypot(halfW, halfH) * 1.15;
         const holeR = Math.max(4, maxR * Math.pow(p, 1.15));
         ctx.save();
@@ -20010,6 +20648,16 @@ function clearRuntimeCaches() {
         _cloudFbmCache.scratchCanvas = null;
         _cloudFbmCache.scratchCtx = null;
         _cloudFbmCache.imgData = null;
+    }
+    if (_cloudFbmCache && _cloudFbmCache.volumetricDecks) {
+        for (const deck of _cloudFbmCache.volumetricDecks.values()) {
+            if (!deck) continue;
+            Object.values(deck).forEach(_releaseCanvasSurface);
+        }
+        _cloudFbmCache.volumetricDecks.clear();
+    }
+    if (typeof _neonBulbSampleCache !== 'undefined' && _neonBulbSampleCache) {
+        _neonBulbSampleCache.clear();
     }
     if (typeof _introDoorSurfaceCache !== 'undefined' && _introDoorSurfaceCache) {
         for (const c of _introDoorSurfaceCache.values()) _releaseCanvasSurface(c);

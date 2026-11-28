@@ -14091,6 +14091,7 @@ const INTRO_REVEAL_STYLE_TO_LAYOUT = {
     film_leader: 'iris_spotlight',
     star_iris: 'iris_spotlight',
     cross_light: 'iris_spotlight',
+    white_bloom_cross: 'iris_spotlight',
     shutter_blades: 'iris_spotlight',
     diamond_iris: 'iris_spotlight',
     gift_wrap: 'gift_scroll_reveal',
@@ -14169,6 +14170,7 @@ const INTRO_BADGE_BY_LAYOUT = {
     polaroid_reveal: '📸拍立得/杂志',
     prism_reveal: '💎水晶棱镜',
     cloud_reveal: '☁️穿云而出',
+    neon_bulb_digit: '💡霓虹发光数字',
     audio_only: '💥纯音效无画面',
     ring: '⏱️光环倒数',
 };
@@ -14467,6 +14469,9 @@ function _syncIntroOverlayFromPanel(panel, options = {}) {
         ov.intro_center_mode = getVal('rdp-intro-center-mode') || 'fixed';
         ov.intro_center_text = String(getVal('rdp-intro-center-text') ?? ov.intro_center_text ?? '37');
         ov.intro_center_color = getVal('rdp-intro-center-color') || '#FACC15';
+        if (ov.intro_layout === 'neon_bulb_digit') {
+            ov.intro_color1 = ov.intro_center_color;
+        }
         ov.intro_target_date = String(getVal('rdp-intro-target-date') ?? '12-25').trim() || '12-25';
         ov.intro_day_offset = Number(getVal('rdp-intro-day-offset') ?? 0) || 0;
         ov.intro_bottom_text = String(getVal('rdp-intro-bottom-text') ?? ov.intro_bottom_text ?? 'Christmas');
@@ -14812,6 +14817,12 @@ function _bindIntroCardEventsOnPanel(panel) {
             audioFileInput.click();
         }
     });
+    q('#rdp-intro-audio-cloud-btn')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (typeof window.openRoyaltyAudioDialog === 'function') {
+            window.openRoyaltyAudioDialog({ mode: 'intro' });
+        }
+    });
     audioFileInput?.addEventListener('change', async (e) => {
         const f = e.target.files?.[0];
         if (f) await handleUploadCustomIntroAudio(f);
@@ -14930,6 +14941,7 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
     });
     const introCategories = [
         ['all', '✨ 全部'],
+        ['neon_digit', '💡 霓虹发光数字'],
         ['sfx_only', '💥 纯音效冲击'],
         ['clouds', '☁️ 云雾穿云'],
         ['glitch', '📼 CRT/故障'],
@@ -14954,36 +14966,16 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
     `).join('');
     const audioApi = typeof window !== 'undefined' ? window.ReelsIntroAudio : null;
     const audioTracks = audioApi?.INTRO_AUDIO_TRACKS || [
-        { id: 'curtain_grand_fanfare', name: '🎭 剧院丝绒开幕·温暖弦乐号角', group: '剧场 / 典礼', mood: '大气 · 仪式感' },
-        { id: 'morning_sheer_harp', name: '🌬️ 晨曦微风纱帘·竖琴暖阳', group: '温馨 / 治愈', mood: '轻柔 · 居家晨光' },
-        { id: 'patriotic_freedom_anthem', name: '🇺🇸 北美礼赞·军鼓铜管荣耀开场', group: '爱国 / 国旗', mood: '庄严 · 荣耀感' },
-        { id: 'eagle_canyon_drum', name: '🦅 雄鹰峡谷战鼓·水墨破空声效', group: '震撼 / 自然', mood: '力量 · 破空冲击' },
-        { id: 'cardinal_woodland_chime', name: '🐦 红雀晨林清啼·灵动风铃竖琴', group: '灵动 / 红雀', mood: '清脆 · 天使信使' },
-        { id: 'parchment_paper_quill', name: '📜 羊皮书页翻响·温柔钢琴轻启', group: '极简 / 纸质', mood: '雅致 · 翻页质感' },
-        { id: 'dark_cinema_pulse', name: '🖤 深邃影院重低音·破黑聚光声效', group: '电影 / 黑场', mood: '深沉 · 高级感' },
-        { id: 'wooden_doors_sanctuary', name: '🚪 木门窗扇开启·圣光暖阳和弦', group: '木门 / 百叶窗', mood: '温暖 · 迎宾光束' },
-        { id: 'winter_crystal_bells', name: '❄️ 冰雪晶铃融霜·冬日奇幻音效', group: '冰雪 / 冬日', mood: '晶莹 · 加拿大冬雪' },
-        { id: 'countdown_321_tension', name: '⏱️ 电影胶片3·2·1机械读秒脉冲', group: '快门 / 读秒', mood: '紧迫 · 吸睛停顿' },
-        { id: 'xmas_wonder_glockenspiel', name: '🎄 圣诞钟琴奇缘·节日暖心序曲', group: '圣诞 / 节日', mood: '喜悦 · 温暖铃音' },
-        { id: 'sacred_prayer_organ', name: '✝️ 教堂圣光管风琴·晨祷阿们颂', group: '祷告 / 教堂', mood: '神圣 · 庄重平和' },
-        { id: 'holiday_gift_sparkle', name: '🎁 礼盒丝带拆封·欢快星芒拨弦', group: '礼盒 / 庆祝', mood: '惊喜 · 拆封期待' },
-        { id: 'viral_hook_punch', name: '⚡ 爆款斜体闪击·重击转场上升', group: '爆款 / 节奏', mood: '干脆 · 抓耳留存' },
-        { id: 'crt_glitch_powerup', name: '📼 CRT老电视开机·电流脉冲RGB扫频', group: '科技 / 复古', mood: '电流 · 赛博开机' },
-        { id: 'film_burn_whoosh', name: '🎞️ 35mm胶片灼烧·暖阳过曝转场音效', group: '胶片 / 电影', mood: '热烈 · 光影闪烁' },
-        { id: 'polaroid_shutter_snap', name: '📸 拍立得快门咔嚓·手账纸张滑出音', group: '拍立得 / 手账', mood: '清脆 · 怀旧记忆' },
-        { id: 'prism_glass_shimmer', name: '💎 水晶棱镜折射·空灵现代高频闪烁', group: '现代 / 奢华', mood: '通透 · 高级质感' },
-        { id: 'cloud_part_heavenly_breeze', name: '☁️ 穿云而出·圣洁风声空灵天籁微风', group: '云雾 / 天籁', mood: '澄澈 · 破云而出' },
-        { id: 'cloud_dawn_angelic_swoosh', name: '🌅 圣光金云拨雾·晨祷天籁竖琴', group: '云雾 / 天籁', mood: '温暖 · 晨曦圣光' },
-        { id: 'impact_cinema_boom', name: '💥 电影重低音轰击·史诗震慑开篇', group: '💥 冲击重音 / 纯音效开场', mood: '震撼 · 低频冲击' },
-        { id: 'impact_riser_slam', name: '⚡ 极速蓄力撞击·拉升重锤落地', group: '💥 冲击重音 / 纯音效开场', mood: '抓耳 · 蓄力重击' },
-        { id: 'impact_whip_whoosh', name: '💨 利落甩屏飓风·0.7s破空风声', group: '💥 冲击重音 / 纯音效开场', mood: '干脆 · 甩屏切入' },
-        { id: 'impact_sacred_cathedral_bell', name: '🔔 教堂沉钟一响·庄严灵魂震颤', group: '💥 冲击重音 / 纯音效开场', mood: '神圣 · 祷告敬畏' },
-        { id: 'impact_heartbeat_double', name: '💓 沉重双心跳声·走心悬念抓人', group: '💥 冲击重音 / 纯音效开场', mood: '揪心 · 情绪代入' },
-        { id: 'impact_thunder_crack', name: '⛈️ 惊雷震撼劈落·命运转折轰鸣', group: '💥 冲击重音 / 纯音效开场', mood: '轰鸣 · 强力醒脑' },
-        { id: 'impact_camera_flash_shutter', name: '📸 单反快门定格·瞬间吸睛咔嚓', group: '💥 冲击重音 / 纯音效开场', mood: '锐利 · 瞬间锁屏' },
-        { id: 'impact_piano_deep_chord', name: '🎹 深情钢琴重和弦·故事感共鸣', group: '💥 冲击重音 / 纯音效开场', mood: '深沉 · 催泪走心' },
-        { id: 'impact_sword_metallic_ring', name: '⚔️ 寒锋出鞘铿锵·破局锐利共鸣', group: '💥 冲击重音 / 纯音效开场', mood: '锋利 · 观点破局' },
-        { id: 'impact_news_breaking_hit', name: '🚨 突发快讯重击·节奏定调双响', group: '💥 冲击重音 / 纯音效开场', mood: '紧凑 · 权威开篇' },
+        { id: 'sacred_prayer_organ', name: '✝️ 维也纳圣殿管风琴·深沉32尺祈祷低音', group: '✝️ 基督教神圣 · 圣殿天籁', mood: '神圣 · 敬畏祷告' },
+        { id: 'sacred_angelic_choir', name: '😇 天使圣咏合唱·天界光辉降临长音', group: '✝️ 基督教神圣 · 圣殿天籁', mood: '圣洁 · 天使降临' },
+        { id: 'sacred_orthodox_sanctuary', name: '🕯️ 千年教堂圣咏诗班·石殿混响颂唱', group: '✝️ 基督教神圣 · 圣殿天籁', mood: '庄严 · 真人诗班' },
+        { id: 'sacred_glory_celestial_horn', name: '🎺 荣耀天界号角齐鸣·圣殿大号震撼起调', group: '✝️ 基督教神圣 · 圣殿天籁', mood: '宏伟 · 天国荣耀' },
+        { id: 'sacred_worship_strings_swell', name: '🎻 圣灵降临交响弦乐·倍大提琴深沉涌动', group: '✝️ 基督教神圣 · 圣殿天籁', mood: '深情 · 敬拜见证' },
+        { id: 'wooden_doors_sanctuary', name: '🚪 圣殿橡木门推开·真实叩门门闩配教堂管风琴', group: '🚪 真实物理拟音 (Real Foley)', mood: '真实 · 厚重圣殿' },
+        { id: 'foley_oak_doors_slam_echo', name: '🏛️ 纯实录·百年厚重橡木教堂大门启合', group: '🚪 真实物理拟音 (Real Foley)', mood: '写实 · 门闩木纹' },
+        { id: 'cinema_dark_braam', name: '📽️ 电影预告黑暗铜管(Braam)·史诗压迫轰鸣', group: '🎬 FB Reels 电影纯重低音', mood: '大片 · 极致震撼' },
+        { id: 'cinema_808_sub_drop', name: '🔉 808胸腔超低重坠·极简纯低音黑屏切入', group: '🎬 FB Reels 电影纯重低音', mood: '超低 · 绝无高频' },
+        { id: 'impact_cinema_boom', name: '💥 影院胸腔重低音·Sub下潜重击开篇', group: '🎬 FB Reels 电影纯重低音', mood: '超低 · 电影震撼' },
     ];
     const audioTrackNameById = Object.create(null);
     const groupedAudioHtml = (() => {
@@ -15088,6 +15080,7 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
                                 <button type="button" id="rdp-intro-audio-audition-btn" class="rop-btn" style="padding:2px 7px;font-size:10px;font-weight:700;background:rgba(245,158,11,0.24);color:#fef3c7;border:1px solid rgba(251,191,36,0.5);border-radius:4px;cursor:pointer;" title="单独试听当前所选开场音乐或音效">🔊 试听</button>
                                 <button type="button" id="rdp-intro-audio-match-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;background:rgba(255,255,255,0.08);color:#fde68a;border:1px solid rgba(251,191,36,0.35);border-radius:4px;cursor:pointer;" title="一键恢复为当前开场效果的推荐配乐">✨ 推荐</button>
                                 <button type="button" id="rdp-intro-audio-upload-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;background:rgba(56,189,248,0.16);color:#bae6fd;border:1px solid rgba(56,189,248,0.42);border-radius:4px;cursor:pointer;" title="上传自己的 MP3 / WAV / M4A 开场音乐或音效">📤 上传</button>
+                                <button type="button" id="rdp-intro-audio-cloud-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;background:rgba(16,185,129,0.18);color:#6ee7b7;border:1px solid rgba(16,185,129,0.45);border-radius:4px;cursor:pointer;" title="从无版权在线云库下载扩展开场音效/配乐到本地">☁️ 在线库</button>
                             </div>
                         </div>
                         <div class="rop-row">
@@ -15227,6 +15220,7 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
                                     <option value="film_leader">🎞️ 经典 3·2·1 电影胶片倒数片头</option>
                                     <option value="star_iris">⭐ 伯利恒圣星四芒扩亮</option>
                                     <option value="cross_light">✝️ 金色圣光十字裂隙展开</option>
+                                    <option value="white_bloom_cross">✝️ 圣光白闪十字转场 (FB932同款)</option>
                                     <option value="shutter_blades">📷 8叶机械快门叶片张开</option>
                                     <option value="diamond_iris">💎 菱形钻切聚焦高奢展开</option>
                                 </optgroup>
@@ -15276,9 +15270,10 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
                         <div class="rop-row">
                             <label>数字模式</label>
                             <select id="rdp-intro-center-mode" class="rop-select" style="flex:1;min-width:0;">
-                                <option value="fixed">自定义数字 / 时间 / 文案 (如 35)</option>
+                                <option value="fixed">自定义数字 / 时间 / 文案 (如 1 或 35)</option>
                                 <option value="days_to_date">按目标日期自动算天数</option>
                                 <option value="countdown_sec">按开场秒数实时读秒 (3→2→1)</option>
+                                <option value="countup_sec">按开场秒数正向递增 (1→2→3)</option>
                             </select>
                         </div>
                         <div class="rop-row" id="rdp-intro-fixed-wrap">

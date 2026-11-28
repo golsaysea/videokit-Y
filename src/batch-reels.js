@@ -6056,13 +6056,35 @@ function _reelsAreWatermarkListsEquivalent(listA, listB) {
 
 function _resolveReelsWatermarksForTask(task = null, tabOverride = null) {
     const tab = tabOverride || _reelsGetWatermarkContextTab(task);
+    let baseList;
     if (tab && Array.isArray(tab.watermarks)) {
-        return _reelsDeduplicateWatermarks(tab.watermarks);
+        baseList = _reelsDeduplicateWatermarks(tab.watermarks);
+    } else if (Array.isArray(_reelsState._localDefaultWatermarks)) {
+        baseList = _reelsDeduplicateWatermarks(_reelsState._localDefaultWatermarks);
+    } else {
+        baseList = Array.isArray(_reelsState.watermarks) ? _reelsDeduplicateWatermarks(_reelsState.watermarks) : [];
     }
-    if (Array.isArray(_reelsState._localDefaultWatermarks)) {
-        return _reelsDeduplicateWatermarks(_reelsState._localDefaultWatermarks);
+    const cornerText = typeof window !== 'undefined' ? window.ReelsRoyaltyAudio?.getCornerWatermarkTextForTask?.(task) : '';
+    if (cornerText) {
+        return [
+            ...baseList,
+            {
+                id: '__cc_by_attr_wm',
+                type: 'text',
+                text: cornerText,
+                fontSize: 18,
+                color: '#F8FAFC',
+                textOpacity: 0.82,
+                bgColor: '#020617',
+                bgOpacity: 0.42,
+                opacity: 0.85,
+                position: 'bottom-left',
+                x: 10,
+                y: -14,
+            },
+        ];
     }
-    return Array.isArray(_reelsState.watermarks) ? _reelsDeduplicateWatermarks(_reelsState.watermarks) : [];
+    return baseList;
 }
 
 function _reelsSyncActiveWatermarksFromContext({ task = null, tab = null, refreshUI = true, refreshPreview = false } = {}) {
@@ -17777,6 +17799,27 @@ async function _reelsStartExportImpl(options = {}) {
         await _renderReelsExportRecoveryBar(resumeManifest);
     }
 
+    if (!canceled && okCount > 0 && window.ReelsRoyaltyAudio?.isAutoCreditsTxtEnabled?.()) {
+        try {
+            const doneTasks = exportJobs
+                .filter((_, jIdx) => resumeManifest.jobs[jIdx]?.status === 'success')
+                .map(j => j?.task)
+                .filter(Boolean);
+            await window.ReelsRoyaltyAudio.hydrateTaskAttributionsFromCache?.(doneTasks);
+            const attrSummary = window.ReelsRoyaltyAudio.buildAttributionSummary(doneTasks);
+            if (attrSummary?.creditsFileContent && window.electronAPI?.apiCall) {
+                const creditsPath = `${outputDirTrimmed}${outputJoinSep}署名清单_credits.txt`;
+                await window.electronAPI.apiCall('file/write-text', {
+                    path: creditsPath,
+                    content: attrSummary.creditsFileContent,
+                });
+                _reelsAppendExportLogUI(`📜 已自动生成 CC-BY 署名清单 (${attrSummary.requiresAttributionCount} 首): ${creditsPath}`);
+            }
+        } catch (creditErr) {
+            console.warn('[Reels] 自动生成署名清单失败(可忽略):', creditErr);
+        }
+    }
+
     await _reelsNotifyExportFinished({
         okCount,
         failCount,
@@ -20141,6 +20184,9 @@ window.reelsSyncBackgroundTabUI = function(task) {
         bgmTaskVolNum.value = bgmVol;
         bgmTaskVolNum.dataset.isCustom = hasCustomBgmVol ? 'true' : 'false';
     }
+    if (typeof window !== 'undefined' && window.ReelsRoyaltyAudio?.refreshSelectedTaskAttributionUI) {
+        window.ReelsRoyaltyAudio.refreshSelectedTaskAttributionUI(task);
+    }
 };
 
 window.reelsOnCvBlurBgChanged = function() {
@@ -20635,6 +20681,10 @@ window.reelsSelectBgmPathUI = async function() {
     const path = await _pickSingleFile('选择配乐素材 (音频)', ['mp3', 'wav', 'aac', 'm4a', 'flac', 'ogg', 'wma']);
     if (path) {
         task.bgmPath = path;
+        task.bgmAttribution = null;
+        if (window.ReelsRoyaltyAudio?.hydrateTaskAttributionsFromCache) {
+            await window.ReelsRoyaltyAudio.hydrateTaskAttributionsFromCache([task]);
+        }
         document.getElementById('reels-bgm-path-ui').value = path;
         
         if (typeof _renderBatchTable === 'function') {
@@ -20653,6 +20703,7 @@ window.reelsClearBgmPathUI = function() {
     if (!task) return;
 
     task.bgmPath = '';
+    task.bgmAttribution = null;
     document.getElementById('reels-bgm-path-ui').value = '';
 
     if (typeof _renderBatchTable === 'function') {

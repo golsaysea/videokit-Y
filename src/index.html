@@ -7366,8 +7366,23 @@
                           <div style="display:flex; gap:4px; align-items:center; min-width:0;">
                             <input type="text" id="reels-bgm-path-ui" class="input file-path" placeholder="(未选择配乐素材)" title="右键打开文件所在位置" readonly style="flex:1; font-size:10px; height:24px; padding:2px 4px; cursor:context-menu;">
                             <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0;" onclick="reelsSelectBgmPathUI()">选择</button>
+                            <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0; background:rgba(14,165,233,0.18); border-color:rgba(56,189,248,0.45); color:#7dd3fc;" onclick="window.openRoyaltyAudioDialog?.({ mode: 'bgm' })" title="在线试听/下载欧美无版权配乐 (Incompetech + Openverse CC0/CC-BY)">☁️ 云曲库</button>
                             <button class="btn btn-secondary" style="font-size:10px; padding:2px 5px; flex-shrink:0;" onclick="window.reelsRevealPathInFolder?.(document.getElementById('reels-bgm-path-ui')?.value)" title="打开配乐所在文件夹 (也可右键输入框)">📂</button>
                             <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0; color:#f87171;" onclick="reelsClearBgmPathUI()">清除</button>
+                          </div>
+                          <div id="reels-bgm-attribution-bar" style="display:none; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; padding:4px 6px; border-radius:6px; background:rgba(15,23,42,0.55); border:1px solid rgba(255,255,255,0.08);">
+                            <span id="reels-bgm-attribution-badge" style="font-size:10px; padding:1px 6px; border-radius:999px; border:1px solid transparent; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:210px;"></span>
+                            <button type="button" id="reels-bgm-copy-credit-btn" class="btn btn-secondary" style="display:none; font-size:10px; padding:1px 6px; color:#fcd34d;" onclick="window.ReelsRoyaltyAudio?.copyCreditsForTasks([window._reelsState?.tasks?.[window._reelsState?.selectedIdx]])">📋 复制署名</button>
+                          </div>
+                          <div style="display:flex; flex-direction:column; gap:3px; padding:4px 2px 0; font-size:10.5px; color:var(--text-secondary);">
+                            <label style="display:flex; align-items:center; gap:5px; cursor:pointer; margin:0;">
+                              <input type="checkbox" id="reels-bgm-auto-credits-cb" checked onchange="window.ReelsRoyaltyAudio?.setAutoCreditsTxtEnabled?.(this.checked)">
+                              <span>导出时自动生成 CC-BY「署名清单_credits.txt」</span>
+                            </label>
+                            <label style="display:flex; align-items:center; gap:5px; cursor:pointer; margin:0;">
+                              <input type="checkbox" id="reels-bgm-corner-wm-cb" onchange="window.ReelsRoyaltyAudio?.setCornerAttributionWatermarkEnabled?.(this.checked); window.reelsUpdatePreview?.();">
+                              <span>可选：在画面左下角显示极简配乐署名小字</span>
+                            </label>
                           </div>
                         </div>
                       </div>
@@ -9168,6 +9183,7 @@ THE HOLY	This is no coincidence...</div>
   <script src="reels-templates.js"></script>
   <script src="reels-intro-assets.js"></script>
   <script src="reels-intro-audio.js"></script>
+  <script src="reels-royalty-audio.js"></script>
   <script src="reels-overlay.js"></script>
   <script src="reels-preset-thumb.js"></script>
   <script src="reels-audio-spectrum.js"></script>

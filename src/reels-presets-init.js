@@ -6510,6 +6510,33 @@ const REELS_VIRAL_100_CODES = {};
             pos_y: 0.68, wrap_width_percent: 82, wrap_lines: 2, max_words_per_segment: 6, max_words_per_line: 3,
             anim_in_type: 'word_pop_random', anim_in_duration: 0.16, anim_in_easing: 'ease_out_back',
         })],
+        ['sub-265', '🙏 圣光祈祷_淡黄块紫红粗字(FB932同款)', mk({
+            font_family: 'Oswald', font_weight: 700, fontsize: 66, bold: true,
+            uppercase: true, text_transform: 'uppercase',
+            color_text: '#6B0F2B', color_high: '#991B1B', highlight_enabled: true, karaoke_highlight: false,
+            use_stroke: false, use_box: true, box_adaptive_width: true, box_connected: false,
+            color_bg: '#FEF9C3', opacity_bg: 245, box_radius: 4, box_padding_x: 20, box_padding_y: 9,
+            shadow_blur: 4, shadow_offset_x: 0, shadow_offset_y: 3, color_shadow: '#000000', opacity_shadow: 120, shadow: true,
+            pos_y: 0.64, wrap_width_percent: 84, wrap_lines: 3, line_spacing: 14, max_words_per_segment: 7, max_words_per_line: 4,
+            anim_in_type: 'fade', anim_in_duration: 0.18, anim_in_easing: 'ease_out',
+        })],
+        ['sub-266', '📖 经文爆款_明黄高亮+黑边白字(FB188同款)', mk({
+            font_family: 'Montserrat', font_weight: 900, fontsize: 68, bold: true,
+            uppercase: true, text_transform: 'uppercase',
+            color_text: '#FFFFFF', color_high: '#FACC15', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: true, color_outline: '#000000', opacity_outline: 255, border_width: 9,
+            shadow_blur: 8, shadow_offset_x: 0, shadow_offset_y: 4, color_shadow: '#000000', opacity_shadow: 230, shadow: true,
+            pos_y: 0.56, wrap_width_percent: 86, wrap_lines: 3, line_spacing: 16, max_words_per_segment: 7, max_words_per_line: 3,
+            anim_in_type: 'word_pop_random', anim_in_duration: 0.15, anim_in_easing: 'ease_out_back',
+        })],
+        ['sub-267', '📜 晚霞经文_典雅鎏金衬线体(FB204同款)', mk({
+            font_family: 'Playfair Display', font_weight: 700, fontsize: 64, bold: true,
+            color_text: '#F8FAFC', color_high: '#F5D061', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: true, color_outline: '#0F172A', opacity_outline: 235, border_width: 4,
+            shadow_blur: 10, shadow_offset_x: 0, shadow_offset_y: 4, color_shadow: '#000000', opacity_shadow: 220, shadow: true,
+            pos_y: 0.58, wrap_width_percent: 84, wrap_lines: 3, line_spacing: 18, max_words_per_segment: 8, max_words_per_line: 4,
+            anim_in_type: 'holy_glow', anim_in_duration: 0.30, anim_in_easing: 'ease_out',
+        })],
     ];
     for (const [code, name, styleObj] of entries) {
         REELS_BUILTIN_PRESETS[name] = styleObj;

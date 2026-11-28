@@ -15538,8 +15538,8 @@ test('Opening effects curated audio tracks: asset validation, auto-pairing acros
     assert.equal(RO.createIntroCountdownOverlay({ intro_style: 'doors_rustic_barn_cedar' }).intro_audio_preset, 'wooden_doors_sanctuary');
     assert.equal(RO.createIntroCountdownOverlay({ intro_style: 'frost_canadian_thaw' }).intro_audio_preset, 'winter_crystal_bells');
     assert.equal(RO.createIntroCountdownOverlay({ intro_style: 'ready_321' }).intro_audio_preset, 'countdown_321_tension');
-    assert.equal(RO.createIntroCountdownOverlay({ intro_style: 'xmas_cp01' }).intro_audio_preset, 'xmas_wonder_glockenspiel');
-    assert.equal(RO.createIntroCountdownOverlay({ intro_style: 'morning_prayer_gold' }).intro_audio_preset, 'sacred_prayer_organ');
+    assert.equal(RO.createIntroCountdownOverlay({ intro_style: 'xmas_cp01' }).intro_audio_preset, 'xmas_festive_sleigh_orchestra');
+    assert.equal(RO.createIntroCountdownOverlay({ intro_style: 'morning_prayer_gold' }).intro_audio_preset, 'warm_piano_strings_atonement');
     assert.equal(RO.createIntroCountdownOverlay({ intro_style: 'gift_xmas_red_gold' }).intro_audio_preset, 'holiday_gift_sparkle');
 
     // 3. Shared timeline + fade envelope math
@@ -15865,13 +15865,18 @@ test('2026 Novel Viral Openers, Audio Tracks, Decor FX, T-Subtitles & Scroll Car
     const PresetsInit = require('../src/reels-presets-init');
     const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
 
-    assert.equal(ReelsIntroAudio.INTRO_AUDIO_TRACKS.length, 30, 'Expected 30 curated intro audio tracks');
+    assert.equal(ReelsIntroAudio.INTRO_AUDIO_TRACKS.length, 44, 'Expected 44 curated intro audio tracks');
     for (const trackId of [
         'crt_glitch_powerup', 'film_burn_whoosh', 'polaroid_shutter_snap', 'prism_glass_shimmer',
         'cloud_part_heavenly_breeze', 'cloud_dawn_angelic_swoosh',
         'impact_cinema_boom', 'impact_riser_slam', 'impact_whip_whoosh', 'impact_sacred_cathedral_bell',
         'impact_heartbeat_double', 'impact_thunder_crack', 'impact_camera_flash_shutter',
         'impact_piano_deep_chord', 'impact_sword_metallic_ring', 'impact_news_breaking_hit',
+        'sacred_angelic_choir', 'sacred_orthodox_sanctuary', 'sacred_glory_celestial_horn',
+        'sacred_worship_strings_swell', 'cinema_dark_braam', 'cinema_808_sub_drop',
+        'cinema_epic_taiko_slam', 'cinema_orchestra_tuba_impact', 'foley_oak_doors_slam_echo',
+        'foley_gospel_scroll_unroll', 'foley_blinds_slat_pull',
+        'warm_piano_strings_atonement', 'warm_acoustic_guitar_autumn', 'xmas_festive_sleigh_orchestra',
     ]) {
         assert.ok(ReelsIntroAudio.getIntroAudioTrackMeta(trackId), `Missing new audio track ${trackId}`);
         assert.ok(ReelsIntroAudio.resolveIntroAudioFsPath(trackId), `Missing MP3 file on disk for ${trackId}`);
@@ -15884,11 +15889,42 @@ test('2026 Novel Viral Openers, Audio Tracks, Decor FX, T-Subtitles & Scroll Car
     const RO = sandbox.window.ReelsOverlay;
 
     const visibleIntros = Object.values(RO.INTRO_COUNTDOWN_PRESETS).filter(p => p && !p.hiddenFromIntroPicker);
-    assert.equal(visibleIntros.length, 113, 'Expected 113 visible intro presets');
+    assert.equal(visibleIntros.length, 131, 'Expected 131 visible intro presets');
+
+    // Enforce pure physical Foley ONLY (zero piano/music) on all door, blinds, page-turn & scroll openers
+    const PURE_FOLEY_TRACKS = new Set([
+        'wooden_doors_sanctuary', 'foley_oak_doors_slam_echo',
+        'foley_blinds_slat_pull', 'parchment_paper_quill', 'foley_gospel_scroll_unroll',
+    ]);
+    for (const foleyPresetId of [
+        'doors_rustic_barn_cedar', 'doors_whitewash_barn', 'doors_chapel_mahogany', 'doors_xmas_wreath',
+        'doors_french_black_glass', 'doors_navy_executive', 'doors_autumn_maple', 'doors_frost_cabin',
+        'blinds_plantation_white', 'blinds_espresso_walnut', 'blinds_golden_morning', 'blinds_sage_cottage',
+        'blinds_frost_birch', 'blinds_vertical_ivory', 'blinds_midnight_louver', 'blinds_autumn_maple',
+        'paper_parchment_turn', 'paper_parchment_zero', 'paper_newspaper_flip', 'paper_newspaper_tear',
+        'paper_linen_minimal', 'paper_frosted_glass', 'scroll_parchment_unroll', 'scroll_royal_wax_seal',
+    ]) {
+        const mapped = ReelsIntroAudio.getDefaultIntroAudioForPreset(foleyPresetId);
+        assert.ok(PURE_FOLEY_TRACKS.has(mapped), `Door/blinds/page opener ${foleyPresetId} must use pure action Foley only, got ${mapped}`);
+    }
 
     // Pure audio-only impact SFX presets render ZERO canvas visuals while delaying voice/subtitles cleanly
     for (const [sfxId, expectedTrack, expectedDelay] of [
         ['sfx_cinema_boom', 'impact_cinema_boom', 1.2],
+        ['sfx_808_sub_drop', 'cinema_808_sub_drop', 1.1],
+        ['sfx_dark_braam', 'cinema_dark_braam', 1.3],
+        ['sfx_epic_taiko', 'cinema_epic_taiko_slam', 1.1],
+        ['sfx_tuba_impact', 'cinema_orchestra_tuba_impact', 1.2],
+        ['sfx_angelic_choir', 'sacred_angelic_choir', 1.6],
+        ['sfx_orthodox_sanctuary', 'sacred_orthodox_sanctuary', 1.7],
+        ['sfx_celestial_horn', 'sacred_glory_celestial_horn', 1.4],
+        ['sfx_worship_strings', 'sacred_worship_strings_swell', 1.5],
+        ['sfx_oak_doors_foley', 'foley_oak_doors_slam_echo', 1.5],
+        ['sfx_gospel_scroll', 'foley_gospel_scroll_unroll', 1.3],
+        ['sfx_blinds_pull', 'foley_blinds_slat_pull', 1.2],
+        ['sfx_atonement_piano', 'warm_piano_strings_atonement', 0],
+        ['sfx_autumn_guitar', 'warm_acoustic_guitar_autumn', 0],
+        ['sfx_xmas_sleigh', 'xmas_festive_sleigh_orchestra', 0],
         ['sfx_riser_slam', 'impact_riser_slam', 1.1],
         ['sfx_whip_whoosh', 'impact_whip_whoosh', 0.75],
         ['sfx_sacred_bell', 'impact_sacred_cathedral_bell', 1.4],
@@ -15937,6 +15973,10 @@ test('2026 Novel Viral Openers, Audio Tracks, Decor FX, T-Subtitles & Scroll Car
         ['cloud_part_golden_dawn', 'cloud_reveal', 'cloud_dawn_angelic_swoosh'],
         ['cloud_part_rose_heaven', 'cloud_reveal', 'cloud_dawn_angelic_swoosh'],
         ['cloud_part_blue_storm_clear', 'cloud_reveal', 'cloud_part_heavenly_breeze'],
+        ['iris_white_bloom_cross', 'iris_spotlight', 'sacred_worship_strings_swell'],
+        ['neon_bulb_1_day', 'neon_bulb_digit', 'warm_piano_strings_atonement'],
+        ['neon_bulb_321_count', 'neon_bulb_digit', 'countdown_321_tension'],
+        ['neon_bulb_7_gold', 'neon_bulb_digit', 'sacred_worship_strings_swell'],
     ];
 
     for (const [id, layout, expectedAudio] of novelIntroIds) {
@@ -16065,7 +16105,7 @@ test('2026 Novel Viral Openers, Audio Tracks, Decor FX, T-Subtitles & Scroll Car
     RO.clearRuntimeCaches();
 
     const { resolveFontFamily } = require('../bin/videokit-cli.cjs');
-    for (let i = 256; i <= 264; i++) {
+    for (let i = 256; i <= 267; i++) {
         const res = PresetsInit.resolveBuiltinPreset(`sub-${i}`);
         assert.ok(res && res.kind === 'subtitle', `Expected sub-${i} to resolve cleanly`);
         const fInfo = resolveFontFamily(res.preset.font_family);
@@ -16088,6 +16128,33 @@ test('2026 Novel Viral Openers, Audio Tracks, Decor FX, T-Subtitles & Scroll Car
         const resOv = PresetsInit.resolveBuiltinPreset(`ov-${i}`);
         assert.ok(resOv && resOv.kind === 'overlay' && resOv.overlays.length >= 2, `Expected ov-${i} combo preset`);
     }
+
+    // Verify Royalty-Free Audio Service security boundaries, licensing normalization & attribution formatting
+    const royaltyService = require('../electron/services/royaltyAudio');
+    const RoyaltyUI = require('../src/reels-royalty-audio');
+    assert.throws(() => royaltyService.assertSafeAudioUrl('http://incompetech.com/test.mp3'), /HTTPS/);
+    assert.throws(() => royaltyService.assertSafeAudioUrl('https://127.0.0.1/secret.mp3'), /白名单/);
+    assert.throws(() => royaltyService.assertSafeAudioUrl('https://evil.example/a.mp3'), /白名单/);
+    assert.ok(royaltyService.assertSafeAudioUrl('https://incompetech.com/music/royalty-free/mp3-royaltyfree/Morning.mp3'));
+    assert.ok(royaltyService.assertSafeAudioUrl('https://cdn.freesound.org/previews/577/577461_12962080-hq.mp3'));
+    const cc0Norm = royaltyService.normalizeLicenseInfo({ title: 'Peace', license: 'cc0' });
+    assert.equal(cc0Norm.requiresAttribution, false);
+    assert.equal(cc0Norm.attributionText, '');
+    const byNorm = royaltyService.normalizeLicenseInfo({ title: 'Morning', creator: 'Kevin MacLeod', source: 'incompetech', license: 'by', licenseVersion: '4.0' });
+    assert.equal(byNorm.requiresAttribution, true);
+    assert.ok(byNorm.attributionText.includes('Kevin MacLeod') && byNorm.attributionText.includes('Morning'));
+    const attrSummary = RoyaltyUI.buildAttributionSummary([
+        { fileName: 'v1.mp4', bgmAttribution: byNorm },
+        { fileName: 'v2.mp4', bgmAttribution: byNorm },
+        { fileName: 'v3.mp4', bgmAttribution: cc0Norm },
+    ]);
+    assert.equal(attrSummary.requiresAttributionCount, 1, 'Duplicate CC-BY tracks across batch must deduplicate cleanly');
+    assert.ok(attrSummary.plainText.includes('Kevin MacLeod') && attrSummary.creditsFileContent.includes('v1.mp4'));
+
+    // Verify Batch Table Scene Mode Pills & Cloud BGM buttons exist
+    const batchTableSrc = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
+    assert.ok(batchTableSrc.includes('id="rbt-scene-mode-bar"') && batchTableSrc.includes('rbt-scene-pill'), 'Batch table must render scene mode pills');
+    assert.ok(batchTableSrc.includes('id="rbt-open-royalty-bgm-btn"') && batchTableSrc.includes('id="rbt-copy-bgm-credits-btn"'), 'Batch table must expose cloud BGM and copy credits buttons');
 });
 
 test('CRF quality restoration, GPU->CPU export fallback, precise quick-cut respect, and Electron-safe template naming dialogs', async () => {
