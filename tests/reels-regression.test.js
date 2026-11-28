@@ -16478,6 +16478,329 @@ test('scroll overlay title can be independently edited and rendered even when bo
     );
 });
 
+test('ReelsPreviewV2 opens, loads intro audio, and syncs audio without ReferenceError (isLayerEnabled regression)', () => {
+    const createMockElement = (tag = 'div') => {
+        const attrs = {};
+        const listeners = {};
+        const children = [];
+        let _src = '';
+        let _innerHtml = '';
+        const roleMap = new Map();
+        const actionMap = new Map();
+        const classSet = new Set();
+
+        const registerChildRole = (selectorKey, isAction = false) => {
+            const child = createMockElement(
+                selectorKey === 'canvas' ? 'canvas'
+                    : (selectorKey.endsWith('-video') ? 'video'
+                        : (selectorKey.endsWith('audio') ? 'audio' : 'div'))
+            );
+            if (isAction) child.dataset.action = selectorKey;
+            else child.dataset.role = selectorKey;
+            if (selectorKey === 'intro' || selectorKey === 'loop') {
+                child.type = 'checkbox';
+                child.checked = true;
+            }
+            if (selectorKey === 'seek') {
+                child.value = '0';
+                child.min = '0';
+                child.max = '100';
+            }
+            return child;
+        };
+
+        const el = {
+            tagName: String(tag || 'div').toUpperCase(),
+            id: '',
+            type: '',
+            value: '',
+            textContent: '',
+            checked: true,
+            muted: false,
+            volume: 1,
+            loop: false,
+            playbackRate: 1,
+            currentTime: 0,
+            duration: 10,
+            readyState: 4,
+            paused: true,
+            ended: false,
+            width: 1080,
+            height: 1920,
+            videoWidth: 1080,
+            videoHeight: 1920,
+            clientWidth: 360,
+            clientHeight: 640,
+            offsetParent: {},
+            style: {},
+            dataset: {},
+            parentElement: null,
+            nextSibling: null,
+            classList: {
+                add: (...names) => names.forEach((n) => classSet.add(n)),
+                remove: (...names) => names.forEach((n) => classSet.delete(n)),
+                toggle: (n, force) => {
+                    const add = force === undefined ? !classSet.has(n) : Boolean(force);
+                    if (add) classSet.add(n);
+                    else classSet.delete(n);
+                    return add;
+                },
+                contains: (n) => classSet.has(n),
+            },
+            setAttribute(k, v) {
+                attrs[k] = String(v);
+                if (k === 'src') _src = String(v);
+            },
+            getAttribute(k) {
+                if (k === 'src') return _src || attrs.src || null;
+                return Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null;
+            },
+            removeAttribute(k) {
+                delete attrs[k];
+                if (k === 'src') _src = '';
+            },
+            get src() { return _src; },
+            set src(v) {
+                _src = String(v || '');
+                attrs.src = _src;
+                el.currentSrc = _src;
+            },
+            currentSrc: '',
+            appendChild(child) {
+                if (child && typeof child === 'object') {
+                    child.parentElement = el;
+                    children.push(child);
+                }
+                return child;
+            },
+            insertBefore(child) {
+                return el.appendChild(child);
+            },
+            closest() { return createMockElement('div'); },
+            addEventListener(evt, fn) {
+                if (!listeners[evt]) listeners[evt] = [];
+                listeners[evt].push(fn);
+            },
+            removeEventListener() {},
+            dispatchEvent() { return true; },
+            pause() { el.paused = true; },
+            play() { el.paused = false; return Promise.resolve(); },
+            load() { el.loadCalls = (el.loadCalls || 0) + 1; },
+            getBoundingClientRect: () => ({ left: 0, top: 0, width: 360, height: 640, right: 360, bottom: 640 }),
+            getContext: () => ({
+                font: '48px Arial',
+                fillStyle: '#000',
+                strokeStyle: '#000',
+                globalAlpha: 1,
+                lineWidth: 1,
+                save() {},
+                restore() {},
+                beginPath() {},
+                closePath() {},
+                moveTo() {},
+                lineTo() {},
+                quadraticCurveTo() {},
+                bezierCurveTo() {},
+                arc() {},
+                arcTo() {},
+                ellipse() {},
+                rect() {},
+                roundRect() {},
+                drawImage() {},
+                clip() {},
+                fill() {},
+                stroke() {},
+                fillRect() {},
+                strokeRect() {},
+                clearRect() {},
+                fillText() {},
+                strokeText() {},
+                translate() {},
+                rotate() {},
+                scale() {},
+                setLineDash() {},
+                setTransform() {},
+                createPattern: () => ({}),
+                createLinearGradient: () => ({ addColorStop() {} }),
+                createRadialGradient: () => ({ addColorStop() {} }),
+                measureText: (txt) => ({ width: String(txt || '').length * 10, actualBoundingBoxAscent: 30, actualBoundingBoxDescent: 8 }),
+            }),
+            querySelector(sel) {
+                const roleMatch = String(sel).match(/^\[data-role="([^"]+)"\]$/);
+                if (roleMatch) {
+                    const key = roleMatch[1];
+                    if (!roleMap.has(key)) roleMap.set(key, registerChildRole(key, false));
+                    return roleMap.get(key);
+                }
+                const actionMatch = String(sel).match(/^\[data-action="([^"]+)"\]$/);
+                if (actionMatch) {
+                    const key = actionMatch[1];
+                    if (!actionMap.has(key)) actionMap.set(key, registerChildRole(key, true));
+                    return actionMap.get(key);
+                }
+                if (!roleMap.has(`__sel:${sel}`)) {
+                    roleMap.set(`__sel:${sel}`, createMockElement('div'));
+                }
+                return roleMap.get(`__sel:${sel}`);
+            },
+            querySelectorAll() { return []; },
+            get innerHTML() { return _innerHtml; },
+            set innerHTML(html) {
+                _innerHtml = String(html || '');
+                const roles = _innerHtml.matchAll(/data-role="([^"]+)"/g);
+                for (const m of roles) {
+                    if (!roleMap.has(m[1])) roleMap.set(m[1], registerChildRole(m[1], false));
+                }
+                const actions = _innerHtml.matchAll(/data-action="([^"]+)"/g);
+                for (const m of actions) {
+                    if (!actionMap.has(m[1])) actionMap.set(m[1], registerChildRole(m[1], true));
+                }
+            },
+        };
+        return el;
+    };
+
+    const byId = new Map();
+    const createdNodes = [];
+    const createTrackedElement = (tag = 'div') => {
+        const el = createMockElement(tag);
+        createdNodes.push(el);
+        return el;
+    };
+    const previewCol = createTrackedElement('div');
+    previewCol.id = 'reels-col-preview';
+    const previewViewport = createTrackedElement('div');
+    previewViewport.id = 'reels-preview-viewport';
+    previewCol.appendChild(previewViewport);
+    const introCheckbox = createTrackedElement('input');
+    introCheckbox.id = 'reels-toggle-intro';
+    introCheckbox.checked = true;
+    byId.set('reels-col-preview', previewCol);
+    byId.set('reels-preview-viewport', previewViewport);
+    byId.set('reels-toggle-intro', introCheckbox);
+
+    const headEl = createTrackedElement('head');
+    const bodyEl = createTrackedElement('body');
+    const mockDocument = {
+        readyState: 'complete',
+        hidden: false,
+        fullscreenElement: null,
+        head: headEl,
+        body: bodyEl,
+        createElement: (tag) => createTrackedElement(tag),
+        getElementById: (id) => {
+            if (byId.has(id)) return byId.get(id);
+            const found = createdNodes.find((node) => node.id === id);
+            if (found) {
+                byId.set(id, found);
+                return found;
+            }
+            const el = createTrackedElement('div');
+            el.id = id;
+            byId.set(id, el);
+            return el;
+        },
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        addEventListener() {},
+        removeEventListener() {},
+    };
+
+    const sampleTask = {
+        id: 'task_v2_intro_test',
+        title: 'Intro Test Task',
+        customDuration: 10,
+        overlays: [
+            {
+                id: 'ov_intro_1',
+                type: 'intro_countdown',
+                start: 0,
+                end: 2.5,
+                intro_audio_preset: 'xmas_wonder_glockenspiel',
+            },
+        ],
+    };
+
+    const createAudioNode = () => ({
+        gain: { value: 1, setValueAtTime() {} },
+        connect() {},
+        disconnect() {},
+    });
+    class MockAudioContext {
+        constructor() {
+            this.currentTime = 0;
+            this.state = 'running';
+            this.destination = createAudioNode();
+        }
+        createMediaElementSource() { return createAudioNode(); }
+        createGain() { return createAudioNode(); }
+        resume() { return Promise.resolve(); }
+    }
+
+    let introToggleEnabled = true;
+    const sandbox = {
+        console,
+        document: mockDocument,
+        innerWidth: 1280,
+        innerHeight: 720,
+        devicePixelRatio: 1,
+        addEventListener() {},
+        removeEventListener() {},
+        requestAnimationFrame: () => 1,
+        cancelAnimationFrame: () => {},
+        ResizeObserver: class { observe() {} disconnect() {} },
+        performance: { now: () => 0 },
+        getComputedStyle: () => ({ display: 'flex' }),
+        AudioContext: MockAudioContext,
+        Image: class { set src(v) { this._src = v; } get src() { return this._src || ''; } },
+        _reelsState: {
+            tasks: [sampleTask],
+            selectedIdx: 0,
+        },
+        _isReelsIntroToggleEnabled: () => introToggleEnabled,
+        electronAPI: undefined,
+    };
+    sandbox.window = sandbox;
+
+    const introAudioSandbox = loadBrowserScript('src/reels-intro-audio.js', sandbox);
+    sandbox.ReelsIntroAudio = introAudioSandbox.ReelsIntroAudio;
+    const overlaySandbox = loadBrowserScript('src/reels-overlay.js', sandbox);
+    if (overlaySandbox.ReelsOverlay && !sandbox.ReelsOverlay) {
+        sandbox.ReelsOverlay = overlaySandbox.ReelsOverlay;
+    }
+    assert.ok(sandbox.ReelsIntroAudio, 'ReelsIntroAudio must be available on shared window before loading ReelsPreviewV2');
+    assert.doesNotThrow(
+        () => loadBrowserScript('src/reels-preview-v2.js', sandbox),
+        'Loading ReelsPreviewV2 at readyState=complete must not throw on init/open/loadIntroAudio'
+    );
+
+    const v2 = sandbox.window.ReelsPreviewV2;
+    assert.ok(v2, 'ReelsPreviewV2 must attach to window');
+    assert.equal(v2.isOpen(), true, 'ReelsPreviewV2 must auto-open cleanly on boot');
+    assert.doesNotThrow(() => v2.open(), 'ReelsPreviewV2.open() must not throw (e.g. ReferenceError: isLayerEnabled)');
+    assert.doesNotThrow(() => v2.reload(), 'ReelsPreviewV2.reload() must not throw when task has intro_audio_preset');
+    assert.doesNotThrow(() => v2.syncAudio(), 'ReelsPreviewV2.syncAudio() must not throw');
+    assert.doesNotThrow(() => v2.render(), 'ReelsPreviewV2.render() must not throw');
+
+    const rootEl = createdNodes.find((node) => node.id === 'reels-preview-v2-root');
+    assert.ok(rootEl, 'ReelsPreviewV2 root element must be created');
+    const introAudioEl = rootEl.querySelector('[data-role="intro-audio"]');
+    assert.ok(
+        String(introAudioEl.src || '').includes('xmas_wonder_glockenspiel.mp3'),
+        `Expected V2 intro-audio element src to load track MP3, got "${introAudioEl.src}"`
+    );
+
+    // Toggling intro layer off disables intro audio playback without throwing
+    introToggleEnabled = false;
+    const introToggleEl = rootEl.querySelector('[data-role="intro"]');
+    introToggleEl.checked = false;
+    assert.doesNotThrow(() => v2.syncAudio(), 'ReelsPreviewV2.syncAudio() must handle disabled intro toggle cleanly');
+    assert.equal(introAudioEl.src, '', 'Disabling intro toggle should clear intro audio source cleanly');
+
+    v2.close();
+});
+
+
 
 
 

@@ -1131,6 +1131,15 @@
         }
     }
 
+    function isLayerEnabled(role, globalHelperName) {
+        const toggleEl = state.root?.querySelector(`[data-role="${role}"]`);
+        if (toggleEl) return toggleEl.checked !== false;
+        if (globalHelperName && typeof window[globalHelperName] === 'function') {
+            return Boolean(window[globalHelperName]());
+        }
+        return true;
+    }
+
     function getIntroAudioStateForPhase(task, phase) {
         const api = window.ReelsIntroAudio;
         if (!task || !api?.computeIntroAudioPlaybackState) {
