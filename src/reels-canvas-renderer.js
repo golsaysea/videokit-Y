@@ -243,6 +243,7 @@ const _NEON_DIGIT_STICKER_SPECS = [
     { id: 'neon_digit_9', emoji: '9️⃣', label: '霓虹数字 9', text: '9', glow: '#06b6d4', bulb: '#cffafe' },
     { id: 'neon_digit_0', emoji: '0️⃣', label: '霓虹数字 0', text: '0', glow: '#facc15', bulb: '#fef9c3' },
     { id: 'neon_digit_321', emoji: '⏱️', label: '倒计时 3·2·1', text: '321', glow: '#f97316', bulb: '#ffedd5', countdown: true },
+    { id: 'neon_digit_year_flip', emoji: '🎊', label: '跨年变数字 2026→2027', text: '2026→2027', from: '2026', to: '2027', glow: '#f59e0b', bulb: '#fff7d6', flip: true },
 ];
 for (const spec of _NEON_DIGIT_STICKER_SPECS) {
     HOLIDAY_ICON_CATALOG.push({
@@ -2333,7 +2334,7 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
         default: {
             const neonSpec = _NEON_DIGIT_SPEC_MAP[kind];
             if (neonSpec) {
-                _drawNeonDigitStickerCanvas(ctx, neonSpec, opts, t);
+                _drawNeonDigitStickerCanvas(ctx, neonSpec, opts, t, size);
                 break;
             }
             // Sync any classic T-subtitle / scroll-subtitle writing-tip ID directly into centered animated sticker
@@ -2473,17 +2474,304 @@ function _sampleNeonStickerBulbPoints(glyph, fontStr) {
 }
 
 /**
+ * Resolve any "from -> to" transition pair (defaults to '2026' -> '2027').
+ */
+function _resolveDigitTransitionPair(opts = {}) {
+    const fromExplicit = opts.from !== undefined ? String(opts.from).trim() : '';
+    const toExplicit = opts.to !== undefined ? String(opts.to).trim() : '';
+    const textRaw = opts.text !== undefined ? String(opts.text).trim() : '';
+    if (fromExplicit || toExplicit) {
+        const f = fromExplicit || '2026';
+        let t = toExplicit;
+        if (!t) {
+            const n = parseInt(f, 10);
+            t = String(n) === f ? String(n + 1) : '2027';
+        }
+        return [f, t];
+    }
+    if (textRaw) {
+        const m = textRaw.match(/^(.+?)\s*(?:->|→|=>|➜)\s*(.+)$/);
+        if (m) return [m[1].trim() || '2026', m[2].trim() || '2027'];
+        const num = parseInt(textRaw, 10);
+        if (String(num) === textRaw && textRaw.length >= 2) {
+            return [textRaw, String(num + 1)];
+        }
+        return [textRaw, '2027'];
+    }
+    return ['2026', '2027'];
+}
+
+/**
+ * Keep shared prefix digits (e.g. "202" in "2026"->"2027") locked in place while rolling the changing tail.
+ */
+function _splitDigitTransitionDiff(fromStr, toStr) {
+    const fChars = Array.from(String(fromStr || '2026'));
+    const tChars = Array.from(String(toStr || '2027'));
+    let common = 0;
+    const maxCommon = Math.min(fChars.length, tChars.length) - 1;
+    while (common < maxCommon && fChars[common] === tChars[common]) {
+        common++;
+    }
+    return {
+        prefix: fChars.slice(0, common).join(''),
+        oldSuffix: fChars.slice(common).join(''),
+        newSuffix: tChars.slice(common).join(''),
+    };
+}
+
+function _computeDigitFlipPhases(uRaw) {
+    const u = Math.max(0, Math.min(1, Number(uRaw) || 0));
+    if (u < 0.36) {
+        return { oldAlpha: 1, oldDy: 0, oldScaleY: 1, newAlpha: 0, newDy: 0.5, newScaleY: 0.15, burstP: 0, mix: 0 };
+    }
+    if (u < 0.46) {
+        const k = (u - 0.36) / 0.10;
+        const e = k * k;
+        return {
+            oldAlpha: 1 - e,
+            oldDy: -0.58 * e,
+            oldScaleY: Math.max(0.08, 1 - 0.88 * e),
+            newAlpha: 0,
+            newDy: 0.5,
+            newScaleY: 0.15,
+            burstP: Math.max(0, (u - 0.42) / 0.54),
+            mix: e * 0.5,
+        };
+    }
+    if (u < 0.62) {
+        const k = (u - 0.46) / 0.16;
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        const ovEase = 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2);
+        return {
+            oldAlpha: 0,
+            oldDy: -0.78,
+            oldScaleY: 0.12,
+            newAlpha: Math.min(1, Math.pow(k, 0.45) * 1.5),
+            newDy: 0.42 * (1 - Math.min(1.05, Math.max(0, ovEase))),
+            newScaleY: Math.max(0.35, 0.35 + 0.65 * Math.min(1.06, Math.max(0, ovEase))),
+            burstP: (u - 0.42) / 0.54,
+            mix: 0.5 + 0.5 * Math.min(1, k),
+        };
+    }
+    return {
+        oldAlpha: 0,
+        oldDy: -0.78,
+        oldScaleY: 0.12,
+        newAlpha: 1,
+        newDy: 0,
+        newScaleY: 1,
+        burstP: u < 0.96 ? (u - 0.42) / 0.54 : 0,
+        mix: 1,
+    };
+}
+
+function _drawFireworkSparkBurst(ctx, cx, cy, spanR, burstP, glowHex) {
+    if (!(burstP > 0 && burstP < 1)) return;
+    const [gr, gg, gb] = _hexToRgbTuple(glowHex, [245, 158, 11]);
+    const fade = Math.sin(Math.min(1, burstP) * Math.PI);
+    ctx.save();
+    // Soft luminous flash aura right behind the landing digit
+    if (burstP < 0.45 && typeof ctx.createRadialGradient === 'function') {
+        const rf = 1 - burstP / 0.45;
+        const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, spanR * 0.95);
+        glow.addColorStop(0, `rgba(255, 251, 235, ${(0.45 * rf).toFixed(3)})`);
+        glow.addColorStop(0.5, `rgba(${gr}, ${gg}, ${gb}, ${(0.22 * rf).toFixed(3)})`);
+        glow.addColorStop(1, 'rgba(255, 251, 235, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, spanR * 0.95, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    const rayCount = 16;
+    for (let i = 0; i < rayCount; i++) {
+        const ang = (i / rayCount) * Math.PI * 2 + (i % 2 ? 0.18 : -0.08);
+        const speedMul = (i % 3 === 0) ? 1.18 : ((i % 2 === 0) ? 0.85 : 0.98);
+        const dist = spanR * (0.34 + 1.08 * Math.pow(burstP, 0.68) * speedMul);
+        const px = cx + Math.cos(ang) * dist;
+        const py = cy + Math.sin(ang) * dist + spanR * 0.20 * burstP * burstP;
+        const dotR = Math.max(1.3, spanR * (i % 2 === 0 ? 0.048 : 0.032) * fade);
+        ctx.fillStyle = (i % 3 === 0)
+            ? `rgba(255, 255, 255, ${(0.95 * fade).toFixed(3)})`
+            : ((i % 2 === 0)
+                ? `rgba(254, 240, 138, ${(0.92 * fade).toFixed(3)})`
+                : `rgba(${gr}, ${gg}, ${gb}, ${(0.88 * fade).toFixed(3)})`);
+        ctx.beginPath();
+        ctx.arc(px, py, dotR, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.restore();
+}
+
+function _drawNeonLayeredGlyphText(ctx, text, x, y, fontPx, glowHex, pulse, align = 'center') {
+    if (!text) return;
+    const [gr, gg, gb] = _hexToRgbTuple(glowHex);
+    const hasStrokeText = typeof ctx.strokeText === 'function';
+    const hasFillText = typeof ctx.fillText === 'function';
+    ctx.save();
+    ctx.textAlign = align;
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = glowHex;
+    ctx.shadowBlur = 16 * pulse;
+    ctx.strokeStyle = `rgba(${gr}, ${gg}, ${gb}, 0.52)`;
+    ctx.lineWidth = Math.max(3.6, fontPx * 0.13);
+    if (hasStrokeText) ctx.strokeText(text, x, y);
+
+    ctx.shadowBlur = 4;
+    ctx.strokeStyle = '#3b1c0a';
+    ctx.lineWidth = Math.max(2.4, fontPx * 0.085);
+    if (hasStrokeText) ctx.strokeText(text, x, y);
+
+    ctx.shadowColor = glowHex;
+    ctx.shadowBlur = 9;
+    ctx.fillStyle = '#fff9e6';
+    if (hasFillText) ctx.fillText(text, x, y);
+
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = glowHex;
+    ctx.lineWidth = Math.max(1.0, fontPx * 0.032);
+    if (hasStrokeText) ctx.strokeText(text, x, y);
+    ctx.restore();
+}
+
+function _measureApproxWidth(ctx, str, fontPx) {
+    if (!str) return 0;
+    if (typeof ctx.measureText === 'function') {
+        try {
+            const w = Number(ctx.measureText(str)?.width);
+            if (w > 0) return w;
+        } catch (_) {}
+    }
+    return str.length * fontPx * 0.58;
+}
+
+function _drawNeonCornerGlints(ctx, timeVal, scaleMul = 1.0) {
+    for (const [sx, sy, phase] of [[-32, -26, 0.2], [33, -24, 2.1], [30, 26, 3.8]]) {
+        const sr = (3.4 + 2.8 * Math.sin(timeVal * 4.8 + phase)) * scaleMul;
+        if (sr <= 0.6) continue;
+        ctx.fillStyle = `rgba(255, 255, 240, ${(0.55 + 0.35 * Math.sin(timeVal * 4.8 + phase)).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - sr);
+        ctx.lineTo(sx + sr * 0.26, sy - sr * 0.26);
+        ctx.lineTo(sx + sr, sy);
+        ctx.lineTo(sx + sr * 0.26, sy + sr * 0.26);
+        ctx.lineTo(sx, sy + sr);
+        ctx.lineTo(sx - sr * 0.26, sy + sr * 0.26);
+        ctx.lineTo(sx - sr, sy);
+        ctx.lineTo(sx - sr * 0.26, sy - sr * 0.26);
+        ctx.closePath();
+        ctx.fill();
+    }
+}
+
+/**
  * Draw an animated Broadway/Neon marquee bulb digit sticker in normalized icon coordinates [-0.5..+0.5].
  * Uses 0.01 internal scale so ~76px serif typography stays crisp and free of Chromium sub-pixel clamping.
  */
-function _drawNeonDigitStickerCanvas(ctx, spec, opts = {}, t = 0) {
+function _drawNeonDigitStickerCanvas(ctx, spec, opts = {}, t = 0, drawSize = 120) {
     const customText = String(opts.text ?? '').trim();
     const glowHex = String(opts.glowColor || spec.glow || '#f59e0b').trim() || '#f59e0b';
     const [gr, gg, gb] = _hexToRgbTuple(glowHex);
     const bulbHex = opts.glowColor ? glowHex : (spec.bulb || '#fef3c7');
-    const isCountdown = Boolean(spec.countdown && !customText);
     const timeVal = Math.max(0, Number(t) || 0);
+    const pulse = 0.88 + 0.12 * Math.sin(timeVal * 4.2);
 
+    const haloGrad = _holidayRadGrad(ctx, 0, 0, 0.02, 0, 0, 0.48, [
+        [0, `rgba(${gr}, ${gg}, ${gb}, ${(0.42 * pulse).toFixed(3)})`],
+        [0.48, `rgba(${gr}, ${gg}, ${gb}, ${(0.18 * pulse).toFixed(3)})`],
+        [1, `rgba(${gr}, ${gg}, ${gb}, 0)`],
+    ], `rgba(${gr}, ${gg}, ${gb}, 0.25)`);
+    ctx.fillStyle = haloGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, 0.48, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (spec.flip) {
+        const [fromStr, toStr] = _resolveDigitTransitionPair({
+            from: opts.from !== undefined ? opts.from : spec.from,
+            to: opts.to !== undefined ? opts.to : spec.to,
+            text: customText,
+        });
+        const isThumb = Boolean(opts.thumbnail || (drawSize > 0 && drawSize <= 48));
+        const loopCycle = 3.8;
+        const u = isThumb ? 0.50 : ((timeVal % loopCycle) / loopCycle);
+        const { prefix, oldSuffix, newSuffix } = _splitDigitTransitionDiff(fromStr, toStr);
+        const ph = _computeDigitFlipPhases(u);
+
+        ctx.save();
+        ctx.scale(0.01, 0.01);
+
+        const maxChars = Math.max(fromStr.length, toStr.length, 4);
+        let fontPx = Math.max(24, Math.round(70 / Math.pow(maxChars, 0.58)));
+        let fontStr = `900 ${fontPx}px "Georgia", "Times New Roman", serif`;
+        ctx.font = fontStr;
+        const wFromTest = _measureApproxWidth(ctx, fromStr, fontPx);
+        const wToTest = _measureApproxWidth(ctx, toStr, fontPx);
+        const maxTestW = Math.max(wFromTest, wToTest);
+        if (maxTestW > 84) {
+            fontPx = Math.max(18, Math.floor(fontPx * (84 / maxTestW)));
+            fontStr = `900 ${fontPx}px "Georgia", "Times New Roman", serif`;
+            ctx.font = fontStr;
+        }
+
+        const preW = _measureApproxWidth(ctx, prefix, fontPx);
+        const oldSufW = _measureApproxWidth(ctx, oldSuffix, fontPx);
+        const newSufW = _measureApproxWidth(ctx, newSuffix, fontPx);
+        const sufGap = prefix ? Math.max(1.5, fontPx * 0.045) : 0;
+        const totalW = preW + sufGap + (oldSufW + (newSufW - oldSufW) * ph.mix);
+        const startX = -totalW * 0.5;
+        const lineH = fontPx * 0.85;
+
+        if (prefix) {
+            _drawNeonLayeredGlyphText(ctx, prefix, startX + preW * 0.5, 2, fontPx, glowHex, pulse, 'center');
+        }
+
+        const drawOldAlpha = isThumb ? 0.38 : ph.oldAlpha;
+        const drawOldDy = isThumb ? -0.74 : ph.oldDy;
+        const drawOldScaleY = isThumb ? 0.65 : ph.oldScaleY;
+        if (drawOldAlpha > 0.02 && oldSuffix) {
+            ctx.save();
+            ctx.globalAlpha = drawOldAlpha;
+            ctx.translate(startX + preW + sufGap + oldSufW * 0.5, 2 + drawOldDy * lineH);
+            ctx.scale(1, drawOldScaleY);
+            _drawNeonLayeredGlyphText(ctx, oldSuffix, 0, 0, fontPx, opts.glowColor || '#f43f5e', pulse, 'center');
+            ctx.restore();
+        }
+
+        const drawNewAlpha = isThumb ? 1.0 : ph.newAlpha;
+        const drawNewDy = isThumb ? 0.06 : ph.newDy;
+        const drawNewScaleY = isThumb ? 1.04 : ph.newScaleY;
+        if (drawNewAlpha > 0.02 && newSuffix) {
+            ctx.save();
+            ctx.globalAlpha = drawNewAlpha;
+            ctx.translate(startX + preW + sufGap + newSufW * 0.5, 2 + drawNewDy * lineH);
+            ctx.scale(1, drawNewScaleY);
+            _drawNeonLayeredGlyphText(ctx, newSuffix, 0, 0, fontPx, glowHex, pulse * 1.08, 'center');
+            ctx.restore();
+        }
+
+        if (ph.burstP > 0 || isThumb) {
+            _drawFireworkSparkBurst(ctx, startX + preW + sufGap + newSufW * 0.5, 2, 34, isThumb ? 0.38 : ph.burstP, glowHex);
+        }
+
+        // Lit bulbs synced to whichever value owns the stage
+        const activeStr = ph.mix >= 0.5 ? toStr : fromStr;
+        const bulbs = _sampleNeonStickerBulbPoints(activeStr, fontStr);
+        const bulbScale = fontPx < 56 ? Math.max(0.45, fontPx / 76) : 0.9;
+        for (let i = 0; i < bulbs.length; i++) {
+            const [bx, by] = bulbs[i];
+            const chase = 0.56 + 0.44 * Math.sin(timeVal * 7.2 - i * 0.58);
+            ctx.fillStyle = `rgba(${gr}, ${gg}, ${gb}, ${(0.40 * chase).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(bx, by + 2, 3.8 * bulbScale, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = `rgba(255, 255, 255, ${(0.78 + 0.22 * chase).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(bx, by + 2, 1.35 * bulbScale, 0, Math.PI * 2); ctx.fill();
+        }
+        _drawNeonCornerGlints(ctx, timeVal, bulbScale);
+        ctx.restore();
+        return;
+    }
+
+    const isCountdown = Boolean(spec.countdown && !customText);
     let activeGlyph = customText || spec.text || '1';
     let popScale = 1.0;
     let ringFrac = -1;
@@ -2494,17 +2782,6 @@ function _drawNeonDigitStickerCanvas(ctx, spec, opts = {}, t = 0) {
         popScale = sub < 0.18 ? 1 + Math.sin((sub / 0.18) * Math.PI) * 0.14 : 1.0;
         ringFrac = 1 - sub;
     }
-
-    const pulse = 0.88 + 0.12 * Math.sin(timeVal * 4.2);
-    const haloGrad = _holidayRadGrad(ctx, 0, 0, 0.02, 0, 0, 0.48, [
-        [0, `rgba(${gr}, ${gg}, ${gb}, ${(0.42 * pulse).toFixed(3)})`],
-        [0.48, `rgba(${gr}, ${gg}, ${gb}, ${(0.18 * pulse).toFixed(3)})`],
-        [1, `rgba(${gr}, ${gg}, ${gb}, 0)`],
-    ], `rgba(${gr}, ${gg}, ${gb}, 0.25)`);
-    ctx.fillStyle = haloGrad;
-    ctx.beginPath();
-    ctx.arc(0, 0, 0.48, 0, Math.PI * 2);
-    ctx.fill();
 
     ctx.save();
     ctx.scale(0.01 * popScale, 0.01 * popScale);
@@ -2539,34 +2816,7 @@ function _drawNeonDigitStickerCanvas(ctx, spec, opts = {}, t = 0) {
         } catch (_) {}
     }
 
-    const hasStrokeText = typeof ctx.strokeText === 'function';
-    const hasFillText = typeof ctx.fillText === 'function';
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    ctx.save();
-    ctx.shadowColor = glowHex;
-    ctx.shadowBlur = 16 * pulse;
-    ctx.strokeStyle = `rgba(${gr}, ${gg}, ${gb}, 0.52)`;
-    ctx.lineWidth = Math.max(5.5, fontPx * 0.13);
-    if (hasStrokeText) ctx.strokeText(activeGlyph, 0, 2);
-
-    ctx.shadowBlur = 4;
-    ctx.strokeStyle = '#3b1c0a';
-    ctx.lineWidth = Math.max(3.6, fontPx * 0.085);
-    if (hasStrokeText) ctx.strokeText(activeGlyph, 0, 2);
-
-    ctx.shadowColor = glowHex;
-    ctx.shadowBlur = 9;
-    ctx.fillStyle = '#fff9e6';
-    if (hasFillText) ctx.fillText(activeGlyph, 0, 2);
-
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = glowHex;
-    ctx.lineWidth = 1.6;
-    if (hasStrokeText) ctx.strokeText(activeGlyph, 0, 2);
-    ctx.restore();
+    _drawNeonLayeredGlyphText(ctx, activeGlyph, 0, 2, fontPx, glowHex, pulse, 'center');
 
     const bulbs = _sampleNeonStickerBulbPoints(activeGlyph, fontStr);
     const bulbScale = fontPx < 56 ? Math.max(0.55, fontPx / 72) : 1.0;
@@ -2592,23 +2842,7 @@ function _drawNeonDigitStickerCanvas(ctx, spec, opts = {}, t = 0) {
         ctx.fill();
     }
 
-    // Corner 4-point neon sparkle glints animated with timeVal
-    for (const [sx, sy, phase] of [[-28, -28, 0.2], [29, -24, 2.1], [27, 26, 3.8]]) {
-        const sr = (3.4 + 2.8 * Math.sin(timeVal * 4.8 + phase)) * bulbScale;
-        if (sr <= 0.6) continue;
-        ctx.fillStyle = `rgba(255, 255, 240, ${(0.55 + 0.35 * Math.sin(timeVal * 4.8 + phase)).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.moveTo(sx, sy - sr);
-        ctx.lineTo(sx + sr * 0.26, sy - sr * 0.26);
-        ctx.lineTo(sx + sr, sy);
-        ctx.lineTo(sx + sr * 0.26, sy + sr * 0.26);
-        ctx.lineTo(sx, sy + sr);
-        ctx.lineTo(sx - sr * 0.26, sy + sr * 0.26);
-        ctx.lineTo(sx - sr, sy);
-        ctx.lineTo(sx - sr * 0.26, sy - sr * 0.26);
-        ctx.closePath();
-        ctx.fill();
-    }
+    _drawNeonCornerGlints(ctx, timeVal, bulbScale);
 
     ctx.restore();
 }
@@ -2619,6 +2853,12 @@ if (typeof window !== 'undefined') {
     window.HOLIDAY_ICON_MAP = HOLIDAY_ICON_MAP;
     window.drawHolidayStickerIcon = drawHolidayStickerIcon;
     window.isImageOrVectorWritingTip = isImageOrVectorWritingTip;
+    window._reelsDigitFlipHelper = {
+        resolvePair: _resolveDigitTransitionPair,
+        splitDiff: _splitDigitTransitionDiff,
+        computePhases: _computeDigitFlipPhases,
+        drawSparkBurst: _drawFireworkSparkBurst,
+    };
 }
 
 // Shared local-space classic writing tip vector shapes (origin is at nib tip (0, 0)).

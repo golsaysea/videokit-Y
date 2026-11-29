@@ -581,6 +581,8 @@
         neon_bulb_1_day: 'warm_piano_strings_atonement',
         neon_bulb_321_count: 'countdown_321_tension',
         neon_bulb_7_gold: 'sacred_worship_strings_swell',
+        neon_year_2026_2027: 'countdown_321_tension',
+        newyear_2026_2027_ring: 'curtain_grand_fanfare',
     };
 
     function getIntroAudioTrackMeta(trackId) {
@@ -637,7 +639,9 @@
             return 'curtain_grand_fanfare';
         }
         if (layout === 'neon_bulb_digit') {
-            return preset.intro_center_mode === 'countdown_sec' ? 'countdown_321_tension' : 'warm_piano_strings_atonement';
+            return (preset.intro_center_mode === 'countdown_sec' || preset.intro_center_mode === 'transition_flip')
+                ? 'countdown_321_tension'
+                : 'warm_piano_strings_atonement';
         }
         if (cat === 'gift' || layout === 'gift_scroll_reveal') {
             return (style === 'wax_scroll' || style === 'envelope_flap') ? 'parchment_paper_quill' : 'holiday_gift_sparkle';

@@ -15262,7 +15262,7 @@ test('Unified 91 animated sticker/cursor icons, pencil + line-by-line (逐行) a
     vm.runInContext(overlaySrc, sandbox);
 
     const catalog = sandbox.window.HOLIDAY_ICON_CATALOG;
-    assert.strictEqual(catalog.length, 102, `Expected unified 102-item icon catalog (91 + 11 neon digits), got ${catalog.length}`);
+    assert.strictEqual(catalog.length, 103, `Expected unified 103-item icon catalog (91 + 12 neon digits/flip), got ${catalog.length}`);
     const newAnimatedIds = [
         'us_patriotic_rose', 'us_texas_bluebonnet', 'us_sunflower_liberty', 'us_dogwood_blossom',
         'us_waving_flag', 'us_flag_heart', 'canada_maple_flag', 'us_canada_friendship_flags',
@@ -15271,7 +15271,8 @@ test('Unified 91 animated sticker/cursor icons, pencil + line-by-line (逐行) a
         'cardinal_smile', 'cardinal_pray', 'cardinal_cry', 'cardinal_sing',
         'gentle_lamb_halo', 'shepherd_lamb_heart', 'white_dove_flap_olive', 'white_dove_pray_heart',
         'neon_digit_0', 'neon_digit_1', 'neon_digit_2', 'neon_digit_3', 'neon_digit_4',
-        'neon_digit_5', 'neon_digit_6', 'neon_digit_7', 'neon_digit_8', 'neon_digit_9', 'neon_digit_321',
+        'neon_digit_5', 'neon_digit_6', 'neon_digit_7', 'neon_digit_8', 'neon_digit_9',
+        'neon_digit_321', 'neon_digit_year_flip',
     ];
     for (const id of newAnimatedIds) {
         assert.ok(catalog.some(i => i.id === id), `Missing new animated icon ${id}`);
@@ -15891,7 +15892,7 @@ test('2026 Novel Viral Openers, Audio Tracks, Decor FX, T-Subtitles & Scroll Car
     const RO = sandbox.window.ReelsOverlay;
 
     const visibleIntros = Object.values(RO.INTRO_COUNTDOWN_PRESETS).filter(p => p && !p.hiddenFromIntroPicker);
-    assert.equal(visibleIntros.length, 131, 'Expected 131 visible intro presets');
+    assert.equal(visibleIntros.length, 133, 'Expected 133 visible intro presets (131 + 2 New Year 2026->2027 presets)');
 
     // Enforce pure physical Foley ONLY (zero piano/music) on all door, blinds, page-turn & scroll openers
     const PURE_FOLEY_TRACKS = new Set([
@@ -17173,6 +17174,53 @@ test('Neon Bulb Digit stickers, custom text/color, and Royalty Audio audition + 
     sandbox.window.drawHolidayStickerIcon(neonCtx, 'neon_digit_321', 100, 100, 120, { time: 1.4 });
     assert.equal(neonCtx.saveDepth, 0);
     assert.ok(drawnTexts.includes('2'), `Expected countdown at t=1.4s to render digit "2", got ${JSON.stringify(drawnTexts)}`);
+
+    // 2b. Verify New Year 2026->2027 transition flip across IntroPresets (neon & ring) and Sticker (default & custom digits)
+    assert.ok(sandbox.window.ReelsOverlay.INTRO_COUNTDOWN_PRESETS.neon_year_2026_2027, 'Must expose neon_year_2026_2027 opener');
+    assert.ok(sandbox.window.ReelsOverlay.INTRO_COUNTDOWN_PRESETS.newyear_2026_2027_ring, 'Must expose newyear_2026_2027_ring opener');
+
+    const nyIntro = sandbox.window.ReelsOverlay.createIntroCountdownOverlay({ intro_style: 'neon_year_2026_2027' });
+    assert.equal(nyIntro.intro_center_mode, 'transition_flip');
+    assert.equal(nyIntro.intro_transition_from, '2026');
+    assert.equal(nyIntro.intro_transition_to, '2027');
+
+    drawnTexts.length = 0;
+    sandbox.window.ReelsOverlay.drawOverlay(neonCtx, nyIntro, 0.3, 1080, 1920);
+    assert.equal(neonCtx.saveDepth, 0);
+    assert.ok(drawnTexts.includes('202') && drawnTexts.includes('6'), `Early frame must render prefix "202" + "6", got ${JSON.stringify(drawnTexts)}`);
+
+    drawnTexts.length = 0;
+    sandbox.window.ReelsOverlay.drawOverlay(neonCtx, nyIntro, 3.0, 1080, 1920);
+    assert.equal(neonCtx.saveDepth, 0);
+    assert.ok(drawnTexts.includes('202') && drawnTexts.includes('7'), `Late frame must transition prefix "202" + "7", got ${JSON.stringify(drawnTexts)}`);
+
+    // Custom numbers override (e.g. 2027 -> 2028) for both Intro & Sticker
+    nyIntro.intro_transition_from = '2027';
+    nyIntro.intro_transition_to = '2028';
+    drawnTexts.length = 0;
+    sandbox.window.ReelsOverlay.drawOverlay(neonCtx, nyIntro, 3.0, 1080, 1920);
+    assert.ok(drawnTexts.includes('202') && drawnTexts.includes('8'), `Custom target "2028" must render, got ${JSON.stringify(drawnTexts)}`);
+
+    const ringNyIntro = sandbox.window.ReelsOverlay.createIntroCountdownOverlay({ intro_style: 'newyear_2026_2027_ring' });
+    drawnTexts.length = 0;
+    sandbox.window.ReelsOverlay.drawOverlay(neonCtx, ringNyIntro, 2.9, 1080, 1920);
+    assert.equal(neonCtx.saveDepth, 0);
+    assert.ok(drawnTexts.includes('202') && drawnTexts.includes('7'), `Ring New Year opener must render 2027 at t=2.9s, got ${JSON.stringify(drawnTexts)}`);
+
+    const flipSticker = sandbox.window.ReelsOverlay.createStickerOverlay({
+        sticker_kind: 'neon_digit_year_flip',
+        sticker_from: '2028',
+        sticker_to: '2029',
+    });
+    drawnTexts.length = 0;
+    sandbox.window.ReelsOverlay.drawOverlay(neonCtx, flipSticker, 0.25, 1080, 1920);
+    assert.ok(drawnTexts.includes('202') && drawnTexts.includes('8'), `Flip sticker at t=0.25s must render 2028, got ${JSON.stringify(drawnTexts)}`);
+    drawnTexts.length = 0;
+    sandbox.window.ReelsOverlay.drawOverlay(neonCtx, flipSticker, 2.8, 1080, 1920);
+    assert.ok(drawnTexts.includes('202') && drawnTexts.includes('9'), `Flip sticker at t=2.8s must transition to 2029, got ${JSON.stringify(drawnTexts)}`);
+
+    assert.ok(panelSrc.includes('id="rdp-intro-transition-wrap"') && panelSrc.includes('id="rdp-intro-transition-from"') && panelSrc.includes('id="rdp-intro-transition-to"'), 'Intro panel must expose editable transition_from and transition_to inputs');
+    assert.ok(panelSrc.includes('id="rsp-sticker-from"') && panelSrc.includes('id="rsp-sticker-to"'), 'Sticker panel must expose editable sticker_from and sticker_to inputs');
 
     // 3. Royalty Audio proxy/audition endpoint, Openverse fallback & V2 preview reload sync
     const royaltyService = require('../electron/services/royaltyAudio');

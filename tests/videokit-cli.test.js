@@ -962,24 +962,25 @@ test('A25: Canva bridge SSRF protection, preset catalog, async job queue, tokeni
     assert.ok(fs.existsSync(path.join(repoRoot, 'docs', 'CANVA_APP_SETUP.md')));
 });
 
-test('A26: Cloud CLI & HTTP servers recognize all 131 openers, auto-route to wysiwyg, and validate shorthands', async () => {
+test('A26: Cloud CLI & HTTP servers recognize all 133 openers, auto-route to wysiwyg, and validate shorthands', async () => {
     const http = require('node:http');
     const { buildCanvaPresetCatalog, CanvaJobManager } = require('../electron/services/canva-bridge');
     const { createWebServer } = require('../bin/videokit-web-server.cjs');
 
-    // 1. videokit-cli presets exposes all 131 visible intro_presets & 33 intro_themes
+    // 1. videokit-cli presets exposes all 133 visible intro_presets & 33 intro_themes
     const presetsRes = runCliProcess(['presets']);
     assert.equal(presetsRes.status, 0, `presets failed: ${presetsRes.stderr}`);
     const presetsJson = JSON.parse(presetsRes.stdout.trim());
-    assert.equal(presetsJson.intro_count, 131);
-    assert.equal(Object.keys(presetsJson.intro_presets).length, 131);
+    assert.equal(presetsJson.intro_count, 133);
+    assert.equal(Object.keys(presetsJson.intro_presets).length, 133);
     for (const id of [
         'curtain_red_reveal', 'doors_rustic_barn_cedar', 'black_slit_fb',
         'eagle_ink_slash', 'flag_usa_wave', 'cardinal_snow_pine',
         'paper_parchment_turn', 'watercolor_morandi_sage',
         'glitch_crt_power_on', 'film_burn_amber_flash', 'polaroid_snap_toss', 'prism_triple_panel',
         'cloud_part_white_iris', 'cloud_part_golden_dawn', 'cloud_part_rose_heaven', 'cloud_part_blue_storm_clear',
-        'neon_bulb_1_day', 'neon_bulb_321_count', 'neon_bulb_7_gold', 'iris_white_bloom_cross',
+        'neon_bulb_1_day', 'neon_bulb_321_count', 'neon_bulb_7_gold',
+        'neon_year_2026_2027', 'newyear_2026_2027_ring', 'iris_white_bloom_cross',
         'sfx_cinema_boom', 'sfx_riser_slam', 'sfx_sacred_bell', 'sfx_boom_zero_sync',
         'sfx_dark_braam', 'sfx_808_sub_drop', 'sfx_angelic_choir', 'sfx_orthodox_sanctuary', 'sfx_oak_doors_foley',
         'sfx_atonement_piano', 'sfx_autumn_guitar', 'sfx_xmas_sleigh', 'sfx_blinds_pull',
@@ -1079,7 +1080,7 @@ test('A26: Cloud CLI & HTTP servers recognize all 131 openers, auto-route to wys
 
         // 3. HTTP /api/presets + /api/canva/presets + /api/canva/render intro forwarding
         const canvaCatalog = buildCanvaPresetCatalog();
-        assert.equal(canvaCatalog.intros.length, 131);
+        assert.equal(canvaCatalog.intros.length, 133);
         assert.ok(Object.keys(canvaCatalog.introThemes).length >= 33);
 
         const recorded = [];
@@ -1116,9 +1117,11 @@ test('A26: Cloud CLI & HTTP servers recognize all 131 openers, auto-route to wys
         });
         assert.equal(webPresetsRes.status, 200);
         const webPresetsJson = await webPresetsRes.json();
-        assert.equal(webPresetsJson.intro_count, 131);
+        assert.equal(webPresetsJson.intro_count, 133);
         assert.ok(webPresetsJson.intro_presets.sfx_cinema_boom);
         assert.ok(webPresetsJson.intro_presets.neon_bulb_1_day);
+        assert.ok(webPresetsJson.intro_presets.neon_year_2026_2027);
+        assert.ok(webPresetsJson.intro_presets.newyear_2026_2027_ring);
 
         const canvaBadRes = await fetch(`${base}/api/canva/render`, {
             method: 'POST',

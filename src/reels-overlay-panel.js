@@ -794,12 +794,12 @@ class ReelsOverlayPanel {
                 <!-- 🎄 圣诞/节日小图标贴纸属性 (sticker覆层独有) -->
                 <div id="rop-sticker-props" class="rop-group" style="display:none; background:linear-gradient(180deg, rgba(22,163,74,0.10), rgba(15,23,42,0.55)); border:1px solid rgba(250,204,21,0.38); border-radius:8px; padding:10px;">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap;">
-                        <div class="rop-group-title" style="margin:0;color:#fde68a;">🎄 全库统一矢量贴纸与书写笔尖 (102款 · 画布直接拖拽缩放)</div>
+                        <div class="rop-group-title" style="margin:0;color:#fde68a;">🎄 全库统一矢量贴纸与书写笔尖 (103款 · 画布直接拖拽缩放)</div>
                         <button type="button" class="btn btn-secondary rop-btn" id="rop-sticker-add-more" style="padding:2px 8px;font-size:11px;background:rgba(22,163,74,0.28);color:#dcfce7;border:1px solid #4ade80;" title="保留当前小图标，再多放一个">+ 再放一个</button>
                     </div>
 
                     <div id="rop-sticker-category-tabs" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;">
-                        <button type="button" class="rop-btn rop-sticker-cat-tab active" data-cat="all" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">全部 (102)</button>
+                        <button type="button" class="rop-btn rop-sticker-cat-tab active" data-cat="all" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">全部 (103)</button>
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="霓虹数字" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">💡 霓虹数字</button>
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="飞羽红雀" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">🪶 红雀羽毛</button>
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="圣诞经典" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">🔔 圣诞经典</button>
@@ -1721,7 +1721,7 @@ class ReelsOverlayPanel {
 
                                     <details class="rop-scroll-subacc" id="rop-scroll-acc-tw-icons">
                                         <summary>
-                                            <span>✒️ 内置笔尖小图标库 (102款 · 全库动画互通含霓虹数字/美加国旗/花卉/火鸡/红雀/白鸽/小羊/驯鹿)</span>
+                                            <span>✒️ 内置笔尖小图标库 (103款 · 全库动画互通含霓虹数字/跨年翻牌/美加国旗/花卉/火鸡/红雀/白鸽/小羊/驯鹿)</span>
                                             <span class="rop-acc-badge">点击展开</span>
                                         </summary>
                                         <div class="rop-scroll-subacc-body">
@@ -14518,13 +14518,18 @@ function _syncIntroUIOnPanel(panel, ov = undefined) {
         const centerMode = target.intro_center_mode || 'fixed';
         setIntroVal('rdp-intro-center-mode', centerMode);
         setIntroVal('rdp-intro-center-text', target.intro_center_text ?? '37');
+        setIntroVal('rdp-intro-transition-from', target.intro_transition_from ?? '2026');
+        setIntroVal('rdp-intro-transition-to', target.intro_transition_to ?? '2027');
+        setIntroVal('rdp-intro-transition-color', target.intro_center_color || target.intro_color1 || '#F59E0B');
         setIntroVal('rdp-intro-center-color', target.intro_center_color || '#FACC15');
         setIntroVal('rdp-intro-target-date', target.intro_target_date ?? '12-25');
         setIntroVal('rdp-intro-day-offset', Number(target.intro_day_offset ?? 0) || 0);
 
         const fixedWrap = c.querySelector('#rdp-intro-fixed-wrap');
+        const transWrap = c.querySelector('#rdp-intro-transition-wrap');
         const dateWrap = c.querySelector('#rdp-intro-date-wrap');
         if (fixedWrap) fixedWrap.style.display = centerMode === 'fixed' ? 'flex' : 'none';
+        if (transWrap) transWrap.style.display = centerMode === 'transition_flip' ? 'flex' : 'none';
         if (dateWrap) dateWrap.style.display = centerMode === 'days_to_date' ? 'flex' : 'none';
         const daysPreview = c.querySelector('#rdp-intro-days-preview');
         if (daysPreview && typeof window.ReelsOverlay?.computeIntroDaysRemaining === 'function') {
@@ -14607,8 +14612,17 @@ function _syncIntroOverlayFromPanel(panel, options = {}) {
         ov.intro_top_text = String(getVal('rdp-intro-top-text') ?? ov.intro_top_text ?? 'DAYS BEFORE');
         ov.intro_top_color = getVal('rdp-intro-top-color') || '#FFFFFF';
         ov.intro_center_mode = getVal('rdp-intro-center-mode') || 'fixed';
-        ov.intro_center_text = String(getVal('rdp-intro-center-text') ?? ov.intro_center_text ?? '37');
-        ov.intro_center_color = getVal('rdp-intro-center-color') || '#FACC15';
+        const fromVal = getVal('rdp-intro-transition-from');
+        const toVal = getVal('rdp-intro-transition-to');
+        ov.intro_transition_from = String(fromVal !== undefined && fromVal !== null ? fromVal : (ov.intro_transition_from ?? '2026'));
+        ov.intro_transition_to = String(toVal !== undefined && toVal !== null ? toVal : (ov.intro_transition_to ?? '2027'));
+        if (ov.intro_center_mode === 'transition_flip') {
+            ov.intro_center_text = `${ov.intro_transition_from || '2026'}→${ov.intro_transition_to || '2027'}`;
+            ov.intro_center_color = getVal('rdp-intro-transition-color') || getVal('rdp-intro-center-color') || '#F59E0B';
+        } else {
+            ov.intro_center_text = String(getVal('rdp-intro-center-text') ?? ov.intro_center_text ?? '37');
+            ov.intro_center_color = getVal('rdp-intro-center-color') || '#FACC15';
+        }
         if (ov.intro_layout === 'neon_bulb_digit') {
             ov.intro_color1 = ov.intro_center_color;
         }
@@ -14827,6 +14841,7 @@ function _bindIntroCardEventsOnPanel(panel) {
         'rdp-intro-curtain-style', 'rdp-intro-curtain-text', 'rdp-intro-curtain-valance', 'rdp-intro-slat-count',
         'rdp-intro-top-text', 'rdp-intro-top-color',
         'rdp-intro-center-mode', 'rdp-intro-center-text', 'rdp-intro-center-color',
+        'rdp-intro-transition-from', 'rdp-intro-transition-to', 'rdp-intro-transition-color',
         'rdp-intro-target-date', 'rdp-intro-day-offset',
         'rdp-intro-bottom-text', 'rdp-intro-bottom-color',
         'rdp-intro-underline-enabled', 'rdp-intro-underline-color',
@@ -15411,6 +15426,7 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
                             <label>数字模式</label>
                             <select id="rdp-intro-center-mode" class="rop-select" style="flex:1;min-width:0;">
                                 <option value="fixed">自定义数字 / 时间 / 文案 (如 1 或 35)</option>
+                                <option value="transition_flip">🎆 数字跨年翻牌变化 (默认 2026→2027)</option>
                                 <option value="days_to_date">按目标日期自动算天数</option>
                                 <option value="countdown_sec">按开场秒数实时读秒 (3→2→1)</option>
                                 <option value="countup_sec">按开场秒数正向递增 (1→2→3)</option>
@@ -15420,6 +15436,13 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
                             <label>中心内容</label>
                             <input type="text" id="rdp-intro-center-text" class="rop-input" value="37" placeholder="直接填 35 / 35天 / 12:00 / ✝️" style="flex:1;min-width:0;">
                             <input type="color" id="rdp-intro-center-color" class="rop-color" value="#FACC15" title="中心数字颜色">
+                        </div>
+                        <div class="rop-row" id="rdp-intro-transition-wrap" style="display:none;gap:5px;align-items:center;">
+                            <label>变化数字</label>
+                            <input type="text" id="rdp-intro-transition-from" class="rop-input" value="2026" maxlength="10" placeholder="起始 (如 2026)" style="flex:1;min-width:0;text-align:center;">
+                            <span style="color:#fde68a;font-weight:800;">→</span>
+                            <input type="text" id="rdp-intro-transition-to" class="rop-input" value="2027" maxlength="10" placeholder="变为 (如 2027)" style="flex:1;min-width:0;text-align:center;">
+                            <input type="color" id="rdp-intro-transition-color" class="rop-color" value="#F59E0B" title="霓虹/跨年主色调">
                         </div>
                         <div class="rop-row" id="rdp-intro-date-wrap" style="display:none;flex-wrap:wrap;gap:5px;">
                             <label>目标日期</label>
@@ -18446,6 +18469,8 @@ class ReelsStickerPanel {
             const meta = (typeof window !== 'undefined' && window.HOLIDAY_ICON_MAP?.[kind]) || null;
             existing.sticker_kind = kind;
             existing.sticker_text = '';
+            existing.sticker_from = '';
+            existing.sticker_to = '';
             existing.sticker_color = '';
             existing.disabled = false;
             existing.name = meta ? `${meta.emoji} ${meta.label}` : `🎄 ${kind}`;
@@ -18647,10 +18672,20 @@ class ReelsStickerPanel {
             setVal('rsp-sparkles', Boolean(target?.sticker_sparkles));
 
             const isNeon = Boolean(target && String(target.sticker_kind || '').startsWith('neon_digit_'));
+            const isFlip = Boolean(target && target.sticker_kind === 'neon_digit_year_flip');
             const neonRow = this.container.querySelector('#rsp-neon-custom-row');
             if (neonRow) neonRow.style.display = isNeon ? 'flex' : 'none';
             const neonTextEl = this.container.querySelector('#rsp-sticker-text');
-            if (neonTextEl) neonTextEl.value = target?.sticker_text || '';
+            if (neonTextEl) {
+                neonTextEl.style.display = isFlip ? 'none' : '';
+                neonTextEl.value = target?.sticker_text || '';
+            }
+            const flipWrap = this.container.querySelector('#rsp-sticker-from-to-wrap');
+            if (flipWrap) flipWrap.style.display = isFlip ? 'flex' : 'none';
+            const fromEl = this.container.querySelector('#rsp-sticker-from');
+            const toEl = this.container.querySelector('#rsp-sticker-to');
+            if (fromEl) fromEl.value = target?.sticker_from || (isFlip ? '2026' : '');
+            if (toEl) toEl.value = target?.sticker_to || (isFlip ? '2027' : '');
             const neonColorEl = this.container.querySelector('#rsp-sticker-color');
             if (neonColorEl) {
                 const defaultAccent = window.HOLIDAY_ICON_MAP?.[target?.sticker_kind]?.accent || '#f59e0b';
@@ -18729,7 +18764,7 @@ class ReelsStickerPanel {
 
                 <details class="rop-scroll-accordion rdp-accordion" id="rsp-acc-catalog" open>
                     <summary>
-                        <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span id="rsp-catalog-title-text">🎄 102款全库动画小图标 (霓虹数字/美加花卉/国旗/火鸡/红雀/白鸽/小羊/驯鹿/十字架)</span></span>
+                        <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span id="rsp-catalog-title-text">🎄 103款全库动画小图标 (霓虹数字/跨年翻牌/美加花卉/国旗/火鸡/红雀/白鸽/小羊/驯鹿/十字架)</span></span>
                         <div style="display:flex;gap:3px;" onclick="event.stopPropagation()">
                             <button type="button" id="rsp-mode-replace" class="rop-btn is-active" style="padding:1px 6px;font-size:10px;border-radius:999px;border:1px solid #facc15;background:rgba(250,204,21,0.22);color:#fef08a;cursor:pointer;">切换当前</button>
                             <button type="button" id="rsp-mode-add" class="rop-btn" style="padding:1px 6px;font-size:10px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">➕叠加新图标</button>
@@ -18737,7 +18772,7 @@ class ReelsStickerPanel {
                     </summary>
                     <div class="rop-scroll-acc-body" style="gap:6px;">
                         <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="all" style="font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(250,204,21,0.22);border:1px solid #facc15;color:#fef08a;cursor:pointer;">全部 (102)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="all" style="font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(250,204,21,0.22);border:1px solid #facc15;color:#fef08a;cursor:pointer;">全部 (103)</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="霓虹数字" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">💡 霓虹数字</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="飞羽红雀" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">🪶 红雀羽毛</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="圣诞经典" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">🔔 圣诞经典</button>
@@ -18767,7 +18802,12 @@ class ReelsStickerPanel {
                         </div>
                         <div id="rsp-neon-custom-row" class="rop-row" style="display:none;gap:6px;align-items:center;padding:4px 6px;border-radius:6px;background:rgba(245,158,11,0.1);border:1px solid rgba(250,204,21,0.28);">
                             <label style="white-space:nowrap;color:#fef08a;">💡 自定义数字/色</label>
-                            <input type="text" id="rsp-sticker-text" class="rop-input" maxlength="10" placeholder="留空按预设显示 (如 10 / 2026)" style="flex:1;min-width:0;font-size:11px;padding:3px 6px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.8);color:#fff;">
+                            <input type="text" id="rsp-sticker-text" class="rop-input" maxlength="12" placeholder="留空按预设显示 (如 10 / 2026)" style="flex:1;min-width:0;font-size:11px;padding:3px 6px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.8);color:#fff;">
+                            <div id="rsp-sticker-from-to-wrap" style="display:none;flex:1;min-width:0;gap:4px;align-items:center;">
+                                <input type="text" id="rsp-sticker-from" class="rop-input" maxlength="10" value="2026" placeholder="起始 (如 2026)" style="flex:1;min-width:0;font-size:11px;padding:3px 5px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.8);color:#fff;text-align:center;">
+                                <span style="color:#fde68a;font-weight:700;">→</span>
+                                <input type="text" id="rsp-sticker-to" class="rop-input" maxlength="10" value="2027" placeholder="变为 (如 2027)" style="flex:1;min-width:0;font-size:11px;padding:3px 5px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.8);color:#fff;text-align:center;">
+                            </div>
                             <input type="color" id="rsp-sticker-color" value="#f59e0b" title="霓虹灯珠光色" style="width:28px;height:24px;padding:0;border:1px solid #475569;border-radius:5px;background:transparent;cursor:pointer;">
                             <button type="button" id="rsp-sticker-color-reset" class="rop-btn" title="恢复默认数字与灯色" style="font-size:10px;padding:2px 6px;border-radius:5px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">重置</button>
                         </div>
@@ -18993,6 +19033,12 @@ class ReelsStickerPanel {
         q('#rsp-sticker-text')?.addEventListener('input', (e) => {
             this._syncToStickerOverlay((ov) => { ov.sticker_text = e.target.value; });
         });
+        q('#rsp-sticker-from')?.addEventListener('input', (e) => {
+            this._syncToStickerOverlay((ov) => { ov.sticker_from = e.target.value; });
+        });
+        q('#rsp-sticker-to')?.addEventListener('input', (e) => {
+            this._syncToStickerOverlay((ov) => { ov.sticker_to = e.target.value; });
+        });
         q('#rsp-sticker-color')?.addEventListener('input', (e) => {
             this._syncToStickerOverlay((ov) => { ov.sticker_color = e.target.value; });
         });
@@ -19000,6 +19046,8 @@ class ReelsStickerPanel {
             e.preventDefault();
             this._syncToStickerOverlay((ov) => {
                 ov.sticker_text = '';
+                ov.sticker_from = '';
+                ov.sticker_to = '';
                 ov.sticker_color = '';
             });
             this._syncFromStickerOverlay(this._getSelectedSticker());
