@@ -583,6 +583,10 @@
         neon_bulb_7_gold: 'sacred_worship_strings_swell',
         neon_year_2026_2027: 'countdown_321_tension',
         newyear_2026_2027_ring: 'curtain_grand_fanfare',
+        black_text_fly_through: 'impact_cinema_boom',
+        black_mirror_slit: 'impact_riser_slam',
+        black_bw_five_panels: 'cinema_808_sub_drop',
+        black_top_down_curtain: 'impact_whip_whoosh',
     };
 
     function getIntroAudioTrackMeta(trackId) {
@@ -622,7 +626,13 @@
         if (cat === 'paper' || layout === 'paper_reveal') {
             return (style === 'watercolor_wash') ? 'warm_acoustic_guitar_autumn' : 'parchment_paper_quill';
         }
-        if (cat === 'black' || layout === 'black_reveal') return style === 'film_wake' ? 'countdown_321_tension' : 'dark_cinema_pulse';
+        if (cat === 'black' || layout === 'black_reveal') {
+            if (style === 'text_fly_through') return 'impact_cinema_boom';
+            if (style === 'mirror_slit') return 'impact_riser_slam';
+            if (style === 'bw_five_panels') return 'cinema_808_sub_drop';
+            if (style === 'top_down_wipe') return 'impact_whip_whoosh';
+            return style === 'film_wake' ? 'countdown_321_tension' : 'dark_cinema_pulse';
+        }
         if (cat === 'frost' || layout === 'frost_wipe') return 'winter_crystal_bells';
         if (cat === 'blinds' || layout === 'blinds_reveal') {
             return 'foley_blinds_slat_pull';

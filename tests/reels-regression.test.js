@@ -15262,7 +15262,7 @@ test('Unified 91 animated sticker/cursor icons, pencil + line-by-line (逐行) a
     vm.runInContext(overlaySrc, sandbox);
 
     const catalog = sandbox.window.HOLIDAY_ICON_CATALOG;
-    assert.strictEqual(catalog.length, 103, `Expected unified 103-item icon catalog (91 + 12 neon digits/flip), got ${catalog.length}`);
+    assert.strictEqual(catalog.length, 122, `Expected unified 122-item icon catalog (91 + 12 neon digits/flip + 7 bright cutouts + 12 3D faith icons), got ${catalog.length}`);
     const newAnimatedIds = [
         'us_patriotic_rose', 'us_texas_bluebonnet', 'us_sunflower_liberty', 'us_dogwood_blossom',
         'us_waving_flag', 'us_flag_heart', 'canada_maple_flag', 'us_canada_friendship_flags',
@@ -15892,7 +15892,7 @@ test('2026 Novel Viral Openers, Audio Tracks, Decor FX, T-Subtitles & Scroll Car
     const RO = sandbox.window.ReelsOverlay;
 
     const visibleIntros = Object.values(RO.INTRO_COUNTDOWN_PRESETS).filter(p => p && !p.hiddenFromIntroPicker);
-    assert.equal(visibleIntros.length, 133, 'Expected 133 visible intro presets (131 + 2 New Year 2026->2027 presets)');
+    assert.equal(visibleIntros.length, 137, 'Expected 137 visible intro presets (133 + 4 CapCut minimalist black-mask presets)');
 
     // Enforce pure physical Foley ONLY (zero piano/music) on all door, blinds, page-turn & scroll openers
     const PURE_FOLEY_TRACKS = new Set([
@@ -17247,15 +17247,17 @@ test('ReelsCompositeMask & DualCompositor support independent inner pan (X/Y) & 
 
     // 1. Config extraction, clamps, and activation for inner pan/zoom even on rect mask
     const ext = maskMod.extractMaskConfig({
-        contentVideoMaskInnerX: -145,
+        contentVideoMaskInnerX: -240,
         contentVideoMaskInnerY: 42,
-        contentVideoMaskInnerScale: 420,
+        contentVideoMaskInnerScale: 520,
     });
-    assert.equal(ext.contentVideoMaskInnerX, -100);
+    assert.equal(ext.contentVideoMaskInnerX, -150);
     assert.equal(ext.contentVideoMaskInnerY, 42);
-    assert.equal(ext.contentVideoMaskInnerScale, 300);
+    assert.equal(ext.contentVideoMaskInnerScale, 400);
     assert.equal(maskMod.hasActiveMaskOrBlend({ contentVideoMaskShape: 'rect', contentVideoMaskInnerX: 15 }), true);
     assert.equal(maskMod.hasActiveMaskOrBlend({ contentVideoMaskShape: 'rect', contentVideoMaskInnerScale: 140 }), true);
+    const circlePreset = maskMod.MASK_LAYOUT_PRESETS.find((p) => p.id === 'circle_pip');
+    assert.ok(circlePreset && circlePreset.config.contentVideoMaskShape === 'circle', 'MASK_LAYOUT_PRESETS must include circle_pip preset');
 
     // 2. Verify offscreen drawImage coordinates shift & zoom video inside stationary mask frame
     const drawCoords = [];
@@ -17316,12 +17318,74 @@ test('ReelsCompositeMask & DualCompositor support independent inner pan (X/Y) & 
     assert.equal(Math.round(srcDraws[0].dx), -50);
     assert.equal(Math.round(srcDraws[0].dy), -200);
 
-    // 3. UI controls, canvas gesture toggle, batch UI pairs, project persistence & parallel worker forwarding
-    assert.ok(dcSrc.includes('id="dc-drag-mode-inner"') && dcSrc.includes("'dc-in-mask-inner-x'") && dcSrc.includes('contentVideoMaskInnerScale'), 'DualCompositor must expose inner pan/zoom controls & gesture mode');
-    assert.ok(indexHtmlSrc.includes('id="reels-cv-mask-inner-x-range"') && indexHtmlSrc.includes('id="reels-cv-mask-inner-scale-range"'), 'index.html Reels mask inspector must expose inner X/Y/scale sliders');
-    assert.ok(batchReelsSrc.includes("'reels-cv-mask-inner-x'") && batchReelsSrc.includes('contentVideoMaskInnerScale'), 'batch-reels.js must sync & copy inner mask positioning params');
+    // 3. Shared circle/mask hit-testing, corner resizing, & Preview V2 + DualCompositor interactive editing
+    const circleCfg = {
+        contentVideoScale: 50,
+        contentVideoX: 'center',
+        contentVideoY: 'center',
+        contentVideoMaskShape: 'circle',
+        contentVideoMaskInnerX: 0,
+        contentVideoMaskInnerY: 0,
+        contentVideoMaskInnerScale: 140,
+    };
+    // Portrait 9:16 video inside 1000x1000 stage at 50% scale => drawW = 281, drawH = 500, circle aperture radius = 140.5 centered at (500, 500)
+    const centerHit = maskMod.hitTestContentLayer(500, 500, 1080, 1920, 1000, 1000, circleCfg, { dragTarget: 'inner', showInnerHandles: true });
+    assert.equal(centerHit?.region, 'inside');
+    // Corners of full 9:16 rect outside the circle aperture (y = 500 - 220 = 280) should NOT count as inside the circle mask
+    const outsideCircleVert = maskMod.hitTestContentLayer(500, 280, 1080, 1920, 1000, 1000, circleCfg, { dragTarget: 'box' });
+    assert.equal(outsideCircleVert, null);
+
+    // Clicking top-left box handle & inner handle resolves exact handle regions
+    const metrics = maskMod.getContentInteractionMetrics(1080, 1920, 1000, 1000, circleCfg, { dragTarget: 'inner' });
+    const boxCornerHit = maskMod.hitTestContentLayer(
+        metrics.boxCornersCanvas.br.x, metrics.boxCornersCanvas.br.y,
+        1080, 1920, 1000, 1000, circleCfg, { dragTarget: 'box' }
+    );
+    assert.equal(boxCornerHit?.region, 'box-handle');
+    assert.equal(boxCornerHit?.handle, 'br');
+    const innerCornerHit = maskMod.hitTestContentLayer(
+        metrics.innerCornersCanvas.tl.x, metrics.innerCornersCanvas.tl.y,
+        1080, 1920, 1000, 1000, circleCfg, { dragTarget: 'inner', showInnerHandles: true }
+    );
+    assert.equal(innerCornerHit?.region, 'inner-handle');
+    assert.equal(innerCornerHit?.handle, 'tl');
+
+    // Drag application: inner move & inner resize update item state accurately
+    const dragTarget = { ...circleCfg };
+    maskMod.applyContentLayerDrag(
+        dragTarget, 'inner-move',
+        { startInnerX: 0, startInnerY: 0, rotationDeg: 0, boxW: metrics.rect.drawW, boxH: metrics.rect.drawH },
+        metrics.rect.drawW * 0.25, metrics.rect.drawH * -0.1,
+        metrics, null
+    );
+    assert.equal(dragTarget.contentVideoMaskInnerX, 25);
+    assert.equal(dragTarget.contentVideoMaskInnerY, -10);
+
+    maskMod.applyContentLayerDrag(
+        dragTarget, 'inner-resize',
+        { startInnerScale: 100, startDist: 100, innerCenterCanvas: { x: 500, y: 500 } },
+        0, 0,
+        metrics, { x: 500, y: 700 }
+    );
+    assert.equal(dragTarget.contentVideoMaskInnerScale, 200);
+
+    // Box move maps canvas displacement cleanly onto landscape design dimensions
+    const lsMetrics = maskMod.getContentInteractionMetrics(1920, 1080, 960, 540, { contentVideoScale: 50 }, { designW: 1920, designH: 1080 });
+    const lsItem = { contentVideoX: 'center', contentVideoY: 'center', contentVideoScale: 50 };
+    maskMod.applyContentLayerDrag(lsItem, 'box-move', { startX: 0, startY: 0 }, 100, 50, lsMetrics, null);
+    assert.equal(lsItem.contentVideoX, '200');
+    assert.equal(lsItem.contentVideoY, '100');
+
+    // 4. UI controls, canvas gesture toggle, Preview V2 interactive drag & resize, batch UI pairs, project persistence & worker forwarding
+    const previewV2Src = fs.readFileSync(path.join(ROOT, 'src/reels-preview-v2.js'), 'utf8');
+    const shadowHtmlSrc = fs.readFileSync(path.join(ROOT, 'electron/shadow-renderer.html'), 'utf8');
+    assert.ok(dcSrc.includes('id="dc-drag-mode-inner"') && dcSrc.includes('id="dc-float-mode-inner"') && dcSrc.includes("'dc-in-mask-inner-x'") && dcSrc.includes('contentVideoMaskInnerScale'), 'DualCompositor must expose inner pan/zoom controls, floating pill & gesture mode');
+    assert.ok(previewV2Src.includes('data-role="cv-bar"') && previewV2Src.includes('hitTestContentLayer') && previewV2Src.includes('applyContentLayerDrag') && previewV2Src.includes('setCvDragMode'), 'ReelsPreviewV2 must allow interactive circle/foreground move, resize, and inner mask panning/zoom');
+    assert.ok(indexHtmlSrc.includes('id="reels-cv-mask-inner-x-range"') && indexHtmlSrc.includes('id="reels-cv-inner-drag-toggle"') && indexHtmlSrc.includes("circle_pip"), 'index.html Reels mask inspector must expose inner X/Y/scale sliders, circle preset & preview toggle');
+    assert.ok(batchReelsSrc.includes("'reels-cv-mask-inner-x'") && batchReelsSrc.includes('reelsToggleCvInnerDragModeUI') && batchReelsSrc.includes('contentVideoMaskInnerScale'), 'batch-reels.js must sync & toggle inner mask positioning params');
     assert.ok(projSrc.includes("'contentVideoMaskInnerX'") && projSrc.includes("'contentVideoMaskInnerScale'"), 'reels-project.js must serialize inner mask fields');
     assert.ok(rawvideoSrc.includes('contentVideoMaskInnerX') && rawvideoSrc.includes('contentVideoMaskInnerScale'), 'ffmpeg-rawvideo.js must forward inner mask fields to shadow workers');
+    assert.ok(shadowHtmlSrc.includes('resolveDesignDimensions'), 'shadow-renderer.html must resolve landscape design dimensions instead of hardcoding 1080x1920');
 });
 
 test('Quick-cut / multi-clip / dual-compositor export prevents trailing audio/video loop repetition across Fast Alpha, prepareBg, prepareOverlay, autoEdit, and concatClips', async () => {
@@ -17524,6 +17588,395 @@ test('Quick-cut / multi-clip / dual-compositor export prevents trailing audio/vi
     } finally {
         try { await require(path.join(ROOT, 'resources/export-cpu-budget.js')).close(); } catch (_) {}
         fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+});
+
+test('CapCut minimalist black-mask openings (FB 3002012650146420) & bright cutout stickers with connected matte keying', () => {
+    const assets = require(path.join(ROOT, 'src/reels-intro-assets.js'));
+    const RIA = require(path.join(ROOT, 'src/reels-intro-audio.js'));
+    const offscreenOps = [];
+    const mainCompositeOps = [];
+    const makeSpy2d = (logOps) => ({
+        globalAlpha: 1,
+        globalCompositeOperation: 'source-over',
+        font: '',
+        fillStyle: '#000',
+        strokeStyle: '#000',
+        lineWidth: 1,
+        lineJoin: 'miter',
+        textAlign: 'left',
+        textBaseline: 'alphabetic',
+        shadowColor: 'transparent',
+        shadowBlur: 0,
+        _saves: 0,
+        _restores: 0,
+        rects: [],
+        texts: [],
+        save() { this._saves++; },
+        restore() { this._restores++; },
+        clearRect() {},
+        beginPath() {},
+        closePath() {},
+        moveTo() {},
+        lineTo() {},
+        arc() {},
+        fill() {},
+        stroke() {},
+        translate() {},
+        scale() {},
+        rotate() {},
+        setLineDash() {},
+        measureText: (t) => ({ width: String(t || '').length * 42 }),
+        createLinearGradient: () => ({ addColorStop() {} }),
+        createRadialGradient: () => ({ addColorStop() {} }),
+        fillRect(x, y, w, h) {
+            this.rects.push({ x, y, w, h, fill: this.fillStyle, op: this.globalCompositeOperation });
+            if (logOps) logOps.push(this.globalCompositeOperation);
+        },
+        fillText(txt) {
+            this.texts.push({ txt: String(txt), op: this.globalCompositeOperation });
+            if (logOps) logOps.push(this.globalCompositeOperation);
+        },
+        strokeText(txt) {
+            this.texts.push({ txt: String(txt), stroke: true, op: this.globalCompositeOperation });
+            if (logOps) logOps.push(this.globalCompositeOperation);
+        },
+        drawImage() {},
+    });
+
+    const offscreenCanvas = {
+        width: 0,
+        height: 0,
+        _ctx: makeSpy2d(offscreenOps),
+        getContext() { return this._ctx; },
+    };
+
+    const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+        window: { REELS_INTRO_ASSETS: assets, addEventListener() {} },
+        document: {
+            visibilityState: 'visible',
+            createElement(tag) {
+                if (tag === 'canvas') return offscreenCanvas;
+                return { style: {} };
+            },
+        },
+    });
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    const RO = sandbox.window.ReelsOverlay;
+
+    // 1. All 4 new CapCut minimalist black-mask openings exist & configure cleanly
+    const expectedBlackOpeners = [
+        ['black_text_fly_through', 'text_fly_through', 'impact_cinema_boom', 0],
+        ['black_mirror_slit', 'mirror_slit', 'impact_riser_slam', 2.0],
+        ['black_bw_five_panels', 'bw_five_panels', 'cinema_808_sub_drop', 2.1],
+        ['black_top_down_curtain', 'top_down_wipe', 'impact_whip_whoosh', 0],
+    ];
+    for (const [presetId, subStyle, expectedTrack, expectedDelay] of expectedBlackOpeners) {
+        const preset = RO.INTRO_COUNTDOWN_PRESETS[presetId];
+        assert.ok(preset, `Missing opener preset ${presetId}`);
+        assert.equal(preset.intro_layout, 'black_reveal');
+        assert.equal(preset.intro_curtain_style, subStyle);
+        assert.equal(RIA.getDefaultIntroAudioForPreset(presetId), expectedTrack);
+        const ov = RO.createIntroCountdownOverlay({ intro_style: presetId, _previewPlaying: true });
+        assert.equal(RO.getIntroDelaySec([ov]), expectedDelay);
+    }
+
+    // 2. text_fly_through punches stencil ONLY on offscreen buffer (never destination-out on main ctx) & skips duplicate headline
+    offscreenOps.length = 0;
+    mainCompositeOps.length = 0;
+    const textMainCtx = makeSpy2d(mainCompositeOps);
+    const textOv = RO.createIntroCountdownOverlay({
+        intro_style: 'black_text_fly_through',
+        intro_center_text: 'AMEN',
+        _previewPlaying: true,
+    });
+    RO.drawOverlay(textMainCtx, textOv, 0.35, 1080, 1920);
+    assert.equal(textMainCtx._saves, textMainCtx._restores, 'text_fly_through main ctx save/restore must balance');
+    assert.equal(textMainCtx.texts.length, 0, 'text_fly_through must not double-draw duplicate solid text on main ctx');
+    assert.ok(offscreenOps.includes('destination-out'), 'text_fly_through must punch letter strokes via offscreen destination-out');
+    assert.ok(!mainCompositeOps.includes('destination-out'), 'text_fly_through must NEVER call destination-out on main video ctx');
+
+    // 3. bw_five_panels draws 5 columns with center column opening fastest/tallest
+    const panelsCtx = makeSpy2d(null);
+    const panelsOv = RO.createIntroCountdownOverlay({ intro_style: 'black_bw_five_panels', _previewPlaying: true });
+    RO.drawOverlay(panelsCtx, panelsOv, 0.75, 1080, 1920);
+    assert.equal(panelsCtx._saves, panelsCtx._restores);
+    const blackPanelRects = panelsCtx.rects.filter(r => r.w >= 200 && r.h > 10 && r.fill === '#000000');
+    assert.equal(blackPanelRects.length, 10, '5 vertical panels * 2 (top + bottom black curtains) should be drawn at mid-progress');
+
+    // 4. All 7 bright verified WebP cutout icons exist in assets & catalog
+    const brightIds = [
+        ['xmas_mail_dove', 'sticker_xmas_mail_dove'],
+        ['bright_oil_dove', 'sticker_bright_oil_dove'],
+        ['bright_photo_dove', 'sticker_bright_photo_dove'],
+        ['bright_oil_eagle', 'sticker_bright_oil_eagle'],
+        ['bright_oil_reindeer', 'sticker_bright_oil_reindeer'],
+        ['bright_photo_lamb', 'sticker_bright_photo_lamb'],
+        ['bright_oil_bunny', 'sticker_bright_oil_bunny'],
+    ];
+    for (const [iconId, assetKey] of brightIds) {
+        assert.ok(String(assets[assetKey] || '').startsWith('data:image/webp;base64,'), `Missing embedded WebP asset ${assetKey}`);
+        assert.ok(sandbox.window.HOLIDAY_ICON_MAP[iconId], `Missing icon catalog entry ${iconId}`);
+        const iconCtx = makeSpy2d(null);
+        const ok = sandbox.window.drawHolidayStickerIcon(iconCtx, iconId, 200, 200, 160, { time: 0.4 });
+        assert.equal(ok, true, `drawHolidayStickerIcon should render ${iconId}`);
+        assert.equal(iconCtx._saves, iconCtx._restores);
+    }
+
+    // 5. Connected exterior white keying clears outer pure-white backdrop while keeping white feathers inside a border 100% opaque
+    const w = 16, h = 16;
+    const rgba = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            const o = (y * w + x) * 4;
+            const inRing = x >= 4 && x <= 11 && y >= 4 && y <= 11;
+            const onBorder = inRing && (x === 4 || x === 11 || y === 4 || y === 11);
+            if (onBorder) {
+                rgba[o] = 210; rgba[o + 1] = 25; rgba[o + 2] = 25; rgba[o + 3] = 255; // red Santa-hat/ribbon ring
+            } else {
+                rgba[o] = 255; rgba[o + 1] = 255; rgba[o + 2] = 255; rgba[o + 3] = 255; // white outer backdrop OR enclosed white feather
+            }
+        }
+    }
+    const modeUsed = RO.applyStickerMatteToRgba(rgba, w, h, 'auto', 36);
+    assert.equal(modeUsed, 'white', 'auto mode must detect solid white studio corners');
+    assert.equal(rgba[(0 * w + 0) * 4 + 3], 0, 'exterior corner white backdrop must be keyed transparent');
+    assert.equal(rgba[(7 * w + 7) * 4 + 3], 255, 'interior pure-white feather surrounded by subject border must remain 100% opaque');
+
+    // Green screen keying test
+    const greenRgba = new Uint8ClampedArray(4 * 4 * 4);
+    for (let i = 0; i < 16; i++) {
+        const o = i * 4;
+        greenRgba[o] = 18; greenRgba[o + 1] = 220; greenRgba[o + 2] = 24; greenRgba[o + 3] = 255;
+    }
+    greenRgba[(2 * 4 + 2) * 4] = 220; greenRgba[(2 * 4 + 2) * 4 + 1] = 40; greenRgba[(2 * 4 + 2) * 4 + 2] = 40;
+    assert.equal(RO.applyStickerMatteToRgba(greenRgba, 4, 4, 'auto', 36), 'green');
+    assert.equal(greenRgba[3], 0, 'green screen pixel must be keyed transparent');
+    assert.equal(greenRgba[(2 * 4 + 2) * 4 + 3], 255, 'red subject pixel on green screen must stay opaque');
+
+    // 6. Export & panel source wiring check
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    const wysiwygSrc = fs.readFileSync(path.join(ROOT, 'src/reels-wysiwyg-export.js'), 'utf8');
+    const layeredSrc = fs.readFileSync(path.join(ROOT, 'src/reels-layered-export.js'), 'utf8');
+    for (const s of ['text_fly_through', 'mirror_slit', 'bw_five_panels', 'top_down_wipe']) {
+        assert.ok(panelSrc.includes(`${s}: 'black_reveal'`) && panelSrc.includes(`value="${s}"`), `Missing panel option/map for ${s}`);
+    }
+    assert.ok(panelSrc.includes('rsp-import-media-btn') && panelSrc.includes('rop-sticker-import-btn'), 'Sticker panels must include custom media import button');
+    assert.ok(wysiwygSrc.includes("ov.type === 'sticker' && ov.sticker_media_path"), 'WYSIWYG export must support custom image/video stickers');
+    assert.ok(layeredSrc.includes("ov.type === 'sticker' && ov.sticker_media_path"), 'Layered export must support custom image/video stickers');
+});
+
+test('landscape 1920x1080 scaling/orientation lock fix and xmas_mail_dove multi-frame flapping animation', () => {
+    const assets = require(path.join(ROOT, 'src/reels-intro-assets.js'));
+    for (const fk of ['sticker_xmas_mail_dove', 'sticker_xmas_mail_dove_f1', 'sticker_xmas_mail_dove_f2', 'sticker_xmas_mail_dove_f3']) {
+        assert.ok(String(assets[fk] || '').startsWith('data:image/webp;base64,'), `Missing flapping dove WebP frame ${fk}`);
+    }
+
+    // Verify drawHolidayStickerIcon cycles cleanly through all 4 wingbeat frames of xmas_mail_dove over time
+    const drawnSprites = [];
+    class FakeImage {
+        constructor() { this.complete = true; this.naturalWidth = 480; this.naturalHeight = 480; }
+        set src(v) { this._src = v; }
+        get src() { return this._src; }
+    }
+    const doveSandbox = {
+        window: {
+            addEventListener() {},
+            REELS_INTRO_ASSETS: assets,
+            _getReelsIntroAssetImage: (key) => {
+                const im = new FakeImage();
+                im.src = key;
+                return im;
+            },
+        },
+        Image: FakeImage,
+    };
+    loadBrowserScript('src/reels-style-engine.js', doveSandbox);
+    loadBrowserScript('src/reels-anim-engine.js', doveSandbox);
+    loadBrowserScript('src/reels-canvas-renderer.js', doveSandbox);
+    const noop = () => {};
+    const makeSpy2dWithDraw = () => ({
+        save: noop, restore: noop, translate: noop, rotate: noop, scale: noop,
+        beginPath: noop, closePath: noop, arc: noop, moveTo: noop, lineTo: noop, quadraticCurveTo: noop,
+        fill: noop, stroke: noop, fillRect: noop,
+        createLinearGradient: () => ({ addColorStop: noop }),
+        createRadialGradient: () => ({ addColorStop: noop }),
+        drawImage: (img) => drawnSprites.push(img.src),
+    });
+    for (const sampleT of [0.02, 0.14, 0.26, 0.36]) {
+        const ctx = makeSpy2dWithDraw();
+        assert.equal(doveSandbox.window.drawHolidayStickerIcon(ctx, 'xmas_mail_dove', 150, 150, 120, { time: sampleT }), true);
+    }
+    assert.deepEqual(
+        drawnSprites,
+        ['sticker_xmas_mail_dove', 'sticker_xmas_mail_dove_f1', 'sticker_xmas_mail_dove_f2', 'sticker_xmas_mail_dove_f3'],
+        'xmas_mail_dove must advance across all 4 anatomical wing-beat keyframes over time'
+    );
+
+    // Thumbnail renderers override with spriteFrame: 0 for crisp iconic V-pose while async loads repaint on reels-intro-assets-ready
+    drawnSprites.length = 0;
+    assert.equal(
+        doveSandbox.window.drawHolidayStickerIcon(makeSpy2dWithDraw(), 'xmas_mail_dove', 20, 20, 32, { time: 0.35, spriteFrame: 0 }),
+        true
+    );
+    assert.deepEqual(drawnSprites, ['sticker_xmas_mail_dove']);
+
+    // Verify ReelsCompositeMask landscape containment & orientation-aware design baseline
+    const compositeMask = require(path.join(ROOT, 'src/reels-composite-mask.js'));
+    assert.deepEqual(compositeMask.resolveDesignDimensions(1920, 1080), { designW: 1920, designH: 1080 });
+    assert.deepEqual(compositeMask.resolveDesignDimensions(1280, 720), { designW: 1920, designH: 1080 });
+    assert.deepEqual(compositeMask.resolveDesignDimensions(1080, 1920), { designW: 1080, designH: 1920 });
+    assert.deepEqual(compositeMask.resolveDesignDimensions(720, 1280), { designW: 1080, designH: 1920 });
+
+    const landscapePortraitClipRect = compositeMask.computeContentRect(1080, 1920, 1920, 1080, { contentVideoScale: 100 });
+    assert.ok(landscapePortraitClipRect.drawH <= 1080.01 && Math.abs(landscapePortraitClipRect.drawH - 1080) < 1e-3, 'Portrait 1080x1920 clip inside 1920x1080 landscape must contain within 1080px height');
+    assert.ok(Math.abs(landscapePortraitClipRect.drawW - 607.5) < 1e-3);
+    assert.ok(Math.abs(landscapePortraitClipRect.drawX - 656.25) < 1e-3 && Math.abs(landscapePortraitClipRect.drawY) < 1e-3);
+
+    const landscapeSquareClipRect = compositeMask.computeContentRect(1080, 1080, 1920, 1080, { contentVideoScale: 100 });
+    assert.equal(landscapeSquareClipRect.drawW, 1080);
+    assert.equal(landscapeSquareClipRect.drawH, 1080);
+
+    // Source-level guards against regression of portrait-swap locks and width-fit overflow
+    const batchSrc = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
+    const wysiwygSrc = fs.readFileSync(path.join(ROOT, 'src/reels-wysiwyg-export.js'), 'utf8');
+    const layeredSrc = fs.readFileSync(path.join(ROOT, 'src/reels-layered-export.js'), 'utf8');
+    const previewV2Src = fs.readFileSync(path.join(ROOT, 'src/reels-preview-v2.js'), 'utf8');
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+
+    assert.equal(/\[\s*Math\.min\([^)]*targetWidth/.test(batchSrc), false, 'batch-reels.js must never swap landscape width/height back to portrait');
+    assert.equal(/\[\s*Math\.min\([^)]*targetWidth/.test(wysiwygSrc), false, 'reels-wysiwyg-export.js must never swap landscape width/height back to portrait');
+    assert.equal(/const\s+baseScale\s*=\s*(?:w|targetW|targetWidth)\s*\/\s*sWidth\b/.test(batchSrc + wysiwygSrc + layeredSrc), false, 'Must use Math.min(w/sWidth, h/sHeight) instead of w/sWidth');
+    assert.ok(batchSrc.includes('window.ReelsPreviewV2.resize?.(true)'), '_reelsUpdateResolution must resize and refit ReelsPreviewV2');
+    assert.ok(previewV2Src.includes('resize: (resetView = true) => resizeCanvas(resetView)'), 'ReelsPreviewV2 must expose resize()');
+    assert.ok(previewV2Src.includes("window.addEventListener('reels-intro-assets-ready'"), 'ReelsPreviewV2 must re-render when sprites finish decoding');
+    assert.ok(panelSrc.includes("window.addEventListener('reels-intro-assets-ready'"), 'Overlay/sticker panels must repaint thumbnails when sprites finish decoding');
+});
+
+test('structured per-sentence 3D faith companion icons (hook + semantic body + CTA) and dark pill karaoke presets', () => {
+    const assets = require(path.join(ROOT, 'src/reels-intro-assets.js'));
+    const faithSpriteKeys = [
+        'sticker_faith_gold_starburst',
+        'sticker_faith_shooting_star',
+        'sticker_faith_heaven_gates',
+        'sticker_faith_glory_rays',
+        'sticker_faith_praying_hands',
+        'sticker_faith_gold_gift',
+        'sticker_faith_hands_heart',
+        'sticker_faith_breaking_chain',
+        'sticker_faith_gold_lotus',
+        'sticker_faith_open_bible',
+        'sticker_faith_heart_envelope',
+        'sticker_faith_gold_megaphone',
+    ];
+    for (const key of faithSpriteKeys) {
+        assert.ok(String(assets[key] || '').startsWith('data:image/webp;base64,'), `Missing embedded WebP faith icon ${key}`);
+    }
+
+    const drawnSprites = [];
+    class FakeImage {
+        constructor() { this.complete = true; this.naturalWidth = 380; this.naturalHeight = 380; }
+        set src(v) { this._src = v; }
+        get src() { return this._src; }
+    }
+    const sandbox = {
+        window: {
+            addEventListener() {},
+            REELS_INTRO_ASSETS: assets,
+            _getReelsIntroAssetImage: (key) => {
+                const im = new FakeImage();
+                im.src = key;
+                return im;
+            },
+        },
+        Image: FakeImage,
+    };
+    loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-presets-init.js', sandbox);
+    loadBrowserScript('src/reels-anim-engine.js', sandbox);
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+
+    const engine = sandbox.window.ReelsStyleEngine;
+    assert.equal(engine.DEFAULT_SUBTITLE_STYLE.sentence_faith_icons_enabled, false);
+    const pillPreset = engine.applySubtitlePreset('🙏 黑底胶囊_逐句信仰配图(结构爆款)');
+    assert.ok(pillPreset && pillPreset.sentence_faith_icons_enabled === true, 'Preset sub-276 must enable sentence_faith_icons_enabled');
+    assert.equal(pillPreset.use_box, true);
+    assert.equal(pillPreset.color_bg, '#101216');
+    const cleanPreset = engine.applySubtitlePreset('🕊️ 圣光金字_逐句信仰配图(无框净版)');
+    assert.ok(cleanPreset && cleanPreset.sentence_faith_icons_enabled === true, 'Preset sub-277 must enable sentence_faith_icons_enabled');
+
+    // Structured 3-part matching verification (Hook -> Body semantic + duo -> Ending CTA)
+    const matchFn = sandbox.window.matchSentenceFaithIcons;
+    assert.equal(typeof matchFn, 'function');
+    const hookPlan = matchFn('November 30, December 1st, and 2nd.', 0, 6, { sentence_faith_hook_mode: 'gold_starburst' });
+    assert.equal(hookPlan.role, 'hook');
+    assert.deepEqual(Array.from(hookPlan.icons), ['faith_gold_starburst']);
+
+    const gatesPlan = matchFn('The gates of heaven will open.', 1, 6, pillPreset);
+    assert.equal(gatesPlan.role, 'body');
+    assert.deepEqual(Array.from(gatesPlan.icons), ['faith_heaven_gates', 'faith_glory_rays']);
+
+    const peaceProsperPlan = matchFn('Seven years of peace and prosperity.', 2, 6, pillPreset);
+    assert.equal(peaceProsperPlan.role, 'body');
+    assert.deepEqual(Array.from(peaceProsperPlan.icons), ['bright_photo_dove', 'faith_gold_gift']);
+
+    const chainPlan = matchFn('Break every curse over your life.', 3, 6, pillPreset);
+    assert.equal(chainPlan.role, 'body');
+    assert.deepEqual(Array.from(chainPlan.icons), ['faith_breaking_chain']);
+
+    const ctaSharePlan = matchFn('Pass this message on to the first', 4, 6, pillPreset);
+    assert.equal(ctaSharePlan.role, 'cta');
+    assert.deepEqual(Array.from(ctaSharePlan.icons), ['faith_heart_envelope']);
+
+    const ctaEndPlan = matchFn('person who comes to your mind.', 5, 6, pillPreset);
+    assert.equal(ctaEndPlan.role, 'cta');
+    assert.deepEqual(Array.from(ctaEndPlan.icons), ['faith_gold_megaphone']);
+
+    // Render subtitle in Portrait & Landscape and verify icon companion sprites draw cleanly with balanced save/restore
+    const noop = () => {};
+    let saves = 0, restores = 0;
+    const ctx = {
+        globalAlpha: 1,
+        font: '700 48px Anton',
+        save() { saves++; },
+        restore() { restores++; },
+        translate: noop, rotate: noop, scale: noop,
+        beginPath: noop, closePath: noop, rect: noop, arc: noop, moveTo: noop, lineTo: noop, quadraticCurveTo: noop,
+        fill: noop, stroke: noop, fillRect: noop, clip: noop,
+        fillText: noop, strokeText: noop,
+        createLinearGradient: () => ({ addColorStop: noop }),
+        createRadialGradient: () => ({ addColorStop: noop }),
+        measureText: (t) => ({ width: String(t).length * 24 }),
+        drawImage: (img) => drawnSprites.push(img.src),
+    };
+    const renderer = new sandbox.window.ReelsCanvasRenderer({ getContext: () => ctx });
+    const segs = [
+        { start: 0, end: 2, text: 'In the coming 3 days,' },
+        { start: 2, end: 4, text: 'the gates of heaven will open.' },
+        { start: 4, end: 6, text: 'Pass this message on!' },
+    ];
+    renderer.setContextSegments(segs);
+
+    renderer.renderSubtitle(pillPreset, segs[1], 3.0, 1080, 1920);
+    assert.deepEqual(drawnSprites, ['sticker_faith_heaven_gates', 'sticker_faith_glory_rays']);
+    assert.equal(saves, restores, 'Portrait renderSubtitle with faith companions must balance ctx save/restore');
+
+    drawnSprites.length = 0;
+    saves = 0; restores = 0;
+    renderer.renderSubtitle(pillPreset, segs[2], 5.0, 1920, 1080);
+    assert.deepEqual(drawnSprites, ['sticker_faith_heart_envelope']);
+    assert.equal(saves, restores, 'Landscape 1920x1080 renderSubtitle with faith companions must balance ctx save/restore');
+
+    const indexHtml = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    const batchSrc = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
+    for (const id of [
+        'reels-sentence-faith-enabled', 'reels-sentence-faith-duo',
+        'reels-sentence-faith-hook', 'reels-sentence-faith-cta',
+        'reels-sentence-faith-size', 'reels-sentence-faith-offset-y',
+    ]) {
+        assert.ok(indexHtml.includes(`id="${id}"`), `Missing UI control #${id} in index.html`);
+        assert.ok(batchSrc.includes(id), `Missing batch-reels.js wiring for #${id}`);
     }
 });
 

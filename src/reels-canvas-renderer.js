@@ -179,6 +179,19 @@ const HOLIDAY_ICON_CATALOG = [
     { id: 'crown', emoji: '👑', label: '璀璨金色皇冠', category: '圣夜信仰', accent: '#FBBF24' },
     { id: 'heart', emoji: '❤️', label: '立体发光红心', category: '圣夜信仰', accent: '#E11D48' },
     { id: 'music_note', emoji: '🎵', label: '律动金色音符', category: '圣夜信仰', accent: '#F59E0B' },
+    // ── ✨ 3D 信仰金句逐句配图（支持开场吸睛 + 中间文案语义匹配 + 结尾号召） ──
+    { id: 'faith_gold_starburst', emoji: '🌟', label: '璀璨八角金星', category: '圣夜信仰', accent: '#FDE047', spriteKey: 'sticker_faith_gold_starburst' },
+    { id: 'faith_shooting_star', emoji: '🌠', label: '金光许愿流星', category: '圣夜信仰', accent: '#FACC15', spriteKey: 'sticker_faith_shooting_star' },
+    { id: 'faith_heaven_gates', emoji: '⛩️', label: '圣光天堂金门', category: '圣夜信仰', accent: '#F59E0B', spriteKey: 'sticker_faith_heaven_gates' },
+    { id: 'faith_glory_rays', emoji: '☀️', label: '云开日出圣光', category: '圣夜信仰', accent: '#FBBF24', spriteKey: 'sticker_faith_glory_rays' },
+    { id: 'faith_praying_hands', emoji: '🙏', label: '3D虔诚祷告手', category: '圣夜信仰', accent: '#F59E0B', spriteKey: 'sticker_faith_praying_hands' },
+    { id: 'faith_gold_gift', emoji: '🎁', label: '鎏金祝福礼盒', category: '圣夜信仰', accent: '#EAB308', spriteKey: 'sticker_faith_gold_gift' },
+    { id: 'faith_hands_heart', emoji: '🫶', label: '掌心捧护圣心', category: '圣夜信仰', accent: '#E11D48', spriteKey: 'sticker_faith_hands_heart' },
+    { id: 'faith_breaking_chain', emoji: '⛓️', label: '断裂破咒金链', category: '圣夜信仰', accent: '#D97706', spriteKey: 'sticker_faith_breaking_chain' },
+    { id: 'faith_gold_lotus', emoji: '🪷', label: '圣洁鎏金莲花', category: '圣夜信仰', accent: '#FDE68A', spriteKey: 'sticker_faith_gold_lotus' },
+    { id: 'faith_open_bible', emoji: '📖', label: '启示圣经金十字', category: '圣夜信仰', accent: '#FACC15', spriteKey: 'sticker_faith_open_bible' },
+    { id: 'faith_heart_envelope', emoji: '💌', label: '红心福音信封', category: '圣夜信仰', accent: '#DC2626', spriteKey: 'sticker_faith_heart_envelope' },
+    { id: 'faith_gold_megaphone', emoji: '📢', label: '鎏金宣讲号角', category: '圣夜信仰', accent: '#F59E0B', spriteKey: 'sticker_faith_gold_megaphone' },
     { id: 'xmas_gingerbread', emoji: '🍪', label: '糖霜姜饼人', category: '冬日美食', accent: '#B45309' },
     { id: 'xmas_snow_globe', emoji: '🔮', label: '雪景水晶球', category: '冬日美食', accent: '#38BDF8' },
     { id: 'xmas_hot_cocoa', emoji: '☕', label: '棉花糖热可可', category: '冬日美食', accent: '#991B1B' },
@@ -229,7 +242,247 @@ const HOLIDAY_ICON_CATALOG = [
     { id: 'sparkle_wand', emoji: '✨', label: '星光魔法棒', category: '书写笔尖', accent: '#FDE047' },
     { id: 'candle_flame', emoji: '🕯️', label: '温暖摇曳烛火', category: '书写笔尖', accent: '#F97316' },
     { id: 'feather_gold', emoji: '🪽', label: '鎏金神圣金羽', category: '书写笔尖', accent: '#FDE047' },
+    // ── ✨ 高清实拍 / 油画阳光去底贴纸（含圣诞红帽信鸽 & 明亮日光照动物） ──
+    { id: 'xmas_mail_dove', emoji: '🕊️', label: '圣诞红帽信鸽', category: '高清写实', accent: '#DC2626', spriteKey: 'sticker_xmas_mail_dove' },
+    { id: 'bright_oil_dove', emoji: '🕊️', label: '油画鎏金白鸽', category: '高清写实', accent: '#F59E0B', spriteKey: 'sticker_bright_oil_dove' },
+    { id: 'bright_photo_dove', emoji: '🕊️', label: '写实圣光白鸽', category: '高清写实', accent: '#E2E8F0', spriteKey: 'sticker_bright_photo_dove' },
+    { id: 'bright_oil_eagle', emoji: '🦅', label: '油画展翅雄鹰', category: '高清写实', accent: '#D97706', spriteKey: 'sticker_bright_oil_eagle' },
+    { id: 'bright_oil_reindeer', emoji: '🦌', label: '油画暖冬驯鹿', category: '高清写实', accent: '#B45309', spriteKey: 'sticker_bright_oil_reindeer' },
+    { id: 'bright_photo_lamb', emoji: '🐑', label: '写实阳光小羊', category: '高清写实', accent: '#FDE047', spriteKey: 'sticker_bright_photo_lamb' },
+    { id: 'bright_oil_bunny', emoji: '🐇', label: '油画雪绒小兔', category: '高清写实', accent: '#F472B6', spriteKey: 'sticker_bright_oil_bunny' },
 ];
+
+const _BRIGHT_SPRITE_ICON_ASSETS = {
+    xmas_mail_dove: [
+        'sticker_xmas_mail_dove',
+        'sticker_xmas_mail_dove_f1',
+        'sticker_xmas_mail_dove_f2',
+        'sticker_xmas_mail_dove_f3',
+    ],
+    bright_oil_dove: 'sticker_bright_oil_dove',
+    bright_photo_dove: 'sticker_bright_photo_dove',
+    bright_oil_eagle: 'sticker_bright_oil_eagle',
+    bright_oil_reindeer: 'sticker_bright_oil_reindeer',
+    bright_photo_lamb: 'sticker_bright_photo_lamb',
+    bright_oil_bunny: 'sticker_bright_oil_bunny',
+    faith_gold_starburst: 'sticker_faith_gold_starburst',
+    faith_shooting_star: 'sticker_faith_shooting_star',
+    faith_heaven_gates: 'sticker_faith_heaven_gates',
+    faith_glory_rays: 'sticker_faith_glory_rays',
+    faith_praying_hands: 'sticker_faith_praying_hands',
+    faith_gold_gift: 'sticker_faith_gold_gift',
+    faith_hands_heart: 'sticker_faith_hands_heart',
+    faith_breaking_chain: 'sticker_faith_breaking_chain',
+    faith_gold_lotus: 'sticker_faith_gold_lotus',
+    faith_open_bible: 'sticker_faith_open_bible',
+    faith_heart_envelope: 'sticker_faith_heart_envelope',
+    faith_gold_megaphone: 'sticker_faith_gold_megaphone',
+};
+const _BRIGHT_SPRITE_FALLBACK_CACHE = Object.create(null);
+
+const _FAITH_HOOK_ICON_POOL = [
+    ['faith_gold_starburst'],
+    ['faith_shooting_star'],
+    ['faith_glory_rays'],
+    ['golden_cross_halo_rays'],
+    ['faith_open_bible'],
+];
+
+const _FAITH_BODY_FALLBACK_POOL = [
+    ['faith_open_bible'],
+    ['faith_glory_rays'],
+    ['faith_hands_heart'],
+    ['bright_photo_dove'],
+    ['faith_gold_gift'],
+    ['faith_praying_hands'],
+    ['faith_gold_lotus'],
+];
+
+function _hashFaithSeed(str) {
+    let h = 2166136261 >>> 0;
+    const s = String(str || '');
+    for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+}
+
+/**
+ * Resolve structured per-sentence faith companion icon(s):
+ * - Role 'hook' (opening): captivating hook icon or duo
+ * - Role 'body' (middle): semantic scripture/blessing match (with optional duo pair)
+ * - Role 'cta'  (closing): share / envelope / megaphone / amen praying call-to-action
+ */
+function matchSentenceFaithIcons(segmentText, segIdx = 0, totalSegs = 1, style = {}, segmentObj = null) {
+    if (segmentObj && segmentObj.faith_icons) {
+        const manual = Array.isArray(segmentObj.faith_icons) ? segmentObj.faith_icons : [segmentObj.faith_icons];
+        const filtered = manual.filter((id) => id && HOLIDAY_ICON_SET.has(id));
+        if (filtered.length > 0) return { role: 'custom', icons: filtered.slice(0, 2) };
+    }
+    const text = String(segmentText || segmentObj?.edited_text || segmentObj?.text || '').trim();
+    const duoEnabled = style?.sentence_faith_icon_duo_enabled !== false;
+    const hookMode = String(style?.sentence_faith_hook_mode || 'auto_random');
+    const ctaMode = String(style?.sentence_faith_cta_mode || 'auto');
+    const seedBase = Number(style?.random_spacing_seed) || 1;
+    const idx = Math.max(0, Number(segIdx) || 0);
+    const total = Math.max(1, Number(totalSegs) || 1);
+
+    const hasCtaShare = /\b(pass|share|send|forward|message|letter)\b|传递|转发|分享|发送/i.test(text);
+    const hasCtaProclaim = /\b(mind|person|someone|first\s+person|tell|follow|subscribe|proclaim|comment|below)\b|想起|第一个人|告诉|关注|留言|评论/i.test(text);
+    const hasAmenPray = /\b(amen|pray|prayer|worship|kneel|interced)\b|阿门|祷告|祈祷|祈求|敬拜/i.test(text);
+    const isStrongCtaText = hasCtaShare || hasCtaProclaim;
+
+    // 1) Ending Call-To-Action stage (结尾号召)
+    const isFinalCtaSlot = total >= 2 && idx >= total - 1;
+    const isPenultimateCtaSlot = total >= 4 && idx === total - 2 && isStrongCtaText;
+    const isLateCtaText = total >= 3 && idx >= Math.floor(total * 0.68) && isStrongCtaText;
+    if (isFinalCtaSlot || isPenultimateCtaSlot || isLateCtaText) {
+        if (ctaMode === 'praying_hands') return { role: 'cta', icons: ['faith_praying_hands'] };
+        if (ctaMode === 'hands_heart') return { role: 'cta', icons: ['faith_hands_heart'] };
+        if (ctaMode === 'megaphone') return { role: 'cta', icons: ['faith_gold_megaphone'] };
+        if (ctaMode === 'envelope_megaphone') {
+            return {
+                role: 'cta',
+                icons: [idx < total - 1 ? 'faith_heart_envelope' : 'faith_gold_megaphone'],
+            };
+        }
+        // 'auto' CTA matching
+        if (hasCtaShare && !/\b(mind|comes\s+to\s+your)\b/i.test(text)) {
+            return { role: 'cta', icons: ['faith_heart_envelope'] };
+        }
+        if (hasCtaProclaim) {
+            return { role: 'cta', icons: ['faith_gold_megaphone'] };
+        }
+        if (hasAmenPray) {
+            return { role: 'cta', icons: ['faith_praying_hands'] };
+        }
+        if (total >= 4 && idx === total - 2) {
+            return { role: 'cta', icons: ['faith_heart_envelope'] };
+        }
+        return { role: 'cta', icons: ['faith_gold_megaphone'] };
+    }
+
+    // 2) Opening Hook stage (开场吸睛)
+    if (idx === 0) {
+        if (hookMode === 'gold_starburst') return { role: 'hook', icons: ['faith_gold_starburst'] };
+        if (hookMode === 'shooting_star') return { role: 'hook', icons: ['faith_shooting_star'] };
+        if (hookMode === 'heaven_gates') return { role: 'hook', icons: duoEnabled ? ['faith_heaven_gates', 'faith_glory_rays'] : ['faith_heaven_gates'] };
+        if (hookMode === 'glory_rays') return { role: 'hook', icons: ['faith_glory_rays'] };
+        if (hookMode === 'open_bible') return { role: 'hook', icons: ['faith_open_bible'] };
+        if (hookMode === 'cross_halo') return { role: 'hook', icons: ['golden_cross_halo_rays'] };
+        if (hookMode === 'dove') return { role: 'hook', icons: ['bright_photo_dove'] };
+
+        // auto_random: honor clear opening imagery if present, else pick variably per script + seed
+        if (/\b(bible|scripture|psalm|verse)\b|圣经|经文/i.test(text)) {
+            return { role: 'hook', icons: ['faith_open_bible'] };
+        }
+        if (/\b(gate|heaven|kingdom)\b|天堂|天门/i.test(text)) {
+            return { role: 'hook', icons: duoEnabled ? ['faith_heaven_gates', 'faith_glory_rays'] : ['faith_heaven_gates'] };
+        }
+        const h = (_hashFaithSeed(text) + seedBase * 31) % _FAITH_HOOK_ICON_POOL.length;
+        const chosen = _FAITH_HOOK_ICON_POOL[h] || ['faith_gold_starburst'];
+        return { role: 'hook', icons: duoEnabled ? chosen : [chosen[0]] };
+    }
+
+    // 3) Middle Script Semantic Matching stage (中间文案匹配)
+    const matchSemantic = (t) => {
+        const hasGate = /\b(gate|gates|heaven|kingdom|paradise|doorway|open)\b|天堂|天门|天国|敞开/i.test(t);
+        const hasPeaceDove = /\b(peace|dove|calm|stillness|spirit|grace|serenity)\b|平安|和平|白鸽|鸽子|圣灵/i.test(t);
+        const hasProsperGift = /\b(prosper|prosperity|gift|blessing|blessings|abund|fortune|reward|seven\s+year)\b|兴盛|丰盛|礼物|祝福|恩典/i.test(t);
+        const hasGoodNews = /\b(good\s+news|miracle|miracles|wonder|one\s+after|bright|shooting|star|night|tonight)\b|好消息|奇迹|神迹|今晚|今夜|接连/i.test(t);
+        const hasCross = /\b(cross|crucifix|blood|calvary|resurrect)\b|十字架|宝血|复活/i.test(t);
+        const hasLoveCleanse = /\b(cleanse|sin|sins|forgive|lord|jesus|christ|god|mercy|heart|love|save|father)\b|主|耶稣|基督|罪|洁净|赦免|怜悯|圣爱|心/i.test(t);
+        const hasBreakCurse = /\b(break|curse|curses|chain|chains|bondage|shackle|free|deliver|enemy|victory)\b|打破|诅咒|锁链|捆绑|释放|得胜|仇敌/i.test(t);
+        const hasSufferHeal = /\b(suffer|suffering|pain|heal|healing|tear|tears|sorrow|grief|remove|comfort|rest|burden|darkness)\b|苦难|痛苦|忧伤|医治|眼泪|安慰|重担|除去/i.test(t);
+        const hasBible = /\b(bible|scripture|psalm|verse|word|truth|wisdom|read)\b|圣经|经文|诗篇|话语|真理|智慧/i.test(t);
+        const hasGlory = /\b(glory|shine|crown|king|throne|angel|light|morning)\b|荣耀|光照|皇冠|君王|天使|晨光/i.test(t);
+
+        if (hasGate) {
+            return duoEnabled && /\b(open|heaven|glory|light)\b|敞开|天堂/i.test(t)
+                ? ['faith_heaven_gates', 'faith_glory_rays']
+                : ['faith_heaven_gates'];
+        }
+        if (hasPeaceDove && hasProsperGift) {
+            return duoEnabled ? ['bright_photo_dove', 'faith_gold_gift'] : ['bright_photo_dove'];
+        }
+        if (hasAmenPray) return ['faith_praying_hands'];
+        if (hasBreakCurse) return ['faith_breaking_chain'];
+        if (hasSufferHeal) return ['faith_gold_lotus'];
+        if (hasCross) return ['golden_cross_halo_rays'];
+        if (hasLoveCleanse) return ['faith_hands_heart'];
+        if (hasGoodNews && hasProsperGift) {
+            return duoEnabled ? ['faith_shooting_star', 'faith_gold_gift'] : ['faith_gold_gift'];
+        }
+        if (hasGoodNews) {
+            return /\b(night|nights|star|comet)\b|夜|星/i.test(t)
+                ? ['faith_shooting_star']
+                : (duoEnabled ? ['faith_shooting_star', 'faith_gold_gift'] : ['faith_shooting_star']);
+        }
+        if (hasProsperGift) return ['faith_gold_gift'];
+        if (hasPeaceDove) return ['bright_photo_dove'];
+        if (hasBible) return ['faith_open_bible'];
+        if (hasGlory) return ['faith_glory_rays'];
+        return null;
+    };
+
+    const matched = matchSemantic(text);
+    if (matched) return { role: 'body', icons: duoEnabled ? matched : [matched[0]] };
+
+    // Non-repeating middle fallback based on clause seed & index
+    const fallbackIdx = (idx + (_hashFaithSeed(text) % _FAITH_BODY_FALLBACK_POOL.length)) % _FAITH_BODY_FALLBACK_POOL.length;
+    return { role: 'body', icons: _FAITH_BODY_FALLBACK_POOL[fallbackIdx] };
+}
+if (typeof window !== 'undefined') {
+    window.matchSentenceFaithIcons = matchSentenceFaithIcons;
+}
+
+function _resolveBrightSpriteFrame(spec, t, opts = {}) {
+    if (!Array.isArray(spec)) {
+        return { img: _resolveBrightSpriteImage(spec), phase: 0, animated: false };
+    }
+    const frames = spec;
+    const period = 0.44;
+    const rawPhase = (((t % period) + period) % period) / period;
+    const idx = Number.isInteger(opts.spriteFrame)
+        ? Math.max(0, Math.min(frames.length - 1, opts.spriteFrame))
+        : (Math.floor(rawPhase * frames.length) % frames.length);
+    for (let i = 0; i < frames.length; i++) {
+        _resolveBrightSpriteImage(frames[i]);
+    }
+    let img = _resolveBrightSpriteImage(frames[idx]);
+    if (!img) {
+        for (let i = 0; i < frames.length; i++) {
+            const candidate = _resolveBrightSpriteImage(frames[i]);
+            if (candidate) { img = candidate; break; }
+        }
+    }
+    return { img, phase: rawPhase, animated: !Number.isInteger(opts.spriteFrame) };
+}
+
+function _resolveBrightSpriteImage(spriteKey) {
+    if (!spriteKey) return null;
+    if (typeof window !== 'undefined' && typeof window._getReelsIntroAssetImage === 'function') {
+        const img = window._getReelsIntroAssetImage(spriteKey);
+        if (img) return img;
+    }
+    if (typeof window !== 'undefined' && window.REELS_INTRO_ASSETS && window.REELS_INTRO_ASSETS[spriteKey] && typeof Image !== 'undefined') {
+        const cached = _BRIGHT_SPRITE_FALLBACK_CACHE[spriteKey];
+        if (cached) return (cached.complete && (cached.naturalWidth || cached.width) > 0) ? cached : null;
+        const img = new Image();
+        img.onload = () => {
+            try {
+                if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+                    window.dispatchEvent(new CustomEvent('reels-intro-assets-ready'));
+                }
+            } catch (_) {}
+        };
+        img.src = window.REELS_INTRO_ASSETS[spriteKey];
+        _BRIGHT_SPRITE_FALLBACK_CACHE[spriteKey] = img;
+        return (img.complete && (img.naturalWidth || img.width) > 0) ? img : null;
+    }
+    return null;
+}
 
 const _NEON_DIGIT_STICKER_SPECS = [
     { id: 'neon_digit_1', emoji: '1️⃣', label: '霓虹数字 1', text: '1', glow: '#f59e0b', bulb: '#fef3c7' },
@@ -518,6 +771,35 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
         if (fill) { ctx.fillStyle = fill; ctx.fill(); }
         if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
     };
+
+    const spriteSpec = _BRIGHT_SPRITE_ICON_ASSETS[kind];
+    if (spriteSpec) {
+        const { img: spriteImg, phase, animated } = _resolveBrightSpriteFrame(spriteSpec, t, opts);
+        if (spriteImg && typeof ctx.drawImage === 'function') {
+            const iw = Number(spriteImg.naturalWidth || spriteImg.width || 400);
+            const ih = Number(spriteImg.naturalHeight || spriteImg.height || 400);
+            const box = 0.94;
+            const fit = box / Math.max(iw, ih, 1);
+            const dw = iw * fit;
+            const dh = ih * fit;
+            // Synchronize subtle aerodynamic lift with wing downstroke
+            const liftY = animated ? Math.cos(phase * Math.PI * 2) * 0.014 : 0;
+            const pitchRad = animated ? Math.cos(phase * Math.PI * 2) * 0.024 : 0;
+            ctx.save();
+            ctx.translate(0, liftY);
+            if (pitchRad) ctx.rotate(pitchRad);
+            ctx.drawImage(spriteImg, -dw / 2, -dh / 2, dw, dh);
+            ctx.restore();
+        } else {
+            // Headless / 尚未解码时的温暖干净兜底徽章
+            const accent = HOLIDAY_ICON_MAP[kind]?.accent || '#F59E0B';
+            circle(0, 0, 0.38, 'rgba(255, 252, 245, 0.92)', accent, 0.03);
+            circle(-0.08, -0.05, 0.12, '#FFFDF9');
+            circle(0.11, -0.09, 0.09, '#FFFDF9');
+        }
+        ctx.restore();
+        return true;
+    }
 
     switch (kind) {
         case 'jingle_bell': {
@@ -4294,6 +4576,10 @@ class ReelsCanvasRenderer {
 
         // Fade
         if (animInType === 'fade') animOpacity = Math.min(animOpacity, inProg);
+        else if (s.sentence_faith_box_fade_in && currentTime != null) {
+            const boxFadeDur = Math.max(0.05, Number(s.anim_in_duration) || 0.16);
+            animOpacity = Math.min(animOpacity, Math.max(0, Math.min(1, (currentTime - segStart) / boxFadeDur)));
+        }
         if (animOutType === 'fade') animOpacity = Math.min(animOpacity, outProg);
 
         // Slide
@@ -5921,6 +6207,11 @@ class ReelsCanvasRenderer {
         // Restore advanced textbox clip
         if (advEnabled) ctx.restore();
 
+        // ── 逐句结构化信仰配图 (开场吸睛 + 文案语义匹配 + 结尾号召，悬浮在字幕卡上方正中) ──
+        if (s.sentence_faith_icons_enabled && !style?._ambient_text_final_pass && !style?._writingPart) {
+            this._drawSentenceFaithCompanionIcons(ctx, s, segment, currentTime, videoW, videoH, cx, rectY, globalAlpha);
+        }
+
         ctx.restore();
 
         // 同一段内后出现单词的环境光可能覆盖先画出的字。再绘制一遍没有
@@ -5929,6 +6220,82 @@ class ReelsCanvasRenderer {
             this.renderSubtitle({ ...s, ambient_glow_enabled: false, _ambient_text_final_pass: true },
                 segment, currentTime, videoW, videoH, true);
         }
+    }
+
+    // ─── Structured Per-Sentence Faith Companion Icon Renderer ───
+    _resolveSentenceSegmentPosition(segment) {
+        const list = Array.isArray(this._contextSegments) ? this._contextSegments : null;
+        if (!list || list.length === 0) return { index: 0, total: 1 };
+        let idx = list.indexOf(segment);
+        if (idx < 0 && segment) {
+            const sStart = Number(segment.start) || 0;
+            const sTxt = String(segment.text || segment.edited_text || '').trim();
+            idx = list.findIndex((item) => item && Math.abs((Number(item.start) || 0) - sStart) < 0.02
+                && String(item.text || item.edited_text || '').trim() === sTxt);
+            if (idx < 0) {
+                idx = list.findIndex((item) => item && Math.abs((Number(item.start) || 0) - sStart) < 0.05);
+            }
+        }
+        return { index: Math.max(0, idx), total: Math.max(1, list.length) };
+    }
+
+    _drawSentenceFaithCompanionIcons(ctx, s, segment, currentTime, videoW, videoH, blockCx, blockTopY, globalAlpha = 1.0) {
+        if (!ctx || !segment) return;
+        const { index, total } = this._resolveSentenceSegmentPosition(segment);
+        const plan = matchSentenceFaithIcons(
+            segment.edited_text || segment.text || '',
+            index,
+            total,
+            s,
+            segment
+        );
+        const icons = Array.isArray(plan?.icons) ? plan.icons : [];
+        if (icons.length === 0) return;
+
+        const shortEdge = Math.min(videoW || 1080, videoH || 1920);
+        const resScale = shortEdge / 1080;
+        const baseSize = Math.max(36, Math.min(360, (Number(s.sentence_faith_icon_size) || 126) * resScale));
+        const offY = (Number(s.sentence_faith_icon_offset_y ?? -12) || 0) * resScale;
+        const segStart = Number(segment.start) || 0;
+        const segEnd = Number(segment.end) || segStart + 2.0;
+        const t = currentTime != null ? Number(currentTime) : segStart + 0.5;
+        const elapsed = Math.max(0, t - segStart);
+        const remain = Math.max(0, segEnd - t);
+
+        // Smooth pop-in (easeOutBack) and clause fade-out synchronized with sentence transitions
+        const inP = Math.min(1, elapsed / 0.16);
+        const exitP = Math.min(1, remain / 0.14);
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        const popScale = inP >= 1 ? 1 : (0.76 + 0.24 * (1 + c3 * Math.pow(inP - 1, 3) + c1 * Math.pow(inP - 1, 2)));
+        const exitScale = 0.90 + 0.10 * exitP;
+        const lifeAlpha = Math.min(0.18 + 0.82 * inP, exitP);
+        if (lifeAlpha <= 0.01) return;
+
+        const anchorY = blockTopY - baseSize * 0.34 + offY;
+        const hoverDy = Math.sin(elapsed * 3.1) * (baseSize * 0.032);
+        const baseTilt = Math.sin(elapsed * 2.4) * 3.8;
+        const isPair = icons.length >= 2;
+        const drawSize = baseSize * (isPair ? 0.88 : 1.0) * popScale * exitScale;
+        const gap = isPair ? baseSize * 0.52 : 0;
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, globalAlpha * lifeAlpha));
+        ctx.shadowColor = 'rgba(255, 224, 140, 0.38)';
+        ctx.shadowBlur = Math.max(4, drawSize * 0.16);
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = Math.round(drawSize * 0.05);
+
+        icons.slice(0, 2).forEach((iconKind, slotIdx) => {
+            const dx = isPair ? (slotIdx === 0 ? -gap : gap) : 0;
+            const slotBob = isPair ? (slotIdx === 0 ? hoverDy : -hoverDy * 0.65) : hoverDy;
+            const tiltDeg = isPair ? (slotIdx === 0 ? -baseTilt : baseTilt) : baseTilt;
+            drawHolidayStickerIcon(ctx, iconKind, blockCx + dx, anchorY + slotBob, drawSize, {
+                angleDeg: tiltDeg,
+                time: t,
+            });
+        });
+        ctx.restore();
     }
 
     // ─── Non-destructive uppercase transform ───
@@ -11705,5 +12072,6 @@ if (typeof module !== 'undefined' && module.exports) {
         getAmbientGlowCompositeOperation,
         installCanvasSyntheticBoldSupport,
         invalidateSyntheticBoldCache,
+        matchSentenceFaithIcons,
     };
 }

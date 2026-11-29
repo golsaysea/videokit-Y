@@ -431,13 +431,29 @@ async function reelsLayeredExport(params) {
     }
     progress(15);
 
-    // ── 预处理视频覆层帧 ──
-    const videoOverlays = (taskOverlays || []).filter(ov => ov.type === 'video' && !ov.disabled);
+    const _isLayeredAnimOverlay = (ov) => Boolean(
+        ov && !ov.disabled && (
+            ov.type === 'video'
+            || (ov.type === 'sticker' && ov.sticker_media_path && (ov.sticker_media_kind === 'video' || /\.(mp4|mov|webm|mkv|avi|gif)(\?|#|$)/i.test(ov.sticker_media_path)))
+        )
+    );
+    // ── 预处理视频覆层帧与自定义贴纸图/视频 ──
+    for (const ov of (taskOverlays || [])) {
+        if (!ov || ov.disabled) continue;
+        if (ov.type === 'sticker' && ov.sticker_media_path && !_isLayeredAnimOverlay(ov)) {
+            const imgPath = _normalizeLocalPath(ov.sticker_media_path);
+            if (imgPath) {
+                try { ov._exportImage = await _layeredLoadImage(imgPath); } catch (_) {}
+            }
+        }
+    }
+    const videoOverlays = (taskOverlays || []).filter(_isLayeredAnimOverlay);
     if (videoOverlays.length > 0) {
         log(`预处理 ${videoOverlays.length} 个视频/动图覆层...`);
         for (const ov of videoOverlays) {
-            if (!ov.content) continue;
-            const opath = _normalizeLocalPath(ov.content);
+            const rawMedia = ov.type === 'sticker' ? ov.sticker_media_path : ov.content;
+            if (!rawMedia) continue;
+            const opath = _normalizeLocalPath(rawMedia);
             const videoOffset = Math.max(0, parseFloat(ov.video_start_offset || 0));
             const overlayPlayDur = Math.max(0.1, parseFloat(ov.end || duration) - parseFloat(ov.start || 0));
             const oPrep = await window.electronAPI.reelsComposeWysiwyg('prepare-overlay', {
@@ -562,7 +578,7 @@ async function reelsLayeredExport(params) {
             // ── 预加载视频覆层帧 ──
             if (taskOverlays && taskOverlays.length > 0) {
                 for (const ov of taskOverlays) {
-                    if (ov.type === 'video' && !ov.disabled) {
+                    if (_isLayeredAnimOverlay(ov)) {
                         const ovStart = parseFloat(ov.start || 0);
                         let relTime = Math.max(0, t - ovStart);
                         let frameIdxOv = Math.floor(relTime * fps);
@@ -618,11 +634,13 @@ async function reelsLayeredExport(params) {
             if (contentVideoPath && currentCvImg && !contentVideoDirectBg) {
                 const imgW = currentCvImg.naturalWidth || targetWidth;
                 const imgH = currentCvImg.naturalHeight || targetHeight;
+                const layerDesign = (typeof window !== 'undefined' && typeof window.ReelsCompositeMask?.resolveDesignDimensions === 'function')
+                    ? window.ReelsCompositeMask.resolveDesignDimensions(targetWidth, targetHeight)
+                    : (targetWidth > targetHeight
+                        ? { designW: Math.max(2, Math.round(1080 * (targetWidth / targetHeight)) || 1920), designH: 1080 }
+                        : { designW: 1080, designH: Math.max(2, Math.round(1080 * (targetHeight / targetWidth)) || 1920) });
                 if (typeof window !== 'undefined' && window.ReelsCompositeMask?.drawCompositedContentLayer) {
-                    window.ReelsCompositeMask.drawCompositedContentLayer(ctx, currentCvImg, imgW, imgH, targetWidth, targetHeight, params, {
-                        designW: 1080,
-                        designH: 1920,
-                    });
+                    window.ReelsCompositeMask.drawCompositedContentLayer(ctx, currentCvImg, imgW, imgH, targetWidth, targetHeight, params, layerDesign);
                 } else {
                     const { cropX, cropY, cropW, cropH } = _parseCropString(contentVideoCrop);
                     const sx = imgW * cropX;
@@ -631,7 +649,7 @@ async function reelsLayeredExport(params) {
                     const sHeight = imgH * cropH;
 
                     const cScale = (contentVideoScale || 100) / 100;
-                    const baseScale = targetWidth / sWidth;
+                    const baseScale = Math.min(targetWidth / sWidth, targetHeight / sHeight);
                     const finalScale = baseScale * cScale;
                     const drawW = sWidth * finalScale;
                     const drawH = sHeight * finalScale;
@@ -639,11 +657,11 @@ async function reelsLayeredExport(params) {
                     let drawY = (targetHeight - drawH) / 2;
                     if (contentVideoX && contentVideoX !== 'center') {
                         const relX = parseFloat(contentVideoX);
-                        if (!isNaN(relX)) Math.abs(relX) <= 1 ? drawX += targetWidth * relX : drawX += relX;
+                        if (!isNaN(relX)) Math.abs(relX) <= 1 ? drawX += targetWidth * relX : drawX += (relX / layerDesign.designW) * targetWidth;
                     }
                     if (contentVideoY && contentVideoY !== 'center') {
                         const relY = parseFloat(contentVideoY);
-                        if (!isNaN(relY)) Math.abs(relY) <= 1 ? drawY += targetHeight * relY : drawY += relY;
+                        if (!isNaN(relY)) Math.abs(relY) <= 1 ? drawY += targetHeight * relY : drawY += (relY / layerDesign.designH) * targetHeight;
                     }
                     _drawImageFlipped(ctx, currentCvImg, sx, sy, sWidth, sHeight, drawX, drawY, drawW, drawH, contentVideoFlipH, contentVideoFlipV);
                 }

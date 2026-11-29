@@ -5604,6 +5604,63 @@
                         <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 8px; border-color:#eab308;" onclick="window.reelsSetSpeechWritingTip && window.reelsSetSpeechWritingTip('jingle_bell', true)">🔔 金铃铛+出字</button>
                       </div>
 
+                      <!-- 🙏 逐句信仰配图结构化引擎（开场吸睛 + 中间文案匹配 + 结尾号召） -->
+                      <div style="margin-top: 9px; padding: 8px; border-radius: 8px; background: linear-gradient(135deg, rgba(16,18,22,0.88), rgba(180,83,9,0.18)); border: 1px solid rgba(251,191,36,0.42);">
+                        <div style="font-size: 11.5px; font-weight: 700; color: #fde68a; margin-bottom: 6px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+                          <span>🙏 <b>说一句话自动配 3D 信仰图标（结构化）</b></span>
+                          <span style="font-size:10px; color:#bae6fd;">开场吸睛 → 文案匹配 → 结尾号召</span>
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:7px;">
+                          <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 9px; background:#111318; color:#fff; border:1px solid #facc15; font-weight:700;" onclick="window.reelsApplySubtitlePresetByName && window.reelsApplySubtitlePresetByName('🙏 黑底胶囊_逐句信仰配图(结构爆款)')">🙏 一键黑底胶囊+逐句信仰配图(爆款)</button>
+                          <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 9px; background:#1e293b; color:#fde68a; border:1px solid #f59e0b; font-weight:700;" onclick="window.reelsApplySubtitlePresetByName && window.reelsApplySubtitlePresetByName('🕊️ 圣光金字_逐句信仰配图(无框净版)')">🕊️ 圣光净版+逐句配图</button>
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:6px;">
+                          <label style="display:flex; align-items:center; gap:5px; cursor:pointer; font-size:11px; color:#fef08a; font-weight:600; margin:0;">
+                            <input type="checkbox" id="reels-sentence-faith-enabled" style="accent-color:#facc15;">
+                            <span>开启每句话自动配信仰图标</span>
+                          </label>
+                          <label style="display:flex; align-items:center; gap:5px; cursor:pointer; font-size:10.5px; color:#cbd5e1; margin:0;">
+                            <input type="checkbox" id="reels-sentence-faith-duo" checked style="accent-color:#facc15;">
+                            <span>允许双图标并排 (白鸽+礼盒/天门+圣光)</span>
+                          </label>
+                        </div>
+                        <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; font-size:10.5px; color:#cbd5e1;">
+                          <label style="display:flex; flex-direction:column; gap:2px; margin:0;">
+                            <span style="color:#94a3b8;">开场吸睛图标</span>
+                            <select id="reels-sentence-faith-hook" class="select select-small" style="font-size:10.5px; padding:2px 5px;">
+                              <option value="auto_random">🎲 智能随机多样开场</option>
+                              <option value="gold_starburst">🌟 璀璨八角金星</option>
+                              <option value="shooting_star">🌠 金光许愿流星</option>
+                              <option value="heaven_gates">⛩️ 圣光天堂金门</option>
+                              <option value="glory_rays">☀️ 云开日出圣光</option>
+                              <option value="open_bible">📖 圣经金十字</option>
+                              <option value="cross_halo">✝️ 万丈金十字</option>
+                              <option value="dove">🕊️ 圣光和平白鸽</option>
+                            </select>
+                          </label>
+                          <label style="display:flex; flex-direction:column; gap:2px; margin:0;">
+                            <span style="color:#94a3b8;">结尾号召 (CTA)</span>
+                            <select id="reels-sentence-faith-cta" class="select select-small" style="font-size:10.5px; padding:2px 5px;">
+                              <option value="auto">✨ 智能号召 (转发💌→号角📢/🙏)</option>
+                              <option value="envelope_megaphone">💌 传递信封 → 📢 号角</option>
+                              <option value="praying_hands">🙏 虔诚阿门双手</option>
+                              <option value="hands_heart">🫶 捧心祝福</option>
+                              <option value="megaphone">📢 鎏金宣讲号角</option>
+                            </select>
+                          </label>
+                          <label style="display:flex; align-items:center; gap:5px; margin:0;">
+                            <span style="min-width:44px;">图标大小</span>
+                            <input type="range" id="reels-sentence-faith-size" min="56" max="200" step="2" value="126" style="flex:1; min-width:0;">
+                            <span id="reels-sentence-faith-size-val" style="min-width:34px; text-align:right; color:#fef08a;">126</span>
+                          </label>
+                          <label style="display:flex; align-items:center; gap:5px; margin:0;">
+                            <span style="min-width:44px;">上下微调</span>
+                            <input type="range" id="reels-sentence-faith-offset-y" min="-120" max="80" step="2" value="-12" style="flex:1; min-width:0;">
+                            <span id="reels-sentence-faith-offset-y-val" style="min-width:34px; text-align:right; color:#fef08a;">-12</span>
+                          </label>
+                        </div>
+                      </div>
+
                       <!-- 🎄 圣诞节限定：32款立体圣诞小图标 + 一键搭配圣诞字幕 -->
                       <div style="margin-top: 9px; padding: 8px; border-radius: 8px; background: linear-gradient(135deg, rgba(22,163,74,0.12), rgba(185,28,28,0.12)); border: 1px solid rgba(250,204,21,0.34);">
                         <div style="font-size: 11.5px; font-weight: 700; color: #fde68a; margin-bottom: 6px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
@@ -7288,6 +7345,7 @@
                             <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px; background:rgba(14,165,233,0.18); border-color:rgba(56,189,248,0.45); color:#bae6fd;" onclick="window.reelsApplyCvMaskPresetUI?.('fb_top_right_blend')">🌟 右上融背景</button>
                             <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px;" onclick="window.reelsApplyCvMaskPresetUI?.('screen_mist_overlay')">🌫️ 滤色去黑底</button>
                             <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px;" onclick="window.reelsApplyCvMaskPresetUI?.('ellipse_feather_pip')">⭕ 椭圆柔边</button>
+                            <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px;" onclick="window.reelsApplyCvMaskPresetUI?.('circle_pip')">⚪ 正圆画中画</button>
                             <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px;" onclick="window.reelsApplyCvMaskPresetUI?.('none_reset')">⬜ 无遮罩</button>
                             <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px; margin-left:auto; background:linear-gradient(135deg,#6366f1,#8b5cf6); color:#fff; border:none;" onclick="window.reelsEditActiveTaskInDualCompositor?.()" title="跳到独立「🧩 双层拼接」大画布，带辅助线拖拽精调遮罩">🧩 去大画布精调</button>
                           </div>
@@ -7348,16 +7406,21 @@
                             <input type="number" id="reels-cv-mask-radius-num" min="0" max="50" value="0" style="height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-mask-radius-range').value=this.value; reelsSaveBgConfigUI();">
 
                             <span style="color:#fde68a;">内移X%:</span>
-                            <input type="range" id="reels-cv-mask-inner-x-range" min="-100" max="100" value="0" oninput="document.getElementById('reels-cv-mask-inner-x-num').value=this.value; reelsSaveBgConfigUI();" title="调整前景画面在遮罩窗内左右位置">
-                            <input type="number" id="reels-cv-mask-inner-x-num" min="-100" max="100" value="0" style="height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-mask-inner-x-range').value=this.value; reelsSaveBgConfigUI();">
+                            <input type="range" id="reels-cv-mask-inner-x-range" min="-150" max="150" value="0" oninput="document.getElementById('reels-cv-mask-inner-x-num').value=this.value; reelsSaveBgConfigUI();" title="调整前景画面在遮罩窗内左右位置">
+                            <input type="number" id="reels-cv-mask-inner-x-num" min="-150" max="150" value="0" style="height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-mask-inner-x-range').value=this.value; reelsSaveBgConfigUI();">
 
                             <span style="color:#fde68a;">内移Y%:</span>
-                            <input type="range" id="reels-cv-mask-inner-y-range" min="-100" max="100" value="0" oninput="document.getElementById('reels-cv-mask-inner-y-num').value=this.value; reelsSaveBgConfigUI();" title="调整前景画面在遮罩窗内上下位置">
-                            <input type="number" id="reels-cv-mask-inner-y-num" min="-100" max="100" value="0" style="height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-mask-inner-y-range').value=this.value; reelsSaveBgConfigUI();">
+                            <input type="range" id="reels-cv-mask-inner-y-range" min="-150" max="150" value="0" oninput="document.getElementById('reels-cv-mask-inner-y-num').value=this.value; reelsSaveBgConfigUI();" title="调整前景画面在遮罩窗内上下位置">
+                            <input type="number" id="reels-cv-mask-inner-y-num" min="-150" max="150" value="0" style="height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-mask-inner-y-range').value=this.value; reelsSaveBgConfigUI();">
 
                             <span style="color:#fde68a;">内缩放%:</span>
-                            <input type="range" id="reels-cv-mask-inner-scale-range" min="50" max="300" value="100" oninput="document.getElementById('reels-cv-mask-inner-scale-num').value=this.value; reelsSaveBgConfigUI();" title="单独放大/缩小遮罩内部视频画面">
-                            <input type="number" id="reels-cv-mask-inner-scale-num" min="50" max="300" value="100" style="height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-mask-inner-scale-range').value=this.value; reelsSaveBgConfigUI();">
+                            <input type="range" id="reels-cv-mask-inner-scale-range" min="30" max="400" value="100" oninput="document.getElementById('reels-cv-mask-inner-scale-num').value=this.value; reelsSaveBgConfigUI();" title="单独放大/缩小遮罩内部视频画面">
+                            <input type="number" id="reels-cv-mask-inner-scale-num" min="30" max="400" value="100" style="height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-mask-inner-scale-range').value=this.value; reelsSaveBgConfigUI();">
+                          </div>
+
+                          <div style="display:flex; gap:4px; align-items:center; margin-top:2px;">
+                            <button type="button" id="reels-cv-inner-drag-toggle" class="btn btn-secondary" style="flex:1; font-size:10px; padding:3px 6px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); color:#fde68a; font-weight:600;" onclick="window.reelsToggleCvInnerDragModeUI?.()" title="开启后可直接在右侧预览窗口中拖动并滚轮缩放圆圈/遮罩内的画面">🎯 在预览中拖圈内画面</button>
+                            <button type="button" class="btn btn-secondary" style="font-size:10px; padding:3px 6px;" onclick="window.reelsResetCvInnerMaskUI?.()" title="恢复圈内画面居中与100%">↺ 归位</button>
                           </div>
 
                           <label style="display:flex; align-items:center; gap:6px; font-size:11px; margin:2px 0 0; cursor:pointer;">

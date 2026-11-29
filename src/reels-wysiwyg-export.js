@@ -525,7 +525,9 @@ async function _reelsWysiwygExportAttempt(params) {
 
     if (!canvas) throw new Error('需要提供 canvas');
     if (!backgroundPath && !isMultiClip && !contentVideoBlurBg && !contentVideoDirectBg) throw new Error('缺少背景素材');
-    [targetWidth, targetHeight] = [Math.min(targetWidth, targetHeight), Math.max(targetWidth, targetHeight)];
+    const _toEvenDim = (v, fb) => { const n = Math.round(Number(v) || fb); return Math.max(2, n % 2 === 0 ? n : n + 1); };
+    targetWidth = _toEvenDim(targetWidth, 1080);
+    targetHeight = _toEvenDim(targetHeight, 1920);
     if (!outputPath) throw new Error('缺少输出路径');
     if (!window.electronAPI || !window.electronAPI.reelsComposeWysiwyg) {
         throw new Error('需要 reelsComposeWysiwyg IPC 接口');
@@ -565,6 +567,20 @@ async function _reelsWysiwygExportAttempt(params) {
                 ov._exportImage = await _loadImage(finalCtaSrc);
                 overlayMediaBindings.push(`${ov.name || ov.id || '邀约电话图'}=${finalCtaSrc}`);
             }
+            continue;
+        }
+        if (ov.type === 'sticker' && ov.sticker_media_path) {
+            const rawStkPath = String(ov.sticker_media_path || '').trim();
+            const isAnimSticker = ov.sticker_media_kind === 'video' || /\.(mp4|mov|webm|mkv|avi|gif)(\?|#|$)/i.test(rawStkPath);
+            const mediaPath = await _resolveMissingOverlayPath({ ...ov, content: rawStkPath }, taskOverlays, log);
+            if (!mediaPath || /^blob:/i.test(mediaPath) || !(await _overlayLocalPathExists(mediaPath))) {
+                throw new Error(`贴纸「${ov.name || ov.id || '自定义贴纸'}」缺少有效本地路径，请重新导入素材后再导出：${rawStkPath || '(空)'}`);
+            }
+            ov.sticker_media_path = mediaPath;
+            if (!isAnimSticker) {
+                ov._exportImage = await _loadImage(mediaPath);
+            }
+            overlayMediaBindings.push(`${ov.name || ov.id || '自定义贴纸'}=${mediaPath}`);
             continue;
         }
         if (!['image', 'video'].includes(ov.type)) continue;
@@ -940,14 +956,21 @@ async function _reelsWysiwygExportAttempt(params) {
         progress(18);
     }
 
-    const videoOverlays = (taskOverlays || []).filter(ov => ov.type === 'video' && !ov.disabled);
+    const _isAnimExportOverlay = (ov) => Boolean(
+        ov && !ov.disabled && (
+            ov.type === 'video'
+            || (ov.type === 'sticker' && ov.sticker_media_path && (ov.sticker_media_kind === 'video' || /\.(mp4|mov|webm|mkv|avi|gif)(\?|#|$)/i.test(ov.sticker_media_path)))
+        )
+    );
+    const videoOverlays = (taskOverlays || []).filter(_isAnimExportOverlay);
     if (videoOverlays.length > 0) {
         log(`阶段1.5: 预处理 ${videoOverlays.length} 个视频/动图覆层...`);
         for (const ov of videoOverlays) {
-            if (!ov.content) continue;
-            const opath = await _resolveMissingOverlayPath(ov, taskOverlays, log);
+            const rawContent = ov.type === 'sticker' ? ov.sticker_media_path : ov.content;
+            if (!rawContent) continue;
+            const opath = await _resolveMissingOverlayPath({ ...ov, content: rawContent }, taskOverlays, log);
             if (!opath || /^blob:/i.test(opath)) {
-                throw new Error(`覆层素材不是可导出的本地文件路径: ${ov.name || ov.content}`);
+                throw new Error(`覆层素材不是可导出的本地文件路径: ${ov.name || rawContent}`);
             }
             const videoOffset = Math.max(0, parseFloat(ov.video_start_offset || 0));
             const overlayStart = Math.max(0, parseFloat(ov.start || 0));
@@ -1255,7 +1278,7 @@ async function _reelsWysiwygExportAttempt(params) {
             // ── 预加载视频覆层帧 ──
             if (taskOverlays && taskOverlays.length > 0) {
                 for (const ov of taskOverlays) {
-                    if (ov.type === 'video' && !ov.disabled) {
+                    if (_isAnimExportOverlay(ov)) {
                         const ovStart = parseFloat(ov.start || 0);
                         const ovEnd = parseFloat(ov.end || 9999);
                         const ovT = (introDelaySec > 0 && _isBodyOvTimeSynced(ov)) ? bodyTime : t;
@@ -1325,13 +1348,19 @@ async function _reelsWysiwygExportAttempt(params) {
             }
 
             // ── 绘制合并内容视频（支持四向羽化遮罩、几何遮罩与混合模式） ──
+            const resolveDesign = (typeof window !== 'undefined' && typeof window.ReelsCompositeMask?.resolveDesignDimensions === 'function')
+                ? window.ReelsCompositeMask.resolveDesignDimensions
+                : (tw, th) => (tw > th
+                    ? { designW: Math.max(2, Math.round(1080 * (tw / th)) || 1920), designH: 1080 }
+                    : { designW: 1080, designH: Math.max(2, Math.round(1080 * (th / tw)) || 1920) });
+            const { designW, designH } = resolveDesign(targetWidth, targetHeight);
             if (contentVideoPath && currentCvImg && !contentVideoDirectBg) {
                 const imgW = currentCvImg.naturalWidth || targetWidth;
                 const imgH = currentCvImg.naturalHeight || targetHeight;
                 if (typeof window !== 'undefined' && window.ReelsCompositeMask?.drawCompositedContentLayer) {
                     window.ReelsCompositeMask.drawCompositedContentLayer(ctx, currentCvImg, imgW, imgH, targetWidth, targetHeight, params, {
-                        designW: 1080,
-                        designH: 1920,
+                        designW,
+                        designH,
                     });
                 } else {
                     const { cropX, cropY, cropW, cropH } = _parseCropString(contentVideoCrop);
@@ -1341,32 +1370,29 @@ async function _reelsWysiwygExportAttempt(params) {
                     const sHeight = imgH * cropH;
 
                     const cScale = (contentVideoScale || 100) / 100;
-                    
-                    // Default width-fit
-                    const baseScale = targetWidth / sWidth;
+
+                    const baseScale = Math.min(targetWidth / sWidth, targetHeight / sHeight);
                     const finalScale = baseScale * cScale;
                     const drawW = sWidth * finalScale;
                     const drawH = sHeight * finalScale;
-                    
+
                     let drawX = (targetWidth - drawW) / 2;
                     let drawY = (targetHeight - drawH) / 2;
-                    
+
                     if (contentVideoX && contentVideoX !== 'center') {
                         const relX = parseFloat(contentVideoX);
-                        if (!isNaN(relX)) Math.abs(relX) <= 1 ? drawX += targetWidth * relX : drawX += relX;
+                        if (!isNaN(relX)) Math.abs(relX) <= 1 ? drawX += targetWidth * relX : drawX += (relX / designW) * targetWidth;
                     }
                     if (contentVideoY && contentVideoY !== 'center') {
                         const relY = parseFloat(contentVideoY);
-                        if (!isNaN(relY)) Math.abs(relY) <= 1 ? drawY += targetHeight * relY : drawY += relY;
+                        if (!isNaN(relY)) Math.abs(relY) <= 1 ? drawY += targetHeight * relY : drawY += (relY / designH) * targetHeight;
                     }
-                    
+
                     _drawImageFlipped(ctx, currentCvImg, sx, sy, sWidth, sHeight, drawX, drawY, drawW, drawH, contentVideoFlipH, contentVideoFlipV);
                 }
             }
 
-            // 预设与覆层坐标基于 1080×1920 虚拟画布设计；当导出分辨率不同（如 720×1280）时按比例缩放，确保字号、描边、卡片坐标完全一致
-            const designW = 1080;
-            const designH = Math.round(1080 * (targetHeight / targetWidth)) || 1920;
+            // 预设与覆层坐标基于 1080p 基准虚拟画布设计；同比例不同分辨率（如 720p）按短边 1080 统一缩放，横屏 1920×1080 保持 1:1
             const needDesignScale = (targetWidth !== designW || targetHeight !== designH);
             ctx.save();
             if (needDesignScale) {
@@ -1497,6 +1523,10 @@ async function _reelsWysiwygExportAttempt(params) {
         for (const ov of taskOverlays || []) {
             if (ov._exportImage) ov._exportImage.src = '';
             delete ov._exportImage;
+            if (ov._stickerKeyCanvas) {
+                try { ov._stickerKeyCanvas.width = 0; ov._stickerKeyCanvas.height = 0; } catch (_) {}
+                delete ov._stickerKeyCanvas;
+            }
             _releaseExportOverlayFrame(ov, true);
             delete ov._allOverlays;
         }
@@ -1533,6 +1563,10 @@ async function _reelsWysiwygExportAttempt(params) {
         for (const ov of taskOverlays || []) {
             if (ov._exportImage) ov._exportImage.src = '';
             delete ov._exportImage;
+            if (ov._stickerKeyCanvas) {
+                try { ov._stickerKeyCanvas.width = 0; ov._stickerKeyCanvas.height = 0; } catch (_) {}
+                delete ov._stickerKeyCanvas;
+            }
             _releaseExportOverlayFrame(ov, true);
             delete ov._allOverlays;
         }

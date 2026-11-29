@@ -2584,6 +2584,7 @@ function reelsApplyAnimationPreset(silent = false) {
         set('reels-typewriter-unread-opacity', opacity255);
         set('reels-typewriter-unread-opacity-range', opacity255);
     }
+    _syncSentenceFaithStyleToUI(preset);
     // 逐词预设的专属参数也必须落到 UI；否则换过另一种动态字幕后，
     // 当前预设会悄悄沿用上一种的缩放/透明度。
     set('reels-word-pop-min', preset.word_pop_random_min_scale);
@@ -3343,6 +3344,15 @@ function _readStyleFromUI() {
         tw_unrevealed_stroke_color: '#404040',
         tw_unrevealed_opacity: num('reels-typewriter-unread-opacity', 0) / 255,
 
+        // Per-sentence structured faith companion icons
+        sentence_faith_icons_enabled: chk('reels-sentence-faith-enabled'),
+        sentence_faith_hook_mode: val('reels-sentence-faith-hook') || 'auto_random',
+        sentence_faith_cta_mode: val('reels-sentence-faith-cta') || 'auto',
+        sentence_faith_icon_duo_enabled: document.getElementById('reels-sentence-faith-duo') ? chk('reels-sentence-faith-duo') : true,
+        sentence_faith_icon_size: num('reels-sentence-faith-size', 112),
+        sentence_faith_icon_offset_y: num('reels-sentence-faith-offset-y', -14),
+        sentence_faith_box_fade_in: Boolean(existingStyle.sentence_faith_box_fade_in),
+
         // Metronome
         metro_read_color: val('reels-metro-read-color') || '#FFFFFF',
         metro_read_stroke_color: '#000000',
@@ -3909,6 +3919,7 @@ function _writeStyleToUI(style) {
         normalTypewriterUnreadOpacity > 1 ? normalTypewriterUnreadOpacity : normalTypewriterUnreadOpacity * 255)));
     set('reels-typewriter-unread-opacity', normalTypewriterUnreadOpacity255);
     set('reels-typewriter-unread-opacity-range', normalTypewriterUnreadOpacity255);
+    _syncSentenceFaithStyleToUI(style);
 
     // Scrolling lyrics mode
     setChk('reels-scrolling-mode', style.scrolling_mode);
@@ -4557,6 +4568,7 @@ window.reelsInitChristmasIconPickers = function() {
             catBar.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;';
             const cats = [
                 { val: 'all', label: `全部 (${catalog.length})` },
+                { val: '高清写实', label: '✨ 高清实拍' },
                 { val: '飞羽红雀', label: '🪶 红雀羽毛' },
                 { val: '圣诞经典', label: '🔔 圣诞经典' },
                 { val: '萌物人物', label: '⛄ 萌物人物' },
@@ -4601,14 +4613,17 @@ window.reelsInitChristmasIconPickers = function() {
             </button>`;
         }).join('');
 
-        if (typeof window.drawHolidayStickerIcon === 'function') {
+        const repaintXmasThumbs = () => {
+            if (typeof window.drawHolidayStickerIcon !== 'function') return;
             grid.querySelectorAll('.reels-xmas-sub-icon-cvs').forEach((cvs) => {
                 const c = cvs.getContext && cvs.getContext('2d');
                 if (!c) return;
                 c.clearRect(0, 0, cvs.width, cvs.height);
                 window.drawHolidayStickerIcon(c, cvs.dataset.kind, 19, 19, 32, { time: 0.35 });
             });
-        }
+        };
+        repaintXmasThumbs();
+        window.addEventListener('reels-intro-assets-ready', repaintXmasThumbs);
 
         grid.addEventListener('click', (e) => {
             const chip = e.target.closest('.reels-xmas-sub-icon-chip');
@@ -4891,8 +4906,56 @@ window.reelsInitChristmasIconPickers = function() {
         });
     }
 
+    const faithIds = [
+        'reels-sentence-faith-enabled', 'reels-sentence-faith-duo',
+        'reels-sentence-faith-hook', 'reels-sentence-faith-cta',
+        'reels-sentence-faith-size', 'reels-sentence-faith-offset-y',
+    ];
+    for (const fid of faithIds) {
+        const el = document.getElementById(fid);
+        if (!el || el.dataset.faithBound) continue;
+        el.dataset.faithBound = '1';
+        const evt = (el.type === 'range') ? 'input' : 'change';
+        el.addEventListener(evt, () => {
+            _syncSentenceFaithReadouts();
+            if (typeof _readStyleFromUI === 'function' && typeof _persistSubtitleStyleByScope === 'function') {
+                _persistSubtitleStyleByScope(_readStyleFromUI());
+            }
+            if (typeof reelsUpdatePreview === 'function') reelsUpdatePreview(true);
+        });
+    }
+    _syncSentenceFaithReadouts();
+
     window.reelsSyncChristmasIconAdjustUI();
 };
+
+function _syncSentenceFaithReadouts() {
+    const szEl = document.getElementById('reels-sentence-faith-size');
+    const szVal = document.getElementById('reels-sentence-faith-size-val');
+    if (szEl && szVal) szVal.textContent = String(szEl.value || 112);
+    const oyEl = document.getElementById('reels-sentence-faith-offset-y');
+    const oyVal = document.getElementById('reels-sentence-faith-offset-y-val');
+    if (oyEl && oyVal) oyVal.textContent = String(oyEl.value ?? -14);
+}
+
+function _syncSentenceFaithStyleToUI(style = {}) {
+    if (typeof document === 'undefined' || !style) return;
+    const setEl = (id, v) => {
+        const e = document.getElementById(id);
+        if (e && v !== undefined) e.value = v;
+    };
+    const setC = (id, v) => {
+        const e = document.getElementById(id);
+        if (e && v !== undefined) e.checked = Boolean(v);
+    };
+    setC('reels-sentence-faith-enabled', Boolean(style.sentence_faith_icons_enabled));
+    setC('reels-sentence-faith-duo', style.sentence_faith_icon_duo_enabled !== false);
+    if (style.sentence_faith_hook_mode) setEl('reels-sentence-faith-hook', style.sentence_faith_hook_mode);
+    if (style.sentence_faith_cta_mode) setEl('reels-sentence-faith-cta', style.sentence_faith_cta_mode);
+    if (style.sentence_faith_icon_size !== undefined) setEl('reels-sentence-faith-size', style.sentence_faith_icon_size);
+    if (style.sentence_faith_icon_offset_y !== undefined) setEl('reels-sentence-faith-offset-y', style.sentence_faith_icon_offset_y);
+    _syncSentenceFaithReadouts();
+}
 
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     if (document.readyState === 'loading') {
@@ -5227,11 +5290,13 @@ function _reelsUpdatePreviewInternal() {
         }
 
         if (drawSource && cvW > 0) {
+            const layerDesign = (typeof window !== 'undefined' && typeof window.ReelsCompositeMask?.resolveDesignDimensions === 'function')
+                ? window.ReelsCompositeMask.resolveDesignDimensions(w, h)
+                : (w > h
+                    ? { designW: Math.max(2, Math.round(1080 * (w / h)) || 1920), designH: 1080 }
+                    : { designW: 1080, designH: Math.max(2, Math.round(1080 * (h / w)) || 1920) });
             if (typeof window !== 'undefined' && window.ReelsCompositeMask?.drawCompositedContentLayer) {
-                window.ReelsCompositeMask.drawCompositedContentLayer(ctx, drawSource, cvW, cvH, w, h, _selectedTask, {
-                    designW: 1080,
-                    designH: 1920,
-                });
+                window.ReelsCompositeMask.drawCompositedContentLayer(ctx, drawSource, cvW, cvH, w, h, _selectedTask, layerDesign);
             } else {
                 const { cropX, cropY, cropW, cropH } = _parseCropString(_selectedTask.contentVideoCrop);
                 const sx = cvW * cropX;
@@ -5240,7 +5305,7 @@ function _reelsUpdatePreviewInternal() {
                 const sHeight = cvH * cropH;
 
                 const cScale = (_selectedTask.contentVideoScale || 100) / 100;
-                const baseScale = w / sWidth;
+                const baseScale = Math.min(w / sWidth, h / sHeight);
                 const finalScale = baseScale * cScale;
                 const drawW = sWidth * finalScale;
                 const drawH = sHeight * finalScale;
@@ -5248,11 +5313,11 @@ function _reelsUpdatePreviewInternal() {
                 let drawY = (h - drawH) / 2;
                 if (_selectedTask.contentVideoX && _selectedTask.contentVideoX !== 'center') {
                     const relX = parseFloat(_selectedTask.contentVideoX);
-                    if (!isNaN(relX)) Math.abs(relX) <= 1 ? drawX += w * relX : drawX += (relX / 1080) * w;
+                    if (!isNaN(relX)) Math.abs(relX) <= 1 ? drawX += w * relX : drawX += (relX / layerDesign.designW) * w;
                 }
                 if (_selectedTask.contentVideoY && _selectedTask.contentVideoY !== 'center') {
                     const relY = parseFloat(_selectedTask.contentVideoY);
-                    if (!isNaN(relY)) Math.abs(relY) <= 1 ? drawY += h * relY : drawY += (relY / 1920) * h;
+                    if (!isNaN(relY)) Math.abs(relY) <= 1 ? drawY += h * relY : drawY += (relY / layerDesign.designH) * h;
                 }
                 _drawImageFlipped(ctx, drawSource, sx, sy, sWidth, sHeight, drawX, drawY, drawW, drawH, _selectedTask.contentVideoFlipH, _selectedTask.contentVideoFlipV);
             }
@@ -15127,8 +15192,7 @@ async function _exportSaveCoverPng(task, outputDirTrimmed, baseName) {
     if (!task.cover || !task.cover.enabled || task.cover.exportSeparate === false) return null;
 
     try {
-        const tw = Math.min(_reelsState.targetWidth || 1080, _reelsState.targetHeight || 1920);
-        const th = Math.max(_reelsState.targetWidth || 1080, _reelsState.targetHeight || 1920);
+        const [tw, th] = _sanitizeReelsResolution(_reelsState.targetWidth, _reelsState.targetHeight);
         const offCanvas = document.createElement('canvas');
         offCanvas.width = tw;
         offCanvas.height = th;
@@ -15202,8 +15266,7 @@ async function _exportSaveCoverPng(task, outputDirTrimmed, baseName) {
 async function _exportCoverVideo(task, taskStyle, outputDirTrimmed, baseName) {
     if (!task.cover || !task.cover.enabled || !task.cover.duration || parseFloat(task.cover.duration) <= 0) return null;
     try {
-        const tw = Math.min(_reelsState.targetWidth || 1080, _reelsState.targetHeight || 1920);
-        const th = Math.max(_reelsState.targetWidth || 1080, _reelsState.targetHeight || 1920);
+        const [tw, th] = _sanitizeReelsResolution(_reelsState.targetWidth, _reelsState.targetHeight);
         const offCanvas = document.createElement('canvas');
         offCanvas.width = tw;
         offCanvas.height = th;
@@ -16809,8 +16872,7 @@ async function _reelsStartExportImpl(options = {}) {
                     height: _reelsState.targetHeight || 1920,
                 });
             }
-            const tw = Math.min(_reelsState.targetWidth || 1080, _reelsState.targetHeight || 1920);
-            const th = Math.max(_reelsState.targetWidth || 1080, _reelsState.targetHeight || 1920);
+            const [tw, th] = _sanitizeReelsResolution(_reelsState.targetWidth, _reelsState.targetHeight);
 
         const taskStyle = job.subtitleStyle || _resolveSubtitleStyleForTask(task);
         const presetLabel = job.presetName ? ` [${job.presetName}]` : '';
@@ -16928,8 +16990,7 @@ async function _reelsStartExportImpl(options = {}) {
 
             // ═══ PNG 分层序列导出 ═══
             if (doPng && typeof window.reelsLayeredExport === 'function') {
-                const tw = Math.min(_reelsState.targetWidth || 1080, _reelsState.targetHeight || 1920);
-                const th = Math.max(_reelsState.targetWidth || 1080, _reelsState.targetHeight || 1920);
+                const [tw, th] = _sanitizeReelsResolution(_reelsState.targetWidth, _reelsState.targetHeight);
                 const offCanvas = document.createElement('canvas');
                 offCanvas.width = tw;
                 offCanvas.height = th;
@@ -17033,8 +17094,7 @@ async function _reelsStartExportImpl(options = {}) {
                 }
 
                 if (taskOverlays.length > 0 && taskOverlays.some(o => !o.disabled)) {
-                    const tw = Math.min(_reelsState.targetWidth || 1080, _reelsState.targetHeight || 1920);
-                    const th = Math.max(_reelsState.targetWidth || 1080, _reelsState.targetHeight || 1920);
+                    const [tw, th] = _sanitizeReelsResolution(_reelsState.targetWidth, _reelsState.targetHeight);
                     if (hasTimeSlice) {
                         // ⏱️ 时间切片模式：为每个切片生成独立的 PNG
                         overlayPngSlices = [];
@@ -17255,8 +17315,7 @@ async function _reelsStartExportImpl(options = {}) {
             // ═══ MP4 视频导出（WYSIWYG）═══
             if (doMp4 && (typeof window.reelsWysiwygExport === 'function')
                 && window.electronAPI && window.electronAPI.reelsComposeWysiwyg) {
-                const tw = Math.min(_reelsState.targetWidth || 1080, _reelsState.targetHeight || 1920);
-                const th = Math.max(_reelsState.targetWidth || 1080, _reelsState.targetHeight || 1920);
+                const [tw, th] = _sanitizeReelsResolution(_reelsState.targetWidth, _reelsState.targetHeight);
 
                 // ═══ V3 并行影子窗口检测 ═══
                 const cpuCores = navigator.hardwareConcurrency || 4;
@@ -18414,9 +18473,8 @@ function applyRestoredProject(result) {
 
 
         
-        // 恢复分辨率设置
-        const tw = Math.min(opts.targetWidth || 1080, opts.targetHeight || 1920);
-        const th = Math.max(opts.targetWidth || 1080, opts.targetHeight || 1920);
+        // 恢复分辨率设置（保留横/竖屏方向）
+        const [tw, th] = _sanitizeReelsResolution(opts.targetWidth, opts.targetHeight);
         _reelsState.targetWidth = tw;
         _reelsState.targetHeight = th;
         
@@ -18452,6 +18510,9 @@ function applyRestoredProject(result) {
         if (canvas) {
             canvas.width = tw;
             canvas.height = th;
+        }
+        if (typeof window !== 'undefined' && window.ReelsPreviewV2?.isOpen?.()) {
+            window.ReelsPreviewV2.resize?.(true);
         }
 
         _applyPreviewLoopMode();
@@ -19029,8 +19090,20 @@ window.reelsHandleCustomResolutionChange = function() {
     }
 };
 
+function _sanitizeReelsResolution(rawW, rawH) {
+    const toEven = (v, fallback) => {
+        const n = Math.round(Number(v) || fallback);
+        return Math.max(2, n % 2 === 0 ? n : n + 1);
+    };
+    return [toEven(rawW, 1080), toEven(rawH, 1920)];
+}
+if (typeof window !== 'undefined') {
+    window._sanitizeReelsResolution = _sanitizeReelsResolution;
+    window._reelsUpdateResolution = _reelsUpdateResolution;
+}
+
 function _reelsUpdateResolution(w, h) {
-    [w, h] = [Math.min(w, h), Math.max(w, h)];
+    [w, h] = _sanitizeReelsResolution(w, h);
     _reelsState.targetWidth = w;
     _reelsState.targetHeight = h;
 
@@ -19042,6 +19115,9 @@ function _reelsUpdateResolution(w, h) {
 
     _reelsUpdateResolutionUI(w, h);
 
+    if (typeof window !== 'undefined' && window.ReelsPreviewV2?.isOpen?.()) {
+        window.ReelsPreviewV2.resize?.(true);
+    }
     reelsUpdatePreview();
     _fitPreviewWhenReady();
 }
@@ -19050,6 +19126,7 @@ function _reelsUpdateResolutionUI(w, h) {
     const container = document.getElementById('reels-preview-container');
     if (container) {
         container.style.aspectRatio = `${w}/${h}`;
+        container.style.height = '';
         if (w >= h) {
             container.style.width = '380px';
         } else {
@@ -19946,6 +20023,33 @@ window.reelsApplyCvMaskPresetUI = function(presetId) {
     if (typeof showToast === 'function') showToast(`🎭 已应用前景遮罩预设：${preset.name}`, 'success');
 };
 
+window.reelsToggleCvInnerDragModeUI = function() {
+    const v2 = window.ReelsPreviewV2;
+    if (!v2 || typeof v2.setCvDragMode !== 'function') return;
+    const cur = typeof v2.getCvDragMode === 'function' ? v2.getCvDragMode() : 'auto';
+    const next = cur === 'inner' ? 'auto' : 'inner';
+    v2.setCvDragMode(next);
+    if (typeof showToast === 'function') {
+        showToast(next === 'inner' ? '🎯 已切到「拖圈内画面」：在右侧预览区可直接拖动人脸位置，拖黄角或滚轮可缩放大小' : '✋ 已切回「移前景/框」模式', 'info', 3500);
+    }
+};
+
+window.reelsResetCvInnerMaskUI = function() {
+    if (window.ReelsPreviewV2?.resetCvInnerMask) {
+        window.ReelsPreviewV2.resetCvInnerMask();
+        return;
+    }
+    const idx = _reelsState?.selectedIdx;
+    const task = (idx >= 0 && _reelsState?.tasks?.[idx]) ? _reelsState.tasks[idx] : null;
+    if (!task) return;
+    task.contentVideoMaskInnerX = 0;
+    task.contentVideoMaskInnerY = 0;
+    task.contentVideoMaskInnerScale = 100;
+    window.reelsSyncBackgroundTabUI?.(task);
+    window._syncCvPosControlToQueueIfEnabled?.(task, { includeInnerMask: true, commitIfSyncOff: true });
+    if (typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
+};
+
 function _copyBgmParamsToTask(sourceTask, targetTask) {
     if (!sourceTask || !targetTask || sourceTask === targetTask) return;
     targetTask.bgmClipOrder = sourceTask.bgmClipOrder || 'random';
@@ -19987,17 +20091,27 @@ function _flushBgQueueTableAndHistory(options = {}) {
     }
 }
 
-window._syncCvPosControlToQueueIfEnabled = function(sourceTask) {
-    if (!sourceTask || !_isBgQueueSyncEnabled()) return;
-    const targets = _getBgQueueTargetTasks();
-    for (const t of targets) {
-        if (t && t !== sourceTask) {
-            t.contentVideoX = sourceTask.contentVideoX || 'center';
-            t.contentVideoY = sourceTask.contentVideoY || 'center';
-            t.contentVideoScale = sourceTask.contentVideoScale != null ? sourceTask.contentVideoScale : 100;
+window._syncCvPosControlToQueueIfEnabled = function(sourceTask, options = {}) {
+    if (!sourceTask) return;
+    const syncEnabled = _isBgQueueSyncEnabled();
+    if (syncEnabled) {
+        const targets = _getBgQueueTargetTasks();
+        for (const t of targets) {
+            if (t && t !== sourceTask) {
+                t.contentVideoX = sourceTask.contentVideoX || 'center';
+                t.contentVideoY = sourceTask.contentVideoY || 'center';
+                t.contentVideoScale = sourceTask.contentVideoScale != null ? sourceTask.contentVideoScale : 100;
+                if (options.includeInnerMask) {
+                    t.contentVideoMaskInnerX = Number(sourceTask.contentVideoMaskInnerX) || 0;
+                    t.contentVideoMaskInnerY = Number(sourceTask.contentVideoMaskInnerY) || 0;
+                    t.contentVideoMaskInnerScale = sourceTask.contentVideoMaskInnerScale != null ? Number(sourceTask.contentVideoMaskInnerScale) : 100;
+                }
+            }
         }
     }
-    _flushBgQueueTableAndHistory({ immediate: false });
+    if (syncEnabled || options.commitIfSyncOff) {
+        _flushBgQueueTableAndHistory({ immediate: Boolean(options.commitIfSyncOff && !syncEnabled) });
+    }
 };
 
 window.reelsOnBgSyncAllQueueToggle = function(checked) {

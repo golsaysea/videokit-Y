@@ -794,12 +794,28 @@ class ReelsOverlayPanel {
                 <!-- 🎄 圣诞/节日小图标贴纸属性 (sticker覆层独有) -->
                 <div id="rop-sticker-props" class="rop-group" style="display:none; background:linear-gradient(180deg, rgba(22,163,74,0.10), rgba(15,23,42,0.55)); border:1px solid rgba(250,204,21,0.38); border-radius:8px; padding:10px;">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap;">
-                        <div class="rop-group-title" style="margin:0;color:#fde68a;">🎄 全库统一矢量贴纸与书写笔尖 (103款 · 画布直接拖拽缩放)</div>
-                        <button type="button" class="btn btn-secondary rop-btn" id="rop-sticker-add-more" style="padding:2px 8px;font-size:11px;background:rgba(22,163,74,0.28);color:#dcfce7;border:1px solid #4ade80;" title="保留当前小图标，再多放一个">+ 再放一个</button>
+                        <div class="rop-group-title" style="margin:0;color:#fde68a;">🎄 全库贴纸与高清实拍/外部动图 (画布直接拖拽缩放)</div>
+                        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                            <button type="button" class="btn btn-secondary rop-btn" id="rop-sticker-import-btn" style="padding:2px 8px;font-size:11px;background:rgba(56,189,248,0.22);color:#bae6fd;border:1px solid #38bdf8;" title="导入 Runway/Kling/可灵/即梦生成的 MP4/GIF/PNG 贴纸，支持智能去白底/黑底/绿幕">📁 导入视频/GIF/PNG贴纸</button>
+                            <button type="button" class="btn btn-secondary rop-btn" id="rop-sticker-add-more" style="padding:2px 8px;font-size:11px;background:rgba(22,163,74,0.28);color:#dcfce7;border:1px solid #4ade80;" title="保留当前小图标，再多放一个">+ 再放一个</button>
+                        </div>
+                    </div>
+
+                    <div id="rop-sticker-custom-media-row" style="display:none;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;padding:6px 8px;border-radius:6px;background:rgba(14,116,144,0.18);border:1px solid rgba(56,189,248,0.35);">
+                        <span id="rop-sticker-media-name" style="font-size:11px;color:#e0f2fe;flex:1;min-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🎬 自定义素材</span>
+                        <select id="rop-sticker-key-mode" class="rop-select" style="width:142px;font-size:10.5px;padding:2px 6px;" title="去除视频/图片的纯色背景底色">
+                            <option value="auto">✨ 智能识别去底</option>
+                            <option value="white">⬜ 去纯白底(护白羽)</option>
+                            <option value="black">⬛ 去纯黑底</option>
+                            <option value="green">🟩 绿幕抠像</option>
+                            <option value="none">🖼️ 保留原图透明</option>
+                        </select>
+                        <button type="button" class="btn btn-secondary rop-btn" id="rop-sticker-clear-media" style="padding:2px 7px;font-size:10.5px;">↩️ 恢复内置</button>
                     </div>
 
                     <div id="rop-sticker-category-tabs" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;">
-                        <button type="button" class="rop-btn rop-sticker-cat-tab active" data-cat="all" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">全部 (103)</button>
+                        <button type="button" class="rop-btn rop-sticker-cat-tab active" data-cat="all" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">全部 (110)</button>
+                        <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="高清写实" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">✨ 高清实拍</button>
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="霓虹数字" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">💡 霓虹数字</button>
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="飞羽红雀" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">🪶 红雀羽毛</button>
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="圣诞经典" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">🔔 圣诞经典</button>
@@ -1721,7 +1737,7 @@ class ReelsOverlayPanel {
 
                                     <details class="rop-scroll-subacc" id="rop-scroll-acc-tw-icons">
                                         <summary>
-                                            <span>✒️ 内置笔尖小图标库 (103款 · 全库动画互通含霓虹数字/跨年翻牌/美加国旗/花卉/火鸡/红雀/白鸽/小羊/驯鹿)</span>
+                                            <span>✒️ 内置笔尖小图标库 (110款 · 全库动画互通含高清实拍/霓虹数字/跨年翻牌/美加国旗/花卉/红雀/白鸽/小羊/驯鹿)</span>
                                             <span class="rop-acc-badge">点击展开</span>
                                         </summary>
                                         <div class="rop-scroll-subacc-body">
@@ -3039,6 +3055,14 @@ class ReelsOverlayPanel {
         this.container.querySelector('#rop-add-sticker')?.addEventListener('click', () => this._addStickerOverlay());
         this.container.querySelector('#rop-duplicate').addEventListener('click', () => this._duplicateOverlay());
         this.container.querySelector('#rop-delete').addEventListener('click', () => this._deleteOverlay());
+
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && !this._onIntroAssetsReady) {
+            this._onIntroAssetsReady = () => {
+                const grid = this.container?.querySelector('#rop-sticker-catalog-grid');
+                if (grid) this._repaintStickerCatalogThumbs(grid);
+            };
+            window.addEventListener('reels-intro-assets-ready', this._onIntroAssetsReady);
+        }
 
         // 📞 邀约电话快捷面板事件绑定
         this._bindPhoneCtaEvents();
@@ -5329,6 +5353,11 @@ class ReelsOverlayPanel {
             </button>`;
         }).join('');
 
+        this._repaintStickerCatalogThumbs(grid);
+    }
+
+    _repaintStickerCatalogThumbs(grid) {
+        if (!grid) return;
         const drawHolidayFn = (typeof window !== 'undefined' && typeof window.drawHolidayStickerIcon === 'function')
             ? window.drawHolidayStickerIcon
             : null;
@@ -5337,7 +5366,7 @@ class ReelsOverlayPanel {
             if (!c) return;
             c.clearRect(0, 0, cvs.width, cvs.height);
             if (drawHolidayFn) {
-                drawHolidayFn(c, cvs.dataset.kind, 20, 20, 34, { time: 0.35 });
+                drawHolidayFn(c, cvs.dataset.kind, 20, 20, 34, { time: 0.35, spriteFrame: 0 });
             }
         });
     }
@@ -5352,6 +5381,16 @@ class ReelsOverlayPanel {
         this._val('rop-sticker-size-num', sz);
         this._val('rop-sticker-shadow', ov.sticker_shadow !== false);
         this._val('rop-sticker-sparkles', Boolean(ov.sticker_sparkles));
+        const mediaRow = this.container.querySelector('#rop-sticker-custom-media-row');
+        const mediaNameEl = this.container.querySelector('#rop-sticker-media-name');
+        const keyModeEl = this.container.querySelector('#rop-sticker-key-mode');
+        const customPath = String(ov.sticker_media_path || '').trim();
+        if (mediaRow) mediaRow.style.display = customPath ? 'flex' : 'none';
+        if (mediaNameEl && customPath) {
+            const base = customPath.split(/[/\\]/).pop() || customPath;
+            mediaNameEl.textContent = `${ov.sticker_media_kind === 'video' ? '🎬' : '🖼️'} ${base}`;
+        }
+        if (keyModeEl) keyModeEl.value = ov.sticker_key_mode || 'auto';
     }
 
     _bindStickerEvents() {
@@ -5394,8 +5433,40 @@ class ReelsOverlayPanel {
             const kind = chip.dataset.kind;
             const meta = window.HOLIDAY_ICON_MAP?.[kind];
             ov.sticker_kind = kind;
+            ov.sticker_media_path = '';
+            ov.sticker_media_kind = '';
             if (meta) ov.name = `${meta.emoji} ${meta.label}`;
             this._renderStickerCatalogGrid(this._stickerCatFilter || 'all', kind);
+            this._syncStickerPropsUI(ov);
+            commitSticker(ov, true);
+        });
+
+        panel.querySelector('#rop-sticker-import-btn')?.addEventListener('click', async () => {
+            const mediaPath = await _pickCustomStickerMediaFile();
+            if (!mediaPath) return;
+            let ov = this._selectedOv;
+            if (!ov || ov.type !== 'sticker') {
+                ov = this._addStickerOverlay('xmas_mail_dove');
+            }
+            if (!ov) return;
+            _applyCustomMediaToStickerOverlay(ov, mediaPath);
+            this._syncStickerPropsUI(ov);
+            commitSticker(ov, true);
+        });
+        panel.querySelector('#rop-sticker-key-mode')?.addEventListener('change', (e) => {
+            const ov = this._selectedOv;
+            if (!ov || ov.type !== 'sticker') return;
+            ov.sticker_key_mode = e.target.value || 'auto';
+            commitSticker(ov);
+        });
+        panel.querySelector('#rop-sticker-clear-media')?.addEventListener('click', () => {
+            const ov = this._selectedOv;
+            if (!ov || ov.type !== 'sticker') return;
+            const fallbackMeta = window.HOLIDAY_ICON_MAP?.[ov.sticker_kind];
+            ov.sticker_media_path = '';
+            ov.sticker_media_kind = '';
+            if (fallbackMeta) ov.name = `${fallbackMeta.emoji} ${fallbackMeta.label}`;
+            this._syncStickerPropsUI(ov);
             commitSticker(ov, true);
         });
 
@@ -14244,6 +14315,10 @@ const INTRO_REVEAL_STYLE_TO_LAYOUT = {
     soft_vignette_fade: 'black_reveal',
     film_wake: 'black_reveal',
     black_slats: 'black_reveal',
+    text_fly_through: 'black_reveal',
+    mirror_slit: 'black_reveal',
+    bw_five_panels: 'black_reveal',
+    top_down_wipe: 'black_reveal',
     diagonal_slash: 'eagle_ink_reveal',
     center_wings_split: 'eagle_ink_reveal',
     horizon_sweep: 'eagle_ink_reveal',
@@ -15029,6 +15104,65 @@ async function _pickIntroCustomAudioFile() {
     }
     return '';
 }
+async function _pickCustomStickerMediaFile() {
+    if (window.electronAPI && typeof window.electronAPI.selectFiles === 'function') {
+        try {
+            const paths = await window.electronAPI.selectFiles({
+                title: '导入视频 / GIF / PNG 动画贴纸（支持自动去白底 / 黑底 / 绿幕）',
+                multiple: false,
+                filters: [
+                    { name: '视频与图片贴纸', extensions: ['mp4', 'mov', 'webm', 'mkv', 'avi', 'gif', 'png', 'webp', 'jpg', 'jpeg'] },
+                ],
+            });
+            if (Array.isArray(paths) && paths[0]) return paths[0];
+        } catch (_) {}
+    }
+    if (typeof document === 'undefined') return '';
+    return new Promise((resolve) => {
+        const inp = document.createElement('input');
+        inp.type = 'file';
+        inp.accept = 'video/*,.mp4,.mov,.webm,.mkv,.avi,.gif,.png,.webp,.jpg,.jpeg';
+        inp.style.display = 'none';
+        let settled = false;
+        const done = (val) => {
+            if (settled) return;
+            settled = true;
+            try { inp.remove(); } catch (_) {}
+            resolve(val || '');
+        };
+        inp.addEventListener('change', async () => {
+            const file = inp.files && inp.files[0];
+            if (!file) return done('');
+            const resolved = await _resolveDroppedOrPickedAudioPath(file);
+            done(resolved || '');
+        });
+        inp.addEventListener('cancel', () => done(''));
+        document.body.appendChild(inp);
+        inp.click();
+    });
+}
+function _applyCustomMediaToStickerOverlay(ov, mediaPath) {
+    if (!ov || !mediaPath) return ov;
+    const clean = String(mediaPath).trim();
+    const isAnim = /\.(mp4|mov|webm|mkv|avi|gif)(\?|#|$)/i.test(clean);
+    const base = clean.split(/[/\\]/).pop() || '自定义贴纸';
+    ov.sticker_media_path = clean;
+    ov.sticker_media_kind = isAnim ? 'video' : 'image';
+    if (!ov.sticker_key_mode) ov.sticker_key_mode = 'auto';
+    ov.name = `${isAnim ? '🎬' : '🖼️'} ${base}`;
+    ov.disabled = false;
+    delete ov._exportImage;
+    delete ov._framesDir;
+    delete ov._frameCount;
+    delete ov._frameCycleDuration;
+    delete ov._currentFrameImage;
+    delete ov._currentFramePath;
+    if (ov._stickerKeyCanvas) {
+        try { ov._stickerKeyCanvas.width = 0; ov._stickerKeyCanvas.height = 0; } catch (_) {}
+        delete ov._stickerKeyCanvas;
+    }
+    return ov;
+}
 function _applyPanelScopeMode(panel, targetScope, {
     scopeId, applyAllId, legacyChkId = '',
     getScopeTasks, syncStackFn, updateUiFn, getActiveOvFn, toastPrefix = '设置', toast = false,
@@ -15341,6 +15475,10 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
                                     <option value="horizon_sweep">🕊️ 晨曦雄鹰展翅上下拂开</option>
                                 </optgroup>
                                 <optgroup label="🖤 黑场渐亮 / 纯黑对开 / 电影遮幅">
+                                    <option value="text_fly_through">🔠 文字穿越镂空开场 (剪映爆款·字可改)</option>
+                                    <option value="mirror_slit">🪞 电影镜面蒙版中线拉开</option>
+                                    <option value="bw_five_panels">🎹 黑白遮罩·五栏错落开场</option>
+                                    <option value="top_down_wipe">⬇️ 顶端丝滑揭幕黑场开场</option>
                                     <option value="vertical_split">🖤 纯黑中线对开拉开（FB 1170616同款）</option>
                                     <option value="black_fade">🌑 电影感纯黑柔和渐亮淡入</option>
                                     <option value="letterbox_open">🎬 电影宽银幕上下黑幕推开</option>
@@ -18468,6 +18606,8 @@ class ReelsStickerPanel {
         if (existing) {
             const meta = (typeof window !== 'undefined' && window.HOLIDAY_ICON_MAP?.[kind]) || null;
             existing.sticker_kind = kind;
+            existing.sticker_media_path = '';
+            existing.sticker_media_kind = '';
             existing.sticker_text = '';
             existing.sticker_from = '';
             existing.sticker_to = '';
@@ -18540,6 +18680,8 @@ class ReelsStickerPanel {
             btn.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(15,23,42,0.55);color:#f8fafc;cursor:pointer;font-size:10px;line-height:1.2;transition:all 0.14s;';
 
             const cvs = document.createElement('canvas');
+            cvs.className = 'rsp-icon-thumb-cvs';
+            cvs.dataset.kind = item.id;
             cvs.width = 40;
             cvs.height = 40;
             cvs.style.cssText = 'width:34px;height:34px;pointer-events:none;';
@@ -18562,11 +18704,12 @@ class ReelsStickerPanel {
             });
             grid.appendChild(btn);
         }
+        this._repaintCatalogThumbnails(grid);
         const allChip = this.container.querySelector('.rsp-cat-chip[data-cat="all"]');
         if (allChip) allChip.textContent = `全部 (${catalog.length})`;
         const titleEl = this.container.querySelector('#rsp-catalog-title-text');
         if (titleEl) {
-            titleEl.textContent = `🎄 ${catalog.length}款全库动画小图标 (霓虹数字/美加花卉/国旗/火鸡/红雀/白鸽/小羊/驯鹿/十字架)`;
+            titleEl.textContent = `🎄 ${catalog.length}款全库动画小图标 (✨高清实拍/油画/霓虹数字/红雀/白鸽/小羊/驯鹿/十字架)`;
         }
         this._filterCatalogGrid();
     }
@@ -18675,6 +18818,16 @@ class ReelsStickerPanel {
             const isFlip = Boolean(target && target.sticker_kind === 'neon_digit_year_flip');
             const neonRow = this.container.querySelector('#rsp-neon-custom-row');
             if (neonRow) neonRow.style.display = isNeon ? 'flex' : 'none';
+            const customBar = this.container.querySelector('#rsp-custom-media-bar');
+            const badgeEl = this.container.querySelector('#rsp-media-badge');
+            const keySel = this.container.querySelector('#rsp-key-mode');
+            const customMediaPath = String(target?.sticker_media_path || '').trim();
+            if (customBar) customBar.style.display = customMediaPath ? 'flex' : 'none';
+            if (badgeEl && customMediaPath) {
+                const baseName = customMediaPath.split(/[/\\]/).pop() || customMediaPath;
+                badgeEl.textContent = `${target.sticker_media_kind === 'video' ? '🎬' : '🖼️'} ${baseName}`;
+            }
+            if (keySel) keySel.value = target?.sticker_key_mode || 'auto';
             const neonTextEl = this.container.querySelector('#rsp-sticker-text');
             if (neonTextEl) {
                 neonTextEl.style.display = isFlip ? 'none' : '';
@@ -18733,9 +18886,21 @@ class ReelsStickerPanel {
         `).join('');
 
         const layerAndActionHtml = `
-            <div style="display:flex;gap:4px;flex-wrap:nowrap;">
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
                 <button type="button" id="rsp-add-btn" class="rop-btn" style="flex:1;min-width:0;padding:4px 6px;font-size:10.5px;font-weight:700;background:linear-gradient(135deg,#15803d,#22c55e);color:#fff;border:1px solid #4ade80;border-radius:6px;cursor:pointer;white-space:nowrap;">➕ 放新小图标</button>
+                <button type="button" id="rsp-import-media-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;font-weight:700;background:rgba(56,189,248,0.22);color:#bae6fd;border:1px solid #38bdf8;border-radius:6px;cursor:pointer;white-space:nowrap;" title="导入 Runway/可灵/即梦/CapCut 导出的 MP4/WebM/GIF/PNG 贴纸并自动去白底/黑底/绿幕">📁 导入视频/PNG</button>
                 <button type="button" id="rsp-clear-btn" class="rop-btn" style="padding:4px 8px;font-size:10.5px;background:rgba(239,68,68,0.16);color:#fca5a5;border:1px solid rgba(239,68,68,0.4);border-radius:6px;cursor:pointer;white-space:nowrap;" title="清空当前任务及同步范围中的全部小图标">🗑️ 清空</button>
+            </div>
+            <div id="rsp-custom-media-bar" style="display:none;align-items:center;gap:5px;flex-wrap:wrap;padding:5px 7px;border-radius:6px;background:rgba(14,116,144,0.18);border:1px solid rgba(56,189,248,0.38);">
+                <span id="rsp-media-badge" style="font-size:10.5px;color:#e0f2fe;flex:1;min-width:95px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🎬 自定义素材</span>
+                <select id="rsp-key-mode" class="rop-select" style="width:136px;font-size:10.5px;padding:2px 5px;" title="去除视频或图片纯色背景底色">
+                    <option value="auto">✨ 智能识别去底</option>
+                    <option value="white">⬜ 去纯白底(护白羽)</option>
+                    <option value="black">⬛ 去纯黑底</option>
+                    <option value="green">🟩 绿幕抠像</option>
+                    <option value="none">🖼️ 保留原图透明</option>
+                </select>
+                <button type="button" id="rsp-clear-media-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;border-radius:5px;border:1px solid #475569;color:#e2e8f0;background:transparent;cursor:pointer;">↩️ 恢复内置</button>
             </div>
             <div id="rsp-layer-list" style="display:flex;flex-direction:column;gap:4px;"></div>
         `;
@@ -18772,7 +18937,8 @@ class ReelsStickerPanel {
                     </summary>
                     <div class="rop-scroll-acc-body" style="gap:6px;">
                         <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="all" style="font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(250,204,21,0.22);border:1px solid #facc15;color:#fef08a;cursor:pointer;">全部 (103)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="all" style="font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(250,204,21,0.22);border:1px solid #facc15;color:#fef08a;cursor:pointer;">全部 (110)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="高清写实" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">✨ 高清实拍</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="霓虹数字" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">💡 霓虹数字</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="飞羽红雀" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">🪶 红雀羽毛</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="圣诞经典" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">🔔 圣诞经典</button>
@@ -18922,6 +19088,28 @@ class ReelsStickerPanel {
             e.preventDefault();
             const active = this._getSelectedSticker();
             this.addOrApplySticker(active?.sticker_kind || 'jingle_bell', { forceNew: true });
+        });
+        q('#rsp-import-media-btn')?.addEventListener('click', async (e) => {
+            e.preventDefault();
+            const mediaPath = await _pickCustomStickerMediaFile();
+            if (!mediaPath) return;
+            this._syncToStickerOverlay((ov) => {
+                _applyCustomMediaToStickerOverlay(ov, mediaPath);
+            }, { structuralChange: true });
+        });
+        q('#rsp-key-mode')?.addEventListener('change', (e) => {
+            this._syncToStickerOverlay((ov) => {
+                ov.sticker_key_mode = e.target.value || 'auto';
+            });
+        });
+        q('#rsp-clear-media-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            this._syncToStickerOverlay((ov) => {
+                const fallbackMeta = window.HOLIDAY_ICON_MAP?.[ov.sticker_kind];
+                ov.sticker_media_path = '';
+                ov.sticker_media_kind = '';
+                if (fallbackMeta) ov.name = `${fallbackMeta.emoji} ${fallbackMeta.label}`;
+            }, { structuralChange: true });
         });
 
         q('#rsp-clear-btn')?.addEventListener('click', (e) => {
@@ -19088,6 +19276,26 @@ class ReelsStickerPanel {
                 }
                 this.refresh();
             });
+        });
+
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && !this._onIntroAssetsReady) {
+            this._onIntroAssetsReady = () => {
+                const grid = this.container?.querySelector('#rsp-catalog-grid');
+                if (grid) this._repaintCatalogThumbnails(grid);
+            };
+            window.addEventListener('reels-intro-assets-ready', this._onIntroAssetsReady);
+        }
+    }
+
+    _repaintCatalogThumbnails(grid) {
+        if (!grid || typeof window.drawHolidayStickerIcon !== 'function') return;
+        grid.querySelectorAll('.rsp-icon-thumb-cvs').forEach((cvs) => {
+            const c2d = cvs.getContext && cvs.getContext('2d');
+            if (!c2d) return;
+            c2d.clearRect(0, 0, cvs.width, cvs.height);
+            try {
+                window.drawHolidayStickerIcon(c2d, cvs.dataset.kind, 20, 20, 32, { angleDeg: 0, timeSec: 0.35, shadow: true, spriteFrame: 0 });
+            } catch (_) {}
         });
     }
 

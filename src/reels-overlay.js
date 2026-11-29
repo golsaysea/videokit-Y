@@ -1611,7 +1611,7 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
     ['scroll_parchment_unroll', '📜 复古羊皮圣经卷轴展开开场', '上下双实木卷轴随古雅羊皮纸徐徐卷开', 'gift', 'gift_scroll_reveal', 'ivory_linen', 'wax_scroll', 2.4, 0],
     ['scroll_royal_wax_seal', '✉️ 火漆印信封裂封开启开场', '金边火漆封印碎开+米白信笺左右翻开', 'gift', 'gift_scroll_reveal', 'burgundy_opera', 'envelope_flap', 2.2, 0],
 
-    // —— 🖤 黑场渐亮 / 纯黑竖缝对开 / 电影遮幅开场 (8款，含 FB 1170616435420699 同款) ——
+    // —— 🖤 黑场渐亮 / 纯黑竖缝对开 / 电影遮幅开场 (12款，含 FB 1170616435420699 & FB 3002012650146420 三大爆款开场) ——
     ['black_slit_fb', '🖤 纯黑中线对开 (FB 1170616同款)', '0s纯黑竖缝向两侧拉开，字幕直接在黑场上浮现', 'black', 'black_reveal', 'pure_black', 'vertical_split', 2.6, 0, false],
     ['black_slit_delay', '⬛ 纯黑中线对开（先开黑幕再朗读）', '纯黑画面自中线向两侧拉开后再开始正片声音', 'black', 'black_reveal', 'pure_black', 'vertical_split', 2.4, 0, true],
     ['black_fade_zero', '🌒 纯黑渐亮淡入（0s直接开口）', '电影感纯黑画面柔和渐亮至正片，语音0s开讲', 'black', 'black_reveal', 'pure_black', 'black_fade', 2.0, 0, false],
@@ -1620,6 +1620,10 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
     ['black_spotlight_wake', '🔦 黑夜柔和聚光破黑渐亮', '柔和光晕自黑屏中心缓慢扩散照亮画面', 'black', 'black_reveal', 'pure_black', 'soft_vignette_fade', 2.2, 0, true],
     ['black_film_flash', '⚡ 黑场胶片暖光闪白唤醒', '漆黑片头微光曝光脉冲后过渡到清晰正片', 'black', 'black_reveal', 'pure_black', 'film_wake', 1.8, 0, true],
     ['black_blinds_matte', '◼️ 极简纯黑横条逐行收起', '哑光纯黑百叶横条自上而下依次收起露出正片', 'black', 'black_reveal', 'pure_black', 'black_slats', 2.0, 12, true],
+    ['black_text_fly_through', '🔠 文字穿越镂空开场 (剪映爆款)', '纯黑巨字镂空透出正片画面，镜头穿越文字进入全屏（文字可改）', 'black', 'black_reveal', 'pure_black', 'text_fly_through', 2.0, 0, false, 'FAITH'],
+    ['black_mirror_slit', '🪞 电影镜面蒙版中线拉开', '纯黑屏幕从中央一线微光向上下优雅对称推开露出正片', 'black', 'black_reveal', 'pure_black', 'mirror_slit', 2.0, 0, true],
+    ['black_bw_five_panels', '🎹 黑白遮罩·五栏错落开场', '五栏竖屏遮罩由中心向两侧阶梯错落拉开（剪映同款）', 'black', 'black_reveal', 'pure_black', 'bw_five_panels', 2.1, 5, true],
+    ['black_top_down_curtain', '⬇️ 顶端丝滑揭幕黑场开场', '极简纯黑幕布自上而下丝滑揭开，干净高级露出正片', 'black', 'black_reveal', 'pure_black', 'top_down_wipe', 1.8, 0, false],
 
     // —— 🦅 白头鹰水墨划开开场 (5款) ——
     ['eagle_ink_slash', '🦅 白头鹰俯冲水墨斜划开场', '白头鹰携水墨笔锋斜划撕开宣纸现出正片', 'eagle', 'eagle_ink_reveal', 'ivory_linen', 'diagonal_slash', 2.4, 0, true],
@@ -1705,9 +1709,10 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
     ['sfx_autumn_guitar', '🎸 纯音效·治愈木吉他晨光 (Autumn风格)', '温和愉悦手指木吉他分解和弦伴轻弦，百听不厌日常灵修', 'sfx_only', 'audio_only', '', 'audio_only', 1.8, 0, false],
     ['sfx_xmas_sleigh', '🎅 纯音效·圣诞欢庆雪橇铃管弦 (节日喜庆)', '真实雪橇铃+圣诞欢快旋律配温暖弦乐，瞬间点亮节日氛围', 'sfx_only', 'audio_only', '', 'audio_only', 1.8, 0, false],
     ['sfx_blinds_pull', '🪟 纯音效·实录百叶窗拉动动作音 (无钢琴)', '纯粹物理百叶窗拉绳与叶片翻转声，绝无钢琴伴奏混入', 'sfx_only', 'audio_only', '', 'audio_only', 1.2, 0, true],
-].forEach(([id, name, tag, intro_category, intro_layout, intro_curtain_theme, intro_curtain_style, duration, extra, delayBody]) => {
+].forEach(([id, name, tag, intro_category, intro_layout, intro_curtain_theme, intro_curtain_style, duration, extra, delayBody, defaultCenterText]) => {
     const isBlinds = intro_layout === 'blinds_reveal' || intro_curtain_style === 'black_slats';
     const isValanceCurtain = intro_layout === 'curtain_reveal' && Boolean(extra);
+    const presetCenterText = defaultCenterText ? String(defaultCenterText) : '';
     INTRO_COUNTDOWN_PRESETS[id] = {
         id,
         name,
@@ -1722,12 +1727,12 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
         intro_slat_count: isBlinds ? (Number(extra) || 12) : 0,
         intro_top_text: '',
         intro_center_mode: 'fixed',
-        intro_center_text: '',
+        intro_center_text: presetCenterText,
         intro_target_date: '12-25',
         intro_day_offset: 0,
         intro_bottom_text: '',
         intro_top_font_family: 'Montserrat',
-        intro_center_font_family: 'Montserrat',
+        intro_center_font_family: presetCenterText ? 'Arial Black' : 'Montserrat',
         intro_bottom_font_family: 'Montserrat',
         intro_center_color: (INTRO_CURTAIN_THEMES[intro_curtain_theme]?.trimColor) || '#FDE68A',
         intro_ring_theme: 'xmas_rainbow',
@@ -2331,6 +2336,10 @@ function createStickerOverlay(opts = {}) {
         sticker_from: opts.sticker_from !== undefined ? String(opts.sticker_from) : '',
         sticker_to: opts.sticker_to !== undefined ? String(opts.sticker_to) : '',
         sticker_color: opts.sticker_color ? String(opts.sticker_color) : '',
+        sticker_media_path: opts.sticker_media_path ? String(opts.sticker_media_path) : '',
+        sticker_media_kind: opts.sticker_media_kind ? String(opts.sticker_media_kind) : '',
+        sticker_key_mode: opts.sticker_key_mode || 'auto',
+        sticker_key_tolerance: opts.sticker_key_tolerance !== undefined ? Number(opts.sticker_key_tolerance) : 36,
         sticker_shadow: opts.sticker_shadow !== false,
         sticker_sparkles: Boolean(opts.sticker_sparkles),
         x: opts.x !== undefined ? Number(opts.x) : 410,
@@ -3417,8 +3426,194 @@ function _applyOverlayInOutAnim(ctx, ov, currentTime, start, end, centerX, cente
     return animOpFactor;
 }
 
+const _stickerStaticKeyCache = new Map();
+
+function _detectStickerAutoKeyMode(data, w, h) {
+    if (!data || w < 2 || h < 2) return 'none';
+    const corners = [0, w - 1, (h - 1) * w, (h - 1) * w + (w - 1)];
+    let transparent = 0, white = 0, black = 0, green = 0;
+    for (const idx of corners) {
+        const o = idx * 4;
+        const r = data[o], g = data[o + 1], b = data[o + 2], a = data[o + 3];
+        if (a < 200) { transparent++; continue; }
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        if (g - Math.max(r, b) >= 26 && g >= 65) green++;
+        else if (mn >= 218 && (mx - mn) <= 32) white++;
+        else if (mx <= 34 && (mx - mn) <= 28) black++;
+    }
+    if (transparent >= 2) return 'none';
+    if (green >= 2) return 'green';
+    if (white >= 2) return 'white';
+    if (black >= 2) return 'black';
+    return 'none';
+}
+
 /**
- * 渲染独立圣诞/节日小图标贴纸覆层 (`type: 'sticker'`)。
+ * Pure RGBA matte removal helper shared across preview, export, and unit tests.
+ * Uses connected exterior flood-fill (BFS from borders) for white/black studio backdrops
+ * so white feathers or black pupils inside the subject remain 100% opaque.
+ */
+function _applyStickerMatteToRgba(data, w, h, keyMode = 'auto', tolerance = 36) {
+    if (!data || w <= 0 || h <= 0) return 'none';
+    const requested = String(keyMode || 'auto').toLowerCase();
+    const resolved = requested === 'auto' ? _detectStickerAutoKeyMode(data, w, h) : requested;
+    if (!resolved || resolved === 'none') return 'none';
+
+    const tol = Math.max(8, Math.min(95, Number(tolerance) || 36));
+    const total = w * h;
+    if (resolved === 'green') {
+        const tolG = Math.max(14, Math.min(72, Math.round(tol * 0.85)));
+        const softLow = Math.max(6, Math.round(tolG * 0.45));
+        const span = Math.max(1, tolG - softLow);
+        for (let i = 0; i < total; i++) {
+            const o = i * 4;
+            const r = data[o], g = data[o + 1], b = data[o + 2], a = data[o + 3];
+            if (a === 0) continue;
+            const rbMax = Math.max(r, b);
+            const excess = g - rbMax;
+            if (excess > tolG && g > 55) {
+                data[o + 3] = 0;
+            } else if (excess > softLow && g > 55) {
+                const factor = Math.max(0, 1 - (excess - softLow) / span);
+                data[o + 3] = Math.round(a * factor * factor);
+                data[o + 1] = Math.min(g, rbMax + 2);
+            }
+        }
+        return 'green';
+    }
+
+    const isWhite = resolved === 'white';
+    const whiteMin = Math.max(165, 255 - Math.round(tol * 0.72));
+    const blackMax = Math.min(110, Math.round(tol * 0.95));
+    const satCap = Math.max(18, Math.round(tol * 0.68));
+
+    const matchBg = (idx) => {
+        const o = idx * 4;
+        const a = data[o + 3];
+        if (a < 24) return true;
+        const r = data[o], g = data[o + 1], b = data[o + 2];
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        if ((mx - mn) > satCap) return false;
+        return isWhite ? (mn >= whiteMin) : (mx <= blackMax);
+    };
+
+    const isBg = new Uint8Array(total);
+    const vis = new Uint8Array(total);
+    const queue = new Int32Array(total);
+    let head = 0, tail = 0;
+    const tryPush = (idx) => {
+        if (vis[idx] || !matchBg(idx)) return;
+        vis[idx] = 1;
+        isBg[idx] = 1;
+        queue[tail++] = idx;
+    };
+    for (let x = 0; x < w; x++) {
+        tryPush(x);
+        tryPush((h - 1) * w + x);
+    }
+    for (let y = 0; y < h; y++) {
+        tryPush(y * w);
+        tryPush(y * w + (w - 1));
+    }
+    while (head < tail) {
+        const idx = queue[head++];
+        const x = idx % w;
+        const y = (idx / w) | 0;
+        if (x > 0) tryPush(idx - 1);
+        if (x + 1 < w) tryPush(idx + 1);
+        if (y > 0) tryPush(idx - w);
+        if (y + 1 < h) tryPush(idx + w);
+    }
+
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            const idx = y * w + x;
+            const o = idx * 4;
+            if (isBg[idx]) {
+                data[o + 3] = 0;
+                continue;
+            }
+            let bgNbrs = 0;
+            if (x > 0 && isBg[idx - 1]) bgNbrs++;
+            if (x + 1 < w && isBg[idx + 1]) bgNbrs++;
+            if (y > 0 && isBg[idx - w]) bgNbrs++;
+            if (y + 1 < h && isBg[idx + w]) bgNbrs++;
+            if (bgNbrs > 0) {
+                const mx = Math.max(data[o], data[o + 1], data[o + 2]);
+                const mn = Math.min(data[o], data[o + 1], data[o + 2]);
+                if (isWhite && mx > 180 && (mx - mn) < 42) {
+                    data[o + 3] = Math.round(data[o + 3] * (bgNbrs >= 2 ? 0.36 : 0.66));
+                } else if (!isWhite && mx < 95 && (mx - mn) < 38) {
+                    data[o + 3] = Math.round(data[o + 3] * (bgNbrs >= 2 ? 0.40 : 0.70));
+                }
+            }
+        }
+    }
+    return resolved;
+}
+
+function _applyStickerMatteKey(drawable, ov, srcW, srcH, timeBucket = -1) {
+    if (!drawable || !ov) return drawable;
+    const keyMode = String(ov.sticker_key_mode || 'auto').toLowerCase();
+    if (keyMode === 'none') return drawable;
+    if (typeof document === 'undefined' || !document.createElement) return drawable;
+
+    const tol = Number(ov.sticker_key_tolerance) || 36;
+    const maxDim = 540;
+    const scale = Math.min(1, maxDim / Math.max(1, srcW, srcH));
+    const kw = Math.max(2, Math.round(srcW * scale));
+    const kh = Math.max(2, Math.round(srcH * scale));
+    const isAnimated = timeBucket >= 0;
+    const staticSig = !isAnimated ? `${ov.sticker_media_path || ''}|${keyMode}|${tol}|${kw}x${kh}` : '';
+
+    if (!isAnimated && staticSig && _stickerStaticKeyCache.has(staticSig)) {
+        return _stickerStaticKeyCache.get(staticSig);
+    }
+
+    let workCanvas = isAnimated ? ov._stickerKeyCanvas : null;
+    if (isAnimated && workCanvas && workCanvas._stickerFrameSig === `${timeBucket}|${keyMode}|${tol}|${kw}x${kh}`) {
+        return workCanvas;
+    }
+    if (!workCanvas) {
+        workCanvas = document.createElement('canvas');
+        if (isAnimated) ov._stickerKeyCanvas = workCanvas;
+    }
+    if (workCanvas.width !== kw || workCanvas.height !== kh) {
+        workCanvas.width = kw;
+        workCanvas.height = kh;
+    }
+    const wCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+    if (!wCtx) return drawable;
+    try {
+        wCtx.clearRect(0, 0, kw, kh);
+        wCtx.drawImage(drawable, 0, 0, kw, kh);
+        const imgData = wCtx.getImageData(0, 0, kw, kh);
+        const applied = _applyStickerMatteToRgba(imgData.data, kw, kh, keyMode, tol);
+        if (applied !== 'none') wCtx.putImageData(imgData, 0, 0);
+        if (isAnimated) {
+            workCanvas._stickerFrameSig = `${timeBucket}|${keyMode}|${tol}|${kw}x${kh}`;
+        } else if (staticSig) {
+            if (_stickerStaticKeyCache.size >= 24) {
+                const oldestKey = _stickerStaticKeyCache.keys().next().value;
+                const oldCanvas = _stickerStaticKeyCache.get(oldestKey);
+                _releaseCanvasSurface(oldCanvas);
+                _stickerStaticKeyCache.delete(oldestKey);
+            }
+            _stickerStaticKeyCache.set(staticSig, workCanvas);
+        }
+        return workCanvas;
+    } catch (_) {
+        return drawable;
+    }
+}
+
+function _isAnimatedStickerMediaPath(mediaPath, mediaKind = '') {
+    if (mediaKind === 'video') return true;
+    return /\.(mp4|mov|webm|mkv|avi|gif)(\?|#|$)/i.test(String(mediaPath || ''));
+}
+
+/**
+ * 渲染独立圣诞/节日小图标贴纸覆层 (`type: 'sticker'`)，同时支持导入外部视频/GIF/PNG 贴纸及智能去底。
  */
 function _drawStickerOverlay(ctx, ov, x, y, w, h, currentTime = 0) {
     if (!ctx || !ov || w <= 0 || h <= 0) return;
@@ -3439,27 +3634,65 @@ function _drawStickerOverlay(ctx, ov, x, y, w, h, currentTime = 0) {
         ctx.shadowOffsetY = Math.max(2, drawDiameter * 0.03);
     }
 
-    const drawHolidayFn = (typeof drawHolidayStickerIcon === 'function')
-        ? drawHolidayStickerIcon
-        : (typeof window !== 'undefined' && typeof window.drawHolidayStickerIcon === 'function' ? window.drawHolidayStickerIcon : null);
     let drawn = false;
-    if (drawHolidayFn) {
-        drawn = Boolean(drawHolidayFn(ctx, kind, cx, cy, drawDiameter, {
-            time: currentTime,
-            text: ov.sticker_text,
-            from: ov.sticker_from,
-            to: ov.sticker_to,
-            glowColor: ov.sticker_color,
-        }));
-    }
-    if (!drawn) {
-        const naId = kind.startsWith('na_') ? kind : `na_${kind}`;
-        if (typeof _drawNaEmblemArtwork === 'function' && _drawNaEmblemArtwork(ctx, naId, cx, cy, drawDiameter * 0.44, { time: currentTime })) {
+    const customMediaPath = String(ov.sticker_media_path || '').trim();
+    if (customMediaPath) {
+        const isAnimMedia = _isAnimatedStickerMediaPath(customMediaPath, ov.sticker_media_kind);
+        let rawDrawable = null;
+        if (isAnimMedia) {
+            rawDrawable = _resolveVideoDrawableForOverlay(ov, customMediaPath, currentTime);
+        } else {
+            rawDrawable = (ov._exporting && ov._exportImage) || _getCachedImage(customMediaPath);
+        }
+        if (rawDrawable) {
+            const srcW = Number(rawDrawable.naturalWidth || rawDrawable.videoWidth || rawDrawable.width || 0);
+            const srcH = Number(rawDrawable.naturalHeight || rawDrawable.videoHeight || rawDrawable.height || 0);
+            if (srcW > 0 && srcH > 0) {
+                const start = parseFloat(ov.start || 0);
+                const timeBucket = isAnimMedia ? Math.floor(Math.max(0, currentTime - start) * 30) : -1;
+                const finalDrawable = _applyStickerMatteKey(rawDrawable, ov, srcW, srcH, timeBucket);
+                const fitRatio = Math.min(drawDiameter / srcW, drawDiameter / srcH);
+                const dw = srcW * fitRatio;
+                const dh = srcH * fitRatio;
+                try {
+                    ctx.drawImage(finalDrawable, cx - dw / 2, cy - dh / 2, dw, dh);
+                    drawn = true;
+                } catch (_) {}
+            }
+        }
+        // Keep a subtle clean placeholder outline only while async media loads in UI preview
+        if (!drawn && !ov._exporting) {
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 4]);
+            ctx.strokeRect(cx - drawDiameter * 0.42, cy - drawDiameter * 0.42, drawDiameter * 0.84, drawDiameter * 0.84);
+            ctx.setLineDash([]);
             drawn = true;
         }
     }
-    if (!drawn && typeof _drawXmasGoldenBellOrnament === 'function') {
-        _drawXmasGoldenBellOrnament(ctx, cx, cy, drawDiameter / 48, 0, '#F59E0B', '#DC2626');
+
+    if (!drawn) {
+        const drawHolidayFn = (typeof drawHolidayStickerIcon === 'function')
+            ? drawHolidayStickerIcon
+            : (typeof window !== 'undefined' && typeof window.drawHolidayStickerIcon === 'function' ? window.drawHolidayStickerIcon : null);
+        if (drawHolidayFn) {
+            drawn = Boolean(drawHolidayFn(ctx, kind, cx, cy, drawDiameter, {
+                time: currentTime,
+                text: ov.sticker_text,
+                from: ov.sticker_from,
+                to: ov.sticker_to,
+                glowColor: ov.sticker_color,
+            }));
+        }
+        if (!drawn) {
+            const naId = kind.startsWith('na_') ? kind : `na_${kind}`;
+            if (typeof _drawNaEmblemArtwork === 'function' && _drawNaEmblemArtwork(ctx, naId, cx, cy, drawDiameter * 0.44, { time: currentTime })) {
+                drawn = true;
+            }
+        }
+        if (!drawn && typeof _drawXmasGoldenBellOrnament === 'function') {
+            _drawXmasGoldenBellOrnament(ctx, cx, cy, drawDiameter / 48, 0, '#F59E0B', '#DC2626');
+        }
     }
 
     if (ov.cta_loop_anim === 'twinkle' || ov.sticker_sparkles) {
@@ -3537,6 +3770,88 @@ function _drawImageOverlay(ctx, ov, x, y, w, h) {
 }
 
 /**
+ * 统一解析当前时间点的视频/GIF/图片序列帧图像源，供视频覆层与自定义动图贴纸共用。
+ */
+function _resolveVideoDrawableForOverlay(ov, videoPath, currentTime = 0) {
+    if (!ov || !videoPath) return null;
+    const start = parseFloat(ov.start || 0);
+    const videoOffset = parseFloat(ov.video_start_offset || 0);
+    const relTime = Math.max(0, currentTime - start) + videoOffset;
+    const isGif = String(videoPath).toLowerCase().endsWith('.gif');
+
+    if (ov.is_img_sequence && ov.sequence_frames && ov.sequence_frames.length > 0) {
+        const fps = ov.fps || 30;
+        let frameIdx = Math.floor(relTime * fps);
+        if (frameIdx >= ov.sequence_frames.length) frameIdx = frameIdx % ov.sequence_frames.length;
+        return (ov._exporting && ov._currentFrameImage)
+            ? ov._currentFrameImage
+            : _getCachedImage(ov.sequence_frames[frameIdx]);
+    }
+    if (ov._exporting && ov._framesDir) {
+        const fps = 30;
+        let frameIdx = Math.floor(relTime * fps);
+        if (ov._frameCount > 0 && frameIdx >= ov._frameCount) {
+            frameIdx = frameIdx % Math.max(1, ov._frameCount);
+        }
+        const frameName = `frame_${String(frameIdx + 1).padStart(6, '0')}.png`;
+        const fPath = `${ov._framesDir}/${frameName}`;
+        return ov._currentFrameImage || _getCachedImage(_normalizeOverlayMediaPath(fPath));
+    }
+    if (isGif) {
+        const gifData = _getGifDecoder(videoPath);
+        if (gifData && gifData.ready && gifData.frameCount > 0) {
+            const nativeFps = gifData.nativeFps || 10;
+            const speedMul = (ov.fps && ov.fps !== 30) ? (ov.fps / nativeFps) : 1;
+            const totalGifDur = gifData.totalDuration || 1;
+            const loopedTime = (relTime * speedMul) % totalGifDur;
+            let accumulated = 0;
+            let targetFrame = 0;
+            for (let fi = 0; fi < gifData.frameCount; fi++) {
+                accumulated += (gifData.frameDurations[fi] || 100) / 1000;
+                if (loopedTime < accumulated) { targetFrame = fi; break; }
+                targetFrame = fi;
+            }
+            const frame = gifData.frames[targetFrame] || gifData.frames[0] || null;
+            _ensureGifFrameDecoded(gifData, targetFrame);
+            return frame;
+        }
+        return null;
+    }
+
+    const vid = _getCachedVideo(videoPath);
+    if (vid && vid.readyState >= 2) {
+        const d = vid.duration || 1;
+        const targetTime = relTime % d;
+        const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        const prevMasterTime = Number(vid._reelsLastMasterTime);
+        const prevWallTime = Number(vid._reelsLastWallTime);
+        const hasPreviousSample = Number.isFinite(prevMasterTime) && Number.isFinite(prevWallTime);
+        const wallDelta = hasPreviousSample ? nowMs - prevWallTime : Infinity;
+        const masterDelta = hasPreviousSample ? currentTime - prevMasterTime : 0;
+        const timeAdvancing = hasPreviousSample && wallDelta >= 0 && wallDelta < 500 && masterDelta > 0.0005;
+        vid._reelsLastMasterTime = currentTime;
+        vid._reelsLastWallTime = nowMs;
+        vid._reelsLastPreviewTime = relTime;
+
+        if (!timeAdvancing) {
+            if (!vid.paused) vid.pause();
+            if (!vid.seeking && Math.abs(vid.currentTime - targetTime) > 0.05) {
+                vid.currentTime = targetTime;
+            }
+        } else {
+            if (vid.paused && typeof document !== 'undefined' && document.visibilityState === 'visible') {
+                if (!vid.seeking) vid.currentTime = targetTime;
+                vid.play().catch(() => {});
+            } else if (!vid.seeking && Math.abs(vid.currentTime - targetTime) > 0.5) {
+                vid.currentTime = targetTime;
+            }
+        }
+        return vid;
+    }
+    return null;
+}
+
+/**
  * 渲染视频覆层 (内部)。
  * 支持导出模式 (PNG序列) 和 预览模式(<video> / <img>)
  */
@@ -3549,106 +3864,7 @@ function _drawVideoOverlay(ctx, ov, x, y, w, h, currentTime) {
     const flipY = ov.flip_y || false;
     const keepAspect = ov.keep_aspect !== false;
     const blendMode = ov.blend_mode || 'source-over';
-    
-    // 相对本覆层的播放时间
-    const start = parseFloat(ov.start || 0);
-    const videoOffset = parseFloat(ov.video_start_offset || 0);
-    let relTime = Math.max(0, currentTime - start) + videoOffset;
-
-    let drawable = null;
-    const isGif = videoPath ? videoPath.toLowerCase().endsWith('.gif') : false;
-
-    if (ov.is_img_sequence && ov.sequence_frames && ov.sequence_frames.length > 0) {
-        // ═══ 图像序列处理 (预览与导出通用) ═══
-        const fps = ov.fps || 30;
-        let frameIdx = Math.floor(relTime * fps);
-        if (frameIdx >= ov.sequence_frames.length) {
-            frameIdx = frameIdx % ov.sequence_frames.length; // loop
-        }
-        if (ov._exporting && ov._currentFrameImage) {
-            drawable = ov._currentFrameImage;
-        } else {
-            drawable = _getCachedImage(ov.sequence_frames[frameIdx]);
-        }
-    } else if (ov._exporting && ov._framesDir) {
-        // ═══ 导出模式：读取预处理的 PNG 序列 ═══
-        const fps = 30; // 假设提取是30fps
-        let frameIdx = Math.floor(relTime * fps);
-        if (frameIdx >= ov._frameCount) {
-            frameIdx = frameIdx % Math.max(1, ov._frameCount); // loop
-        }
-        const frameName = `frame_${String(frameIdx + 1).padStart(6, '0')}.png`;
-        const fPath = `${ov._framesDir}/${frameName}`;
-        if (ov._currentFrameImage) {
-            drawable = ov._currentFrameImage;
-        } else {
-            drawable = _getCachedImage(_normalizeOverlayMediaPath(fPath)); 
-        }
-    } else {
-        // ═══ 预览模式：使用 <video> 或 GIF 解码器 ═══
-        if (isGif) {
-            // GIF: 使用 ImageDecoder 逐帧解码，按原始帧时长播放
-            const gifData = _getGifDecoder(videoPath);
-            if (gifData && gifData.ready && gifData.frameCount > 0) {
-                // 计算速度倍率：ov.fps / 原始帧率，默认 1x 原速
-                const nativeFps = gifData.nativeFps || 10;
-                const speedMul = (ov.fps && ov.fps !== 30) ? (ov.fps / nativeFps) : 1;
-                const adjustedTime = relTime * speedMul;
-                const totalGifDur = gifData.totalDuration || 1;
-                const loopedTime = adjustedTime % totalGifDur;
-                // 按累计帧时长查找当前帧
-                let accumulated = 0;
-                let targetFrame = 0;
-                for (let fi = 0; fi < gifData.frameCount; fi++) {
-                    accumulated += (gifData.frameDurations[fi] || 100) / 1000;
-                    if (loopedTime < accumulated) { targetFrame = fi; break; }
-                    targetFrame = fi;
-                }
-                drawable = gifData.frames[targetFrame] || gifData.frames[0] || null;
-                _ensureGifFrameDecoded(gifData, targetFrame);
-            }
-        } else {
-            const vid = _getCachedVideo(videoPath);
-            if (vid && vid.readyState >= 2) {
-                drawable = vid;
-                const d = vid.duration || 1;
-                let targetTime = relTime % d;
-
-                // 检测主时间轴是否在推进（预览是否正在播放）。状态必须保存在
-                // 真正长期存在的 video 元素上；独立预览会为每帧创建 ov 浅拷贝，
-                // 存在 ov 上会每帧丢失，造成暂停画面反复 play/seek 而无法解码。
-                const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
-                const prevMasterTime = Number(vid._reelsLastMasterTime);
-                const prevWallTime = Number(vid._reelsLastWallTime);
-                const hasPreviousSample = Number.isFinite(prevMasterTime) && Number.isFinite(prevWallTime);
-                const wallDelta = hasPreviousSample ? nowMs - prevWallTime : Infinity;
-                const masterDelta = hasPreviousSample ? currentTime - prevMasterTime : 0;
-                const timeAdvancing = hasPreviousSample
-                    && wallDelta >= 0 && wallDelta < 500
-                    && masterDelta > 0.0005;
-                vid._reelsLastMasterTime = currentTime;
-                vid._reelsLastWallTime = nowMs;
-                vid._reelsLastPreviewTime = relTime;
-
-                if (!timeAdvancing) {
-                    // 预览暂停中 → 暂停覆层视频，seek 到目标帧
-                    if (!vid.paused) vid.pause();
-                    if (!vid.seeking && Math.abs(vid.currentTime - targetTime) > 0.05) {
-                        vid.currentTime = targetTime;
-                    }
-                } else {
-                    // 预览播放中 → 让视频自由播放，仅在大跳转时 seek
-                    if (vid.paused && document.visibilityState === 'visible') {
-                        if (!vid.seeking) vid.currentTime = targetTime;
-                        vid.play().catch(e => {});
-                    } else if (!vid.seeking && Math.abs(vid.currentTime - targetTime) > 0.5) {
-                        // 大的时间跳转（用户拖动进度条等）
-                        vid.currentTime = targetTime;
-                    }
-                }
-            }
-        }
-    }
+    const drawable = _resolveVideoDrawableForOverlay(ov, videoPath, currentTime);
 
     if (!drawable) return; // 还没加载好
     // 失败的 GIF/视频加载偶尔会留下非 CanvasImageSource 的占位对象；
@@ -19303,7 +19519,9 @@ function _buildCurtainPleatsGradient(ctx, x0, x1, foldCount, theme) {
 }
 
 function _drawRevealHeadlineAndFinish(ctx, ov, p, baseOpacity, trimColor, canvasW, canvasH) {
-    const titleText = String(ov.intro_center_text ?? '').trim();
+    // 文字穿越镂空开场由纯黑蒙版离屏镂空绘制文字本体，不额外叠盖实心标题以免遮挡穿行透视
+    const isCutoutTextIntro = ov && ov.intro_layout === 'black_reveal' && ov.intro_curtain_style === 'text_fly_through';
+    const titleText = isCutoutTextIntro ? '' : String(ov.intro_center_text ?? '').trim();
     const textAlpha = Math.max(0, 1 - p * 2.2) * baseOpacity;
     if (titleText && textAlpha > 0.02) {
         const fs = Math.max(42, Math.round(canvasW * 0.072));
@@ -19489,6 +19707,19 @@ function _drawIntroCurtainRevealOverlay(ctx, ov, dur, rawElapsed, isSnapshotPaus
 
 const _introAssetImgCache = Object.create(null);
 const _introDoorSurfaceCache = new Map();
+let _introCutoutCanvas = null;
+
+function _getIntroCutoutBuffer(canvasW, canvasH) {
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    if (!_introCutoutCanvas) _introCutoutCanvas = document.createElement('canvas');
+    if (_introCutoutCanvas.width !== canvasW || _introCutoutCanvas.height !== canvasH) {
+        _introCutoutCanvas.width = canvasW;
+        _introCutoutCanvas.height = canvasH;
+    }
+    const c = _introCutoutCanvas.getContext && _introCutoutCanvas.getContext('2d');
+    if (!c) return null;
+    return { canvas: _introCutoutCanvas, ctx: c };
+}
 
 function _getIntroAssetDataMap() {
     if (typeof window !== 'undefined' && window.REELS_INTRO_ASSETS) return window.REELS_INTRO_ASSETS;
@@ -19512,6 +19743,9 @@ function _getIntroAssetImage(key) {
             if (typeof window !== 'undefined') {
                 window.ReelsPreviewV2?.requestRender?.();
                 if (typeof window.reelsUpdatePreview === 'function') window.reelsUpdatePreview();
+                if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+                    window.dispatchEvent(new CustomEvent('reels-intro-assets-ready'));
+                }
             }
         } catch (_) {}
     };
@@ -21519,6 +21753,136 @@ function _drawIntroRevealEngineOverlay(ctx, ov, dur, rawElapsed, isSnapshotPause
                 const sh = slotH * stagger;
                 if (sh > 0.5) ctx.fillRect(0, i * slotH, canvasW, sh);
             }
+        } else if (bStyle === 'text_fly_through') {
+            // 剪映/FB 3002012650146420 爆款：纯黑巨字镂空开场，透过文字看见运动画面并缩放穿越进入全屏
+            const pEff = isSnapshotPausedAtZero ? 0.14 : p;
+            const matteFade = pEff < 0.62 ? 1 : Math.max(0, 1 - (pEff - 0.62) / 0.36);
+            if (matteFade > 0.01) {
+                const word = String(ov.intro_center_text ?? '').trim() || 'FAITH';
+                const fontFamily = ov.intro_center_font_family || 'Arial Black';
+                let baseFs = Math.max(76, Math.round(canvasW * 0.21));
+                ctx.save();
+                ctx.font = `900 ${baseFs}px "${fontFamily}", Montserrat, "Arial Black", sans-serif`;
+                const sampleW = ctx.measureText(word).width || baseFs;
+                const maxTargetW = canvasW * 0.76;
+                if (sampleW > maxTargetW && sampleW > 0) {
+                    baseFs = Math.max(48, Math.floor(baseFs * (maxTargetW / sampleW)));
+                }
+                ctx.restore();
+
+                const zoom = 1 + Math.pow(pEff, 2.35) * 34;
+                const cutoutBuf = typeof ctx.drawImage === 'function' ? _getIntroCutoutBuffer(canvasW, canvasH) : null;
+                if (cutoutBuf && cutoutBuf.ctx && typeof cutoutBuf.ctx.fillText === 'function' && typeof cutoutBuf.ctx.strokeText === 'function') {
+                    const oCtx = cutoutBuf.ctx;
+                    oCtx.save();
+                    oCtx.clearRect(0, 0, canvasW, canvasH);
+                    oCtx.globalCompositeOperation = 'source-over';
+                    oCtx.globalAlpha = 1;
+                    oCtx.fillStyle = blackFill;
+                    oCtx.fillRect(0, 0, canvasW, canvasH);
+
+                    oCtx.globalCompositeOperation = 'destination-out';
+                    oCtx.translate(halfW, halfH);
+                    oCtx.scale(zoom, zoom);
+                    oCtx.font = `900 ${baseFs}px "${fontFamily}", Montserrat, "Arial Black", sans-serif`;
+                    if ('letterSpacing' in oCtx) oCtx.letterSpacing = `${Math.round(baseFs * 0.03)}px`;
+                    oCtx.textAlign = 'center';
+                    oCtx.textBaseline = 'middle';
+                    oCtx.fillStyle = '#000000';
+                    oCtx.fillText(word, 0, 0);
+                    oCtx.restore();
+
+                    ctx.save();
+                    ctx.globalAlpha = baseOpacity * matteFade;
+                    ctx.drawImage(cutoutBuf.canvas, 0, 0, canvasW, canvasH);
+                    ctx.restore();
+                } else {
+                    // 无 DOM Canvas 环境兜底（供纯 headless 单测验证几何平衡与绘制）
+                    ctx.save();
+                    ctx.globalAlpha = baseOpacity * matteFade;
+                    ctx.fillStyle = blackFill;
+                    const openH = Math.min(halfH, (baseFs * 0.52) * Math.min(zoom, 8));
+                    const barH = Math.max(0, halfH - openH);
+                    if (barH > 0.5) {
+                        ctx.fillRect(0, 0, canvasW, barH);
+                        ctx.fillRect(0, canvasH - barH, canvasW, barH);
+                    }
+                    ctx.fillRect(0, 0, 1, canvasH);
+                    ctx.font = `900 ${baseFs}px "${fontFamily}", Impact, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.strokeStyle = theme.trimColor || '#FFFFFF';
+                    ctx.lineWidth = 4;
+                    ctx.strokeText(word, halfW, halfH);
+                    ctx.restore();
+                }
+            }
+        } else if (bStyle === 'mirror_slit') {
+            // 剪映/FB 3002012650146420 同款：电影镜面蒙版中线微光上下对称推开
+            const mP = isSnapshotPausedAtZero ? 0.28 : p;
+            if (mP < 0.14) {
+                ctx.fillStyle = blackFill;
+                ctx.fillRect(0, 0, canvasW, canvasH);
+                const beamW = Math.max(24, canvasW * (mP / 0.14));
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+                ctx.fillRect(halfW - beamW / 2, halfH - 1.5, beamW, 3);
+            } else {
+                const openT = Math.max(0, Math.min(1, (mP - 0.14) / 0.86));
+                const halfGap = halfH * Math.pow(openT, 0.82);
+                const barH = Math.max(0, halfH - halfGap);
+                if (barH > 0.5) {
+                    ctx.fillStyle = blackFill;
+                    ctx.fillRect(0, 0, canvasW, barH);
+                    ctx.fillRect(0, canvasH - barH, canvasW, barH);
+                    const gleamAlpha = Math.max(0, 0.28 * (1 - openT * 0.72));
+                    ctx.fillStyle = `rgba(255, 255, 255, ${gleamAlpha.toFixed(3)})`;
+                    ctx.fillRect(0, Math.max(0, barH - 2), canvasW, 2);
+                    ctx.fillRect(0, Math.min(canvasH - 2, canvasH - barH), canvasW, 2);
+                }
+            }
+        } else if (bStyle === 'bw_five_panels') {
+            // 剪映/FB 3002012650146420 同款：黑白遮罩竖屏五栏错落上下拉开（中间先开最高）
+            const cols = 5;
+            const colW = canvasW / cols;
+            const fP = isSnapshotPausedAtZero ? 0.34 : p;
+            for (let i = 0; i < cols; i++) {
+                const distFromCenter = Math.abs(i - 2);
+                const delay = distFromCenter * 0.11;
+                const rawCol = Math.max(0, Math.min(1, (fP - delay) / 0.78));
+                const easeCol = 1 - Math.pow(1 - rawCol, 2.15);
+                const x0 = Math.floor(i * colW);
+                const x1 = (i === cols - 1) ? canvasW : Math.ceil((i + 1) * colW);
+                const cw = Math.max(1, x1 - x0);
+                const barH = Math.max(0, halfH * (1 - easeCol));
+                if (barH > 0.5) {
+                    ctx.fillStyle = blackFill;
+                    ctx.fillRect(x0, 0, cw, barH);
+                    ctx.fillRect(x0, canvasH - barH, cw, barH);
+                }
+                if (i > 0 && fP < 0.92) {
+                    const lineA = Math.max(0, 0.16 * (1 - fP));
+                    ctx.fillStyle = `rgba(255, 255, 255, ${lineA.toFixed(3)})`;
+                    ctx.fillRect(x0, 0, 1.5, canvasH);
+                }
+            }
+        } else if (bStyle === 'top_down_wipe') {
+            // 顶端丝滑揭幕黑场开场（FB 3002012650146420 开头0s同款竖向揭晓）
+            const wP = isSnapshotPausedAtZero ? 0.30 : p;
+            const revealY = Math.max(0, Math.min(canvasH, canvasH * wP));
+            const remH = canvasH - revealY;
+            if (remH > 0.5) {
+                const featherH = Math.min(48, Math.max(12, canvasH * 0.025));
+                if (revealY > 1 && typeof ctx.createLinearGradient === 'function') {
+                    const gradY0 = Math.max(0, revealY - featherH);
+                    const grad = ctx.createLinearGradient(0, gradY0, 0, revealY + 2);
+                    grad.addColorStop(0, _withAlpha(blackFill, 0));
+                    grad.addColorStop(1, _withAlpha(blackFill, 1));
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, gradY0, canvasW, revealY - gradY0 + 2);
+                }
+                ctx.fillStyle = blackFill;
+                ctx.fillRect(0, revealY, canvasW, remH);
+            }
         } else {
             // vertical_split (FB Reel 1170616435420699 style): 0s pure #000000 opening smoothly outward from vertical center line
             const slitRatio = isSnapshotPausedAtZero ? 0.24 : p;
@@ -21598,6 +21962,14 @@ function clearRuntimeCaches() {
         _releaseCanvasSurface(_scrollMotionMeasureCanvas);
         _scrollMotionMeasureCanvas = null;
     }
+    if (typeof _introCutoutCanvas !== 'undefined' && _introCutoutCanvas) {
+        _releaseCanvasSurface(_introCutoutCanvas);
+        _introCutoutCanvas = null;
+    }
+    if (typeof _stickerStaticKeyCache !== 'undefined' && _stickerStaticKeyCache) {
+        for (const c of _stickerStaticKeyCache.values()) _releaseCanvasSurface(c);
+        _stickerStaticKeyCache.clear();
+    }
     if (typeof ReelsBrushEngine !== 'undefined' && ReelsBrushEngine) {
         if (ReelsBrushEngine._scratchCanvas) {
             _releaseCanvasSurface(ReelsBrushEngine._scratchCanvas);
@@ -21647,6 +22019,9 @@ const ReelsOverlay = {
     drawOverlay,
     primeImageCache,
     primeIntroAssets,
+    getIntroAssetImage: _getIntroAssetImage,
+    applyStickerMatteToRgba: _applyStickerMatteToRgba,
+    detectStickerAutoKeyMode: _detectStickerAutoKeyMode,
     prepareScrollWritingCursorImage,
     splitBodyText,
     OverlayManager,
@@ -21661,5 +22036,6 @@ const ReelsOverlay = {
 if (typeof window !== 'undefined') {
     window.ReelsOverlay = ReelsOverlay;
     window.ReelsBrushEngine = ReelsBrushEngine;
+    window._getReelsIntroAssetImage = _getIntroAssetImage;
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = ReelsOverlay;

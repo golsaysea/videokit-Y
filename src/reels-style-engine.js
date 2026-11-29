@@ -418,6 +418,15 @@ const DEFAULT_SUBTITLE_STYLE = {
     spectrum_top_shape: 'bars',
     spectrum_opacity: 0.8,
     spectrum_roundness: 4,
+
+    // ── Structured Per-Sentence Faith Companion Icons (开场吸睛 + 文案匹配 + 结尾号召) ──
+    sentence_faith_icons_enabled: false,
+    sentence_faith_hook_mode: 'auto_random',
+    sentence_faith_cta_mode: 'auto',
+    sentence_faith_icon_duo_enabled: true,
+    sentence_faith_icon_size: 126,
+    sentence_faith_icon_offset_y: -12,
+    sentence_faith_box_fade_in: false,
 };
 
 // All style keys list (for iteration / validation)

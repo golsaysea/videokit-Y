@@ -129,6 +129,33 @@
                 contentVideoMaskRadius: 0,
                 contentVideoMaskSoftness: 32,
                 contentVideoMaskInvert: false,
+                contentVideoMaskInnerX: 0,
+                contentVideoMaskInnerY: 0,
+                contentVideoMaskInnerScale: 100,
+            },
+        },
+        {
+            id: 'circle_pip',
+            name: '⚪ 正圆画中画 (人物焦点)',
+            desc: '正圆形画中画窗口，可切到「调圈内画面」拖移/缩放圈内人物',
+            config: {
+                contentVideoScale: 58,
+                contentVideoX: '210',
+                contentVideoY: '-400',
+                contentVideoRotation: 0,
+                contentVideoOpacity: 100,
+                contentVideoBlendMode: 'source-over',
+                contentVideoMaskShape: 'circle',
+                contentVideoMaskFeatherLeft: 0,
+                contentVideoMaskFeatherRight: 0,
+                contentVideoMaskFeatherTop: 0,
+                contentVideoMaskFeatherBottom: 0,
+                contentVideoMaskRadius: 0,
+                contentVideoMaskSoftness: 8,
+                contentVideoMaskInvert: false,
+                contentVideoMaskInnerX: 0,
+                contentVideoMaskInnerY: 0,
+                contentVideoMaskInnerScale: 100,
             },
         },
         {
@@ -199,6 +226,14 @@
         },
     ];
 
+    MASK_LAYOUT_PRESETS.forEach((p) => {
+        if (p?.config) {
+            if (p.config.contentVideoMaskInnerX == null) p.config.contentVideoMaskInnerX = 0;
+            if (p.config.contentVideoMaskInnerY == null) p.config.contentVideoMaskInnerY = 0;
+            if (p.config.contentVideoMaskInnerScale == null) p.config.contentVideoMaskInnerScale = 100;
+        }
+    });
+
     const VALID_BLENDS = new Set(BLEND_MODES.map(b => b.id));
     const VALID_SHAPES = new Set(MASK_SHAPES.map(s => s.id));
 
@@ -244,9 +279,9 @@
             contentVideoMaskRadius: _clamp(s.contentVideoMaskRadius, 0, 50, 0),
             contentVideoMaskSoftness: _clamp(s.contentVideoMaskSoftness, 0, 100, 0),
             contentVideoMaskInvert: Boolean(s.contentVideoMaskInvert),
-            contentVideoMaskInnerX: _clamp(s.contentVideoMaskInnerX, -100, 100, 0),
-            contentVideoMaskInnerY: _clamp(s.contentVideoMaskInnerY, -100, 100, 0),
-            contentVideoMaskInnerScale: _clamp(s.contentVideoMaskInnerScale, 50, 300, 100),
+            contentVideoMaskInnerX: _clamp(s.contentVideoMaskInnerX, -150, 150, 0),
+            contentVideoMaskInnerY: _clamp(s.contentVideoMaskInnerY, -150, 150, 0),
+            contentVideoMaskInnerScale: _clamp(s.contentVideoMaskInnerScale, 30, 400, 100),
         };
     }
 
@@ -274,7 +309,23 @@
         );
     }
 
-    function computeContentRect(srcW, srcH, targetW, targetH, rawCfg = {}, designW = 1080, designH = 1920) {
+    function resolveDesignDimensions(targetW, targetH) {
+        const tw = Math.max(2, Number(targetW) || 1080);
+        const th = Math.max(2, Number(targetH) || 1920);
+        if (tw > th) {
+            const designH = 1080;
+            const designW = Math.max(2, Math.round(designH * (tw / th)) || 1920);
+            return { designW, designH };
+        }
+        const designW = 1080;
+        const designH = Math.max(2, Math.round(designW * (th / tw)) || 1920);
+        return { designW, designH };
+    }
+
+    function computeContentRect(srcW, srcH, targetW, targetH, rawCfg = {}, designW, designH) {
+        const autoDesign = resolveDesignDimensions(targetW, targetH);
+        const effDesignW = Number(designW) > 0 ? Number(designW) : autoDesign.designW;
+        const effDesignH = Number(designH) > 0 ? Number(designH) : autoDesign.designH;
         const cfg = extractMaskConfig(rawCfg);
         const { cropX, cropY, cropW, cropH } = parseCropString(cfg.contentVideoCrop);
         const sx = srcW * cropX;
@@ -283,7 +334,8 @@
         const sHeight = Math.max(1, srcH * cropH);
 
         const cScale = cfg.contentVideoScale / 100;
-        const baseScale = targetW / sWidth;
+        // Contain-fit baseline prevents portrait/square media from overflowing height in landscape outputs
+        const baseScale = Math.min(targetW / sWidth, targetH / sHeight);
         const finalScale = baseScale * cScale;
         const drawW = Math.max(1, sWidth * finalScale);
         const drawH = Math.max(1, sHeight * finalScale);
@@ -294,13 +346,13 @@
         if (cfg.contentVideoX && cfg.contentVideoX !== 'center') {
             const relX = parseFloat(cfg.contentVideoX);
             if (Number.isFinite(relX)) {
-                drawX += Math.abs(relX) <= 1 ? (targetW * relX) : ((relX / (designW || 1080)) * targetW);
+                drawX += Math.abs(relX) <= 1 ? (targetW * relX) : ((relX / effDesignW) * targetW);
             }
         }
         if (cfg.contentVideoY && cfg.contentVideoY !== 'center') {
             const relY = parseFloat(cfg.contentVideoY);
             if (Number.isFinite(relY)) {
-                drawY += Math.abs(relY) <= 1 ? (targetH * relY) : ((relY / (designH || 1920)) * targetH);
+                drawY += Math.abs(relY) <= 1 ? (targetH * relY) : ((relY / effDesignH) * targetH);
             }
         }
 
@@ -350,6 +402,14 @@
             { pct: cfg.contentVideoMaskFeatherLeft,   x0: 0, y0: 0, x1: w * (cfg.contentVideoMaskFeatherLeft / 100), y1: 0 },
             { pct: cfg.contentVideoMaskFeatherRight,  x0: w, y0: 0, x1: w - w * (cfg.contentVideoMaskFeatherRight / 100), y1: 0 },
         ];
+
+    MASK_LAYOUT_PRESETS.forEach((p) => {
+        if (p?.config) {
+            if (p.config.contentVideoMaskInnerX == null) p.config.contentVideoMaskInnerX = 0;
+            if (p.config.contentVideoMaskInnerY == null) p.config.contentVideoMaskInnerY = 0;
+            if (p.config.contentVideoMaskInnerScale == null) p.config.contentVideoMaskInnerScale = 100;
+        }
+    });
         mCtx.save();
         mCtx.globalCompositeOperation = 'destination-in';
         for (const e of edges) {
@@ -455,6 +515,18 @@
         return true;
     }
 
+    function _drawCornerHandles(ctx, pts, r, fillStyle, strokeStyle, strokeWidth) {
+        ctx.fillStyle = fillStyle;
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = strokeWidth;
+        for (const [kx, ky] of pts) {
+            ctx.beginPath();
+            ctx.arc(kx, ky, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke?.();
+        }
+    }
+
     function _fillRectWithBase(mCtx, w, h) {
         mCtx.fillStyle = '#ffffff';
         mCtx.fillRect(0, 0, w, h);
@@ -480,14 +552,181 @@
         ctx.restore();
     }
 
+    function _getApertureHalfExtents(drawW, drawH, shape) {
+        if (shape === 'circle') {
+            const r = Math.max(1, Math.min(drawW, drawH) / 2);
+            return { rx: r, ry: r, w: r * 2, h: r * 2, isCircle: true, isEllipse: false };
+        }
+        return {
+            rx: Math.max(1, drawW / 2),
+            ry: Math.max(1, drawH / 2),
+            w: Math.max(2, drawW),
+            h: Math.max(2, drawH),
+            isCircle: false,
+            isEllipse: shape === 'ellipse',
+        };
+    }
+
+    function _localToCanvas(rect, lx, ly) {
+        const rad = ((rect.rotation || 0) * Math.PI) / 180;
+        const c = Math.cos(rad);
+        const s = Math.sin(rad);
+        return {
+            x: rect.cx + lx * c - ly * s,
+            y: rect.cy + lx * s + ly * c,
+        };
+    }
+
+    function _canvasToLocal(rect, px, py) {
+        const rad = (-(rect.rotation || 0) * Math.PI) / 180;
+        const dx = px - rect.cx;
+        const dy = py - rect.cy;
+        const c = Math.cos(rad);
+        const s = Math.sin(rad);
+        return {
+            lx: dx * c - dy * s,
+            ly: dx * s + dy * c,
+        };
+    }
+
+    function _cornersFromLocalBounds(rect, x0, y0, x1, y1) {
+        return {
+            tl: _localToCanvas(rect, x0, y0),
+            tr: _localToCanvas(rect, x1, y0),
+            br: _localToCanvas(rect, x1, y1),
+            bl: _localToCanvas(rect, x0, y1),
+        };
+    }
+
+    /**
+     * 计算前景图层及其遮罩窗、内部可平移/缩放画面在画布上的交互几何信息。
+     */
+    function getContentInteractionMetrics(srcW, srcH, targetW, targetH, rawCfg = {}, options = {}) {
+        const cfg = extractMaskConfig(rawCfg);
+        const autoDesign = resolveDesignDimensions(targetW, targetH);
+        const designW = Number(options.designW) > 0 ? Number(options.designW) : autoDesign.designW;
+        const designH = Number(options.designH) > 0 ? Number(options.designH) : autoDesign.designH;
+        const rect = computeContentRect(srcW, srcH, targetW, targetH, cfg, designW, designH);
+        const aperture = _getApertureHalfExtents(rect.drawW, rect.drawH, cfg.contentVideoMaskShape);
+
+        const innerScaleMul = _clamp(cfg.contentVideoMaskInnerScale, 30, 400, 100) / 100;
+        const iw = rect.drawW * innerScaleMul;
+        const ih = rect.drawH * innerScaleMul;
+        const ix = -iw / 2 + (_clamp(cfg.contentVideoMaskInnerX, -150, 150, 0) / 100) * rect.drawW;
+        const iy = -ih / 2 + (_clamp(cfg.contentVideoMaskInnerY, -150, 150, 0) / 100) * rect.drawH;
+        const innerCenterCanvas = _localToCanvas(rect, ix + iw / 2, iy + ih / 2);
+
+        return {
+            cfg,
+            rect,
+            targetW,
+            targetH,
+            designW,
+            designH,
+            aperture,
+            inner: { x: ix, y: iy, w: iw, h: ih, scaleMul: innerScaleMul, centerCanvas: innerCenterCanvas },
+            boxCornersCanvas: _cornersFromLocalBounds(rect, -aperture.rx, -aperture.ry, aperture.rx, aperture.ry),
+            innerCornersCanvas: _cornersFromLocalBounds(rect, ix, iy, ix + iw, iy + ih),
+        };
+    }
+
+    function _findNearestHandle(corners, px, py, radius) {
+        let best = null;
+        let bestD2 = radius * radius;
+        for (const [name, pt] of Object.entries(corners)) {
+            const dx = px - pt.x;
+            const dy = py - pt.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 <= bestD2) {
+                bestD2 = d2;
+                best = name;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * 对前景画中画外框、角点句柄及遮罩内部视频区域进行命中测试。
+     */
+    function hitTestContentLayer(px, py, srcW, srcH, targetW, targetH, rawCfg = {}, options = {}) {
+        if (!(srcW > 0) || !(srcH > 0) || !(targetW > 0) || !(targetH > 0)) return null;
+        const metrics = getContentInteractionMetrics(srcW, srcH, targetW, targetH, rawCfg, options);
+        const hr = Math.max(16, Math.round(targetW / 44));
+        const preferInner = options.dragTarget === 'inner';
+
+        if (preferInner || options.showInnerHandles) {
+            const ih = _findNearestHandle(metrics.innerCornersCanvas, px, py, hr);
+            if (ih) return { region: 'inner-handle', handle: ih, metrics };
+        }
+        const bh = _findNearestHandle(metrics.boxCornersCanvas, px, py, hr);
+        if (bh) return { region: 'box-handle', handle: bh, metrics };
+
+        const { lx, ly } = _canvasToLocal(metrics.rect, px, py);
+        const { aperture, cfg, rect } = metrics;
+        let inside = false;
+        if ((aperture.isCircle || aperture.isEllipse) && !cfg.contentVideoMaskInvert) {
+            const norm = (lx * lx) / (aperture.rx * aperture.rx) + (ly * ly) / (aperture.ry * aperture.ry);
+            inside = norm <= 1.08;
+        } else {
+            inside = Math.abs(lx) <= rect.drawW / 2 + 8 && Math.abs(ly) <= rect.drawH / 2 + 8;
+        }
+        if (inside) return { region: 'inside', handle: null, metrics };
+
+        // 在「调圈/遮罩内」模式下，若用户从内框露出遮罩外的边缘开始拖拽，同样允许命中内移
+        if (preferInner) {
+            const { inner } = metrics;
+            if (lx >= inner.x - 8 && lx <= inner.x + inner.w + 8 && ly >= inner.y - 8 && ly <= inner.y + inner.h + 8) {
+                return { region: 'inside', handle: null, metrics };
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 按拖拽模式统一计算整块/圈内位置与缩放增量，供双层拼接工作台与 Preview V2 共用。
+     */
+    function applyContentLayerDrag(targetObj, dragMode, startState, dxCanvas, dyCanvas, metrics, curPtCanvas) {
+        if (!targetObj || !startState || !metrics) return;
+        const { rect, designW, designH, targetW, targetH } = metrics;
+        if (dragMode === 'inner-move') {
+            const rad = (-(startState.rotationDeg ?? rect.rotation ?? 0) * Math.PI) / 180;
+            const localDx = dxCanvas * Math.cos(rad) - dyCanvas * Math.sin(rad);
+            const localDy = dxCanvas * Math.sin(rad) + dyCanvas * Math.cos(rad);
+            const bw = Math.max(20, startState.boxW || rect.drawW);
+            const bh = Math.max(20, startState.boxH || rect.drawH);
+            targetObj.contentVideoMaskInnerX = _clamp(Math.round((startState.startInnerX || 0) + (localDx / bw) * 100), -150, 150, 0);
+            targetObj.contentVideoMaskInnerY = _clamp(Math.round((startState.startInnerY || 0) + (localDy / bh) * 100), -150, 150, 0);
+        } else if (dragMode === 'inner-resize' && curPtCanvas) {
+            const anchor = startState.innerCenterCanvas || metrics.inner.centerCanvas || { x: rect.cx, y: rect.cy };
+            const startDist = Math.max(12, startState.startDist || 12);
+            const curDist = Math.max(6, Math.hypot(curPtCanvas.x - anchor.x, curPtCanvas.y - anchor.y));
+            const nextScale = (startState.startInnerScale ?? 100) * (curDist / startDist);
+            targetObj.contentVideoMaskInnerScale = _clamp(Math.round(nextScale), 30, 400, 100);
+        } else if (dragMode === 'box-resize' && curPtCanvas) {
+            const anchor = { x: startState.boxCx ?? rect.cx, y: startState.boxCy ?? rect.cy };
+            const startDist = Math.max(12, startState.startDist || 12);
+            const curDist = Math.max(6, Math.hypot(curPtCanvas.x - anchor.x, curPtCanvas.y - anchor.y));
+            const nextScale = (startState.startScale ?? 100) * (curDist / startDist);
+            targetObj.contentVideoScale = _clamp(Math.round(nextScale), 10, 400, 100);
+        } else {
+            const unitScaleX = designW / Math.max(1, targetW);
+            const unitScaleY = designH / Math.max(1, targetH);
+            const nextX = Math.round((startState.startX || 0) + dxCanvas * unitScaleX);
+            const nextY = Math.round((startState.startY || 0) + dyCanvas * unitScaleY);
+            targetObj.contentVideoX = nextX === 0 ? 'center' : String(nextX);
+            targetObj.contentVideoY = nextY === 0 ? 'center' : String(nextY);
+        }
+    }
+
     /**
      * 将第二层前景画面按遮罩、四边独立羽化、混合模式与不透明度合成到目标 Canvas 上下文中。
      */
     function drawCompositedContentLayer(ctx, drawSource, srcW, srcH, targetW, targetH, rawCfg = {}, options = {}) {
         if (!ctx || !drawSource || !(srcW > 0) || !(srcH > 0) || !(targetW > 0) || !(targetH > 0)) return null;
         const cfg = extractMaskConfig(rawCfg);
-        const designW = Number(options.designW) || 1080;
-        const designH = Number(options.designH) || 1920;
+        const autoDesign = resolveDesignDimensions(targetW, targetH);
+        const designW = Number(options.designW) || autoDesign.designW;
+        const designH = Number(options.designH) || autoDesign.designH;
         const rect = computeContentRect(srcW, srcH, targetW, targetH, cfg, designW, designH);
         const alpha = _clamp(cfg.contentVideoOpacity / 100, 0, 1, 1);
 
@@ -513,11 +752,11 @@
                 const { contentCanvas, maskCanvas } = buffers;
                 const cCtx = contentCanvas.getContext('2d');
                 cCtx.clearRect(0, 0, bufW, bufH);
-                const innerScaleMul = _clamp(cfg.contentVideoMaskInnerScale, 50, 300, 100) / 100;
+                const innerScaleMul = _clamp(cfg.contentVideoMaskInnerScale, 30, 400, 100) / 100;
                 const innerW = bufW * innerScaleMul;
                 const innerH = bufH * innerScaleMul;
-                const innerDx = (bufW - innerW) / 2 + (_clamp(cfg.contentVideoMaskInnerX, -100, 100, 0) / 100) * bufW;
-                const innerDy = (bufH - innerH) / 2 + (_clamp(cfg.contentVideoMaskInnerY, -100, 100, 0) / 100) * bufH;
+                const innerDx = (bufW - innerW) / 2 + (_clamp(cfg.contentVideoMaskInnerX, -150, 150, 0) / 100) * bufW;
+                const innerDy = (bufH - innerH) / 2 + (_clamp(cfg.contentVideoMaskInnerY, -150, 150, 0) / 100) * bufH;
                 _drawFlippedSource(cCtx, drawSource, rect.sx, rect.sy, rect.sWidth, rect.sHeight, innerDx, innerDy, innerW, innerH, rect.flipH, rect.flipV);
 
                 if (cfg.contentVideoMaskShape !== 'rect' || cfg.contentVideoMaskFeatherTop > 0 || cfg.contentVideoMaskFeatherBottom > 0 ||
@@ -542,43 +781,72 @@
         }
 
         if (options.showGuide === true) {
+            const aperture = _getApertureHalfExtents(rect.drawW, rect.drawH, cfg.contentVideoMaskShape);
+            const r = Math.max(7, Math.round(targetW / 110));
+            const handleStrokeW = Math.max(1.5, Math.round(targetW / 540));
             ctx.save();
             ctx.translate(rect.cx, rect.cy);
             if (Math.abs(rect.rotation) > 0.01) ctx.rotate((rect.rotation * Math.PI) / 180);
-            ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+
+            // 1. 遮罩窗口边框（正圆/椭圆画实际圆弧，其余画矩形框） + 四角缩放手柄
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.9)';
             ctx.lineWidth = Math.max(2, Math.round(targetW / 360));
             ctx.setLineDash([12, 8]);
-            ctx.strokeRect(-rect.drawW / 2, -rect.drawH / 2, rect.drawW, rect.drawH);
+            if ((aperture.isCircle || aperture.isEllipse) && !cfg.contentVideoMaskInvert &&
+                typeof ctx.ellipse === 'function' && typeof ctx.stroke === 'function') {
+                ctx.beginPath();
+                ctx.ellipse(0, 0, aperture.rx, aperture.ry, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            } else {
+                ctx.strokeRect(-aperture.rx, -aperture.ry, aperture.rx * 2, aperture.ry * 2);
+            }
 
+            // 2. 圈内/遮罩内原画面范围框 + 琥珀色内缩放角标
             const hasInnerAdjust = Math.abs(cfg.contentVideoMaskInnerX) > 0.5 ||
                 Math.abs(cfg.contentVideoMaskInnerY) > 0.5 ||
                 Math.abs(cfg.contentVideoMaskInnerScale - 100) > 0.5 ||
                 options.dragTarget === 'inner';
+            const iMul = _clamp(cfg.contentVideoMaskInnerScale, 30, 400, 100) / 100;
+            const iw = rect.drawW * iMul;
+            const ih = rect.drawH * iMul;
+            const ix = -iw / 2 + (_clamp(cfg.contentVideoMaskInnerX, -150, 150, 0) / 100) * rect.drawW;
+            const iy = -ih / 2 + (_clamp(cfg.contentVideoMaskInnerY, -150, 150, 0) / 100) * rect.drawH;
             if (hasInnerAdjust) {
-                const iMul = _clamp(cfg.contentVideoMaskInnerScale, 50, 300, 100) / 100;
-                const iw = rect.drawW * iMul;
-                const ih = rect.drawH * iMul;
-                const ix = -iw / 2 + (cfg.contentVideoMaskInnerX / 100) * rect.drawW;
-                const iy = -ih / 2 + (cfg.contentVideoMaskInnerY / 100) * rect.drawH;
-                ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.88)';
                 ctx.lineWidth = Math.max(1.5, Math.round(targetW / 440));
-                ctx.setLineDash([6, 6]);
+                ctx.setLineDash([7, 5]);
                 ctx.strokeRect(ix, iy, iw, ih);
+
+                // 圈内中心十字线，方便对准人物面部中心
+                if (typeof ctx.moveTo === 'function' && typeof ctx.lineTo === 'function' && typeof ctx.stroke === 'function') {
+                    const icx = ix + iw / 2;
+                    const icy = iy + ih / 2;
+                    const cross = Math.max(8, Math.round(targetW / 90));
+                    ctx.setLineDash([]);
+                    ctx.beginPath();
+                    ctx.moveTo(icx - cross, icy);
+                    ctx.lineTo(icx + cross, icy);
+                    ctx.moveTo(icx, icy - cross);
+                    ctx.lineTo(icx, icy + cross);
+                    ctx.stroke();
+                }
+
+                if (options.dragTarget === 'inner') {
+                    ctx.setLineDash([]);
+                    _drawCornerHandles(ctx, [[ix, iy], [ix + iw, iy], [ix, iy + ih], [ix + iw, iy + ih]], r * 0.9, 'rgba(251, 191, 36, 0.96)', '#0f172a', handleStrokeW);
+                }
             }
 
+            // 3. 外框四角手柄
             ctx.setLineDash([]);
-            ctx.fillStyle = options.dragTarget === 'inner' ? 'rgba(251, 191, 36, 0.95)' : 'rgba(56, 189, 248, 0.95)';
-            const r = Math.max(6, Math.round(targetW / 120));
-            for (const [kx, ky] of [
-                [-rect.drawW / 2, -rect.drawH / 2],
-                [rect.drawW / 2, -rect.drawH / 2],
-                [-rect.drawW / 2, rect.drawH / 2],
-                [rect.drawW / 2, rect.drawH / 2],
-            ]) {
-                ctx.beginPath();
-                ctx.arc(kx, ky, r, 0, Math.PI * 2);
-                ctx.fill();
-            }
+            _drawCornerHandles(
+                ctx,
+                [[-aperture.rx, -aperture.ry], [aperture.rx, -aperture.ry], [-aperture.rx, aperture.ry], [aperture.rx, aperture.ry]],
+                r,
+                options.dragTarget === 'inner' ? 'rgba(56, 189, 248, 0.55)' : 'rgba(56, 189, 248, 0.96)',
+                '#0f172a',
+                handleStrokeW
+            );
             ctx.restore();
         }
         return rect;
@@ -591,7 +859,11 @@
         parseCropString,
         extractMaskConfig,
         hasActiveMaskOrBlend,
+        resolveDesignDimensions,
         computeContentRect,
+        getContentInteractionMetrics,
+        hitTestContentLayer,
+        applyContentLayerDrag,
         drawCompositedContentLayer,
     };
 

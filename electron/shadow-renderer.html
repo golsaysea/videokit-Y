@@ -383,10 +383,10 @@ ipcRenderer.on('render-chunk', async (event, config) => {
                 const imgW = cvMemoryNode.videoWidth || targetWidth;
                 const imgH = cvMemoryNode.videoHeight || targetHeight;
                 if (typeof window !== 'undefined' && window.ReelsCompositeMask?.drawCompositedContentLayer) {
-                    window.ReelsCompositeMask.drawCompositedContentLayer(ctx, cvMemoryNode, imgW, imgH, targetWidth, targetHeight, config, {
-                        designW: 1080,
-                        designH: 1920,
-                    });
+                    const shadowDesign = window.ReelsCompositeMask.resolveDesignDimensions
+                        ? window.ReelsCompositeMask.resolveDesignDimensions(targetWidth, targetHeight)
+                        : { designW: 1080, designH: 1920 };
+                    window.ReelsCompositeMask.drawCompositedContentLayer(ctx, cvMemoryNode, imgW, imgH, targetWidth, targetHeight, config, shadowDesign);
                 } else {
                     const { cropX, cropY, cropW, cropH } = _parseCropString(contentVideoCrop);
                     const sx = imgW * cropX;

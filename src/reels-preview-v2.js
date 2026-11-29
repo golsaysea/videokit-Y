@@ -59,6 +59,9 @@
         panStartY: 0,
         panOrigX: 0,
         panOrigY: 0,
+        cvSelected: false,
+        cvDragMode: 'auto', // 'auto' | 'box' | 'inner' | 'stage'
+        cvDrag: null,
         audioCtx: null,
         mediaSources: new Map(),
         gainNodes: new Map(),
@@ -166,6 +169,38 @@
                 cursor: grab;
             }
             .rpv2-stage-wrap.panning { cursor: grabbing; }
+            .rpv2-cv-bar {
+                position: absolute;
+                top: 10px;
+                left: 50%;
+                transform: translateX(-50%);
+                z-index: 8;
+                display: none;
+                align-items: center;
+                gap: 4px;
+                padding: 3px;
+                border-radius: 999px;
+                background: rgba(15,23,42,0.88);
+                backdrop-filter: blur(8px);
+                border: 1px solid rgba(148,163,184,0.28);
+                box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+                max-width: calc(100% - 20px);
+                overflow-x: auto;
+            }
+            .rpv2-cv-btn {
+                padding: 3px 9px;
+                font-size: 11px;
+                border: none;
+                border-radius: 999px;
+                background: transparent;
+                color: #94a3b8;
+                cursor: pointer;
+                white-space: nowrap;
+                font-weight: 500;
+            }
+            .rpv2-cv-btn:hover { color: #e2e8f0; background: rgba(148,163,184,0.12); }
+            .rpv2-cv-btn.is-active { background: rgba(56,189,248,0.28); color: #e0f2fe; font-weight: 700; }
+            .rpv2-cv-btn.is-inner.is-active { background: rgba(245,158,11,0.34); color: #fef3c7; font-weight: 700; }
             .rpv2-stage {
                 position: relative;
                 width: 270px;
@@ -322,6 +357,12 @@
         root.innerHTML = `
             <div class="rpv2-window" aria-label="V2 预览">
                 <div class="rpv2-stage-wrap">
+                    <div class="rpv2-cv-bar" data-role="cv-bar">
+                        <button type="button" class="rpv2-cv-btn is-active" data-cv-mode="auto" title="点覆层拖覆层，点前景拖前景；拖四角可调大小，Alt+拖拽可移圈内">✋ 移前景/框</button>
+                        <button type="button" class="rpv2-cv-btn is-inner" data-cv-mode="inner" title="保持圆圈/遮罩框不动，直接拖动与滚轮/拖角缩放圈内视频">🎯 移圈内画面</button>
+                        <button type="button" class="rpv2-cv-btn" data-cv-action="reset-inner" title="恢复圈内画面居中与100%">↺ 圈内居中</button>
+                        <button type="button" class="rpv2-cv-btn" data-cv-mode="stage" title="锁定画面只平移预览视野">🔍 画布</button>
+                    </div>
                     <div class="rpv2-stage" data-role="stage">
                         <canvas data-role="canvas"></canvas>
                         <div class="rpv2-empty" data-role="empty">请选择一个 Reels 任务</div>
@@ -375,6 +416,21 @@
 
         root.querySelector('[data-action="refresh"]').addEventListener('click', () => recoverMedia('manual-refresh', true));
         root.querySelector('[data-action="fullscreen"]').addEventListener('click', () => toggleFullscreen());
+        const cvBar = root.querySelector('[data-role="cv-bar"]');
+        if (cvBar) {
+            cvBar.addEventListener('mousedown', (e) => e.stopPropagation());
+            cvBar.addEventListener('wheel', (e) => e.stopPropagation());
+            cvBar.querySelectorAll('[data-cv-mode]').forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    setCvDragMode(btn.dataset.cvMode || 'auto');
+                });
+            });
+            cvBar.querySelector('[data-cv-action="reset-inner"]')?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                resetCvInnerMask();
+            });
+        }
         root.querySelector('[data-action="fit"]').addEventListener('click', () => fitStage(true));
         root.querySelector('[data-action="zoom-in"]').addEventListener('click', () => zoomView(1.25));
         root.querySelector('[data-action="zoom-out"]').addEventListener('click', () => zoomView(0.8));
@@ -744,19 +800,27 @@
         }, 1400);
     }
 
-    function resizeCanvas() {
+    function resizeCanvas(resetView = false) {
+        if (!state.canvas) return false;
         const w = getTargetWidth();
         const h = getTargetHeight();
-        if (state.canvas.width !== w || state.canvas.height !== h) {
+        const changed = state.canvas.width !== w || state.canvas.height !== h;
+        if (changed) {
             state.canvas.width = w;
             state.canvas.height = h;
             if (window.ReelsCanvasRenderer) {
                 state.renderer = new window.ReelsCanvasRenderer(state.canvas);
             }
-            const stage = state.root.querySelector('[data-role="stage"]');
+            const stage = state.root?.querySelector('[data-role="stage"]');
             if (stage) stage.style.aspectRatio = `${w} / ${h}`;
         }
-        queueFitStage();
+        if (changed || resetView) {
+            fitStage(true);
+            requestAnimationFrame(() => fitStage(true));
+        } else {
+            queueFitStage();
+        }
+        return changed;
     }
 
     function queueFitStage() {
@@ -774,7 +838,7 @@
 
         const rect = wrap.getBoundingClientRect();
         if (rect.width < 40 || rect.height < 40) {
-            requestAnimationFrame(fitStage);
+            requestAnimationFrame(() => fitStage(resetView));
             return;
         }
         const availableW = Math.max(80, rect.width - 12);
@@ -835,9 +899,71 @@
     function getActiveOverlaysForHitTest() {
         const rs = window._reelsState;
         const list = rs?.overlayProxy?.overlayMgr?.overlays
-            || getSelectedTask()?.overlays
+            || getTask()?.overlays
             || [];
         return Array.isArray(list) ? list : [];
+    }
+
+    function getContentVideoDimensions() {
+        const src = getContentSource();
+        const w = numberOr(src && (src.videoWidth || src.naturalWidth || src.width), 0);
+        const h = numberOr(src && (src.videoHeight || src.naturalHeight || src.height), 0);
+        return w > 0 && h > 0 ? { width: w, height: h } : null;
+    }
+
+    function updateCvModeToolbar(task) {
+        const bar = state.root?.querySelector('[data-role="cv-bar"]');
+        const hasCv = Boolean(task && task.contentVideoPath && !task.contentVideoDirectBg);
+        if (bar) {
+            bar.style.display = hasCv ? 'inline-flex' : 'none';
+            bar.querySelectorAll('[data-cv-mode]').forEach((btn) => {
+                btn.classList.toggle('is-active', btn.dataset.cvMode === state.cvDragMode);
+            });
+        }
+        const inspectorInnerBtn = document.getElementById('reels-cv-inner-drag-toggle');
+        if (inspectorInnerBtn) {
+            const active = hasCv && state.cvDragMode === 'inner';
+            inspectorInnerBtn.classList.toggle('is-active', active);
+            inspectorInnerBtn.style.background = active ? 'rgba(245,158,11,0.32)' : 'rgba(245,158,11,0.12)';
+            inspectorInnerBtn.style.borderColor = active ? '#f59e0b' : 'rgba(245,158,11,0.35)';
+            inspectorInnerBtn.style.color = active ? '#fef3c7' : '#fde68a';
+            inspectorInnerBtn.textContent = active ? '✅ 正在拖圈内画面 (点击切回)' : '🎯 在预览中拖圈内画面';
+        }
+    }
+
+    function setCvDragMode(mode) {
+        const next = ['auto', 'box', 'inner', 'stage'].includes(mode) ? mode : 'auto';
+        state.cvDragMode = next;
+        if (next === 'inner' || next === 'box') state.cvSelected = true;
+        else if (next === 'stage') state.cvSelected = false;
+        updateCvModeToolbar(getTask());
+        render();
+    }
+
+    function syncContentLayerUiLive(task, commit = false) {
+        if (!task) return;
+        window.reelsSyncBackgroundTabUI?.(task);
+        const rs = window._reelsState;
+        const idx = rs?.tasks ? rs.tasks.indexOf(task) : -1;
+        if (idx >= 0) {
+            const xIn = document.querySelector(`.rbt-cvpos-x[data-idx="${idx}"]`);
+            const yIn = document.querySelector(`.rbt-cvpos-y[data-idx="${idx}"]`);
+            if (xIn) xIn.value = task.contentVideoX || 'center';
+            if (yIn) yIn.value = task.contentVideoY || 'center';
+        }
+        if (commit) {
+            window._syncCvPosControlToQueueIfEnabled?.(task, { includeInnerMask: true, commitIfSyncOff: true });
+        }
+    }
+
+    function resetCvInnerMask() {
+        const task = getTask();
+        if (!task) return;
+        task.contentVideoMaskInnerX = 0;
+        task.contentVideoMaskInnerY = 0;
+        task.contentVideoMaskInnerScale = 100;
+        syncContentLayerUiLive(task, true);
+        render();
     }
 
     function setupPanZoomHandlers() {
@@ -845,8 +971,28 @@
         if (!wrap || wrap.dataset.rpv2PanZoomBound === '1') return;
         wrap.dataset.rpv2PanZoomBound = '1';
 
+        const resolveCvDesignDims = (w, h) => (window.ReelsCompositeMask?.resolveDesignDimensions
+            ? window.ReelsCompositeMask.resolveDesignDimensions(w, h)
+            : (w > h ? { designW: Math.max(2, Math.round(DEFAULT_W * (w / h)) || 1920), designH: DEFAULT_W }
+                : { designW: DEFAULT_W, designH: Math.max(2, Math.round(DEFAULT_W * (h / w)) || DEFAULT_H) }));
+
         wrap.addEventListener('wheel', (e) => {
             e.preventDefault();
+            const task = getTask();
+            const maskApi = window.ReelsCompositeMask;
+            const hasCv = Boolean(task && task.contentVideoPath && !task.contentVideoDirectBg);
+            if (hasCv && maskApi && (e.altKey || state.cvDragMode === 'inner' || state.cvDragMode === 'box')) {
+                const step = e.deltaY < 0 ? 5 : -5;
+                if (e.altKey || state.cvDragMode === 'inner') {
+                    task.contentVideoMaskInnerScale = Math.max(30, Math.min(400, Math.round((task.contentVideoMaskInnerScale ?? 100) + step)));
+                } else {
+                    task.contentVideoScale = Math.max(10, Math.min(400, Math.round((task.contentVideoScale || 100) + step)));
+                }
+                state.cvSelected = true;
+                syncContentLayerUiLive(task, true);
+                render();
+                return;
+            }
             const factor = e.deltaY > 0 ? 0.9 : 1.1;
             zoomView(factor);
         }, { passive: false });
@@ -854,11 +1000,15 @@
         wrap.addEventListener('mousedown', (e) => {
             if (e.button !== 0) return;
 
-            // Check if clicking an overlay or its 8 resize handles on the canvas
-            const pt = !e.altKey ? clientToCanvasCoords(e.clientX, e.clientY) : null;
+            const pt = clientToCanvasCoords(e.clientX, e.clientY);
             const canvasW = state.canvas?.width || 1080;
             const canvasH = state.canvas?.height || 1920;
-            if (pt && pt.x >= 0 && pt.x <= canvasW && pt.y >= 0 && pt.y <= canvasH) {
+            const ptInCanvas = Boolean(pt && pt.x >= 0 && pt.x <= canvasW && pt.y >= 0 && pt.y <= canvasH);
+            const task = getTask();
+            const hasCv = Boolean(task && task.contentVideoPath && !task.contentVideoDirectBg);
+
+            // Check if clicking an overlay or its 8 resize handles on the canvas (unless Alt-forced or explicit inner mask mode)
+            if (ptInCanvas && !e.altKey && state.cvDragMode !== 'inner') {
                 const overlays = getActiveOverlaysForHitTest();
                 const rs = window._reelsState;
                 const evalT = getCurrentTime();
@@ -881,6 +1031,7 @@
                                 origBgW: Number(selOv.bg_width) || 0,
                                 origBgH: Number(selOv.bg_height) || 0,
                             };
+                            state.cvSelected = false;
                             e.preventDefault();
                             e.stopPropagation();
                             return;
@@ -929,11 +1080,76 @@
                         origBgW: Number(hitOv.bg_width) || 0,
                         origBgH: Number(hitOv.bg_height) || 0,
                     };
+                    state.cvSelected = false;
                     render();
                     e.preventDefault();
                     e.stopPropagation();
                     return;
                 }
+            }
+
+            // Foreground content / stitch mask layer hit-test (circle / rect / inner footage pan & resize)
+            const maskApi = window.ReelsCompositeMask;
+            const cvDims = getContentVideoDimensions();
+            const allowCvHit = Boolean(hasCv && ptInCanvas && maskApi?.hitTestContentLayer && cvDims && state.cvDragMode !== 'stage');
+            if (allowCvHit) {
+                const preferInner = state.cvDragMode === 'inner' || e.altKey;
+                const designDims = resolveCvDesignDims(canvasW, canvasH);
+                const cvHit = maskApi.hitTestContentLayer(pt.x, pt.y, cvDims.width, cvDims.height, canvasW, canvasH, task, {
+                    ...designDims,
+                    dragTarget: preferInner ? 'inner' : 'box',
+                    showInnerHandles: preferInner || state.cvSelected,
+                });
+                const isMaskedOrScaled = maskApi.hasActiveMaskOrBlend(task) || (Number(task.contentVideoScale) || 100) < 99;
+                const shouldCaptureCv = cvHit && (
+                    preferInner ||
+                    state.cvDragMode === 'box' ||
+                    cvHit.region !== 'inside' ||
+                    isMaskedOrScaled ||
+                    state.viewScale <= 1.05
+                );
+                if (shouldCaptureCv) {
+                    const m = cvHit.metrics;
+                    let dragMode = preferInner ? 'inner-move' : 'box-move';
+                    if (cvHit.region === 'inner-handle') dragMode = 'inner-resize';
+                    else if (cvHit.region === 'box-handle' && !e.altKey) dragMode = 'box-resize';
+
+                    const boxAnchor = { x: m.rect.cx, y: m.rect.cy };
+                    const innerAnchor = m.inner?.centerCanvas || boxAnchor;
+                    const anchor = dragMode === 'inner-resize' ? innerAnchor : boxAnchor;
+                    const startX = task.contentVideoX && task.contentVideoX !== 'center' ? (parseFloat(task.contentVideoX) || 0) : 0;
+                    const startY = task.contentVideoY && task.contentVideoY !== 'center' ? (parseFloat(task.contentVideoY) || 0) : 0;
+                    state.cvSelected = true;
+                    state.cvDrag = {
+                        task,
+                        mode: dragMode,
+                        startCanvasX: pt.x,
+                        startCanvasY: pt.y,
+                        startX,
+                        startY,
+                        startScale: Number(task.contentVideoScale) || 100,
+                        startInnerX: Number(task.contentVideoMaskInnerX) || 0,
+                        startInnerY: Number(task.contentVideoMaskInnerY) || 0,
+                        startInnerScale: task.contentVideoMaskInnerScale != null ? Number(task.contentVideoMaskInnerScale) : 100,
+                        rotationDeg: Number(task.contentVideoRotation) || 0,
+                        boxW: Math.max(20, m.rect.drawW),
+                        boxH: Math.max(20, m.rect.drawH),
+                        boxCx: m.rect.cx,
+                        boxCy: m.rect.cy,
+                        innerCenterCanvas: innerAnchor,
+                        startDist: Math.max(12, Math.hypot(pt.x - anchor.x, pt.y - anchor.y)),
+                        metrics: m,
+                    };
+                    render();
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return;
+                }
+            }
+
+            if (state.cvSelected && ptInCanvas) {
+                state.cvSelected = false;
+                render();
             }
 
             state.panning = true;
@@ -945,7 +1161,48 @@
             e.preventDefault();
         });
 
+        wrap.addEventListener('dblclick', (e) => {
+            const task = getTask();
+            const maskApi = window.ReelsCompositeMask;
+            const cvDims = getContentVideoDimensions();
+            if (!task || !task.contentVideoPath || task.contentVideoDirectBg || !maskApi?.hitTestContentLayer || !cvDims) return;
+            const pt = clientToCanvasCoords(e.clientX, e.clientY);
+            if (!pt) return;
+            const canvasW = state.canvas?.width || 1080;
+            const canvasH = state.canvas?.height || 1920;
+            const preferInner = state.cvDragMode === 'inner' || e.altKey;
+            const designDims = resolveCvDesignDims(canvasW, canvasH);
+            const hit = maskApi.hitTestContentLayer(pt.x, pt.y, cvDims.width, cvDims.height, canvasW, canvasH, task, {
+                ...designDims,
+                dragTarget: preferInner ? 'inner' : 'box',
+            });
+            if (!hit) return;
+            if (preferInner) {
+                task.contentVideoMaskInnerX = 0;
+                task.contentVideoMaskInnerY = 0;
+                task.contentVideoMaskInnerScale = 100;
+            } else if (state.cvDragMode === 'box' || state.cvSelected) {
+                task.contentVideoX = 'center';
+                task.contentVideoY = 'center';
+            } else {
+                return;
+            }
+            syncContentLayerUiLive(task, true);
+            render();
+        });
+
         window.addEventListener('mousemove', (e) => {
+            if (state.cvDrag) {
+                const pt = clientToCanvasCoords(e.clientX, e.clientY);
+                if (!pt) return;
+                const d = state.cvDrag;
+                const dx = pt.x - d.startCanvasX;
+                const dy = pt.y - d.startCanvasY;
+                window.ReelsCompositeMask?.applyContentLayerDrag?.(d.task, d.mode, d, dx, dy, d.metrics, pt);
+                syncContentLayerUiLive(d.task, false);
+                render();
+                return;
+            }
             if (state.ovDrag) {
                 const pt = clientToCanvasCoords(e.clientX, e.clientY);
                 if (!pt) return;
@@ -1022,6 +1279,27 @@
                         }
                     }
                     state.canvas.style.cursor = cursor;
+                    if (!cursor && state.cvDragMode !== 'stage') {
+                        const task = getTask();
+                        const maskApi = window.ReelsCompositeMask;
+                        const cvDims = getContentVideoDimensions();
+                        if (pt && task?.contentVideoPath && !task.contentVideoDirectBg && maskApi?.hitTestContentLayer && cvDims) {
+                            const preferInner = state.cvDragMode === 'inner' || e.altKey;
+                            const cvHit = maskApi.hitTestContentLayer(pt.x, pt.y, cvDims.width, cvDims.height, state.canvas.width || 1080, state.canvas.height || 1920, task, {
+                                ...resolveCvDesignDims(state.canvas.width || 1080, state.canvas.height || 1920),
+                                dragTarget: preferInner ? 'inner' : 'box',
+                                showInnerHandles: preferInner || state.cvSelected,
+                            });
+                            if (cvHit) {
+                                if (cvHit.region === 'inner-handle' || cvHit.region === 'box-handle') {
+                                    cursor = (cvHit.handle === 'tl' || cvHit.handle === 'br') ? 'nwse-resize' : 'nesw-resize';
+                                } else {
+                                    cursor = 'move';
+                                }
+                                state.canvas.style.cursor = cursor;
+                            }
+                        }
+                    }
                 }
                 return;
             }
@@ -1031,6 +1309,13 @@
         });
 
         window.addEventListener('mouseup', () => {
+            if (state.cvDrag) {
+                const draggedTask = state.cvDrag.task;
+                state.cvDrag = null;
+                syncContentLayerUiLive(draggedTask, true);
+                render();
+                return;
+            }
             if (state.ovDrag) {
                 const ov = state.ovDrag.ov;
                 state.ovDrag = null;
@@ -1571,6 +1856,9 @@
             state._renderRaf = null;
         }
         if (!state.canvas) return;
+        if (state.canvas.width !== getTargetWidth() || state.canvas.height !== getTargetHeight()) {
+            resizeCanvas(true);
+        }
         const task = getTask();
         const ctx = state.canvas.getContext('2d');
         const w = state.canvas.width;
@@ -1638,6 +1926,7 @@
         drawSubtitles(ctx, task, subtitleTime, w, h, phase);
         if (overlayAboveSubtitle) drawOverlays(ctx, task, overlayTime, w, h, phase, 'overlay');
         drawWatermarks(ctx, w, h, task);
+        updateCvModeToolbar(task);
         updateTimeUI(Math.min(t, dur || t), dur);
         syncTimelinePlayhead(t, task);
         syncTimelineDuration(dur, task);
@@ -1959,10 +2248,20 @@
         const srcH = src.videoHeight || src.naturalHeight || src.height || 0;
         if (!(srcW > 0 && srcH > 0)) return;
 
+        const autoDesign = (window.ReelsCompositeMask && typeof window.ReelsCompositeMask.resolveDesignDimensions === 'function')
+            ? window.ReelsCompositeMask.resolveDesignDimensions(w, h)
+            : (w > h
+                ? { designW: Math.max(2, Math.round(DEFAULT_W * (w / h)) || 1920), designH: DEFAULT_W }
+                : { designW: DEFAULT_W, designH: Math.max(2, Math.round(DEFAULT_W * (h / w)) || DEFAULT_H) });
+
         if (window.ReelsCompositeMask && typeof window.ReelsCompositeMask.drawCompositedContentLayer === 'function') {
+            const showGuide = Boolean(task.contentVideoPath && !task.contentVideoDirectBg && (
+                state.cvSelected || state.cvDrag || state.cvDragMode === 'inner' || state.cvDragMode === 'box'
+            ));
             window.ReelsCompositeMask.drawCompositedContentLayer(ctx, src, srcW, srcH, w, h, task, {
-                designW: DEFAULT_W,
-                designH: DEFAULT_H,
+                ...autoDesign,
+                showGuide,
+                dragTarget: state.cvDragMode === 'inner' ? 'inner' : 'box',
             });
             return;
         }
@@ -1972,7 +2271,7 @@
         const sy = srcH * crop.y;
         const sw = srcW * crop.w;
         const sh = srcH * crop.h;
-        const scale = (numberOr(task.contentVideoScale, 100) / 100) * (w / sw);
+        const scale = (numberOr(task.contentVideoScale, 100) / 100) * Math.min(w / sw, h / sh);
         const dw = sw * scale;
         const dh = sh * scale;
         let dx = (w - dw) / 2;
@@ -1982,11 +2281,11 @@
         const posY = task.contentVideoY;
         if (posX && posX !== 'center') {
             const n = parseFloat(posX);
-            if (Number.isFinite(n)) dx += Math.abs(n) <= 1 ? w * n : (n / DEFAULT_W) * w;
+            if (Number.isFinite(n)) dx += Math.abs(n) <= 1 ? w * n : (n / autoDesign.designW) * w;
         }
         if (posY && posY !== 'center') {
             const n = parseFloat(posY);
-            if (Number.isFinite(n)) dy += Math.abs(n) <= 1 ? h * n : (n / DEFAULT_H) * h;
+            if (Number.isFinite(n)) dy += Math.abs(n) <= 1 ? h * n : (n / autoDesign.designH) * h;
         }
         drawImageMaybeFlipped(ctx, src, sx, sy, sw, sh, dx, dy, dw, dh, !!task.contentVideoFlipH, !!task.contentVideoFlipV);
     }
@@ -3426,6 +3725,7 @@
 
     function isImagePath(path) {
         if (!path) return false;
+        if (/^data:image\//i.test(path)) return true;
         if (typeof window._isImagePath === 'function') return window._isImagePath(path);
         return /\.(png|jpe?g|webp|bmp|gif)$/i.test(path);
     }
@@ -3578,11 +3878,16 @@
         return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable;
     }
 
+    window.addEventListener('reels-intro-assets-ready', () => {
+        if (state.isOpen) requestRender();
+    });
+
     window.ReelsPreviewV2 = {
         open,
         close,
         render,
         requestRender,
+        resize: (resetView = true) => resizeCanvas(resetView),
         reload: () => loadCurrentTask(true),
         recover: (reason = 'external-refresh') => scheduleMediaRecovery(reason, true, 0),
         isOpen: () => state.isOpen,
@@ -3604,6 +3909,8 @@
         resetForTaskSwitch: (options = {}) => {
             if (!state.isOpen) return;
             const wasPlaying = state.isPlaying || options.autoplay === true;
+            state.cvSelected = false;
+            state.cvDrag = null;
             if (state.recoveryTimer) clearTimeout(state.recoveryTimer);
             state.recoveryTimer = null;
             state.recoveryAttempts = 0;
@@ -3652,6 +3959,9 @@
             applyAudioVolumes(task, phase);
             if (state.isPlaying && task && phase) syncIntroAudioPlayback(task, phase);
         },
+        setCvDragMode,
+        getCvDragMode: () => state.cvDragMode,
+        resetCvInnerMask,
     };
 
     if (document.readyState === 'loading') {
