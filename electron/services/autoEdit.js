@@ -3866,14 +3866,34 @@ async function autoEditByScript(opts = {}) {
         const srtEndSec = srtItems.length > 0
             ? Math.max(...srtItems.map(item => (Number(item?.end) || 0) / 1000))
             : 0;
-        const timelineDurationSec = Math.max(
-            0,
-            (Number(timelineCursorMs) || 0) / 1000,
-            srtEndSec,
-            Array.isArray(reviewSegments)
-                ? reviewSegments.reduce((sum, seg) => sum + (Number.isFinite(Number(seg?.duration)) && Number(seg.duration) > 0 ? Number(seg.duration) : 0), 0)
-                : 0
-        );
+        let reviewedNetDurationSec = 0;
+        if (Array.isArray(reviewSegments) && reviewSegments.length > 0) {
+            let prevReviewedDur = 0;
+            for (const seg of reviewSegments) {
+                if (!seg || seg.enabled === false) continue;
+                const rawDur = (Number.isFinite(Number(seg.end)) && Number.isFinite(Number(seg.start)) && Number(seg.end) > Number(seg.start))
+                    ? (Number(seg.end) - Number(seg.start))
+                    : (Number.isFinite(Number(seg.duration)) && Number(seg.duration) > 0 ? Number(seg.duration) : 0);
+                if (rawDur <= 0) continue;
+                const removedDur = Array.isArray(seg.visual_remove_ranges)
+                    ? seg.visual_remove_ranges.reduce((acc, r) => {
+                        const s = Math.max(Number(seg.start) || 0, Number(r?.start) || 0);
+                        const e = Number(r?.end);
+                        return acc + (Number.isFinite(e) && e > s ? (e - s) : 0);
+                    }, 0)
+                    : 0;
+                const netDur = Math.max(0.05, (rawDur - Math.min(rawDur * 0.9, removedDur)) / normalizeAutoEditSpeed(seg.speed));
+                const transOverlap = prevReviewedDur > 0
+                    ? computeAutoEditTransitionSec(prevReviewedDur, netDur, transitionType, transitionDuration)
+                    : 0;
+                reviewedNetDurationSec = Math.max(0, reviewedNetDurationSec - transOverlap) + netDur;
+                prevReviewedDur = netDur;
+            }
+        }
+        const timelineCursorSec = (Number(timelineCursorMs) || 0) / 1000;
+        const timelineDurationSec = timelineCursorSec > 0
+            ? Math.max(timelineCursorSec, srtEndSec)
+            : Math.max(srtEndSec, reviewedNetDurationSec);
         const effectiveOutputDuration = Math.max(probedOutputDuration, timelineDurationSec);
 
         return {

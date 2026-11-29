@@ -2241,6 +2241,7 @@ async function _probeConcatClipSignature(filePath) {
         };
         const rawSar = normTag(stream.sample_aspect_ratio);
         const sar = (!rawSar || rawSar === '0:1' || rawSar === '0:0') ? '1:1' : rawSar;
+        const startOffset = Math.abs(parseFloat(stream.start_time) || 0) > 0.04 ? 'shifted' : 'zero';
         return [
             normTag(stream.codec_name),
             `${Number(stream.width) || 0}x${Number(stream.height) || 0}`,
@@ -2250,6 +2251,7 @@ async function _probeConcatClipSignature(filePath) {
             normTag(stream.color_primaries),
             normTag(stream.color_range),
             sar,
+            startOffset,
             hasAudio ? 'a1' : 'a0',
         ].join('|');
     } catch (_) {
@@ -2278,6 +2280,9 @@ async function hasConcatStreamMismatch(clipPaths = []) {
     const valid = signatures.filter(Boolean);
     if (valid.length !== clipPaths.length) {
         return { mismatched: true, reason: 'probe-incomplete' };
+    }
+    if (valid.some(sig => sig.includes('|shifted|'))) {
+        return { mismatched: true, reason: 'non-zero-start-time' };
     }
     const unique = new Set(valid);
     if (unique.size > 1) {
@@ -2559,7 +2564,7 @@ async function concatClipsWithTransitions(opts = {}) {
             for (let i = 0; i < batchNodes.length; i++) {
                 const clipDur = Math.max(0.1, batchNodes[i].duration || 0.1);
                 filters.push(`[${i}:v]setpts=PTS-STARTPTS,fps=${safeFps},settb=AVTB,setsar=1,trim=0:${clipDur.toFixed(3)},setpts=PTS-STARTPTS[v${i}]`);
-                filters.push(`[${i}:a]aresample=async=1:first_pts=0,asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo,atrim=0:${clipDur.toFixed(3)},asetpts=PTS-STARTPTS[a${i}]`);
+                filters.push(`[${i}:a]aresample=async=1:first_pts=0,asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo,apad,atrim=0:${clipDur.toFixed(3)},asetpts=PTS-STARTPTS[a${i}]`);
             }
 
             let videoLabel = 'v0';

@@ -17324,6 +17324,210 @@ test('ReelsCompositeMask & DualCompositor support independent inner pan (X/Y) & 
     assert.ok(rawvideoSrc.includes('contentVideoMaskInnerX') && rawvideoSrc.includes('contentVideoMaskInnerScale'), 'ffmpeg-rawvideo.js must forward inner mask fields to shadow workers');
 });
 
+test('Quick-cut / multi-clip / dual-compositor export prevents trailing audio/video loop repetition across Fast Alpha, prepareBg, prepareOverlay, autoEdit, and concatClips', async () => {
+    const os = require('os');
+    const { execFileSync, spawnSync } = require('child_process');
+    const ffmpegService = require(path.join(ROOT, 'electron/services/ffmpeg.js'));
+    const rawvideo = require(path.join(ROOT, 'electron/services/ffmpeg-rawvideo.js'));
+    const ffmpegBin = ffmpegService.resolveCommand('ffmpeg');
+    const ffprobeBin = ffmpegService.resolveCommand('ffprobe');
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vk_tail_noloop_'));
+    const runFfmpeg = (args) => execFileSync(ffmpegBin, args, { stdio: ['pipe', 'pipe', 'pipe'] });
+    const probeVolumeDb = (filePath, startSec, durSec) => {
+        const res = spawnSync(ffmpegBin, [
+            '-ss', String(startSec), '-t', String(durSec),
+            '-i', filePath, '-af', 'volumedetect', '-f', 'null', '-',
+        ], { encoding: 'utf8' });
+        const match = ((res.stdout || '') + '\n' + (res.stderr || '')).match(/mean_volume:\s*([-\d.]+)\s*dB/);
+        return match ? parseFloat(match[1]) : -100;
+    };
+    const getImageRgb = (imgPath) => {
+        const buf = execFileSync(ffmpegBin, [
+            '-v', 'error', '-i', imgPath, '-vf', 'scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1',
+        ]);
+        return [buf[0], buf[1], buf[2]];
+    };
+    const getFrameRgbAt = (videoPath, timeSec) => {
+        const buf = execFileSync(ffmpegBin, [
+            '-v', 'error', '-ss', String(timeSec), '-i', videoPath, '-frames:v', '1',
+            '-vf', 'scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1',
+        ]);
+        return [buf[0], buf[1], buf[2]];
+    };
+
+    try {
+        // 1. voiced_bg / autoEdit talking-head (voicePath === backgroundPath):
+        //    When audio ends slightly before tempVideo (e.g. 3.2s audio vs 4.0s subtitles/expectedDuration),
+        //    mixAudio must pad trailing silence instead of looping voicePath back to 0:00 via -stream_loop -1.
+        const voicedClip = path.join(tmpDir, 'voiced_short_audio.mp4');
+        runFfmpeg([
+            '-y',
+            '-f', 'lavfi', '-i', 'color=c=red:s=160x120:r=30:d=2',
+            '-f', 'lavfi', '-i', 'color=c=green:s=160x120:r=30:d=2',
+            '-f', 'lavfi', '-i', 'sine=f=440:r=48000:d=1.6',
+            '-f', 'lavfi', '-i', 'sine=f=880:r=48000:d=1.6',
+            '-filter_complex', '[0:v][1:v]concat=n=2:v=1:a=0[v];[2:a][3:a]concat=n=2:v=0:a=1[a]',
+            '-map', '[v]', '-map', '[a]',
+            '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac',
+            voicedClip,
+        ]);
+        const tempVid = path.join(tmpDir, 'temp_4s.mp4');
+        runFfmpeg(['-y', '-f', 'lavfi', '-i', 'color=c=black:s=160x120:r=30:d=4', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', tempVid]);
+        const mixedVoiceOut = path.join(tmpDir, 'mixed_voice_out.mp4');
+        await rawvideo._test.mixAudio({
+            id: 'test_voice_tail',
+            tempVideo: tempVid,
+            outputPath: mixedVoiceOut,
+            voicePath: voicedClip,
+            backgroundPath: voicedClip,
+            voiceVolume: 1.0,
+            bgVolume: 0,
+            targetDuration: 4.0,
+            width: 160, height: 120, fps: 30,
+            overlays: [], insertAudioClips: [],
+        });
+        assert.ok(probeVolumeDb(mixedVoiceOut, 0.2, 0.4) > -30, 'voiced audio start must be audible');
+        assert.ok(probeVolumeDb(mixedVoiceOut, 3.35, 0.5) < -60, 'voiced audio tail past EOF must remain silent instead of wrapping back to t=0');
+
+        // 2. Dual-compositor contentVideo audio trim & no-loop tail guard
+        const cvMixedOut = path.join(tmpDir, 'mixed_cv_trim_out.mp4');
+        const cvTimedClip = path.join(tmpDir, 'cv_timed.mp4');
+        runFfmpeg([
+            '-y',
+            '-f', 'lavfi', '-i', 'color=c=blue:s=160x120:r=30:d=3',
+            '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo:d=1.5',
+            '-f', 'lavfi', '-i', 'sine=f=660:r=48000:d=1.5',
+            '-filter_complex', '[1:a][2:a]concat=n=2:v=0:a=1[a]',
+            '-map', '0:v', '-map', '[a]',
+            '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac',
+            cvTimedClip,
+        ]);
+        await rawvideo._test.mixAudio({
+            id: 'test_cv_trim_noloop',
+            tempVideo: tempVid,
+            outputPath: cvMixedOut,
+            voicePath: null,
+            backgroundPath: tempVid,
+            bgHasAudio: false,
+            bgVolume: 0,
+            contentVideoPath: cvTimedClip,
+            contentVideoVolume: 1.0,
+            contentVideoTrimStart: 1.5,
+            contentVideoTrimEnd: 3.0,
+            targetDuration: 4.0,
+            width: 160, height: 120, fps: 30,
+            overlays: [], insertAudioClips: [],
+        });
+        assert.ok(probeVolumeDb(cvMixedOut, 0.2, 0.8) > -30, 'trimmed contentVideo audio [1.5..3.0] must play cleanly from t=0');
+        assert.ok(probeVolumeDb(cvMixedOut, 2.0, 1.5) < -60, 'trimmed contentVideo audio after end (1.5s..4.0s) must remain silent instead of looping');
+
+        // 3. prepareBg multi-clip concat: 10ms duration overrun over natural xfade pool duration must NOT append clip 0 flash at tail
+        const clipA = path.join(tmpDir, 'poolA_red.mp4');
+        const clipB = path.join(tmpDir, 'poolB_blue.mp4');
+        runFfmpeg(['-y', '-f', 'lavfi', '-i', 'color=c=red:s=160x120:r=30:d=3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', clipA]);
+        runFfmpeg(['-y', '-f', 'lavfi', '-i', 'color=c=blue:s=160x120:r=30:d=3', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', clipB]);
+        const multiPrep = await rawvideo.handleWysiwygIPC('prepare-bg', {
+            bgMode: 'multi',
+            bgClipPool: [clipA, clipB],
+            bgClipOrder: 'sequence',
+            bgTransition: 'crossfade',
+            bgTransDur: 0.5,
+            targetWidth: 160, targetHeight: 120, fps: 30,
+            duration: 5.51,
+            loopFade: false,
+        });
+        try {
+            const frames = fs.readdirSync(multiPrep.framesDir).filter(f => f.endsWith('.jpg')).sort();
+            const lastRgb = getImageRgb(path.join(multiPrep.framesDir, frames[frames.length - 1]));
+            assert.ok(lastRgb[2] > 180 && lastRgb[0] < 40, `multi-clip tail frame must end on Clip B (blue), got RGB=${JSON.stringify(lastRgb)}`);
+        } finally {
+            await rawvideo.handleWysiwygIPC('cleanup-bg', { framesDir: multiPrep.framesDir });
+        }
+
+        // 4. prepareOverlay with noLoop: true (contentVideo) holds final frame instead of wrapping to t=0
+        const rgClip = path.join(tmpDir, 'rg_3s.mp4');
+        runFfmpeg([
+            '-y',
+            '-f', 'lavfi', '-i', 'color=c=red:s=160x120:r=30:d=1.5',
+            '-f', 'lavfi', '-i', 'color=c=green:s=160x120:r=30:d=1.5',
+            '-filter_complex', '[0:v][1:v]concat=n=2:v=1:a=0[v]',
+            '-map', '[v]', '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
+            rgClip,
+        ]);
+        const ovNoLoop = await rawvideo.handleWysiwygIPC('prepare-overlay', {
+            overlayPath: rgClip,
+            fps: 30,
+            duration: 4.0,
+            noLoop: true,
+        });
+        try {
+            const ovFrames = fs.readdirSync(ovNoLoop.framesDir).filter(f => f.endsWith('.png')).sort();
+            assert.ok(ovNoLoop.clampedDuration <= 3.05 && ovFrames.length <= 92, `noLoop contentVideo must stop at clip duration (~90 frames), got ${ovFrames.length}`);
+            const endRgb = getImageRgb(path.join(ovNoLoop.framesDir, ovFrames[ovFrames.length - 1]));
+            assert.ok(endRgb[1] > 100 && endRgb[0] < 30, `noLoop contentVideo final frame must stay GREEN, got RGB=${JSON.stringify(endRgb)}`);
+        } finally {
+            await rawvideo.handleWysiwygIPC('cleanup-bg', { framesDir: ovNoLoop.framesDir });
+        }
+
+        // 5. Fast Alpha Overlay (startSession + finishSession) with voiceSameAsBg: true & overhang (> bgDuration + 0.5):
+        //    Neither video nor audio may loop back to t=0 at the end.
+        const talking2s = path.join(tmpDir, 'talking_2s.mp4');
+        runFfmpeg([
+            '-y',
+            '-f', 'lavfi', '-i', 'color=c=red:s=128x128:r=30:d=1',
+            '-f', 'lavfi', '-i', 'color=c=green:s=128x128:r=30:d=1',
+            '-f', 'lavfi', '-i', 'sine=f=550:r=48000:d=2',
+            '-filter_complex', '[0:v][1:v]concat=n=2:v=1:a=0[v]',
+            '-map', '[v]', '-map', '2:a',
+            '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac',
+            talking2s,
+        ]);
+        const fastAlphaOut = path.join(tmpDir, 'fast_alpha_noloop.mp4');
+        const sessionId = await rawvideo.handleWysiwygIPC('start', {
+            width: 128, height: 128, fps: 30,
+            outputPath: fastAlphaOut,
+            voicePath: talking2s,
+            voiceVolume: 1.0,
+            backgroundPath: talking2s,
+            bgHasAudio: false,
+            bgVolume: 0,
+            alphaOverlayBgPath: talking2s,
+            alphaBgDuration: 2.0,
+            voiceSameAsBg: true,
+            isAutoEditTask: true,
+            loopFade: true,
+            targetDuration: 3.0,
+            totalFrames: 90,
+            useGPU: false,
+            qualityPreset: 'ultrafast',
+        });
+        assert.equal(typeof sessionId, 'string');
+        const blankFrame = Buffer.alloc(128 * 128 * 4, 0);
+        for (let f = 0; f < 90; f++) {
+            const wRes = await rawvideo.handleWysiwygIPC('frame', { sessionId, raw: blankFrame });
+            assert.equal(wRes?.ok, true, `writeFrame ${f} failed: ${wRes?.error}`);
+        }
+        const finishRes = await rawvideo.handleWysiwygIPC('finish', { sessionId });
+        assert.ok(finishRes && !finishRes.error && fs.existsSync(fastAlphaOut), `finishSession failed: ${finishRes?.error}`);
+        const alphaTailRgb = getFrameRgbAt(fastAlphaOut, 2.65);
+        assert.ok(alphaTailRgb[1] > 100 && alphaTailRgb[0] < 30, `Fast Alpha talking-head video tail must clone GREEN final frame, not loop back to RED start: RGB=${JSON.stringify(alphaTailRgb)}`);
+        assert.ok(probeVolumeDb(fastAlphaOut, 2.3, 0.5) < -60, 'Fast Alpha talking-head audio past 2.0s EOF must remain silent, not loop back to t=0');
+
+        // 6. Verify autoEdit effectiveOutputDuration & wysiwygExport/ffmpeg protections
+        const autoEditSrc = fs.readFileSync(path.join(ROOT, 'electron/services/autoEdit.js'), 'utf8');
+        const wysiwygSrc = fs.readFileSync(path.join(ROOT, 'src/reels-wysiwyg-export.js'), 'utf8');
+        const ffmpegSrc = fs.readFileSync(path.join(ROOT, 'electron/services/ffmpeg.js'), 'utf8');
+        assert.ok(autoEditSrc.includes('reviewedNetDurationSec') && autoEditSrc.includes('timelineCursorSec'), 'autoEdit must compute reviewed net duration across enabled/speed/remove/transitions instead of inflating raw sum');
+        assert.ok(wysiwygSrc.includes('noLoop: true') && wysiwygSrc.includes('contentVideoTrimStart:'), 'reels-wysiwyg-export must disable loop on contentVideo extraction and forward contentVideo trims to mixAudio');
+        assert.ok(ffmpegSrc.includes("'non-zero-start-time'"), 'hasConcatStreamMismatch must detect shifted quick-cut -c copy clips');
+    } finally {
+        try { await require(path.join(ROOT, 'resources/export-cpu-budget.js')).close(); } catch (_) {}
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+});
+
+
 
 
 

@@ -200,6 +200,38 @@ function outputDurationArgs(session) {
     return duration > 0 ? ['-t', duration.toFixed(6)] : [];
 }
 
+function _getAudioTrackDuration(filePath) {
+    try {
+        if (!filePath || !fs.existsSync(filePath)) return 0;
+        const rawJson = execFileSync(findFFprobe(), [
+            '-v', 'error',
+            '-select_streams', 'a:0',
+            '-show_entries', 'stream=duration:format=duration',
+            '-of', 'json',
+            filePath,
+        ], { timeout: 10000 }).toString().trim();
+        const parsed = JSON.parse(rawJson || '{}');
+        const streamDur = parseFloat(parsed?.streams?.[0]?.duration);
+        const formatDur = parseFloat(parsed?.format?.duration);
+        const candidates = [streamDur, formatDur].filter(d => Number.isFinite(d) && d > 0);
+        return candidates.length > 0 ? Math.min(...candidates) : 0;
+    } catch (_) {
+        return 0;
+    }
+}
+
+function _buildMediaAudioTrimPrefix(trimStart, trimEnd) {
+    const startSec = (trimStart != null && trimStart !== '') ? Math.max(0, Number(trimStart) || 0) : 0;
+    const endSec = (trimEnd != null && trimEnd !== '') ? Number(trimEnd) : NaN;
+    const hasStart = startSec > 0.001;
+    const hasEnd = Number.isFinite(endSec) && endSec > startSec;
+    if (!hasStart && !hasEnd) return '';
+    const parts = [];
+    if (hasStart) parts.push(`start=${startSec.toFixed(3)}`);
+    if (hasEnd) parts.push(`end=${endSec.toFixed(3)}`);
+    return `atrim=${parts.join(':')},asetpts=PTS-STARTPTS,`;
+}
+
 // Windows 上部分 FFmpeg/libx264 构建会在帧级多线程下触发
 // encoder/analyse.c 断言或 0xC0000005/0xC0000409 崩溃。只对 Windows
 // 使用稳定参数，其他平台保持原有并行速度。
@@ -419,6 +451,8 @@ async function prepareBg(opts) {
         bgFlipH = false,
         bgFlipV = false,
         bgDurScale = 100,
+        voiceSameAsBg = false,
+        isAutoEditTask = false,
     } = opts;
     
     const ptsFactor = (bgDurScale || 100) / 100;
@@ -747,20 +781,35 @@ async function prepareBg(opts) {
             let totalDur = 0;
             const transOverlap = bgTransition !== 'none' ? bgTransDur : 0;
             let attempts = 0;
-            while (totalDur < duration && attempts < 200) {
+            let preventedTailWrap = false;
+            // Allow 50ms tolerance so float/probe rounding does not append an extra wrap-around
+            // copy of clip 0 for a tiny flash right before EOF.
+            while (totalDur < duration - 0.05 && attempts < 200) {
                 const pick = orderedClipDurations[selectedClips.length % orderedClipDurations.length];
                 const clipInstance = { ...pick };
+                const nextGain = clipInstance.duration - (selectedClips.length > 0 ? transOverlap : 0);
+                const remainingBefore = duration - totalDur;
+                const isWrapRepeat = selectedClips.length >= orderedClipDurations.length
+                    || selectedClips.some(c => c.path === clipInstance.path);
+                if (isWrapRepeat && selectedClips.length >= 1 && remainingBefore <= Math.max(0.55, transOverlap + 0.15)) {
+                    preventedTailWrap = true;
+                    break;
+                }
                 selectedClips.push(clipInstance);
-                totalDur += clipInstance.duration - (selectedClips.length > 1 ? transOverlap : 0);
+                totalDur += nextGain;
                 attempts++;
             }
-            // 同样，我们需要校准最后一个 clip 的 duration 以免超出总 duration
+            // 校准最后一个 clip 的 duration；如仅超出微小时长且处于素材自然结尾，由末端 tpad 定格补齐而不是重复首段
             if (selectedClips.length > 0) {
                 let runningDur = 0;
                 for (let i = 0; i < selectedClips.length; i++) {
                     const isLast = (i === selectedClips.length - 1);
                     if (isLast) {
-                        selectedClips[i].duration = Math.max(0.5, duration - runningDur);
+                        const neededTailDur = Math.max(0.5, duration - runningDur);
+                        const maxClipDur = selectedClips[i].rawDuration * ptsFactor;
+                        selectedClips[i].duration = preventedTailWrap
+                            ? Math.min(neededTailDur, maxClipDur)
+                            : neededTailDur;
                     } else {
                         runningDur += selectedClips[i].duration - transOverlap;
                     }
@@ -1027,11 +1076,19 @@ async function prepareBg(opts) {
 
     // 视频背景
     const probedBgDur = await getMediaDuration(backgroundPath);
-    const trustFullBgDur = Boolean(opts.voicePath && opts.voicePath === backgroundPath) && Number(duration) > 35 && probedBgDur > 0 && probedBgDur < Number(duration) * 0.7;
+    const neverLoopSingleBg = Boolean(
+        voiceSameAsBg
+        || isAutoEditTask
+        || (opts.voicePath && backgroundPath && path.resolve(String(opts.voicePath)) === path.resolve(String(backgroundPath)))
+    );
+    const trustFullBgDur = neverLoopSingleBg && Number(duration) > 0 && probedBgDur > 0 && probedBgDur < Number(duration) * 0.7;
     const rawBgDuration = trustFullBgDur ? Math.max(probedBgDur, Number(duration) / Math.max(0.01, ptsFactor || 1.0)) : probedBgDur;
     const bgDuration = rawBgDuration * ptsFactor;
-    const fadeEnabled = loopFade && bgDuration > 0;
+    const fadeEnabled = !neverLoopSingleBg && loopFade && bgDuration > 0;
     const requestedFadeDur = Math.min(loopFadeDur || 1.0, bgDuration * 0.4);
+    const freezePadSeconds = neverLoopSingleBg && bgDuration > 0 && duration > bgDuration + 4
+        ? Math.max(5, Math.ceil(duration - bgDuration) + 3)
+        : 5;
 
     if (fadeEnabled && bgDuration > 0 && duration > bgDuration + 0.5) {
         const plan = computeLoopFadePlan(bgDuration, duration, requestedFadeDur, fps);
@@ -1087,12 +1144,12 @@ async function prepareBg(opts) {
             console.log(`[WYSIWYG-BG] xfade 循环: ${segCount}段, fadeDur=${fadeDur}s, bgTrim=${bgTrimDuration.toFixed(2)}s`);
             await runFFmpegSync(ffmpeg, args);
         } else {
-            const shouldLoop = duration > bgDuration + 0.5;
-            await extractSimpleLoop(ffmpeg, backgroundPath, framesDir, scaleCropFilter, fps, duration, ptsFactor, shouldLoop);
+            const shouldLoop = !neverLoopSingleBg && duration > bgDuration + 0.5;
+            await extractSimpleLoop(ffmpeg, backgroundPath, framesDir, scaleCropFilter, fps, duration, ptsFactor, shouldLoop, freezePadSeconds);
         }
     } else {
-        const shouldLoop = duration > bgDuration + 0.5;
-        await extractSimpleLoop(ffmpeg, backgroundPath, framesDir, scaleCropFilter, fps, duration, ptsFactor, shouldLoop);
+        const shouldLoop = !neverLoopSingleBg && duration > bgDuration + 0.5;
+        await extractSimpleLoop(ffmpeg, backgroundPath, framesDir, scaleCropFilter, fps, duration, ptsFactor, shouldLoop, freezePadSeconds);
     }
 
     // 统计实际帧数。部分 VFR/时间戳异常视频会在首次非循环提取时提前结束，
@@ -1100,12 +1157,12 @@ async function prepareBg(opts) {
     let files = fs.readdirSync(framesDir).filter(f => f.endsWith('.jpg') || f.endsWith('.png'));
     const expectedFrames = Math.max(1, Math.round(Number(duration || 0) * Number(fps || 0)));
     const shortageTolerance = Math.max(2, Math.ceil(Number(fps || 30) * 0.15));
-    if (expectedFrames > 1 && files.length < expectedFrames - shortageTolerance) {
+    if (!neverLoopSingleBg && expectedFrames > 1 && files.length < expectedFrames - shortageTolerance) {
         console.warn(`[WYSIWYG-BG] ⚠️ 背景帧不足 ${files.length}/${expectedFrames}，自动按循环模式重新提取`);
         for (const file of files) {
             try { fs.unlinkSync(path.join(framesDir, file)); } catch (_) { }
         }
-        await extractSimpleLoop(ffmpeg, backgroundPath, framesDir, scaleCropFilter, fps, duration, ptsFactor, true);
+        await extractSimpleLoop(ffmpeg, backgroundPath, framesDir, scaleCropFilter, fps, duration, ptsFactor, true, freezePadSeconds);
         files = fs.readdirSync(framesDir).filter(f => f.endsWith('.jpg') || f.endsWith('.png'));
         console.log(`[WYSIWYG-BG] 循环重提取完成: ${files.length}/${expectedFrames} 帧`);
     }
@@ -1150,7 +1207,7 @@ async function extractSimpleLoopWithTrim(ffmpeg, backgroundPath, framesDir, scal
     await runFFmpegSync(ffmpeg, args);
 }
 
-async function extractSimpleLoop(ffmpeg, backgroundPath, framesDir, scaleCropFilter, fps, duration, ptsFactor = 1.0, shouldLoop = false) {
+async function extractSimpleLoop(ffmpeg, backgroundPath, framesDir, scaleCropFilter, fps, duration, ptsFactor = 1.0, shouldLoop = false, stopPadSeconds = 5) {
     const isImg = isImageMedia(backgroundPath);
     const safeFps = Math.max(1, Number(fps) || 30);
     const colorPrefix = isImg ? '' : `${buildInputBt709ConvertFilter(backgroundPath, ffmpeg)},`;
@@ -1163,7 +1220,12 @@ async function extractSimpleLoop(ffmpeg, backgroundPath, framesDir, scaleCropFil
         }
         vf = `${vf},framerate=fps=${safeFps}:interp_start=0:interp_end=255:scene=8.2,fps=${safeFps}`;
         if (!shouldLoop) {
-            vf = `${vf},tpad=stop_mode=clone:stop_duration=5`;
+            const safePad = Number.isFinite(Number(stopPadSeconds)) && Number(stopPadSeconds) > 5
+                ? Math.ceil(Number(stopPadSeconds))
+                : 5;
+            vf = safePad === 5
+                ? `${vf},tpad=stop_mode=clone:stop_duration=5`
+                : `${vf},tpad=stop_mode=clone:stop_duration=${safePad}`;
         }
     }
     const args = ['-y'];
@@ -1458,6 +1520,7 @@ async function prepareOverlay(opts) {
         duration = 10,  // 需要提取的总时长（跟随背景或者设定视频时长）
         trimStart = null,
         trimEnd = null,
+        noLoop = false,
     } = opts;
 
     if (!overlayPath || !fs.existsSync(overlayPath)) {
@@ -1469,17 +1532,45 @@ async function prepareOverlay(opts) {
     if (!Number.isFinite(duration) || duration <= 0) throw new Error(`覆层目标时长无效: ${opts.duration}`);
     if (!Number.isFinite(fps) || fps <= 0) throw new Error(`覆层帧率无效: ${opts.fps}`);
 
-    // 起止点必须在缓存检查前折算，否则可能误用以前只提取了一小段的残缺缓存。
-    if (trimStart != null && trimStart !== '' && trimEnd != null && trimEnd !== '') {
+    const isAnimatedGif = /\.gif$/i.test(overlayPath);
+    const forbidLoop = Boolean(noLoop);
+    const hasTrimStart = trimStart != null && trimStart !== '';
+    const hasTrimEnd = trimEnd != null && trimEnd !== '';
+    let probedMediaDur = 0;
+    if (!isAnimatedGif && (forbidLoop || (hasTrimStart && !hasTrimEnd))) {
+        probedMediaDur = await getMediaDuration(overlayPath);
+    }
+
+    // 起止点与禁止循环上限必须在缓存检查前折算，否则可能误用以前只提取了一小段或循环过的缓存。
+    if (hasTrimStart && hasTrimEnd) {
         const start = Number(trimStart);
         const end = Number(trimEnd);
         if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
             throw new Error(`内容视频裁剪范围无效: ${trimStart} ～ ${trimEnd}`);
         }
-        duration = Math.min(duration, end - start);
+        const trimSpan = end - start;
+        const boundedSpan = (forbidLoop && probedMediaDur > start)
+            ? Math.min(trimSpan, Math.max(0.05, probedMediaDur - start))
+            : trimSpan;
+        duration = Math.min(duration, boundedSpan);
+    } else if (hasTrimStart) {
+        const start = Number(trimStart);
+        if (!Number.isFinite(start) || start < 0) {
+            throw new Error(`内容视频裁剪起点无效: ${trimStart}`);
+        }
+        if (probedMediaDur > start) {
+            duration = Math.min(duration, Math.max(0.05, probedMediaDur - start));
+        }
+    } else if (hasTrimEnd) {
+        const end = Number(trimEnd);
+        if (!Number.isFinite(end) || end <= 0) {
+            throw new Error(`内容视频裁剪终点无效: ${trimEnd}`);
+        }
+        duration = Math.min(duration, end);
+    } else if (forbidLoop && probedMediaDur > 0) {
+        duration = Math.min(duration, probedMediaDur);
     }
     const requiredFrames = expectedFrameCount(duration, fps);
-    const isAnimatedGif = /\.gif$/i.test(overlayPath);
 
     const ffmpeg = findFFmpeg();
     const settings = require('./settings');
@@ -1491,7 +1582,7 @@ async function prepareOverlay(opts) {
         const stat = fs.statSync(overlayPath);
         // Version the cache because older extractions lost SAR metadata when
         // video frames were written as PNG files, and HDR/WCG videos need BT.709 conversion.
-        cacheHash = crypto.createHash('md5').update(`${overlayPath}_${stat.size}_${stat.mtimeMs}_${fps}_${duration}_${trimStart}_${trimEnd}_display-aspect-v3-bt709`).digest('hex');
+        cacheHash = crypto.createHash('md5').update(`${overlayPath}_${stat.size}_${stat.mtimeMs}_${fps}_${duration}_${trimStart}_${trimEnd}_${forbidLoop ? 'noloop' : 'loop'}_display-aspect-v3-bt709`).digest('hex');
     } catch(e) { /* fallback generates unique id */ }
 
     const cacheBase = path.join(settings.getSecureTmpDir(), 'videokit_overlay_cache');
@@ -1504,7 +1595,7 @@ async function prepareOverlay(opts) {
         const files = fs.readdirSync(framesDir).filter(f => f.endsWith('.png'));
         if (files.length >= requiredFrames) {
             console.log(`[WYSIWYG-OVERLAY] 覆层缓存命中: ${files.length} 帧 (${framesDir})`);
-            return { framesDir, frameCount: files.length };
+            return { framesDir, frameCount: files.length, clampedDuration: duration };
         }
         console.warn(`[WYSIWYG-OVERLAY] 缓存不完整，重新提取: ${files.length}/${requiredFrames} 帧`);
         for (const file of files) {
@@ -1519,18 +1610,13 @@ async function prepareOverlay(opts) {
     const args = ['-y'];
 
     // 如果指定了起止点，则不使用无限循环，而是精确截取
-    if (trimStart != null && trimStart !== '') {
-        args.push('-ss', String(trimStart));
-        let actualTrimDur = parseFloat(duration);
-        if (trimEnd != null && trimEnd !== '') {
-            actualTrimDur = Math.max(0, parseFloat(trimEnd) - parseFloat(trimStart));
-            duration = Math.min(parseFloat(duration), actualTrimDur);
-        }
-    } else {
+    if (hasTrimStart || hasTrimEnd) {
+        if (hasTrimStart) args.push('-ss', String(trimStart));
+    } else if (!forbidLoop) {
         // 智能控流：只有当目标时长明显大于素材时长时才进行循环，避免1帧浮点舍入误差导致的末帧闪烁第一帧Bug
         let shouldLoop = true;
         try {
-            const mediaDur = await getMediaDuration(overlayPath);
+            const mediaDur = probedMediaDur > 0 ? probedMediaDur : await getMediaDuration(overlayPath);
             if (mediaDur > 0 && parseFloat(duration) <= mediaDur + 0.1) {
                 shouldLoop = false;
             }
@@ -1578,7 +1664,7 @@ async function prepareOverlay(opts) {
         );
     }
     console.log(`[WYSIWYG-OVERLAY] 覆层提取完成: ${files.length} 帧 (${framesDir})`);
-    return { framesDir, frameCount: files.length };
+    return { framesDir, frameCount: files.length, clampedDuration: duration };
 }
 
 // ═══════════════════════════════════════════════════════
@@ -1603,6 +1689,7 @@ async function startSession(opts) {
         bgVolume = 0.1, backgroundPath, bgHasAudio = false,
         bgmPath = '', bgmVolume = 0, bgmStart = 0,
         contentVideoPath = '', contentVideoVolume = 1.0,
+        contentVideoTrimStart = null, contentVideoTrimEnd = null,
         bgScale = 100,
         bgRotation = 0,
         bgX = 0,
@@ -1618,6 +1705,9 @@ async function startSession(opts) {
         targetDuration = 0,
         totalFrames = 0,
         useGPU = false,
+        voiceSameAsBg = false,
+        isAutoEditTask = false,
+        loopFade = true,
     } = opts;
 
     // 路径自动修复与存在性校验（覆盖 backgroundPath 与 Fast Alpha Overlay 的 alphaOverlayBgPath）
@@ -1710,8 +1800,13 @@ async function startSession(opts) {
         const rawBgFromOpts = Math.max(0, Number(opts.alphaBgDuration) || 0);
         // 核验视频流真实有效时长（防止容器/音轨长于视频轨，如视频轨 8s、音轨 15.85s 导致 xfade offset 越界并在第 240 帧提前以 code=0 退出）
         const probedVideoDur = !isAlphaBgImage ? await getMediaDuration(opts.alphaOverlayBgPath) : 0;
+        const disableDirectBgLoop = Boolean(
+            opts.voiceSameAsBg
+            || opts.isAutoEditTask
+            || (voicePath && opts.alphaOverlayBgPath && path.resolve(String(voicePath)) === path.resolve(String(opts.alphaOverlayBgPath)))
+        );
         const trustFullBgDuration = Boolean(opts.voiceSameAsBg || opts.isAutoEditTask)
-            && rawBgFromOpts > 35
+            && rawBgFromOpts > 0
             && probedVideoDur > 0
             && probedVideoDur < rawBgFromOpts * 0.7;
         const rawBgDuration = (rawBgFromOpts > 0 && probedVideoDur > 0)
@@ -1720,15 +1815,16 @@ async function startSession(opts) {
         const scaledBgDuration = rawBgDuration * Math.max(0.01, (bgDurScale || 100) / 100);
         const loopFadePlan = computeLoopFadePlan(scaledBgDuration, targetDuration, opts.loopFadeDur, fps);
         const { safeFps, fadeDur, step } = loopFadePlan;
-        const useDirectLoopFade = !isAlphaBgImage && opts.loopFade && scaledBgDuration > fadeDur + 0.05
+        const useDirectLoopFade = !disableDirectBgLoop && !isAlphaBgImage && opts.loopFade && scaledBgDuration > fadeDur + 0.05
             && targetDuration > scaledBgDuration + 0.5;
         // 仅当目标合成时长明确超过背景视频时长（例如短背景循环配长语音，且未启用 xfade）时才开启 -stream_loop -1。
-        // 单段口播/快剪素材（targetDuration <= scaledBgDuration + 0.5）不挂无限 -stream_loop -1：
+        // 单段口播/快剪素材（targetDuration <= scaledBgDuration + 0.5 或 voiceSameAsBg/isAutoEditTask）不挂无限 -stream_loop -1：
         // 1) 挂了 -stream_loop -1 后输入 0 永远不会触发 EOF，导致下方 tpad=stop_mode=clone 完全失效；
         // 2) 快速剪辑/无损切割 (-c copy) 口播素材常带有 edit-list (elst)、非零 start_pts、VFR 或音轨长于视频轨，
         //    一旦在结尾处触发 demuxer 循环回跳第 0 帧，不仅结尾画面会闪回开头，且循环边界的 DTS/PTS 跳变会导致
         //    FFmpeg overlay 滤镜在 stdin 结束后卡死，最终报「视频编码收尾超时」。
         const needAlphaStreamLoop = !isAlphaBgImage && !useDirectLoopFade
+            && !disableDirectBgLoop
             && (!(scaledBgDuration > 0) || targetDuration > scaledBgDuration + 0.5);
         const ptsFactorForInput = Math.max(0.01, (bgDurScale || 100) / 100);
         const maxBgReadDuration = Math.max(10, Math.ceil((Number(targetDuration) || 60) / ptsFactorForInput) + 5);
@@ -1856,6 +1952,10 @@ async function startSession(opts) {
         voicePath, voiceVolume, bgVolume, backgroundPath, bgHasAudio,
         bgmPath, bgmVolume, bgmStart: Math.max(0, Number(bgmStart) || 0),
         contentVideoPath, contentVideoVolume,
+        contentVideoTrimStart, contentVideoTrimEnd,
+        voiceSameAsBg: Boolean(voiceSameAsBg || (voicePath && backgroundPath && path.resolve(String(voicePath)) === path.resolve(String(backgroundPath)))),
+        isAutoEditTask: Boolean(isAutoEditTask),
+        loopFade: loopFade !== false,
         bgDurScale,
         audioDurScale,
         reverbEnabled, reverbPreset, reverbMix, stereoWidth, audioFxTarget,
@@ -2433,6 +2533,22 @@ async function mixAudio(session) {
 
     const resolvedInsertClips = _resolveSessionInsertAudioClips(session);
     const introAudioHelper = _getIntroAudioHelper();
+    const sessionVideoDur = getSessionVideoDuration(session);
+    const isVoiceSameAsBg = Boolean(
+        session.voiceSameAsBg
+        || (voicePath && backgroundPath && path.resolve(String(voicePath)) === path.resolve(String(backgroundPath)))
+    );
+    const shouldLoopBackgroundAudio = async () => {
+        if (isVoiceSameAsBg || session.isAutoEditTask) return false;
+        if (!backgroundPath || !fs.existsSync(backgroundPath)) return false;
+        if (/reels_bg_[^/\\]+[/\\]bg_audio\.wav$/i.test(String(backgroundPath))) return false;
+        if (!(sessionVideoDur > 0)) return false;
+        const audioDur = _getAudioTrackDuration(backgroundPath) || (await getMediaDuration(backgroundPath));
+        if (!(audioDur > 0)) return false;
+        const scale = Math.max(0.01, (Number(session.bgDurScale) || 100) / 100);
+        return sessionVideoDur > (audioDur * scale) + 0.5;
+    };
+    const cvTrimPrefix = _buildMediaAudioTrimPrefix(session.contentVideoTrimStart, session.contentVideoTrimEnd);
 
     let args;
 
@@ -2441,6 +2557,7 @@ async function mixAudio(session) {
         const bgVolumeVal = typeof bgVolume === 'number' ? bgVolume : 0.1;
         const wantBgAudio = bgVolumeVal > 0.001;
         const bgReallyHasAudio = wantBgAudio && backgroundPath && fs.existsSync(backgroundPath) && await hasAudioTrack(backgroundPath);
+        const loopBgAudio = bgReallyHasAudio && !renderedBgAudio ? await shouldLoopBackgroundAudio() : false;
 
         // 收集所有音频源
         let audioInputs = []; // [{path, volume, loop, durationScale}]
@@ -2448,13 +2565,13 @@ async function mixAudio(session) {
             // 渲染后的背景音频（已含特效），不需要 loop
             audioInputs.push({ path: renderedBgAudio, volume: bgVolumeVal, loop: false, durationScale: session.bgDurScale });
         } else if (bgReallyHasAudio) {
-            audioInputs.push({ path: backgroundPath, volume: bgVolumeVal, loop: true, durationScale: session.bgDurScale });
+            audioInputs.push({ path: backgroundPath, volume: bgVolumeVal, loop: loopBgAudio, durationScale: session.bgDurScale });
         }
         if (hasBgm) {
             audioInputs.push({ path: bgmPath, volume: bgmVolume, loop: true, startTime: bgmStart });
         }
         if (hasContentVideoAudio) {
-            audioInputs.push({ path: cvPath, volume: cvVol, loop: true });
+            audioInputs.push({ path: cvPath, volume: cvVol, loop: false, trimPrefix: cvTrimPrefix });
         }
 
         const insertInputs = [];
@@ -2499,9 +2616,10 @@ async function mixAudio(session) {
                 const idx = i + 1;
                 const label = `[a${i}]`;
                 const atempoChain = buildAtempoChainForDurationScale(ai.durationScale || 100);
+                const trimPrefix = ai.trimPrefix || '';
                 const filter = atempoChain
-                    ? `volume=${ai.volume.toFixed(3)}${mainAudioGate},${atempoChain}`
-                    : `volume=${ai.volume.toFixed(3)}${mainAudioGate}`;
+                    ? `${trimPrefix}volume=${ai.volume.toFixed(3)}${mainAudioGate},${atempoChain}`
+                    : `${trimPrefix}volume=${ai.volume.toFixed(3)}${mainAudioGate}`;
                 filterParts.push(`[${idx}:a]${filter}${label}`);
                 labels.push(label);
             });
@@ -2527,12 +2645,9 @@ async function mixAudio(session) {
                 '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', ...outputDurationArgs(session), '-movflags', '+faststart', ...(String(outputPath || '').toLowerCase().endsWith('.tmp') ? ['-f', 'mp4'] : []), outputPath);
         }
     } else {
-        const shouldLoopVoiceBg = Boolean(
-            voicePath && backgroundPath
-            && path.resolve(String(voicePath)) === path.resolve(String(backgroundPath))
-            && getSessionVideoDuration(session) > 0
-        );
-        args = ['-y', '-i', tempVideo, ...(shouldLoopVoiceBg ? ['-stream_loop', '-1'] : []), '-i', voicePath];
+        // Never wrap spoken voice/talking-head audio back to t=0 via -stream_loop -1;
+        // trailing silence is safely handled downstream by ,apad.
+        args = ['-y', '-i', tempVideo, '-i', voicePath];
 
         let nextInputIdx = 2;
         const bgVolumeVal2 = typeof bgVolume === 'number' ? bgVolume : 0.1;
@@ -2551,9 +2666,11 @@ async function mixAudio(session) {
         if (bgWanted && !bgReallyHasAudio) {
             console.log(`[WYSIWYG] 背景视频无音频轨道，跳过背景音频混合: ${backgroundPath}`);
         }
+        const loopBgAudio2 = bgReallyHasAudio ? await shouldLoopBackgroundAudio() : false;
         const bgInputIdx = bgReallyHasAudio ? nextInputIdx : -1;
         if (bgInputIdx >= 0) {
-            args.push('-stream_loop', '-1', '-i', backgroundPath);
+            if (loopBgAudio2) args.push('-stream_loop', '-1');
+            args.push('-i', backgroundPath);
             nextInputIdx++;
         }
         const bgmInputIdx = hasBgm ? nextInputIdx : -1;
@@ -2564,7 +2681,7 @@ async function mixAudio(session) {
         }
         const cvInputIdx = hasContentVideoAudio ? nextInputIdx : -1;
         if (cvInputIdx >= 0) {
-            args.push('-stream_loop', '-1', '-i', cvPath);
+            args.push('-i', cvPath);
             nextInputIdx++;
         }
         const insertInputs = [];
@@ -2677,7 +2794,7 @@ async function mixAudio(session) {
             const bgTempo = buildAtempoChainForDurationScale(session.bgDurScale || 100);
             const bgBaseFilter = `volume=${bgVolume.toFixed(3)}${mainAudioGate}`;
             const bgFilter = bgTempo ? `${bgBaseFilter},${bgTempo}` : bgBaseFilter;
-            filterParts.push(`[${bgInputIdx}:a]${bgFilter}[bg]`);
+            filterParts.push(`[${bgInputIdx}:a]${bgFilter}${loopBgAudio2 ? '' : voicePadTail}[bg]`);
             mixLabels.push('[bg]');
         }
 
@@ -2689,7 +2806,7 @@ async function mixAudio(session) {
 
         // 覆层视频音频
         if (cvInputIdx >= 0) {
-            filterParts.push(`[${cvInputIdx}:a]volume=${cvVol.toFixed(3)}${mainAudioGate}[cva]`);
+            filterParts.push(`[${cvInputIdx}:a]${cvTrimPrefix}volume=${cvVol.toFixed(3)}${mainAudioGate}${voicePadTail}[cva]`);
             mixLabels.push('[cva]');
         }
         insertInputs.forEach((item, index) => {
@@ -3172,6 +3289,11 @@ async function parallelExport(opts, mainWindow) {
         audioFxTarget: params.audioFxTarget || 'all',
         contentVideoPath: params.contentVideoPath || '',
         contentVideoVolume: params.contentVideoVolume ?? 1.0,
+        contentVideoTrimStart: params.contentVideoTrimStart ?? null,
+        contentVideoTrimEnd: params.contentVideoTrimEnd ?? null,
+        voiceSameAsBg: Boolean(params.voiceSameAsBg || params.isAutoEditTask || (params.voicePath && params.backgroundPath && path.resolve(String(params.voicePath)) === path.resolve(String(params.backgroundPath)))),
+        isAutoEditTask: Boolean(params.isAutoEditTask),
+        loopFade: params.loopFade !== false,
         overlays: params.overlays || [],
         showIntro: params.showIntro !== false,
         insertAudioClips: params.insertAudioClips || [],

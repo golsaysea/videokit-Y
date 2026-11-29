@@ -819,6 +819,9 @@ async function _reelsWysiwygExportAttempt(params) {
     );
 
     // ── 智能补偿：如果处于单视频且开启了循环渐变，但实际合成短于视频本身（允许 0.5s 尾帧容差），抢回极速模式！ ──
+    if (!isMultiClip && backgroundPath && !_isImageFile(backgroundPath) && ((voicePath && voicePath === backgroundPath) || isAutoEditTask)) {
+        loopFade = false;
+    }
     if (loopFade && backgroundPath && !_isImageFile(backgroundPath) && !isMultiClip) {
         let _probedBg = await window.electronAPI.getMediaDuration(backgroundPath);
         _probedBg = _probedBg * (_bgDurFactor || 1.0);
@@ -905,6 +908,8 @@ async function _reelsWysiwygExportAttempt(params) {
             bgFlipH: bgFlipH || false,
             bgFlipV: bgFlipV || false,
             bgDurScale: bgDurScale || 100,
+            voiceSameAsBg: Boolean(!isMultiClip && backgroundPath && ((voicePath && voicePath === backgroundPath) || isAutoEditTask)),
+            isAutoEditTask: Boolean(isAutoEditTask),
         });
 
         if (!prepResult || prepResult.error) {
@@ -998,6 +1003,7 @@ async function _reelsWysiwygExportAttempt(params) {
             } catch (e) { /* not a directory */ }
         }
 
+        let cvClampedDuration = duration;
         if (!isDir) {
             const cvPrep = await window.electronAPI.reelsComposeWysiwyg('prepare-overlay', {
                 overlayPath: cvPathRaw,
@@ -1005,15 +1011,19 @@ async function _reelsWysiwygExportAttempt(params) {
                 duration,
                 trimStart: contentVideoTrimStart,
                 trimEnd: contentVideoTrimEnd,
+                noLoop: true,
             });
             if (cvPrep && cvPrep.framesDir) {
                 cvFramesDir = cvPrep.framesDir;
                 cvFrameCount = cvPrep.frameCount;
+                if (Number(cvPrep.clampedDuration) > 0) {
+                    cvClampedDuration = Number(cvPrep.clampedDuration);
+                }
             }
         }
 
         if (contentVideoBlurBg || contentVideoDirectBg) {
-            let requiredDuration = Number(duration);
+            let requiredDuration = Math.min(Number(duration), cvClampedDuration > 0 ? cvClampedDuration : Number(duration));
             const trimStart = Number(contentVideoTrimStart);
             const trimEnd = Number(contentVideoTrimEnd);
             if (Number.isFinite(trimStart) && Number.isFinite(trimEnd) && trimEnd > trimStart) {
@@ -1085,6 +1095,8 @@ async function _reelsWysiwygExportAttempt(params) {
         maxBitrateMbps,
         contentVideoPath: contentVideoPath || '',
         contentVideoVolume: contentVideoVolume,
+        contentVideoTrimStart: contentVideoTrimStart != null ? contentVideoTrimStart : null,
+        contentVideoTrimEnd: contentVideoTrimEnd != null ? contentVideoTrimEnd : null,
         contentVideoCrop: contentVideoCrop || '',
         contentVideoBlurBg: contentVideoBlurBg || false,
     });

@@ -17395,6 +17395,8 @@ async function _reelsStartExportImpl(options = {}) {
                                 stereoWidth: _getReverbConfig().stereoWidth,
                                 audioFxTarget: _getReverbConfig().audioFxTarget,
                                 bgHasAudio: bgPath && !_isImageFile(bgPath) && !(resolvedVoiceSource && resolvedVoiceSource === bgPath),
+                                voiceSameAsBg: Boolean(!isMultiBgTask && bgPath && ((resolvedVoiceSource && resolvedVoiceSource === bgPath) || _isSingleAutoEditTask(task))),
+                                isAutoEditTask: _isSingleAutoEditTask(task),
                                 qualityPreset, crf, targetBitrateMbps, maxBitrateMbps,
                             },
                             outputPath,
