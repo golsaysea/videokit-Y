@@ -7346,6 +7346,18 @@
                             <span style="color:var(--text-secondary);">圆角%:</span>
                             <input type="range" id="reels-cv-mask-radius-range" min="0" max="50" value="0" oninput="document.getElementById('reels-cv-mask-radius-num').value=this.value; reelsSaveBgConfigUI();">
                             <input type="number" id="reels-cv-mask-radius-num" min="0" max="50" value="0" style="height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-mask-radius-range').value=this.value; reelsSaveBgConfigUI();">
+
+                            <span style="color:#fde68a;">内移X%:</span>
+                            <input type="range" id="reels-cv-mask-inner-x-range" min="-100" max="100" value="0" oninput="document.getElementById('reels-cv-mask-inner-x-num').value=this.value; reelsSaveBgConfigUI();" title="调整前景画面在遮罩窗内左右位置">
+                            <input type="number" id="reels-cv-mask-inner-x-num" min="-100" max="100" value="0" style="height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-mask-inner-x-range').value=this.value; reelsSaveBgConfigUI();">
+
+                            <span style="color:#fde68a;">内移Y%:</span>
+                            <input type="range" id="reels-cv-mask-inner-y-range" min="-100" max="100" value="0" oninput="document.getElementById('reels-cv-mask-inner-y-num').value=this.value; reelsSaveBgConfigUI();" title="调整前景画面在遮罩窗内上下位置">
+                            <input type="number" id="reels-cv-mask-inner-y-num" min="-100" max="100" value="0" style="height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-mask-inner-y-range').value=this.value; reelsSaveBgConfigUI();">
+
+                            <span style="color:#fde68a;">内缩放%:</span>
+                            <input type="range" id="reels-cv-mask-inner-scale-range" min="50" max="300" value="100" oninput="document.getElementById('reels-cv-mask-inner-scale-num').value=this.value; reelsSaveBgConfigUI();" title="单独放大/缩小遮罩内部视频画面">
+                            <input type="number" id="reels-cv-mask-inner-scale-num" min="50" max="300" value="100" style="height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-mask-inner-scale-range').value=this.value; reelsSaveBgConfigUI();">
                           </div>
 
                           <label style="display:flex; align-items:center; gap:6px; font-size:11px; margin:2px 0 0; cursor:pointer;">

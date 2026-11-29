@@ -58,6 +58,9 @@
             contentVideoMaskRadius: 0,
             contentVideoMaskSoftness: 0,
             contentVideoMaskInvert: false,
+            contentVideoMaskInnerX: 0,
+            contentVideoMaskInnerY: 0,
+            contentVideoMaskInnerScale: 100,
         };
         const bgPath = String(overrides.bgPath || '');
         const cvPath = String(overrides.contentVideoPath || '');
@@ -93,6 +96,7 @@
         outputDir: '',
         rafId: 0,
         lastTickTs: 0,
+        dragTarget: 'box', // 'box' | 'inner'
         dragging: null,
         bgEl: null,
         cvEl: null,
@@ -364,6 +368,7 @@
                     designW: 1080,
                     designH: 1920,
                     showGuide: _dcState.showGuide,
+                    dragTarget: _dcState.dragTarget,
                 });
             } else {
                 ctx.drawImage(cvSrc, 0, 0, w, h);
@@ -419,6 +424,9 @@
         ['dc-in-feather-bottom', 'contentVideoMaskFeatherBottom', 0],
         ['dc-in-softness', 'contentVideoMaskSoftness', 0],
         ['dc-in-radius', 'contentVideoMaskRadius', 0],
+        ['dc-in-mask-inner-x', 'contentVideoMaskInnerX', 0],
+        ['dc-in-mask-inner-y', 'contentVideoMaskInnerY', 0],
+        ['dc-in-mask-inner-scale', 'contentVideoMaskInnerScale', 100],
         ['dc-in-opacity', 'contentVideoOpacity', 100],
         ['dc-in-scale', 'contentVideoScale', 100],
         ['dc-in-rotate', 'contentVideoRotation', 0],
@@ -854,16 +862,35 @@
             const item = _getActiveItem();
             if (!item || !item.contentVideoPath) return;
             const rect = canvas.getBoundingClientRect();
+            const isInner = _dcState.dragTarget === 'inner' || e.altKey;
+            const scaleX = canvas.width / Math.max(1, rect.width);
+            const scaleY = canvas.height / Math.max(1, rect.height);
+            let boxW = canvas.width * ((Number(item.contentVideoScale) || 100) / 100);
+            let boxH = canvas.height * ((Number(item.contentVideoScale) || 100) / 100);
+            const cvEl = _dcState.cvEl;
+            const cvW = cvEl?.videoWidth || cvEl?.naturalWidth || 0;
+            const cvH = cvEl?.videoHeight || cvEl?.naturalHeight || 0;
+            if (cvW > 0 && cvH > 0 && _maskApi()?.computeContentRect) {
+                const cRect = _maskApi().computeContentRect(cvW, cvH, canvas.width, canvas.height, item, 1080, 1920);
+                boxW = Math.max(20, cRect.drawW);
+                boxH = Math.max(20, cRect.drawH);
+            }
             const startX = item.contentVideoX && item.contentVideoX !== 'center' ? (parseFloat(item.contentVideoX) || 0) : 0;
             const startY = item.contentVideoY && item.contentVideoY !== 'center' ? (parseFloat(item.contentVideoY) || 0) : 0;
             _dcState.dragging = {
                 pointerId: e.pointerId,
+                mode: isInner ? 'inner' : 'box',
                 clientX: e.clientX,
                 clientY: e.clientY,
                 startX,
                 startY,
-                scaleX: canvas.width / Math.max(1, rect.width),
-                scaleY: canvas.height / Math.max(1, rect.height),
+                startInnerX: Number(item.contentVideoMaskInnerX) || 0,
+                startInnerY: Number(item.contentVideoMaskInnerY) || 0,
+                rotationDeg: Number(item.contentVideoRotation) || 0,
+                boxW,
+                boxH,
+                scaleX,
+                scaleY,
             };
             canvas.setPointerCapture?.(e.pointerId);
         });
@@ -875,10 +902,18 @@
             const d = _dcState.dragging;
             const dx = (e.clientX - d.clientX) * d.scaleX;
             const dy = (e.clientY - d.clientY) * d.scaleY;
-            const nextX = Math.round(d.startX + dx);
-            const nextY = Math.round(d.startY + dy);
-            item.contentVideoX = nextX === 0 ? 'center' : String(nextX);
-            item.contentVideoY = nextY === 0 ? 'center' : String(nextY);
+            if (d.mode === 'inner') {
+                const rad = (-d.rotationDeg * Math.PI) / 180;
+                const localDx = dx * Math.cos(rad) - dy * Math.sin(rad);
+                const localDy = dx * Math.sin(rad) + dy * Math.cos(rad);
+                item.contentVideoMaskInnerX = Math.max(-100, Math.min(100, Math.round(d.startInnerX + (localDx / d.boxW) * 100)));
+                item.contentVideoMaskInnerY = Math.max(-100, Math.min(100, Math.round(d.startInnerY + (localDy / d.boxH) * 100)));
+            } else {
+                const nextX = Math.round(d.startX + dx);
+                const nextY = Math.round(d.startY + dy);
+                item.contentVideoX = nextX === 0 ? 'center' : String(nextX);
+                item.contentVideoY = nextY === 0 ? 'center' : String(nextY);
+            }
             _syncInspectorFromItem();
             _drawStageFrame();
         });
@@ -897,7 +932,11 @@
             if (!item || !item.contentVideoPath) return;
             e.preventDefault();
             const step = e.deltaY < 0 ? 4 : -4;
-            item.contentVideoScale = Math.max(10, Math.min(350, Math.round((item.contentVideoScale || 100) + step)));
+            if (_dcState.dragTarget === 'inner' || e.altKey) {
+                item.contentVideoMaskInnerScale = Math.max(50, Math.min(300, Math.round((item.contentVideoMaskInnerScale ?? 100) + step)));
+            } else {
+                item.contentVideoScale = Math.max(10, Math.min(350, Math.round((item.contentVideoScale || 100) + step)));
+            }
             _syncInspectorFromItem();
             _persistState();
             _drawStageFrame();
@@ -906,8 +945,14 @@
         canvas.addEventListener('dblclick', () => {
             const item = _getActiveItem();
             if (!item) return;
-            item.contentVideoX = 'center';
-            item.contentVideoY = 'center';
+            if (_dcState.dragTarget === 'inner') {
+                item.contentVideoMaskInnerX = 0;
+                item.contentVideoMaskInnerY = 0;
+                item.contentVideoMaskInnerScale = 100;
+            } else {
+                item.contentVideoX = 'center';
+                item.contentVideoY = 'center';
+            }
             _syncInspectorFromItem();
             _persistState();
             _renderQueueList();
@@ -969,6 +1014,10 @@
                     <div style="padding:8px 14px;border-top:1px solid var(--border-color);background:#0b1120;display:flex;flex-direction:column;gap:6px;">
                         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                             <button type="button" id="dc-play-btn" style="padding:5px 14px;font-size:12px;font-weight:700;border-radius:6px;border:1px solid #38bdf8;background:rgba(14,165,233,0.22);color:#bae6fd;cursor:pointer;">▶ 播放</button>
+                            <div style="display:inline-flex;border:1px solid #334155;border-radius:6px;overflow:hidden;">
+                                <button type="button" id="dc-drag-mode-box" title="左键拖动整体前景与遮罩位置，滚轮缩放整块大小" style="padding:4px 9px;font-size:11px;font-weight:700;border:none;background:rgba(56,189,248,0.25);color:#e0f2fe;cursor:pointer;">✋ 拖动整块</button>
+                                <button type="button" id="dc-drag-mode-inner" title="保持遮罩窗框不动，拖动调整视频在遮罩内的取景位置（按住 Alt 也可临时切换）" style="padding:4px 9px;font-size:11px;border:none;background:transparent;color:#94a3b8;cursor:pointer;">🎯 调遮罩内画面</button>
+                            </div>
                             <input type="range" id="dc-scrub" min="0" max="8" step="0.04" value="0" style="flex:1;min-width:140px;accent-color:#38bdf8;">
                             <span id="dc-time-label" style="font-size:11px;font-family:monospace;color:#cbd5e1;min-width:86px;text-align:right;">0.0s / 8.0s</span>
                             <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#cbd5e1;cursor:pointer;">
@@ -978,7 +1027,7 @@
                                 <input type="checkbox" id="dc-audio-toggle" ${!_dcState.previewMuted ? 'checked' : ''} style="accent-color:#10b981;"> 试听声音
                             </label>
                         </div>
-                        <div id="dc-export-status" style="font-size:11px;color:#94a3b8;">💡 在画布中左键拖动可微调第二层前景位置，滚轮可放大缩小，双击恢复居中。</div>
+                        <div id="dc-export-status" style="font-size:11px;color:#94a3b8;">💡 点「🎯 调遮罩内画面」或按住 <b>Alt + 左键拖动</b>，可直接平移/滚轮缩放视频在遮罩内的构图；双击复位。</div>
                     </div>
                 </main>
 
@@ -995,6 +1044,15 @@
                             <div style="display:flex;flex-direction:column;gap:3px;">
                                 <label style="margin:0;font-size:11.5px;color:#cbd5e1;">遮罩形状:</label>
                                 <select id="dc-in-shape" style="height:28px;background:#090d16;border:1px solid #334155;border-radius:6px;color:#f8fafc;font-size:11.5px;padding:2px 6px;">${shapesHtml}</select>
+                            </div>
+                            <div style="padding:7px 8px;border-radius:7px;background:rgba(245,158,11,0.08);border:1px solid rgba(251,191,36,0.28);display:flex;flex-direction:column;gap:6px;">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                                    <span style="font-size:11.5px;font-weight:700;color:#fde68a;">🎯 遮罩内画面位置与缩放</span>
+                                    <button type="button" id="dc-reset-inner-btn" style="padding:1px 7px;font-size:10px;border-radius:4px;border:1px solid rgba(251,191,36,0.4);background:rgba(245,158,11,0.14);color:#fde68a;cursor:pointer;">↺ 居中</button>
+                                </div>
+                                ${_buildRangeSliderRow('dc-in-mask-inner-x', '遮罩内左右平移 X (%)', -100, 100, 1, 0)}
+                                ${_buildRangeSliderRow('dc-in-mask-inner-y', '遮罩内上下平移 Y (%)', -100, 100, 1, 0)}
+                                ${_buildRangeSliderRow('dc-in-mask-inner-scale', '遮罩内画面缩放 (%)', 50, 300, 1, 100)}
                             </div>
                             ${_buildRangeSliderRow('dc-in-feather-left', '左边缘羽化 (%)', 0, 100, 1, 0)}
                             ${_buildRangeSliderRow('dc-in-feather-right', '右边缘羽化 (%)', 0, 100, 1, 0)}
@@ -1096,6 +1154,34 @@
 
         // ── Bind Stage & Export Controls ──
         _bindCanvasGestures(panel.querySelector('#dc-preview-canvas'));
+        const syncDragTargetUI = (targetMode) => {
+            _dcState.dragTarget = targetMode === 'inner' ? 'inner' : 'box';
+            const bBox = panel.querySelector('#dc-drag-mode-box');
+            const bIn = panel.querySelector('#dc-drag-mode-inner');
+            if (bBox) {
+                const act = _dcState.dragTarget === 'box';
+                bBox.style.background = act ? 'rgba(56,189,248,0.25)' : 'transparent';
+                bBox.style.color = act ? '#e0f2fe' : '#94a3b8';
+                bBox.style.fontWeight = act ? '700' : '400';
+            }
+            if (bIn) {
+                const act = _dcState.dragTarget === 'inner';
+                bIn.style.background = act ? 'rgba(245,158,11,0.28)' : 'transparent';
+                bIn.style.color = act ? '#fde68a' : '#94a3b8';
+                bIn.style.fontWeight = act ? '700' : '400';
+            }
+            _drawStageFrame();
+        };
+        panel.querySelector('#dc-drag-mode-box')?.addEventListener('click', () => syncDragTargetUI('box'));
+        panel.querySelector('#dc-drag-mode-inner')?.addEventListener('click', () => syncDragTargetUI('inner'));
+        panel.querySelector('#dc-reset-inner-btn')?.addEventListener('click', () => {
+            _updateActiveItemField(it => {
+                it.contentVideoMaskInnerX = 0;
+                it.contentVideoMaskInnerY = 0;
+                it.contentVideoMaskInnerScale = 100;
+            }, { refreshList: false });
+            _syncInspectorFromItem();
+        });
         panel.querySelector('#dc-play-btn')?.addEventListener('click', () => _setPlaying(!_dcState.isPlaying));
         panel.querySelector('#dc-scrub')?.addEventListener('input', (e) => {
             _setPlaying(false);

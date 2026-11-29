@@ -29,6 +29,7 @@ const REELS_TASK_EXTRA_FIELDS = [
     'contentVideoOpacity', 'contentVideoBlendMode', 'contentVideoMaskShape',
     'contentVideoMaskFeatherTop', 'contentVideoMaskFeatherBottom', 'contentVideoMaskFeatherLeft', 'contentVideoMaskFeatherRight',
     'contentVideoMaskRadius', 'contentVideoMaskSoftness', 'contentVideoMaskInvert',
+    'contentVideoMaskInnerX', 'contentVideoMaskInnerY', 'contentVideoMaskInnerScale',
     'overlays', 'cover', 'watermarks',
     'pipPath',
     'hookFile', 'hookTrimStart', 'hookTrimEnd', 'hookSpeed',

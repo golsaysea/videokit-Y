@@ -17236,6 +17236,95 @@ test('Neon Bulb Digit stickers, custom text/color, and Royalty Audio audition + 
     assert.ok(royaltyUiSrc.includes("royalty-audio/audition") && royaltyUiSrc.includes('ReelsPreviewV2?.reload'), 'ReelsRoyaltyAudio must support audition fallback and V2 preview reload');
 });
 
+test('ReelsCompositeMask & DualCompositor support independent inner pan (X/Y) & inner zoom (Scale) inside stationary mask', () => {
+    delete require.cache[require.resolve('../src/reels-composite-mask.js')];
+    const maskMod = require('../src/reels-composite-mask.js');
+    const dcSrc = fs.readFileSync(path.join(ROOT, 'src/reels-dual-compositor.js'), 'utf8');
+    const indexHtmlSrc = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    const batchReelsSrc = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
+    const projSrc = fs.readFileSync(path.join(ROOT, 'src/reels-project.js'), 'utf8');
+    const rawvideoSrc = fs.readFileSync(path.join(ROOT, 'electron/services/ffmpeg-rawvideo.js'), 'utf8');
+
+    // 1. Config extraction, clamps, and activation for inner pan/zoom even on rect mask
+    const ext = maskMod.extractMaskConfig({
+        contentVideoMaskInnerX: -145,
+        contentVideoMaskInnerY: 42,
+        contentVideoMaskInnerScale: 420,
+    });
+    assert.equal(ext.contentVideoMaskInnerX, -100);
+    assert.equal(ext.contentVideoMaskInnerY, 42);
+    assert.equal(ext.contentVideoMaskInnerScale, 300);
+    assert.equal(maskMod.hasActiveMaskOrBlend({ contentVideoMaskShape: 'rect', contentVideoMaskInnerX: 15 }), true);
+    assert.equal(maskMod.hasActiveMaskOrBlend({ contentVideoMaskShape: 'rect', contentVideoMaskInnerScale: 140 }), true);
+
+    // 2. Verify offscreen drawImage coordinates shift & zoom video inside stationary mask frame
+    const drawCoords = [];
+    const makeCtx = (tag) => ({
+        tag,
+        globalAlpha: 1,
+        globalCompositeOperation: 'source-over',
+        fillStyle: '',
+        strokeStyle: '',
+        lineWidth: 1,
+        save() {},
+        restore() {},
+        translate() {},
+        rotate() {},
+        scale() {},
+        clearRect() {},
+        fillRect() {},
+        strokeRect() {},
+        setLineDash() {},
+        beginPath() {},
+        arc() {},
+        rect() {},
+        roundRect() {},
+        fill() {},
+        stroke() {},
+        drawImage(_src, sx, sy, sw, sh, dx, dy, dw, dh) {
+            if (tag === 'content') drawCoords.push({ op: this.globalCompositeOperation, sx, sy, sw, sh, dx, dy, dw, dh });
+        },
+        createLinearGradient: () => ({ addColorStop() {} }),
+        createRadialGradient: () => ({ addColorStop() {} }),
+    });
+    let idx = 0;
+    const factory = (w, h) => {
+        const tag = (idx++ % 2 === 0) ? 'content' : 'mask';
+        return { width: w, height: h, getContext: () => makeCtx(tag) };
+    };
+    const mainCtx = makeCtx('main');
+    const rectOut = maskMod.drawCompositedContentLayer(
+        mainCtx,
+        { naturalWidth: 1000, naturalHeight: 1000 },
+        1000, 1000, 1000, 1000,
+        {
+            contentVideoScale: 50,
+            contentVideoMaskShape: 'circle',
+            contentVideoMaskInnerX: 20,
+            contentVideoMaskInnerY: -10,
+            contentVideoMaskInnerScale: 160,
+        },
+        { createCanvas: factory }
+    );
+    assert.equal(rectOut.drawW, 500);
+    const srcDraws = drawCoords.filter(c => c.op === 'source-over');
+    const maskBlits = drawCoords.filter(c => c.op === 'destination-in');
+    assert.equal(srcDraws.length, 1);
+    assert.equal(maskBlits.length, 1);
+    // Expected innerW = 500 * 1.6 = 800; innerDx = (500 - 800)/2 + 0.20*500 = -150 + 100 = -50; innerDy = -150 - 50 = -200
+    assert.equal(Math.round(srcDraws[0].dw), 800);
+    assert.equal(Math.round(srcDraws[0].dx), -50);
+    assert.equal(Math.round(srcDraws[0].dy), -200);
+
+    // 3. UI controls, canvas gesture toggle, batch UI pairs, project persistence & parallel worker forwarding
+    assert.ok(dcSrc.includes('id="dc-drag-mode-inner"') && dcSrc.includes("'dc-in-mask-inner-x'") && dcSrc.includes('contentVideoMaskInnerScale'), 'DualCompositor must expose inner pan/zoom controls & gesture mode');
+    assert.ok(indexHtmlSrc.includes('id="reels-cv-mask-inner-x-range"') && indexHtmlSrc.includes('id="reels-cv-mask-inner-scale-range"'), 'index.html Reels mask inspector must expose inner X/Y/scale sliders');
+    assert.ok(batchReelsSrc.includes("'reels-cv-mask-inner-x'") && batchReelsSrc.includes('contentVideoMaskInnerScale'), 'batch-reels.js must sync & copy inner mask positioning params');
+    assert.ok(projSrc.includes("'contentVideoMaskInnerX'") && projSrc.includes("'contentVideoMaskInnerScale'"), 'reels-project.js must serialize inner mask fields');
+    assert.ok(rawvideoSrc.includes('contentVideoMaskInnerX') && rawvideoSrc.includes('contentVideoMaskInnerScale'), 'ffmpeg-rawvideo.js must forward inner mask fields to shadow workers');
+});
+
+
 
 
 

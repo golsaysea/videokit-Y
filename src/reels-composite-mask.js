@@ -192,6 +192,9 @@
                 contentVideoMaskRadius: 0,
                 contentVideoMaskSoftness: 0,
                 contentVideoMaskInvert: false,
+                contentVideoMaskInnerX: 0,
+                contentVideoMaskInnerY: 0,
+                contentVideoMaskInnerScale: 100,
             },
         },
     ];
@@ -241,6 +244,9 @@
             contentVideoMaskRadius: _clamp(s.contentVideoMaskRadius, 0, 50, 0),
             contentVideoMaskSoftness: _clamp(s.contentVideoMaskSoftness, 0, 100, 0),
             contentVideoMaskInvert: Boolean(s.contentVideoMaskInvert),
+            contentVideoMaskInnerX: _clamp(s.contentVideoMaskInnerX, -100, 100, 0),
+            contentVideoMaskInnerY: _clamp(s.contentVideoMaskInnerY, -100, 100, 0),
+            contentVideoMaskInnerScale: _clamp(s.contentVideoMaskInnerScale, 50, 300, 100),
         };
     }
 
@@ -251,6 +257,9 @@
         if (c.contentVideoBlendMode !== 'source-over') return true;
         if (Math.abs(c.contentVideoRotation) > 0.01) return true;
         if (c.contentVideoMaskInvert) return true;
+        if (Math.abs(c.contentVideoMaskInnerX) > 0.01) return true;
+        if (Math.abs(c.contentVideoMaskInnerY) > 0.01) return true;
+        if (Math.abs(c.contentVideoMaskInnerScale - 100) > 0.01) return true;
         if (c.contentVideoMaskShape !== 'rect') {
             return !(c.contentVideoMaskShape === 'rounded' && c.contentVideoMaskRadius <= 0 && c.contentVideoMaskSoftness <= 0 &&
                 c.contentVideoMaskFeatherTop <= 0 && c.contentVideoMaskFeatherBottom <= 0 &&
@@ -504,7 +513,12 @@
                 const { contentCanvas, maskCanvas } = buffers;
                 const cCtx = contentCanvas.getContext('2d');
                 cCtx.clearRect(0, 0, bufW, bufH);
-                _drawFlippedSource(cCtx, drawSource, rect.sx, rect.sy, rect.sWidth, rect.sHeight, 0, 0, bufW, bufH, rect.flipH, rect.flipV);
+                const innerScaleMul = _clamp(cfg.contentVideoMaskInnerScale, 50, 300, 100) / 100;
+                const innerW = bufW * innerScaleMul;
+                const innerH = bufH * innerScaleMul;
+                const innerDx = (bufW - innerW) / 2 + (_clamp(cfg.contentVideoMaskInnerX, -100, 100, 0) / 100) * bufW;
+                const innerDy = (bufH - innerH) / 2 + (_clamp(cfg.contentVideoMaskInnerY, -100, 100, 0) / 100) * bufH;
+                _drawFlippedSource(cCtx, drawSource, rect.sx, rect.sy, rect.sWidth, rect.sHeight, innerDx, innerDy, innerW, innerH, rect.flipH, rect.flipV);
 
                 if (cfg.contentVideoMaskShape !== 'rect' || cfg.contentVideoMaskFeatherTop > 0 || cfg.contentVideoMaskFeatherBottom > 0 ||
                     cfg.contentVideoMaskFeatherLeft > 0 || cfg.contentVideoMaskFeatherRight > 0 ||
@@ -535,8 +549,25 @@
             ctx.lineWidth = Math.max(2, Math.round(targetW / 360));
             ctx.setLineDash([12, 8]);
             ctx.strokeRect(-rect.drawW / 2, -rect.drawH / 2, rect.drawW, rect.drawH);
+
+            const hasInnerAdjust = Math.abs(cfg.contentVideoMaskInnerX) > 0.5 ||
+                Math.abs(cfg.contentVideoMaskInnerY) > 0.5 ||
+                Math.abs(cfg.contentVideoMaskInnerScale - 100) > 0.5 ||
+                options.dragTarget === 'inner';
+            if (hasInnerAdjust) {
+                const iMul = _clamp(cfg.contentVideoMaskInnerScale, 50, 300, 100) / 100;
+                const iw = rect.drawW * iMul;
+                const ih = rect.drawH * iMul;
+                const ix = -iw / 2 + (cfg.contentVideoMaskInnerX / 100) * rect.drawW;
+                const iy = -ih / 2 + (cfg.contentVideoMaskInnerY / 100) * rect.drawH;
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
+                ctx.lineWidth = Math.max(1.5, Math.round(targetW / 440));
+                ctx.setLineDash([6, 6]);
+                ctx.strokeRect(ix, iy, iw, ih);
+            }
+
             ctx.setLineDash([]);
-            ctx.fillStyle = 'rgba(56, 189, 248, 0.95)';
+            ctx.fillStyle = options.dragTarget === 'inner' ? 'rgba(251, 191, 36, 0.95)' : 'rgba(56, 189, 248, 0.95)';
             const r = Math.max(6, Math.round(targetW / 120));
             for (const [kx, ky] of [
                 [-rect.drawW / 2, -rect.drawH / 2],

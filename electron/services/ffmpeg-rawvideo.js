@@ -3091,6 +3091,9 @@ async function parallelExport(opts, mainWindow) {
                     contentVideoMaskRadius: params.contentVideoMaskRadius,
                     contentVideoMaskSoftness: params.contentVideoMaskSoftness,
                     contentVideoMaskInvert: params.contentVideoMaskInvert,
+                    contentVideoMaskInnerX: params.contentVideoMaskInnerX,
+                    contentVideoMaskInnerY: params.contentVideoMaskInnerY,
+                    contentVideoMaskInnerScale: params.contentVideoMaskInnerScale,
                     sessionParams,
                 });
             };

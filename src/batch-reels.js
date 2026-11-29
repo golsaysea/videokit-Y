@@ -16081,6 +16081,9 @@ function _getCvExportMaskParams(task) {
         contentVideoMaskRadius: Number(task.contentVideoMaskRadius) || 0,
         contentVideoMaskSoftness: Number(task.contentVideoMaskSoftness) || 0,
         contentVideoMaskInvert: Boolean(task.contentVideoMaskInvert),
+        contentVideoMaskInnerX: Number(task.contentVideoMaskInnerX) || 0,
+        contentVideoMaskInnerY: Number(task.contentVideoMaskInnerY) || 0,
+        contentVideoMaskInnerScale: task.contentVideoMaskInnerScale != null ? Number(task.contentVideoMaskInnerScale) : 100,
     };
 }
 
@@ -19883,6 +19886,9 @@ const _CV_MASK_UI_PAIRS = [
     ['reels-cv-feather-bottom', 'contentVideoMaskFeatherBottom', 0],
     ['reels-cv-mask-soft', 'contentVideoMaskSoftness', 0],
     ['reels-cv-mask-radius', 'contentVideoMaskRadius', 0],
+    ['reels-cv-mask-inner-x', 'contentVideoMaskInnerX', 0],
+    ['reels-cv-mask-inner-y', 'contentVideoMaskInnerY', 0],
+    ['reels-cv-mask-inner-scale', 'contentVideoMaskInnerScale', 100],
 ];
 
 function _syncCvMaskControlsToUI(task) {
