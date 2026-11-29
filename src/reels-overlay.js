@@ -2293,6 +2293,8 @@ function createStickerOverlay(opts = {}) {
         type: 'sticker',
         name: opts.name || defaultLabel,
         sticker_kind: kind,
+        sticker_text: opts.sticker_text !== undefined ? String(opts.sticker_text) : '',
+        sticker_color: opts.sticker_color ? String(opts.sticker_color) : '',
         sticker_shadow: opts.sticker_shadow !== false,
         sticker_sparkles: Boolean(opts.sticker_sparkles),
         x: opts.x !== undefined ? Number(opts.x) : 410,
@@ -2308,7 +2310,7 @@ function createStickerOverlay(opts = {}) {
         anim_in_duration: opts.anim_in_duration ?? 0.45,
         anim_out_type: opts.anim_out_type || 'fade',
         anim_out_duration: opts.anim_out_duration ?? 0.25,
-        cta_loop_anim: opts.cta_loop_anim || 'sway_bell',
+        cta_loop_anim: opts.cta_loop_anim || (kind.startsWith('neon_digit_') ? 'pulse' : 'sway_bell'),
         transition_preset: opts.transition_preset || 'none',
         intro_keep_visible: Boolean(opts.intro_keep_visible),
         _xmasComboTag: opts._xmasComboTag || undefined,
@@ -3406,7 +3408,11 @@ function _drawStickerOverlay(ctx, ov, x, y, w, h, currentTime = 0) {
         : (typeof window !== 'undefined' && typeof window.drawHolidayStickerIcon === 'function' ? window.drawHolidayStickerIcon : null);
     let drawn = false;
     if (drawHolidayFn) {
-        drawn = Boolean(drawHolidayFn(ctx, kind, cx, cy, drawDiameter, { time: currentTime }));
+        drawn = Boolean(drawHolidayFn(ctx, kind, cx, cy, drawDiameter, {
+            time: currentTime,
+            text: ov.sticker_text,
+            glowColor: ov.sticker_color,
+        }));
     }
     if (!drawn) {
         const naId = kind.startsWith('na_') ? kind : `na_${kind}`;

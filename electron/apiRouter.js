@@ -772,6 +772,9 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
         case 'royalty-audio/download':
             return await royaltyAudioService.downloadTrack(data || {});
 
+        case 'royalty-audio/audition':
+            return await royaltyAudioService.auditionTrack(data || {});
+
         case 'royalty-audio/local-list':
             return royaltyAudioService.listLocalTracks();
 

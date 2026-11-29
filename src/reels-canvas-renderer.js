@@ -230,6 +230,31 @@ const HOLIDAY_ICON_CATALOG = [
     { id: 'candle_flame', emoji: '🕯️', label: '温暖摇曳烛火', category: '书写笔尖', accent: '#F97316' },
     { id: 'feather_gold', emoji: '🪽', label: '鎏金神圣金羽', category: '书写笔尖', accent: '#FDE047' },
 ];
+
+const _NEON_DIGIT_STICKER_SPECS = [
+    { id: 'neon_digit_1', emoji: '1️⃣', label: '霓虹数字 1', text: '1', glow: '#f59e0b', bulb: '#fef3c7' },
+    { id: 'neon_digit_2', emoji: '2️⃣', label: '霓虹数字 2', text: '2', glow: '#38bdf8', bulb: '#e0f2fe' },
+    { id: 'neon_digit_3', emoji: '3️⃣', label: '霓虹数字 3', text: '3', glow: '#f43f5e', bulb: '#ffe4e6' },
+    { id: 'neon_digit_4', emoji: '4️⃣', label: '霓虹数字 4', text: '4', glow: '#22c55e', bulb: '#dcfce7' },
+    { id: 'neon_digit_5', emoji: '5️⃣', label: '霓虹数字 5', text: '5', glow: '#a855f7', bulb: '#f3e8ff' },
+    { id: 'neon_digit_6', emoji: '6️⃣', label: '霓虹数字 6', text: '6', glow: '#fb923c', bulb: '#ffedd5' },
+    { id: 'neon_digit_7', emoji: '7️⃣', label: '霓虹数字 7', text: '7', glow: '#eab308', bulb: '#fef9c3' },
+    { id: 'neon_digit_8', emoji: '8️⃣', label: '霓虹数字 8', text: '8', glow: '#ec4899', bulb: '#fce7f3' },
+    { id: 'neon_digit_9', emoji: '9️⃣', label: '霓虹数字 9', text: '9', glow: '#06b6d4', bulb: '#cffafe' },
+    { id: 'neon_digit_0', emoji: '0️⃣', label: '霓虹数字 0', text: '0', glow: '#facc15', bulb: '#fef9c3' },
+    { id: 'neon_digit_321', emoji: '⏱️', label: '倒计时 3·2·1', text: '321', glow: '#f97316', bulb: '#ffedd5', countdown: true },
+];
+for (const spec of _NEON_DIGIT_STICKER_SPECS) {
+    HOLIDAY_ICON_CATALOG.push({
+        id: spec.id,
+        emoji: spec.emoji,
+        label: spec.label,
+        category: '霓虹数字',
+        accent: spec.glow,
+    });
+}
+const _NEON_DIGIT_SPEC_MAP = Object.fromEntries(_NEON_DIGIT_STICKER_SPECS.map((s) => [s.id, s]));
+
 const HOLIDAY_ICON_SET = new Set(HOLIDAY_ICON_CATALOG.map((item) => item.id));
 const HOLIDAY_ICON_MAP = Object.fromEntries(HOLIDAY_ICON_CATALOG.map((item) => [item.id, item]));
 
@@ -2306,6 +2331,11 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
             break;
         }
         default: {
+            const neonSpec = _NEON_DIGIT_SPEC_MAP[kind];
+            if (neonSpec) {
+                _drawNeonDigitStickerCanvas(ctx, neonSpec, opts, t);
+                break;
+            }
             // Sync any classic T-subtitle / scroll-subtitle writing-tip ID directly into centered animated sticker
             if (typeof _drawClassicWritingTipLocal === 'function') {
                 const isTall = kind === 'quill' || kind === 'feather_gold';
@@ -2332,6 +2362,257 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
     ctx.restore();
     return true;
 }
+
+const _NEON_DIGIT_BULB_SPINES = {
+    '0': [[0, -32], [12, -28], [19, -16], [21, 0], [19, 16], [12, 28], [0, 32], [-12, 28], [-19, 16], [-21, 0], [-19, -16], [-12, -28]],
+    '1': [[-10, -24], [0, -31], [0, -18], [0, -4], [0, 10], [0, 24], [-11, 30], [11, 30]],
+    '2': [[-16, -20], [-6, -30], [8, -28], [17, -18], [13, -4], [2, 8], [-10, 18], [-18, 28], [-4, 29], [14, 29]],
+    '3': [[-14, -24], [-2, -31], [12, -25], [14, -12], [2, -2], [14, 8], [16, 22], [4, 30], [-11, 28]],
+    '4': [[10, -28], [0, -16], [-10, -4], [-18, 8], [-4, 10], [10, 10], [20, 10], [10, -12], [10, 20], [10, 30]],
+    '5': [[14, -29], [0, -29], [-12, -29], [-12, -16], [-12, -4], [2, -4], [14, 4], [16, 18], [6, 29], [-12, 27]],
+    '6': [[10, -29], [-4, -26], [-15, -14], [-18, 2], [-15, 18], [-4, 29], [10, 28], [18, 16], [12, 3], [-4, 2]],
+    '7': [[-18, -29], [-5, -29], [8, -29], [18, -29], [10, -15], [4, 0], [-2, 15], [-6, 29]],
+    '8': [[0, -31], [12, -25], [11, -12], [0, -2], [-12, -12], [-12, -25], [14, 10], [12, 24], [0, 31], [-12, 24], [-14, 10]],
+    '9': [[2, 29], [12, 22], [18, 8], [18, -10], [11, -24], [0, -31], [-12, -25], [-17, -11], [-11, 1], [3, 2]],
+};
+
+const _NEON_BULB_SAMPLE_CACHE = new Map();
+
+function _hexToRgbTuple(hex, fallback = [245, 158, 11]) {
+    const raw = String(hex || '').trim().replace(/^#/, '');
+    if (/^[0-9a-f]{6}$/i.test(raw)) {
+        return [parseInt(raw.slice(0, 2), 16), parseInt(raw.slice(2, 4), 16), parseInt(raw.slice(4, 6), 16)];
+    }
+    if (/^[0-9a-f]{3}$/i.test(raw)) {
+        return [
+            parseInt(raw[0] + raw[0], 16),
+            parseInt(raw[1] + raw[1], 16),
+            parseInt(raw[2] + raw[2], 16),
+        ];
+    }
+    return fallback;
+}
+
+/**
+ * Sample evenly spaced interior/stroke points for any neon digit or custom short text
+ * on a 100x100 local coordinate grid, falling back to geometric digit spines in VM/SSR.
+ */
+function _sampleNeonStickerBulbPoints(glyph, fontStr) {
+    const cacheKey = `${glyph}|${fontStr}`;
+    const cached = _NEON_BULB_SAMPLE_CACHE.get(cacheKey);
+    if (cached) return cached;
+
+    let pts = null;
+    if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+        try {
+            const c = document.createElement('canvas');
+            c.width = 100;
+            c.height = 100;
+            const x2d = c.getContext?.('2d');
+            if (x2d && typeof x2d.getImageData === 'function') {
+                x2d.clearRect(0, 0, 100, 100);
+                x2d.font = fontStr;
+                x2d.textAlign = 'center';
+                x2d.textBaseline = 'middle';
+                x2d.fillStyle = '#ffffff';
+                x2d.fillText(glyph, 50, 52);
+                const img = x2d.getImageData(0, 0, 100, 100).data;
+                const interior = [];
+                const edge = [];
+                for (let py = 6; py < 94; py += 2) {
+                    for (let px = 6; px < 94; px += 2) {
+                        if (img[(py * 100 + px) * 4 + 3] < 180) continue;
+                        const up = img[((py - 2) * 100 + px) * 4 + 3] > 170;
+                        const dn = img[((py + 2) * 100 + px) * 4 + 3] > 170;
+                        const lf = img[(py * 100 + px - 2) * 4 + 3] > 170;
+                        const rt = img[(py * 100 + px + 2) * 4 + 3] > 170;
+                        if (up && dn && lf && rt) interior.push([px - 50, py - 52]);
+                        else edge.push([px - 50, py - 52]);
+                    }
+                }
+                const picked = [];
+                const minDistSq = (glyph.length > 2 ? 4.8 : 6.4) ** 2;
+                for (const pool of [interior, edge]) {
+                    for (const [bx, by] of pool) {
+                        if (picked.every(([qx, qy]) => (bx - qx) ** 2 + (by - qy) ** 2 >= minDistSq)) {
+                            picked.push([bx, by]);
+                            if (picked.length >= 28) break;
+                        }
+                    }
+                    if (picked.length >= 28) break;
+                }
+                if (picked.length >= 4) pts = picked;
+            }
+        } catch (_) {}
+    }
+
+    if (!pts) {
+        const chars = Array.from(String(glyph || '1'));
+        if (chars.length === 1 && _NEON_DIGIT_BULB_SPINES[chars[0]]) {
+            pts = _NEON_DIGIT_BULB_SPINES[chars[0]];
+        } else {
+            pts = [];
+            const span = Math.min(28, 72 / Math.max(1, chars.length));
+            const startX = -((chars.length - 1) * span) / 2;
+            const scale = chars.length > 1 ? Math.min(0.85, 1.5 / chars.length) : 1;
+            chars.forEach((ch, ci) => {
+                const spine = _NEON_DIGIT_BULB_SPINES[ch] || [[0, -18], [0, 0], [0, 18]];
+                const cx = startX + ci * span;
+                for (const [sx, sy] of spine) {
+                    pts.push([cx + sx * scale, sy * scale]);
+                }
+            });
+        }
+    }
+
+    if (_NEON_BULB_SAMPLE_CACHE.size >= 64) {
+        _NEON_BULB_SAMPLE_CACHE.delete(_NEON_BULB_SAMPLE_CACHE.keys().next().value);
+    }
+    _NEON_BULB_SAMPLE_CACHE.set(cacheKey, pts);
+    return pts;
+}
+
+/**
+ * Draw an animated Broadway/Neon marquee bulb digit sticker in normalized icon coordinates [-0.5..+0.5].
+ * Uses 0.01 internal scale so ~76px serif typography stays crisp and free of Chromium sub-pixel clamping.
+ */
+function _drawNeonDigitStickerCanvas(ctx, spec, opts = {}, t = 0) {
+    const customText = String(opts.text ?? '').trim();
+    const glowHex = String(opts.glowColor || spec.glow || '#f59e0b').trim() || '#f59e0b';
+    const [gr, gg, gb] = _hexToRgbTuple(glowHex);
+    const bulbHex = opts.glowColor ? glowHex : (spec.bulb || '#fef3c7');
+    const isCountdown = Boolean(spec.countdown && !customText);
+    const timeVal = Math.max(0, Number(t) || 0);
+
+    let activeGlyph = customText || spec.text || '1';
+    let popScale = 1.0;
+    let ringFrac = -1;
+    if (isCountdown) {
+        const seq = ['3', '2', '1'];
+        activeGlyph = seq[Math.floor(timeVal) % seq.length];
+        const sub = timeVal % 1;
+        popScale = sub < 0.18 ? 1 + Math.sin((sub / 0.18) * Math.PI) * 0.14 : 1.0;
+        ringFrac = 1 - sub;
+    }
+
+    const pulse = 0.88 + 0.12 * Math.sin(timeVal * 4.2);
+    const haloGrad = _holidayRadGrad(ctx, 0, 0, 0.02, 0, 0, 0.48, [
+        [0, `rgba(${gr}, ${gg}, ${gb}, ${(0.42 * pulse).toFixed(3)})`],
+        [0.48, `rgba(${gr}, ${gg}, ${gb}, ${(0.18 * pulse).toFixed(3)})`],
+        [1, `rgba(${gr}, ${gg}, ${gb}, 0)`],
+    ], `rgba(${gr}, ${gg}, ${gb}, 0.25)`);
+    ctx.fillStyle = haloGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, 0.48, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.scale(0.01 * popScale, 0.01 * popScale);
+
+    if (ringFrac >= 0) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(${gr}, ${gg}, ${gb}, 0.25)`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 42, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(${gr}, ${gg}, ${gb}, 0.88)`;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.08, ringFrac));
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    let fontPx = activeGlyph.length <= 1 ? 76 : Math.max(26, Math.round(74 / Math.pow(activeGlyph.length, 0.65)));
+    let fontStr = `900 ${fontPx}px "Georgia", "Times New Roman", serif`;
+    ctx.font = fontStr;
+    if (typeof ctx.measureText === 'function') {
+        try {
+            const measuredW = Number(ctx.measureText(activeGlyph)?.width) || 0;
+            if (measuredW > 82) {
+                fontPx = Math.max(18, Math.floor(fontPx * (82 / measuredW)));
+                fontStr = `900 ${fontPx}px "Georgia", "Times New Roman", serif`;
+                ctx.font = fontStr;
+            }
+        } catch (_) {}
+    }
+
+    const hasStrokeText = typeof ctx.strokeText === 'function';
+    const hasFillText = typeof ctx.fillText === 'function';
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.save();
+    ctx.shadowColor = glowHex;
+    ctx.shadowBlur = 16 * pulse;
+    ctx.strokeStyle = `rgba(${gr}, ${gg}, ${gb}, 0.52)`;
+    ctx.lineWidth = Math.max(5.5, fontPx * 0.13);
+    if (hasStrokeText) ctx.strokeText(activeGlyph, 0, 2);
+
+    ctx.shadowBlur = 4;
+    ctx.strokeStyle = '#3b1c0a';
+    ctx.lineWidth = Math.max(3.6, fontPx * 0.085);
+    if (hasStrokeText) ctx.strokeText(activeGlyph, 0, 2);
+
+    ctx.shadowColor = glowHex;
+    ctx.shadowBlur = 9;
+    ctx.fillStyle = '#fff9e6';
+    if (hasFillText) ctx.fillText(activeGlyph, 0, 2);
+
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = glowHex;
+    ctx.lineWidth = 1.6;
+    if (hasStrokeText) ctx.strokeText(activeGlyph, 0, 2);
+    ctx.restore();
+
+    const bulbs = _sampleNeonStickerBulbPoints(activeGlyph, fontStr);
+    const bulbScale = fontPx < 56 ? Math.max(0.55, fontPx / 72) : 1.0;
+    for (let i = 0; i < bulbs.length; i++) {
+        const [bx, by] = bulbs[i];
+        const chase = 0.56 + 0.44 * Math.sin(timeVal * 7.2 - i * 0.58);
+        const cxBulb = bx;
+        const cyBulb = by + 2;
+
+        ctx.fillStyle = `rgba(${gr}, ${gg}, ${gb}, ${(0.45 * chase).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(cxBulb, cyBulb, 4.4 * bulbScale, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = bulbHex;
+        ctx.beginPath();
+        ctx.arc(cxBulb, cyBulb, 2.35 * bulbScale, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(255, 255, 255, ${(0.75 + 0.25 * chase).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(cxBulb, cyBulb, 1.2 * bulbScale, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Corner 4-point neon sparkle glints animated with timeVal
+    for (const [sx, sy, phase] of [[-28, -28, 0.2], [29, -24, 2.1], [27, 26, 3.8]]) {
+        const sr = (3.4 + 2.8 * Math.sin(timeVal * 4.8 + phase)) * bulbScale;
+        if (sr <= 0.6) continue;
+        ctx.fillStyle = `rgba(255, 255, 240, ${(0.55 + 0.35 * Math.sin(timeVal * 4.8 + phase)).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - sr);
+        ctx.lineTo(sx + sr * 0.26, sy - sr * 0.26);
+        ctx.lineTo(sx + sr, sy);
+        ctx.lineTo(sx + sr * 0.26, sy + sr * 0.26);
+        ctx.lineTo(sx, sy + sr);
+        ctx.lineTo(sx - sr * 0.26, sy + sr * 0.26);
+        ctx.lineTo(sx - sr, sy);
+        ctx.lineTo(sx - sr * 0.26, sy - sr * 0.26);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    ctx.restore();
+}
+
 if (typeof window !== 'undefined') {
     window.HOLIDAY_ICON_CATALOG = HOLIDAY_ICON_CATALOG;
     window.HOLIDAY_ICON_SET = HOLIDAY_ICON_SET;

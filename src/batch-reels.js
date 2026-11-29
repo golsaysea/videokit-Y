@@ -20725,6 +20725,8 @@ window.reelsToggleBgmModeUI = function(mode) {
     }
     window.reelsSyncBackgroundTabUI(task);
     if (typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
+    window.ReelsPreviewV2?.reload?.();
+    if (window.ReelsPreviewV2?.isPlaying?.()) window.ReelsPreviewV2?.syncAudio?.();
     if (typeof window.reelsSaveHistory === 'function') window.reelsSaveHistory();
 };
 

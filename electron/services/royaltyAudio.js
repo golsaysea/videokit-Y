@@ -168,14 +168,72 @@ function classifyIncompetechCategory(piece) {
     return 'general_bgm';
 }
 
-function fetchJsonHttps(rawUrl, timeoutMs = 15000, redirects = 0) {
+function _getElectronNetFetch() {
+    try {
+        if (!process.versions || !process.versions.electron) return null;
+        const electronMod = require('electron');
+        if (electronMod && electronMod.net && typeof electronMod.net.fetch === 'function') {
+            return electronMod.net.fetch.bind(electronMod.net);
+        }
+    } catch {}
+    return null;
+}
+
+async function _fetchResponseThroughProxyOrNode(rawUrl, headers, timeoutMs = 15000, redirects = 0) {
     const safeUrl = assertSafeAudioUrl(rawUrl);
+    const netFetch = _getElectronNetFetch();
+    if (!netFetch) return null;
+
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+        const res = await netFetch(safeUrl, {
+            method: 'GET',
+            headers,
+            redirect: 'manual',
+            signal: controller ? controller.signal : undefined,
+        });
+        if (res.status >= 300 && res.status < 400) {
+            const loc = res.headers.get('location');
+            if (loc) {
+                if (redirects >= 4) throw new Error('HTTP 重定向次数过多');
+                const nextUrl = new URL(loc, safeUrl).toString();
+                return await _fetchResponseThroughProxyOrNode(nextUrl, headers, timeoutMs, redirects + 1);
+            }
+        }
+        return { res, finalUrl: safeUrl };
+    } catch (err) {
+        if (err && err.name === 'AbortError') throw new Error('网络请求超时');
+        throw err;
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
+async function fetchJsonHttps(rawUrl, timeoutMs = 15000, redirects = 0) {
+    const safeUrl = assertSafeAudioUrl(rawUrl);
+    const reqHeaders = {
+        'User-Agent': 'VideoKit-RoyaltyFreeAudio/1.0 (https://github.com/golsaysea/videokit-Y)',
+        Accept: 'application/json',
+        'Accept-Language': 'en-US,en;q=0.9',
+    };
+
+    const netResult = await _fetchResponseThroughProxyOrNode(safeUrl, reqHeaders, timeoutMs, redirects);
+    if (netResult && netResult.res) {
+        const { res } = netResult;
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+        }
+        try {
+            return await res.json();
+        } catch (e) {
+            throw new Error(`JSON 解析失败: ${e.message}`);
+        }
+    }
+
     return new Promise((resolve, reject) => {
         const req = https.get(safeUrl, {
-            headers: {
-                'User-Agent': 'VideoKit-RoyaltyFreeAudio/1.0 (https://github.com/golsaysea/videokit-Y)',
-                Accept: 'application/json',
-            },
+            headers: reqHeaders,
         }, (res) => {
             if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
                 res.resume();
@@ -205,13 +263,38 @@ function fetchJsonHttps(rawUrl, timeoutMs = 15000, redirects = 0) {
     });
 }
 
-function downloadBinaryHttps(rawUrl, destPath, timeoutMs = 45000, redirects = 0) {
+async function downloadBinaryHttps(rawUrl, destPath, timeoutMs = 45000, redirects = 0) {
     const safeUrl = assertSafeAudioUrl(rawUrl);
+    const reqHeaders = {
+        'User-Agent': 'VideoKit-RoyaltyFreeAudio/1.0',
+        Accept: 'audio/*,*/*;q=0.8',
+    };
+
+    fs.mkdirSync(path.dirname(destPath), { recursive: true });
+    const netResult = await _fetchResponseThroughProxyOrNode(safeUrl, reqHeaders, timeoutMs, redirects);
+    if (netResult && netResult.res) {
+        const { res } = netResult;
+        if (!res.ok) {
+            throw new Error(`下载失败 HTTP ${res.status}`);
+        }
+        const ctype = String(res.headers.get('content-type') || '').toLowerCase();
+        if (ctype.includes('text/html')) {
+            throw new Error('下载响应为网页而非有效音频');
+        }
+        const ab = await res.arrayBuffer();
+        const buf = Buffer.from(ab);
+        if (buf.length < 2048) {
+            throw new Error('下载文件过小，不是有效音频');
+        }
+        const tmpPath = `${destPath}.part`;
+        fs.writeFileSync(tmpPath, buf);
+        fs.renameSync(tmpPath, destPath);
+        return { path: destPath, size: buf.length };
+    }
+
     return new Promise((resolve, reject) => {
         const req = https.get(safeUrl, {
-            headers: {
-                'User-Agent': 'VideoKit-RoyaltyFreeAudio/1.0',
-            },
+            headers: reqHeaders,
         }, (res) => {
             if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
                 res.resume();
@@ -222,6 +305,11 @@ function downloadBinaryHttps(rawUrl, destPath, timeoutMs = 45000, redirects = 0)
             if (res.statusCode < 200 || res.statusCode >= 300) {
                 res.resume();
                 return reject(new Error(`下载失败 HTTP ${res.statusCode}`));
+            }
+            const ctype = String(res.headers['content-type'] || '').toLowerCase();
+            if (ctype.includes('text/html')) {
+                res.resume();
+                return reject(new Error('下载响应为网页而非有效音频'));
             }
             const tmpPath = `${destPath}.part`;
             const ws = fs.createWriteStream(tmpPath);
@@ -577,20 +665,43 @@ async function searchCatalog(opts = {}) {
     }
 
     if (source === 'openverse') {
-        const res = await queryOpenverseCatalog({
-            search,
-            category,
-            licenseFilter,
-            kind: kind === 'sfx' ? 'sfx' : 'music',
-            page,
-        });
-        return {
-            ok: true,
-            source: 'openverse',
-            total: res.totalCount,
-            page: Math.max(1, parseInt(page, 10) || 1),
-            items: attachLocalStatus(res.items, localItems),
-        };
+        const pageNum = Math.max(1, parseInt(page, 10) || 1);
+        try {
+            const res = await queryOpenverseCatalog({
+                search,
+                category,
+                licenseFilter,
+                kind: kind === 'sfx' ? 'sfx' : 'music',
+                page: pageNum,
+            });
+            return {
+                ok: true,
+                source: 'openverse',
+                total: res.totalCount,
+                page: pageNum,
+                items: attachLocalStatus(res.items, localItems),
+            };
+        } catch (err) {
+            const starterPool = CURATED_STARTERS.map(t => ({ ...t, ...normalizeLicenseInfo(t) })).filter(matchesFilters);
+            let incompPool = [];
+            try {
+                const incompAll = await getIncompetechCatalog();
+                incompPool = incompAll.filter(matchesFilters);
+            } catch {}
+            const seenUrls = new Set(starterPool.map(x => x.url));
+            const merged = [...starterPool, ...incompPool.filter(x => !seenUrls.has(x.url))];
+            const pageSize = 24;
+            const slice = merged.slice((pageNum - 1) * pageSize, pageNum * pageSize);
+            return {
+                ok: true,
+                source: 'openverse',
+                fallback: true,
+                warning: `Openverse 接口暂时受限 (${err?.message || 'HTTP 错误'})，已自动为您展示免版权精选与 Incompetech 匹配结果`,
+                total: merged.length,
+                page: pageNum,
+                items: attachLocalStatus(slice, localItems),
+            };
+        }
     }
 
     throw new Error(`未知曲库源: ${source}`);
@@ -671,9 +782,61 @@ function lookupAttributionByPath(filePath) {
     return items.find(x => x.localPath && path.normalize(x.localPath).toLowerCase() === norm) || null;
 }
 
+function _pruneAuditionCache(dirPath, maxKeep = 25) {
+    try {
+        if (!fs.existsSync(dirPath)) return;
+        const files = fs.readdirSync(dirPath)
+            .map((name) => {
+                const full = path.join(dirPath, name);
+                try {
+                    const st = fs.statSync(full);
+                    return st.isFile() && !name.endsWith('.part') ? { full, mtimeMs: st.mtimeMs } : null;
+                } catch {
+                    return null;
+                }
+            })
+            .filter(Boolean)
+            .sort((a, b) => b.mtimeMs - a.mtimeMs);
+        for (const stale of files.slice(maxKeep)) {
+            try { fs.unlinkSync(stale.full); } catch {}
+        }
+    } catch {}
+}
+
+/**
+ * Cache an audio preview temporarily under `_audition` so `<audio>` can play reliably
+ * via `local-media://` when direct remote streaming is blocked, slow, or Range-less.
+ */
+async function auditionTrack(trackInput = {}) {
+    const safeUrl = assertSafeAudioUrl(trackInput.url || trackInput.sourceUrl);
+    const { items } = loadLocalIndex();
+    const idClean = sanitizeFilenameSegment(trackInput.id || crypto.createHash('md5').update(safeUrl).digest('hex').slice(0, 10));
+    const existing = items.find(x => (x.id === idClean || x.sourceUrl === safeUrl) && x.localPath && fs.existsSync(x.localPath));
+    if (existing) {
+        return { ok: true, cached: true, localPath: existing.localPath, url: safeUrl };
+    }
+
+    const urlHash8 = crypto.createHash('md5').update(safeUrl).digest('hex').slice(0, 8);
+    const urlPath = new URL(safeUrl).pathname.toLowerCase();
+    const ext = urlPath.endsWith('.wav') ? '.wav' : (urlPath.endsWith('.ogg') ? '.ogg' : '.mp3');
+    const auditionDir = path.join(getCacheRootDir(), '_audition');
+    fs.mkdirSync(auditionDir, { recursive: true });
+    const auditionPath = path.join(auditionDir, `${idClean}_${urlHash8}${ext}`);
+    try {
+        if (fs.existsSync(auditionPath) && fs.statSync(auditionPath).size >= 2048) {
+            return { ok: true, cached: true, localPath: auditionPath, url: safeUrl };
+        }
+    } catch {}
+
+    await downloadBinaryHttps(safeUrl, auditionPath, 25000);
+    _pruneAuditionCache(auditionDir, 25);
+    return { ok: true, cached: false, localPath: auditionPath, url: safeUrl };
+}
+
 module.exports = {
     searchCatalog,
     downloadTrack,
+    auditionTrack,
     listLocalTracks,
     deleteLocalTrack,
     lookupAttributionByPath,

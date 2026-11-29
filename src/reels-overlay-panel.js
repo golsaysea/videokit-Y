@@ -794,12 +794,13 @@ class ReelsOverlayPanel {
                 <!-- 🎄 圣诞/节日小图标贴纸属性 (sticker覆层独有) -->
                 <div id="rop-sticker-props" class="rop-group" style="display:none; background:linear-gradient(180deg, rgba(22,163,74,0.10), rgba(15,23,42,0.55)); border:1px solid rgba(250,204,21,0.38); border-radius:8px; padding:10px;">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap;">
-                        <div class="rop-group-title" style="margin:0;color:#fde68a;">🎄 全库统一矢量贴纸与书写笔尖 (91款 · 画布直接拖拽缩放)</div>
+                        <div class="rop-group-title" style="margin:0;color:#fde68a;">🎄 全库统一矢量贴纸与书写笔尖 (102款 · 画布直接拖拽缩放)</div>
                         <button type="button" class="btn btn-secondary rop-btn" id="rop-sticker-add-more" style="padding:2px 8px;font-size:11px;background:rgba(22,163,74,0.28);color:#dcfce7;border:1px solid #4ade80;" title="保留当前小图标，再多放一个">+ 再放一个</button>
                     </div>
 
                     <div id="rop-sticker-category-tabs" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;">
-                        <button type="button" class="rop-btn rop-sticker-cat-tab active" data-cat="all" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">全部 (91)</button>
+                        <button type="button" class="rop-btn rop-sticker-cat-tab active" data-cat="all" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">全部 (102)</button>
+                        <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="霓虹数字" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">💡 霓虹数字</button>
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="飞羽红雀" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">🪶 红雀羽毛</button>
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="圣诞经典" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">🔔 圣诞经典</button>
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="萌物人物" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">⛄ 萌物人物</button>
@@ -1720,7 +1721,7 @@ class ReelsOverlayPanel {
 
                                     <details class="rop-scroll-subacc" id="rop-scroll-acc-tw-icons">
                                         <summary>
-                                            <span>✒️ 内置笔尖小图标库 (91款 · 全库动画互通含美加国旗/花卉/火鸡/红雀/白鸽/小羊/驯鹿)</span>
+                                            <span>✒️ 内置笔尖小图标库 (102款 · 全库动画互通含霓虹数字/美加国旗/花卉/火鸡/红雀/白鸽/小羊/驯鹿)</span>
                                             <span class="rop-acc-badge">点击展开</span>
                                         </summary>
                                         <div class="rop-scroll-subacc-body">
@@ -18437,13 +18438,18 @@ class ReelsStickerPanel {
     addOrApplySticker(kind = 'jingle_bell', { forceNew = false } = {}) {
         this._ensureStickerMasterEnabled();
         const existing = (!forceNew && this._clickMode === 'replace') ? this._getSelectedSticker() : null;
-        const defaultLoop = (kind === 'jingle_bell' || kind === 'santa_feather' || kind === 'xmas_velvet_bow') ? 'sway_bell' : 'float';
+        const isNeon = String(kind).startsWith('neon_digit_');
+        const defaultLoop = isNeon
+            ? 'pulse'
+            : ((kind === 'jingle_bell' || kind === 'santa_feather' || kind === 'xmas_velvet_bow') ? 'sway_bell' : 'float');
         if (existing) {
             const meta = (typeof window !== 'undefined' && window.HOLIDAY_ICON_MAP?.[kind]) || null;
             existing.sticker_kind = kind;
+            existing.sticker_text = '';
+            existing.sticker_color = '';
             existing.disabled = false;
             existing.name = meta ? `${meta.emoji} ${meta.label}` : `🎄 ${kind}`;
-            if (!existing.cta_loop_anim || existing.cta_loop_anim === 'none') {
+            if (!existing.cta_loop_anim || existing.cta_loop_anim === 'none' || (isNeon && existing.cta_loop_anim === 'sway_bell')) {
                 existing.cta_loop_anim = defaultLoop;
             }
             this._selectedStickerId = existing.id;
@@ -18533,6 +18539,10 @@ class ReelsStickerPanel {
         }
         const allChip = this.container.querySelector('.rsp-cat-chip[data-cat="all"]');
         if (allChip) allChip.textContent = `全部 (${catalog.length})`;
+        const titleEl = this.container.querySelector('#rsp-catalog-title-text');
+        if (titleEl) {
+            titleEl.textContent = `🎄 ${catalog.length}款全库动画小图标 (霓虹数字/美加花卉/国旗/火鸡/红雀/白鸽/小羊/驯鹿/十字架)`;
+        }
         this._filterCatalogGrid();
     }
 
@@ -18636,6 +18646,19 @@ class ReelsStickerPanel {
             setVal('rsp-shadow', target ? target.sticker_shadow !== false : true);
             setVal('rsp-sparkles', Boolean(target?.sticker_sparkles));
 
+            const isNeon = Boolean(target && String(target.sticker_kind || '').startsWith('neon_digit_'));
+            const neonRow = this.container.querySelector('#rsp-neon-custom-row');
+            if (neonRow) neonRow.style.display = isNeon ? 'flex' : 'none';
+            const neonTextEl = this.container.querySelector('#rsp-sticker-text');
+            if (neonTextEl) neonTextEl.value = target?.sticker_text || '';
+            const neonColorEl = this.container.querySelector('#rsp-sticker-color');
+            if (neonColorEl) {
+                const defaultAccent = window.HOLIDAY_ICON_MAP?.[target?.sticker_kind]?.accent || '#f59e0b';
+                neonColorEl.value = /^#[0-9a-f]{6}$/i.test(String(target?.sticker_color || ''))
+                    ? target.sticker_color
+                    : (/^#[0-9a-f]{6}$/i.test(defaultAccent) ? defaultAccent : '#f59e0b');
+            }
+
             const isFull = !target || (target.scroll_end_auto !== false && Number(target.end ?? 9999) >= 9999);
             setVal('rsp-full-duration', isFull);
             setVal('rsp-start', target ? Number(target.start ?? 0) : 0);
@@ -18706,7 +18729,7 @@ class ReelsStickerPanel {
 
                 <details class="rop-scroll-accordion rdp-accordion" id="rsp-acc-catalog" open>
                     <summary>
-                        <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span>🎄 91款全库动画小图标 (美加花卉/国旗/火鸡/红雀/白鸽/小羊/驯鹿/十字架)</span></span>
+                        <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span id="rsp-catalog-title-text">🎄 102款全库动画小图标 (霓虹数字/美加花卉/国旗/火鸡/红雀/白鸽/小羊/驯鹿/十字架)</span></span>
                         <div style="display:flex;gap:3px;" onclick="event.stopPropagation()">
                             <button type="button" id="rsp-mode-replace" class="rop-btn is-active" style="padding:1px 6px;font-size:10px;border-radius:999px;border:1px solid #facc15;background:rgba(250,204,21,0.22);color:#fef08a;cursor:pointer;">切换当前</button>
                             <button type="button" id="rsp-mode-add" class="rop-btn" style="padding:1px 6px;font-size:10px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">➕叠加新图标</button>
@@ -18714,7 +18737,8 @@ class ReelsStickerPanel {
                     </summary>
                     <div class="rop-scroll-acc-body" style="gap:6px;">
                         <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="all" style="font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(250,204,21,0.22);border:1px solid #facc15;color:#fef08a;cursor:pointer;">全部 (91)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="all" style="font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(250,204,21,0.22);border:1px solid #facc15;color:#fef08a;cursor:pointer;">全部 (102)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="霓虹数字" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">💡 霓虹数字</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="飞羽红雀" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">🪶 红雀羽毛</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="圣诞经典" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">🔔 圣诞经典</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="萌物人物" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">⛄ 萌物人物</button>
@@ -18740,6 +18764,12 @@ class ReelsStickerPanel {
                             <button type="button" class="rop-btn rsp-pos-btn" data-pos="sub-below" style="font-size:10px;padding:3px 6px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.55);color:#e2e8f0;cursor:pointer;">💬 字幕下方</button>
                             <button type="button" class="rop-btn rsp-pos-btn" data-pos="bottom-center" style="font-size:10px;padding:3px 6px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.55);color:#e2e8f0;cursor:pointer;">⬇ 底部居中</button>
                             <button type="button" class="rop-btn rsp-pos-btn" data-pos="center" style="font-size:10px;padding:3px 6px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.55);color:#e2e8f0;cursor:pointer;">🎯 画面中心</button>
+                        </div>
+                        <div id="rsp-neon-custom-row" class="rop-row" style="display:none;gap:6px;align-items:center;padding:4px 6px;border-radius:6px;background:rgba(245,158,11,0.1);border:1px solid rgba(250,204,21,0.28);">
+                            <label style="white-space:nowrap;color:#fef08a;">💡 自定义数字/色</label>
+                            <input type="text" id="rsp-sticker-text" class="rop-input" maxlength="10" placeholder="留空按预设显示 (如 10 / 2026)" style="flex:1;min-width:0;font-size:11px;padding:3px 6px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.8);color:#fff;">
+                            <input type="color" id="rsp-sticker-color" value="#f59e0b" title="霓虹灯珠光色" style="width:28px;height:24px;padding:0;border:1px solid #475569;border-radius:5px;background:transparent;cursor:pointer;">
+                            <button type="button" id="rsp-sticker-color-reset" class="rop-btn" title="恢复默认数字与灯色" style="font-size:10px;padding:2px 6px;border-radius:5px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">重置</button>
                         </div>
                         <div class="rop-row rop-num-row">
                             <label>大小</label>
@@ -18959,6 +18989,20 @@ class ReelsStickerPanel {
         });
         q('#rsp-sparkles')?.addEventListener('change', (e) => {
             this._syncToStickerOverlay((ov) => { ov.sticker_sparkles = Boolean(e.target.checked); });
+        });
+        q('#rsp-sticker-text')?.addEventListener('input', (e) => {
+            this._syncToStickerOverlay((ov) => { ov.sticker_text = e.target.value; });
+        });
+        q('#rsp-sticker-color')?.addEventListener('input', (e) => {
+            this._syncToStickerOverlay((ov) => { ov.sticker_color = e.target.value; });
+        });
+        q('#rsp-sticker-color-reset')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            this._syncToStickerOverlay((ov) => {
+                ov.sticker_text = '';
+                ov.sticker_color = '';
+            });
+            this._syncFromStickerOverlay(this._getSelectedSticker());
         });
         q('#rsp-full-duration')?.addEventListener('change', (e) => {
             const full = Boolean(e.target.checked);

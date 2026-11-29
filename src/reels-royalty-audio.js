@@ -316,6 +316,8 @@
             items: [],
             total: 0,
             playingId: '',
+            loadingId: '',
+            previewToken: 0,
         };
 
         hostEl.replaceChildren();
@@ -486,6 +488,7 @@
         nowPlayingLabel.textContent = '🔊 点击列表「试听」即可在线播放';
         const audioEl = document.createElement('audio');
         audioEl.controls = true;
+        audioEl.preload = 'auto';
         audioEl.style.cssText = compact ? 'width:100%;height:26px;' : 'flex:1;height:30px;';
         playerBar.appendChild(nowPlayingLabel);
         playerBar.appendChild(audioEl);
@@ -493,8 +496,195 @@
         // List body
         const listWrap = document.createElement('div');
         listWrap.style.cssText = compact
-            ? 'max-height:360px;overflow-y:auto;padding:6px 8px;display:flex;flex-direction:column;gap:6px;'
+            ? 'max-height:420px;overflow-y:auto;padding:6px 8px;display:flex;flex-direction:column;gap:6px;'
             : 'flex:1;overflow-y:auto;padding:10px 18px;display:flex;flex-direction:column;gap:8px;';
+
+        let _stallTimer = null;
+        let _currentPreviewTrack = null;
+        let _usedProxyFallback = false;
+
+        function _clearStallTimer() {
+            if (_stallTimer) {
+                clearTimeout(_stallTimer);
+                _stallTimer = null;
+            }
+        }
+
+        function _toPlayableLocalUrl(localPath) {
+            if (!localPath) return '';
+            if (window.electronAPI?.toFileUrl) return window.electronAPI.toFileUrl(localPath);
+            if (/^(file:|local-media:|blob:|data:|https?:)/i.test(localPath)) return localPath;
+            return `local-media://local/${encodeURI(String(localPath).replace(/\\/g, '/').replace(/^\/+/, ''))}`;
+        }
+
+        function _syncPlayBtnUI() {
+            listWrap.querySelectorAll('.rra-play-btn').forEach((btn) => {
+                const tid = btn.dataset.trackId || '';
+                const isLoad = Boolean(state.loadingId && tid === state.loadingId);
+                const isPlay = Boolean(state.playingId && tid === state.playingId && !audioEl.paused);
+                if (isLoad) {
+                    btn.textContent = '⏳ 缓冲';
+                    btn.style.borderColor = 'rgba(251,191,36,0.6)';
+                    btn.style.background = 'rgba(245,158,11,0.22)';
+                    btn.style.color = '#fde68a';
+                } else if (isPlay) {
+                    btn.textContent = '⏸ 暂停';
+                    btn.style.borderColor = '#38bdf8';
+                    btn.style.background = 'rgba(14,165,233,0.34)';
+                    btn.style.color = '#ffffff';
+                } else {
+                    btn.textContent = '🔊 试听';
+                    btn.style.borderColor = 'rgba(56,189,248,0.4)';
+                    btn.style.background = 'rgba(14,165,233,0.16)';
+                    btn.style.color = '#bae6fd';
+                }
+            });
+        }
+
+        async function _fallbackToAuditionProxy(track, token, reasonText) {
+            if (!track || _usedProxyFallback || token !== state.previewToken) return false;
+            const remoteUrl = track.url || track.sourceUrl;
+            if (!remoteUrl || !/^https:/i.test(remoteUrl)) return false;
+            _usedProxyFallback = true;
+            _clearStallTimer();
+            state.loadingId = track.id;
+            state.playingId = '';
+            nowPlayingLabel.textContent = `⏳ ${reasonText || '正在切换本地代理缓冲试听'}: ${track.title}...`;
+            _syncPlayBtnUI();
+            try {
+                const res = await _callRoyaltyApi('royalty-audio/audition', track);
+                if (token !== state.previewToken) return false;
+                if (!res?.localPath) throw new Error('未返回本地试听文件路径');
+                track._auditionPath = res.localPath;
+                audioEl.src = _toPlayableLocalUrl(res.localPath);
+                audioEl.load();
+                await audioEl.play();
+                if (token !== state.previewToken) return false;
+                state.loadingId = '';
+                state.playingId = track.id;
+                nowPlayingLabel.textContent = `🎵 正在试听: ${track.title}`;
+                _syncPlayBtnUI();
+                return true;
+            } catch (err) {
+                if (token !== state.previewToken) return false;
+                state.loadingId = '';
+                state.playingId = '';
+                const msg = err?.message || '音频流加载失败';
+                nowPlayingLabel.textContent = `❌ 试听失败: ${track.title} (${msg})`;
+                window.showToast?.(`❌ 试听失败 (${track.title}): ${msg}`, 'error', 4000);
+                _syncPlayBtnUI();
+                return false;
+            }
+        }
+
+        async function toggleTrackAudition(track) {
+            if (!track) return;
+            const isSameActive = state.playingId === track.id || state.loadingId === track.id;
+            if (isSameActive) {
+                state.previewToken++;
+                _clearStallTimer();
+                try { audioEl.pause(); } catch {}
+                state.playingId = '';
+                state.loadingId = '';
+                nowPlayingLabel.textContent = `⏸ 已暂停: ${track.title}`;
+                _syncPlayBtnUI();
+                return;
+            }
+
+            try { window._reelsState?._bgmAudioEl?.pause?.(); } catch {}
+            try { if (window.ReelsPreviewV2?.isPlaying?.()) window.ReelsPreviewV2.pause?.(); } catch {}
+
+            const token = ++state.previewToken;
+            _clearStallTimer();
+            _currentPreviewTrack = track;
+            _usedProxyFallback = false;
+
+            const cachedLocalPath = (track.downloaded && track.localPath) ? track.localPath : (track._auditionPath || '');
+            const playable = cachedLocalPath
+                ? _toPlayableLocalUrl(cachedLocalPath)
+                : (track.url || track.sourceUrl || '');
+            if (!playable) {
+                nowPlayingLabel.textContent = `❌ 无可用音频地址: ${track.title}`;
+                return;
+            }
+
+            const isRemoteHttps = !cachedLocalPath && /^https:/i.test(playable);
+            state.loadingId = track.id;
+            state.playingId = '';
+            nowPlayingLabel.textContent = `⏳ 正在缓冲试听: ${track.title}...`;
+            _syncPlayBtnUI();
+
+            if (isRemoteHttps) {
+                _stallTimer = setTimeout(() => {
+                    if (token === state.previewToken && _currentPreviewTrack?.id === track.id && audioEl.readyState < 2 && !_usedProxyFallback) {
+                        _fallbackToAuditionProxy(track, token, '直连缓冲较慢，正切换本地代理缓冲');
+                    }
+                }, 3200);
+            }
+
+            try {
+                audioEl.src = playable;
+                audioEl.load();
+                await audioEl.play();
+                if (token !== state.previewToken) return;
+                _clearStallTimer();
+                state.loadingId = '';
+                state.playingId = track.id;
+                nowPlayingLabel.textContent = `🎵 正在试听: ${track.title}`;
+                _syncPlayBtnUI();
+            } catch (err) {
+                if (token !== state.previewToken) return;
+                if (err?.name === 'AbortError') return;
+                if (isRemoteHttps && !_usedProxyFallback) {
+                    await _fallbackToAuditionProxy(track, token, '直连受限，正在通过本地代理缓冲试听');
+                    return;
+                }
+                _clearStallTimer();
+                state.loadingId = '';
+                state.playingId = '';
+                nowPlayingLabel.textContent = `❌ 试听失败: ${track.title} (${err?.message || '播放受阻'})`;
+                _syncPlayBtnUI();
+            }
+        }
+
+        audioEl.addEventListener('playing', () => {
+            _clearStallTimer();
+            if (_currentPreviewTrack && (state.loadingId === _currentPreviewTrack.id || state.playingId === _currentPreviewTrack.id)) {
+                state.loadingId = '';
+                state.playingId = _currentPreviewTrack.id;
+                nowPlayingLabel.textContent = `🎵 正在试听: ${_currentPreviewTrack.title}`;
+                _syncPlayBtnUI();
+            }
+        });
+        audioEl.addEventListener('pause', () => {
+            _clearStallTimer();
+            if (!audioEl.ended && state.playingId && !state.loadingId) {
+                state.playingId = '';
+                _syncPlayBtnUI();
+            }
+        });
+        audioEl.addEventListener('ended', () => {
+            _clearStallTimer();
+            state.playingId = '';
+            state.loadingId = '';
+            nowPlayingLabel.textContent = '🔊 点击列表「试听」即可在线播放';
+            _syncPlayBtnUI();
+        });
+        audioEl.addEventListener('error', () => {
+            _clearStallTimer();
+            const track = _currentPreviewTrack;
+            const token = state.previewToken;
+            const curSrc = audioEl.getAttribute('src') || '';
+            if (!track || !curSrc) return;
+            if (!_usedProxyFallback && /^https:/i.test(curSrc)) {
+                _fallbackToAuditionProxy(track, token, '直连异常，正通过本地代理缓存试听');
+                return;
+            }
+            state.loadingId = '';
+            state.playingId = '';
+            nowPlayingLabel.textContent = `❌ 无法加载或解码: ${track.title}`;
+            _syncPlayBtnUI();
+        });
 
         // Footer with Attribution Automation controls & Copy Credits
         const footer = document.createElement('div');
@@ -606,6 +796,8 @@
                     if (currentTask) currentTask.overlays = [...list];
                     if (rs?.overlayPanel?._syncIntroUI) rs.overlayPanel._syncIntroUI(introOv);
                     window.reelsUpdatePreview?.(true);
+                    window.ReelsPreviewV2?.reload?.();
+                    if (window.ReelsPreviewV2?.isPlaying?.()) window.ReelsPreviewV2?.syncAudio?.();
                     window.reelsSaveHistory?.();
                 }
                 window.showToast?.(`✅ 已载入开场音效: ${downloadedItem.title}`, 'success', 4500);
@@ -623,6 +815,8 @@
                 if (attrRecord) currentTask.bgmPoolAttributions.push(attrRecord);
                 window.reelsSyncBackgroundTabUI?.(currentTask);
                 window.reelsUpdatePreview?.();
+                window.ReelsPreviewV2?.reload?.();
+                if (window.ReelsPreviewV2?.isPlaying?.()) window.ReelsPreviewV2?.syncAudio?.();
                 window.reelsSaveHistory?.();
                 refreshSelectedTaskAttributionUI(currentTask);
                 window.showToast?.(`➕ 已添加到多配乐池: ${downloadedItem.title}`, 'success');
@@ -645,6 +839,8 @@
                 if (typeof window._renderBatchTable === 'function') window._renderBatchTable();
                 if (typeof window._renderTaskList === 'function') window._renderTaskList({ preserveScroll: true });
                 window.reelsUpdatePreview?.();
+                window.ReelsPreviewV2?.reload?.();
+                if (window.ReelsPreviewV2?.isPlaying?.()) window.ReelsPreviewV2?.syncAudio?.();
                 window.reelsSaveHistory?.();
                 refreshSelectedTaskAttributionUI(currentTask);
                 window.showToast?.(`✅ 已批量设置配乐给 ${targets.length} 个任务 (${attrRecord?.requiresAttribution ? 'CC-BY 已记录署名' : 'CC0 免署名'})`, 'success', 5000);
@@ -659,6 +855,8 @@
                 if (pathInput) pathInput.value = localPath;
                 window.reelsSyncBackgroundTabUI?.(currentTask);
                 window.reelsUpdatePreview?.();
+                window.ReelsPreviewV2?.reload?.();
+                if (window.ReelsPreviewV2?.isPlaying?.()) window.ReelsPreviewV2?.syncAudio?.();
                 window.reelsSaveHistory?.();
                 refreshSelectedTaskAttributionUI(currentTask);
                 window.showToast?.(`✅ 已设置当前配乐: ${downloadedItem.title}`, 'success', 4500);
@@ -747,23 +945,13 @@
 
                 const playBtn = document.createElement('button');
                 playBtn.type = 'button';
-                playBtn.textContent = state.playingId === track.id ? '⏸ 暂停' : '🔊 试听';
+                playBtn.className = 'rra-play-btn';
+                playBtn.dataset.trackId = track.id;
+                playBtn.textContent = state.loadingId === track.id
+                    ? '⏳ 缓冲'
+                    : (state.playingId === track.id && !audioEl.paused ? '⏸ 暂停' : '🔊 试听');
                 playBtn.style.cssText = `padding:${btnPad};border-radius:5px;border:1px solid rgba(56,189,248,0.4);background:rgba(14,165,233,0.16);color:#bae6fd;font-size:${btnFs};cursor:pointer;`;
-                playBtn.onclick = () => {
-                    const playable = (track.downloaded && track.localPath && window.electronAPI?.toFileUrl)
-                        ? window.electronAPI.toFileUrl(track.localPath)
-                        : (track.url || track.sourceUrl);
-                    if (state.playingId === track.id && !audioEl.paused) {
-                        audioEl.pause();
-                        state.playingId = '';
-                    } else if (playable) {
-                        audioEl.src = playable;
-                        audioEl.play().catch(() => {});
-                        state.playingId = track.id;
-                        nowPlayingLabel.textContent = `🎵 正在试听: ${track.title}`;
-                    }
-                    renderItems();
-                };
+                playBtn.onclick = () => toggleTrackAudition(track);
                 actionBtns.appendChild(playBtn);
 
                 if (mode === 'intro') {
@@ -848,7 +1036,9 @@
                 }
                 state.items = Array.isArray(res?.items) ? res.items : [];
                 state.total = Number(res?.total ?? state.items.length) || state.items.length;
-                statusInfo.textContent = `共 ${state.total} 首 · 第 ${state.page} 页`;
+                statusInfo.textContent = res?.warning
+                    ? `共 ${state.total} 首 · ${res.warning}`
+                    : `共 ${state.total} 首 · 第 ${state.page} 页`;
                 prevPageBtn.disabled = state.page <= 1;
             } catch (err) {
                 state.items = [];
@@ -863,7 +1053,18 @@
         loadCatalog();
         return {
             reload: loadCatalog,
-            stopAudio: () => { try { audioEl.pause(); } catch {} },
+            stopAudio: () => {
+                state.previewToken++;
+                _clearStallTimer();
+                state.loadingId = '';
+                state.playingId = '';
+                try {
+                    audioEl.pause();
+                    audioEl.removeAttribute('src');
+                    audioEl.load();
+                } catch {}
+                _syncPlayBtnUI();
+            },
         };
     }
 
@@ -877,7 +1078,12 @@
     function openRoyaltyAudioDialog(opts = {}) {
         if (typeof document === 'undefined') return;
         const existing = document.getElementById('vk-royalty-audio-modal');
-        if (existing) existing.remove();
+        if (existing) {
+            existing.querySelectorAll('audio').forEach((a) => {
+                try { a.pause(); a.removeAttribute('src'); a.load(); } catch {}
+            });
+            existing.remove();
+        }
 
         const mode = opts.mode || 'bgm';
         const overlay = document.createElement('div');

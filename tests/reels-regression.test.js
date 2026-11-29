@@ -15262,7 +15262,7 @@ test('Unified 91 animated sticker/cursor icons, pencil + line-by-line (逐行) a
     vm.runInContext(overlaySrc, sandbox);
 
     const catalog = sandbox.window.HOLIDAY_ICON_CATALOG;
-    assert.strictEqual(catalog.length, 91, `Expected unified 91-item icon catalog, got ${catalog.length}`);
+    assert.strictEqual(catalog.length, 102, `Expected unified 102-item icon catalog (91 + 11 neon digits), got ${catalog.length}`);
     const newAnimatedIds = [
         'us_patriotic_rose', 'us_texas_bluebonnet', 'us_sunflower_liberty', 'us_dogwood_blossom',
         'us_waving_flag', 'us_flag_heart', 'canada_maple_flag', 'us_canada_friendship_flags',
@@ -15270,6 +15270,8 @@ test('Unified 91 animated sticker/cursor icons, pencil + line-by-line (逐行) a
         'rudolph_animated_leap', 'golden_cross_halo_rays', 'golden_cross_dove_bloom',
         'cardinal_smile', 'cardinal_pray', 'cardinal_cry', 'cardinal_sing',
         'gentle_lamb_halo', 'shepherd_lamb_heart', 'white_dove_flap_olive', 'white_dove_pray_heart',
+        'neon_digit_0', 'neon_digit_1', 'neon_digit_2', 'neon_digit_3', 'neon_digit_4',
+        'neon_digit_5', 'neon_digit_6', 'neon_digit_7', 'neon_digit_8', 'neon_digit_9', 'neon_digit_321',
     ];
     for (const id of newAnimatedIds) {
         assert.ok(catalog.some(i => i.id === id), `Missing new animated icon ${id}`);
@@ -17086,6 +17088,106 @@ test('American minimalist T-subtitles (sub-268~275) and multi-shape bordered scr
         assert.ok(panelJs.includes(`data-card-shape="${shape}"`), `Panel must have quick shape chip for ${shape}`);
     }
 });
+
+test('Neon Bulb Digit stickers, custom text/color, and Royalty Audio audition + V2 BGM reload pipeline', async () => {
+    const rendererSrc = fs.readFileSync(path.join(ROOT, 'src/reels-canvas-renderer.js'), 'utf8');
+    const styleEngineSrc = fs.readFileSync(path.join(ROOT, 'src/reels-style-engine.js'), 'utf8');
+    const presetsSrc = fs.readFileSync(path.join(ROOT, 'src/reels-presets-init.js'), 'utf8');
+    const overlaySrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay.js'), 'utf8');
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    const apiRouterSrc = fs.readFileSync(path.join(ROOT, 'electron/apiRouter.js'), 'utf8');
+    const royaltyServiceSrc = fs.readFileSync(path.join(ROOT, 'electron/services/royaltyAudio.js'), 'utf8');
+    const royaltyUiSrc = fs.readFileSync(path.join(ROOT, 'src/reels-royalty-audio.js'), 'utf8');
+
+    // 1. UI category chips & custom digit/color controls
+    assert.ok(panelSrc.includes('data-cat="霓虹数字"'), 'Sticker panels must expose 霓虹数字 category chip');
+    assert.ok(panelSrc.includes('id="rsp-neon-custom-row"') && panelSrc.includes('id="rsp-sticker-text"') && panelSrc.includes('id="rsp-sticker-color"'), 'ReelsStickerPanel must expose custom neon digit text & glow color controls');
+
+    // 2. VM verification of custom neon digit rendering & createStickerOverlay defaults
+    const drawnTexts = [];
+    const neonCtx = {
+        font: '',
+        fillStyle: '#fff',
+        strokeStyle: '#000',
+        lineWidth: 1,
+        lineCap: 'butt',
+        lineJoin: 'miter',
+        textAlign: 'left',
+        textBaseline: 'alphabetic',
+        globalAlpha: 1,
+        shadowColor: '',
+        shadowBlur: 0,
+        saveDepth: 0,
+        save() { this.saveDepth++; },
+        restore() { this.saveDepth--; },
+        translate() {},
+        rotate() {},
+        scale() {},
+        beginPath() {},
+        closePath() {},
+        moveTo() {},
+        lineTo() {},
+        quadraticCurveTo() {},
+        bezierCurveTo() {},
+        arc() {},
+        ellipse() {},
+        rect() {},
+        clip() {},
+        fill() {},
+        stroke() {},
+        fillRect() {},
+        strokeRect() {},
+        fillText(txt) { drawnTexts.push(String(txt)); },
+        strokeText() {},
+        measureText(txt) { return { width: String(txt || '').length * 30 }; },
+        createRadialGradient: () => ({ addColorStop() {} }),
+        createLinearGradient: () => ({ addColorStop() {} }),
+    };
+    const sandbox = {
+        window: { devicePixelRatio: 1, ReelsOverlay: null },
+        localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+        navigator: { userAgent: 'win' },
+        console, Math, Date, Number, String, Array, Object, Boolean, Map, Set, RegExp, JSON, Error,
+    };
+    sandbox.window.localStorage = sandbox.localStorage;
+    sandbox.globalThis = sandbox;
+    vm.createContext(sandbox);
+    vm.runInContext(styleEngineSrc, sandbox);
+    vm.runInContext(presetsSrc, sandbox);
+    vm.runInContext(rendererSrc, sandbox);
+    vm.runInContext(overlaySrc, sandbox);
+
+    const neonOv = sandbox.window.ReelsOverlay.createStickerOverlay({
+        sticker_kind: 'neon_digit_7',
+        sticker_text: '2026',
+        sticker_color: '#38bdf8',
+    });
+    assert.equal(neonOv.cta_loop_anim, 'pulse', 'Neon digit sticker should default to pulse animation');
+    assert.equal(neonOv.sticker_text, '2026');
+    assert.equal(neonOv.sticker_color, '#38bdf8');
+    sandbox.window.ReelsOverlay.drawOverlay(neonCtx, neonOv, 0.25, 1080, 1920);
+    assert.equal(neonCtx.saveDepth, 0, 'drawOverlay must balance saveDepth for neon digit sticker');
+    assert.ok(drawnTexts.includes('2026'), `Expected custom neon text 2026 to render, got ${JSON.stringify(drawnTexts)}`);
+
+    drawnTexts.length = 0;
+    sandbox.window.drawHolidayStickerIcon(neonCtx, 'neon_digit_321', 100, 100, 120, { time: 1.4 });
+    assert.equal(neonCtx.saveDepth, 0);
+    assert.ok(drawnTexts.includes('2'), `Expected countdown at t=1.4s to render digit "2", got ${JSON.stringify(drawnTexts)}`);
+
+    // 3. Royalty Audio proxy/audition endpoint, Openverse fallback & V2 preview reload sync
+    const royaltyService = require('../electron/services/royaltyAudio');
+    assert.equal(typeof royaltyService.auditionTrack, 'function', 'royaltyAudio service must export auditionTrack');
+    await assert.rejects(
+        () => royaltyService.auditionTrack({ url: 'https://127.0.0.1/blocked.mp3' }),
+        /白名单/,
+        'auditionTrack must enforce host allowlist SSRF boundary'
+    );
+    assert.ok(apiRouterSrc.includes("case 'royalty-audio/audition':"), 'apiRouter must handle royalty-audio/audition IPC');
+    assert.ok(royaltyServiceSrc.includes('electronMod.net.fetch') || royaltyServiceSrc.includes('.net.fetch'), 'royaltyAudio service must prefer Electron net.fetch for OS proxy compatibility');
+    assert.ok(royaltyServiceSrc.includes('fallback: true'), 'royaltyAudio Openverse search must include resilient fallback');
+    assert.ok(royaltyUiSrc.includes("royalty-audio/audition") && royaltyUiSrc.includes('ReelsPreviewV2?.reload'), 'ReelsRoyaltyAudio must support audition fallback and V2 preview reload');
+});
+
 
 
 

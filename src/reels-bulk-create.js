@@ -1893,9 +1893,18 @@ function _bcToggleMusicPreview(audioPath) {
             _bcAudioPreview = null;
             _bcCurrentPlayingMusic = null;
             _bcRenderBindings();
+            if (typeof window.showToast === 'function') {
+                window.showToast('❌ 无法播放该配乐文件（格式不受支持或文件已移动）', 'error', 3500);
+            }
         };
         _bcAudioPreview.play().catch(err => {
             console.warn('[BulkCreate] Audio play error:', err);
+            _bcAudioPreview = null;
+            _bcCurrentPlayingMusic = null;
+            _bcRenderBindings();
+            if (err?.name !== 'AbortError' && typeof window.showToast === 'function') {
+                window.showToast(`❌ 试听失败: ${err?.message || '无法加载音频'}`, 'error', 3500);
+            }
         });
         _bcRenderBindings();
     } catch (e) {
@@ -1953,7 +1962,9 @@ function _bcVisualPicker(kind, selected, choose) {
     let revision = 0;
     const cleanup = () => {
         revision++;
-        panel.querySelectorAll('video').forEach(video => { video.pause(); video.removeAttribute('src'); video.load(); });
+        panel.querySelectorAll('video, audio').forEach(media => {
+            try { media.pause(); media.removeAttribute('src'); media.load(); } catch (_) {}
+        });
     };
     const close = () => { cleanup(); panel.remove(); };
     const select = value => { close(); if (isPicker) choose(value); };
