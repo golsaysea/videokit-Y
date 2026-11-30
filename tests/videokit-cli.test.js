@@ -962,20 +962,21 @@ test('A25: Canva bridge SSRF protection, preset catalog, async job queue, tokeni
     assert.ok(fs.existsSync(path.join(repoRoot, 'docs', 'CANVA_APP_SETUP.md')));
 });
 
-test('A26: Cloud CLI & HTTP servers recognize all 137 openers, auto-route to wysiwyg, and validate shorthands', async () => {
+test('A26: Cloud CLI & HTTP servers recognize all 139 openers, auto-route to wysiwyg, and validate shorthands', async () => {
     const http = require('node:http');
     const { buildCanvaPresetCatalog, CanvaJobManager } = require('../electron/services/canva-bridge');
     const { createWebServer } = require('../bin/videokit-web-server.cjs');
 
-    // 1. videokit-cli presets exposes all 137 visible intro_presets & 33 intro_themes
+    // 1. videokit-cli presets exposes all 139 visible intro_presets & 33 intro_themes
     const presetsRes = runCliProcess(['presets']);
     assert.equal(presetsRes.status, 0, `presets failed: ${presetsRes.stderr}`);
     const presetsJson = JSON.parse(presetsRes.stdout.trim());
-    assert.equal(presetsJson.intro_count, 137);
-    assert.equal(Object.keys(presetsJson.intro_presets).length, 137);
+    assert.equal(presetsJson.intro_count, 139);
+    assert.equal(Object.keys(presetsJson.intro_presets).length, 139);
     for (const id of [
         'curtain_red_reveal', 'doors_rustic_barn_cedar', 'black_slit_fb',
         'black_text_fly_through', 'black_mirror_slit', 'black_bw_five_panels', 'black_top_down_curtain',
+        'dove_xmas_mail_reveal', 'dove_grace_light_reveal',
         'eagle_ink_slash', 'flag_usa_wave', 'cardinal_snow_pine',
         'paper_parchment_turn', 'watercolor_morandi_sage',
         'glitch_crt_power_on', 'film_burn_amber_flash', 'polaroid_snap_toss', 'prism_triple_panel',
@@ -1081,7 +1082,7 @@ test('A26: Cloud CLI & HTTP servers recognize all 137 openers, auto-route to wys
 
         // 3. HTTP /api/presets + /api/canva/presets + /api/canva/render intro forwarding
         const canvaCatalog = buildCanvaPresetCatalog();
-        assert.equal(canvaCatalog.intros.length, 137);
+        assert.equal(canvaCatalog.intros.length, 139);
         assert.ok(Object.keys(canvaCatalog.introThemes).length >= 33);
 
         const recorded = [];
@@ -1118,8 +1119,10 @@ test('A26: Cloud CLI & HTTP servers recognize all 137 openers, auto-route to wys
         });
         assert.equal(webPresetsRes.status, 200);
         const webPresetsJson = await webPresetsRes.json();
-        assert.equal(webPresetsJson.intro_count, 137);
+        assert.equal(webPresetsJson.intro_count, 139);
         assert.ok(webPresetsJson.intro_presets.black_text_fly_through);
+        assert.ok(webPresetsJson.intro_presets.dove_xmas_mail_reveal);
+        assert.ok(webPresetsJson.intro_presets.dove_grace_light_reveal);
         assert.ok(webPresetsJson.intro_presets.sfx_cinema_boom);
         assert.ok(webPresetsJson.intro_presets.neon_bulb_1_day);
         assert.ok(webPresetsJson.intro_presets.neon_year_2026_2027);

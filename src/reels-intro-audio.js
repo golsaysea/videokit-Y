@@ -587,6 +587,8 @@
         black_mirror_slit: 'impact_riser_slam',
         black_bw_five_panels: 'cinema_808_sub_drop',
         black_top_down_curtain: 'impact_whip_whoosh',
+        dove_xmas_mail_reveal: 'xmas_wonder_glockenspiel',
+        dove_grace_light_reveal: 'sacred_angelic_choir',
     };
 
     function getIntroAudioTrackMeta(trackId) {
@@ -609,6 +611,9 @@
         const theme = preset.intro_curtain_theme || '';
 
         if (cat === 'flag' || layout === 'flag_reveal') return 'patriotic_freedom_anthem';
+        if (cat === 'dove' || layout === 'dove_flight_reveal') {
+            return style === 'dove_xmas_mail' ? 'xmas_wonder_glockenspiel' : 'sacred_angelic_choir';
+        }
         if (cat === 'eagle' || layout === 'eagle_ink_reveal') return 'eagle_canyon_drum';
         if (cat === 'cardinal' || layout === 'cardinal_reveal') return 'cardinal_woodland_chime';
         if (cat === 'glitch' || layout === 'glitch_reveal') {

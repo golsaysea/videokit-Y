@@ -1314,6 +1314,8 @@ const INTRO_COUNTDOWN_PRESETS = {
         id: 'xmas_cp01',
         name: '🎄 圣诞倒计时光环 (cp-01同款)',
         tag: 'DAYS BEFORE 37 Christmas',
+        intro_category: 'ring',
+        intro_layout: 'ring',
         duration: 3.0,
         intro_delay_body: true,
         intro_top_text: 'DAYS BEFORE',
@@ -1334,6 +1336,8 @@ const INTRO_COUNTDOWN_PRESETS = {
         id: 'xmas_auto_days',
         name: '📅 圣诞自动日历倒数',
         tag: '自动算距 12/25 天数',
+        intro_category: 'ring',
+        intro_layout: 'ring',
         duration: 3.0,
         intro_delay_body: true,
         intro_top_text: 'DAYS BEFORE',
@@ -1354,6 +1358,8 @@ const INTRO_COUNTDOWN_PRESETS = {
         id: 'thx_auto_days',
         name: '🍂 感恩节暖秋倒计时',
         tag: 'THANKSGIVING 暖秋环',
+        intro_category: 'ring',
+        intro_layout: 'ring',
         duration: 2.8,
         intro_delay_body: true,
         intro_top_text: 'DAYS BEFORE',
@@ -1374,6 +1380,8 @@ const INTRO_COUNTDOWN_PRESETS = {
         id: 'newyear_countdown',
         name: '🎆 新年祝福金环开场',
         tag: 'DAYS TO New Year',
+        intro_category: 'ring',
+        intro_layout: 'ring',
         duration: 3.0,
         intro_delay_body: true,
         intro_top_text: 'DAYS UNTIL',
@@ -1396,6 +1404,7 @@ const INTRO_COUNTDOWN_PRESETS = {
         tag: '2026 渐隐 → 2027 金环烟花点亮（数字可改）',
         intro_category: 'ring',
         intro_layout: 'ring',
+        intro_is_new: true,
         duration: 3.8,
         intro_delay_body: true,
         intro_top_text: 'HAPPY NEW YEAR',
@@ -1418,6 +1427,8 @@ const INTRO_COUNTDOWN_PRESETS = {
         id: 'ready_321',
         name: '⏱️ 3·2·1 紧迫读秒开场',
         tag: '逐秒 3 → 2 → 1 吸睛停顿',
+        intro_category: 'ring',
+        intro_layout: 'ring',
         duration: 3.0,
         intro_delay_body: true,
         intro_top_text: 'PRAYER STARTS IN',
@@ -1438,6 +1449,8 @@ const INTRO_COUNTDOWN_PRESETS = {
         id: 'morning_prayer_gold',
         name: '✝️ 圣光晨祷金环开场',
         tag: "TODAY'S PRAYER Amen",
+        intro_category: 'ring',
+        intro_layout: 'ring',
         duration: 2.5,
         intro_delay_body: true,
         intro_top_text: "TODAY'S PRAYER",
@@ -1620,10 +1633,10 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
     ['black_spotlight_wake', '🔦 黑夜柔和聚光破黑渐亮', '柔和光晕自黑屏中心缓慢扩散照亮画面', 'black', 'black_reveal', 'pure_black', 'soft_vignette_fade', 2.2, 0, true],
     ['black_film_flash', '⚡ 黑场胶片暖光闪白唤醒', '漆黑片头微光曝光脉冲后过渡到清晰正片', 'black', 'black_reveal', 'pure_black', 'film_wake', 1.8, 0, true],
     ['black_blinds_matte', '◼️ 极简纯黑横条逐行收起', '哑光纯黑百叶横条自上而下依次收起露出正片', 'black', 'black_reveal', 'pure_black', 'black_slats', 2.0, 12, true],
-    ['black_text_fly_through', '🔠 文字穿越镂空开场 (剪映爆款)', '纯黑巨字镂空透出正片画面，镜头穿越文字进入全屏（文字可改）', 'black', 'black_reveal', 'pure_black', 'text_fly_through', 2.0, 0, false, 'FAITH'],
-    ['black_mirror_slit', '🪞 电影镜面蒙版中线拉开', '纯黑屏幕从中央一线微光向上下优雅对称推开露出正片', 'black', 'black_reveal', 'pure_black', 'mirror_slit', 2.0, 0, true],
-    ['black_bw_five_panels', '🎹 黑白遮罩·五栏错落开场', '五栏竖屏遮罩由中心向两侧阶梯错落拉开（剪映同款）', 'black', 'black_reveal', 'pure_black', 'bw_five_panels', 2.1, 5, true],
-    ['black_top_down_curtain', '⬇️ 顶端丝滑揭幕黑场开场', '极简纯黑幕布自上而下丝滑揭开，干净高级露出正片', 'black', 'black_reveal', 'pure_black', 'top_down_wipe', 1.8, 0, false],
+    ['black_text_fly_through', '🔠 文字穿越镂空开场 (剪映爆款)', '纯黑巨字镂空透出正片画面，镜头穿越文字进入全屏（文字可改）', 'black', 'black_reveal', 'pure_black', 'text_fly_through', 2.0, 0, false, 'FAITH', true],
+    ['black_mirror_slit', '🪞 电影镜面蒙版中线拉开', '纯黑屏幕从中央一线微光向上下优雅对称推开露出正片', 'black', 'black_reveal', 'pure_black', 'mirror_slit', 2.0, 0, true, '', true],
+    ['black_bw_five_panels', '🎹 黑白遮罩·五栏错落开场', '五栏竖屏遮罩由中心向两侧阶梯错落拉开（剪映同款）', 'black', 'black_reveal', 'pure_black', 'bw_five_panels', 2.1, 5, true, '', true],
+    ['black_top_down_curtain', '⬇️ 顶端丝滑揭幕黑场开场', '极简纯黑幕布自上而下丝滑揭开，干净高级露出正片', 'black', 'black_reveal', 'pure_black', 'top_down_wipe', 1.8, 0, false, '', true],
 
     // —— 🦅 白头鹰水墨划开开场 (5款) ——
     ['eagle_ink_slash', '🦅 白头鹰俯冲水墨斜划开场', '白头鹰携水墨笔锋斜划撕开宣纸现出正片', 'eagle', 'eagle_ink_reveal', 'ivory_linen', 'diagonal_slash', 2.4, 0, true],
@@ -1637,6 +1650,10 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
     ['flag_usa_part', '🗽 双开星条旗礼堂迎宾揭幕', '对称双面美式星条旗锦缎自中线飘逸对开', 'flag', 'flag_reveal', 'crimson_velvet', 'flag_usa_part', 2.3, 0, true],
     ['flag_canada_maple', '🇨🇦 加拿大红枫国旗迎风拂开', '织绣红枫叶白缎国旗随风柔和摆动展开', 'flag', 'flag_reveal', 'crimson_velvet', 'flag_canada_sweep', 2.3, 0, true],
     ['flag_usa_zero', '⚡ 美国星条旗0s破画（0s直接开口）', '星条旗迎风飘开的同时0s人声与字幕即刻开讲', 'flag', 'flag_reveal', 'royal_navy_gold', 'flag_usa_sweep', 2.2, 0, false],
+
+    // —— 🕊️ 圣诞信鸽 / 圣洁白鸽振翅飞掠开场 (2款 · 多帧真扑翅 + 圣光雪粉揭幕) ——
+    ['dove_xmas_mail_reveal', '🕊️ 圣诞红帽信鸽飞掠开场 (真扑翅)', '圣诞红帽信鸽四帧真扑翅叼信封飞掠屏前，伴金雪粒子揭晓正片', 'dove', 'dove_flight_reveal', 'ivory_linen', 'dove_xmas_mail', 2.1, 0, true, '', true],
+    ['dove_grace_light_reveal', '🕊️ 圣洁白鸽展翅破雾开场', '高亮圣光白鸽凌空掠过晴空晨雾，纯净展开全屏正片', 'dove', 'dove_flight_reveal', 'frost_ice_blue', 'dove_grace_mist', 2.1, 0, true, '', true],
 
     // —— 🐦 北美红雀开场 (5款) ——
     ['cardinal_snow_pine', '🐦 雪落红雀振翅划开开场', '绯红北美红雀携冬雪冰晶笔锋掠屏现出正片', 'cardinal', 'cardinal_reveal', 'frost_ice_blue', 'cardinal_snow_slash', 2.4, 0, true],
@@ -1709,7 +1726,7 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
     ['sfx_autumn_guitar', '🎸 纯音效·治愈木吉他晨光 (Autumn风格)', '温和愉悦手指木吉他分解和弦伴轻弦，百听不厌日常灵修', 'sfx_only', 'audio_only', '', 'audio_only', 1.8, 0, false],
     ['sfx_xmas_sleigh', '🎅 纯音效·圣诞欢庆雪橇铃管弦 (节日喜庆)', '真实雪橇铃+圣诞欢快旋律配温暖弦乐，瞬间点亮节日氛围', 'sfx_only', 'audio_only', '', 'audio_only', 1.8, 0, false],
     ['sfx_blinds_pull', '🪟 纯音效·实录百叶窗拉动动作音 (无钢琴)', '纯粹物理百叶窗拉绳与叶片翻转声，绝无钢琴伴奏混入', 'sfx_only', 'audio_only', '', 'audio_only', 1.2, 0, true],
-].forEach(([id, name, tag, intro_category, intro_layout, intro_curtain_theme, intro_curtain_style, duration, extra, delayBody, defaultCenterText]) => {
+].forEach(([id, name, tag, intro_category, intro_layout, intro_curtain_theme, intro_curtain_style, duration, extra, delayBody, defaultCenterText, introIsNew]) => {
     const isBlinds = intro_layout === 'blinds_reveal' || intro_curtain_style === 'black_slats';
     const isValanceCurtain = intro_layout === 'curtain_reveal' && Boolean(extra);
     const presetCenterText = defaultCenterText ? String(defaultCenterText) : '';
@@ -1719,6 +1736,7 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
         tag,
         intro_category,
         intro_layout,
+        ...(introIsNew ? { intro_is_new: true } : {}),
         duration,
         intro_delay_body: delayBody !== undefined ? Boolean(delayBody) : true,
         intro_curtain_theme,
@@ -1745,15 +1763,16 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
 
 // —— 💡 霓虹灯泡发光悬浮大数字预设 (4款 · 含 2026→2027 跨年变化) ——
 [
-    ['neon_year_2026_2027', '🎆 霓虹跨年 2026→2027 翻牌 (数字可改)', '2026 暖灯渐燃 → 午夜烟花绽放 → 2027 鎏金霓虹点亮，前后数字皆可自定义', 'neon_digit', 'neon_bulb_digit', 'transition_flip', '2026→2027', '#F59E0B', '#FFFBEB', 3.8, -360, true, 'countdown_321_tension', '2026', '2027', 210],
+    ['neon_year_2026_2027', '🎆 霓虹跨年 2026→2027 翻牌 (数字可改)', '2026 暖灯渐燃 → 午夜烟花绽放 → 2027 鎏金霓虹点亮，前后数字皆可自定义', 'neon_digit', 'neon_bulb_digit', 'transition_flip', '2026→2027', '#F59E0B', '#FFFBEB', 3.8, -360, true, 'countdown_321_tension', '2026', '2027', 210, true],
     ['neon_bulb_1_day', '💡 霓虹灯泡发光数字 "1" (FB448同款)', '空中悬浮紫红霓虹发光框+暖白亮灯点阵，配正片直接开讲', 'neon_digit', 'neon_bulb_digit', 'fixed', '1', '#D946EF', '#FFFBEB', 4.5, -390, false, 'warm_piano_strings_atonement'],
     ['neon_bulb_321_count', '💡 霓虹灯泡 3→2→1 动态倒数', '每秒逐格点亮暖白灯泡3→2→1倒数切入正文配音', 'neon_digit', 'neon_bulb_digit', 'countdown_sec', '3', '#EC4899', '#FEF08A', 3.0, -340, true, 'countdown_321_tension'],
     ['neon_bulb_7_gold', '✨ 暖金圣殿霓虹灯泡大数字 "7"', '晨光圣金霓虹发光轮廓+暖白灯珠闪烁，适合"第X天/7个祷告"', 'neon_digit', 'neon_bulb_digit', 'fixed', '7', '#F59E0B', '#FFFFFF', 4.5, -390, false, 'sacred_worship_strings_swell'],
-].forEach(([id, name, tag, cat, layout, mode, txt, glowHex, bulbHex, dur, offY, delayBody, audioId, fromVal, toVal, fsVal]) => {
+].forEach(([id, name, tag, cat, layout, mode, txt, glowHex, bulbHex, dur, offY, delayBody, audioId, fromVal, toVal, fsVal, introIsNew]) => {
     INTRO_COUNTDOWN_PRESETS[id] = {
         id, name, tag,
         intro_category: cat,
         intro_layout: layout,
+        ...(introIsNew ? { intro_is_new: true } : {}),
         duration: dur,
         intro_delay_body: delayBody,
         intro_curtain_theme: 'midnight_star',
@@ -1793,6 +1812,7 @@ function _getIntroAudioModule() {
 
 const _FALLBACK_AUDIO_BY_CAT = {
     flag: 'patriotic_freedom_anthem',
+    dove: 'xmas_wonder_glockenspiel',
     eagle: 'eagle_canyon_drum',
     cardinal: 'cardinal_woodland_chime',
     glitch: 'crt_glitch_powerup',
@@ -18658,6 +18678,7 @@ function _drawIntroCountdownOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, c
         layoutMode === 'eagle_ink_reveal' ||
         layoutMode === 'flag_reveal' ||
         layoutMode === 'cardinal_reveal' ||
+        layoutMode === 'dove_flight_reveal' ||
         layoutMode === 'paper_reveal' ||
         layoutMode === 'glitch_reveal' ||
         layoutMode === 'film_burn_reveal' ||
@@ -20263,8 +20284,11 @@ function _drawIntroInkHaloAlong(ctx, x0, y0, x1, y1, radius, alphaVal, steps, wa
  */
 function _drawWildlifeInkReveal(ctx, ov, layout, subStyle, dur, rawElapsed, isSnapshotPausedAtZero, theme, baseOpacity, canvasW, canvasH) {
     const isCardinal = layout === 'cardinal_reveal';
+    const isDove = layout === 'dove_flight_reveal';
+    const isGraceDove = isDove && subStyle === 'dove_grace_mist';
+    const isRightToLeft = isCardinal || isGraceDove;
     const rawStyle = subStyle || (isCardinal ? 'cardinal_snow_slash' : 'diagonal_slash');
-    const isSnowCardinal = isCardinal && rawStyle === 'cardinal_snow_slash';
+    const isSnowCardinal = (isCardinal && rawStyle === 'cardinal_snow_slash') || isDove;
     const normStyle = (rawStyle === 'center_wings_split' || rawStyle === 'cardinal_wings_split')
         ? 'center_wings_split'
         : ((rawStyle === 'horizon_sweep' || rawStyle === 'cardinal_horizon_sweep') ? 'horizon_sweep' : 'diagonal_slash');
@@ -20279,13 +20303,25 @@ function _drawWildlifeInkReveal(ctx, ov, layout, subStyle, dur, rawElapsed, isSn
     const sweepT = isSnapshotPausedAtZero ? 0.46 : Math.min(1, Math.pow(rawT, 0.72) * 1.06);
 
     const hasCustomPrimary = Boolean(ov?.intro_color1 && String(ov.intro_color1).startsWith('#'));
-    const isLightPaper = isCardinal ? (!hasCustomPrimary || _hexLum(theme.mid) > 140) : (_hexLum(theme.mid) > 155);
+    const isLightPaper = (isCardinal || isDove) ? (!hasCustomPrimary || _hexLum(theme.mid) > 140) : (_hexLum(theme.mid) > 155);
     let inkColor = isLightPaper ? '#0B0F17' : '#05070B';
     let inkMidColor = isLightPaper ? '#334155' : '#1E293B';
     let paperFill = isLightPaper ? (theme.highlight || '#F5EFE2') : (theme.mid || '#07090D');
     let accentTrim = theme.trimColor || (isLightPaper ? '#B45309' : '#F59E0B');
 
-    if (isCardinal) {
+    if (isDove && !hasCustomPrimary) {
+        if (isGraceDove) {
+            paperFill = '#EEF6FF';
+            inkColor = '#0369A1';
+            inkMidColor = '#93C5FD';
+            accentTrim = '#FACC15';
+        } else {
+            paperFill = '#FAF6EE';
+            inkColor = '#B45309';
+            inkMidColor = '#FDE68A';
+            accentTrim = '#DC2626';
+        }
+    } else if (isCardinal) {
         if (isSnowCardinal && !hasCustomPrimary) {
             paperFill = '#EEF5FC';
             inkColor = '#1E293B';
@@ -20309,10 +20345,19 @@ function _drawWildlifeInkReveal(ctx, ov, layout, subStyle, dur, rawElapsed, isSn
         }
     }
 
-    const birdAssetKey = isCardinal ? 'cardinal_cutout' : 'eagle_cutout';
-    const birdImg = _getIntroAssetImage(birdAssetKey);
+    let birdAssetKey = isCardinal ? 'cardinal_cutout' : 'eagle_cutout';
+    if (isDove) {
+        if (isGraceDove) {
+            birdAssetKey = 'sticker_bright_photo_dove';
+        } else {
+            const doveSeq = ['sticker_xmas_mail_dove', 'sticker_xmas_mail_dove_f1', 'sticker_xmas_mail_dove_f2', 'sticker_xmas_mail_dove_f3', 'sticker_xmas_mail_dove_f2', 'sticker_xmas_mail_dove_f1'];
+            const frameIdx = isSnapshotPausedAtZero ? 0 : (Math.floor(Math.max(0, rawElapsed) * 10) % doveSeq.length);
+            birdAssetKey = doveSeq[frameIdx];
+        }
+    }
+    const birdImg = _getIntroAssetImage(birdAssetKey) || (isDove ? _getIntroAssetImage('sticker_xmas_mail_dove') : null);
     const brushEngine = typeof ReelsBrushEngine !== 'undefined' ? ReelsBrushEngine : null;
-    const dryInk = brushEngine?.getTintedMask ? brushEngine.getTintedMask('drybrush', inkColor, 'horizontal', 92) : null;
+    const dryInk = isDove ? null : (brushEngine?.getTintedMask ? brushEngine.getTintedMask('drybrush', inkColor, 'horizontal', 92) : null);
 
     ctx.save();
     const fadeEnv = isZeroDelayFade ? Math.pow(Math.max(0, 1 - rawT * 0.94), 1.3) : 1;
@@ -20389,8 +20434,8 @@ function _drawWildlifeInkReveal(ctx, ov, layout, subStyle, dur, rawElapsed, isSn
             _stampIntroBrushAlong(ctx, dryInk, -30, canvasH - barH, canvasW + 30, canvasH - barH, 145, baseOpacity * 0.85, 6, 0.03, rawT);
         }
     } else {
-        // diagonal_slash: Eagle flies left-bottom -> right-top; Cardinal flies right-bottom -> left-top (matching natural beak direction!)
-        const dx = isCardinal ? (-canvasW * 0.72) : (canvasW * 0.72);
+        // diagonal_slash: Eagle & Xmas Mail Dove fly left-bottom -> right-top; Cardinal & Grace Dove fly right-bottom -> left-top
+        const dx = isRightToLeft ? (-canvasW * 0.72) : (canvasW * 0.72);
         const dy = -canvasH * 0.52;
         const dLen = Math.hypot(dx, dy);
         const ux = dx / dLen;
@@ -20461,7 +20506,7 @@ function _drawWildlifeInkReveal(ctx, ov, layout, subStyle, dur, rawElapsed, isSn
     // Swooping trajectory matched cleanly to sprite facing orientation
     const birdX = normStyle === 'center_wings_split'
         ? halfW
-        : (isCardinal ? (canvasW * (1.12 - sweepT * 1.24)) : (canvasW * (-0.12 + sweepT * 1.24)));
+        : (isRightToLeft ? (canvasW * (1.12 - sweepT * 1.24)) : (canvasW * (-0.12 + sweepT * 1.24)));
     const birdY = normStyle === 'center_wings_split'
         ? (canvasH * (0.76 - sweepT * 0.94))
         : (normStyle === 'horizon_sweep' ? halfH * 0.92 : canvasH * (0.72 - sweepT * 0.46));
@@ -20475,24 +20520,26 @@ function _drawWildlifeInkReveal(ctx, ov, layout, subStyle, dur, rawElapsed, isSn
                 ctx.rotate(-Math.PI * 0.5);
                 ctx.drawImage(dryInk, -canvasH * 0.45, -130, canvasH * 0.68, 260);
             } else {
-                const trailDir = isCardinal ? 1 : -1;
+                const trailDir = isRightToLeft ? 1 : -1;
                 ctx.translate(birdX + trailDir * 90, birdY + 55);
-                ctx.rotate(normStyle === 'horizon_sweep' ? 0 : (isCardinal ? 0.44 : -0.44));
+                ctx.rotate(normStyle === 'horizon_sweep' ? 0 : (isRightToLeft ? 0.44 : -0.44));
                 ctx.drawImage(dryInk, trailDir > 0 ? -canvasW * 0.45 : -canvasW * 0.75, -135, canvasW * 1.2, 270);
             }
             ctx.restore();
         }
         const inkDropAlpha = baseOpacity * Math.max(0, 1 - sweepT * 0.82);
-        const dirSign = isCardinal ? 1 : -1;
+        const dirSign = isRightToLeft ? 1 : -1;
         for (let i = 0; i < 22; i++) {
             const spreadA = (i * 2.399) + sweepT * 1.2;
             const dist = (42 + (i % 6) * 44) * (0.35 + sweepT * 1.5);
             const dx = birdX + dirSign * Math.cos(spreadA) * dist + dirSign * sweepT * 95;
             const dy = birdY + Math.sin(spreadA) * dist * 0.62 + sweepT * 40;
             const radius = Math.max(2, (13 - (i % 6) * 1.9) * (1 - sweepT * 0.5));
-            const dotColor = isCardinal
-                ? (i % 3 === 0 ? '#E11D48' : (i % 6 === 1 ? accentTrim : inkColor))
-                : (i % 6 === 0 ? accentTrim : inkColor);
+            const dotColor = isDove
+                ? (i % 2 === 0 ? '#FEF08A' : (isGraceDove ? '#FFFFFF' : '#F87171'))
+                : (isCardinal
+                    ? (i % 3 === 0 ? '#E11D48' : (i % 6 === 1 ? accentTrim : inkColor))
+                    : (i % 6 === 0 ? accentTrim : inkColor));
             ctx.fillStyle = _withAlpha(dotColor, inkDropAlpha * 0.82);
             ctx.beginPath();
             ctx.arc(dx, dy, radius, 0, Math.PI * 2);
@@ -20501,15 +20548,15 @@ function _drawWildlifeInkReveal(ctx, ov, layout, subStyle, dur, rawElapsed, isSn
     }
 
     ctx.globalAlpha = baseOpacity * Math.min(1, 1.35 * (1 - Math.max(0, sweepT - 0.76) / 0.24));
-    const wingBeatY = 1 + 0.08 * Math.sin(sweepT * Math.PI * 5.2);
-    const drawW = canvasW * (normStyle === 'center_wings_split' ? (isCardinal ? 0.86 : 1.02) : (isCardinal ? 0.82 : 0.92));
+    const wingBeatY = isDove ? 1 : (1 + 0.08 * Math.sin(sweepT * Math.PI * 5.2));
+    const drawW = canvasW * (normStyle === 'center_wings_split' ? (isCardinal ? 0.86 : 1.02) : (isDove ? 0.72 : (isCardinal ? 0.82 : 0.92)));
     if (birdImg && typeof ctx.drawImage === 'function') {
         const iw = birdImg.naturalWidth || birdImg.width || 860;
         const ih = birdImg.naturalHeight || birdImg.height || 480;
         const drawH = drawW * (ih / iw);
         ctx.save();
         ctx.translate(birdX, birdY);
-        ctx.rotate(normStyle === 'center_wings_split' ? 0 : (isCardinal ? (0.16 - sweepT * 0.12) : (-0.22 + sweepT * 0.14)));
+        ctx.rotate(normStyle === 'center_wings_split' ? 0 : (isRightToLeft ? (0.14 - sweepT * 0.10) : (-0.18 + sweepT * 0.12)));
         ctx.scale(1, wingBeatY);
         if ('shadowColor' in ctx) {
             ctx.shadowColor = 'rgba(0,0,0,0.45)';
@@ -21299,7 +21346,7 @@ function _drawIntroRevealEngineOverlay(ctx, ov, dur, rawElapsed, isSnapshotPause
         }
     } else if (layout === 'doors_reveal') {
         _drawPhotorealDoorsReveal(ctx, ov, subStyle, dur, rawElapsed, isSnapshotPausedAtZero, theme, baseOpacity, canvasW, canvasH);
-    } else if (layout === 'eagle_ink_reveal' || layout === 'cardinal_reveal') {
+    } else if (layout === 'eagle_ink_reveal' || layout === 'cardinal_reveal' || layout === 'dove_flight_reveal') {
         _drawWildlifeInkReveal(ctx, ov, layout, subStyle, dur, rawElapsed, isSnapshotPausedAtZero, theme, baseOpacity, canvasW, canvasH);
     } else if (layout === 'flag_reveal') {
         _drawFlagReveal(ctx, ov, subStyle, dur, rawElapsed, isSnapshotPausedAtZero, theme, baseOpacity, canvasW, canvasH);

@@ -14280,7 +14280,7 @@ function _ensureIntroOverlayOnCanvas(videoCanvas, linkedOverlayPanel, opts = {})
     return ov;
 }
 const INTRO_REVEAL_LAYOUT_SET = new Set([
-    'curtain_reveal', 'blinds_reveal', 'doors_reveal', 'frost_wipe', 'iris_spotlight', 'gift_scroll_reveal', 'black_reveal', 'eagle_ink_reveal', 'flag_reveal', 'cardinal_reveal', 'paper_reveal',
+    'curtain_reveal', 'blinds_reveal', 'doors_reveal', 'frost_wipe', 'iris_spotlight', 'gift_scroll_reveal', 'black_reveal', 'eagle_ink_reveal', 'flag_reveal', 'cardinal_reveal', 'dove_flight_reveal', 'paper_reveal',
     'glitch_reveal', 'film_burn_reveal', 'polaroid_reveal', 'prism_reveal', 'cloud_reveal',
 ]);
 const INTRO_REVEAL_STYLE_TO_LAYOUT = {
@@ -14329,6 +14329,8 @@ const INTRO_REVEAL_STYLE_TO_LAYOUT = {
     cardinal_wings_split: 'cardinal_reveal',
     cardinal_ink_slash: 'cardinal_reveal',
     cardinal_horizon_sweep: 'cardinal_reveal',
+    dove_xmas_mail: 'dove_flight_reveal',
+    dove_grace_mist: 'dove_flight_reveal',
     parchment_page_turn: 'paper_reveal',
     newspaper_page_turn: 'paper_reveal',
     newspaper_ripped_split: 'paper_reveal',
@@ -14360,6 +14362,7 @@ const INTRO_REVEAL_CAT_BY_LAYOUT = {
     eagle_ink_reveal: 'eagle',
     flag_reveal: 'flag',
     cardinal_reveal: 'cardinal',
+    dove_flight_reveal: 'dove',
     paper_reveal: 'paper',
     glitch_reveal: 'glitch',
     film_burn_reveal: 'film_burn',
@@ -14379,6 +14382,7 @@ const INTRO_BADGE_BY_LAYOUT = {
     eagle_ink_reveal: '🦅鹰击水墨',
     flag_reveal: '🇺🇸国旗飘扬',
     cardinal_reveal: '🐦红雀划屏',
+    dove_flight_reveal: '🕊️白鸽飞过',
     paper_reveal: '📜纸张玻璃',
     glitch_reveal: '📼CRT/故障',
     film_burn_reveal: '🎞️胶片灼烧',
@@ -14390,17 +14394,33 @@ const INTRO_BADGE_BY_LAYOUT = {
     ring: '⏱️光环倒数',
 };
 
-function _applyIntroCategoryFilterOnContainer(container, cat = 'all') {
+/** Filter intro preset grid by active category chip and live search query tokens. */
+function _applyIntroCategoryFilterOnContainer(container, cat = 'all', searchQuery = undefined) {
     if (!container) return;
     const activeCat = cat || 'all';
+    const rawQuery = searchQuery !== undefined
+        ? searchQuery
+        : (container.querySelector('#rdp-intro-search')?.value || '');
+    const query = String(rawQuery || '').trim().toLowerCase();
+    const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
+    const clearBtn = container.querySelector('#rdp-intro-search-clear');
+    if (clearBtn?.style) clearBtn.style.display = query ? 'inline-flex' : 'none';
     container.querySelectorAll('.rdp-intro-cat-chip').forEach(chip => {
         chip.classList.toggle('is-active', (chip.dataset.introCat || 'all') === activeCat);
     });
+    let visibleCount = 0;
     container.querySelectorAll('.rdp-intro-preset-btn').forEach(btn => {
         const btnCat = btn.dataset.introCat || 'curtain';
-        const visible = activeCat === 'all' || btnCat === activeCat;
+        const isNew = btn.dataset.introNew === '1';
+        const catOk = activeCat === 'all' || (activeCat === 'featured_new' ? isNew : btnCat === activeCat);
+        const haystack = (btn.dataset.introSearch || btn.textContent || '').toLowerCase();
+        const searchOk = tokens.length === 0 || tokens.every(tok => haystack.includes(tok));
+        const visible = catOk && searchOk;
+        if (visible) visibleCount += 1;
         if (btn.style) btn.style.display = visible ? '' : 'none';
     });
+    const emptyHint = container.querySelector('#rdp-intro-empty-hint');
+    if (emptyHint?.style) emptyHint.style.display = visibleCount === 0 ? 'block' : 'none';
 }
 
 function _updateIntroBadgesOnContainer(container, target, isEnabled) {
@@ -14569,6 +14589,15 @@ function _syncIntroUIOnPanel(panel, ov = undefined) {
         setIntroVal('rdp-intro-curtain-style', target.intro_curtain_style || 'part_center');
         setIntroVal('rdp-intro-curtain-theme', themeId);
         setIntroVal('rdp-intro-curtain-text', isReveal ? (target.intro_center_text ?? '') : '');
+        const isFlyThrough = target.intro_curtain_style === 'text_fly_through';
+        const curtainTextLabel = c.querySelector('#rdp-intro-curtain-text-label');
+        const curtainTextInput = c.querySelector('#rdp-intro-curtain-text');
+        if (curtainTextLabel) curtainTextLabel.textContent = isFlyThrough ? '镂空大字' : '开场标题';
+        if (curtainTextInput) {
+            curtainTextInput.placeholder = isFlyThrough
+                ? '默认 FAITH（可填 LOVE / 2026 / JESUS 等短词）'
+                : '留空=纯粹揭幕；可填标题在开幕前淡出';
+        }
         setIntroVal('rdp-intro-curtain-valance', Boolean(target.intro_curtain_valance));
         setIntroVal('rdp-intro-slat-count', Math.max(4, Math.min(24, Number(target.intro_slat_count ?? 12) || 12)));
 
@@ -14862,11 +14891,24 @@ function _bindIntroCardEventsOnPanel(panel) {
         panel._syncToIntroOverlay({ structuralChange: false });
     });
 
+    const searchEl = q('#rdp-intro-search');
+    searchEl?.addEventListener('input', () => {
+        _applyIntroCategoryFilterOnContainer(c, panel._introCategory || 'all', searchEl.value);
+    });
+    q('#rdp-intro-search-clear')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (searchEl) {
+            searchEl.value = '';
+            searchEl.focus();
+        }
+        _applyIntroCategoryFilterOnContainer(c, panel._introCategory || 'all', '');
+    });
+
     c.querySelectorAll('.rdp-intro-cat-chip').forEach(chip => {
         chip.addEventListener('click', (e) => {
             e.preventDefault();
             panel._introCategory = chip.dataset.introCat || 'all';
-            _applyIntroCategoryFilterOnContainer(c, panel._introCategory);
+            _applyIntroCategoryFilterOnContainer(c, panel._introCategory, searchEl?.value || '');
         });
     });
 
@@ -15212,6 +15254,32 @@ function _enableIntroPresetOnPanel(panel, presetId = 'xmas_cp01') {
     panel._notifyIntroTimelineChanged();
     return ov;
 }
+const FEATURED_NEW_INTRO_ORDER = new Map([
+    'black_text_fly_through',
+    'black_mirror_slit',
+    'black_bw_five_panels',
+    'black_top_down_curtain',
+    'dove_xmas_mail_reveal',
+    'dove_grace_light_reveal',
+    'neon_year_2026_2027',
+    'newyear_2026_2027_ring',
+].map((id, idx) => [id, idx]));
+
+/** Sort visible intro entries so featured/new presets appear on top without disturbing legacy order. */
+function _sortIntroEntriesForPicker(entries) {
+    return [...entries].sort(([idA, cfgA], [idB, cfgB]) => {
+        const isNewA = Boolean(cfgA?.intro_is_new);
+        const isNewB = Boolean(cfgB?.intro_is_new);
+        if (isNewA !== isNewB) return isNewA ? -1 : 1;
+        if (isNewA && isNewB) {
+            const rankA = FEATURED_NEW_INTRO_ORDER.has(idA) ? FEATURED_NEW_INTRO_ORDER.get(idA) : 999;
+            const rankB = FEATURED_NEW_INTRO_ORDER.has(idB) ? FEATURED_NEW_INTRO_ORDER.get(idB) : 999;
+            if (rankA !== rankB) return rankA - rankB;
+        }
+        return 0;
+    });
+}
+
 function _buildIntroCardHtml({ openAccordion = false } = {}) {
     const introPresets = window.ReelsOverlay?.INTRO_COUNTDOWN_PRESETS || {
         xmas_cp01: { id: 'xmas_cp01', name: '🎄 圣诞倒计时光环 (cp-01同款)', tag: 'DAYS BEFORE 37 Christmas', intro_category: 'ring', intro_layout: 'ring' },
@@ -15222,15 +15290,21 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
         morning_prayer_gold: { id: 'morning_prayer_gold', name: '✝️ 圣光晨祷金环开场', tag: "TODAY'S PRAYER Amen", intro_category: 'ring', intro_layout: 'ring' },
         curtain_red_reveal: { id: 'curtain_red_reveal', name: '🎭 红色幕布拉开开场 (FB同款)', tag: '剧场红丝绒幕布对开 / 上升揭幕', intro_category: 'curtain', intro_layout: 'curtain_reveal' },
     };
-    const visibleIntroEntries = Object.entries(introPresets).filter(([, cfg]) => cfg && !cfg.hiddenFromIntroPicker);
-    const catCounts = { all: visibleIntroEntries.length };
+    const visibleIntroEntries = _sortIntroEntriesForPicker(
+        Object.entries(introPresets).filter(([, cfg]) => cfg && !cfg.hiddenFromIntroPicker)
+    );
+    const catCounts = { all: visibleIntroEntries.length, featured_new: 0 };
     visibleIntroEntries.forEach(([, cfg]) => {
+        if (cfg.intro_is_new) catCounts.featured_new += 1;
         const cat = cfg.intro_category || (cfg.intro_layout === 'ring' ? 'ring' : 'curtain');
         catCounts[cat] = (catCounts[cat] || 0) + 1;
     });
     const introCategories = [
         ['all', '✨ 全部'],
-        ['neon_digit', '💡 霓虹发光数字'],
+        ['featured_new', '🆕 近期上新'],
+        ['black', '🖤 黑场开场'],
+        ['dove', '🕊️ 白鸽信使'],
+        ['neon_digit', '💡 霓虹数字'],
         ['sfx_only', '💥 纯音效冲击'],
         ['clouds', '☁️ 云雾穿云'],
         ['glitch', '📼 CRT/故障'],
@@ -15239,9 +15313,8 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
         ['prism', '💎 水晶棱镜'],
         ['flag', '🇺🇸 国旗迎风'],
         ['cardinal', '🐦 北美红雀'],
-        ['paper', '📜 纸张报纸·莫兰迪水彩'],
+        ['paper', '📜 纸张水彩'],
         ['eagle', '🦅 白头鹰水墨'],
-        ['black', '🖤 黑场开场'],
         ['curtain', '🎭 幕布纱帘'],
         ['blinds', '🪟 百叶窗'],
         ['doors', '🚪 谷仓教堂门'],
@@ -15250,6 +15323,7 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
         ['gift', '🎁 礼盒卷轴'],
         ['ring', '⏱️ 倒数光环'],
     ];
+    const introCatLabelById = Object.fromEntries(introCategories);
     const introCatBarHtml = introCategories.map(([catId, label]) => `
         <button type="button" class="rdp-intro-cat-chip ${catId === 'all' ? 'is-active' : ''}" data-intro-cat="${catId}">${label} (${catCounts[catId] || 0})</button>
     `).join('');
@@ -15289,9 +15363,14 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
         const pairedId = cfg.intro_audio_preset || audioApi?.getDefaultIntroAudioForPreset?.(cfg) || '';
         const pairedTitle = pairedId ? (audioTrackNameById[pairedId] || '') : '';
         const titleAttr = pairedTitle ? ` title="推荐配乐: ${pairedTitle.replace(/"/g, '&quot;')}"` : '';
+        const isNewFlag = cfg.intro_is_new ? '1' : '0';
+        const newBadge = cfg.intro_is_new ? '<span class="rdp-intro-new-pill">NEW</span>' : '';
+        const catAlias = cat === 'dove' ? '鸽子 扑翅飞过 dove' : (cat === 'black' ? '黑场 遮罩 剪映' : '');
+        const searchStr = [id, cfg.name, cfg.tag, cfg.intro_curtain_style, cfg.intro_center_text, cat, introCatLabelById[cat], catAlias, pairedTitle]
+            .filter(Boolean).join(' ').replace(/"/g, '&quot;');
         return `
-        <button type="button" class="rdp-intro-preset-btn" data-intro-preset="${id}" data-intro-cat="${cat}"${titleAttr}>
-            <span class="rdp-intro-preset-title">${cfg.name}</span>
+        <button type="button" class="rdp-intro-preset-btn" data-intro-preset="${id}" data-intro-cat="${cat}" data-intro-new="${isNewFlag}" data-intro-search="${searchStr}"${titleAttr}>
+            <span class="rdp-intro-preset-title">${cfg.name}${newBadge}</span>
             <span class="rdp-intro-preset-tag">${cfg.tag || ''}${pairedTitle ? ` · ♪` : ''}</span>
         </button>
     `;
@@ -15319,7 +15398,7 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
             <div class="rdp-cta-header">
                 <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin:0;min-width:0;flex:1;">
                     <input type="checkbox" id="rdp-intro-enable" style="width:15px;height:15px;accent-color:#f59e0b;cursor:pointer;flex-shrink:0;">
-                    <span style="font-weight:800;font-size:12.5px;color:#fde68a;white-space:nowrap;">🎬 视频开场效果 (${visibleIntroEntries.length}款)</span>
+                    <span style="font-weight:800;font-size:12px;color:#fde68a;white-space:nowrap;">🎬 开场 (${visibleIntroEntries.length}款)</span>
                     <span id="rdp-intro-status-badge" style="font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(148,163,184,0.2);color:#cbd5e1;border:1px solid rgba(148,163,184,0.38);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">未添加 (勾选或点模板启用)</span>
                 </label>
                 <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
@@ -15334,8 +15413,13 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
                     <span class="rop-acc-badge" id="rdp-acc-intro-badge">${visibleIntroEntries.length}款 · 自动延后朗读</span>
                 </summary>
                 <div class="rop-scroll-subacc-body" style="display:flex;flex-direction:column;gap:7px;">
+                    <div class="rdp-intro-search-wrap">
+                        <input type="text" id="rdp-intro-search" class="rdp-intro-search-input" placeholder="🔍 搜索开场（如：镂空 / 黑场 / 鸽子 / 2027 / 圣光）">
+                        <button type="button" id="rdp-intro-search-clear" class="rdp-intro-search-clear" title="清空搜索" style="display:none;">✕</button>
+                    </div>
                     <div id="rdp-intro-cat-bar" class="rdp-intro-cat-bar">${introCatBarHtml}</div>
                     <div id="rdp-intro-preset-grid" class="rdp-intro-preset-grid">${introPresetButtonsHtml}</div>
+                    <div id="rdp-intro-empty-hint" class="rdp-intro-empty-hint" style="display:none;">未找到匹配的开场预设，请换个关键词或点「✨ 全部」</div>
 
                     <div class="rdp-card-section">
                         <div class="rop-row rop-num-row">
@@ -15455,6 +15539,10 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
                                     <option value="flag_usa_part">🗽 美国双开星条旗礼堂揭幕</option>
                                     <option value="flag_canada_sweep">🇨🇦 加拿大红枫国旗迎风拂开</option>
                                 </optgroup>
+                                <optgroup label="🕊️ 圣诞信鸽 / 圣洁白鸽 (真扑翅)">
+                                    <option value="dove_xmas_mail">🕊️ 圣诞帽子叼信白鸽扑翅飞过 (真扑翅)</option>
+                                    <option value="dove_grace_mist">🕊️ 圣洁闪光白鸽振翅晨雾揭幕</option>
+                                </optgroup>
                                 <optgroup label="🐦 北美红雀开场">
                                     <option value="cardinal_snow_slash">🐦 雪落松枝红雀振翅划开</option>
                                     <option value="cardinal_wings_split">✨ 红雀信使金粉双分揭幕</option>
@@ -15544,7 +15632,7 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
                             <input type="number" class="rop-num-readout rop-num-short" data-intro-link="rdp-intro-slat-count" min="4" max="24" step="1" value="12">
                         </div>
                         <div class="rop-row">
-                            <label>开场标题</label>
+                            <label id="rdp-intro-curtain-text-label">开场标题</label>
                             <input type="text" id="rdp-intro-curtain-text" class="rop-input" value="" placeholder="留空=纯粹揭幕；可填标题在开幕前淡出" style="flex:1;min-width:0;">
                         </div>
                         <label id="rdp-intro-valance-wrap" style="display:flex;align-items:center;gap:6px;font-size:11px;cursor:pointer;margin:0;">
@@ -18382,9 +18470,10 @@ class ReelsIntroPanel {
                     checkId: 'rip-master-enable',
                     badgeId: 'rip-master-status-badge',
                     labelText: '启用开场效果',
-                    descText: '📌 独立开场层（67款北美风：白头鹰水墨划开 / FB纯黑对开 / 高清实拍谷仓教堂木门 / 幕布纱帘 / 百叶 / 冰雪 / 聚光321 / 礼物卷轴 / 光环；「爆款出字」在 T 字幕）',
+                    descText: '📌 独立开场层（含🆕剪映镂空穿字/真扑翅鸽子/霓虹数字/黑场/幕布/木门/百叶/光环；「爆款出字」在 T 字幕）',
                     accentColor: '#f59e0b',
                 })}
+                ${_buildIntroCardHtml({ openAccordion: true })}
                 ${_buildScopeCardHtml({
                     titleText: '🎬 作用范围与同步',
                     scopeId: 'rip-style-scope',
@@ -18395,7 +18484,6 @@ class ReelsIntroPanel {
                     pageTitle: '仅将当前开场效果应用到本页（当前选中这一条任务），不影响其他任务',
                     tabTitle: '立即将当前开场效果同步应用到本标签页的全部任务',
                 })}
-                ${_buildIntroCardHtml({ openAccordion: true })}
             </div>
         `;
     }

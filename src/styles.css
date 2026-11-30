@@ -3189,17 +3189,21 @@ body.theme-light .rdp-cta-card {
 .rdp-intro-cat-bar {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
+    gap: 3px;
     margin-bottom: 2px;
+    max-height: 92px;
+    overflow-y: auto;
+    padding-right: 2px;
 }
 
 .rdp-intro-cat-chip {
-    padding: 3px 7px;
+    padding: 2px 6px;
     border-radius: 999px;
     border: 1px solid rgba(251, 191, 36, 0.3);
     background: rgba(15, 23, 42, 0.55);
     color: #e2e8f0;
-    font-size: 10.5px;
+    font-size: 10px;
+    line-height: 1.3;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.14s ease;
@@ -3229,13 +3233,65 @@ body.theme-light .rdp-intro-cat-chip.is-active {
     color: #78350f;
 }
 
+.rdp-intro-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.rdp-intro-search-input {
+    width: 100%;
+    padding: 5px 24px 5px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(251, 191, 36, 0.34);
+    background: rgba(15, 23, 42, 0.72);
+    color: #fef3c7;
+    font-size: 11px;
+    outline: none;
+    transition: border-color 0.15s ease;
+}
+
+.rdp-intro-search-input::placeholder {
+    color: rgba(203, 213, 225, 0.7);
+}
+
+.rdp-intro-search-input:focus {
+    border-color: #fbbf24;
+    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.35);
+}
+
+.rdp-intro-search-clear {
+    position: absolute;
+    right: 5px;
+    width: 16px;
+    height: 16px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.25);
+    color: #e2e8f0;
+    font-size: 10px;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
 .rdp-intro-preset-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 5px;
-    max-height: 230px;
+    max-height: 300px;
     overflow-y: auto;
     padding-right: 2px;
+}
+
+.rdp-intro-empty-hint {
+    font-size: 11px;
+    color: #cbd5e1;
+    text-align: center;
+    padding: 12px 8px;
+    border: 1px dashed rgba(148, 163, 184, 0.35);
+    border-radius: 6px;
 }
 
 #reels-col-preview.vk-preview-fullscreen,
@@ -3256,7 +3312,7 @@ body.theme-light .rdp-intro-cat-chip.is-active {
     flex-direction: column;
     align-items: flex-start;
     gap: 2px;
-    padding: 5px 7px;
+    padding: 4px 6px;
     border-radius: 6px;
     border: 1px solid rgba(251, 191, 36, 0.32);
     background: rgba(15, 23, 42, 0.62);
@@ -3278,15 +3334,37 @@ body.theme-light .rdp-intro-cat-chip.is-active {
 }
 
 .rdp-intro-preset-title {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
     font-size: 11px;
     font-weight: 700;
     line-height: 1.25;
+}
+
+.rdp-intro-new-pill {
+    display: inline-block;
+    padding: 0 4px;
+    border-radius: 999px;
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    line-height: 13px;
+    color: #fff;
+    background: linear-gradient(135deg, #ef4444, #f59e0b);
+    flex-shrink: 0;
 }
 
 .rdp-intro-preset-tag {
     font-size: 9.5px;
     color: #cbd5e1;
     opacity: 0.9;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 body.theme-light .rdp-intro-card {
@@ -3308,6 +3386,21 @@ body.theme-light .rdp-intro-preset-btn.is-active {
 
 body.theme-light .rdp-intro-preset-tag {
     color: #64748b;
+}
+
+body.theme-light .rdp-intro-search-input {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    color: #1e293b;
+}
+
+body.theme-light .rdp-intro-search-input::placeholder {
+    color: #94a3b8;
+}
+
+body.theme-light .rdp-intro-empty-hint {
+    color: #64748b;
+    border-color: #cbd5e1;
 }
 
 /* ========== 右上角非阻塞更新提醒浮窗 ========== */

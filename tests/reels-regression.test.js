@@ -15892,7 +15892,7 @@ test('2026 Novel Viral Openers, Audio Tracks, Decor FX, T-Subtitles & Scroll Car
     const RO = sandbox.window.ReelsOverlay;
 
     const visibleIntros = Object.values(RO.INTRO_COUNTDOWN_PRESETS).filter(p => p && !p.hiddenFromIntroPicker);
-    assert.equal(visibleIntros.length, 137, 'Expected 137 visible intro presets (133 + 4 CapCut minimalist black-mask presets)');
+    assert.equal(visibleIntros.length, 139, 'Expected 139 visible intro presets (137 + 2 wing-flapping dove openers)');
 
     // Enforce pure physical Foley ONLY (zero piano/music) on all door, blinds, page-turn & scroll openers
     const PURE_FOLEY_TRACKS = new Set([
@@ -15980,6 +15980,8 @@ test('2026 Novel Viral Openers, Audio Tracks, Decor FX, T-Subtitles & Scroll Car
         ['neon_bulb_1_day', 'neon_bulb_digit', 'warm_piano_strings_atonement'],
         ['neon_bulb_321_count', 'neon_bulb_digit', 'countdown_321_tension'],
         ['neon_bulb_7_gold', 'neon_bulb_digit', 'sacred_worship_strings_swell'],
+        ['dove_xmas_mail_reveal', 'dove_flight_reveal', 'xmas_wonder_glockenspiel'],
+        ['dove_grace_light_reveal', 'dove_flight_reveal', 'sacred_angelic_choir'],
     ];
 
     for (const [id, layout, expectedAudio] of novelIntroIds) {
@@ -16012,6 +16014,17 @@ test('2026 Novel Viral Openers, Audio Tracks, Decor FX, T-Subtitles & Scroll Car
             assert.ok(draws > 0, `Expected non-empty draw calls for ${id} at t=${t}`);
         }
     }
+
+    // Ring category classification & featured/search surfacing verification
+    const ringPresets = visibleIntros.filter(p => (p.intro_category || (p.intro_layout === 'ring' ? 'ring' : 'curtain')) === 'ring');
+    assert.equal(ringPresets.length, 7, 'All 7 ring openers must classify under intro_category=ring (not curtain)');
+    for (const featuredId of [
+        'black_text_fly_through', 'black_mirror_slit', 'black_bw_five_panels', 'black_top_down_curtain',
+        'dove_xmas_mail_reveal', 'dove_grace_light_reveal', 'neon_year_2026_2027', 'newyear_2026_2027_ring',
+    ]) {
+        assert.equal(Boolean(RO.INTRO_COUNTDOWN_PRESETS[featuredId]?.intro_is_new), true, `${featuredId} must carry intro_is_new=true`);
+    }
+    assert.ok(panelSrc.includes('rdp-intro-search') && panelSrc.includes('featured_new') && panelSrc.includes('_sortIntroEntriesForPicker'), 'Panel must provide search box, featured_new chip, and top sorting');
 
     for (const decorId of [
         'golden_petal_sanctuary', 'anamorphic_cinema_streak', 'rec_camcorder_viewfinder',
