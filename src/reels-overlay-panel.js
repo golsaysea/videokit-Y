@@ -716,6 +716,13 @@ class ReelsOverlayPanel {
                 <!-- 图片属性 (图片/视频覆层) -->
                 <div id="rop-image-props" class="rop-group" style="display:none;">
                     <div class="rop-group-title">媒体(图/视/动图)</div>
+                    <div id="rop-media-path-wrap" style="margin-bottom:8px;padding:6px 8px;border-radius:6px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);">
+                        <div id="rop-media-path-readout" style="font-size:11px;color:#cbd5e1;word-break:break-all;margin-bottom:5px;">未关联本地文件</div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                            <button type="button" id="rop-media-reselect-btn" class="btn btn-secondary rop-btn" style="padding:3px 8px;font-size:11px;border-color:#38bdf8;color:#e0f2fe;">📁 重选 / 替换素材</button>
+                            <button type="button" id="rop-media-disable-btn" class="btn btn-secondary rop-btn" style="padding:3px 8px;font-size:11px;display:none;border-color:#f87171;color:#fecaca;">🙈 禁用缺失图层</button>
+                        </div>
+                    </div>
                     <div class="rop-grid">
                         <label>视频起始秒</label><input type="number" id="rop-video-offset" class="rop-input" step="0.1" min="0" value="0" title="从视频的第几秒开始播放">
                         <label>保持比例</label><input type="checkbox" id="rop-keep-aspect" checked>
@@ -817,6 +824,7 @@ class ReelsOverlayPanel {
                         <button type="button" class="rop-btn rop-sticker-cat-tab active" data-cat="all" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">全部 (110)</button>
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="高清写实" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">✨ 高清实拍</button>
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="霓虹数字" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">💡 霓虹数字</button>
+                        <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="跨年2027" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">🎆 跨年2027</button>
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="飞羽红雀" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">🪶 红雀羽毛</button>
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="圣诞经典" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">🔔 圣诞经典</button>
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="萌物人物" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">⛄ 萌物人物</button>
@@ -1341,6 +1349,40 @@ class ReelsOverlayPanel {
                                         <option value="vet_dogtag_steel_board">🏷️ 美军拉丝钢印铭牌画板 (重工金属铭牌底+四角铆钉+拉丝纹理)</option>
                                         <option value="vet_poppy_memorial_board">🌺 纪念虞美人花羊皮信纸板 (复古纪念羊皮纸+红蓝金线框+四角虞美人)</option>
                                     </optgroup>
+                                    <optgroup label="✨ 2026突破·立体美术异形卡片画板 (8款)">
+                                        <option value="church_stained_cathedral_board">⛪ 哥特教堂彩窗·玫瑰十字架圣殿板 (3D彩窗花纹)</option>
+                                        <option value="wax_sealed_parchment_board">📜 红腊火漆圣印·绵柔羊皮手稿板 (立体火漆卷轴)</option>
+                                        <option value="silent_night_candle_board">🕯️ 平安夜摇曳圣烛·巴洛克暖金黑板 (动态跳动圣烛)</option>
+                                        <option value="bethlehem_nativity_arch_board">🌟 伯利恒晨星·皇家深蓝纹章盾板 (星芒顶冠)</option>
+                                        <option value="velvet_bow_tartan_board">🎀 圣诞猩红丝绒结·苏格兰格纹金铃板 (立体蝴蝶结)</option>
+                                        <option value="heavenly_angel_wings_board">🪽 圣洁天使金翼·香槟羊皮圣光板 (动态展翅金翼)</option>
+                                        <option value="rococo_cloud_glory_board">☁️ 洛可可云朵圣光·镂金圣诞花环板 (柔和花瓣云边)</option>
+                                        <option value="advent_purple_baroque_board">💜 将临期主教紫·教堂彩窗巴洛克金板 (皇室紫金)</option>
+                                    </optgroup>
+                                    <optgroup label="❄️ 2026冬天雪景·立体冰雪卡片画板 (8款)">
+                                        <option value="winter_cathedral_frost_board">❄️ 冰雪琉璃尖拱·冰晶雪花圣殿板 (极地蓝宝彩窗)</option>
+                                        <option value="winter_icicle_velvet_board">🧊 冰川夜蓝巴洛克·垂挂冰凌流光板 (檐顶积雪冰棱)</option>
+                                        <option value="winter_cardinal_birch_board">🐦 雪地红雀栖枝·手撕棉麻冬景信札板 (红雀报喜)</option>
+                                        <option value="winter_aurora_shield_board">🌌 北极光暮雪·极夜星辰纹章盾牌板 (流动极光)</option>
+                                        <option value="winter_snowcloud_lace_board">☁️ 初雪绒云花边·凛冬冰晶纯白祈祷板 (柔云冰晶)</option>
+                                        <option value="winter_crimson_plaid_snow_board">🧣 暖冬酒红松绒·雪落松果冬青格纹板 (冰雪红绿格)</option>
+                                        <option value="winter_blizzard_cabin_board">🪵 冬夜雪林木屋·暖炉霜窗拱门诗篇板 (霜雾暖炉)</option>
+                                        <option value="winter_glacier_minimal_board">💎 极简冰钻夜蓝·雪落琉璃巴洛克轻奢板 (冷银琉璃)</option>
+                                    </optgroup>
+                                    <optgroup label="🎆 2026→2027 跨年病毒爆款立体底板">
+                                        <option value="nye_flip_gala_board">⏳ 2026→2027 复古翻牌机场巨幕·黑金跨年板 (机械翻牌)</option>
+                                        <option value="nye_midnight_firework_shield">🎆 2027 午夜烟花皇家盾徽·暗夜琉璃金焰板 (盾徽烟花)</option>
+                                        <option value="nye_champagne_baroque_cartouche">🥂 鎏金香槟洛可可花窗·双杯碰杯晚宴板 (巴洛克香槟)</option>
+                                        <option value="nye_midnight_cathedral_clock">🕛 11:59→00:00 哥特钟楼尖拱·午夜金怀表板 (午夜钟楼)</option>
+                                        <option value="nye_disco_scallop_glam">🪩 迪斯科银球波浪云朵·霓虹微光跨年板 (扇贝迪斯科)</option>
+                                        <option value="nye_liquid_chrome_cyber">⚡ 2027 液态铬金超现代·流银高光窄边黑板 (Y2K液态银)</option>
+                                        <option value="nye_grace_parchment_2027">📖 2027 主恩典故棉纸手账·火漆金焰祷告板 (恩典羊皮纸)</option>
+                                        <option value="nye_confetti_velvet_arch">🎉 绯红天鹅绒金色拱门·2027彩带狂欢板 (拱门彩带)</option>
+                                        <option value="nye_progress_countdown_board">📊 2026→2027 跨年读条进度板·鎏金满格庆祝黑卡 (进度条黑金)</option>
+                                        <option value="nye_ember_parchment_scroll">🔥 余烬灼烧·2026燃烬蜕变2027焦边手账卷 (余烬手账)</option>
+                                        <option value="nye_red_mark_editorial_scroll">🖍️ 红笔划掉2026·鎏金手写2027编辑部宣言纸 (红笔重书)</option>
+                                        <option value="nye_filmstrip_memories_arch">🎞️ 35mm记忆胶片齿孔拱门·暖光漏光2027长卷 (胶片拱门)</option>
+                                    </optgroup>
                                 </select>
                                 <label>背景模式</label>
                                 <select id="rop-scroll-body-bg-mode" class="rop-select">
@@ -1364,7 +1406,7 @@ class ReelsOverlayPanel {
                         </summary>
                         <div class="rop-scroll-acc-body">
                             <div class="rop-chip-section-head">
-                                <span>💠 卡片轮廓形状 (方形 / 圆形 / 爱心 / 不规则纸 / 拱门)</span>
+                                <span>💠 卡片轮廓形状 (方形/圆形/爱心/不规则纸/拱门/哥特尖拱/巴洛克/盾牌/云朵)</span>
                             </div>
                             <div class="rop-chip-grid cols-3" id="rop-scroll-card-shape-pills" style="margin-bottom:8px;">
                                 <button type="button" class="rop-btn rop-scroll-card-shape-btn rop-chip-btn" data-card-shape="rect">⬛ 矩形卡片</button>
@@ -1373,12 +1415,44 @@ class ReelsOverlayPanel {
                                 <button type="button" class="rop-btn rop-scroll-card-shape-btn rop-chip-btn" data-card-shape="heart">❤️ 爱心形状</button>
                                 <button type="button" class="rop-btn rop-scroll-card-shape-btn rop-chip-btn" data-card-shape="irregular_paper">📜 不规则纸</button>
                                 <button type="button" class="rop-btn rop-scroll-card-shape-btn rop-chip-btn" data-card-shape="arch">🏛️ 教堂拱门</button>
+                                <button type="button" class="rop-btn rop-scroll-card-shape-btn rop-chip-btn" data-card-shape="cathedral_pointed">⛪ 哥特尖拱</button>
+                                <button type="button" class="rop-btn rop-scroll-card-shape-btn rop-chip-btn" data-card-shape="baroque_cartouche">🏺 巴洛克牌</button>
+                                <button type="button" class="rop-btn rop-scroll-card-shape-btn rop-chip-btn" data-card-shape="herald_shield">🛡️ 纹章盾牌</button>
+                                <button type="button" class="rop-btn rop-scroll-card-shape-btn rop-chip-btn" data-card-shape="scallop_cloud">☁️ 云朵花边</button>
                             </div>
                             <div class="rop-chip-section-head">
-                                <span>🖼️ 设计师卡片画板 (28款)</span>
+                                <span>🖼️ 设计师卡片画板 (56款)</span>
                                 <button type="button" class="rop-btn rop-scroll-card-bg-preset" data-bg-preset="off" style="padding:1px 6px;font-size:10px;background:rgba(255,255,255,0.08);color:#cbd5e1;border:1px solid rgba(255,255,255,0.15);border-radius:4px;cursor:pointer;">关闭大背景</button>
                             </div>
                             <div class="rop-chip-grid">
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="church_stained_cathedral_board">⛪ 哥特彩窗玫瑰板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="wax_sealed_parchment_board">📜 红腊火漆羊皮板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="silent_night_candle_board">🕯️ 平安夜圣烛金板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="bethlehem_nativity_arch_board">🌟 伯利恒晨星盾板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="velvet_bow_tartan_board">🎀 丝绒结格纹金板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="heavenly_angel_wings_board">🪽 圣洁天使金翼板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="rococo_cloud_glory_board">☁️ 洛可可云朵花环</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="advent_purple_baroque_board">💜 将临期主教紫板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="winter_cathedral_frost_board">❄️ 冰雪彩窗尖拱板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="winter_icicle_velvet_board">🧊 冰川夜蓝冰凌板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="winter_cardinal_birch_board">🐦 雪地红雀羊皮板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="winter_aurora_shield_board">🌌 北极光夜雪盾板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="winter_snowcloud_lace_board">☁️ 初雪绒云花边板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="winter_crimson_plaid_snow_board">🧣 暖冬酒红松格板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="winter_blizzard_cabin_board">🪵 冬夜雪林木屋板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="winter_glacier_minimal_board">💎 极简冰钻夜蓝板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="nye_flip_gala_board">⏳ 2026→2027翻牌板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="nye_midnight_firework_shield">🎆 2027烟花盾徽板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="nye_champagne_baroque_cartouche">🥂 香槟巴洛克花窗</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="nye_midnight_cathedral_clock">🕛 午夜怀表尖拱板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="nye_disco_scallop_glam">🪩 迪斯科银球云朵</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="nye_liquid_chrome_cyber">⚡ 2027液态铬黑卡</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="nye_grace_parchment_2027">📖 2027恩典手账板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="nye_confetti_velvet_arch">🎉 绯红拱门彩带板</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="nye_progress_countdown_board">📊 26→27读条黑金</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="nye_ember_parchment_scroll">🔥 余烬灼烧蜕变卷</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="nye_red_mark_editorial_scroll">🖍️ 红笔划掉26重书</button>
+                                <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="nye_filmstrip_memories_arch">🎞️ 35mm胶片拱门</button>
                                 <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn is-wide" data-bg-preset="prayer_bookmark_green">🕊️ [sc-39] 祈祷书签松绿卡 + 金书签 + 白鸽玫瑰</button>
                                 <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="prayer_bookmark_brown">✝️ [sc-40] 祈祷深褐卡+十字</button>
                                 <button type="button" class="rop-btn rop-scroll-card-bg-preset rop-chip-btn" data-bg-preset="prayer_bookmark_navy">🌌 [sc-41] 祈祷深蓝卡+白鸽</button>
@@ -1731,6 +1805,18 @@ class ReelsOverlayPanel {
                                         <option value="shepherd_lamb_heart">🐑 爱心祈祷小羊羔</option>
                                         <option value="white_dove_flap_olive">🕊️ 振翅衔枝白鸽</option>
                                         <option value="white_dove_pray_heart">🕊️ 祈祷圣光白鸽</option>
+                                        <option value="nye_flip_clock_2027">🕰️ 2026→2027 复古翻页钟</option>
+                                        <option value="nye_liquid_chrome_2027">⚡ 液态铬金 2026→2027</option>
+                                        <option value="nye_firework_skyburst">🎆 2027 午夜金焰烟花</option>
+                                        <option value="nye_champagne_toast">🥂 香槟碰杯金气泡</option>
+                                        <option value="nye_disco_ball_spin">🪩 午夜迪斯科闪球</option>
+                                        <option value="nye_midnight_clock_12">🕛 跨年十二点金怀表</option>
+                                        <option value="nye_confetti_popper_2027">🎉 2027 礼花彩带炮筒</option>
+                                        <option value="nye_faith_2027_crown">🕊️ 2027 主恩祈愿金冠</option>
+                                        <option value="nye_slot_reels_2027">🎰 2026→2027 机械老虎机滚轮</option>
+                                        <option value="nye_calendar_flip_page">📆 12.31→01.01 撕页日历</option>
+                                        <option value="nye_cork_balloon_pop">🍾 香槟开瓶飞塞金气球</option>
+                                        <option value="nye_film_polaroid_2027">🎞️ 35mm胶片拍立得 2027</option>
                                         <option value="image">🖼 自定义图片 (PNG/WebP/GIF)</option>
                                         <option value="char">| 文本光标</option>
                                     </select>
@@ -1806,6 +1892,18 @@ class ReelsOverlayPanel {
                                                 <button type="button" class="rop-scroll-tw-icon-chip" data-kind="shepherd_lamb_heart" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);color:#eee;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="shepherd_lamb_heart" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>爱心羊羔</span></button>
                                                 <button type="button" class="rop-scroll-tw-icon-chip" data-kind="white_dove_flap_olive" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);color:#eee;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="white_dove_flap_olive" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>振翅白鸽</span></button>
                                                 <button type="button" class="rop-scroll-tw-icon-chip" data-kind="white_dove_pray_heart" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);color:#eee;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="white_dove_pray_heart" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>祈祷白鸽</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="nye_flip_clock_2027" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(245,158,11,0.55);background:rgba(21,22,30,0.45);color:#fde047;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="nye_flip_clock_2027" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>26→27翻页</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="nye_liquid_chrome_2027" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(226,232,240,0.55);background:rgba(15,23,42,0.45);color:#f8fafc;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="nye_liquid_chrome_2027" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>液态铬27</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="nye_firework_skyburst" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(251,191,36,0.55);background:rgba(10,15,31,0.45);color:#fde68a;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="nye_firework_skyburst" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>27金焰烟花</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="nye_champagne_toast" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(253,230,138,0.55);background:rgba(120,53,15,0.35);color:#fef3c7;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="nye_champagne_toast" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>香槟碰杯</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="nye_disco_ball_spin" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(244,114,182,0.55);background:rgba(30,27,75,0.45);color:#fbcfe8;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="nye_disco_ball_spin" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>迪斯科球</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="nye_midnight_clock_12" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(212,175,55,0.55);background:rgba(28,20,15,0.45);color:#fef08a;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="nye_midnight_clock_12" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>十二点怀表</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="nye_confetti_popper_2027" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(251,113,133,0.55);background:rgba(84,14,29,0.45);color:#ffe4e6;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="nye_confetti_popper_2027" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>27礼花炮</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="nye_faith_2027_crown" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(252,211,77,0.55);background:rgba(41,27,14,0.45);color:#fef3c7;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="nye_faith_2027_crown" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>27主恩冠</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="nye_slot_reels_2027" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(245,158,11,0.55);background:rgba(22,17,29,0.55);color:#fde047;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="nye_slot_reels_2027" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>老虎机27</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="nye_calendar_flip_page" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(220,38,38,0.55);background:rgba(127,29,29,0.45);color:#fef2f2;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="nye_calendar_flip_page" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>手撕台历</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="nye_cork_balloon_pop" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(251,191,36,0.55);background:rgba(84,14,29,0.45);color:#fde68a;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="nye_cork_balloon_pop" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>飞塞气球</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="nye_film_polaroid_2027" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(245,158,11,0.55);background:rgba(12,14,20,0.55);color:#fde68a;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="nye_film_polaroid_2027" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>胶片拍立得</span></button>
                                             </div>
                                         </div>
                                     </details>
@@ -2080,6 +2178,40 @@ class ReelsOverlayPanel {
                                         <option value="us_minimal_cinnamon_stitch_board">🤎 肉桂拿铁缝线微边框画板 (Cinnamon Stitch Frame)</option>
                                         <option value="us_minimal_black_brass_board">🖤 极简曜石黑烫金画板 (Obsidian Brass Frame)</option>
                                     </optgroup>
+                                    <optgroup label="✨ 2026突破·立体美术异形卡片画板 (8款)">
+                                        <option value="church_stained_cathedral_board">⛪ 哥特教堂彩窗·玫瑰十字架圣殿板 (3D彩窗花纹)</option>
+                                        <option value="wax_sealed_parchment_board">📜 红腊火漆圣印·绵柔羊皮手稿板 (立体火漆卷轴)</option>
+                                        <option value="silent_night_candle_board">🕯️ 平安夜摇曳圣烛·巴洛克暖金黑板 (动态跳动圣烛)</option>
+                                        <option value="bethlehem_nativity_arch_board">🌟 伯利恒晨星·皇家深蓝纹章盾板 (星芒顶冠)</option>
+                                        <option value="velvet_bow_tartan_board">🎀 圣诞猩红丝绒结·苏格兰格纹金铃板 (立体蝴蝶结)</option>
+                                        <option value="heavenly_angel_wings_board">🪽 圣洁天使金翼·香槟羊皮圣光板 (动态展翅金翼)</option>
+                                        <option value="rococo_cloud_glory_board">☁️ 洛可可云朵圣光·镂金圣诞花环板 (柔和花瓣云边)</option>
+                                        <option value="advent_purple_baroque_board">💜 将临期主教紫·教堂彩窗巴洛克金板 (皇室紫金)</option>
+                                    </optgroup>
+                                    <optgroup label="❄️ 2026冬天雪景·立体冰雪卡片画板 (8款)">
+                                        <option value="winter_cathedral_frost_board">❄️ 冰雪琉璃尖拱·冰晶雪花圣殿板 (极地蓝宝彩窗)</option>
+                                        <option value="winter_icicle_velvet_board">🧊 冰川夜蓝巴洛克·垂挂冰凌流光板 (檐顶积雪冰棱)</option>
+                                        <option value="winter_cardinal_birch_board">🐦 雪地红雀栖枝·手撕棉麻冬景信札板 (红雀报喜)</option>
+                                        <option value="winter_aurora_shield_board">🌌 北极光暮雪·极夜星辰纹章盾牌板 (流动极光)</option>
+                                        <option value="winter_snowcloud_lace_board">☁️ 初雪绒云花边·凛冬冰晶纯白祈祷板 (柔云冰晶)</option>
+                                        <option value="winter_crimson_plaid_snow_board">🧣 暖冬酒红松绒·雪落松果冬青格纹板 (冰雪红绿格)</option>
+                                        <option value="winter_blizzard_cabin_board">🪵 冬夜雪林木屋·暖炉霜窗拱门诗篇板 (霜雾暖炉)</option>
+                                        <option value="winter_glacier_minimal_board">💎 极简冰钻夜蓝·雪落琉璃巴洛克轻奢板 (冷银琉璃)</option>
+                                    </optgroup>
+                                    <optgroup label="🎆 2026→2027 跨年病毒爆款立体底板">
+                                        <option value="nye_flip_gala_board">⏳ 2026→2027 复古翻牌机场巨幕·黑金跨年板 (机械翻牌)</option>
+                                        <option value="nye_midnight_firework_shield">🎆 2027 午夜烟花皇家盾徽·暗夜琉璃金焰板 (盾徽烟花)</option>
+                                        <option value="nye_champagne_baroque_cartouche">🥂 鎏金香槟洛可可花窗·双杯碰杯晚宴板 (巴洛克香槟)</option>
+                                        <option value="nye_midnight_cathedral_clock">🕛 11:59→00:00 哥特钟楼尖拱·午夜金怀表板 (午夜钟楼)</option>
+                                        <option value="nye_disco_scallop_glam">🪩 迪斯科银球波浪云朵·霓虹微光跨年板 (扇贝迪斯科)</option>
+                                        <option value="nye_liquid_chrome_cyber">⚡ 2027 液态铬金超现代·流银高光窄边黑板 (Y2K液态银)</option>
+                                        <option value="nye_grace_parchment_2027">📖 2027 主恩典故棉纸手账·火漆金焰祷告板 (恩典羊皮纸)</option>
+                                        <option value="nye_confetti_velvet_arch">🎉 绯红天鹅绒金色拱门·2027彩带狂欢板 (拱门彩带)</option>
+                                        <option value="nye_progress_countdown_board">📊 2026→2027 跨年读条进度板·鎏金满格庆祝黑卡 (进度条黑金)</option>
+                                        <option value="nye_ember_parchment_scroll">🔥 余烬灼烧·2026燃烬蜕变2027焦边手账卷 (余烬手账)</option>
+                                        <option value="nye_red_mark_editorial_scroll">🖍️ 红笔划掉2026·鎏金手写2027编辑部宣言纸 (红笔重书)</option>
+                                        <option value="nye_filmstrip_memories_arch">🎞️ 35mm记忆胶片齿孔拱门·暖光漏光2027长卷 (胶片拱门)</option>
+                                    </optgroup>
                                 </select>
                                 <label>轮廓形状</label>
                                 <select id="rop-scroll-bg-shape" class="rop-select">
@@ -2089,6 +2221,10 @@ class ReelsOverlayPanel {
                                     <option value="heart">❤️ 爱心形状</option>
                                     <option value="irregular_paper">📜 不规则手撕纸</option>
                                     <option value="arch">🏛️ 教堂拱门形</option>
+                                    <option value="cathedral_pointed">⛪ 哥特尖拱门</option>
+                                    <option value="baroque_cartouche">🏺 巴洛克内凹徽章牌</option>
+                                    <option value="herald_shield">🛡️ 皇家纹章盾牌</option>
+                                    <option value="scallop_cloud">☁️ 巴洛克云朵花边</option>
                                 </select>
                                 <label>颜色</label><input type="color" id="rop-scroll-bg-color" class="rop-color" value="#000000">
                                 <label>透明度%</label><input type="number" id="rop-scroll-bg-opacity" class="rop-input" min="0" max="100" value="75">
@@ -3478,6 +3614,52 @@ class ReelsOverlayPanel {
             this._syncToOverlay({ commit: true });
         });
 
+        this.container.querySelector('#rop-media-reselect-btn')?.addEventListener('click', () => {
+            const ov = this._selectedOv;
+            if (!ov || (ov.type !== 'image' && ov.type !== 'video')) return;
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*,video/mp4,video/webm,video/quicktime,.gif,.png,.jpg,.jpeg,.webp,.mp4,.webm,.mov';
+            input.onchange = (e) => {
+                const file = e.target?.files?.[0];
+                if (!file) return;
+                const nativePath = getFileNativePath(file);
+                const nextContent = (nativePath && nativePath !== file.name) ? nativePath : URL.createObjectURL(file);
+                const isVid = file.type.startsWith('video/') || /\.(mp4|webm|mov|mkv|avi|gif)$/i.test(file.name);
+                ov.content = nextContent;
+                ov.type = isVid ? 'video' : 'image';
+                ov.name = file.name;
+                ov._mediaMissing = false;
+                ov._mediaCheckedPath = nextContent;
+                delete ov._img;
+                delete ov._videoEl;
+                delete ov._imgLoaded;
+                delete ov._currentFrameImage;
+                delete ov._exportImage;
+                delete ov.is_img_sequence;
+                delete ov.sequence_frames;
+                this._val('rop-name', ov.name);
+                this._syncMediaFileStatusUI(ov);
+                this._refreshList();
+                this.videoCanvas?.render?.();
+                this.videoCanvas?.onOverlayChange?.(ov);
+                if (typeof window._scheduleReelsHistorySave === 'function') window._scheduleReelsHistorySave(280);
+                else if (typeof window.reelsSaveHistory === 'function') window.reelsSaveHistory();
+            };
+            input.click();
+        });
+
+        this.container.querySelector('#rop-media-disable-btn')?.addEventListener('click', () => {
+            const ov = this._selectedOv;
+            if (!ov) return;
+            ov.disabled = true;
+            this._refreshList();
+            this.videoCanvas?.render?.();
+            this.videoCanvas?.onOverlayChange?.(ov);
+            if (typeof window._scheduleReelsHistorySave === 'function') window._scheduleReelsHistorySave(280);
+            else if (typeof window.reelsSaveHistory === 'function') window.reelsSaveHistory();
+        });
+
         // 滚动字幕出字效果：快捷按钮、16款小图标点选与图片上传
         const scrollTwCursorKindEl = this.container.querySelector('#rop-scroll-tw-cursor-kind');
         if (scrollTwCursorKindEl) {
@@ -3812,6 +3994,18 @@ class ReelsOverlayPanel {
                     us_minimal_oat_hairline_board: { body: '#231C16', stroke: '#FAF6EE', sw: 0, title: '#7C5826', ts: '#FAF6EE' },
                     us_minimal_nordic_frost_board: { body: '#0F233A', stroke: '#EBF2F9', sw: 0, title: '#1E40AF', ts: '#EBF2F9' },
                     us_minimal_deckle_paper_board: { body: '#1F1A17', stroke: '#FAF7F0', sw: 0, title: '#7C2D12', ts: '#FAF7F0' },
+                    church_stained_cathedral_board: { body: '#281A11', stroke: '#FCF6E6', sw: 0, title: '#8F1D1D', ts: '#FCF6E6', shape: 'cathedral_pointed' },
+                    wax_sealed_parchment_board: { body: '#26170E', stroke: '#FDF8EB', sw: 0, title: '#881337', ts: '#FDF8EB', shape: 'irregular_paper' },
+                    velvet_bow_tartan_board: { body: '#1B2E22', stroke: '#FFFDF7', sw: 0, title: '#991B1B', ts: '#FFFDF7', shape: 'rect' },
+                    heavenly_angel_wings_board: { body: '#291A0D', stroke: '#FFFDF8', sw: 0, title: '#92400E', ts: '#FFFDF8', shape: 'arch' },
+                    rococo_cloud_glory_board: { body: '#1F241C', stroke: '#FFFFFF', sw: 0, title: '#991B1B', ts: '#FFFFFF', shape: 'scallop_cloud' },
+                    winter_cardinal_birch_board: { body: '#1E293B', stroke: '#FDFBF6', sw: 0, title: '#B91C1C', ts: '#FDFBF6', shape: 'irregular_paper' },
+                    nye_champagne_baroque_cartouche: { body: '#3A1E08', stroke: '#FFFDF5', sw: 0, title: '#92400E', ts: '#FFFDF5', shape: 'baroque_cartouche' },
+                    nye_grace_parchment_2027: { body: '#2B180C', stroke: '#FAF4E6', sw: 0, title: '#92400E', ts: '#FAF4E6', shape: 'irregular_paper' },
+                    winter_snowcloud_lace_board: { body: '#0F274A', stroke: '#F8FBFF', sw: 0, title: '#1D4ED8', ts: '#F8FBFF', shape: 'scallop_cloud' },
+                    winter_crimson_plaid_snow_board: { body: '#182920', stroke: '#FFFDF7', sw: 0, title: '#991B1B', ts: '#FFFDF7', shape: 'rect' },
+                    nye_ember_parchment_scroll: { body: '#29150A', stroke: '#FAF3E4', sw: 0, title: '#C2410C', ts: '#FAF3E4', shape: 'irregular_paper' },
+                    nye_red_mark_editorial_scroll: { body: '#0F172A', stroke: '#FFFDF9', sw: 0, title: '#DC2626', ts: '#FFFDF9', shape: 'rect' },
                 };
                 const darkBoards = {
                     kraft_clipboard: { body: '#FFFDF9', stroke: '#3E2723', sw: 2.5, title: '#FFE082', ts: '#3E2723' },
@@ -3835,6 +4029,22 @@ class ReelsOverlayPanel {
                     us_minimal_midnight_star_board: { body: '#F8FAFC', stroke: '#07101E', sw: 0, title: '#F6DE9C', ts: '#07101E' },
                     us_minimal_cinnamon_stitch_board: { body: '#FFF8F0', stroke: '#2A160E', sw: 0, title: '#FCD34D', ts: '#2A160E' },
                     us_minimal_black_brass_board: { body: '#FFFFFF', stroke: '#000000', sw: 0, title: '#E4C484', ts: '#000000' },
+                    silent_night_candle_board: { body: '#FFF8EC', stroke: '#1B0C05', sw: 0, title: '#FDE68A', ts: '#1B0C05', shape: 'baroque_cartouche' },
+                    bethlehem_nativity_arch_board: { body: '#F8FAFC', stroke: '#08132B', sw: 0, title: '#FDE047', ts: '#08132B', shape: 'herald_shield' },
+                    advent_purple_baroque_board: { body: '#FAF5FF', stroke: '#1E0835', sw: 0, title: '#FDE68A', ts: '#1E0835', shape: 'baroque_cartouche' },
+                    winter_cathedral_frost_board: { body: '#F8FAFC', stroke: '#081427', sw: 0, title: '#BAE6FD', ts: '#081427', shape: 'cathedral_pointed' },
+                    winter_icicle_velvet_board: { body: '#F8FAFC', stroke: '#091326', sw: 0, title: '#E0F2FE', ts: '#091326', shape: 'baroque_cartouche' },
+                    winter_aurora_shield_board: { body: '#FFFFFF', stroke: '#061124', sw: 0, title: '#99F6E4', ts: '#061124', shape: 'herald_shield' },
+                    winter_blizzard_cabin_board: { body: '#FFF9ED', stroke: '#271409', sw: 0, title: '#FDE68A', ts: '#271409', shape: 'arch' },
+                    winter_glacier_minimal_board: { body: '#F8FAFC', stroke: '#060F20', sw: 0, title: '#E0F2FE', ts: '#060F20', shape: 'baroque_cartouche' },
+                    nye_flip_gala_board: { body: '#FFFDF5', stroke: '#14151D', sw: 0, title: '#FDE047', ts: '#14151D', shape: 'rect' },
+                    nye_midnight_firework_shield: { body: '#FFFBEB', stroke: '#050814', sw: 0, title: '#FDE68A', ts: '#050814', shape: 'herald_shield' },
+                    nye_midnight_cathedral_clock: { body: '#FFFBEB', stroke: '#14050B', sw: 0, title: '#FDE68A', ts: '#14050B', shape: 'cathedral_pointed' },
+                    nye_disco_scallop_glam: { body: '#F8FAFC', stroke: '#0C0821', sw: 0, title: '#FBCFE8', ts: '#0C0821', shape: 'scallop_cloud' },
+                    nye_liquid_chrome_cyber: { body: '#F8FAFC', stroke: '#070B14', sw: 0, title: '#E2E8F0', ts: '#070B14', shape: 'rect' },
+                    nye_confetti_velvet_arch: { body: '#FFFBEB', stroke: '#2C040E', sw: 0, title: '#FDE047', ts: '#2C040E', shape: 'arch' },
+                    nye_progress_countdown_board: { body: '#F8FAFC', stroke: '#070B16', sw: 0, title: '#FDE047', ts: '#070B16', shape: 'rect' },
+                    nye_filmstrip_memories_arch: { body: '#FFFBEB', stroke: '#080A10', sw: 0, title: '#F59E0B', ts: '#080A10', shape: 'arch' },
                 };
                 const palette = lightBoards[preset] || darkBoards[preset];
                 if (palette) {
@@ -3844,6 +4054,12 @@ class ReelsOverlayPanel {
                     this._val('rop-scroll-title-color', palette.title);
                     this._val('rop-scroll-title-stroke-color', palette.ts);
                     this._val('rop-scroll-title-stroke-width', palette.sw);
+                    if (palette.shape) {
+                        this._val('rop-scroll-bg-shape', palette.shape);
+                        this.container.querySelectorAll('.rop-scroll-card-shape-btn').forEach(b => {
+                            b.classList.toggle('is-active', (b.dataset.cardShape || 'rect') === palette.shape);
+                        });
+                    }
                 }
                 this._syncToOverlay();
             });
@@ -6429,9 +6645,12 @@ class ReelsOverlayPanel {
             const opacityStyle = ov.disabled ? 'opacity: 0.5; filter: grayscale(1);' : '';
             const eyeIcon = ov.disabled ? '🙈' : '👁️'; 
             const safeId = this._esc(ov.id);
+            const missingBadge = ((ov.type === 'image' || ov.type === 'video') && ov._mediaMissing)
+                ? ' <span style="color:#f87171;font-size:10px;font-weight:700;">[⚠️缺失]</span>'
+                : '';
             return `<div class="rop-list-item ${isSelected ? 'selected' : ''}" data-id="${safeId}" style="${opacityStyle}">
                 <span class="rop-list-arrow">${isSelected ? '▼' : '▶'}</span>
-                ${icon} <span class="rop-list-label">${lockIcon}${this._esc(label)}</span>
+                ${icon} <span class="rop-list-label">${lockIcon}${this._esc(label)}${missingBadge}</span>
                 <span class="rop-list-time">${ov.start?.toFixed(1) || 0}s–${(ov.end >= 9999 ? '全程' : (ov.end?.toFixed(1) || 0) + 's')}</span>
                 <button class="rop-list-edit-name" data-id="${safeId}" title="重命名此图层">✏️</button>
                 <button class="rop-list-toggle-eye" data-id="${safeId}" title="${ov.disabled ? '启用 (取消隐藏)' : '临时禁用 (隐藏)'}">${eyeIcon}</button>
@@ -6440,6 +6659,36 @@ class ReelsOverlayPanel {
                 <button class="rop-list-del" data-id="${safeId}" title="删除此覆层">✕</button>
             </div>`;
         }).join('');
+
+        // Eagerly check local disk existence once per media overlay path so broken cross-machine
+        // references surface immediately with [⚠️缺失] in the layer list before export.
+        if (typeof window !== 'undefined' && window.electronAPI?.checkFilesExist) {
+            const unchecked = [];
+            for (const ov of overlays) {
+                if (ov.type !== 'image' && ov.type !== 'video') continue;
+                const localPath = this._extractLocalPathFromMedia?.(ov.content || '');
+                if (!localPath || ov._mediaCheckedPath === localPath) continue;
+                ov._mediaCheckedPath = localPath;
+                unchecked.push({ ov, localPath });
+            }
+            if (unchecked.length > 0) {
+                window.electronAPI.checkFilesExist(unchecked.map(x => x.localPath)).then((res) => {
+                    let changed = false;
+                    let selectedTouched = false;
+                    for (const { ov, localPath } of unchecked) {
+                        const missing = !(res && res[localPath]);
+                        if (Boolean(ov._mediaMissing) !== missing || ov._mediaCheckedResolved !== localPath) {
+                            ov._mediaMissing = missing;
+                            ov._mediaCheckedResolved = localPath;
+                            changed = true;
+                        }
+                        if (this._selectedOv?.id === ov.id) selectedTouched = true;
+                    }
+                    if (changed) this._refreshList();
+                    if (selectedTouched && this._selectedOv) this._syncMediaFileStatusUI(this._selectedOv);
+                }).catch(() => {});
+            }
+        }
 
         list.querySelectorAll('.rop-list-item').forEach(el => {
             // Click label to select/toggle
@@ -7188,6 +7437,7 @@ class ReelsOverlayPanel {
         }
 
         if (ov.type === 'image' || ov.type === 'video') {
+            this._syncMediaFileStatusUI(ov);
             const scalePct = Math.round((ov.scale || 1) * 100);
             this._val('rop-scale', scalePct);
             const scValEl = this.container.querySelector('#rop-scale-val');
@@ -9561,7 +9811,17 @@ class ReelsOverlayPanel {
             if (/minimal|简约|极简|linen|vellum/.test(hay)) { flags.add('minimal'); tags.push('简约纸张'); }
             if (st.bg_shape && st.bg_shape !== 'rect') {
                 flags.add('shaped');
-                const shapeTagMap = { circle: '⚪ 圆形', oval: '🥚 椭圆', heart: '❤️ 爱心', irregular_paper: '📜 不规则纸', arch: '🏛️ 拱门' };
+                const shapeTagMap = {
+                    circle: '⚪ 圆形',
+                    oval: '🥚 椭圆',
+                    heart: '❤️ 爱心',
+                    irregular_paper: '📜 不规则纸',
+                    arch: '🏛️ 拱门',
+                    cathedral_pointed: '⛪ 尖拱窗',
+                    baroque_cartouche: '🏺 巴洛克牌',
+                    herald_shield: '🛡️ 纹章盾',
+                    scallop_cloud: '☁️ 云朵花边',
+                };
                 tags.push(shapeTagMap[st.bg_shape] || st.bg_shape);
             }
             if (/plaid|grid|tartan|格子|格纹|方格/.test(hay)) { flags.add('plaid'); tags.push('格子'); }
@@ -9569,6 +9829,8 @@ class ReelsOverlayPanel {
             if (/old_photo|老照片|拍立得|胶卷/.test(hay)) { flags.add('oldphoto'); tags.push('老照片'); }
             if (/prayer_bookmark|祈祷|羽化|书签/.test(hay)) { flags.add('prayer'); tags.push('祈祷羽化'); }
             if (/(?:xmas|christmas|advent|nativity|bethlehem|圣诞|将临期|伯利恒)/.test(hay) && !(num >= 199 && num <= 214)) { flags.add('christmas'); tags.push('圣诞贺卡'); }
+            if (/winter|snow|frost|aurora|icicle|glacier|blizzard|冬天|雪|冰|极光|寒|霜/.test(hay)) { flags.add('winter'); tags.push('冬天雪景'); }
+            if (/nye_|2026|2027|跨年|翻牌|香槟|迪斯科|怀表|烟花|彩带|liquid_chrome|champagne/.test(hay)) { flags.add('newyear'); tags.push('跨年2027'); }
             if (/thx|thanksgiving|感恩节|燕麦|赤陶|鼠尾草|麦穗|橡果/.test(hay) || (num >= 199 && num <= 214)) { flags.add('thanksgiving'); tags.push('感恩简约'); }
             if (/cross|us_|flag|eagle|praying|dove|vet_|十字|白头鹰|星条旗|美国|白鸽|祈祷手/.test(hay)) { flags.add('americana'); }
             if (/flower|clover|butterfly|sunflower|morning_glory|tulip|stars_moon|rose|lily|daisy|carnation|daffodil|hydrangea|peony|violet|maple|wheat|olive|花|草|蝶|向日葵|月|枫|麦|橄榄/.test(hay)) { flags.add('floral'); }
@@ -9618,6 +9880,11 @@ class ReelsOverlayPanel {
         }
 
         const SAMPLE_SCRIPTS = {
+            newyear_en: {
+                label: '🎆 2026→2027跨年祈愿',
+                title: '2026 ➔ 2027',
+                body: 'As 2026 closes in gentle gratitude,\nStep boldly into 2027 under golden grace.\nEvery midnight bell rings a brand new dawn,\nLet hope and joy illuminate your year. Amen.',
+            },
             prayer_en: {
                 label: '✝️ 晨间祷告',
                 title: 'MORNING PRAYER',
@@ -9627,6 +9894,11 @@ class ReelsOverlayPanel {
                 label: '🎄 圣诞平安祷',
                 title: 'CHRISTMAS BLESSING',
                 body: 'Glory to God in the highest heaven,\nAnd peace on earth to those He loves.\nMay this Christmas fill your home with light,\nhope, warmth, and everlasting joy. Amen.',
+            },
+            winter_en: {
+                label: '❄️ 冬日雪夜祷',
+                title: 'WINTER SNOW PEACE',
+                body: 'Quiet snow falls gently upon the earth,\nWrapping every pine in silver stillness.\nMay grace warm your home tonight,\nBrighter than starlight in December. Amen.',
             },
             thanksgiving_en: {
                 label: '🍂 感恩节祈祷',
@@ -9684,6 +9956,8 @@ class ReelsOverlayPanel {
         const countBadgeText = `共 ${items.length} 款 · sc-01 ~ sc-${builtinCount}`;
 
         const FILTER_CHIPS = [
+            ['newyear', '🎆 跨年2027'],
+            ['winter', '❄️ 冬天雪景'],
             ['shaped', '💠 异形/圆/心/不规则纸'],
             ['thanksgiving', '🍂 感恩节简约'],
             ['christmas', '🎄 圣诞贺卡'],
@@ -13622,6 +13896,65 @@ class ReelsOverlayPanel {
             modal.remove();
         };
     }
+
+    _extractLocalPathFromMedia(rawSrc) {
+        if (!rawSrc || typeof rawSrc !== 'string') return '';
+        let s = rawSrc.trim();
+        if (/^(data|blob|https?):/i.test(s)) return '';
+        if (/^local-media:\/\//i.test(s)) {
+            s = s.split('?')[0].split('#')[0].replace(/^local-media:\/\//i, '');
+        } else if (/^file:\/\//i.test(s)) {
+            s = s.split('?')[0].split('#')[0].replace(/^file:\/\//i, '');
+        }
+        try { s = decodeURIComponent(s); } catch (_) {}
+        if (/^\/+[A-Za-z]:/.test(s)) s = s.replace(/^\/+/, '');
+        return s;
+    }
+
+    _syncMediaFileStatusUI(ov) {
+        const wrap = this.container?.querySelector('#rop-media-path-wrap');
+        const readout = this.container?.querySelector('#rop-media-path-readout');
+        const disableBtn = this.container?.querySelector('#rop-media-disable-btn');
+        if (!readout) return;
+        const rawSrc = String(ov?.content || '').trim();
+        const localPath = this._extractLocalPathFromMedia(rawSrc);
+        const setBoxState = (missing, text) => {
+            readout.textContent = text;
+            if (wrap) {
+                wrap.style.background = missing ? 'rgba(239,68,68,0.14)' : 'rgba(255,255,255,0.04)';
+                wrap.style.borderColor = missing ? '#f87171' : 'rgba(255,255,255,0.12)';
+            }
+            if (disableBtn) disableBtn.style.display = missing && !ov?.disabled ? 'inline-block' : 'none';
+        };
+        if (!rawSrc || /^blob:/i.test(rawSrc)) {
+            if (ov) ov._mediaMissing = true;
+            setBoxState(true, `⚠️ 缺少有效本地路径：${rawSrc || '(空)'}`);
+            return;
+        }
+        if (!localPath) {
+            if (ov) ov._mediaMissing = false;
+            setBoxState(false, rawSrc.slice(0, 120));
+            return;
+        }
+        const hasChecked = ov?._mediaCheckedResolved === localPath || ov?._mediaCheckedPath === localPath && typeof ov?._mediaMissing === 'boolean';
+        setBoxState(
+            hasChecked && Boolean(ov?._mediaMissing),
+            (hasChecked && ov?._mediaMissing) ? `⚠️ 本地文件不存在（可能来自其他电脑或已移动）: ${localPath}` : `📄 ${localPath}`
+        );
+        if (typeof window !== 'undefined' && window.electronAPI?.checkFilesExist && ov?._mediaCheckedPath !== localPath) {
+            ov._mediaCheckedPath = localPath;
+            window.electronAPI.checkFilesExist([localPath]).then((res) => {
+                const exists = Boolean(res && res[localPath]);
+                const prevMissing = Boolean(ov._mediaMissing);
+                ov._mediaMissing = !exists;
+                ov._mediaCheckedResolved = localPath;
+                if (this._selectedOv?.id === ov.id) {
+                    setBoxState(!exists, exists ? `📄 ${localPath}` : `⚠️ 本地文件不存在（可能来自其他电脑或已移动）: ${localPath}`);
+                }
+                if (prevMissing !== ov._mediaMissing) this._refreshList();
+            }).catch(() => {});
+        }
+    }
 }
 
 // ═══════════════════════════════════════════════
@@ -14390,6 +14723,7 @@ const INTRO_BADGE_BY_LAYOUT = {
     prism_reveal: '💎水晶棱镜',
     cloud_reveal: '☁️穿云而出',
     neon_bulb_digit: '💡霓虹发光数字',
+    nye_kinetic_reveal: '🎇跨年2027创意',
     audio_only: '💥纯音效无画面',
     ring: '⏱️光环倒数',
 };
@@ -14632,13 +14966,30 @@ function _syncIntroUIOnPanel(panel, ov = undefined) {
         const fixedWrap = c.querySelector('#rdp-intro-fixed-wrap');
         const transWrap = c.querySelector('#rdp-intro-transition-wrap');
         const dateWrap = c.querySelector('#rdp-intro-date-wrap');
+        const todayWrap = c.querySelector('#rdp-intro-today-date-wrap');
         if (fixedWrap) fixedWrap.style.display = centerMode === 'fixed' ? 'flex' : 'none';
         if (transWrap) transWrap.style.display = centerMode === 'transition_flip' ? 'flex' : 'none';
         if (dateWrap) dateWrap.style.display = centerMode === 'days_to_date' ? 'flex' : 'none';
+        if (todayWrap) todayWrap.style.display = centerMode === 'today_date' ? 'flex' : 'none';
         const daysPreview = c.querySelector('#rdp-intro-days-preview');
         if (daysPreview && typeof window.ReelsOverlay?.computeIntroDaysRemaining === 'function') {
             const computedDays = window.ReelsOverlay.computeIntroDaysRemaining(target.intro_target_date, target.intro_day_offset);
             daysPreview.textContent = `当前算得: ${computedDays}天`;
+        }
+        setIntroVal('rdp-intro-date-format', target.intro_date_format || 'mmdd');
+        setIntroVal('rdp-intro-today-custom-date', centerMode === 'today_date' ? (target.intro_target_date ?? '') : '');
+        setIntroVal('rdp-intro-today-offset', centerMode === 'today_date' ? (Number(target.intro_day_offset ?? 0) || 0) : 0);
+        const todayPreview = c.querySelector('#rdp-intro-today-preview');
+        if (todayPreview && typeof window.ReelsOverlay?.formatIntroDateDisplay === 'function') {
+            const fmtId = target.intro_date_format || 'mmdd';
+            const customDt = centerMode === 'today_date' ? (target.intro_target_date || '') : '';
+            const dayOff = centerMode === 'today_date' ? (target.intro_day_offset || 0) : 0;
+            if ((fmtId === 'flip_mmdd' || fmtId === 'flip_en_mon_dd') && typeof window.ReelsOverlay?.formatIntroYesterdayTodayPair === 'function') {
+                const [yStr, tStr] = window.ReelsOverlay.formatIntroYesterdayTodayPair(fmtId, dayOff, customDt);
+                todayPreview.textContent = `预览: ${yStr}→${tStr}`;
+            } else {
+                todayPreview.textContent = `预览: ${window.ReelsOverlay.formatIntroDateDisplay(fmtId, dayOff, customDt)}`;
+            }
         }
 
         setIntroVal('rdp-intro-bottom-text', target.intro_bottom_text ?? 'Christmas');
@@ -14723,6 +15074,22 @@ function _syncIntroOverlayFromPanel(panel, options = {}) {
         if (ov.intro_center_mode === 'transition_flip') {
             ov.intro_center_text = `${ov.intro_transition_from || '2026'}→${ov.intro_transition_to || '2027'}`;
             ov.intro_center_color = getVal('rdp-intro-transition-color') || getVal('rdp-intro-center-color') || '#F59E0B';
+        } else if (ov.intro_center_mode === 'today_date') {
+            ov.intro_date_format = getVal('rdp-intro-date-format') || ov.intro_date_format || 'mmdd';
+            ov.intro_target_date = String(getVal('rdp-intro-today-custom-date') ?? '').trim();
+            ov.intro_day_offset = Number(getVal('rdp-intro-today-offset') ?? 0) || 0;
+            ov.intro_center_color = getVal('rdp-intro-center-color') || '#FACC15';
+            if (typeof window.ReelsOverlay?.formatIntroDateDisplay === 'function') {
+                if ((ov.intro_date_format === 'flip_mmdd' || ov.intro_date_format === 'flip_en_mon_dd')
+                    && typeof window.ReelsOverlay?.formatIntroYesterdayTodayPair === 'function') {
+                    const [yStr, tStr] = window.ReelsOverlay.formatIntroYesterdayTodayPair(ov.intro_date_format, ov.intro_day_offset, ov.intro_target_date);
+                    ov.intro_center_text = `${yStr}→${tStr}`;
+                    ov.intro_transition_from = yStr;
+                    ov.intro_transition_to = tStr;
+                } else {
+                    ov.intro_center_text = window.ReelsOverlay.formatIntroDateDisplay(ov.intro_date_format, ov.intro_day_offset, ov.intro_target_date);
+                }
+            }
         } else {
             ov.intro_center_text = String(getVal('rdp-intro-center-text') ?? ov.intro_center_text ?? '37');
             ov.intro_center_color = getVal('rdp-intro-center-color') || '#FACC15';
@@ -14730,8 +15097,10 @@ function _syncIntroOverlayFromPanel(panel, options = {}) {
         if (ov.intro_layout === 'neon_bulb_digit') {
             ov.intro_color1 = ov.intro_center_color;
         }
-        ov.intro_target_date = String(getVal('rdp-intro-target-date') ?? '12-25').trim() || '12-25';
-        ov.intro_day_offset = Number(getVal('rdp-intro-day-offset') ?? 0) || 0;
+        if (ov.intro_center_mode !== 'today_date') {
+            ov.intro_target_date = String(getVal('rdp-intro-target-date') ?? '12-25').trim() || '12-25';
+            ov.intro_day_offset = Number(getVal('rdp-intro-day-offset') ?? 0) || 0;
+        }
         ov.intro_bottom_text = String(getVal('rdp-intro-bottom-text') ?? ov.intro_bottom_text ?? 'Christmas');
         ov.intro_bottom_color = getVal('rdp-intro-bottom-color') || '#FFFFFF';
         ov.intro_bottom_underline_enabled = Boolean(getVal('rdp-intro-underline-enabled'));
@@ -14958,6 +15327,7 @@ function _bindIntroCardEventsOnPanel(panel) {
         'rdp-intro-curtain-style', 'rdp-intro-curtain-text', 'rdp-intro-curtain-valance', 'rdp-intro-slat-count',
         'rdp-intro-top-text', 'rdp-intro-top-color',
         'rdp-intro-center-mode', 'rdp-intro-center-text', 'rdp-intro-center-color',
+        'rdp-intro-date-format', 'rdp-intro-today-custom-date', 'rdp-intro-today-offset',
         'rdp-intro-transition-from', 'rdp-intro-transition-to', 'rdp-intro-transition-color',
         'rdp-intro-target-date', 'rdp-intro-day-offset',
         'rdp-intro-bottom-text', 'rdp-intro-bottom-color',
@@ -15255,6 +15625,16 @@ function _enableIntroPresetOnPanel(panel, presetId = 'xmas_cp01') {
     return ov;
 }
 const FEATURED_NEW_INTRO_ORDER = new Map([
+    'neon_date_mmdd',
+    'neon_date_yyyy_mmdd',
+    'neon_date_english',
+    'neon_date_yesterday_flip',
+    'nye_slot_reel_2027',
+    'nye_ember_burn_2027',
+    'nye_scratch_foil_2027',
+    'nye_laser_outline_2027',
+    'nye_calendar_tear_2027',
+    'nye_polaroid_flash_2027',
     'black_text_fly_through',
     'black_mirror_slit',
     'black_bw_five_panels',
@@ -15302,6 +15682,7 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
     const introCategories = [
         ['all', '✨ 全部'],
         ['featured_new', '🆕 近期上新'],
+        ['nye_2027', '🎇 跨年2027创意'],
         ['black', '🖤 黑场开场'],
         ['dove', '🕊️ 白鸽信使'],
         ['neon_digit', '💡 霓虹数字'],
@@ -15652,11 +16033,30 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
                             <label>数字模式</label>
                             <select id="rdp-intro-center-mode" class="rop-select" style="flex:1;min-width:0;">
                                 <option value="fixed">自定义数字 / 时间 / 文案 (如 1 或 35)</option>
+                                <option value="today_date">📅 当天日期霓虹 (如 1201 / 2026 1201 / December 01)</option>
                                 <option value="transition_flip">🎆 数字跨年翻牌变化 (默认 2026→2027)</option>
                                 <option value="days_to_date">按目标日期自动算天数</option>
                                 <option value="countdown_sec">按开场秒数实时读秒 (3→2→1)</option>
                                 <option value="countup_sec">按开场秒数正向递增 (1→2→3)</option>
                             </select>
+                        </div>
+                        <div class="rop-row" id="rdp-intro-today-date-wrap" style="display:none;flex-wrap:wrap;gap:5px;align-items:center;">
+                            <label>日期格式</label>
+                            <select id="rdp-intro-date-format" class="rop-select" style="flex:1;min-width:130px;">
+                                <option value="mmdd">1201 (4位月日)</option>
+                                <option value="yyyy_mmdd">2026 1201 (年份+月日)</option>
+                                <option value="en_month_dd">December 01 (英文全称)</option>
+                                <option value="en_mon_dd">DEC 01 (英文缩写)</option>
+                                <option value="mm_dot_dd">12.01 (点分月日)</option>
+                                <option value="yyyy_dot_mm_dot_dd">2026.12.01 (完整日期)</option>
+                                <option value="zh_m_d">12月1日 (中文日期)</option>
+                                <option value="flip_mmdd">1130→1201 (昨日翻今日)</option>
+                                <option value="flip_en_mon_dd">NOV 30→DEC 01 (英文翻页)</option>
+                            </select>
+                            <input type="text" id="rdp-intro-today-custom-date" class="rop-input" value="" placeholder="留空=自动当天 (或填 12-01)" style="width:128px;">
+                            <span style="font-size:10.5px;color:var(--text-secondary);">校准</span>
+                            <input type="number" id="rdp-intro-today-offset" class="rop-input" value="0" step="1" style="width:48px;" title="天数偏移 (+1=明天, -1=昨天)">
+                            <span id="rdp-intro-today-preview" style="font-size:10.5px;color:#fde68a;font-weight:700;">—</span>
                         </div>
                         <div class="rop-row" id="rdp-intro-fixed-wrap">
                             <label>中心内容</label>
@@ -19028,6 +19428,7 @@ class ReelsStickerPanel {
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="all" style="font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(250,204,21,0.22);border:1px solid #facc15;color:#fef08a;cursor:pointer;">全部 (110)</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="高清写实" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">✨ 高清实拍</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="霓虹数字" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">💡 霓虹数字</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="跨年2027" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">🎆 跨年2027</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="飞羽红雀" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">🪶 红雀羽毛</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="圣诞经典" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">🔔 圣诞经典</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="萌物人物" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">⛄ 萌物人物</button>

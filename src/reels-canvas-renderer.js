@@ -250,6 +250,19 @@ const HOLIDAY_ICON_CATALOG = [
     { id: 'bright_oil_reindeer', emoji: '🦌', label: '油画暖冬驯鹿', category: '高清写实', accent: '#B45309', spriteKey: 'sticker_bright_oil_reindeer' },
     { id: 'bright_photo_lamb', emoji: '🐑', label: '写实阳光小羊', category: '高清写实', accent: '#FDE047', spriteKey: 'sticker_bright_photo_lamb' },
     { id: 'bright_oil_bunny', emoji: '🐇', label: '油画雪绒小兔', category: '高清写实', accent: '#F472B6', spriteKey: 'sticker_bright_oil_bunny' },
+    // 2026 -> 2027 New Year's Eve Viral Suite (8 animated interactive icons)
+    { id: 'nye_flip_clock_2027', emoji: '🕰️', label: '2026→2027 复古翻页钟', category: '跨年2027', accent: '#F59E0B' },
+    { id: 'nye_liquid_chrome_2027', emoji: '⚡', label: '液态铬金 2026→2027', category: '跨年2027', accent: '#E2E8F0' },
+    { id: 'nye_firework_skyburst', emoji: '🎆', label: '2027 午夜金焰烟花', category: '跨年2027', accent: '#FBBF24' },
+    { id: 'nye_champagne_toast', emoji: '🥂', label: '香槟碰杯金气泡', category: '跨年2027', accent: '#FDE68A' },
+    { id: 'nye_disco_ball_spin', emoji: '🪩', label: '午夜迪斯科闪球', category: '跨年2027', accent: '#CBD5E1' },
+    { id: 'nye_midnight_clock_12', emoji: '🕛', label: '跨年十二点金怀表', category: '跨年2027', accent: '#D4AF37' },
+    { id: 'nye_confetti_popper_2027', emoji: '🎉', label: '2027 礼花彩带炮筒', category: '跨年2027', accent: '#FB7185' },
+    { id: 'nye_faith_2027_crown', emoji: '🕊️', label: '2027 主恩祈愿金冠', category: '跨年2027', accent: '#FCD34D' },
+    { id: 'nye_slot_reels_2027', emoji: '🎰', label: '2027 老虎机滚轮', category: '跨年2027', accent: '#F59E0B' },
+    { id: 'nye_calendar_flip_page', emoji: '📆', label: '撕页日历 DEC31→JAN1', category: '跨年2027', accent: '#EF4444' },
+    { id: 'nye_cork_balloon_pop', emoji: '🍾', label: '软木塞爆破 2027气球', category: '跨年2027', accent: '#F472B6' },
+    { id: 'nye_film_polaroid_2027', emoji: '🎞️', label: '胶片闪光显影 2027', category: '跨年2027', accent: '#FBBF24' },
 ];
 
 const _BRIGHT_SPRITE_ICON_ASSETS = {
@@ -2613,6 +2626,494 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
             ctx.restore();
             break;
         }
+        case 'nye_flip_clock_2027': {
+            // Kinetic split-flap board: 2026 flipping into gold 2027
+            const cycle = ((t * 0.85) % 1 + 1) % 1;
+            const flipT = Math.min(1, Math.max(0, (cycle - 0.15) / 0.55));
+            const topHalfDone = flipT >= 0.5;
+            const flapScaleY = Math.cos(flipT * Math.PI);
+            // Dark charcoal casing + brass border
+            roundBox(-0.44, -0.28, 0.88, 0.56, 0.08, '#16161C', '#D4AF37', 0.024);
+            // Subtle warm rim sheen
+            roundBox(-0.40, -0.24, 0.80, 0.48, 0.06, '#0E0F14', 'rgba(253, 230, 138, 0.35)', 0.01);
+            // Side brass hinge lugs
+            roundBox(-0.45, -0.04, 0.06, 0.08, 0.015, '#D97706');
+            roundBox(0.39, -0.04, 0.06, 0.08, 0.015, '#D97706');
+            // 4 digit tiles for '202' + flipping last digit '6'->'7'
+            const digitsStatic = ['2', '0', '2'];
+            for (let di = 0; di < 3; di++) {
+                const tx = -0.35 + di * 0.175;
+                roundBox(tx, -0.17, 0.155, 0.34, 0.03, '#22242E', '#475569', 0.01);
+                ctx.fillStyle = '#F8FAFC';
+                ctx.font = '800 0.21px "Archivo", "Arial Black", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                if (typeof ctx.fillText === 'function') ctx.fillText(digitsStatic[di], tx + 0.0775, 0.01);
+            }
+            // Last slot transitioning 6 -> 7 with split-flap scale + champagne gold highlight
+            const fx = 0.175;
+            roundBox(fx, -0.17, 0.18, 0.34, 0.03, '#292214', '#F59E0B', 0.018);
+            ctx.save();
+            ctx.translate(fx + 0.09, 0);
+            ctx.scale(1, Math.max(0.14, Math.abs(flapScaleY)));
+            ctx.fillStyle = topHalfDone ? '#FDE047' : '#F8FAFC';
+            ctx.font = '900 0.22px "Archivo", "Arial Black", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (typeof ctx.fillText === 'function') ctx.fillText(topHalfDone ? '7' : '6', 0, 0.008);
+            ctx.restore();
+            // Horizontal split-flap gap shadow line
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.72)';
+            ctx.lineWidth = 0.016;
+            ctx.beginPath();
+            ctx.moveTo(-0.37, 0);
+            ctx.lineTo(0.37, 0);
+            ctx.stroke();
+            // Tiny golden spark dot pulsing on reveal
+            const sparkR = 0.025 + Math.abs(Math.sin(t * 5.2)) * 0.022;
+            circle(0.34, -0.22, sparkR, '#FEF08A');
+            break;
+        }
+        case 'nye_liquid_chrome_2027': {
+            // 3D liquid chrome morph badge '2026 -> 2027' with animated specular sweep
+            const pillGrad = ctx.createLinearGradient(-0.44, -0.26, 0.44, 0.26);
+            pillGrad.addColorStop(0, '#090D16');
+            pillGrad.addColorStop(0.5, '#1E293B');
+            pillGrad.addColorStop(1, '#0B0F1A');
+            roundBox(-0.45, -0.26, 0.90, 0.52, 0.22, pillGrad, '#CBD5E1', 0.024);
+            // Animated diagonal mirror glint sweep
+            const sweepX = ((t * 1.1) % 1.4) - 0.7;
+            ctx.save();
+            roundBox(-0.43, -0.24, 0.86, 0.48, 0.20, null);
+            if (typeof ctx.clip === 'function') ctx.clip();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+            ctx.beginPath();
+            ctx.moveTo(sweepX - 0.14, -0.30);
+            ctx.lineTo(sweepX + 0.04, -0.30);
+            ctx.lineTo(sweepX - 0.06, 0.30);
+            ctx.lineTo(sweepX - 0.24, 0.30);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+            // Morph label
+            const show2027 = Math.sin(t * 2.6) >= -0.15;
+            const chromeGrad = ctx.createLinearGradient(0, -0.15, 0, 0.16);
+            chromeGrad.addColorStop(0, '#FFFFFF');
+            chromeGrad.addColorStop(0.45, '#CBD5E1');
+            chromeGrad.addColorStop(0.55, '#475569');
+            chromeGrad.addColorStop(1, '#F8FAFC');
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = '900 0.23px "Cinzel", "Bodoni Moda", serif';
+            ctx.fillStyle = chromeGrad;
+            ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+            ctx.lineWidth = 0.008;
+            const txt = show2027 ? '2027' : '2026→27';
+            if (!show2027) ctx.font = '800 0.165px "Cinzel", "Bodoni Moda", serif';
+            if (typeof ctx.fillText === 'function') ctx.fillText(txt, 0, 0.015);
+            if (typeof ctx.strokeText === 'function') ctx.strokeText(txt, 0, 0.015);
+            // Chromatic 4-point star glint
+            const gx = -0.30 + Math.cos(t * 3.1) * 0.06;
+            const gy = -0.16;
+            const gs = 0.045 + Math.abs(Math.sin(t * 4.5)) * 0.03;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.moveTo(gx, gy - gs);
+            ctx.lineTo(gx + gs * 0.28, gy - gs * 0.28);
+            ctx.lineTo(gx + gs, gy);
+            ctx.lineTo(gx + gs * 0.28, gy + gs * 0.28);
+            ctx.lineTo(gx, gy + gs);
+            ctx.lineTo(gx - gs * 0.28, gy + gs * 0.28);
+            ctx.lineTo(gx - gs, gy);
+            ctx.lineTo(gx - gs * 0.28, gy - gs * 0.28);
+            ctx.closePath();
+            ctx.fill();
+            break;
+        }
+        case 'nye_firework_skyburst': {
+            const fwSprite = _resolveBrightSpriteImage('ornament_nye_gold_firework_burst');
+            const pulse = 0.94 + Math.sin(t * 4.8) * 0.05;
+            if (fwSprite && typeof ctx.drawImage === 'function') {
+                ctx.save();
+                ctx.scale(pulse, pulse);
+                ctx.drawImage(fwSprite, -0.45, -0.45, 0.90, 0.90);
+                ctx.restore();
+            } else {
+                circle(0, 0, 0.12, '#FFFBEB', '#F59E0B', 0.02);
+            }
+            // Live expanding golden embers (animates in both Chromium & headless Node)
+            const burstPhase = ((t * 1.15) % 1 + 1) % 1;
+            const rays = 14;
+            for (let i = 0; i < rays; i++) {
+                const ang = (i / rays) * Math.PI * 2 + Math.sin(t * 0.8) * 0.08;
+                const rInner = 0.10 + burstPhase * 0.16;
+                const rOuter = 0.22 + burstPhase * 0.22;
+                ctx.strokeStyle = i % 2 === 0 ? '#FDE047' : '#F59E0B';
+                ctx.lineWidth = 0.016;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(ang) * rInner, Math.sin(ang) * rInner);
+                ctx.lineTo(Math.cos(ang) * rOuter, Math.sin(ang) * rOuter);
+                ctx.stroke();
+                circle(Math.cos(ang) * rOuter, Math.sin(ang) * rOuter, 0.020 * (1 - burstPhase * 0.45), i % 3 === 0 ? '#FFFFFF' : '#FBBF24');
+            }
+            // Crisp center 2027 badge
+            roundBox(-0.18, -0.09, 0.36, 0.18, 0.09, 'rgba(18, 12, 6, 0.86)', '#FDE68A', 0.016);
+            ctx.fillStyle = '#FEF08A';
+            ctx.font = '800 0.105px "Cinzel", serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (typeof ctx.fillText === 'function') ctx.fillText('2027', 0, 0.008);
+            break;
+        }
+        case 'nye_champagne_toast': {
+            const fluteSprite = _resolveBrightSpriteImage('ornament_nye_champagne_flutes');
+            const tilt = Math.sin(t * 4.2) * 0.04;
+            if (fluteSprite && typeof ctx.drawImage === 'function') {
+                ctx.save();
+                ctx.rotate(tilt);
+                ctx.drawImage(fluteSprite, -0.45, -0.45, 0.90, 0.90);
+                ctx.restore();
+            } else {
+                // Clean clinking twin crystal flutes vector fallback
+                for (const dir of [-1, 1]) {
+                    ctx.save();
+                    ctx.translate(dir * 0.13, 0.02);
+                    ctx.rotate(dir * (0.20 + tilt));
+                    roundBox(-0.08, -0.32, 0.16, 0.28, [0.02, 0.02, 0.07, 0.07], 'rgba(254, 240, 138, 0.42)', '#FDE68A', 0.02);
+                    ctx.strokeStyle = '#F59E0B';
+                    ctx.lineWidth = 0.022;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -0.04);
+                    ctx.lineTo(0, 0.26);
+                    ctx.moveTo(-0.09, 0.26);
+                    ctx.lineTo(0.09, 0.26);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+            // Rising effervescent champagne bubbles animated smoothly over time
+            for (let b = 0; b < 6; b++) {
+                const prog = ((t * 0.9 + b * 0.17) % 1 + 1) % 1;
+                const bx = (b % 2 === 0 ? -0.10 : 0.10) + Math.sin(prog * 8 + b) * 0.035;
+                const by = 0.10 - prog * 0.48;
+                const br = 0.018 + (b % 3) * 0.007;
+                circle(bx, by, br, 'rgba(255, 251, 235, 0.9)', '#F59E0B', 0.006);
+            }
+            // Rim clink sparkle
+            const clinkR = 0.032 + Math.abs(Math.sin(t * 6.0)) * 0.025;
+            circle(0, -0.24, clinkR, '#FEF9C3');
+            break;
+        }
+        case 'nye_disco_ball_spin': {
+            const discoSprite = _resolveBrightSpriteImage('ornament_nye_disco_mirror_ball');
+            // Hanging chain
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 0.022;
+            ctx.beginPath();
+            ctx.moveTo(0, -0.47);
+            ctx.lineTo(0, -0.32);
+            ctx.stroke();
+            if (discoSprite && typeof ctx.drawImage === 'function') {
+                ctx.save();
+                ctx.rotate(Math.sin(t * 2.2) * 0.06);
+                ctx.drawImage(discoSprite, -0.42, -0.38, 0.84, 0.84);
+                ctx.restore();
+            } else {
+                const sphereGrad = ctx.createRadialGradient(-0.10, -0.04, 0.04, 0, 0.04, 0.34);
+                sphereGrad.addColorStop(0, '#FFFFFF');
+                sphereGrad.addColorStop(0.45, '#CBD5E1');
+                sphereGrad.addColorStop(1, '#475569');
+                circle(0, 0.04, 0.33, sphereGrad, '#FDE68A', 0.018);
+            }
+            // Rotating mirror glint beams + orbiting facet sparkles
+            for (let beam = 0; beam < 4; beam++) {
+                const bAng = t * 1.9 + beam * (Math.PI / 2);
+                const bx1 = Math.cos(bAng) * 0.33;
+                const by1 = 0.04 + Math.sin(bAng) * 0.33;
+                const bx2 = Math.cos(bAng) * 0.47;
+                const by2 = 0.04 + Math.sin(bAng) * 0.47;
+                ctx.strokeStyle = beam % 2 === 0 ? 'rgba(253, 224, 71, 0.85)' : 'rgba(244, 114, 182, 0.82)';
+                ctx.lineWidth = 0.02;
+                ctx.beginPath();
+                ctx.moveTo(bx1, by1);
+                ctx.lineTo(bx2, by2);
+                ctx.stroke();
+                circle(bx2, by2, 0.022, '#FFFFFF');
+            }
+            break;
+        }
+        case 'nye_midnight_clock_12': {
+            const clockSprite = _resolveBrightSpriteImage('ornament_nye_midnight_clock');
+            if (clockSprite && typeof ctx.drawImage === 'function') {
+                ctx.drawImage(clockSprite, -0.44, -0.44, 0.88, 0.88);
+            } else {
+                circle(0, -0.38, 0.07, null, '#D4AF37', 0.026);
+                circle(0, 0.04, 0.37, '#FFFDF7', '#D4AF37', 0.036);
+                circle(0, 0.04, 0.31, null, 'rgba(180, 130, 45, 0.5)', 0.01);
+            }
+            // Live ticking gold hands approaching / sweeping midnight (12:00)
+            const cyOff = clockSprite ? 0.03 : 0.04;
+            const secAng = -Math.PI / 2 + t * Math.PI * 2;
+            const minAng = -Math.PI / 2 - Math.abs(Math.sin(t * 1.6)) * 0.14;
+            // Hour hand straight at 12
+            ctx.strokeStyle = '#1E1B18';
+            ctx.lineWidth = 0.028;
+            ctx.beginPath();
+            ctx.moveTo(0, cyOff);
+            ctx.lineTo(0, cyOff - 0.14);
+            ctx.stroke();
+            // Minute hand near 11:59 -> 12:00
+            ctx.lineWidth = 0.022;
+            ctx.beginPath();
+            ctx.moveTo(0, cyOff);
+            ctx.lineTo(Math.cos(minAng) * 0.20, cyOff + Math.sin(minAng) * 0.20);
+            ctx.stroke();
+            // Brass second hand sweep
+            ctx.strokeStyle = '#DC2626';
+            ctx.lineWidth = 0.014;
+            ctx.beginPath();
+            ctx.moveTo(0, cyOff);
+            ctx.lineTo(Math.cos(secAng) * 0.22, cyOff + Math.sin(secAng) * 0.22);
+            ctx.stroke();
+            circle(0, cyOff, 0.028, '#F59E0B');
+            break;
+        }
+        case 'nye_confetti_popper_2027': {
+            // Bold black-and-gold chevron party popper with serpentine streamers + 2027 badge
+            ctx.save();
+            ctx.translate(-0.18, 0.19);
+            ctx.rotate(-0.68);
+            ctx.beginPath();
+            ctx.moveTo(-0.22, 0.27);
+            ctx.lineTo(0.20, -0.15);
+            ctx.lineTo(-0.10, -0.25);
+            ctx.closePath();
+            const coneGrad = ctx.createLinearGradient(-0.20, 0.24, 0.18, -0.20);
+            coneGrad.addColorStop(0, '#0F172A');
+            coneGrad.addColorStop(0.32, '#D4AF37');
+            coneGrad.addColorStop(0.65, '#1E293B');
+            coneGrad.addColorStop(1, '#FDE047');
+            ctx.fillStyle = coneGrad;
+            ctx.fill();
+            ctx.strokeStyle = '#FEF08A';
+            ctx.lineWidth = 0.02;
+            ctx.stroke();
+            ctx.restore();
+            // Sweeping metallic gold & rose serpentine ribbons
+            const sway = Math.sin(t * 4.5) * 0.04;
+            ctx.strokeStyle = '#FDE047';
+            ctx.lineWidth = 0.022;
+            ctx.beginPath();
+            ctx.moveTo(-0.02, 0.02);
+            ctx.quadraticCurveTo(0.14, -0.22 + sway, 0.36, -0.14 - sway);
+            ctx.stroke();
+            ctx.strokeStyle = '#FB7185';
+            ctx.lineWidth = 0.02;
+            ctx.beginPath();
+            ctx.moveTo(-0.04, 0.06);
+            ctx.quadraticCurveTo(0.20, 0.02 - sway, 0.40, 0.18 + sway);
+            ctx.stroke();
+            // Erupting animated confetti pieces + streamers
+            const confColors = ['#FDE047', '#FB7185', '#38BDF8', '#F59E0B', '#F8FAFC', '#C084FC'];
+            for (let c = 0; c < 10; c++) {
+                const p = ((t * 1.1 + c * 0.11) % 1 + 1) % 1;
+                const cx2 = -0.02 + p * (0.42 - (c % 3) * 0.07);
+                const cy2 = -0.02 - Math.sin(p * Math.PI) * 0.32 + (c - 4.5) * 0.055 * p;
+                ctx.save();
+                ctx.translate(cx2, cy2);
+                ctx.rotate(t * 5 + c);
+                roundBox(-0.034, -0.018, 0.068, 0.036, 0.008, confColors[c % confColors.length]);
+                ctx.restore();
+            }
+            roundBox(-0.08, -0.40, 0.46, 0.19, 0.08, 'rgba(17, 24, 39, 0.92)', '#FDE047', 0.02);
+            ctx.fillStyle = '#FEF08A';
+            ctx.font = '900 0.11px "Cinzel", serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (typeof ctx.fillText === 'function') ctx.fillText('2027', 0.15, -0.30);
+            break;
+        }
+        case 'nye_faith_2027_crown': {
+            // Radiant Christian NYE crown + minimalist cross + warm rising embers
+            const glowR = 0.36 + Math.sin(t * 3.2) * 0.025;
+            const halo = ctx.createRadialGradient(0, -0.02, 0.04, 0, -0.02, glowR);
+            halo.addColorStop(0, 'rgba(254, 243, 199, 0.65)');
+            halo.addColorStop(0.6, 'rgba(245, 158, 11, 0.22)');
+            halo.addColorStop(1, 'rgba(245, 158, 11, 0)');
+            circle(0, -0.02, glowR, halo);
+            // Crown silhouette with cross pinnacle
+            ctx.beginPath();
+            ctx.moveTo(-0.32, 0.14);
+            ctx.lineTo(-0.36, -0.14);
+            ctx.lineTo(-0.16, -0.02);
+            ctx.lineTo(0, -0.24);
+            ctx.lineTo(0.16, -0.02);
+            ctx.lineTo(0.36, -0.14);
+            ctx.lineTo(0.32, 0.14);
+            ctx.closePath();
+            const crownGrad = ctx.createLinearGradient(-0.3, -0.2, 0.3, 0.14);
+            crownGrad.addColorStop(0, '#FEF08A');
+            crownGrad.addColorStop(0.5, '#D4AF37');
+            crownGrad.addColorStop(1, '#B45309');
+            ctx.fillStyle = crownGrad;
+            ctx.fill();
+            ctx.strokeStyle = '#FFFBEB';
+            ctx.lineWidth = 0.018;
+            ctx.stroke();
+            // Minimalist gold cross atop crown
+            ctx.strokeStyle = '#FFFBEB';
+            ctx.lineWidth = 0.032;
+            ctx.beginPath();
+            ctx.moveTo(0, -0.40);
+            ctx.lineTo(0, -0.24);
+            ctx.moveTo(-0.075, -0.34);
+            ctx.lineTo(0.075, -0.34);
+            ctx.stroke();
+            // Ribbon banner below
+            roundBox(-0.34, 0.16, 0.68, 0.18, 0.07, '#1C1917', '#D4AF37', 0.018);
+            ctx.fillStyle = '#FEF3C7';
+            ctx.font = '800 0.095px "Cinzel", serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (typeof ctx.fillText === 'function') ctx.fillText('2027 GRACE', 0, 0.252);
+            // Rising golden prayer sparks
+            for (let s = 0; s < 4; s++) {
+                const sp = ((t * 0.7 + s * 0.25) % 1 + 1) % 1;
+                circle(-0.26 + s * 0.17, 0.06 - sp * 0.38, 0.016, 'rgba(254, 240, 138, 0.92)');
+            }
+            break;
+        }
+        case 'nye_slot_reels_2027': {
+            // Vintage casino slot machine drums rolling 2·0·2·[6->7] with side pull lever
+            const cyc = ((t * 0.9) % 1 + 1) % 1;
+            const leverY = -0.18 + Math.sin(Math.min(1, cyc * 2.2) * Math.PI) * 0.32;
+            // Side lever arm + red knob
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 0.032;
+            ctx.beginPath();
+            ctx.moveTo(0.36, 0.08);
+            ctx.lineTo(0.44, leverY);
+            ctx.stroke();
+            circle(0.44, leverY, 0.055, '#EF4444', '#FEF08A', 0.014);
+            // Outer brushed gold casing
+            roundBox(-0.46, -0.25, 0.84, 0.50, 0.07, '#1C1917', '#D4AF37', 0.025);
+            const digits = ['2', '0', '2', '7'];
+            const lockAt = [0.10, 0.22, 0.34, 0.46];
+            for (let di = 0; di < 4; di++) {
+                const rx = -0.40 + di * 0.185;
+                roundBox(rx, -0.16, 0.16, 0.32, 0.025, '#FFFDF5', '#92400E', 0.014);
+                const locked = cyc >= lockAt[di];
+                const spinRoll = Math.sin(t * 24 + di * 2.1) * 0.055;
+                const dChar = locked ? digits[di] : String((di === 3 ? 6 : Math.floor(t * 14 + di * 3)) % 10);
+                ctx.save();
+                ctx.translate(rx + 0.08, locked ? 0.01 : spinRoll);
+                ctx.fillStyle = (di === 3 && locked) ? '#B45309' : '#1E1B18';
+                ctx.font = '900 0.20px "Archivo", "Arial Black", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                if (typeof ctx.fillText === 'function') ctx.fillText(dChar, 0, 0);
+                ctx.restore();
+            }
+            if (cyc >= 0.46) {
+                circle(0.24, -0.23, 0.035 + Math.abs(Math.sin(t * 8)) * 0.02, '#FEF08A');
+            }
+            break;
+        }
+        case 'nye_calendar_flip_page': {
+            // 3D desk calendar sheet DEC 31 2026 curling up to reveal gold JAN 1 2027
+            const p = ((t * 0.78) % 1 + 1) % 1;
+            const peel = Math.min(1, Math.max(0, (p - 0.15) / 0.55));
+            roundBox(-0.36, -0.34, 0.72, 0.72, 0.07, '#FFFDF7', '#B45309', 0.024);
+            // Red/gold header strip + twin spiral rings
+            roundBox(-0.36, -0.34, 0.72, 0.18, [0.07, 0.07, 0, 0], '#991B1B');
+            for (const rx of [-0.18, 0.18]) {
+                roundBox(rx - 0.025, -0.42, 0.05, 0.13, 0.02, '#FDE047', '#92400E', 0.012);
+            }
+            // Underlying revealed 2027 gold sheet
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#B45309';
+            ctx.font = '800 0.09px "Cinzel", serif';
+            if (typeof ctx.fillText === 'function') ctx.fillText('JAN 1', 0, -0.24);
+            ctx.fillStyle = '#1E1B18';
+            ctx.font = '900 0.22px "Archivo", sans-serif';
+            if (typeof ctx.fillText === 'function') ctx.fillText(peel > 0.45 ? '2027' : '2026', 0, 0.10);
+            // Peeling curling page corner shadow
+            if (peel > 0.04 && peel < 0.96) {
+                ctx.save();
+                ctx.translate(0, -0.14 * peel);
+                ctx.scale(1, Math.max(0.15, 1 - peel));
+                roundBox(-0.34, -0.14, 0.68, 0.50, 0.04, 'rgba(245, 232, 200, 0.88)', '#D97706', 0.014);
+                ctx.restore();
+            }
+            circle(0.24, 0.24, 0.032 + Math.abs(Math.sin(t * 5)) * 0.018, '#EF4444');
+            break;
+        }
+        case 'nye_cork_balloon_pop': {
+            // Emerald champagne bottleneck on bottom-left shooting golden cork -> floating shiny 2027 foil balloon
+            const prog = ((t * 1.15) % 1 + 1) % 1;
+            const hover = Math.sin(t * 3.8) * 0.035;
+            // Balloon body (shifted right for clean separation from cork & bottleneck)
+            const bGrad = ctx.createRadialGradient(0.02, -0.12 + hover, 0.05, 0.10, -0.04 + hover, 0.34);
+            bGrad.addColorStop(0, '#FEF9C3');
+            bGrad.addColorStop(0.55, '#F59E0B');
+            bGrad.addColorStop(1, '#92400E');
+            circle(0.10, -0.05 + hover, 0.29, bGrad, '#FEF08A', 0.018);
+            ctx.strokeStyle = '#FDE68A';
+            ctx.lineWidth = 0.016;
+            ctx.beginPath();
+            ctx.moveTo(0.10, 0.24 + hover);
+            ctx.quadraticCurveTo(0.15, 0.34, 0.07, 0.45);
+            ctx.stroke();
+            ctx.fillStyle = '#1C1917';
+            ctx.font = '900 0.155px "Cinzel", serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (typeof ctx.fillText === 'function') ctx.fillText('2027', 0.10, -0.04 + hover);
+            // Tilted green champagne bottle neck at bottom-left
+            ctx.save();
+            ctx.translate(-0.34, 0.28);
+            ctx.rotate(-0.42);
+            roundBox(-0.07, -0.09, 0.14, 0.26, 0.03, '#166534', '#FDE047', 0.014);
+            roundBox(-0.045, -0.17, 0.09, 0.09, 0.02, '#D4AF37');
+            ctx.restore();
+            // Flying cork & fizz sparks upward-left
+            const corkY = 0.04 - prog * 0.34;
+            const corkX = -0.34 - prog * 0.06;
+            roundBox(corkX - 0.045, corkY - 0.055, 0.09, 0.11, 0.025, '#D97706', '#FEF3C7', 0.012);
+            circle(0.32, -0.30 + Math.cos(t * 5) * 0.05, 0.032 + Math.sin(prog * Math.PI) * 0.022, '#FB7185');
+            break;
+        }
+        case 'nye_film_polaroid_2027': {
+            // 35mm film sprockets scrolling + tilted Polaroid instant frame developing 2027
+            const scrollY = (t * 0.4) % 0.18;
+            // Dark film strip column on left
+            roundBox(-0.42, -0.42, 0.34, 0.84, 0.03, '#111827', '#475569', 0.014);
+            for (let r = -2; r <= 3; r++) {
+                const py = -0.34 + r * 0.18 + scrollY;
+                if (py >= -0.40 && py <= 0.36) {
+                    roundBox(-0.39, py, 0.06, 0.08, 0.01, '#E2E8F0');
+                    roundBox(-0.17, py, 0.06, 0.08, 0.01, '#E2E8F0');
+                }
+            }
+            // Angled Polaroid frame on right
+            ctx.save();
+            ctx.translate(0.10, 0.02);
+            ctx.rotate(0.08 + Math.sin(t * 2.5) * 0.02);
+            roundBox(-0.26, -0.34, 0.52, 0.68, 0.03, '#FFFDF7', '#CBD5E1', 0.014);
+            const devGlow = ctx.createLinearGradient(-0.2, -0.26, 0.2, 0.16);
+            devGlow.addColorStop(0, '#0F172A');
+            devGlow.addColorStop(1, '#331D0E');
+            roundBox(-0.21, -0.28, 0.42, 0.44, 0.02, devGlow, '#F59E0B', 0.01);
+            ctx.fillStyle = '#FDE047';
+            ctx.font = '900 0.145px "Cinzel", serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (typeof ctx.fillText === 'function') ctx.fillText('2027', 0, -0.06);
+            ctx.restore();
+            circle(0.32, -0.30, 0.038 + Math.abs(Math.sin(t * 6)) * 0.025, '#FEF9C3');
+            break;
+        }
         default: {
             const neonSpec = _NEON_DIGIT_SPEC_MAP[kind];
             if (neonSpec) {
@@ -3445,7 +3946,8 @@ function drawSpeechWritingTip(ctx, kind, x, y, size, angle, time = 0) {
     if (CLASSIC_TIP_DIRECT_SET.has(kind)) {
         _drawClassicWritingTipLocal(ctx, kind);
     } else if (HOLIDAY_ICON_SET.has(kind)) {
-        drawHolidayStickerIcon(ctx, kind, 0.44, -0.46, 0.94, { angleDeg: 0, time: t });
+        const isNye = kind.startsWith('nye_');
+        drawHolidayStickerIcon(ctx, kind, isNye ? 0.64 : 0.44, isNye ? -0.56 : -0.46, isNye ? 0.90 : 0.94, { angleDeg: 0, time: t });
     } else {
         _drawClassicWritingTipLocal(ctx, 'quill');
     }
@@ -5067,6 +5569,7 @@ class ReelsCanvasRenderer {
                         padY: (padTop + padBottom) * 0.5,
                         padTop,
                         padBottom,
+                        time: Number(currentTime) || 0,
                     });
                 }
             } else if (isBrush) {
@@ -8602,7 +9105,8 @@ class ReelsCanvasRenderer {
                         padBottom,
                         connected: s.box_connected !== false,
                         radius: s.box_radius ?? 14,
-                        seed: (typeof pageStartIdx === 'number' ? pageStartIdx : 0) + 17
+                        seed: (typeof pageStartIdx === 'number' ? pageStartIdx : 0) + 17,
+                        time: Number(currentTime) || 0
                     });
                 }
             } else {

@@ -1868,8 +1868,18 @@ app.whenReady().then(async () => {
         return ['append', 'replace', 'cancel'][result.response] || 'cancel';
     });
 
-    handleTrusted('get-app-version', () => {
+    const getResolvedAppVersion = () => {
+        if (!app.isPackaged) {
+            try {
+                const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
+                if (pkg && pkg.version) return String(pkg.version);
+            } catch (_) {}
+        }
         return app.getVersion();
+    };
+
+    handleTrusted('get-app-version', () => {
+        return getResolvedAppVersion();
     });
 
     handleTrusted('select-directory', async () => {
@@ -3397,11 +3407,41 @@ app.whenReady().then(async () => {
         initAutoUpdater(mainWindow, log);
     } else {
         log('[Updater] 开发模式，跳过自动更新初始化');
-        // 开发模式下注册 fallback handler，避免前端报错
-        handleTrusted('get-update-channel', () => ({
-            channel: 'stable', currentVersion: app.getVersion(), isBeta: false,
-        }));
-        handleTrusted('set-update-channel', () => ({ success: true, channel: 'stable' }));
+        const resolvedVer = (() => {
+            if (!app.isPackaged) {
+                try {
+                    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
+                    if (pkg && pkg.version) return String(pkg.version);
+                } catch (_) {}
+            }
+            return app.getVersion();
+        })();
+        const fallbackUpdatePrefs = {
+            channel: 'stable',
+            notifyStable: true,
+            notifyBeta: false,
+        };
+        const buildFallbackPrefs = () => ({
+            ...fallbackUpdatePrefs,
+            currentVersion: resolvedVer,
+            isBeta: /-(beta|alpha|rc|dev)\b/i.test(resolvedVer || ''),
+            isPortable: Boolean(_portableMode),
+        });
+        // 开发/便携标志模式下注册完整 fallback handler，避免前端报错
+        handleTrusted('get-update-channel', () => buildFallbackPrefs());
+        handleTrusted('get-update-prefs', () => buildFallbackPrefs());
+        handleTrusted('set-update-channel', (_ev, ch) => {
+            fallbackUpdatePrefs.notifyBeta = ch === 'beta';
+            fallbackUpdatePrefs.channel = fallbackUpdatePrefs.notifyBeta ? 'beta' : 'stable';
+            return { success: true, ...buildFallbackPrefs() };
+        });
+        handleTrusted('set-update-prefs', (_ev, prefs = {}) => {
+            if (typeof prefs?.notifyStable === 'boolean') fallbackUpdatePrefs.notifyStable = prefs.notifyStable;
+            if (typeof prefs?.notifyBeta === 'boolean') fallbackUpdatePrefs.notifyBeta = prefs.notifyBeta;
+            else if (typeof prefs?.channel === 'string') fallbackUpdatePrefs.notifyBeta = prefs.channel === 'beta';
+            fallbackUpdatePrefs.channel = fallbackUpdatePrefs.notifyBeta ? 'beta' : 'stable';
+            return { success: true, ...buildFallbackPrefs() };
+        });
     }
 });
 

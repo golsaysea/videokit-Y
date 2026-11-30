@@ -1761,13 +1761,17 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
     };
 });
 
-// —— 💡 霓虹灯泡发光悬浮大数字预设 (4款 · 含 2026→2027 跨年变化) ——
+// —— 💡 霓虹灯泡发光悬浮大数字预设 (8款 · 含 2026→2027 跨年变化 + 当天日期自动霓虹 1201 / 2026 1201 / December 01 / 昨日→今日翻页) ——
 [
     ['neon_year_2026_2027', '🎆 霓虹跨年 2026→2027 翻牌 (数字可改)', '2026 暖灯渐燃 → 午夜烟花绽放 → 2027 鎏金霓虹点亮，前后数字皆可自定义', 'neon_digit', 'neon_bulb_digit', 'transition_flip', '2026→2027', '#F59E0B', '#FFFBEB', 3.8, -360, true, 'countdown_321_tension', '2026', '2027', 210, true],
+    ['neon_date_mmdd', '📅 霓虹当天日期 "1201" (自动读日历 · 格式可切)', '自动读取当天月日（如 1201），支持一键切换 2026 1201 / December 01 / DEC 01 / 天数校准', 'neon_digit', 'neon_bulb_digit', 'today_date', '1201', '#EC4899', '#FFFBEB', 4.2, -360, false, 'warm_piano_strings_atonement', '2026', '2027', 230, true, 'mmdd', ''],
+    ['neon_date_yyyy_mmdd', '📅 霓虹年份+日期 "2026 1201" (自动读当天)', '自动显示当年+月日（如 2026 1201），暖金霓虹灯管+全幅均匀暖白灯珠阵', 'neon_digit', 'neon_bulb_digit', 'today_date', '2026 1201', '#F59E0B', '#FFFBEB', 4.2, -360, false, 'countdown_321_tension', '2026', '2027', 205, true, 'yyyy_mmdd', ''],
+    ['neon_date_english', '📅 英文日期霓虹 "December 01" (自动读当天)', '自动显示英文月份+日期（如 December 01），优雅衬线霓虹光晕+暖白灯泡点阵', 'neon_digit', 'neon_bulb_digit', 'today_date', 'December 01', '#A855F7', '#FEF08A', 4.2, -360, false, 'sacred_worship_strings_swell', '2026', '2027', 190, true, 'en_month_dd', ''],
+    ['neon_date_yesterday_flip', '📆 霓虹日期翻页 "昨日→今日" (如 1130→1201)', '自动读取昨天翻牌切换为今天日期（如 1130→1201），每日日签/灵修打卡爆款开场', 'neon_digit', 'neon_bulb_digit', 'today_date', '1130→1201', '#38BDF8', '#FFFBEB', 3.8, -360, true, 'countdown_321_tension', '1130', '1201', 215, true, 'flip_mmdd', ''],
     ['neon_bulb_1_day', '💡 霓虹灯泡发光数字 "1" (FB448同款)', '空中悬浮紫红霓虹发光框+暖白亮灯点阵，配正片直接开讲', 'neon_digit', 'neon_bulb_digit', 'fixed', '1', '#D946EF', '#FFFBEB', 4.5, -390, false, 'warm_piano_strings_atonement'],
     ['neon_bulb_321_count', '💡 霓虹灯泡 3→2→1 动态倒数', '每秒逐格点亮暖白灯泡3→2→1倒数切入正文配音', 'neon_digit', 'neon_bulb_digit', 'countdown_sec', '3', '#EC4899', '#FEF08A', 3.0, -340, true, 'countdown_321_tension'],
     ['neon_bulb_7_gold', '✨ 暖金圣殿霓虹灯泡大数字 "7"', '晨光圣金霓虹发光轮廓+暖白灯珠闪烁，适合"第X天/7个祷告"', 'neon_digit', 'neon_bulb_digit', 'fixed', '7', '#F59E0B', '#FFFFFF', 4.5, -390, false, 'sacred_worship_strings_swell'],
-].forEach(([id, name, tag, cat, layout, mode, txt, glowHex, bulbHex, dur, offY, delayBody, audioId, fromVal, toVal, fsVal, introIsNew]) => {
+].forEach(([id, name, tag, cat, layout, mode, txt, glowHex, bulbHex, dur, offY, delayBody, audioId, fromVal, toVal, fsVal, introIsNew, dateFmtVal, targetDateVal]) => {
     INTRO_COUNTDOWN_PRESETS[id] = {
         id, name, tag,
         intro_category: cat,
@@ -1782,9 +1786,10 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
         intro_top_text: '',
         intro_center_mode: mode,
         intro_center_text: txt,
+        intro_date_format: dateFmtVal || 'mmdd',
         intro_transition_from: fromVal || '2026',
         intro_transition_to: toVal || '2027',
-        intro_target_date: '12-25',
+        intro_target_date: targetDateVal !== undefined ? targetDateVal : (mode === 'today_date' ? '' : '12-25'),
         intro_day_offset: 0,
         intro_bottom_text: '',
         intro_top_font_family: 'Montserrat',
@@ -1799,6 +1804,105 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
         intro_backdrop_scrim: 0,
         intro_offset_y: offY,
         intro_audio_preset: audioId,
+    };
+});
+
+// 🎆 2026→2027 跨年病毒创意开场（6款高留存物理/光影机械转场：老虎机滚轮 / 余烬灼烧 / 银箔刮刮卡 / 激光一笔重绘 / 3D手撕台历 / 35mm拍立得显影）
+[
+    [
+        'nye_slot_reel_2027',
+        '🎰 2026→2027 机械老虎机滚轮定格开场',
+        '四联3D金边滚轮高速飞转逐列锁死2-0-2-7 + 跑马灯连闪与金箔彩带爆发',
+        'nye_slot_reel',
+        'GOODBYE OLD CHAPTER',
+        'JACKPOT BLESSINGS AHEAD',
+        '#D97706',
+        '#FEF08A',
+        4.0,
+        'countdown_321_tension',
+    ],
+    [
+        'nye_ember_burn_2027',
+        '🔥 余烬灼烧旧岁 · 2026燃烬蜕变2027开场',
+        '炽热火星灰烬横扫旧年2026，灼烧余烬边缘燃尽后鎏金新生2027辉光显现',
+        'nye_ember_burn',
+        'LET THE OLD BURN AWAY',
+        'BORN NEW IN GRACE',
+        '#F97316',
+        '#FDE68A',
+        4.0,
+        'impact_cinema_boom',
+    ],
+    [
+        'nye_scratch_foil_2027',
+        '🪙 银箔刮刮卡 · 刮开涂层解锁2027开场',
+        '拉丝金属银箔沿S形刮痕被实时刮除，金粉飞溅揭晓鎏金2027大奖字样',
+        'nye_scratch_foil',
+        'SCRATCH TO REVEAL',
+        'YOUR BEST YEAR YET',
+        '#CBD5E1',
+        '#FDE047',
+        3.8,
+        'holiday_gift_sparkle',
+    ],
+    [
+        'nye_laser_outline_2027',
+        '⚡ 激光一笔重绘 · 冰蓝2026切鎏金2027开场',
+        '高能激光光束先描边勾勒2026，电弧脉冲重构流金重绘点亮2027全新线条',
+        'nye_laser_outline',
+        'REWRITING THE FUTURE',
+        'NEXT CHAPTER LOADING',
+        '#38BDF8',
+        '#FDE047',
+        3.8,
+        'impact_riser_slam',
+    ],
+    [
+        'nye_calendar_tear_2027',
+        '📆 3D手撕台历掀页 · DEC 31→JAN 1开场',
+        '金属活页台历 DEC 31｜2026 卷角优雅撕飞翻落，露出鎏金 JAN 1｜2027 新页',
+        'nye_calendar_tear',
+        'LAST PAGE OF THE YEAR',
+        'TURN THE PAGE IN FAITH',
+        '#DC2626',
+        '#FFFBEB',
+        4.0,
+        'parchment_paper_quill',
+    ],
+    [
+        'nye_polaroid_flash_2027',
+        '🎞️ 35mm胶片走帧+拍立得显影2027开场',
+        '底部35mm齿孔胶片高速走带定格，白金相纸闪光灯啪一声显影出2027珍藏瞬间',
+        'nye_polaroid_flash',
+        'DEVELOPING MEMORIES',
+        'FRAME THE NEW SEASON',
+        '#F59E0B',
+        '#F8FAFC',
+        4.0,
+        'impact_camera_flash_shutter',
+    ],
+].forEach(([id, name, desc, cStyle, topTxt, botTxt, c1, c2, dur, audioId]) => {
+    INTRO_COUNTDOWN_PRESETS[id] = {
+        intro_style: id,
+        intro_name: name,
+        intro_desc: desc,
+        intro_category: 'nye_2027',
+        intro_layout: 'nye_kinetic_reveal',
+        intro_center_mode: 'transition_flip',
+        intro_text: '2026→2027',
+        intro_transition_from: '2026',
+        intro_transition_to: '2027',
+        intro_top_text: topTxt,
+        intro_bottom_text: botTxt,
+        intro_color1: c1,
+        intro_color2: c2,
+        intro_duration: dur,
+        intro_offset_y: -260,
+        intro_is_new: true,
+        intro_audio_preset: audioId,
+        intro_curtain_style: cStyle,
+        intro_curtain_theme: 'noir_gold',
+        intro_font_size: 168,
     };
 });
 
@@ -1914,10 +2018,82 @@ function computeIntroDaysRemaining(targetDateStr = '12-25', offsetDays = 0, nowD
     return Math.max(0, diffDays + (Number(offsetDays) || 0));
 }
 
+const _INTRO_EN_MONTHS_FULL = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+];
+const _INTRO_EN_MONTHS_SHORT = [
+    'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
+    'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
+];
+
+function parseIntroDateInput(dateStr = '', offsetDays = 0, nowDate = null) {
+    const baseNow = nowDate instanceof Date ? new Date(nowDate.getTime()) : new Date();
+    let d = new Date(baseNow.getFullYear(), baseNow.getMonth(), baseNow.getDate());
+    const raw = String(dateStr || '').trim();
+    if (raw && !/^(today|auto|now|当天|今天)$/i.test(raw)) {
+        let parsed = null;
+        let m;
+        if ((m = raw.match(/^(\d{4})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?$/))) {
+            parsed = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        } else if ((m = raw.match(/^(\d{1,2})\s*[-/.月]\s*(\d{1,2})\s*日?$/))) {
+            parsed = new Date(baseNow.getFullYear(), Number(m[1]) - 1, Number(m[2]));
+        } else if ((m = raw.match(/^(\d{4})\s+(\d{2})(\d{2})$/)) || (m = raw.match(/^(\d{4})(\d{2})(\d{2})$/))) {
+            parsed = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        } else if ((m = raw.match(/^(\d{2})(\d{2})$/))) {
+            parsed = new Date(baseNow.getFullYear(), Number(m[1]) - 1, Number(m[2]));
+        } else if ((m = raw.match(/^([a-zA-Z]{3,9})\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s*,?\s*(\d{4}))?$/i))) {
+            const monKey = m[1].slice(0, 3).toUpperCase();
+            const monIdx = _INTRO_EN_MONTHS_SHORT.indexOf(monKey);
+            if (monIdx >= 0) {
+                parsed = new Date(m[3] ? Number(m[3]) : baseNow.getFullYear(), monIdx, Number(m[2]));
+            }
+        }
+        if (parsed && !Number.isNaN(parsed.getTime())) {
+            d = parsed;
+        }
+    }
+    const shift = Math.round(Number(offsetDays) || 0);
+    if (shift !== 0) {
+        d.setDate(d.getDate() + shift);
+    }
+    return d;
+}
+
+function _formatDateObjByIntroFormat(d, dateFormat = 'mmdd') {
+    const fmt = String(dateFormat || 'mmdd').toLowerCase();
+    const yyyy = String(d.getFullYear());
+    const m = d.getMonth();
+    const mm = String(m + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    if (fmt === 'yyyy_mmdd' || fmt === 'yyyy mmdd') return `${yyyy} ${mm}${dd}`;
+    if (fmt === 'en_month_dd' || fmt === 'month_dd') return `${_INTRO_EN_MONTHS_FULL[m]} ${dd}`;
+    if (fmt === 'en_mon_dd' || fmt === 'mon_dd') return `${_INTRO_EN_MONTHS_SHORT[m]} ${dd}`;
+    if (fmt === 'mm_dot_dd' || fmt === 'mm.dd') return `${mm}.${dd}`;
+    if (fmt === 'yyyy_dot_mm_dot_dd' || fmt === 'yyyy.mm.dd') return `${yyyy}.${mm}.${dd}`;
+    if (fmt === 'zh_m_d') return `${m + 1}月${d.getDate()}日`;
+    if (fmt === 'flip_en_mon_dd') return `${_INTRO_EN_MONTHS_SHORT[m]} ${dd}`;
+    return `${mm}${dd}`;
+}
+
+function formatIntroDateDisplay(dateFormat = 'mmdd', offsetDays = 0, explicitDateStr = '', nowDate = null) {
+    const d = parseIntroDateInput(explicitDateStr, offsetDays, nowDate);
+    return _formatDateObjByIntroFormat(d, dateFormat);
+}
+
+function formatIntroYesterdayTodayPair(dateFormat = 'flip_mmdd', offsetDays = 0, explicitDateStr = '', nowDate = null) {
+    const today = parseIntroDateInput(explicitDateStr, offsetDays, nowDate);
+    const yesterday = new Date(today.getTime());
+    yesterday.setDate(yesterday.getDate() - 1);
+    const baseFmt = dateFormat === 'flip_en_mon_dd' ? 'en_mon_dd' : 'mmdd';
+    return [_formatDateObjByIntroFormat(yesterday, baseFmt), _formatDateObjByIntroFormat(today, baseFmt)];
+}
+
 function createIntroCountdownOverlay(opts = {}) {
     const presetId = opts.intro_style || 'xmas_cp01';
     const preset = INTRO_COUNTDOWN_PRESETS[presetId] || INTRO_COUNTDOWN_PRESETS.xmas_cp01;
     const layout = opts.intro_layout || preset.intro_layout || 'ring';
+    const centerMode = opts.intro_center_mode || preset.intro_center_mode || 'fixed';
     const ringThemeId = opts.intro_ring_theme || preset.intro_ring_theme || 'xmas_rainbow';
     const ringTheme = INTRO_RING_THEMES[ringThemeId] || INTRO_RING_THEMES.xmas_rainbow;
     const dur = Math.max(0.4, Number(opts.end ?? preset.duration ?? 3.0) || 3.0);
@@ -1952,11 +2128,12 @@ function createIntroCountdownOverlay(opts = {}) {
         intro_top_fontsize: opts.intro_top_fontsize ?? 44,
         intro_top_letter_spacing: opts.intro_top_letter_spacing ?? 12,
         intro_top_color: opts.intro_top_color || preset.intro_top_color || '#FFFFFF',
-        intro_center_mode: opts.intro_center_mode || preset.intro_center_mode || 'fixed',
+        intro_center_mode: centerMode,
         intro_center_text: opts.intro_center_text ?? preset.intro_center_text ?? '37',
+        intro_date_format: opts.intro_date_format || preset.intro_date_format || 'mmdd',
         intro_transition_from: opts.intro_transition_from !== undefined ? String(opts.intro_transition_from) : (preset.intro_transition_from ?? '2026'),
         intro_transition_to: opts.intro_transition_to !== undefined ? String(opts.intro_transition_to) : (preset.intro_transition_to ?? '2027'),
-        intro_target_date: opts.intro_target_date ?? preset.intro_target_date ?? '12-25',
+        intro_target_date: opts.intro_target_date !== undefined ? opts.intro_target_date : (preset.intro_target_date !== undefined ? preset.intro_target_date : (centerMode === 'today_date' ? '' : '12-25')),
         intro_day_offset: Number(opts.intro_day_offset ?? preset.intro_day_offset ?? 0) || 0,
         intro_center_font_family: opts.intro_center_font_family || preset.intro_center_font_family || 'Anton',
         intro_center_fontsize: opts.intro_center_fontsize ?? preset.intro_center_fontsize ?? 256,
@@ -2022,9 +2199,10 @@ function applyIntroCountdownPreset(ov, presetId) {
     ov.intro_top_text = preset.intro_top_text ?? '';
     ov.intro_center_mode = preset.intro_center_mode || 'fixed';
     ov.intro_center_text = preset.intro_center_text ?? '';
+    ov.intro_date_format = preset.intro_date_format || 'mmdd';
     ov.intro_transition_from = preset.intro_transition_from ?? '2026';
     ov.intro_transition_to = preset.intro_transition_to ?? '2027';
-    ov.intro_target_date = preset.intro_target_date || '12-25';
+    ov.intro_target_date = preset.intro_target_date !== undefined ? preset.intro_target_date : (ov.intro_center_mode === 'today_date' ? '' : '12-25');
     ov.intro_day_offset = preset.intro_day_offset || 0;
     ov.intro_bottom_text = preset.intro_bottom_text ?? '';
     ov.intro_top_font_family = preset.intro_top_font_family || 'Montserrat';
@@ -7884,6 +8062,49 @@ function _getScrollCardFrameInsets(styleId, rw, rh, bgEnabled, hasBorder, border
             bottom: Math.min(Math.max(insetY, 28), Math.floor(effH * 0.16)),
         };
     }
+    if (shape === 'cathedral_pointed') {
+        insetX = Math.max(insetX, 38);
+        const topIns = Math.max(insetY, Math.round(effH * 0.135));
+        return {
+            left: Math.min(insetX, Math.floor(effW * 0.18)),
+            right: Math.min(insetX, Math.floor(effW * 0.18)),
+            top: Math.min(topIns, Math.floor(effH * 0.22)),
+            bottom: Math.min(Math.max(insetY, 32), Math.floor(effH * 0.16)),
+        };
+    }
+    if (shape === 'baroque_cartouche') {
+        insetX = Math.max(insetX, 46);
+        const topIns = Math.max(insetY, 54);
+        const botIns = Math.max(insetY, 44);
+        return {
+            left: Math.min(insetX, Math.floor(effW * 0.18)),
+            right: Math.min(insetX, Math.floor(effW * 0.18)),
+            top: Math.min(topIns, Math.floor(effH * 0.20)),
+            bottom: Math.min(botIns, Math.floor(effH * 0.18)),
+        };
+    }
+    if (shape === 'herald_shield') {
+        insetX = Math.max(insetX, Math.round(effW * 0.125));
+        const topIns = Math.max(insetY, Math.round(effH * 0.11));
+        const botIns = Math.max(insetY, Math.round(effH * 0.23));
+        return {
+            left: Math.min(insetX, Math.floor(effW * 0.22)),
+            right: Math.min(insetX, Math.floor(effW * 0.22)),
+            top: Math.min(topIns, Math.floor(effH * 0.20)),
+            bottom: Math.min(botIns, Math.floor(effH * 0.27)),
+        };
+    }
+    if (shape === 'scallop_cloud') {
+        insetX = Math.max(insetX, 46);
+        const topIns = Math.max(insetY, 54);
+        const botIns = Math.max(insetY, 46);
+        return {
+            left: Math.min(insetX, Math.floor(effW * 0.16)),
+            right: Math.min(insetX, Math.floor(effW * 0.16)),
+            top: Math.min(topIns, Math.floor(effH * 0.18)),
+            bottom: Math.min(botIns, Math.floor(effH * 0.16)),
+        };
+    }
     if (shape === 'irregular_paper') {
         insetX = Math.max(insetX, 38);
         insetY = Math.max(insetY, 42);
@@ -8553,6 +8774,9 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
                         scrollOffsetY: _bgScrollOffsetY,
                         edgeFeatherPx: effectiveEdgeFeather,
                         _skipCardEdgeFeather: true,
+                        skipOuterOrnaments: true,
+                        currentTime,
+                        duration: Math.max(0.5, Number(ov.duration) || ((Number(ov.end) > Number(ov.start)) ? (Number(ov.end) - Number(ov.start)) : 6)),
                     });
                 } else {
                     targetCtx.save();
@@ -8633,6 +8857,17 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
             _compositeCardLayerCanvas(ctx, _cardX, _cardY, _cardW, _cardH, cardFeatherSpec, _cardCacheKey, _paintCardStack);
         } else {
             _paintCardStack(ctx, _cardX, _cardY, _cardW, _cardH, false);
+        }
+        // Outside-clip 3D studio-painted card ornaments (angel wings, wax seals, stained glass roses, glowing candles)
+        if (!ov.bg_fullscreen && typeof ReelsBrushEngine !== 'undefined' && ReelsBrushEngine.drawCardOuterOrnaments) {
+            ReelsBrushEngine.drawCardOuterOrnaments(ctx, _cardX, _cardY, _cardW, _cardH, {
+                style: _bgStyle,
+                shape: _cardShape,
+                opacity: bgAlpha,
+                currentTime,
+                scrollOffsetY: _bgScrollOffsetY,
+                duration: Math.max(0.5, Number(ov.duration) || ((Number(ov.end) > Number(ov.start)) ? (Number(ov.end) - Number(ov.start)) : 6)),
+            });
         }
     }
 
@@ -11518,6 +11753,417 @@ function _buildMinimalCardBackgroundStyles() {
     return out;
 }
 
+const _REELS_NOVEL_BACKING_SPECS = {
+    ios_glass_chat: {
+        label: '💬 iMessage磨砂气泡 (iOS Acrylic)',
+        baseColor: '#0F172A',
+        rimColor: 'rgba(255,255,255,0.52)',
+        accentColor: '#38BDF8',
+        layout: 'unified',
+        extraPad: { left: 10, right: 10, top: 6, bottom: 10 },
+    },
+    brutalist_neo_pop: {
+        label: '🟨 新粗野主义硬阴影块 (Neo-Brutalist)',
+        baseColor: '#FFE600',
+        rimColor: '#0D0D0D',
+        accentColor: '#FF2E63',
+        layout: 'per_line',
+        extraPad: { left: 8, right: 12, top: 4, bottom: 6 },
+    },
+    thermal_receipt: {
+        label: '🧾 便利店热敏小票 (Thermal Receipt)',
+        baseColor: '#F7F4EC',
+        rimColor: '#CBD5E1',
+        accentColor: '#DC2626',
+        layout: 'unified',
+        extraPad: { left: 12, right: 12, top: 18, bottom: 24 },
+    },
+    washi_tape_note: {
+        label: '📌 和纸胶带手账便签 (Washi Sticky)',
+        baseColor: '#FFF6D6',
+        rimColor: '#D6B88D',
+        accentColor: '#C2410C',
+        accentSecondary: '#65A30D',
+        layout: 'unified',
+        extraPad: { left: 14, right: 14, top: 12, bottom: 14 },
+    },
+    cinema_sprocket_frame: {
+        label: '🎞️ 35mm电影胶片齿孔框 (Cinema Strip)',
+        baseColor: '#121318',
+        rimColor: 'rgba(251, 191, 36, 0.45)',
+        accentColor: '#FBBF24',
+        layout: 'unified',
+        extraPad: { left: 12, right: 12, top: 18, bottom: 18 },
+    },
+    hud_viewfinder_reticle: {
+        label: '📹 相机取景器HUD红点REC (Viewfinder)',
+        baseColor: '#090E17',
+        rimColor: '#22D3EE',
+        accentColor: '#EF4444',
+        layout: 'unified',
+        extraPad: { left: 16, right: 16, top: 22, bottom: 12 },
+    },
+    vintage_ticket_stub: {
+        label: '🎟️ 复古剧场半圆缺口票根 (Ticket Stub)',
+        baseColor: '#F4E4C6',
+        rimColor: '#9A3412',
+        accentColor: '#B91C1C',
+        layout: 'unified',
+        extraPad: { left: 18, right: 34, top: 10, bottom: 10 },
+    },
+    search_bar_pill: {
+        label: '🔍 全网热搜白胶囊放大镜 (Search Pill)',
+        baseColor: '#FFFFFF',
+        rimColor: '#CBD5E1',
+        accentColor: '#2563EB',
+        layout: 'unified',
+        extraPad: { left: 44, right: 40, top: 8, bottom: 8 },
+    },
+    comic_action_bubble: {
+        label: '💥 美漫波普网点对话气泡 (Comic Bubble)',
+        baseColor: '#FFFBEB',
+        rimColor: '#111111',
+        accentColor: '#F97316',
+        accentSecondary: '#3B82F6',
+        layout: 'unified',
+        extraPad: { left: 14, right: 14, top: 10, bottom: 12 },
+    },
+    neon_laser_frame: {
+        label: '⚡ 赛博切角双色激光框 (Neon Chamfer)',
+        baseColor: '#090B16',
+        rimColor: '#06B6D4',
+        accentColor: '#EC4899',
+        layout: 'unified',
+        extraPad: { left: 16, right: 16, top: 10, bottom: 10 },
+    },
+};
+
+const _REELS_FAITH_XMAS_BACKING_SPECS = {
+    xmas_cathedral_arch: {
+        label: '⛪ 教堂彩窗玫瑰拱门金框 (Stained Glass)',
+        baseColor: '#101933',
+        rimColor: '#EAB308',
+        accentColor: '#B91C1C',
+        layout: 'unified',
+        extraPad: { left: 28, right: 28, top: 44, bottom: 18 },
+    },
+    faith_wax_seal_scroll: {
+        label: '📜 手撕古卷立体火漆金十字印 (Wax Seal Scroll)',
+        baseColor: '#FBF2DE',
+        rimColor: '#991B1B',
+        accentColor: '#D4AF37',
+        layout: 'unified',
+        extraPad: { left: 36, right: 72, top: 22, bottom: 22 },
+    },
+    silent_night_candle_glow: {
+        label: '🕯️ 平安夜真蜡光晕巴洛克铭牌 (Silent Night)',
+        baseColor: '#0B1020',
+        rimColor: '#F59E0B',
+        accentColor: '#FDE047',
+        layout: 'unified',
+        extraPad: { left: 78, right: 28, top: 22, bottom: 20 },
+    },
+    bethlehem_star_halo: {
+        label: '🌟 伯利恒立体宝石圣星穹顶卡 (Bethlehem Star)',
+        baseColor: '#091430',
+        rimColor: '#FDE047',
+        accentColor: '#F59E0B',
+        layout: 'unified',
+        extraPad: { left: 28, right: 28, top: 52, bottom: 18 },
+    },
+    hymnal_music_sheet: {
+        label: '🎼 手撕羊皮圣诗五线谱金花角页 (Hymnal Sheet)',
+        baseColor: '#FCF8EE',
+        rimColor: '#7C2D12',
+        accentColor: '#9A3412',
+        layout: 'unified',
+        extraPad: { left: 60, right: 28, top: 22, bottom: 22 },
+    },
+    faith_dove_olive_plaque: {
+        label: '🕊️ 洛可可烫金卷草和平白玉牌 (Olive Plaque)',
+        baseColor: '#FDFBF6',
+        rimColor: '#B49456',
+        accentColor: '#3F6B4E',
+        layout: 'unified',
+        extraPad: { left: 56, right: 56, top: 32, bottom: 22 },
+    },
+    xmas_ralph_tartan: {
+        label: '🧣 丝绒红金铃苏格兰格纹圣诞框 (Holiday Tartan)',
+        baseColor: '#0E261A',
+        rimColor: '#D4AF37',
+        accentColor: '#991B1B',
+        layout: 'unified',
+        extraPad: { left: 54, right: 38, top: 26, bottom: 24 },
+    },
+    xmas_ornament_tag: {
+        label: '🔮 丝绒蝴蝶结金铃圣诞礼品签 (Velvet Bow Tag)',
+        baseColor: '#FFFDF7',
+        rimColor: '#B91C1C',
+        accentColor: '#D97706',
+        layout: 'unified',
+        extraPad: { left: 66, right: 24, top: 24, bottom: 18 },
+    },
+    faith_crown_cross_crest: {
+        label: '👑 将临期圣紫浮雕金丝皇冠卡 (Advent Crown)',
+        baseColor: '#2E1065',
+        rimColor: '#FDE047',
+        accentColor: '#F59E0B',
+        layout: 'unified',
+        extraPad: { left: 38, right: 38, top: 44, bottom: 20 },
+    },
+    holy_bible_open_folio: {
+        label: '📖 圣经羊皮摊开金丝红丝带卡 (Open Bible)',
+        baseColor: '#FFFDF6',
+        rimColor: '#D4AF37',
+        accentColor: '#991B1B',
+        layout: 'unified',
+        extraPad: { left: 30, right: 30, top: 22, bottom: 24 },
+    },
+    cloud_glory_dream: {
+        label: '☁️ 天国云朵珍珠天使羽翼卡 (Cloud & Wings)',
+        baseColor: '#FFFDF7',
+        rimColor: '#D4AF37',
+        accentColor: '#B45309',
+        layout: 'unified',
+        extraPad: { left: 46, right: 46, top: 26, bottom: 26 },
+    },
+    holly_scallop_wreath: {
+        label: '🎄 油画松枝红果花边手绘棉纸卡 (Painted Holly)',
+        baseColor: '#FFFDF7',
+        rimColor: '#14532D',
+        accentColor: '#DC2626',
+        layout: 'unified',
+        extraPad: { left: 52, right: 52, top: 28, bottom: 28 },
+    },
+    torn_handmade_faith: {
+        label: '🧺 双层毛边棉纸松枝蜡印拼贴卡 (Deckled Collage)',
+        baseColor: '#FAF3E3',
+        rimColor: '#8B6843',
+        accentColor: '#D4AF37',
+        layout: 'unified',
+        extraPad: { left: 48, right: 62, top: 26, bottom: 26 },
+    },
+    swallowtail_herald_banner: {
+        label: '🎗️ 燕尾丝绒雕金飘带礼赞横幅 (Swallowtail Banner)',
+        baseColor: '#7F1D1D',
+        rimColor: '#FDE047',
+        accentColor: '#F59E0B',
+        layout: 'unified',
+        extraPad: { left: 46, right: 46, top: 32, bottom: 20 },
+    },
+    postage_stamp_christmas: {
+        label: '📮 复古邮票锯齿松果红果邮戳信 (Postage Stamp)',
+        baseColor: '#FBF8F0',
+        rimColor: '#B91C1C',
+        accentColor: '#15803D',
+        layout: 'unified',
+        extraPad: { left: 48, right: 50, top: 24, bottom: 26 },
+    },
+    angel_wing_shield: {
+        label: '🛡️ 圣盾珍珠金翼伯利恒星徽章 (Angel Shield)',
+        baseColor: '#0B1736',
+        rimColor: '#FACC15',
+        accentColor: '#FDE047',
+        layout: 'unified',
+        extraPad: { left: 46, right: 46, top: 44, bottom: 26 },
+    },
+};
+
+const _REELS_WINTER_SNOW_BACKING_SPECS = {
+    winter_frosted_glass: {
+        label: '❄️ 极地冰晶玻璃浮霜琉璃卡 (Frosted Glacier Glass)',
+        baseColor: '#0B1D36',
+        rimColor: '#BAE6FD',
+        accentColor: '#38BDF8',
+        layout: 'unified',
+        extraPad: { left: 52, right: 52, top: 24, bottom: 24 },
+    },
+    winter_icicle_eave: {
+        label: '🧊 屋檐厚积雪垂挂冰凌水晶条 (Snowdrift Icicles)',
+        baseColor: '#13293D',
+        rimColor: '#E0F2FE',
+        accentColor: '#7DD3FC',
+        layout: 'unified',
+        extraPad: { left: 72, right: 72, top: 38, bottom: 22 },
+    },
+    winter_aurora_borealis: {
+        label: '🌌 北极光夜雪极彩流光渐变框 (Aurora Borealis)',
+        baseColor: '#060F20',
+        rimColor: '#5EEAD4',
+        accentColor: '#38BDF8',
+        layout: 'unified',
+        extraPad: { left: 48, right: 48, top: 24, bottom: 24 },
+    },
+    winter_cardinal_birch: {
+        label: '🧣 雪地红雀栖枝冬青奶油笺 (Winter Cardinal)',
+        baseColor: '#FDFBF7',
+        rimColor: '#64748B',
+        accentColor: '#DC2626',
+        layout: 'unified',
+        extraPad: { left: 80, right: 48, top: 34, bottom: 24 },
+    },
+    winter_pinecone_frost: {
+        label: '🌲 寒松林覆雪松果浆果冬韵牌 (Frosted Pinecone)',
+        baseColor: '#0D2D27',
+        rimColor: '#E2E8F0',
+        accentColor: '#EF4444',
+        layout: 'unified',
+        extraPad: { left: 58, right: 58, top: 26, bottom: 26 },
+    },
+    winter_cloud_snowdrift: {
+        label: '☁️ 初雪绒云花边银箔冰蓝卡 (Snowcloud Scallop)',
+        baseColor: '#1B365D',
+        rimColor: '#BAE6FD',
+        accentColor: '#0284C7',
+        layout: 'unified',
+        extraPad: { left: 50, right: 50, top: 28, bottom: 26 },
+    },
+    winter_knit_scarf_red: {
+        label: '🧣 暖冬酒红白毛线针织冬日条 (Winter Knit Scarf)',
+        baseColor: '#7B1120',
+        rimColor: '#FFFDF7',
+        accentColor: '#FDE047',
+        layout: 'unified',
+        extraPad: { left: 52, right: 44, top: 22, bottom: 22 },
+    },
+    winter_cabin_window: {
+        label: '🪵 雪夜木屋窗格暖琥珀霜窗卡 (Frosted Cabin Window)',
+        baseColor: '#2E1A0E',
+        rimColor: '#BAE6FD',
+        accentColor: '#FBBF24',
+        layout: 'unified',
+        extraPad: { left: 48, right: 48, top: 26, bottom: 26 },
+    },
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  2026 -> 2027 NEW YEAR'S EVE VIRAL T-SUBTITLE BACKING SPECS (sub-312 .. sub-319)
+// ═══════════════════════════════════════════════════════════════════════════
+const _REELS_NYE_2027_BACKING_SPECS = {
+    nye_flip_2026_2027_board: {
+        label: '⏳ 复古翻牌 2026→2027 机械黑金机票板 (Split-Flap 2026➔2027)',
+        baseColor: '#15161E',
+        rimColor: '#D4AF37',
+        accentColor: '#FDE047',
+        layout: 'unified',
+        extraPad: { left: 54, right: 54, top: 36, bottom: 24 },
+    },
+    nye_champagne_gold_toast: {
+        label: '🥂 鎏金香槟气泡 · 双杯碰杯丝带卡 (Champagne Toast)',
+        baseColor: '#FFFDF5',
+        rimColor: '#D4AF37',
+        accentColor: '#F59E0B',
+        layout: 'unified',
+        extraPad: { left: 78, right: 50, top: 26, bottom: 24 },
+    },
+    nye_midnight_firework_gala: {
+        label: '🎆 午夜烟花盛典 · 黑金浮雕霓虹金框 (Midnight Fireworks Gala)',
+        baseColor: '#0A0F1F',
+        rimColor: '#FBBF24',
+        accentColor: '#FDE68A',
+        layout: 'unified',
+        extraPad: { left: 52, right: 78, top: 28, bottom: 24 },
+    },
+    nye_disco_mirror_glam: {
+        label: '🪩 跨年迪斯科镜球 · 银钻霓虹波浪板 (Disco Mirror Glam)',
+        baseColor: '#171028',
+        rimColor: '#E2E8F0',
+        accentColor: '#F472B6',
+        layout: 'unified',
+        extraPad: { left: 78, right: 50, top: 28, bottom: 24 },
+    },
+    nye_clock_1159_countdown: {
+        label: '🕛 11:59→12:00 午夜倒数怀表金绶带 (Midnight Clock Countdown)',
+        baseColor: '#1C140F',
+        rimColor: '#F59E0B',
+        accentColor: '#FEF08A',
+        layout: 'unified',
+        extraPad: { left: 78, right: 54, top: 30, bottom: 24 },
+    },
+    nye_liquid_chrome_futuristic: {
+        label: '⚡ 2027 液态铬金 · 赛博Y2K流银渐变牌 (Liquid Chrome 2027)',
+        baseColor: '#0B1120',
+        rimColor: '#CBD5E1',
+        accentColor: '#FFFFFF',
+        layout: 'unified',
+        extraPad: { left: 54, right: 54, top: 34, bottom: 24 },
+    },
+    nye_parchment_faith_2027: {
+        label: '📖 2027 新年恩典手账 · 烫金宣纸祷告板 (Christian 2027 Grace Note)',
+        baseColor: '#F9F4E8',
+        rimColor: '#C59A3D',
+        accentColor: '#D97706',
+        layout: 'unified',
+        extraPad: { left: 52, right: 52, top: 34, bottom: 24 },
+    },
+    nye_crimson_velvet_confetti: {
+        label: '🎉 绯红丝绒礼花 · 鎏金彩带狂欢名牌 (Crimson Confetti Gala)',
+        baseColor: '#540E1D',
+        rimColor: '#FDE68A',
+        accentColor: '#FB7185',
+        layout: 'unified',
+        extraPad: { left: 54, right: 54, top: 28, bottom: 24 },
+    },
+    nye_slot_ticket_strip: {
+        label: '🎰 2026→2027 老虎机滚轮票券底板 (Slot Jackpot)',
+        baseColor: '#16111D',
+        rimColor: '#F59E0B',
+        accentColor: '#EF4444',
+        layout: 'unified',
+        extraPad: { left: 54, right: 56, top: 38, bottom: 24 },
+    },
+    nye_ember_scorched_note: {
+        label: '🔥 余烬灼烧蜕变 · 焦边火光羊皮纸底 (Ember Burn)',
+        baseColor: '#FBF3E4',
+        rimColor: '#EA580C',
+        accentColor: '#92400E',
+        layout: 'unified',
+        extraPad: { left: 50, right: 50, top: 34, bottom: 24 },
+    },
+    nye_red_strike_rewrite: {
+        label: '🖍️ 红笔划掉2026 · 弹跳重写2027宣言条 (Red Mark Edit)',
+        baseColor: '#FFFDF9',
+        rimColor: '#DC2626',
+        accentColor: '#1E293B',
+        layout: 'unified',
+        extraPad: { left: 50, right: 50, top: 34, bottom: 24 },
+    },
+    nye_filmstrip_sprocket_card: {
+        label: '🎞️ 35mm电影胶片齿孔 · 跨年黄金帧底板 (Film Sprocket)',
+        baseColor: '#0C0E14',
+        rimColor: '#F59E0B',
+        accentColor: '#FDE68A',
+        layout: 'unified',
+        extraPad: { left: 52, right: 52, top: 30, bottom: 26 },
+    },
+};
+
+function _buildNovelTextBackingStyles() {
+    const out = {};
+    const merged = Object.assign(
+        {},
+        _REELS_NOVEL_BACKING_SPECS,
+        _REELS_FAITH_XMAS_BACKING_SPECS,
+        _REELS_WINTER_SNOW_BACKING_SPECS,
+        _REELS_NYE_2027_BACKING_SPECS
+    );
+    for (const [id, spec] of Object.entries(merged)) {
+        out[id] = {
+            mode: 'novel_card',
+            cardVariant: id,
+            label: spec.label,
+            baseColor: spec.baseColor,
+            rimColor: spec.rimColor,
+            accentColor: spec.accentColor,
+            accentSecondary: spec.accentSecondary || spec.accentColor,
+            layout: spec.layout,
+            extraPad: spec.extraPad,
+            speckleDensity: 0,
+        };
+    }
+    return out;
+}
+
 const ReelsBrushEngine = {
     MINIMAL_RIBBON_SPECS: _REELS_MINIMAL_RIBBON_SPECS,
     _masks: {},
@@ -12279,6 +12925,7 @@ const ReelsBrushEngine = {
             shadowOffsetY: 4,
         },
         ..._buildMinimalTextBackingStyles(),
+        ..._buildNovelTextBackingStyles(),
     },
 
     CARD_BACKGROUND_STYLES: {
@@ -12705,6 +13352,213 @@ const ReelsBrushEngine = {
             tileStyle: 'kraft_paper',
             baseColor: '#CBB18D',
             tornEdge: true,
+        },
+        church_stained_cathedral_board: {
+            label: '⛪ 哥特教堂彩窗·玫瑰十字架圣殿板 (3D彩窗花纹)',
+            baseColor: '#192242',
+            rimColor: '#D4AF37',
+            tornEdge: false,
+            breakthroughSpec: { mode: 'cathedral_stained', frameTop: '#161F3E', frameBot: '#0B1126', innerTop: '#FCF6E6', innerBot: '#EFE0BE', rim: '#D4AF37', outerOrnaments: 'cathedral_rose_filigree' },
+        },
+        wax_sealed_parchment_board: {
+            label: '📜 红腊火漆圣印·绵柔羊皮手稿板 (立体火漆卷轴)',
+            baseColor: '#EFE1C4',
+            rimColor: '#8C6239',
+            tornEdge: false,
+            breakthroughSpec: { mode: 'tactile_wax_parchment', innerTop: '#FDF8EB', innerBot: '#E8D3A7', rim: '#8C6239', outerOrnaments: 'wax_seal_holly' },
+        },
+        silent_night_candle_board: {
+            label: '🕯️ 平安夜摇曳圣烛·巴洛克暖金黑板 (动态跳动圣烛)',
+            baseColor: '#26140C',
+            rimColor: '#EAB308',
+            tornEdge: false,
+            breakthroughSpec: { mode: 'candle_hearth', innerTop: '#4A2614', innerBot: '#1B0C05', rim: '#EAB308', outerOrnaments: 'left_candle_star' },
+        },
+        bethlehem_nativity_arch_board: {
+            label: '🌟 伯利恒晨星·皇家深蓝纹章盾板 (星芒顶冠)',
+            baseColor: '#122952',
+            rimColor: '#FDE047',
+            tornEdge: false,
+            breakthroughSpec: { mode: 'bethlehem_shield', innerTop: '#1A386E', innerBot: '#08132B', rim: '#FDE047', outerOrnaments: 'bethlehem_crown_seal' },
+        },
+        velvet_bow_tartan_board: {
+            label: '🎀 圣诞猩红丝绒结·苏格兰格纹金铃板 (立体蝴蝶结)',
+            baseColor: '#691018',
+            rimColor: '#B89658',
+            tornEdge: false,
+            breakthroughSpec: { mode: 'velvet_tartan', plaidBase: '#691018', bandA: 'rgba(14, 64, 42, 0.56)', bandB: 'rgba(165, 22, 36, 0.52)', inner: '#FFFDF7', rim: '#B89658', outerOrnaments: 'velvet_bow_holly' },
+        },
+        heavenly_angel_wings_board: {
+            label: '🪽 圣洁天使金翼·香槟羊皮圣光板 (动态展翅金翼)',
+            baseColor: '#FAF2DF',
+            rimColor: '#C59B27',
+            tornEdge: false,
+            breakthroughSpec: { mode: 'angel_glory', innerTop: '#FFFDF8', innerBot: '#F2E0B8', rim: '#C59B27', outerOrnaments: 'golden_wings_star' },
+        },
+        rococo_cloud_glory_board: {
+            label: '☁️ 洛可可云朵圣光·镂金圣诞花环板 (柔和花瓣云边)',
+            baseColor: '#FAF4E8',
+            rimColor: '#C8A054',
+            tornEdge: false,
+            breakthroughSpec: { mode: 'cloud_glory', innerTop: '#FFFFFF', innerBot: '#F7EBD0', rim: '#C8A054', outerOrnaments: 'cloud_bow_holly' },
+        },
+        advent_purple_baroque_board: {
+            label: '💜 将临期主教紫·教堂彩窗巴洛克金板 (皇室紫金)',
+            baseColor: '#3B175E',
+            rimColor: '#F3D27A',
+            tornEdge: false,
+            breakthroughSpec: { mode: 'advent_baroque', innerTop: '#5B248A', innerBot: '#1E0835', rim: '#F3D27A', outerOrnaments: 'advent_rose_corners' },
+        },
+        winter_cathedral_frost_board: {
+            label: '❄️ 冰雪琉璃尖拱·冰晶雪花圣殿板 (极地蓝宝彩窗)',
+            baseColor: '#102342',
+            rimColor: '#BAE6FD',
+            tornEdge: false,
+            breakthroughSpec: { mode: 'winter_cathedral_frost', frameTop: '#16355F', frameBot: '#09152B', innerTop: '#11294D', innerBot: '#081427', rim: '#BAE6FD', outerOrnaments: 'winter_cathedral_snowflake' },
+        },
+        winter_icicle_velvet_board: {
+            label: '🧊 冰川夜蓝巴洛克·垂挂冰凌流光板 (立体积雪冰凌)',
+            baseColor: '#132645',
+            rimColor: '#E0F2FE',
+            tornEdge: false,
+            breakthroughSpec: { mode: 'winter_icicle_velvet', innerTop: '#1B3660', innerBot: '#091326', rim: '#BAE6FD', outerOrnaments: 'winter_icicle_crown' },
+        },
+        winter_cardinal_birch_board: {
+            label: '🐦 雪地红雀栖枝·手撕棉麻冬景信札板 (红雀报喜)',
+            baseColor: '#F4EFE4',
+            rimColor: '#64748B',
+            tornEdge: false,
+            breakthroughSpec: { mode: 'winter_cardinal_birch', innerTop: '#FDFBF6', innerBot: '#EAE1CF', rim: '#64748B', outerOrnaments: 'winter_cardinal_perch' },
+        },
+        winter_aurora_shield_board: {
+            label: '🌌 北极光暮雪·极夜星辰纹章盾牌板 (流动极光)',
+            baseColor: '#071A2F',
+            rimColor: '#5EEAD4',
+            tornEdge: false,
+            breakthroughSpec: { mode: 'winter_aurora_shield', innerTop: '#0B2B3F', innerBot: '#061124', rim: '#5EEAD4', outerOrnaments: 'winter_aurora_crown' },
+        },
+        winter_snowcloud_lace_board: {
+            label: '☁️ 初雪绒云花边·凛冬冰晶纯白祈祷板 (柔云冰晶)',
+            baseColor: '#1D3962',
+            rimColor: '#BAE6FD',
+            tornEdge: false,
+            breakthroughSpec: { mode: 'winter_snowcloud_lace', outerFrame: '#19335A', innerTop: '#F8FBFF', innerBot: '#E6F1FC', rim: '#93C5FD', outerOrnaments: 'winter_cloud_snowflakes' },
+        },
+        winter_crimson_plaid_snow_board: {
+            label: '🧣 暖冬酒红松绒·雪落松果冬青格纹板 (冰雪红绿格)',
+            baseColor: '#64121E',
+            rimColor: '#CBD5E1',
+            tornEdge: false,
+            breakthroughSpec: { mode: 'winter_crimson_plaid_snow', plaidBase: '#64121E', bandA: 'rgba(13, 56, 42, 0.56)', bandB: 'rgba(148, 22, 38, 0.52)', rim: '#94A3B8', outerOrnaments: 'winter_pine_plaid_corners' },
+        },
+        winter_blizzard_cabin_board: {
+            label: '🪵 冬夜雪林木屋·暖炉霜窗拱门诗篇板 (霜雾暖炉)',
+            baseColor: '#311A0E',
+            rimColor: '#FBBF24',
+            tornEdge: false,
+            breakthroughSpec: { mode: 'winter_blizzard_cabin', woodTop: '#3E2213', woodBot: '#1E0E06', innerTop: '#563119', innerBot: '#271409', rim: '#FBBF24', outerOrnaments: 'winter_cabin_icicle_pine' },
+        },
+        winter_glacier_minimal_board: {
+            label: '💎 极简冰钻夜蓝·雪落琉璃巴洛克轻奢板 (冷银琉璃)',
+            baseColor: '#0C1B33',
+            rimColor: '#E0F2FE',
+            tornEdge: false,
+            breakthroughSpec: { mode: 'winter_glacier_minimal', innerTop: '#132B4F', innerBot: '#060F20', rim: '#E0F2FE', outerOrnaments: 'winter_glacier_studs' },
+        },
+        // 2026 -> 2027 New Year's Eve Viral Suite (8 breakthrough sculpted boards)
+        nye_flip_gala_board: {
+            label: '⏳ 2026→2027 复古翻牌机场巨幕·黑金跨年滚动板 (机械翻牌)',
+            baseColor: '#14151D',
+            rimColor: '#D4AF37',
+            tornEdge: false,
+            breakthroughSpec: { mode: 'nye_flip_gala', innerTop: '#1D1F2B', innerBot: '#0C0D12', rim: '#D4AF37', outerOrnaments: 'nye_flip_crest_corners' },
+        },
+        nye_midnight_firework_shield: {
+            label: '🎆 2027 午夜烟花皇家盾徽·暗夜琉璃金焰滚动牌 (盾徽烟花)',
+            baseColor: '#0B1224',
+            rimColor: '#FBBF24',
+            tornEdge: false,
+            cardShape: 'herald_shield',
+            breakthroughSpec: { mode: 'nye_midnight_firework', innerTop: '#132040', innerBot: '#050814', rim: '#FBBF24', outerOrnaments: 'nye_firework_crown_corners' },
+        },
+        nye_champagne_baroque_cartouche: {
+            label: '🥂 鎏金香槟洛可可花窗·双杯碰杯晚宴长卷 (巴洛克香槟)',
+            baseColor: '#FFFDF5',
+            rimColor: '#D4AF37',
+            tornEdge: false,
+            cardShape: 'baroque_cartouche',
+            breakthroughSpec: { mode: 'nye_champagne_baroque', outerFrame: '#D4AF37', innerTop: '#FFFDF7', innerBot: '#F7EBD0', rim: '#B45309', outerOrnaments: 'nye_champagne_flute_corners' },
+        },
+        nye_midnight_cathedral_clock: {
+            label: '🕛 11:59→00:00 哥特钟楼尖拱·午夜金怀表祈愿卷 (午夜钟楼)',
+            baseColor: '#250A14',
+            rimColor: '#F59E0B',
+            tornEdge: false,
+            cardShape: 'cathedral_pointed',
+            breakthroughSpec: { mode: 'nye_midnight_cathedral', innerTop: '#3B1120', innerBot: '#14050B', rim: '#F59E0B', outerOrnaments: 'nye_midnight_clock_finial' },
+        },
+        nye_disco_scallop_glam: {
+            label: '🪩 迪斯科银球波浪云朵·霓虹微光跨年长卡 (扇贝迪斯科)',
+            baseColor: '#161138',
+            rimColor: '#E2E8F0',
+            tornEdge: false,
+            cardShape: 'scallop_cloud',
+            breakthroughSpec: { mode: 'nye_disco_scallop', outerFrame: '#120D2E', innerTop: '#241B59', innerBot: '#0C0821', rim: '#E2E8F0', outerOrnaments: 'nye_disco_mirror_corners' },
+        },
+        nye_liquid_chrome_cyber: {
+            label: '⚡ 2027 液态铬金超现代·流银高光窄边黑卡 (Y2K液态银)',
+            baseColor: '#0A101E',
+            rimColor: '#E2E8F0',
+            tornEdge: false,
+            breakthroughSpec: { mode: 'nye_liquid_chrome', innerTop: '#162238', innerBot: '#070B14', rim: '#E2E8F0', outerOrnaments: 'nye_liquid_chrome_studs' },
+        },
+        nye_grace_parchment_2027: {
+            label: '📖 2027 主恩典故棉纸手账·火漆金焰祷告滚卡 (恩典羊皮纸)',
+            baseColor: '#FAF4E6',
+            rimColor: '#C59A3D',
+            tornEdge: true,
+            cardShape: 'irregular_paper',
+            breakthroughSpec: { mode: 'nye_grace_parchment', innerTop: '#FCF8EE', innerBot: '#EFE2C5', rim: '#C59A3D', outerOrnaments: 'nye_faith_2027_seal' },
+        },
+        nye_confetti_velvet_arch: {
+            label: '🎉 绯红天鹅绒金色拱门·2027彩带狂欢长卷 (拱门彩带)',
+            baseColor: '#5A0C1F',
+            rimColor: '#FDE68A',
+            tornEdge: false,
+            cardShape: 'arch',
+            breakthroughSpec: { mode: 'nye_confetti_velvet', innerTop: '#76122B', innerBot: '#2C040E', rim: '#FDE68A', outerOrnaments: 'nye_confetti_ribbon_corners' },
+        },
+        nye_progress_countdown_board: {
+            label: '📊 2026→2027 跨年读条进度板·鎏金满格庆祝黑卡 (进度条黑金)',
+            baseColor: '#0C1222',
+            rimColor: '#F59E0B',
+            tornEdge: false,
+            cardShape: 'rect',
+            breakthroughSpec: { mode: 'nye_progress_countdown', innerTop: '#162038', innerBot: '#070B16', rim: '#FBBF24', outerOrnaments: 'nye_progress_countdown_rim' },
+        },
+        nye_ember_parchment_scroll: {
+            label: '🔥 余烬灼烧·2026燃烬蜕变2027焦边手账卷 (余烬手账)',
+            baseColor: '#FAF3E4',
+            rimColor: '#EA580C',
+            tornEdge: true,
+            cardShape: 'irregular_paper',
+            breakthroughSpec: { mode: 'nye_ember_parchment', innerTop: '#FDF8EC', innerBot: '#ECD8B8', rim: '#C2410C', outerOrnaments: 'nye_ember_sparks_corner' },
+        },
+        nye_red_mark_editorial_scroll: {
+            label: '🖍️ 红笔划掉2026·鎏金手写2027编辑部宣言纸 (红笔重书)',
+            baseColor: '#FFFDF9',
+            rimColor: '#1E293B',
+            tornEdge: false,
+            cardShape: 'rect',
+            breakthroughSpec: { mode: 'nye_red_mark_editorial', innerTop: '#FFFFFF', innerBot: '#F8F4EB', rim: '#0F172A', outerOrnaments: 'nye_red_mark_crest' },
+        },
+        nye_filmstrip_memories_arch: {
+            label: '🎞️ 35mm记忆胶片齿孔拱门·暖光漏光2027长卷 (胶片拱门)',
+            baseColor: '#0D1017',
+            rimColor: '#F59E0B',
+            tornEdge: false,
+            cardShape: 'arch',
+            breakthroughSpec: { mode: 'nye_filmstrip_memories', innerTop: '#171C28', innerBot: '#080A10', rim: '#F59E0B', outerOrnaments: 'nye_filmstrip_polaroid_crown' },
         },
         ..._buildMinimalCardBackgroundStyles(),
     },
@@ -13198,6 +14052,59 @@ const ReelsBrushEngine = {
             this._traceIrregularPaperPath(ctx, eff, inset, scrollOffsetY);
             return;
         }
+        if (shape === 'cathedral_pointed') {
+            const bx = eff.x + inset;
+            const by = eff.y + inset;
+            const bw = Math.max(16, eff.w - inset * 2);
+            const bh = Math.max(16, eff.h - inset * 2);
+            const archDrop = Math.min(bw * 0.34, bh * 0.24);
+            const cutBottom = Math.max(4, Math.min(18, bw * 0.05));
+            this._traceCathedralArchPath(ctx, bx, by, bw, bh, archDrop, cutBottom);
+            return;
+        }
+        if (shape === 'baroque_cartouche') {
+            const bx = eff.x + inset;
+            const by = eff.y + inset;
+            const bw = Math.max(16, eff.w - inset * 2);
+            const bh = Math.max(16, eff.h - inset * 2);
+            const cut = Math.max(14, Math.min(bw * 0.11, bh * 0.08, 48));
+            const topBump = Math.max(14, Math.min(bh * 0.06, 36));
+            const bumpReserve = Math.round(topBump * 0.55);
+            this._traceBaroquePlaquePath(ctx, bx, by + bumpReserve, bw, Math.max(16, bh - bumpReserve), cut, topBump);
+            return;
+        }
+        if (shape === 'herald_shield') {
+            const bx = eff.x + inset;
+            const by = eff.y + inset;
+            const bw = Math.max(20, eff.w - inset * 2);
+            const bh = Math.max(20, eff.h - inset * 2);
+            const edgePad = Math.max(4, bw * 0.015);
+            const innerW = Math.max(12, bw - edgePad * 2);
+            const shoulderDrop = Math.max(18, Math.min(bh * 0.12, 76));
+            const tipDrop = Math.max(20, Math.min(bh * 0.11, 72));
+            this._traceShieldCrestPath(ctx, bx + edgePad, by, innerW, Math.max(24, bh - tipDrop), shoulderDrop, tipDrop);
+            return;
+        }
+        if (shape === 'scallop_cloud') {
+            const bx = eff.x + inset;
+            const by = eff.y + inset;
+            const bw = Math.max(20, eff.w - inset * 2);
+            const bh = Math.max(20, eff.h - inset * 2);
+            const amp = Math.max(8, Math.min(Math.min(bw, bh) * 0.022, 18));
+            const pad = Math.ceil(amp * 0.68);
+            const pitch = Math.max(36, Math.min(bw, bh) * 0.11);
+            this._traceWavyScallopPath(
+                ctx,
+                bx + pad,
+                by + pad,
+                Math.max(16, bw - pad * 2),
+                Math.max(16, bh - pad * 2),
+                pitch,
+                amp,
+                { irregular: true }
+            );
+            return;
+        }
         const bx = eff.x + inset;
         const by = eff.y + inset;
         const bw = Math.max(4, eff.w - inset * 2);
@@ -13246,6 +14153,46 @@ const ReelsBrushEngine = {
                 bc: [eff.cx, eff.y + eff.h - pad * 0.85],
             };
         }
+        if (shape === 'cathedral_pointed') {
+            return {
+                tl: [eff.x + eff.w * 0.17, eff.y + eff.h * 0.17],
+                tr: [eff.x + eff.w * 0.83, eff.y + eff.h * 0.17],
+                bl: [eff.x + pad + 8, eff.y + eff.h - pad],
+                br: [eff.x + eff.w - pad - 8, eff.y + eff.h - pad],
+                tc: [eff.cx, eff.y + Math.max(14, pad * 0.8)],
+                bc: [eff.cx, eff.y + eff.h - pad * 0.8],
+            };
+        }
+        if (shape === 'baroque_cartouche') {
+            return {
+                tl: [eff.x + pad + 18, eff.y + pad + 26],
+                tr: [eff.x + eff.w - pad - 18, eff.y + pad + 26],
+                bl: [eff.x + pad + 18, eff.y + eff.h - pad - 14],
+                br: [eff.x + eff.w - pad - 18, eff.y + eff.h - pad - 14],
+                tc: [eff.cx, eff.y + 12],
+                bc: [eff.cx, eff.y + eff.h - pad * 0.8],
+            };
+        }
+        if (shape === 'herald_shield') {
+            return {
+                tl: [eff.x + pad + 14, eff.y + eff.h * 0.10],
+                tr: [eff.x + eff.w - pad - 14, eff.y + eff.h * 0.10],
+                bl: [eff.x + eff.w * 0.18, eff.y + eff.h * 0.78],
+                br: [eff.x + eff.w * 0.82, eff.y + eff.h * 0.78],
+                tc: [eff.cx, eff.y + Math.max(14, pad * 0.65)],
+                bc: [eff.cx, eff.y + eff.h - pad * 0.7],
+            };
+        }
+        if (shape === 'scallop_cloud') {
+            return {
+                tl: [eff.x + pad + 14, eff.y + pad + 14],
+                tr: [eff.x + eff.w - pad - 14, eff.y + pad + 14],
+                bl: [eff.x + pad + 14, eff.y + eff.h - pad - 14],
+                br: [eff.x + eff.w - pad - 14, eff.y + eff.h - pad - 14],
+                tc: [eff.cx, eff.y + Math.max(16, pad * 0.9)],
+                bc: [eff.cx, eff.y + eff.h - Math.max(16, pad * 0.9)],
+            };
+        }
         return {
             tl: [eff.x + pad, eff.y + pad],
             tr: [eff.x + eff.w - pad, eff.y + pad],
@@ -13292,6 +14239,8 @@ const ReelsBrushEngine = {
 
         const cardShape = opts.shape || 'rect';
         const rawScrollY = Number.isFinite(Number(opts.scrollOffsetY)) ? Number(opts.scrollOffsetY) : 0;
+        const currentTime = Number.isFinite(Number(opts.currentTime)) ? Number(opts.currentTime) : 0;
+        const duration = Number.isFinite(Number(opts.duration)) && Number(opts.duration) > 0 ? Number(opts.duration) : 6;
         const r = Math.max(0, Math.min(rad, rw / 2, rh / 2));
         const standaloneEdgeFeather = opts._skipCardEdgeFeather ? 0 : Math.max(0, parseFloat(opts.edgeFeatherPx ?? 0) || 0);
         if (standaloneEdgeFeather > 0) {
@@ -14280,6 +15229,8 @@ const ReelsBrushEngine = {
                             ctx.fill();
                         }
                     }
+                } else if (cfg.breakthroughSpec) {
+                    this._paintBreakthroughCardInterior(ctx, rx, ry, rw, rh, cardShape, rawScrollY, currentTime, traceInner, cfg.breakthroughSpec, duration);
                 } else if (styleId === 'vet_stars_stripes_board') {
                     // 🇺🇸 US Stars & Stripes patriotic frame + deep navy interior + subtle red/white header bunting & gold rule
                     const bgGrad = ctx.createLinearGradient(rx, ry, rx, ry + rh);
@@ -14645,6 +15596,1166 @@ const ReelsBrushEngine = {
         } finally {
             ctx.restore();
         }
+        if (!opts.skipOuterOrnaments) {
+            this.drawCardOuterOrnaments(ctx, rx, ry, rw, rh, {
+                style: styleId,
+                shape: cardShape,
+                opacity,
+                currentTime,
+                scrollOffsetY: rawScrollY,
+                duration,
+            });
+        }
+    },
+
+    /**
+     * Draw rich interior canvas artwork (stained glass vault, tactile rag parchment creases,
+     * flickering hearth light, tartan weave) for flagship breakthrough scroll cards.
+     */
+    _paintBreakthroughCardInterior(ctx, rx, ry, rw, rh, cardShape, rawScrollY, currentTime, traceInner, bs, duration = 6) {
+        const eff = this._getCardShapeEffectiveBox(cardShape, rx, ry, rw, rh);
+        const scale = Math.max(0.68, Math.min(1.42, Math.min(eff.w, eff.h) / 760));
+        const mode = bs.mode;
+
+        if (mode === 'cathedral_stained') {
+            const fg = ctx.createLinearGradient(eff.x, eff.y, eff.x, eff.y + eff.h);
+            fg.addColorStop(0, bs.frameTop || '#161F3E');
+            fg.addColorStop(1, bs.frameBot || '#0B1126');
+            ctx.fillStyle = fg;
+            ctx.fillRect(rx, ry, rw, rh);
+
+            // Illuminated cathedral stained-glass panes scrolling gently along the outer bezel
+            const jewelPalette = [
+                'rgba(220, 38, 38, 0.36)',
+                'rgba(37, 99, 235, 0.42)',
+                'rgba(217, 119, 6, 0.38)',
+                'rgba(22, 163, 74, 0.34)',
+            ];
+            const paneH = Math.max(48, 66 * scale);
+            const paneW = Math.max(24, 34 * scale);
+            const modY = ((rawScrollY % (paneH * 4)) + paneH * 4) % (paneH * 4);
+            let idx = 0;
+            for (let py = ry - paneH * 4 + modY; py < ry + rh + paneH; py += paneH) {
+                ctx.fillStyle = jewelPalette[idx % jewelPalette.length];
+                ctx.fillRect(rx, py + 2, paneW, paneH - 4);
+                ctx.fillStyle = jewelPalette[(idx + 2) % jewelPalette.length];
+                ctx.fillRect(rx + rw - paneW, py + 2, paneW, paneH - 4);
+                idx++;
+            }
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.lineWidth = Math.max(1.5, 2.2 * scale);
+            ctx.beginPath();
+            for (let py = ry - paneH * 4 + modY; py < ry + rh + paneH; py += paneH) {
+                ctx.moveTo(rx, py);
+                ctx.lineTo(rx + paneW + 6, py);
+                ctx.moveTo(rx + rw - paneW - 6, py);
+                ctx.lineTo(rx + rw, py);
+            }
+            ctx.stroke();
+
+            const matPad = Math.max(22, Math.round(28 * scale));
+            this._fillTactilePaperClip(ctx, rx, ry, rw, rh, scale, () => traceInner(matPad), bs.innerTop, bs.innerBot);
+            ctx.strokeStyle = bs.rim || '#D4AF37';
+            ctx.lineWidth = Math.max(2, 2.6 * scale);
+            traceInner(matPad);
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.48)';
+            ctx.lineWidth = Math.max(1, 1.1 * scale);
+            traceInner(matPad + 6 * scale);
+            ctx.stroke();
+            return;
+        }
+
+        if (mode === 'tactile_wax_parchment') {
+            this._fillTactilePaperClip(ctx, rx, ry, rw, rh, scale, () => traceInner(0), bs.innerTop, bs.innerBot);
+            const vig = ctx.createRadialGradient(eff.cx, eff.cy, Math.min(eff.w, eff.h) * 0.18, eff.cx, eff.cy, Math.max(eff.w, eff.h) * 0.72);
+            vig.addColorStop(0, 'rgba(255, 250, 235, 0.08)');
+            vig.addColorStop(1, 'rgba(120, 74, 28, 0.28)');
+            ctx.fillStyle = vig;
+            ctx.fillRect(rx, ry, rw, rh);
+
+            // Subtle parchment fold creases that travel with scrolling text
+            const foldPeriod = Math.max(180, 240 * scale);
+            const modF = ((rawScrollY % foldPeriod) + foldPeriod) % foldPeriod;
+            for (let fy = ry - foldPeriod + modF; fy < ry + rh + foldPeriod; fy += foldPeriod) {
+                const cg = ctx.createLinearGradient(0, fy - 7, 0, fy + 7);
+                cg.addColorStop(0, 'rgba(104, 66, 30, 0)');
+                cg.addColorStop(0.45, 'rgba(104, 66, 30, 0.13)');
+                cg.addColorStop(0.55, 'rgba(255, 252, 244, 0.24)');
+                cg.addColorStop(1, 'rgba(104, 66, 30, 0)');
+                ctx.fillStyle = cg;
+                ctx.fillRect(rx, fy - 7, rw, 14);
+            }
+
+            const ins = Math.max(12, 17 * scale);
+            ctx.strokeStyle = bs.rim || '#8C6239';
+            ctx.lineWidth = Math.max(1.8, 2.2 * scale);
+            traceInner(ins);
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(140, 98, 57, 0.36)';
+            ctx.lineWidth = 1;
+            traceInner(ins + 6 * scale);
+            ctx.stroke();
+            return;
+        }
+
+        if (mode === 'candle_hearth') {
+            const flicker = 0.88 + 0.12 * Math.sin(currentTime * 6.4) * Math.cos(currentTime * 3.7);
+            const gx = eff.x + eff.w * 0.18;
+            const gy = eff.y + eff.h * 0.44;
+            const hg = ctx.createRadialGradient(gx, gy, Math.min(eff.w, eff.h) * 0.04, eff.cx, eff.cy, Math.max(eff.w, eff.h) * 0.82);
+            hg.addColorStop(0, `rgba(251, 191, 36, ${(0.34 * flicker).toFixed(3)})`);
+            hg.addColorStop(0.32, bs.innerTop || '#4A2614');
+            hg.addColorStop(1, bs.innerBot || '#1B0C05');
+            ctx.fillStyle = hg;
+            ctx.fillRect(rx, ry, rw, rh);
+
+            const spanH = Math.max(24, Math.floor(rh - 24));
+            for (let i = 0; i < 22; i++) {
+                const px = rx + ((i * 89 + 19) % Math.max(24, Math.floor(rw - 24))) + 12;
+                const py = ry + ((((i * 137 + 31) % spanH) + rawScrollY * 1.15) % spanH + spanH) % spanH + 12;
+                const alpha = (0.14 + (i % 4) * 0.06) * flicker;
+                ctx.fillStyle = `rgba(253, 224, 71, ${alpha.toFixed(2)})`;
+                ctx.beginPath();
+                ctx.arc(px, py, (1.4 + (i % 2) * 1.1) * scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const ins = Math.max(12, 15 * scale);
+            ctx.strokeStyle = bs.rim || '#EAB308';
+            ctx.lineWidth = Math.max(2, 2.5 * scale);
+            traceInner(ins);
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(253, 230, 138, 0.48)';
+            ctx.lineWidth = 1.1;
+            ctx.setLineDash([7, 5]);
+            traceInner(ins + 6 * scale);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            return;
+        }
+
+        if (mode === 'bethlehem_shield') {
+            const sg = ctx.createRadialGradient(eff.cx, eff.y + eff.h * 0.18, Math.min(eff.w, eff.h) * 0.05, eff.cx, eff.cy, Math.max(eff.w, eff.h) * 0.80);
+            sg.addColorStop(0, bs.innerTop || '#1A386E');
+            sg.addColorStop(1, bs.innerBot || '#08132B');
+            ctx.fillStyle = sg;
+            ctx.fillRect(rx, ry, rw, rh);
+
+            // Subtle Bethlehem light rays beaming downward from apex star
+            const shimmer = 0.85 + 0.15 * Math.sin(currentTime * 2.4);
+            ctx.fillStyle = `rgba(253, 224, 71, ${(0.075 * shimmer).toFixed(3)})`;
+            for (const angle of [-0.42, -0.18, 0.18, 0.42]) {
+                ctx.beginPath();
+                ctx.moveTo(eff.cx, eff.y + 8 * scale);
+                ctx.lineTo(eff.cx + Math.tan(angle - 0.05) * eff.h * 0.65, eff.y + eff.h * 0.65);
+                ctx.lineTo(eff.cx + Math.tan(angle + 0.05) * eff.h * 0.65, eff.y + eff.h * 0.65);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            const spanH = Math.max(24, Math.floor(rh - 24));
+            for (let i = 0; i < 20; i++) {
+                const px = rx + ((i * 97 + 23) % Math.max(24, Math.floor(rw - 24))) + 12;
+                const py = ry + ((((i * 149 + 37) % spanH) + rawScrollY * 0.85) % spanH + spanH) % spanH + 12;
+                this._drawSparkleStar(ctx, px, py, (4 + (i % 3) * 1.8) * scale, `rgba(254, 240, 138, ${(0.22 + (i % 3) * 0.12).toFixed(2)})`);
+            }
+
+            const ins = Math.max(12, 15 * scale);
+            ctx.strokeStyle = bs.rim || '#FDE047';
+            ctx.lineWidth = Math.max(2.2, 2.6 * scale);
+            traceInner(ins);
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.42)';
+            ctx.lineWidth = 1.1;
+            traceInner(ins + 6 * scale);
+            ctx.stroke();
+            return;
+        }
+
+        if (mode === 'velvet_tartan') {
+            const step = Math.round(30 * scale);
+            const modP = ((rawScrollY % (step * 2)) + step * 2) % (step * 2);
+            ctx.fillStyle = bs.plaidBase || '#691018';
+            ctx.fillRect(rx, ry, rw, rh);
+            ctx.fillStyle = bs.bandA || 'rgba(14, 64, 42, 0.56)';
+            for (let px = rx; px < rx + rw; px += step * 2) ctx.fillRect(px, ry, step, rh);
+            ctx.fillStyle = bs.bandB || 'rgba(165, 22, 36, 0.52)';
+            for (let py = ry - step * 2 + modP; py < ry + rh + step * 2; py += step * 2) ctx.fillRect(rx, py, rw, step);
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.36)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            for (let px = rx + step * 0.5; px < rx + rw; px += step * 2) {
+                ctx.moveTo(px, ry);
+                ctx.lineTo(px, ry + rh);
+            }
+            for (let py = ry - step * 2 + modP + step * 0.5; py < ry + rh + step * 2; py += step * 2) {
+                ctx.moveTo(rx, py);
+                ctx.lineTo(rx + rw, py);
+            }
+            ctx.stroke();
+
+            const matPad = Math.max(20, Math.round(28 * scale));
+            this._fillTactilePaperClip(ctx, rx, ry, rw, rh, scale, () => traceInner(matPad), '#FFFDF7', '#F4EAD2');
+            ctx.strokeStyle = bs.rim || '#B89658';
+            ctx.lineWidth = Math.max(2, 2.5 * scale);
+            traceInner(matPad);
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(184, 150, 88, 0.45)';
+            ctx.lineWidth = 1;
+            traceInner(matPad + 6 * scale);
+            ctx.stroke();
+            return;
+        }
+
+        if (mode === 'angel_glory' || mode === 'cloud_glory') {
+            this._fillTactilePaperClip(ctx, rx, ry, rw, rh, scale, () => traceInner(0), bs.innerTop, bs.innerBot);
+            const halo = ctx.createRadialGradient(eff.cx, eff.y + eff.h * 0.22, Math.min(eff.w, eff.h) * 0.06, eff.cx, eff.y + eff.h * 0.35, Math.max(eff.w, eff.h) * 0.72);
+            halo.addColorStop(0, 'rgba(253, 230, 138, 0.28)');
+            halo.addColorStop(1, 'rgba(253, 230, 138, 0)');
+            ctx.fillStyle = halo;
+            ctx.fillRect(rx, ry, rw, rh);
+
+            const ins = Math.max(12, 15 * scale);
+            ctx.strokeStyle = bs.rim || '#C59B27';
+            ctx.lineWidth = Math.max(2, 2.4 * scale);
+            traceInner(ins);
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(197, 155, 39, 0.46)';
+            ctx.lineWidth = 1.1;
+            if (mode === 'cloud_glory') ctx.setLineDash([6, 5]);
+            traceInner(ins + 7 * scale);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            return;
+        }
+
+        if (mode && mode.startsWith('winter_')) {
+            const drawSnowFlurries = (count, flakeColor, dotColor, speedMult = 1) => {
+                const spanH = Math.max(30, Math.floor(rh - 24));
+                const spanW = Math.max(30, Math.floor(rw - 28));
+                for (let i = 0; i < count; i++) {
+                    const sway = Math.sin(currentTime * 1.4 + i * 0.9) * 8 * scale;
+                    const px = rx + 14 + ((i * 107 + 29) % spanW) + sway;
+                    const py = ry + 12 + ((((i * 149 + 41) % spanH) + rawScrollY * speedMult + currentTime * 16 * speedMult) % spanH + spanH) % spanH;
+                    if (i % 3 === 0) {
+                        this._drawSnowflake(ctx, px, py, (4.5 + (i % 3) * 2.2) * scale, flakeColor);
+                    } else {
+                        ctx.fillStyle = dotColor;
+                        ctx.beginPath();
+                        ctx.arc(px, py, (1.5 + (i % 3) * 0.9) * scale, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            };
+
+            if (mode === 'winter_cathedral_frost') {
+                const fg = ctx.createLinearGradient(eff.x, eff.y, eff.x, eff.y + eff.h);
+                fg.addColorStop(0, bs.frameTop || '#16355F');
+                fg.addColorStop(1, bs.frameBot || '#09152B');
+                ctx.fillStyle = fg;
+                ctx.fillRect(rx, ry, rw, rh);
+
+                const icePalette = [
+                    'rgba(56, 189, 248, 0.36)',
+                    'rgba(99, 102, 241, 0.34)',
+                    'rgba(186, 230, 253, 0.28)',
+                    'rgba(14, 165, 233, 0.36)',
+                ];
+                const paneH = Math.max(46, 62 * scale);
+                const paneW = Math.max(24, 34 * scale);
+                const modY = ((rawScrollY % (paneH * 4)) + paneH * 4) % (paneH * 4);
+                let idx = 0;
+                for (let py = ry - paneH * 4 + modY; py < ry + rh + paneH; py += paneH) {
+                    ctx.fillStyle = icePalette[idx % icePalette.length];
+                    ctx.fillRect(rx, py + 2, paneW, paneH - 4);
+                    ctx.fillStyle = icePalette[(idx + 2) % icePalette.length];
+                    ctx.fillRect(rx + rw - paneW, py + 2, paneW, paneH - 4);
+                    idx++;
+                }
+
+                const matPad = Math.max(22, Math.round(28 * scale));
+                const cg = ctx.createLinearGradient(eff.x, eff.y, eff.x, eff.y + eff.h);
+                cg.addColorStop(0, bs.innerTop || '#11294D');
+                cg.addColorStop(1, bs.innerBot || '#081427');
+                ctx.fillStyle = cg;
+                traceInner(matPad);
+                ctx.fill();
+                drawSnowFlurries(22, 'rgba(186, 230, 253, 0.42)', 'rgba(224, 242, 254, 0.32)', 0.9);
+                ctx.strokeStyle = bs.rim || '#BAE6FD';
+                ctx.lineWidth = Math.max(2, 2.5 * scale);
+                traceInner(matPad);
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(125, 211, 252, 0.45)';
+                ctx.lineWidth = 1.1;
+                traceInner(matPad + 6 * scale);
+                ctx.stroke();
+                return;
+            }
+
+            if (mode === 'winter_cardinal_birch') {
+                this._fillTactilePaperClip(ctx, rx, ry, rw, rh, scale, () => traceInner(0), bs.innerTop, bs.innerBot);
+                const frostVig = ctx.createRadialGradient(eff.cx, eff.cy, Math.min(eff.w, eff.h) * 0.22, eff.cx, eff.cy, Math.max(eff.w, eff.h) * 0.74);
+                frostVig.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+                frostVig.addColorStop(1, 'rgba(71, 85, 105, 0.22)');
+                ctx.fillStyle = frostVig;
+                ctx.fillRect(rx, ry, rw, rh);
+                drawSnowFlurries(16, 'rgba(148, 163, 184, 0.34)', 'rgba(255, 255, 255, 0.65)', 0.8);
+                const ins = Math.max(12, 16 * scale);
+                ctx.strokeStyle = bs.rim || '#64748B';
+                ctx.lineWidth = Math.max(1.8, 2.2 * scale);
+                traceInner(ins);
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(100, 116, 139, 0.38)';
+                ctx.lineWidth = 1;
+                traceInner(ins + 6 * scale);
+                ctx.stroke();
+                return;
+            }
+
+            if (mode === 'winter_aurora_shield') {
+                const bg = ctx.createLinearGradient(eff.x, eff.y, eff.x, eff.y + eff.h);
+                bg.addColorStop(0, bs.innerTop || '#0B2B3F');
+                bg.addColorStop(1, bs.innerBot || '#061124');
+                ctx.fillStyle = bg;
+                ctx.fillRect(rx, ry, rw, rh);
+                const drift = Math.sin(currentTime * 1.1) * eff.w * 0.08;
+                const aur = ctx.createLinearGradient(eff.x + drift, eff.y, eff.x + eff.w - drift, eff.y + eff.h * 0.85);
+                aur.addColorStop(0, 'rgba(45, 212, 191, 0.32)');
+                aur.addColorStop(0.45, 'rgba(56, 189, 248, 0.24)');
+                aur.addColorStop(0.75, 'rgba(139, 92, 246, 0.26)');
+                aur.addColorStop(1, 'rgba(15, 23, 42, 0.10)');
+                ctx.fillStyle = aur;
+                ctx.fillRect(rx, ry, rw, rh);
+                drawSnowFlurries(24, 'rgba(167, 243, 208, 0.42)', 'rgba(224, 242, 254, 0.36)', 1.0);
+                const ins = Math.max(13, 16 * scale);
+                ctx.strokeStyle = bs.rim || '#5EEAD4';
+                ctx.lineWidth = Math.max(2.1, 2.5 * scale);
+                traceInner(ins);
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(186, 230, 253, 0.46)';
+                ctx.lineWidth = 1.1;
+                traceInner(ins + 6 * scale);
+                ctx.stroke();
+                return;
+            }
+
+            if (mode === 'winter_snowcloud_lace') {
+                ctx.fillStyle = bs.outerFrame || '#19335A';
+                ctx.fillRect(rx, ry, rw, rh);
+                const matPad = Math.max(15, Math.round(18 * scale));
+                this._fillTactilePaperClip(ctx, rx, ry, rw, rh, scale, () => traceInner(matPad), bs.innerTop, bs.innerBot);
+                drawSnowFlurries(18, 'rgba(147, 197, 253, 0.40)', 'rgba(255, 255, 255, 0.65)', 0.75);
+                ctx.strokeStyle = bs.rim || '#93C5FD';
+                ctx.lineWidth = Math.max(1.8, 2.2 * scale);
+                traceInner(matPad);
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(29, 78, 216, 0.25)';
+                ctx.lineWidth = 1.1;
+                ctx.setLineDash([6, 5]);
+                traceInner(matPad + 6 * scale);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                return;
+            }
+
+            if (mode === 'winter_crimson_plaid_snow') {
+                const step = Math.round(30 * scale);
+                const modP = ((rawScrollY % (step * 2)) + step * 2) % (step * 2);
+                ctx.fillStyle = bs.plaidBase || '#64121E';
+                ctx.fillRect(rx, ry, rw, rh);
+                ctx.fillStyle = bs.bandA || 'rgba(13, 56, 42, 0.56)';
+                for (let px = rx; px < rx + rw; px += step * 2) ctx.fillRect(px, ry, step, rh);
+                ctx.fillStyle = bs.bandB || 'rgba(148, 22, 38, 0.52)';
+                for (let py = ry - step * 2 + modP; py < ry + rh + step * 2; py += step * 2) ctx.fillRect(rx, py, rw, step);
+                ctx.strokeStyle = 'rgba(226, 232, 240, 0.38)';
+                ctx.lineWidth = 1.15;
+                ctx.beginPath();
+                for (let px = rx + step * 0.5; px < rx + rw; px += step * 2) {
+                    ctx.moveTo(px, ry);
+                    ctx.lineTo(px, ry + rh);
+                }
+                for (let py = ry - step * 2 + modP + step * 0.5; py < ry + rh + step * 2; py += step * 2) {
+                    ctx.moveTo(rx, py);
+                    ctx.lineTo(rx + rw, py);
+                }
+                ctx.stroke();
+                const matPad = Math.max(20, Math.round(28 * scale));
+                this._fillTactilePaperClip(ctx, rx, ry, rw, rh, scale, () => traceInner(matPad), '#FFFDF7', '#F3ECE0');
+                ctx.strokeStyle = bs.rim || '#94A3B8';
+                ctx.lineWidth = Math.max(2, 2.4 * scale);
+                traceInner(matPad);
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(153, 27, 27, 0.35)';
+                ctx.lineWidth = 1;
+                traceInner(matPad + 6 * scale);
+                ctx.stroke();
+                return;
+            }
+
+            if (mode === 'winter_blizzard_cabin') {
+                const wg = ctx.createLinearGradient(eff.x, eff.y, eff.x, eff.y + eff.h);
+                wg.addColorStop(0, bs.woodTop || '#3E2213');
+                wg.addColorStop(1, bs.woodBot || '#1E0E06');
+                ctx.fillStyle = wg;
+                ctx.fillRect(rx, ry, rw, rh);
+                // Frosted window corner ice glaze outside cabin hearth
+                const fgCorner = ctx.createRadialGradient(eff.x + eff.w * 0.2, eff.y + eff.h * 0.14, 6, eff.x + eff.w * 0.2, eff.y + eff.h * 0.14, eff.w * 0.5);
+                fgCorner.addColorStop(0, 'rgba(224, 242, 254, 0.34)');
+                fgCorner.addColorStop(1, 'rgba(224, 242, 254, 0)');
+                ctx.fillStyle = fgCorner;
+                ctx.fillRect(rx, ry, rw, rh);
+                const matPad = Math.max(18, Math.round(24 * scale));
+                const flicker = 0.88 + 0.12 * Math.sin(currentTime * 5.8);
+                const hg = ctx.createRadialGradient(eff.cx, eff.cy * 1.02, Math.min(eff.w, eff.h) * 0.05, eff.cx, eff.cy, Math.max(eff.w, eff.h) * 0.72);
+                hg.addColorStop(0, bs.innerTop || '#563119');
+                hg.addColorStop(1, bs.innerBot || '#271409');
+                ctx.fillStyle = hg;
+                traceInner(matPad);
+                ctx.fill();
+                drawSnowFlurries(16, `rgba(253, 224, 71, ${(0.22 * flicker).toFixed(2)})`, `rgba(254, 243, 199, ${(0.28 * flicker).toFixed(2)})`, 0.9);
+                ctx.strokeStyle = bs.rim || '#FBBF24';
+                ctx.lineWidth = Math.max(2, 2.4 * scale);
+                traceInner(matPad);
+                ctx.stroke();
+                return;
+            }
+
+            // winter_icicle_velvet / winter_glacier_minimal
+            const vg = ctx.createLinearGradient(eff.x, eff.y, eff.x, eff.y + eff.h);
+            vg.addColorStop(0, bs.innerTop || '#1B3660');
+            vg.addColorStop(1, bs.innerBot || '#091326');
+            ctx.fillStyle = vg;
+            ctx.fillRect(rx, ry, rw, rh);
+            // Diagonal glacier refraction sheen
+            const sg = ctx.createLinearGradient(rx, ry, rx + rw * 0.85, ry + rh * 0.65);
+            sg.addColorStop(0, 'rgba(186, 230, 253, 0.16)');
+            sg.addColorStop(0.45, 'rgba(255, 255, 255, 0.04)');
+            sg.addColorStop(1, 'rgba(125, 211, 252, 0.12)');
+            ctx.fillStyle = sg;
+            ctx.fillRect(rx, ry, rw, rh);
+            drawSnowFlurries(24, 'rgba(224, 242, 254, 0.44)', 'rgba(255, 255, 255, 0.36)', 1.0);
+            const ins = Math.max(13, 16 * scale);
+            ctx.strokeStyle = bs.rim || '#BAE6FD';
+            ctx.lineWidth = Math.max(2, 2.4 * scale);
+            traceInner(ins);
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
+            ctx.lineWidth = 1.1;
+            if (mode === 'winter_icicle_velvet') ctx.setLineDash([7, 5]);
+            traceInner(ins + 6 * scale);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            return;
+        }
+
+        if (mode && mode.startsWith('nye_')) {
+            const liveT = Number(currentTime) || 0;
+            const drawSparkMotes = (count, colorA, colorB, rising = true) => {
+                const spanH = Math.max(24, Math.floor(rh - 24));
+                const spanW = Math.max(24, Math.floor(rw - 24));
+                for (let i = 0; i < count; i++) {
+                    const px = rx + ((i * 89 + 19) % spanW) + 12 + Math.sin(liveT * 1.4 + i) * 3.5 * scale;
+                    const drift = liveT * 26 * (rising ? -1 : 1) + rawScrollY;
+                    const py = ry + ((((i * 127 + 41) % spanH) + drift) % spanH + spanH) % spanH + 12;
+                    const mr = (1.5 + (i % 3) * 0.95) * scale;
+                    ctx.fillStyle = i % 2 === 0 ? colorA : colorB;
+                    ctx.beginPath();
+                    ctx.arc(px, py, mr, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            };
+
+            const grad = ctx.createLinearGradient(eff.x, eff.y, eff.x, eff.y + eff.h);
+            grad.addColorStop(0, bs.innerTop || '#161822');
+            grad.addColorStop(1, bs.innerBot || '#090B10');
+            ctx.fillStyle = grad;
+            ctx.fillRect(rx, ry, rw, rh);
+
+            if (mode === 'nye_flip_gala') {
+                // Split-flap charcoal louvres + subtle champagne sheen
+                const slatH = Math.max(36, Math.round(44 * scale));
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.36)';
+                ctx.lineWidth = Math.max(1, 1.2 * scale);
+                for (let sy = ry + slatH; sy < ry + rh - 10; sy += slatH) {
+                    ctx.beginPath();
+                    ctx.moveTo(rx + 18 * scale, sy);
+                    ctx.lineTo(rx + rw - 18 * scale, sy);
+                    ctx.stroke();
+                }
+                drawSparkMotes(18, 'rgba(253, 224, 71, 0.28)', 'rgba(255, 251, 235, 0.22)', true);
+            } else if (mode === 'nye_champagne_baroque') {
+                const radG = ctx.createRadialGradient(eff.cx, eff.cy, rw * 0.06, eff.cx, eff.cy, Math.max(rw, rh) * 0.72);
+                radG.addColorStop(0, '#FFFDF9');
+                radG.addColorStop(1, bs.innerBot || '#F5E7C6');
+                ctx.fillStyle = radG;
+                ctx.fillRect(rx, ry, rw, rh);
+                drawSparkMotes(26, 'rgba(217, 119, 6, 0.24)', 'rgba(255, 255, 255, 0.52)', true);
+            } else if (mode === 'nye_grace_parchment') {
+                const warmG = ctx.createRadialGradient(eff.cx, eff.cy * 0.96, rw * 0.05, eff.cx, eff.cy, Math.max(rw, rh) * 0.75);
+                warmG.addColorStop(0, '#FFFDF7');
+                warmG.addColorStop(1, bs.innerBot || '#EDE0C2');
+                ctx.fillStyle = warmG;
+                ctx.fillRect(rx, ry, rw, rh);
+                drawSparkMotes(18, 'rgba(212, 175, 55, 0.26)', 'rgba(180, 120, 40, 0.14)', true);
+            } else if (mode === 'nye_liquid_chrome') {
+                // Diagonal metallic chrome sweep sheen
+                const sweepPos = ((liveT * 0.28) % 1.4) - 0.2;
+                const sx0 = rx + rw * sweepPos;
+                const sg = ctx.createLinearGradient(sx0 - rw * 0.25, ry, sx0 + rw * 0.25, ry + rh * 0.85);
+                sg.addColorStop(0, 'rgba(226, 232, 240, 0.02)');
+                sg.addColorStop(0.5, 'rgba(255, 255, 255, 0.16)');
+                sg.addColorStop(1, 'rgba(148, 163, 184, 0.02)');
+                ctx.fillStyle = sg;
+                ctx.fillRect(rx, ry, rw, rh);
+                drawSparkMotes(20, 'rgba(248, 250, 252, 0.34)', 'rgba(148, 163, 184, 0.28)', true);
+            } else if (mode === 'nye_disco_scallop') {
+                // Sweeping pastel disco spotlights
+                const beamA = Math.sin(liveT * 1.4) * rw * 0.12;
+                const bgSpot = ctx.createRadialGradient(eff.cx + beamA, eff.y + rh * 0.18, 10, eff.cx + beamA, eff.y + rh * 0.22, Math.max(rw, rh) * 0.65);
+                bgSpot.addColorStop(0, 'rgba(244, 114, 182, 0.22)');
+                bgSpot.addColorStop(0.5, 'rgba(99, 102, 241, 0.10)');
+                bgSpot.addColorStop(1, 'rgba(12, 8, 33, 0)');
+                ctx.fillStyle = bgSpot;
+                ctx.fillRect(rx, ry, rw, rh);
+                drawSparkMotes(28, 'rgba(255, 255, 255, 0.45)', 'rgba(244, 114, 182, 0.32)', false);
+            } else {
+                // nye_midnight_firework, nye_midnight_cathedral, nye_confetti_velvet, nye_progress_countdown, nye_filmstrip_memories
+                const glow = ctx.createRadialGradient(eff.cx, eff.y + rh * 0.24, 12, eff.cx, eff.cy, Math.max(rw, rh) * 0.72);
+                glow.addColorStop(0, mode === 'nye_progress_countdown' ? 'rgba(56, 189, 248, 0.14)' : 'rgba(251, 191, 36, 0.18)');
+                glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = glow;
+                ctx.fillRect(rx, ry, rw, rh);
+                if (mode === 'nye_filmstrip_memories') {
+                    // Scrolling 35mm film sprocket holes along inner left & right film tracks synced with rawScrollY
+                    const pitch = Math.max(24, 34 * scale);
+                    const holeW = Math.max(10, 14 * scale);
+                    const holeH = Math.max(14, 19 * scale);
+                    const yOff = (((-rawScrollY) % pitch) + pitch) % pitch;
+                    ctx.fillStyle = 'rgba(245, 158, 11, 0.10)';
+                    ctx.fillRect(eff.x + 12 * scale, eff.y, holeW + 10 * scale, eff.h);
+                    ctx.fillRect(eff.x + eff.w - 22 * scale - holeW, eff.y, holeW + 10 * scale, eff.h);
+                    for (let sy = eff.y - pitch + yOff; sy < eff.y + eff.h + pitch; sy += pitch) {
+                        ctx.fillStyle = '#040508';
+                        ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
+                        ctx.lineWidth = Math.max(1, 1.1 * scale);
+                        _roundRect(ctx, eff.x + 17 * scale, sy, holeW, holeH, 3 * scale);
+                        ctx.fill();
+                        ctx.stroke();
+                        _roundRect(ctx, eff.x + eff.w - 17 * scale - holeW, sy, holeW, holeH, 3 * scale);
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                    // Warm Kodak amber halation wash along left film seam
+                    const hal = ctx.createLinearGradient(eff.x, eff.cy, eff.x + rw * 0.22, eff.cy);
+                    hal.addColorStop(0, `rgba(249, 115, 22, ${(0.18 + 0.06 * Math.sin(liveT * 1.9)).toFixed(3)})`);
+                    hal.addColorStop(1, 'rgba(249, 115, 22, 0)');
+                    ctx.fillStyle = hal;
+                    ctx.fillRect(eff.x, eff.y, rw * 0.24, eff.h);
+                } else if (mode === 'nye_progress_countdown') {
+                    const prog = Math.max(0.06, Math.min(1, liveT / Math.max(0.5, duration)));
+                    const confettiBoost = prog >= 0.94 ? 34 : 18;
+                    drawSparkMotes(confettiBoost, 'rgba(253, 224, 71, 0.45)', prog >= 0.94 ? 'rgba(52, 211, 153, 0.38)' : 'rgba(56, 189, 248, 0.28)', true);
+                } else {
+                    drawSparkMotes(26, 'rgba(253, 224, 71, 0.42)', 'rgba(251, 113, 133, 0.30)', mode !== 'nye_confetti_velvet');
+                }
+            }
+
+            if (mode === 'nye_ember_parchment') {
+                const radE = ctx.createRadialGradient(eff.cx, eff.cy, rw * 0.06, eff.cx, eff.cy, Math.max(rw, rh) * 0.72);
+                radE.addColorStop(0, '#FFFDF7');
+                radE.addColorStop(0.75, '#F6E8CC');
+                radE.addColorStop(1, '#DFBE94');
+                ctx.fillStyle = radE;
+                ctx.fillRect(rx, ry, rw, rh);
+                // Glowing lower ember warmth
+                const emberBot = ctx.createLinearGradient(rx, ry + rh * 0.72, rx, ry + rh);
+                emberBot.addColorStop(0, 'rgba(234, 88, 12, 0)');
+                emberBot.addColorStop(1, `rgba(234, 88, 12, ${(0.18 + 0.08 * Math.sin(liveT * 2.8)).toFixed(3)})`);
+                ctx.fillStyle = emberBot;
+                ctx.fillRect(rx, ry, rw, rh);
+                // Charred deckle inner rim
+                ctx.strokeStyle = 'rgba(124, 45, 18, 0.42)';
+                ctx.lineWidth = Math.max(3, 4.5 * scale);
+                traceInner(Math.max(4, 6 * scale));
+                ctx.stroke();
+            } else if (mode === 'nye_red_mark_editorial') {
+                const paperG = ctx.createLinearGradient(rx, ry, rx, ry + rh);
+                paperG.addColorStop(0, '#FFFFFF');
+                paperG.addColorStop(1, '#F8F4EB');
+                ctx.fillStyle = paperG;
+                ctx.fillRect(rx, ry, rw, rh);
+                // Subtle editorial notebook grid
+                ctx.strokeStyle = 'rgba(15, 23, 42, 0.045)';
+                ctx.lineWidth = 1;
+                const step = Math.max(24, 32 * scale);
+                for (let gy = ry + step; gy < ry + rh - 10; gy += step) {
+                    ctx.beginPath();
+                    ctx.moveTo(rx + 18 * scale, gy);
+                    ctx.lineTo(rx + rw - 18 * scale, gy);
+                    ctx.stroke();
+                }
+            }
+
+            const ins = Math.max(13, 16 * scale);
+            ctx.strokeStyle = bs.rim || '#FBBF24';
+            ctx.lineWidth = Math.max(2.1, 2.5 * scale);
+            traceInner(ins);
+            ctx.stroke();
+            ctx.strokeStyle = mode === 'nye_red_mark_editorial' ? 'rgba(220, 38, 38, 0.36)' : 'rgba(253, 230, 138, 0.45)';
+            ctx.lineWidth = 1.1;
+            traceInner(ins + 6 * scale);
+            ctx.stroke();
+            return;
+        }
+
+        // advent_baroque
+        const ag = ctx.createRadialGradient(eff.cx, eff.cy * 0.96, Math.min(eff.w, eff.h) * 0.08, eff.cx, eff.cy, Math.max(eff.w, eff.h) * 0.80);
+        ag.addColorStop(0, bs.innerTop || '#5B248A');
+        ag.addColorStop(1, bs.innerBot || '#1E0835');
+        ctx.fillStyle = ag;
+        ctx.fillRect(rx, ry, rw, rh);
+
+        const spanH = Math.max(24, Math.floor(rh - 24));
+        for (let i = 0; i < 22; i++) {
+            const px = rx + ((i * 101 + 21) % Math.max(24, Math.floor(rw - 24))) + 12;
+            const py = ry + ((((i * 143 + 47) % spanH) + rawScrollY) % spanH + spanH) % spanH + 12;
+            ctx.fillStyle = `rgba(243, 210, 122, ${(0.14 + (i % 3) * 0.06).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(px, py, (1.4 + (i % 2) * 0.9) * scale, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        const ins = Math.max(13, 16 * scale);
+        ctx.strokeStyle = bs.rim || '#F3D27A';
+        ctx.lineWidth = Math.max(2.2, 2.7 * scale);
+        traceInner(ins);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(243, 210, 122, 0.48)';
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([7, 5]);
+        traceInner(ins + 7 * scale);
+        ctx.stroke();
+        ctx.setLineDash([]);
+    },
+
+    /**
+     * Render studio-painted 3D ornaments spilling cleanly outside the card clip box
+     * (angel wings, wax seals, stained-glass roses, glowing candles, velvet bows) with live motion.
+     */
+    drawCardOuterOrnaments(ctx, rx, ry, rw, rh, opts = {}) {
+        if (!ctx || rw <= 4 || rh <= 4) return;
+        const styleId = this._resolveCardStyleId(opts.style || 'newspaper_page');
+        const cfg = this.CARD_BACKGROUND_STYLES[styleId];
+        const bs = cfg && cfg.breakthroughSpec;
+        if (!bs || !bs.outerOrnaments) return;
+
+        const opacity = opts.opacity != null ? Math.max(0, Math.min(1, Number(opts.opacity))) : 1;
+        if (opacity <= 0.005) return;
+
+        const cardShape = opts.shape || 'rect';
+        const eff = this._getCardShapeEffectiveBox(cardShape, rx, ry, rw, rh);
+        const scale = Math.max(0.65, Math.min(1.42, Math.min(eff.w, eff.h) / 760));
+        const t = Number.isFinite(Number(opts.currentTime)) ? Number(opts.currentTime) : 0;
+        const dur = Number.isFinite(Number(opts.duration)) && Number(opts.duration) > 0 ? Number(opts.duration) : 6;
+        const kind = bs.outerOrnaments;
+
+        const drawCrownGlow = (gx, gy, r, rgb) => {
+            const pulse = 0.88 + 0.12 * Math.sin(t * 2.3);
+            const rg = ctx.createRadialGradient(gx, gy, r * 0.08, gx, gy, r * pulse);
+            rg.addColorStop(0, `rgba(${rgb}, 0.55)`);
+            rg.addColorStop(0.5, `rgba(${rgb}, 0.22)`);
+            rg.addColorStop(1, `rgba(${rgb}, 0)`);
+            ctx.fillStyle = rg;
+            ctx.beginPath();
+            ctx.arc(gx, gy, r * pulse, 0, Math.PI * 2);
+            ctx.fill();
+        };
+
+        ctx.save();
+        try {
+            ctx.globalAlpha *= opacity;
+
+            if (kind === 'cathedral_rose_filigree' || kind === 'advent_rose_corners') {
+                const roseS = 132 * scale;
+                const apexY = eff.y - roseS * 0.44;
+                drawCrownGlow(eff.cx, eff.y - 4 * scale, 78 * scale, '253, 224, 71');
+                const okR = this._drawOrnamentSprite(ctx, 'ornament_stained_glass_cross_rose', eff.cx - roseS * 0.5, apexY, roseS, roseS, {
+                    shadowBlur: 12 * scale,
+                    shadowColor: 'rgba(18, 12, 32, 0.55)',
+                });
+                if (!okR) this._drawSparkleStar(ctx, eff.cx, eff.y + 4, 24 * scale, '#FDE047');
+
+                const fS = 94 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', eff.x - fS * 0.16, eff.y + eff.h - fS * 0.84, fS, fS, { flipY: true, shadowBlur: 6 * scale });
+                this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', eff.x + eff.w - fS * 0.84, eff.y + eff.h - fS * 0.84, fS, fS, { flipX: true, flipY: true, shadowBlur: 6 * scale });
+                if (kind === 'advent_rose_corners') {
+                    this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', eff.x - fS * 0.16, eff.y + 4 * scale, fS, fS, { shadowBlur: 6 * scale });
+                    this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', eff.x + eff.w - fS * 0.84, eff.y + 4 * scale, fS, fS, { flipX: true, shadowBlur: 6 * scale });
+                }
+            } else if (kind === 'wax_seal_holly') {
+                const fS = 102 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', eff.x - fS * 0.18, eff.y - fS * 0.16, fS, fS, { shadowBlur: 7 * scale });
+
+                const sealW = 136 * scale;
+                const sealH = 172 * scale;
+                const sway = Math.sin(t * 1.5) * 0.024;
+                const okS = this._drawOrnamentSprite(ctx, 'ornament_wax_seal_cross', eff.x + eff.w - sealW * 0.72, eff.y + eff.h * 0.45 - sealH * 0.48, sealW, sealH, {
+                    rotateRad: -0.05 + sway,
+                    shadowBlur: 14 * scale,
+                    shadowColor: 'rgba(24, 10, 6, 0.55)',
+                });
+                if (!okS) this._drawSparkleStar(ctx, eff.x + eff.w - 18 * scale, eff.y + eff.h * 0.45, 16 * scale, '#991B1B');
+
+                const hS = 114 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_xmas_holly_pine_corner', eff.x - hS * 0.22, eff.y + eff.h - hS * 0.78, hS, hS, {
+                    flipY: true,
+                    shadowBlur: 8 * scale,
+                });
+            } else if (kind === 'left_candle_star') {
+                const cW = 128 * scale;
+                const cH = 256 * scale;
+                const cx0 = eff.x - cW * 0.42;
+                const cy0 = eff.y + eff.h * 0.48 - cH * 0.5;
+                const flicker = 0.86 + 0.14 * Math.sin(t * 6.8) * Math.cos(t * 4.1);
+                drawCrownGlow(cx0 + cW * 0.52, cy0 + cH * 0.16, 68 * scale * flicker, '251, 191, 36');
+                const okC = this._drawOrnamentSprite(ctx, 'ornament_glowing_advent_candle', cx0, cy0, cW, cH, {
+                    shadowBlur: 14 * scale,
+                    shadowColor: 'rgba(12, 6, 2, 0.65)',
+                });
+                if (!okC) this._drawSparkleStar(ctx, cx0 + cW * 0.5, cy0 + 24 * scale, 18 * scale, '#FBBF24');
+
+                const sW = 82 * scale;
+                const sH = 94 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_bethlehem_nativity_star', eff.cx - sW * 0.5, eff.y - sH * 0.44, sW, sH, {
+                    shadowBlur: 10 * scale,
+                    shadowColor: 'rgba(253, 224, 71, 0.45)',
+                });
+                const fS = 90 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', eff.x + eff.w - fS * 0.84, eff.y + 4 * scale, fS, fS, { flipX: true, shadowBlur: 6 * scale });
+                this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', eff.x + eff.w - fS * 0.84, eff.y + eff.h - fS * 0.84, fS, fS, { flipX: true, flipY: true, shadowBlur: 6 * scale });
+            } else if (kind === 'bethlehem_crown_seal') {
+                const sW = 128 * scale;
+                const sH = 148 * scale;
+                drawCrownGlow(eff.cx, eff.y - 4 * scale, 82 * scale, '253, 224, 71');
+                const okSt = this._drawOrnamentSprite(ctx, 'ornament_bethlehem_nativity_star', eff.cx - sW * 0.5, eff.y - sH * 0.46, sW, sH, {
+                    shadowBlur: 14 * scale,
+                    shadowColor: 'rgba(253, 224, 71, 0.55)',
+                });
+                if (!okSt) this._drawSparkleStar(ctx, eff.cx, eff.y + 4, 24 * scale, '#FDE047');
+
+                const fS = 92 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', eff.x - fS * 0.14, eff.y + eff.h * 0.04, fS, fS, { shadowBlur: 6 * scale });
+                this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', eff.x + eff.w - fS * 0.86, eff.y + eff.h * 0.04, fS, fS, { flipX: true, shadowBlur: 6 * scale });
+
+                const sealW = 72 * scale;
+                const sealH = 92 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_wax_seal_cross', eff.cx - sealW * 0.5, eff.y + eff.h - sealH * 0.72, sealW, sealH, {
+                    shadowBlur: 10 * scale,
+                    shadowColor: 'rgba(6, 12, 28, 0.65)',
+                });
+            } else if (kind === 'velvet_bow_holly') {
+                const bowS = 142 * scale;
+                const swing = Math.sin(t * 1.9) * 0.025;
+                const okB = this._drawOrnamentSprite(ctx, 'ornament_crimson_velvet_bow', eff.x - bowS * 0.24, eff.y - bowS * 0.24, bowS, bowS, {
+                    rotateRad: -0.05 + swing,
+                    shadowBlur: 14 * scale,
+                    shadowColor: 'rgba(24, 6, 8, 0.55)',
+                });
+                if (!okB) this._drawSparkleStar(ctx, eff.x + 18 * scale, eff.y + 18 * scale, 18 * scale, '#FDE047');
+
+                const hS = 122 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_xmas_holly_pine_corner', eff.x + eff.w - hS * 0.76, eff.y + eff.h - hS * 0.76, hS, hS, {
+                    flipX: true,
+                    flipY: true,
+                    shadowBlur: 8 * scale,
+                });
+                const fS = 78 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', eff.x + eff.w - fS * 0.84, eff.y - fS * 0.16, fS, fS, { flipX: true, shadowBlur: 6 * scale });
+            } else if (kind === 'golden_wings_star') {
+                const wW = 176 * scale;
+                const wH = 242 * scale;
+                const wingFlap = Math.sin(t * 1.8) * 0.042;
+                const wy = eff.y + eff.h * 0.20;
+                const okW = this._drawOrnamentSprite(ctx, 'ornament_golden_angel_wing', eff.x - wW * 0.72, wy, wW, wH, {
+                    flipX: true,
+                    rotateRad: -0.08 - wingFlap,
+                    shadowBlur: 14 * scale,
+                    shadowColor: 'rgba(84, 52, 12, 0.45)',
+                });
+                this._drawOrnamentSprite(ctx, 'ornament_golden_angel_wing', eff.x + eff.w - wW * 0.28, wy, wW, wH, {
+                    rotateRad: 0.08 + wingFlap,
+                    shadowBlur: 14 * scale,
+                    shadowColor: 'rgba(84, 52, 12, 0.45)',
+                });
+                if (!okW) {
+                    this._drawSparkleStar(ctx, eff.x - 16 * scale, wy + wH * 0.4, 20 * scale, '#D97706');
+                    this._drawSparkleStar(ctx, eff.x + eff.w + 16 * scale, wy + wH * 0.4, 20 * scale, '#D97706');
+                }
+                const sW = 104 * scale;
+                const sH = 118 * scale;
+                drawCrownGlow(eff.cx, eff.y - 6 * scale, 64 * scale, '253, 224, 71');
+                this._drawOrnamentSprite(ctx, 'ornament_bethlehem_nativity_star', eff.cx - sW * 0.5, eff.y - sH * 0.44, sW, sH, {
+                    shadowBlur: 12 * scale,
+                    shadowColor: 'rgba(180, 118, 22, 0.45)',
+                });
+            } else if (kind === 'cloud_bow_holly') {
+                const bowS = 104 * scale;
+                const okCb = this._drawOrnamentSprite(ctx, 'ornament_crimson_velvet_bow', eff.cx - bowS * 0.5, eff.y - bowS * 0.64, bowS, bowS, {
+                    rotateRad: Math.sin(t * 1.6) * 0.022,
+                    shadowBlur: 12 * scale,
+                    shadowColor: 'rgba(30, 12, 10, 0.48)',
+                });
+                if (!okCb) this._drawSparkleStar(ctx, eff.cx, eff.y, 18 * scale, '#991B1B');
+
+                const hS = 110 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_xmas_holly_pine_corner', eff.x - hS * 0.22, eff.y - hS * 0.20, hS, hS, { shadowBlur: 7 * scale });
+                this._drawOrnamentSprite(ctx, 'ornament_xmas_holly_pine_corner', eff.x + eff.w - hS * 0.78, eff.y + eff.h - hS * 0.78, hS, hS, {
+                    flipX: true,
+                    flipY: true,
+                    shadowBlur: 7 * scale,
+                });
+                const fS = 88 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', eff.x + eff.w - fS * 0.84, eff.y - fS * 0.14, fS, fS, { flipX: true, shadowBlur: 6 * scale });
+                this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', eff.x - fS * 0.16, eff.y + eff.h - fS * 0.84, fS, fS, { flipY: true, shadowBlur: 6 * scale });
+            } else if (kind === 'winter_cathedral_snowflake' || kind === 'winter_aurora_crown') {
+                const sfS = 132 * scale;
+                const glowRgb = kind === 'winter_aurora_crown' ? '94, 234, 212' : '125, 211, 252';
+                drawCrownGlow(eff.cx, eff.y - 6 * scale, 82 * scale, glowRgb);
+                const okSf = this._drawOrnamentSprite(ctx, 'ornament_winter_frosted_snowflake', eff.cx - sfS * 0.5, eff.y - sfS * 0.46, sfS, sfS, {
+                    rotateRad: Math.sin(t * 0.9) * 0.05,
+                    shadowBlur: 14 * scale,
+                    shadowColor: 'rgba(14, 116, 144, 0.52)',
+                });
+                if (!okSf) this._drawSnowflake(ctx, eff.cx, eff.y, 24 * scale, '#7DD3FC');
+
+                const cornerS = 72 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_winter_frosted_snowflake', eff.x - cornerS * 0.24, eff.y + eff.h - cornerS * 0.76, cornerS, cornerS, { shadowBlur: 6 * scale });
+                this._drawOrnamentSprite(ctx, 'ornament_winter_frosted_snowflake', eff.x + eff.w - cornerS * 0.76, eff.y + eff.h - cornerS * 0.76, cornerS, cornerS, { flipX: true, shadowBlur: 6 * scale });
+                if (kind === 'winter_aurora_crown') {
+                    this._drawOrnamentSprite(ctx, 'ornament_winter_frosted_snowflake', eff.x - cornerS * 0.16, eff.y + eff.h * 0.05, cornerS * 0.88, cornerS * 0.88, { shadowBlur: 6 * scale });
+                    this._drawOrnamentSprite(ctx, 'ornament_winter_frosted_snowflake', eff.x + eff.w - cornerS * 0.72, eff.y + eff.h * 0.05, cornerS * 0.88, cornerS * 0.88, { flipX: true, shadowBlur: 6 * scale });
+                }
+            } else if (kind === 'winter_icicle_crown') {
+                const gW = Math.min(eff.w * 0.94, 760 * scale);
+                const gH = gW * (247 / 480);
+                const okIc = this._drawOrnamentSprite(ctx, 'ornament_winter_icicle_garland', eff.cx - gW * 0.5, eff.y - gH * 0.68, gW, gH, {
+                    shadowBlur: 12 * scale,
+                    shadowColor: 'rgba(56, 189, 248, 0.42)',
+                });
+                if (!okIc) this._drawSnowflake(ctx, eff.cx, eff.y + 4, 20 * scale, '#BAE6FD');
+                const sfC = 82 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_winter_frosted_snowflake', eff.x - sfC * 0.22, eff.y + eff.h - sfC * 0.78, sfC, sfC, { shadowBlur: 8 * scale });
+                this._drawOrnamentSprite(ctx, 'ornament_winter_frosted_snowflake', eff.x + eff.w - sfC * 0.78, eff.y + eff.h - sfC * 0.78, sfC, sfC, { flipX: true, shadowBlur: 8 * scale });
+            } else if (kind === 'winter_cardinal_perch') {
+                const cS = 166 * scale;
+                const okCard = this._drawOrnamentSprite(ctx, 'ornament_winter_cardinal_branch', eff.x - cS * 0.16, eff.y - cS * 0.42, cS, cS, {
+                    rotateRad: Math.sin(t * 2.0) * 0.025,
+                    shadowBlur: 12 * scale,
+                    shadowColor: 'rgba(15, 23, 42, 0.45)',
+                });
+                if (!okCard) this._drawSparkleStar(ctx, eff.x + 20 * scale, eff.y, 18 * scale, '#DC2626');
+                const pS = 128 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_winter_snow_pinecone_berry', eff.x + eff.w - pS * 0.78, eff.y + eff.h - pS * 0.78, pS, pS, {
+                    flipX: true,
+                    flipY: true,
+                    shadowBlur: 8 * scale,
+                });
+            } else if (kind === 'winter_cloud_snowflakes') {
+                const sfS = 110 * scale;
+                drawCrownGlow(eff.cx, eff.y - 12 * scale, 68 * scale, '147, 197, 253');
+                const okCs = this._drawOrnamentSprite(ctx, 'ornament_winter_frosted_snowflake', eff.cx - sfS * 0.5, eff.y - sfS * 0.66, sfS, sfS, {
+                    rotateRad: Math.sin(t * 1.1) * 0.04,
+                    shadowBlur: 12 * scale,
+                    shadowColor: 'rgba(30, 58, 138, 0.42)',
+                });
+                if (!okCs) this._drawSnowflake(ctx, eff.cx, eff.y, 20 * scale, '#93C5FD');
+                const pS = 116 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_winter_snow_pinecone_berry', eff.x - pS * 0.22, eff.y - pS * 0.20, pS, pS, { shadowBlur: 8 * scale });
+                this._drawOrnamentSprite(ctx, 'ornament_winter_snow_pinecone_berry', eff.x + eff.w - pS * 0.78, eff.y + eff.h - pS * 0.78, pS, pS, { flipX: true, flipY: true, shadowBlur: 8 * scale });
+                const smallSf = 68 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_winter_frosted_snowflake', eff.x - smallSf * 0.16, eff.y + eff.h - smallSf * 0.84, smallSf, smallSf, { shadowBlur: 6 * scale });
+            } else if (kind === 'winter_pine_plaid_corners') {
+                const pTop = 144 * scale;
+                const okP = this._drawOrnamentSprite(ctx, 'ornament_winter_snow_pinecone_berry', eff.x - pTop * 0.22, eff.y - pTop * 0.22, pTop, pTop, {
+                    shadowBlur: 12 * scale,
+                    shadowColor: 'rgba(15, 23, 42, 0.5)',
+                });
+                if (!okP) this._drawHollyOrnament(ctx, eff.x + 20 * scale, eff.y + 20 * scale, 1.2 * scale, false);
+                const pBot = 132 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_winter_snow_pinecone_berry', eff.x + eff.w - pBot * 0.78, eff.y + eff.h - pBot * 0.78, pBot, pBot, {
+                    flipX: true,
+                    flipY: true,
+                    shadowBlur: 10 * scale,
+                });
+                const sfR = 76 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_winter_frosted_snowflake', eff.x + eff.w - sfR * 0.78, eff.y - sfR * 0.22, sfR, sfR, { shadowBlur: 6 * scale });
+            } else if (kind === 'winter_cabin_icicle_pine') {
+                const sfTop = 114 * scale;
+                drawCrownGlow(eff.cx, eff.y - 6 * scale, 64 * scale, '253, 230, 138');
+                const okCi = this._drawOrnamentSprite(ctx, 'ornament_winter_frosted_snowflake', eff.cx - sfTop * 0.5, eff.y - sfTop * 0.48, sfTop, sfTop, {
+                    rotateRad: Math.sin(t * 0.9) * 0.04,
+                    shadowBlur: 12 * scale,
+                    shadowColor: 'rgba(186, 230, 253, 0.52)',
+                });
+                if (!okCi) this._drawSnowflake(ctx, eff.cx, eff.y, 18 * scale, '#BAE6FD');
+                const pTop = 116 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_winter_snow_pinecone_berry', eff.x + eff.w * 0.06, eff.y + eff.h * 0.06, pTop, pTop, { shadowBlur: 8 * scale });
+                this._drawOrnamentSprite(ctx, 'ornament_winter_snow_pinecone_berry', eff.x + eff.w * 0.94 - pTop, eff.y + eff.h * 0.06, pTop, pTop, { flipX: true, shadowBlur: 8 * scale });
+                const pS = 122 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_winter_snow_pinecone_berry', eff.x - pS * 0.22, eff.y + eff.h - pS * 0.78, pS, pS, {
+                    flipY: true,
+                    shadowBlur: 8 * scale,
+                });
+                const cS = 124 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_winter_cardinal_branch', eff.x + eff.w - cS * 0.76, eff.y + eff.h - cS * 0.78, cS, cS, {
+                    flipX: true,
+                    shadowBlur: 10 * scale,
+                });
+            } else if (kind === 'winter_glacier_studs') {
+                const sfS = 110 * scale;
+                drawCrownGlow(eff.cx, eff.y - 6 * scale, 64 * scale, '186, 230, 253');
+                const okG = this._drawOrnamentSprite(ctx, 'ornament_winter_frosted_snowflake', eff.cx - sfS * 0.5, eff.y - sfS * 0.48, sfS, sfS, {
+                    rotateRad: Math.sin(t * 0.9) * 0.04,
+                    shadowBlur: 10 * scale,
+                    shadowColor: 'rgba(56, 189, 248, 0.48)',
+                });
+                if (!okG) this._drawSnowflake(ctx, eff.cx, eff.y, 18 * scale, '#E0F2FE');
+                const cS = 148 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_winter_cardinal_branch', eff.x + eff.w - cS * 0.78, eff.y + eff.h * 0.10, cS, cS, {
+                    flipX: true,
+                    rotateRad: Math.sin(t * 1.8) * 0.025,
+                    shadowBlur: 12 * scale,
+                });
+                const pS = 108 * scale;
+                this._drawOrnamentSprite(ctx, 'ornament_winter_snow_pinecone_berry', eff.x - pS * 0.20, eff.y + eff.h - pS * 0.80, pS, pS, {
+                    flipY: true,
+                    shadowBlur: 8 * scale,
+                });
+            } else if (kind.startsWith('nye_')) {
+                const fwS = 126 * scale;
+                const flS = 128 * scale;
+                const ckS = 124 * scale;
+                const dbS = 118 * scale;
+                if (kind === 'nye_flip_crest_corners') {
+                    drawCrownGlow(eff.cx, eff.y - 6 * scale, 70 * scale, '253, 224, 71');
+                    this._drawNyeFlipHeaderBadge(ctx, eff.cx, eff.y - 4 * scale, t, 1.32 * scale, false);
+                    this._drawOrnamentSprite(ctx, 'ornament_nye_gold_firework_burst', eff.x + eff.w - fwS * 0.72, eff.y - fwS * 0.34, fwS * 0.86, fwS * 0.86, { shadowBlur: 10 * scale });
+                    this._drawStar8(ctx, eff.x + 12 * scale, eff.y + eff.h - 14 * scale, 16 * scale, '#FDE047');
+                } else if (kind === 'nye_firework_crown_corners') {
+                    drawCrownGlow(eff.cx, eff.y - 8 * scale, 74 * scale, '251, 191, 36');
+                    this._drawNyeFlipHeaderBadge(ctx, eff.cx, eff.y - 4 * scale, t, 1.24 * scale, false);
+                    this._drawOrnamentSprite(ctx, 'ornament_nye_gold_firework_burst', eff.x - fwS * 0.24, eff.y - fwS * 0.22, fwS, fwS, {
+                        rotateRad: Math.sin(t * 1.4) * 0.04,
+                        shadowBlur: 12 * scale,
+                    });
+                    this._drawOrnamentSprite(ctx, 'ornament_nye_gold_firework_burst', eff.x + eff.w - fwS * 0.76, eff.y - fwS * 0.22, fwS, fwS, {
+                        flipX: true,
+                        rotateRad: -Math.sin(t * 1.4) * 0.04,
+                        shadowBlur: 12 * scale,
+                    });
+                } else if (kind === 'nye_champagne_flute_corners') {
+                    drawCrownGlow(eff.cx, eff.y - 4 * scale, 62 * scale, '253, 230, 138');
+                    this._drawNyeFlipHeaderBadge(ctx, eff.cx, eff.y - 2 * scale, t, 1.22 * scale, true);
+                    this._drawOrnamentSprite(ctx, 'ornament_nye_champagne_flutes', eff.x - flS * 0.16, eff.y - flS * 0.24, flS, flS, {
+                        rotateRad: Math.sin(t * 2.4) * 0.035,
+                        shadowBlur: 10 * scale,
+                    });
+                    this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', eff.x + eff.w - 76 * scale, eff.y + eff.h - 76 * scale, 92 * scale, 92 * scale, { flipY: true, shadowBlur: 6 * scale });
+                    this._drawStar8(ctx, eff.x + eff.w - 28 * scale, eff.y + 18 * scale, 15 * scale, '#F59E0B');
+                } else if (kind === 'nye_midnight_clock_finial') {
+                    drawCrownGlow(eff.cx, eff.y - 8 * scale, 78 * scale, '245, 158, 11');
+                    this._drawOrnamentSprite(ctx, 'ornament_nye_midnight_clock', eff.cx - ckS * 0.5, eff.y - ckS * 0.52, ckS, ckS, {
+                        shadowBlur: 14 * scale,
+                        shadowColor: 'rgba(245, 158, 11, 0.45)',
+                    });
+                    // Crisp midnight hands + ticking crimson second hand at dial center
+                    const secAng = -Math.PI / 2 + t * Math.PI * 2;
+                    const dialCx = eff.cx;
+                    const dialCy = eff.y + ckS * 0.04;
+                    ctx.strokeStyle = '#1C1917';
+                    ctx.lineWidth = Math.max(2.2, 2.8 * scale);
+                    ctx.beginPath();
+                    ctx.moveTo(dialCx, dialCy);
+                    ctx.lineTo(dialCx, dialCy - ckS * 0.22);
+                    ctx.stroke();
+                    ctx.strokeStyle = '#EF4444';
+                    ctx.lineWidth = Math.max(1.8, 2.2 * scale);
+                    ctx.beginPath();
+                    ctx.moveTo(dialCx, dialCy);
+                    ctx.lineTo(dialCx + Math.cos(secAng) * ckS * 0.25, dialCy + Math.sin(secAng) * ckS * 0.25);
+                    ctx.stroke();
+                    this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', eff.x - 18 * scale, eff.y + eff.h - 86 * scale, 92 * scale, 92 * scale, { flipY: true });
+                    this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', eff.x + eff.w - 74 * scale, eff.y + eff.h - 86 * scale, 92 * scale, 92 * scale, { flipX: true, flipY: true });
+                } else if (kind === 'nye_disco_mirror_corners') {
+                    drawCrownGlow(eff.cx, eff.y - 4 * scale, 68 * scale, '244, 114, 182');
+                    this._drawNyeFlipHeaderBadge(ctx, eff.cx, eff.y - 2 * scale, t, 1.22 * scale, false);
+                    this._drawOrnamentSprite(ctx, 'ornament_nye_disco_mirror_ball', eff.x - dbS * 0.14, eff.y - dbS * 0.26, dbS, dbS, {
+                        rotateRad: Math.sin(t * 2.1) * 0.05,
+                        shadowBlur: 12 * scale,
+                    });
+                    this._drawStar8(ctx, eff.x + eff.w - 22 * scale, eff.y + 12 * scale, 18 * scale, '#F8FAFC');
+                    this._drawStar8(ctx, eff.x + eff.w - 26 * scale, eff.y + eff.h - 18 * scale, 15 * scale, '#FDE047');
+                } else if (kind === 'nye_liquid_chrome_studs') {
+                    drawCrownGlow(eff.cx, eff.y - 4 * scale, 64 * scale, '226, 232, 240');
+                    this._drawNyeFlipHeaderBadge(ctx, eff.cx, eff.y - 4 * scale, t, 1.30 * scale, false);
+                    this._drawStar8(ctx, eff.x + 10 * scale, eff.y + 10 * scale, 18 * scale, '#FFFFFF');
+                    this._drawStar8(ctx, eff.x + eff.w - 12 * scale, eff.y + eff.h - 12 * scale, 18 * scale, '#FFFFFF');
+                    this._drawOrnamentSprite(ctx, 'ornament_nye_gold_firework_burst', eff.x + eff.w - fwS * 0.72, eff.y - fwS * 0.28, fwS * 0.80, fwS * 0.80, { shadowBlur: 8 * scale });
+                } else if (kind === 'nye_faith_2027_seal') {
+                    drawCrownGlow(eff.cx, eff.y - 4 * scale, 60 * scale, '245, 158, 11');
+                    this._drawNyeFlipHeaderBadge(ctx, eff.cx, eff.y - 2 * scale, t, 1.20 * scale, true);
+                    this._drawOrnamentSprite(ctx, 'ornament_wax_seal_cross', eff.x - 16 * scale, eff.y - 20 * scale, 102 * scale, 102 * scale, { shadowBlur: 10 * scale });
+                    this._drawOrnamentSprite(ctx, 'ornament_nye_gold_firework_burst', eff.x + eff.w - fwS * 0.74, eff.y + eff.h - fwS * 0.74, fwS * 0.88, fwS * 0.88, { shadowBlur: 8 * scale });
+                } else if (kind === 'nye_confetti_ribbon_corners') {
+                    drawCrownGlow(eff.cx, eff.y - 10 * scale, 80 * scale, '253, 224, 71');
+                    this._drawOrnamentSprite(ctx, 'ornament_nye_gold_firework_burst', eff.cx - fwS * 0.52, eff.y - fwS * 0.62, fwS * 1.04, fwS * 1.04, {
+                        rotateRad: Math.sin(t * 1.5) * 0.04,
+                        shadowBlur: 14 * scale,
+                    });
+                    this._drawNyeFlipHeaderBadge(ctx, eff.cx, eff.y + 6 * scale, t, 1.22 * scale, false);
+                    this._drawOrnamentSprite(ctx, 'ornament_nye_champagne_flutes', eff.x + eff.w - flS * 0.84, eff.y + eff.h - flS * 0.84, flS * 0.90, flS * 0.90, { shadowBlur: 10 * scale });
+                } else if (kind === 'nye_progress_countdown_rim') {
+                    // Live 2026 -> 2027 animated progress track across top card rim synced with t / dur
+                    const prog = Math.max(0.06, Math.min(1, t / Math.max(0.5, dur)));
+                    const barW = Math.min(eff.w * 0.72, 420 * scale);
+                    const barH = Math.max(12, 16 * scale);
+                    const pillH = Math.max(24, 30 * scale);
+                    const pillW = Math.max(112, barW + 128 * scale);
+                    const px = eff.cx - pillW * 0.5;
+                    const py = eff.y - pillH * 0.52;
+                    drawCrownGlow(eff.cx, eff.y - 4 * scale, 74 * scale, prog >= 0.94 ? '253, 224, 71' : '56, 189, 248');
+                    ctx.save();
+                    ctx.fillStyle = '#090F1E';
+                    ctx.strokeStyle = prog >= 0.94 ? '#FDE047' : '#F59E0B';
+                    ctx.lineWidth = Math.max(1.8, 2.2 * scale);
+                    _roundRect(ctx, px, py, pillW, pillH, pillH * 0.5);
+                    ctx.fill();
+                    ctx.stroke();
+                    const trackX = eff.cx - barW * 0.5;
+                    const trackY = py + (pillH - barH) * 0.5;
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+                    _roundRect(ctx, trackX, trackY, barW, barH, barH * 0.5);
+                    ctx.fill();
+                    const fillW = Math.max(barH, barW * prog);
+                    const fg = ctx.createLinearGradient(trackX, trackY, trackX + fillW, trackY);
+                    fg.addColorStop(0, '#38BDF8');
+                    fg.addColorStop(0.55, '#F59E0B');
+                    fg.addColorStop(1, prog >= 0.94 ? '#34D399' : '#FDE047');
+                    ctx.fillStyle = fg;
+                    _roundRect(ctx, trackX, trackY, fillW, barH, barH * 0.5);
+                    ctx.fill();
+                    // Head diamond beacon
+                    const headX = trackX + fillW;
+                    const headY = trackY + barH * 0.5;
+                    this._drawStar8(ctx, headX, headY, 8.5 * scale, '#FFFFFF');
+                    if (typeof ctx.fillText === 'function') {
+                        ctx.font = `900 ${Math.round(11 * scale)}px "Archivo", sans-serif`;
+                        ctx.textAlign = 'right';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillStyle = '#94A3B8';
+                        ctx.fillText('2026', trackX - 8 * scale, headY + 0.5);
+                        ctx.textAlign = 'left';
+                        ctx.fillStyle = prog >= 0.94 ? '#34D399' : '#FDE047';
+                        ctx.fillText('2027', trackX + barW + 8 * scale, headY + 0.5);
+                    }
+                    ctx.restore();
+                    if (prog >= 0.94) {
+                        this._drawOrnamentSprite(ctx, 'ornament_nye_gold_firework_burst', eff.x + eff.w - fwS * 0.72, eff.y - fwS * 0.36, fwS * 0.86, fwS * 0.86, { shadowBlur: 12 * scale });
+                    }
+                    this._drawStar8(ctx, eff.x + 14 * scale, eff.y + eff.h - 14 * scale, 16 * scale, '#FDE047');
+                    this._drawStar8(ctx, eff.x + eff.w - 14 * scale, eff.y + eff.h - 14 * scale, 16 * scale, '#38BDF8');
+                } else if (kind === 'nye_ember_sparks_corner') {
+                    drawCrownGlow(eff.cx, eff.y - 4 * scale, 68 * scale, '234, 88, 12');
+                    this._drawNyeFlipHeaderBadge(ctx, eff.cx, eff.y - 2 * scale, t, 1.22 * scale, true);
+                    this._drawOrnamentSprite(ctx, 'ornament_wax_seal_cross', eff.x - 16 * scale, eff.y - 20 * scale, 96 * scale, 96 * scale, { shadowBlur: 10 * scale });
+                    // Glowing drifting fire embers along bottom outer edge
+                    for (let e = 0; e < 9; e++) {
+                        const phase = ((t * 0.7 + e * 0.14) % 1 + 1) % 1;
+                        const ex = eff.x + eff.w * (0.12 + e * 0.095) + Math.sin(t * 2.5 + e) * 6 * scale;
+                        const ey = eff.y + eff.h - phase * 42 * scale;
+                        ctx.save();
+                        ctx.fillStyle = e % 2 === 0 ? 'rgba(249, 115, 22, 0.85)' : 'rgba(253, 224, 71, 0.82)';
+                        ctx.beginPath();
+                        ctx.arc(ex, ey, (2.2 + (e % 3) * 1.1) * scale, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                    this._drawOrnamentSprite(ctx, 'ornament_nye_gold_firework_burst', eff.x + eff.w - fwS * 0.72, eff.y + eff.h - fwS * 0.72, fwS * 0.82, fwS * 0.82, { shadowBlur: 8 * scale });
+                } else if (kind === 'nye_red_mark_crest') {
+                    // Editorial top crest: ink "2026" crossed out by animated crimson brush + springing "2027"
+                    const cycleP = ((t * 0.42) % 1 + 1) % 1;
+                    const strikeP = Math.max(0.18, Math.min(1, cycleP * 1.8));
+                    const cw = Math.max(190, 232 * scale);
+                    const ch = Math.max(36, 42 * scale);
+                    const cx0 = eff.cx - cw * 0.5;
+                    const cy0 = eff.y - ch * 0.52;
+                    drawCrownGlow(eff.cx, eff.y - 4 * scale, 64 * scale, '220, 38, 38');
+                    ctx.save();
+                    ctx.fillStyle = '#FFFDF9';
+                    ctx.strokeStyle = '#0F172A';
+                    ctx.lineWidth = Math.max(1.8, 2.2 * scale);
+                    _roundRect(ctx, cx0, cy0, cw, ch, 10 * scale);
+                    ctx.fill();
+                    ctx.stroke();
+                    const cyMid = cy0 + ch * 0.5;
+                    if (typeof ctx.fillText === 'function') {
+                        ctx.font = `800 ${Math.round(16 * scale)}px "DM Serif Display", Georgia, serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillStyle = '#64748B';
+                        ctx.fillText('2026', cx0 + cw * 0.25, cyMid + 0.5);
+                        ctx.font = `900 ${Math.round(18 * scale)}px "DM Serif Display", Georgia, serif`;
+                        ctx.fillStyle = '#DC2626';
+                        ctx.fillText('2027 NEW', cx0 + cw * 0.70, cyMid + 0.5);
+                    }
+                    // Crimson slash over 2026
+                    ctx.strokeStyle = '#DC2626';
+                    ctx.lineWidth = Math.max(3.2, 4.0 * scale);
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(cx0 + cw * 0.11, cyMid + 7 * scale);
+                    ctx.lineTo(cx0 + cw * (0.11 + 0.29 * strikeP), cyMid - 8 * scale * strikeP);
+                    ctx.stroke();
+                    ctx.restore();
+                    this._drawOrnamentSprite(ctx, 'ornament_nye_champagne_flutes', eff.x + eff.w - flS * 0.76, eff.y - flS * 0.28, flS * 0.80, flS * 0.80, { shadowBlur: 8 * scale });
+                    this._drawStar8(ctx, eff.x + 12 * scale, eff.y + eff.h - 14 * scale, 16 * scale, '#DC2626');
+                } else if (kind === 'nye_filmstrip_polaroid_crown') {
+                    drawCrownGlow(eff.cx, eff.y - 6 * scale, 72 * scale, '245, 158, 11');
+                    this._drawNyeFlipHeaderBadge(ctx, eff.cx, eff.y + 4 * scale, t, 1.24 * scale, false);
+                    // Tilted miniature Polaroid print perched on top-left corner
+                    ctx.save();
+                    ctx.translate(eff.x + 26 * scale, eff.y + 18 * scale);
+                    ctx.rotate(-0.14);
+                    const pw = 66 * scale;
+                    const ph = 78 * scale;
+                    ctx.fillStyle = '#FAF8F2';
+                    ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+                    ctx.lineWidth = Math.max(1.2, 1.5 * scale);
+                    _roundRect(ctx, -pw * 0.5, -ph * 0.5, pw, ph, 5 * scale);
+                    ctx.fill();
+                    ctx.stroke();
+                    const pGrad = ctx.createLinearGradient(-pw * 0.4, -ph * 0.4, pw * 0.4, ph * 0.2);
+                    pGrad.addColorStop(0, '#1E293B');
+                    pGrad.addColorStop(1, '#78350F');
+                    ctx.fillStyle = pGrad;
+                    ctx.fillRect(-pw * 0.40, -ph * 0.40, pw * 0.80, ph * 0.58);
+                    if (typeof ctx.fillText === 'function') {
+                        ctx.font = `900 ${Math.round(15 * scale)}px "Archivo", sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillStyle = '#FDE047';
+                        ctx.fillText('2027', 0, -ph * 0.11);
+                        ctx.font = `700 ${Math.round(8.5 * scale)}px "Archivo", sans-serif`;
+                        ctx.fillStyle = '#334155';
+                        ctx.fillText('2027 FILM', 0, ph * 0.32);
+                    }
+                    ctx.restore();
+                    this._drawOrnamentSprite(ctx, 'ornament_nye_gold_firework_burst', eff.x + eff.w - fwS * 0.72, eff.y - fwS * 0.30, fwS * 0.84, fwS * 0.84, { shadowBlur: 10 * scale });
+                }
+            }
+        } finally {
+            ctx.restore();
+        }
     },
 
     /**
@@ -14947,6 +17058,2263 @@ const ReelsBrushEngine = {
      * @param {Array<{text:string, x:number, y:number, textY?:number, textBaseline?:string, w:number, h:number, fontSize:number, fontStr:string, letterSpacing?:number, lineIndex?:number, words?:Array}>} lineItems
      * @param {Object} opts
      */
+    _computeNovelUnifiedRect(activeLines, padX, padTop, padBottom, extra = {}) {
+        const firstFs = activeLines[0]?.fontSize || 60;
+        const scale = Math.max(0.45, Math.min(1.6, firstFs / 52));
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (const ln of activeLines) {
+            const fs = ln.fontSize || 60;
+            const lineH = Math.max(fs * 1.04, Math.min(ln.h || fs * 1.14, fs * 1.24));
+            if (ln.x < minX) minX = ln.x;
+            if (ln.y < minY) minY = ln.y;
+            if (ln.x + ln.w > maxX) maxX = ln.x + ln.w;
+            if (ln.y + lineH > maxY) maxY = ln.y + lineH;
+        }
+        const pX = Math.max(0, padX);
+        const pT = Math.max(0, padTop);
+        const pB = Math.max(0, padBottom);
+        const exL = (extra.left || 0) * scale;
+        const exR = (extra.right || 0) * scale;
+        const exT = (extra.top || 0) * scale;
+        const exB = (extra.bottom || 0) * scale;
+        const bx = minX - pX - exL;
+        const by = minY - pT - exT;
+        const bw = Math.max(24, (maxX - minX) + pX * 2 + exL + exR);
+        const bh = Math.max(20, (maxY - minY) + pT + pB + exT + exB);
+        return { bx, by, bw, bh, scale, firstFs, minX, maxX, minY, maxY };
+    },
+
+    _traceChamferRectPath(ctx, x, y, w, h, cut) {
+        const c = Math.max(2, Math.min(cut, w * 0.25, h * 0.42));
+        ctx.beginPath();
+        ctx.moveTo(x + c, y);
+        ctx.lineTo(x + w - c, y);
+        ctx.lineTo(x + w, y + c);
+        ctx.lineTo(x + w, y + h - c);
+        ctx.lineTo(x + w - c, y + h);
+        ctx.lineTo(x + c, y + h);
+        ctx.lineTo(x, y + h - c);
+        ctx.lineTo(x, y + c);
+        ctx.closePath();
+    },
+
+    _traceIosBubblePath(ctx, x, y, w, h, r, scale) {
+        const cr = Math.max(4, Math.min(r, w * 0.35, h * 0.46));
+        const tailW = Math.min(14 * scale, w * 0.16);
+        const tailH = Math.min(12 * scale, h * 0.28);
+        ctx.beginPath();
+        ctx.moveTo(x + cr, y);
+        ctx.lineTo(x + w - cr, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + cr);
+        ctx.lineTo(x + w, y + h - Math.max(cr * 0.35, tailH * 0.50));
+        ctx.quadraticCurveTo(x + w, y + h + tailH * 0.32, x + w + tailW, y + h + tailH * 0.42);
+        ctx.quadraticCurveTo(x + w - tailW * 0.36, y + h + tailH * 0.48, x + w - cr * 0.92, y + h);
+        ctx.lineTo(x + cr, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - cr);
+        ctx.lineTo(x, y + cr);
+        ctx.quadraticCurveTo(x, y, x + cr, y);
+        ctx.closePath();
+    },
+
+    _traceZigzagReceiptPath(ctx, x, y, w, h, scale) {
+        const toothW = Math.max(8, 11 * scale);
+        const n = Math.max(6, Math.round(w / toothW));
+        const step = w / n;
+        const th = Math.min(7 * scale, h * 0.09);
+        ctx.beginPath();
+        ctx.moveTo(x, y + th);
+        for (let i = 0; i < n; i++) {
+            ctx.lineTo(x + (i + 0.5) * step, y);
+            ctx.lineTo(x + (i + 1) * step, y + th);
+        }
+        ctx.lineTo(x + w, y + h - th);
+        for (let i = n - 1; i >= 0; i--) {
+            ctx.lineTo(x + (i + 0.5) * step, y + h);
+            ctx.lineTo(x + i * step, y + h - th);
+        }
+        ctx.closePath();
+        return th;
+    },
+
+    _traceNotchedTicketPath(ctx, x, y, w, h, r, notchR) {
+        const cr = Math.max(3, Math.min(r, w * 0.18, h * 0.22));
+        const cy = y + h * 0.5;
+        const nr = Math.min(notchR, h * 0.18);
+        ctx.beginPath();
+        ctx.moveTo(x + cr, y);
+        ctx.lineTo(x + w - cr, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + cr);
+        ctx.lineTo(x + w, cy - nr);
+        ctx.arc(x + w, cy, nr, -Math.PI * 0.5, Math.PI * 0.5, true);
+        ctx.lineTo(x + w, y + h - cr);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - cr, y + h);
+        ctx.lineTo(x + cr, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - cr);
+        ctx.lineTo(x, cy + nr);
+        ctx.arc(x, cy, nr, Math.PI * 0.5, -Math.PI * 0.5, true);
+        ctx.lineTo(x, y + cr);
+        ctx.quadraticCurveTo(x, y, x + cr, y);
+        ctx.closePath();
+    },
+
+    _traceComicBubblePath(ctx, x, y, w, h, r, scale) {
+        const cr = Math.max(6, Math.min(r, w * 0.25, h * 0.42));
+        const tailLeft = Math.max(cr + 4 * scale, Math.min(w * 0.20, w - cr - 22 * scale));
+        const tailRight = Math.min(w - cr - 3 * scale, tailLeft + 20 * scale);
+        const tailTipX = Math.max(4 * scale, tailLeft - 10 * scale);
+        const tailTipY = y + h + 13 * scale;
+        ctx.beginPath();
+        ctx.moveTo(x + cr, y);
+        ctx.lineTo(x + w - cr, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + cr);
+        ctx.lineTo(x + w, y + h - cr);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - cr, y + h);
+        ctx.lineTo(x + tailRight, y + h);
+        ctx.quadraticCurveTo(x + tailRight - 5 * scale, y + h + 7 * scale, tailTipX + x, tailTipY);
+        ctx.quadraticCurveTo(x + tailLeft - 3 * scale, y + h + 6 * scale, x + tailLeft, y + h);
+        ctx.lineTo(x + cr, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - cr);
+        ctx.lineTo(x, y + cr);
+        ctx.quadraticCurveTo(x, y, x + cr, y);
+        ctx.closePath();
+    },
+
+    _drawWashiTapeStrip(ctx, cx, cy, len, width, angleRad, baseColor, stripeColor) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angleRad);
+        const hw = len * 0.5;
+        const hh = width * 0.5;
+        ctx.fillStyle = baseColor;
+        ctx.fillRect(-hw, -hh, len, width);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(-hw, -hh, len, width);
+        ctx.clip();
+        ctx.strokeStyle = stripeColor;
+        ctx.lineWidth = Math.max(1.5, width * 0.22);
+        for (let sx = -hw - width; sx < hw + width; sx += width * 0.68) {
+            ctx.beginPath();
+            ctx.moveTo(sx, hh + 2);
+            ctx.lineTo(sx + width * 0.75, -hh - 2);
+            ctx.stroke();
+        }
+        ctx.restore();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 0.8;
+        ctx.strokeRect(-hw, -hh, len, width);
+        ctx.restore();
+    },
+
+    _drawNovelIosGlassChat(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const r = Math.min(22 * scale, bh * 0.44);
+        ctx.save();
+        ctx.shadowColor = 'rgba(2, 6, 23, 0.44)';
+        ctx.shadowBlur = 18 * scale;
+        ctx.shadowOffsetY = 5 * scale;
+        const glassGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+        glassGrad.addColorStop(0, 'rgba(28, 124, 248, 0.88)');
+        glassGrad.addColorStop(0.55, 'rgba(13, 88, 214, 0.90)');
+        glassGrad.addColorStop(1, 'rgba(9, 58, 162, 0.93)');
+        ctx.fillStyle = glassGrad;
+        this._traceIosBubblePath(ctx, bx, by, bw, bh, r, scale);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.save();
+        this._traceIosBubblePath(ctx, bx, by, bw, bh, r, scale);
+        ctx.clip();
+        const sheenGrad = ctx.createLinearGradient(bx, by, bx, by + bh * 0.46);
+        sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+        sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+        ctx.fillStyle = sheenGrad;
+        ctx.fillRect(bx, by, bw, bh * 0.46);
+        const rimGrad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+        rimGrad.addColorStop(0, 'rgba(224, 242, 254, 0.55)');
+        rimGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.12)');
+        rimGrad.addColorStop(1, 'rgba(125, 211, 252, 0.35)');
+        ctx.strokeStyle = rimGrad;
+        ctx.lineWidth = 2.4 * scale;
+        this._traceIosBubblePath(ctx, bx + 1, by + 1, bw - 2, bh - 2, Math.max(4, r - 1), scale);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.62)';
+        ctx.lineWidth = 1.5 * scale;
+        this._traceIosBubblePath(ctx, bx, by, bw, bh, r, scale);
+        ctx.stroke();
+        ctx.restore();
+    },
+
+    _drawNovelBrutalistBlocks(ctx, activeLines, padX, padTop, padBottom) {
+        const firstFs = activeLines[0]?.fontSize || 60;
+        const scale = Math.max(0.45, Math.min(1.6, firstFs / 52));
+        const px = Math.max(8, padX) + 6 * scale;
+        const pt = Math.max(4, padTop * 0.70);
+        const pb = Math.max(4, padBottom * 0.70);
+        const offset = 6.5 * scale;
+        const strokeW = Math.max(2.4, 3.0 * scale);
+        for (let i = 0; i < activeLines.length; i++) {
+            const ln = activeLines[i];
+            const fs = ln.fontSize || 60;
+            const lh = Math.max(fs * 1.04, Math.min(ln.h || fs * 1.12, fs * 1.20));
+            const lx = ln.x - px;
+            const ly = ln.y - pt;
+            const lw = Math.max(16, ln.w + px * 2);
+            const lhBox = Math.max(16, lh + pt + pb);
+            ctx.save();
+            ctx.fillStyle = '#0D0D0D';
+            _roundRect(ctx, lx + offset, ly + offset, lw, lhBox, 2 * scale);
+            ctx.fill();
+
+            ctx.fillStyle = '#FFE600';
+            _roundRect(ctx, lx, ly, lw, lhBox, 2 * scale);
+            ctx.fill();
+
+            ctx.strokeStyle = '#0D0D0D';
+            ctx.lineWidth = strokeW;
+            _roundRect(ctx, lx, ly, lw, lhBox, 2 * scale);
+            ctx.stroke();
+
+            if (i === 0) {
+                const tagS = Math.max(7, 9 * scale);
+                ctx.fillStyle = '#FF2E63';
+                ctx.fillRect(lx + lw - tagS - strokeW * 0.5, ly - tagS * 0.45, tagS, tagS);
+                ctx.strokeStyle = '#0D0D0D';
+                ctx.lineWidth = Math.max(1.5, 2 * scale);
+                ctx.strokeRect(lx + lw - tagS - strokeW * 0.5, ly - tagS * 0.45, tagS, tagS);
+            }
+            ctx.restore();
+        }
+    },
+
+    _drawNovelThermalReceipt(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
+        ctx.shadowBlur = 14 * scale;
+        ctx.shadowOffsetY = 5 * scale;
+        const paperGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+        paperGrad.addColorStop(0, '#FAF8F2');
+        paperGrad.addColorStop(0.55, '#F5F1E6');
+        paperGrad.addColorStop(1, '#EDE7D9');
+        ctx.fillStyle = paperGrad;
+        const th = this._traceZigzagReceiptPath(ctx, bx, by, bw, bh, scale);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+        ctx.lineWidth = 1.1 * scale;
+        ctx.stroke();
+
+        // Top perforated dashed tear rule
+        ctx.save();
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.46)';
+        ctx.lineWidth = 1.1 * scale;
+        ctx.setLineDash([4 * scale, 3.5 * scale]);
+        ctx.beginPath();
+        ctx.moveTo(bx + 14 * scale, by + th + 7 * scale);
+        ctx.lineTo(bx + bw - 14 * scale, by + th + 7 * scale);
+        ctx.stroke();
+        ctx.restore();
+
+        // Red POS dot pip top-left
+        ctx.fillStyle = '#DC2626';
+        ctx.beginPath();
+        ctx.arc(bx + 15 * scale, by + th + 3.5 * scale, 2.2 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bottom-right mini UPC barcode bars in bottom padding band
+        const bcWidths = [1.5, 3, 1.2, 2.4, 1.3, 3.1, 1.5, 1.5, 2.8, 1.2, 2.1, 3.0, 1.4, 2.0];
+        const bcH = Math.max(6, 9 * scale);
+        let bcX = bx + bw - 16 * scale - bcWidths.reduce((s, w) => s + (w + 1.8) * scale, 0);
+        const bcY = by + bh - th - bcH - 3.5 * scale;
+        ctx.fillStyle = 'rgba(20, 20, 20, 0.58)';
+        for (const wUnit of bcWidths) {
+            const barW = wUnit * scale;
+            ctx.fillRect(bcX, bcY, barW, bcH);
+            bcX += (wUnit + 1.8) * scale;
+        }
+        ctx.restore();
+    },
+
+    _drawNovelWashiTapeNote(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const fold = Math.min(16 * scale, bh * 0.24, bw * 0.14);
+        const r = Math.min(4 * scale, bh * 0.08);
+        ctx.save();
+        ctx.shadowColor = 'rgba(40, 24, 10, 0.30)';
+        ctx.shadowBlur = 14 * scale;
+        ctx.shadowOffsetY = 5 * scale;
+        const noteGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+        noteGrad.addColorStop(0, '#FFF8DF');
+        noteGrad.addColorStop(1, '#FDEEC2');
+        ctx.fillStyle = noteGrad;
+
+        ctx.beginPath();
+        ctx.moveTo(bx + r, by);
+        ctx.lineTo(bx + bw - r, by);
+        ctx.quadraticCurveTo(bx + bw, by, bx + bw, by + r);
+        ctx.lineTo(bx + bw, by + bh - fold);
+        ctx.lineTo(bx + bw - fold, by + bh);
+        ctx.lineTo(bx + r, by + bh);
+        ctx.quadraticCurveTo(bx, by + bh, bx, by + bh - r);
+        ctx.lineTo(bx, by + r);
+        ctx.quadraticCurveTo(bx, by, bx + r, by);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = 'rgba(180, 145, 92, 0.55)';
+        ctx.lineWidth = 1.2 * scale;
+        ctx.stroke();
+
+        // Faint notebook horizontal rule
+        ctx.strokeStyle = 'rgba(180, 140, 80, 0.16)';
+        ctx.lineWidth = 1;
+        const midLineY = by + bh * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(bx + 12 * scale, midLineY);
+        ctx.lineTo(bx + bw - 12 * scale, midLineY);
+        ctx.stroke();
+
+        // Dog-ear folded corner triangle
+        ctx.fillStyle = '#EAD18E';
+        ctx.beginPath();
+        ctx.moveTo(bx + bw - fold, by + bh - fold);
+        ctx.lineTo(bx + bw, by + bh - fold);
+        ctx.lineTo(bx + bw - fold, by + bh);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(160, 124, 70, 0.55)';
+        ctx.stroke();
+
+        // Two semi-translucent striped Washi masking tape strips at top corners
+        const tapeLen = Math.min(48 * scale, bw * 0.24);
+        const tapeW = Math.max(10, 13 * scale);
+        this._drawWashiTapeStrip(ctx, bx + 16 * scale, by + 2 * scale, tapeLen, tapeW, -0.34, 'rgba(101, 163, 108, 0.70)', 'rgba(255, 255, 255, 0.28)');
+        this._drawWashiTapeStrip(ctx, bx + bw - 18 * scale, by + 2 * scale, tapeLen * 0.92, tapeW, 0.30, 'rgba(234, 88, 56, 0.65)', 'rgba(255, 250, 230, 0.30)');
+        ctx.restore();
+    },
+
+    _drawNovelCinemaSprocket(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const r = Math.min(6 * scale, bh * 0.10);
+        const railH = Math.max(11, Math.min(16 * scale, bh * 0.19));
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.48)';
+        ctx.shadowBlur = 16 * scale;
+        ctx.shadowOffsetY = 4 * scale;
+        ctx.fillStyle = '#121318';
+        _roundRect(ctx, bx, by, bw, bh, r);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.save();
+        _roundRect(ctx, bx, by, bw, bh, r);
+        ctx.clip();
+        ctx.fillStyle = '#1B1D26';
+        ctx.fillRect(bx, by, bw, railH);
+        ctx.fillRect(bx, by + bh - railH, bw, railH);
+        ctx.restore();
+
+        // Repeating bright cut-through 35mm sprocket perforations on top & bottom rails
+        const holeW = Math.max(5, 6.5 * scale);
+        const holeH = Math.max(5, railH * 0.56);
+        const pitch = Math.max(12, 15 * scale);
+        const usableW = Math.max(pitch, bw - 20 * scale);
+        const count = Math.max(4, Math.floor(usableW / pitch));
+        const startX = bx + (bw - (count - 1) * pitch - holeW) * 0.5;
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.88)';
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.70)';
+        ctx.lineWidth = 0.8 * scale;
+        for (let i = 0; i < count; i++) {
+            const hx = startX + i * pitch;
+            _roundRect(ctx, hx, by + (railH - holeH) * 0.5, holeW, holeH, 1.8 * scale);
+            ctx.fill();
+            ctx.stroke();
+            _roundRect(ctx, hx, by + bh - railH + (railH - holeH) * 0.5, holeW, holeH, 1.8 * scale);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        // Amber Kodak film inner gate frame
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+        ctx.lineWidth = 1.2 * scale;
+        _roundRect(ctx, bx + 5 * scale, by + railH + 2 * scale, Math.max(10, bw - 10 * scale), Math.max(10, bh - railH * 2 - 4 * scale), 3 * scale);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.lineWidth = 1.0 * scale;
+        _roundRect(ctx, bx, by, bw, bh, r);
+        ctx.stroke();
+        ctx.restore();
+    },
+
+    _drawNovelHudViewfinder(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const r = Math.min(6 * scale, bh * 0.08);
+        const arm = Math.min(16 * scale, bw * 0.14, bh * 0.28);
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+        ctx.shadowBlur = 14 * scale;
+        ctx.fillStyle = 'rgba(9, 14, 24, 0.82)';
+        _roundRect(ctx, bx, by, bw, bh, r);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.24)';
+        ctx.lineWidth = 1.0 * scale;
+        _roundRect(ctx, bx + 2 * scale, by + 2 * scale, Math.max(8, bw - 4 * scale), Math.max(8, bh - 4 * scale), Math.max(2, r - 1));
+        ctx.stroke();
+
+        // Four sharp Cyan L-brackets
+        ctx.strokeStyle = '#22D3EE';
+        ctx.lineWidth = Math.max(2, 2.5 * scale);
+        ctx.lineCap = 'square';
+        const corners = [
+            [bx, by, 1, 1],
+            [bx + bw, by, -1, 1],
+            [bx, by + bh, 1, -1],
+            [bx + bw, by + bh, -1, -1],
+        ];
+        for (const [cx, cy, dx, dy] of corners) {
+            ctx.beginPath();
+            ctx.moveTo(cx + dx * arm, cy);
+            ctx.lineTo(cx, cy);
+            ctx.lineTo(cx, cy + dy * arm);
+            ctx.stroke();
+        }
+
+        // Top-left pulsing REC dot + micro REC label
+        const dotX = bx + 15 * scale;
+        const dotY = by + 11 * scale;
+        ctx.fillStyle = '#EF4444';
+        ctx.beginPath();
+        ctx.arc(dotX, dotY, 4.0 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        if (typeof ctx.fillText === 'function') {
+            ctx.fillStyle = 'rgba(248, 250, 252, 0.92)';
+            ctx.font = `700 ${Math.round(11 * scale)}px sans-serif`;
+            ctx.textBaseline = 'middle';
+            ctx.textAlign = 'left';
+            ctx.fillText('REC', dotX + 7.5 * scale, dotY + 0.5);
+            ctx.fillStyle = 'rgba(34, 211, 238, 0.84)';
+            ctx.textAlign = 'right';
+            ctx.fillText('AF  16:9', bx + bw - 12 * scale, dotY + 0.5);
+        }
+
+        // Subtle top center viewfinder scale ticks
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.lineWidth = 1.0 * scale;
+        const midX = bx + bw * 0.5;
+        for (let k = -2; k <= 2; k++) {
+            const tx = midX + k * 7 * scale;
+            const th = k === 0 ? 6 * scale : 3.5 * scale;
+            ctx.beginPath();
+            ctx.moveTo(tx, by + 4 * scale);
+            ctx.lineTo(tx, by + 4 * scale + th);
+            ctx.stroke();
+        }
+        ctx.restore();
+    },
+
+    _drawNovelTicketStub(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const r = Math.min(8 * scale, bh * 0.14);
+        const notchR = Math.min(10 * scale, bh * 0.17);
+        const stubX = bx + bw - Math.max(24 * scale, Math.min(34 * scale, bw * 0.16));
+        ctx.save();
+        ctx.shadowColor = 'rgba(40, 16, 6, 0.34)';
+        ctx.shadowBlur = 14 * scale;
+        ctx.shadowOffsetY = 5 * scale;
+        const tGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+        tGrad.addColorStop(0, '#F8EBD0');
+        tGrad.addColorStop(0.55, '#F2DFBA');
+        tGrad.addColorStop(1, '#E6CE9E');
+        ctx.fillStyle = tGrad;
+        this._traceNotchedTicketPath(ctx, bx, by, bw, bh, r, notchR);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#9A3412';
+        ctx.lineWidth = 1.8 * scale;
+        ctx.stroke();
+
+        // Inner terracotta frame on main ticket zone
+        const inL = bx + 9 * scale;
+        const inR = Math.max(inL + 16, stubX - 7 * scale);
+        ctx.strokeStyle = 'rgba(154, 52, 18, 0.65)';
+        ctx.lineWidth = 1.1 * scale;
+        ctx.strokeRect(inL, by + 6 * scale, inR - inL, Math.max(8, bh - 12 * scale));
+
+        // Vertical dashed stub perforation + tiny top/bottom punch dots
+        ctx.save();
+        ctx.strokeStyle = 'rgba(154, 52, 18, 0.72)';
+        ctx.lineWidth = 1.3 * scale;
+        ctx.setLineDash([4 * scale, 3 * scale]);
+        ctx.beginPath();
+        ctx.moveTo(stubX, by + 5 * scale);
+        ctx.lineTo(stubX, by + bh - 5 * scale);
+        ctx.stroke();
+        ctx.restore();
+
+        // Five-point mini stamp on right stub
+        const starCx = (stubX + bx + bw) * 0.5;
+        const starCy = by + bh * 0.5;
+        if (typeof this._drawFivePointStar === 'function') {
+            this._drawFivePointStar(ctx, starCx - notchR * 0.25, starCy, Math.max(4.5, 6 * scale), '#B91C1C', '#7F1D1D');
+        }
+        ctx.restore();
+    },
+
+    _drawNovelSearchBarPill(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const r = Math.min(bh * 0.5, 38 * scale);
+        ctx.save();
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.26)';
+        ctx.shadowBlur = 18 * scale;
+        ctx.shadowOffsetY = 5 * scale;
+        const pGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+        pGrad.addColorStop(0, '#FFFFFF');
+        pGrad.addColorStop(1, '#F8FAFC');
+        ctx.fillStyle = pGrad;
+        _roundRect(ctx, bx, by, bw, bh, r);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 1.5 * scale;
+        _roundRect(ctx, bx, by, bw, bh, r);
+        ctx.stroke();
+
+        // Left Magnifying Glass Loupe icon + subtle separator in left gutter
+        const cy = by + bh * 0.5;
+        const lCx = bx + 20 * scale;
+        const lRad = Math.min(8 * scale, bh * 0.16);
+        ctx.strokeStyle = '#2563EB';
+        ctx.lineWidth = Math.max(2.2, 2.7 * scale);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(lCx - 1.5 * scale, cy - 1.5 * scale, lRad, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(lCx - 1.5 * scale + lRad * 0.72, cy - 1.5 * scale + lRad * 0.72);
+        ctx.lineTo(lCx + lRad * 1.15, cy + lRad * 1.15);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 1.2 * scale;
+        ctx.beginPath();
+        ctx.moveTo(bx + 36 * scale, by + bh * 0.24);
+        ctx.lineTo(bx + 36 * scale, by + bh * 0.76);
+        ctx.stroke();
+
+        // Balanced Right Search Voice / AI Wave micro bars
+        const rCx = bx + bw - 22 * scale;
+        const barColors = ['#2563EB', '#EF4444', '#F59E0B', '#10B981'];
+        const barH = [0.55, 0.95, 0.70, 0.45];
+        const maxH = Math.min(14 * scale, bh * 0.32);
+        for (let i = 0; i < 4; i++) {
+            const h = maxH * barH[i];
+            ctx.fillStyle = barColors[i];
+            ctx.fillRect(rCx - 7 * scale + i * 4 * scale, cy - h * 0.5, 2.2 * scale, h);
+        }
+        ctx.restore();
+    },
+
+    _drawNovelComicBubble(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const r = Math.min(24 * scale, bh * 0.38);
+        const off = 5.5 * scale;
+        ctx.save();
+        // Hard pop-art ink shadow
+        ctx.fillStyle = '#111111';
+        this._traceComicBubblePath(ctx, bx + off, by + off, bw, bh, r, scale);
+        ctx.fill();
+
+        // Bright comic cream-yellow balloon
+        const cGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+        cGrad.addColorStop(0, '#FFFDF5');
+        cGrad.addColorStop(1, '#FEF3C7');
+        ctx.fillStyle = cGrad;
+        this._traceComicBubblePath(ctx, bx, by, bw, bh, r, scale);
+        ctx.fill();
+
+        // Ben-Day halftone corner dots clipped inside bubble
+        ctx.save();
+        this._traceComicBubblePath(ctx, bx, by, bw, bh, r, scale);
+        ctx.clip();
+        const step = 7 * scale;
+        ctx.fillStyle = 'rgba(249, 115, 22, 0.32)';
+        for (let row = 0; row < 3; row++) {
+            for (let col = 0; col < 5; col++) {
+                const rad = Math.max(1, (2.6 - (row + col) * 0.32) * scale);
+                if (rad <= 0.6) continue;
+                ctx.beginPath();
+                ctx.arc(bx + bw - 8 * scale - col * step, by + bh - 6 * scale - row * step, rad, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.22)';
+        for (let row = 0; row < 2; row++) {
+            for (let col = 0; col < 4; col++) {
+                const rad = Math.max(1, (2.2 - (row + col) * 0.34) * scale);
+                if (rad <= 0.6) continue;
+                ctx.beginPath();
+                ctx.arc(bx + 8 * scale + col * step, by + 6 * scale + row * step, rad, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        ctx.restore();
+
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = Math.max(2.5, 3.0 * scale);
+        ctx.lineJoin = 'round';
+        this._traceComicBubblePath(ctx, bx, by, bw, bh, r, scale);
+        ctx.stroke();
+        ctx.restore();
+    },
+
+    _drawNovelNeonLaserFrame(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const cut = Math.min(15 * scale, bh * 0.30, bw * 0.22);
+        ctx.save();
+        ctx.shadowColor = 'rgba(6, 182, 212, 0.42)';
+        ctx.shadowBlur = 18 * scale;
+        const darkGrad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+        darkGrad.addColorStop(0, 'rgba(11, 13, 28, 0.92)');
+        darkGrad.addColorStop(1, 'rgba(6, 8, 18, 0.94)');
+        ctx.fillStyle = darkGrad;
+        this._traceChamferRectPath(ctx, bx, by, bw, bh, cut);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        // Subtle cyber horizontal scanlines clipped inside
+        ctx.save();
+        this._traceChamferRectPath(ctx, bx, by, bw, bh, cut);
+        ctx.clip();
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.05)';
+        for (let sy = by + 4; sy < by + bh; sy += Math.max(4, 5 * scale)) {
+            ctx.fillRect(bx, sy, bw, 1.2);
+        }
+        ctx.restore();
+
+        // Dual-tone Magenta -> Violet -> Cyan laser rim
+        const neonGrad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+        neonGrad.addColorStop(0, '#EC4899');
+        neonGrad.addColorStop(0.5, '#8B5CF6');
+        neonGrad.addColorStop(1, '#22D3EE');
+        ctx.strokeStyle = neonGrad;
+        ctx.lineWidth = Math.max(2.0, 2.4 * scale);
+        this._traceChamferRectPath(ctx, bx, by, bw, bh, cut);
+        ctx.stroke();
+
+        // Glowing corner chamfer anchor dots
+        const pts = [
+            [bx + cut, by, '#EC4899'],
+            [bx + bw - cut, by, '#8B5CF6'],
+            [bx + bw - cut, by + bh, '#22D3EE'],
+            [bx + cut, by + bh, '#8B5CF6'],
+        ];
+        for (const [px, py, clr] of pts) {
+            ctx.fillStyle = clr;
+            ctx.beginPath();
+            ctx.arc(px, py, 2.6 * scale, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    },
+
+    _traceCathedralArchPath(ctx, x, y, w, h, archDrop, cutBottom) {
+        const r = Math.max(4, Math.min(cutBottom, w * 0.15, h * 0.22));
+        const midX = x + w * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(x, y + archDrop);
+        ctx.quadraticCurveTo(x + w * 0.16, y + archDrop * 0.18, midX, y);
+        ctx.quadraticCurveTo(x + w * 0.84, y + archDrop * 0.18, x + w, y + archDrop);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.closePath();
+    },
+
+    _traceBaroquePlaquePath(ctx, x, y, w, h, cut, topBump = 0) {
+        const c = Math.max(6, Math.min(cut, w * 0.22, h * 0.36));
+        const midX = x + w * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(x + c, y);
+        if (topBump > 1) {
+            ctx.lineTo(midX - c * 1.4, y);
+            ctx.quadraticCurveTo(midX, y - topBump, midX + c * 1.4, y);
+        }
+        ctx.lineTo(x + w - c, y);
+        ctx.quadraticCurveTo(x + w - c * 0.58, y + c * 0.58, x + w, y + c);
+        ctx.lineTo(x + w, y + h - c);
+        ctx.quadraticCurveTo(x + w - c * 0.58, y + h - c * 0.58, x + w - c, y + h);
+        ctx.lineTo(x + c, y + h);
+        ctx.quadraticCurveTo(x + c * 0.58, y + h - c * 0.58, x, y + h - c);
+        ctx.lineTo(x, y + c);
+        ctx.quadraticCurveTo(x + c * 0.58, y + c * 0.58, x + c, y);
+        ctx.closePath();
+    },
+
+    _traceDecklePaperPath(ctx, x, y, w, h, amp, seed = 1.7) {
+        const step = Math.max(7, Math.min(11, amp * 2.2));
+        const jitter = (k, s) => (Math.sin(k * 2.13 + s) * 0.62 + Math.cos(k * 3.71 + s * 1.4) * 0.38) * amp;
+        ctx.beginPath();
+        const nx = Math.max(8, Math.round(w / step));
+        const ny = Math.max(4, Math.round(h / step));
+        ctx.moveTo(x + jitter(0, seed) * 0.3, y + jitter(1, seed));
+        for (let i = 1; i <= nx; i++) {
+            const px = x + (i / nx) * w;
+            const py = y + jitter(i * 1.3 + 2, seed);
+            ctx.lineTo(px, py);
+        }
+        for (let j = 1; j <= ny; j++) {
+            const px = x + w + jitter(j * 1.7 + 19, seed + 2.3);
+            const py = y + (j / ny) * h;
+            ctx.lineTo(px, py);
+        }
+        for (let i = nx - 1; i >= 0; i--) {
+            const px = x + (i / nx) * w;
+            const py = y + h + jitter(i * 1.5 + 37, seed + 4.1);
+            ctx.lineTo(px, py);
+        }
+        for (let j = ny - 1; j >= 1; j--) {
+            const px = x + jitter(j * 1.9 + 53, seed + 6.7);
+            const py = y + (j / ny) * h;
+            ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+    },
+
+    _traceWavyScallopPath(ctx, x, y, w, h, pitch, amp, opts = {}) {
+        const concave = Boolean(opts.concave);
+        const irregular = Boolean(opts.irregular);
+        const nx = Math.max(6, Math.round(w / pitch));
+        const ny = Math.max(3, Math.round(h / pitch));
+        const sx = w / nx;
+        const sy = h / ny;
+        const dir = concave ? -1 : 1;
+        const modAmp = (k) => irregular ? amp * (k % 2 === 0 ? 1.24 : 0.78) : amp;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        for (let i = 0; i < nx; i++) {
+            const a = modAmp(i);
+            ctx.quadraticCurveTo(x + (i + 0.5) * sx, y - dir * a, x + (i + 1) * sx, y);
+        }
+        for (let j = 0; j < ny; j++) {
+            const a = modAmp(j + 1);
+            ctx.quadraticCurveTo(x + w + dir * a, y + (j + 0.5) * sy, x + w, y + (j + 1) * sy);
+        }
+        for (let i = nx - 1; i >= 0; i--) {
+            const a = modAmp(i + 2);
+            ctx.quadraticCurveTo(x + (i + 0.5) * sx, y + h + dir * a, x + i * sx, y + h);
+        }
+        for (let j = ny - 1; j >= 0; j--) {
+            const a = modAmp(j + 3);
+            ctx.quadraticCurveTo(x - dir * a, y + (j + 0.5) * sy, x, y + j * sy);
+        }
+        ctx.closePath();
+    },
+
+    _traceLuggageTagPath(ctx, x, y, w, h, bevel, r) {
+        const bv = Math.min(bevel, h * 0.40, w * 0.16);
+        const cr = Math.min(r, w * 0.14, h * 0.24);
+        ctx.beginPath();
+        ctx.moveTo(x + bv, y);
+        ctx.lineTo(x + w - cr, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + cr);
+        ctx.lineTo(x + w, y + h - cr);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - cr, y + h);
+        ctx.lineTo(x + bv, y + h);
+        ctx.lineTo(x, y + h - bv);
+        ctx.lineTo(x, y + bv);
+        ctx.closePath();
+    },
+
+    _traceShieldCrestPath(ctx, x, y, w, h, shoulderDrop, tipDrop) {
+        const midX = x + w * 0.5;
+        const sh = Math.min(shoulderDrop, h * 0.28);
+        ctx.beginPath();
+        ctx.moveTo(x, y + sh);
+        ctx.quadraticCurveTo(x + w * 0.24, y + sh * 0.15, midX, y);
+        ctx.quadraticCurveTo(x + w * 0.76, y + sh * 0.15, x + w, y + sh);
+        ctx.quadraticCurveTo(x + w * 1.01, y + h * 0.68, x + w * 0.88, y + h * 0.88);
+        ctx.quadraticCurveTo(x + w * 0.70, y + h + tipDrop * 0.22, midX, y + h + tipDrop);
+        ctx.quadraticCurveTo(x + w * 0.30, y + h + tipDrop * 0.22, x + w * 0.12, y + h * 0.88);
+        ctx.quadraticCurveTo(x - w * 0.01, y + h * 0.68, x, y + sh);
+        ctx.closePath();
+    },
+
+    _drawSparkleStar(ctx, cx, cy, r, color) {
+        ctx.save();
+        ctx.fillStyle = color;
+        const w = r * 0.24;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - r);
+        ctx.lineTo(cx + w, cy - w);
+        ctx.lineTo(cx + r, cy);
+        ctx.lineTo(cx + w, cy + w);
+        ctx.lineTo(cx, cy + r);
+        ctx.lineTo(cx - w, cy + w);
+        ctx.lineTo(cx - r, cy);
+        ctx.lineTo(cx - w, cy - w);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    },
+
+    _drawHollyBerryCorner(ctx, cx, cy, scale, angleRad = 0) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angleRad);
+        const drawLeaf = (rot) => {
+            ctx.save();
+            ctx.rotate(rot);
+            ctx.fillStyle = '#15803D';
+            ctx.strokeStyle = '#064E3B';
+            ctx.lineWidth = 1.0 * scale;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(9 * scale, -7 * scale, 18 * scale, -1 * scale);
+            ctx.quadraticCurveTo(11 * scale, 5 * scale, 15 * scale, 8 * scale);
+            ctx.quadraticCurveTo(6 * scale, 7 * scale, 0, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        };
+        drawLeaf(-0.55);
+        drawLeaf(0.45);
+        const berries = [[-2 * scale, -1 * scale], [3.5 * scale, 2.5 * scale], [3.5 * scale, -3.5 * scale]];
+        for (const [bx, by] of berries) {
+            ctx.fillStyle = '#DC2626';
+            ctx.beginPath();
+            ctx.arc(bx, by, 3.6 * scale, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.68)';
+            ctx.beginPath();
+            ctx.arc(bx - 1.1 * scale, by - 1.1 * scale, 1.1 * scale, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    },
+
+    _drawCrossGlyph(ctx, cx, cy, armLen, strokeColor, lineW) {
+        ctx.save();
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = lineW;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - armLen * 0.85);
+        ctx.lineTo(cx, cy + armLen * 1.15);
+        ctx.moveTo(cx - armLen * 0.72, cy - armLen * 0.15);
+        ctx.lineTo(cx + armLen * 0.72, cy - armLen * 0.15);
+        ctx.stroke();
+        ctx.restore();
+    },
+
+    _drawOrnamentSprite(ctx, key, x, y, w, h, opts = {}) {
+        const img = (typeof window !== 'undefined' && typeof window._getReelsIntroAssetImage === 'function')
+            ? window._getReelsIntroAssetImage(key)
+            : (typeof _getIntroAssetImage === 'function' ? _getIntroAssetImage(key) : null);
+        if (!img || !img.complete || !(img.naturalWidth || img.width)) return false;
+        const iw = img.naturalWidth || img.width || w;
+        const ih = img.naturalHeight || img.height || h;
+        const fit = Math.min(w / iw, h / ih);
+        const dw = iw * fit, dh = ih * fit;
+        const cx = x + w * 0.5, cy = y + h * 0.5;
+        ctx.save();
+        if (opts.alpha != null) ctx.globalAlpha *= opts.alpha;
+        if (opts.shadowBlur) {
+            ctx.shadowColor = opts.shadowColor || 'rgba(0,0,0,0.45)';
+            ctx.shadowBlur = opts.shadowBlur;
+            ctx.shadowOffsetY = opts.shadowOffsetY || 3;
+        }
+        ctx.translate(cx, cy);
+        if (opts.rotateRad) ctx.rotate(opts.rotateRad);
+        if (opts.flipX || opts.flipY) ctx.scale(opts.flipX ? -1 : 1, opts.flipY ? -1 : 1);
+        ctx.drawImage(img, -dw * 0.5, -dh * 0.5, dw, dh);
+        ctx.restore();
+        return true;
+    },
+
+    _fillTactilePaperClip(ctx, bx, by, bw, bh, scale, tracePathFn, topColor = '#FFFDF7', botColor = '#EFE1C4') {
+        const g = ctx.createLinearGradient(bx, by, bx, by + bh);
+        g.addColorStop(0, topColor);
+        g.addColorStop(1, botColor);
+        ctx.fillStyle = g;
+        tracePathFn();
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.save();
+        tracePathFn();
+        ctx.clip();
+        // Overlay tactile handmade paper grain from embedded parchment asset if ready
+        const paperImg = (typeof window !== 'undefined' && typeof window._getReelsIntroAssetImage === 'function')
+            ? window._getReelsIntroAssetImage('paper_parchment')
+            : (typeof _getIntroAssetImage === 'function' ? _getIntroAssetImage('paper_parchment') : null);
+        if (paperImg && paperImg.complete && (paperImg.naturalWidth || paperImg.width)) {
+            ctx.globalAlpha *= 0.24;
+            ctx.drawImage(paperImg, bx - 10, by - 10, bw + 20, bh + 20);
+            ctx.globalAlpha /= 0.24;
+        }
+        // Subtle burned deckle edge vignette + crisp torn rim highlight inside path
+        ctx.strokeStyle = 'rgba(130, 86, 38, 0.22)';
+        ctx.lineWidth = Math.max(8, 12 * scale);
+        tracePathFn();
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
+        ctx.lineWidth = Math.max(1.5, 2.2 * scale);
+        tracePathFn();
+        ctx.stroke();
+        ctx.restore();
+    },
+
+    _drawNovelCathedralArch(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const archDrop = Math.min(24 * scale, bh * 0.26);
+        const rimW = Math.max(9, 11 * scale);
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+        ctx.shadowBlur = 20 * scale;
+        ctx.shadowOffsetY = 6 * scale;
+        ctx.fillStyle = '#0F172A';
+        this._traceCathedralArchPath(ctx, bx, by, bw, bh, archDrop, 10 * scale);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.save();
+        this._traceCathedralArchPath(ctx, bx, by, bw, bh, archDrop, 10 * scale);
+        ctx.clip();
+        const jewelColors = ['#B91C1C', '#1D4ED8', '#D97706', '#15803D', '#7C3AED', '#CA8A04'];
+        const segW = Math.max(16, 22 * scale);
+        const cols = Math.max(4, Math.ceil(bw / segW));
+        for (let i = 0; i < cols; i++) {
+            ctx.fillStyle = jewelColors[i % jewelColors.length];
+            ctx.fillRect(bx + i * (bw / cols), by, (bw / cols) + 1, bh * 0.48);
+            ctx.fillStyle = jewelColors[(i + 2) % jewelColors.length];
+            ctx.fillRect(bx + i * (bw / cols), by + bh * 0.48, (bw / cols) + 1, bh * 0.54);
+        }
+        ctx.strokeStyle = 'rgba(10, 14, 28, 0.88)';
+        ctx.lineWidth = 1.6 * scale;
+        for (let i = 1; i < cols; i++) {
+            const gx = bx + i * (bw / cols);
+            ctx.beginPath(); ctx.moveTo(gx, by); ctx.lineTo(gx, by + bh); ctx.stroke();
+        }
+        ctx.restore();
+
+        const ix = bx + rimW, iy = by + rimW * 1.1;
+        const iw = Math.max(20, bw - rimW * 2), ih = Math.max(18, bh - rimW * 2.1);
+        const vGrad = ctx.createRadialGradient(bx + bw * 0.5, by + bh * 0.45, 10 * scale, bx + bw * 0.5, by + bh * 0.45, bw * 0.65);
+        vGrad.addColorStop(0, '#1B284D');
+        vGrad.addColorStop(1, '#091022');
+        ctx.fillStyle = vGrad;
+        this._traceCathedralArchPath(ctx, ix, iy, iw, ih, Math.max(8, archDrop - rimW * 0.35), 7 * scale);
+        ctx.fill();
+        ctx.strokeStyle = '#FACC15';
+        ctx.lineWidth = Math.max(1.5, 2.0 * scale);
+        ctx.stroke();
+
+        // Crown arch apex with glowing stained-glass cathedral rose medallion & gilded side filigree
+        const roseS = 64 * scale;
+        const roseOk = this._drawOrnamentSprite(ctx, 'ornament_stained_glass_cross_rose', bx + bw * 0.5 - roseS * 0.5, by - roseS * 0.28, roseS, roseS, {
+            shadowBlur: 14 * scale, shadowColor: 'rgba(250, 204, 21, 0.45)',
+        });
+        if (!roseOk) this._drawCrossGlyph(ctx, bx + bw * 0.5, by + archDrop * 0.52 + 3 * scale, 8.5 * scale, '#FDE047', 2.3 * scale);
+        const fS = 46 * scale;
+        this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', bx - fS * 0.16, by + bh - fS * 0.84, fS, fS, { flipY: true });
+        this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', bx + bw - fS * 0.84, by + bh - fS * 0.84, fS, fS, { flipX: true, flipY: true });
+        ctx.restore();
+    },
+
+    _drawNovelWaxSealScroll(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const bodyW = Math.max(28, bw - 14 * scale);
+        const trace = () => this._traceDecklePaperPath(ctx, bx, by, bodyW, bh, 7.5 * scale, 2.4);
+        ctx.save();
+        ctx.shadowColor = 'rgba(30, 14, 4, 0.42)';
+        ctx.shadowBlur = 18 * scale;
+        ctx.shadowOffsetY = 6 * scale;
+        this._fillTactilePaperClip(ctx, bx, by, bodyW, bh, scale, trace, '#FCF4E2', '#E8D1A4');
+
+        // Sculpted golden corner filigree on upper-left & realistic 3D Ruby Cross Wax Seal on right
+        const fS = 54 * scale;
+        this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', bx - 8 * scale, by - 8 * scale, fS, fS, { alpha: 0.92, shadowBlur: 6 * scale });
+        const sealW = 66 * scale, sealH = 82 * scale;
+        const okSeal = this._drawOrnamentSprite(ctx, 'ornament_wax_seal_cross', bx + bodyW - sealW * 0.78, by + bh * 0.5 - sealH * 0.46, sealW, sealH, {
+            shadowBlur: 12 * scale, shadowColor: 'rgba(60, 10, 10, 0.55)',
+        });
+        if (!okSeal) {
+            this._drawCrossGlyph(ctx, bx + bodyW - 22 * scale, by + bh * 0.5, 11 * scale, '#991B1B', 2.4 * scale);
+        }
+        ctx.restore();
+    },
+
+    _drawNovelSilentNightCandle(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const cut = Math.min(20 * scale, bh * 0.30);
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.56)';
+        ctx.shadowBlur = 20 * scale;
+        ctx.shadowOffsetY = 6 * scale;
+        const nightGrad = ctx.createRadialGradient(bx + 42 * scale, by + bh * 0.45, 8 * scale, bx + bw * 0.45, by + bh * 0.5, bw * 0.85);
+        nightGrad.addColorStop(0, 'rgba(38, 30, 26, 0.96)');
+        nightGrad.addColorStop(0.35, 'rgba(15, 22, 44, 0.96)');
+        nightGrad.addColorStop(1, 'rgba(7, 10, 22, 0.97)');
+        ctx.fillStyle = nightGrad;
+        this._traceBaroquePlaquePath(ctx, bx, by, bw, bh, cut);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+        ctx.lineWidth = 1.6 * scale;
+        ctx.stroke();
+
+        // Warm glowing beeswax Advent candle anchored dramatically inside left sanctuary margin
+        const cW = 80 * scale, cH = Math.max(92 * scale, bh * 0.92);
+        const okCandle = this._drawOrnamentSprite(ctx, 'ornament_glowing_advent_candle', bx + 2 * scale, by + bh * 0.5 - cH * 0.5, cW, cH, {
+            shadowBlur: 10 * scale, shadowColor: 'rgba(251, 191, 36, 0.35)',
+        });
+        if (!okCandle) this._drawSparkleStar(ctx, bx + 32 * scale, by + bh * 0.5, 9 * scale, '#FDE047');
+
+        const fS = 54 * scale;
+        this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', bx + bw - fS * 0.86, by - fS * 0.14, fS, fS, { flipX: true });
+        ctx.restore();
+    },
+
+    _drawNovelBethlehemStar(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const cut = Math.min(18 * scale, bh * 0.26);
+        const topDome = 16 * scale;
+        ctx.save();
+        ctx.shadowColor = 'rgba(2, 6, 23, 0.58)';
+        ctx.shadowBlur = 20 * scale;
+        const skyGrad = ctx.createRadialGradient(bx + bw * 0.5, by + 18 * scale, 6, bx + bw * 0.5, by + bh * 0.5, bw * 0.72);
+        skyGrad.addColorStop(0, '#1E3A8A');
+        skyGrad.addColorStop(0.5, '#0B183D');
+        skyGrad.addColorStop(1, '#050A1B');
+        ctx.fillStyle = skyGrad;
+        this._traceBaroquePlaquePath(ctx, bx, by + 8 * scale, bw, bh - 8 * scale, cut, topDome);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.78)';
+        ctx.lineWidth = 1.7 * scale;
+        ctx.stroke();
+
+        // Radiant jeweled Star of Bethlehem crowning top center arch
+        const sW = 74 * scale, sH = 86 * scale;
+        const okStar = this._drawOrnamentSprite(ctx, 'ornament_bethlehem_nativity_star', bx + bw * 0.5 - sW * 0.5, by - sH * 0.34, sW, sH, {
+            shadowBlur: 18 * scale, shadowColor: 'rgba(253, 224, 71, 0.55)',
+        });
+        if (!okStar) this._drawSparkleStar(ctx, bx + bw * 0.5, by + 18 * scale, 13 * scale, '#FDE047');
+
+        const fS = 48 * scale;
+        this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', bx - fS * 0.14, by + bh - fS * 0.86, fS, fS, { flipY: true });
+        this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', bx + bw - fS * 0.86, by + bh - fS * 0.86, fS, fS, { flipX: true, flipY: true });
+        ctx.restore();
+    },
+
+    _drawNovelHymnalSheet(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const fold = Math.min(20 * scale, bh * 0.24);
+        const trace = () => this._traceDecklePaperPath(ctx, bx, by, bw, bh, 6.8 * scale, 5.1);
+        ctx.save();
+        ctx.shadowColor = 'rgba(40, 22, 8, 0.40)';
+        ctx.shadowBlur = 17 * scale;
+        ctx.shadowOffsetY = 5 * scale;
+        this._fillTactilePaperClip(ctx, bx, by, bw, bh, scale, trace, '#FDF9EF', '#EFE1C2');
+
+        // Crisp 5-line musical stave lines + vintage ink beamed notes
+        ctx.strokeStyle = 'rgba(124, 45, 18, 0.24)';
+        ctx.lineWidth = 1.0 * scale;
+        const topStaff = by + bh * 0.22;
+        const gap = Math.max(4, 5.2 * scale);
+        for (let k = 0; k < 5; k++) {
+            const ly = topStaff + k * gap;
+            ctx.beginPath(); ctx.moveTo(bx + 14 * scale, ly); ctx.lineTo(bx + bw - 14 * scale, ly); ctx.stroke();
+        }
+        const nx = bx + 22 * scale, ny = by + bh * 0.60;
+        ctx.fillStyle = '#9A3412';
+        ctx.beginPath();
+        ctx.arc(nx, ny, 6.5 * scale, 0, Math.PI * 2);
+        ctx.arc(nx + 16 * scale, ny - 3.5 * scale, 6.5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#9A3412';
+        ctx.lineWidth = 2.6 * scale;
+        ctx.beginPath();
+        ctx.moveTo(nx + 4.8 * scale, ny); ctx.lineTo(nx + 4.8 * scale, ny - 26 * scale);
+        ctx.lineTo(nx + 20.8 * scale, ny - 29.5 * scale); ctx.lineTo(nx + 20.8 * scale, ny - 3.5 * scale);
+        ctx.stroke();
+
+        // Folded lower-right ear + antique gold Baroque corner bracket upper-right
+        ctx.fillStyle = '#DEC89D';
+        ctx.beginPath();
+        ctx.moveTo(bx + bw - fold, by + bh - fold);
+        ctx.lineTo(bx + bw - 3 * scale, by + bh - fold);
+        ctx.lineTo(bx + bw - fold, by + bh - 3 * scale);
+        ctx.closePath();
+        ctx.fill();
+
+        const fS = 54 * scale;
+        this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', bx + bw - fS * 0.84, by - fS * 0.16, fS, fS, { flipX: true, shadowBlur: 6 * scale });
+        ctx.restore();
+    },
+
+    _drawNovelOlivePeacePlaque(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const cut = Math.min(22 * scale, bh * 0.34);
+        const trace = () => this._traceBaroquePlaquePath(ctx, bx, by + 6 * scale, bw, bh - 6 * scale, cut, 13 * scale);
+        ctx.save();
+        ctx.shadowColor = 'rgba(20, 35, 25, 0.34)';
+        ctx.shadowBlur = 17 * scale;
+        ctx.shadowOffsetY = 5 * scale;
+        this._fillTactilePaperClip(ctx, bx, by, bw, bh, scale, trace, '#FEFCF7', '#F2E7D2');
+
+        ctx.strokeStyle = '#B49456';
+        ctx.lineWidth = 1.8 * scale;
+        trace();
+        ctx.stroke();
+
+        const fS = 64 * scale;
+        this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', bx - fS * 0.14, by - fS * 0.10, fS, fS, { shadowBlur: 6 * scale });
+        this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', bx + bw - fS * 0.86, by + bh - fS * 0.86, fS, fS, { flipX: true, flipY: true, shadowBlur: 6 * scale });
+
+        const tx = bx + bw * 0.5, ty = by + 11 * scale;
+        ctx.fillStyle = '#FFFBEB'; ctx.strokeStyle = '#B49456'; ctx.lineWidth = 1.6 * scale;
+        ctx.beginPath(); ctx.arc(tx, ty, 11 * scale, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        this._drawCrossGlyph(ctx, tx, ty, 7.5 * scale, '#9A7434', 2.2 * scale);
+        ctx.restore();
+    },
+
+    _drawNovelRalphTartan(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const cut = Math.min(14 * scale, bh * 0.22);
+        const rimW = Math.max(12, 14 * scale);
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.52)';
+        ctx.shadowBlur = 18 * scale;
+        ctx.shadowOffsetY = 6 * scale;
+        ctx.fillStyle = '#123B26';
+        this._traceChamferRectPath(ctx, bx, by, bw, bh, cut);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.save();
+        this._traceChamferRectPath(ctx, bx, by, bw, bh, cut);
+        ctx.clip();
+        const pitch = Math.max(20, 24 * scale);
+        ctx.fillStyle = 'rgba(153, 27, 27, 0.74)';
+        for (let px = bx; px < bx + bw; px += pitch) ctx.fillRect(px, by, pitch * 0.42, bh);
+        for (let py = by; py < by + bh; py += pitch) ctx.fillRect(bx, py, bw, pitch * 0.42);
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.62)';
+        ctx.lineWidth = 1.4 * scale;
+        for (let px = bx + pitch * 0.21; px < bx + bw; px += pitch) {
+            ctx.beginPath(); ctx.moveTo(px, by); ctx.lineTo(px, by + bh); ctx.stroke();
+        }
+        for (let py = by + pitch * 0.21; py < by + bh; py += pitch) {
+            ctx.beginPath(); ctx.moveTo(bx, py); ctx.lineTo(bx + bw, py); ctx.stroke();
+        }
+        ctx.restore();
+
+        const ix = bx + rimW, iy = by + rimW, iw = Math.max(18, bw - rimW * 2), ih = Math.max(16, bh - rimW * 2);
+        ctx.fillStyle = '#0D2418';
+        this._traceChamferRectPath(ctx, ix, iy, iw, ih, Math.max(5, cut * 0.65));
+        ctx.fill();
+        ctx.strokeStyle = '#D4AF37'; ctx.lineWidth = 1.9 * scale; ctx.stroke();
+
+        // 3D Crimson Velvet Bow + Golden Bells perched on top-left shoulder & painted pine sprig bottom-right
+        const bowS = 78 * scale;
+        const okBow = this._drawOrnamentSprite(ctx, 'ornament_crimson_velvet_bow', bx - bowS * 0.24, by - bowS * 0.24, bowS, bowS, {
+            rotateRad: -0.22, shadowBlur: 12 * scale, shadowColor: 'rgba(0,0,0,0.6)',
+        });
+        if (!okBow) this._drawHollyBerryCorner(ctx, bx + 10 * scale, by + 8 * scale, scale * 1.1, 0.2);
+
+        const hS = 74 * scale;
+        this._drawOrnamentSprite(ctx, 'ornament_xmas_holly_pine_corner', bx + bw - hS * 0.72, by + bh - hS * 0.72, hS, hS, {
+            flipX: true, flipY: true, shadowBlur: 8 * scale,
+        });
+        ctx.restore();
+    },
+
+    _drawNovelOrnamentTag(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const bevel = Math.min(24 * scale, bh * 0.36);
+        const trace = () => this._traceLuggageTagPath(ctx, bx, by, bw, bh, bevel, 12 * scale);
+        ctx.save();
+        ctx.shadowColor = 'rgba(60, 12, 16, 0.36)';
+        ctx.shadowBlur = 17 * scale;
+        ctx.shadowOffsetY = 5 * scale;
+        this._fillTactilePaperClip(ctx, bx, by, bw, bh, scale, trace, '#FFFDF8', '#F2DFC2');
+
+        ctx.strokeStyle = '#B91C1C';
+        ctx.lineWidth = 2.0 * scale;
+        trace();
+        ctx.stroke();
+
+        // Luxury 3D crimson velvet bow & gold bells crowning left tag shoulder
+        const bS = 82 * scale;
+        const okBow = this._drawOrnamentSprite(ctx, 'ornament_crimson_velvet_bow', bx - bS * 0.16, by + bh * 0.5 - bS * 0.48, bS, bS, {
+            shadowBlur: 10 * scale, shadowColor: 'rgba(60, 10, 10, 0.48)',
+        });
+        if (!okBow) this._drawSparkleStar(ctx, bx + 26 * scale, by + bh * 0.5, 9 * scale, '#B91C1C');
+
+        const fS = 44 * scale;
+        this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', bx + bw - fS * 0.85, by + bh - fS * 0.85, fS, fS, { flipX: true, flipY: true });
+        ctx.restore();
+    },
+
+    _drawNovelAdventCrown(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const cut = Math.min(18 * scale, bh * 0.28);
+        const topDome = 16 * scale;
+        ctx.save();
+        ctx.shadowColor = 'rgba(18, 4, 42, 0.55)';
+        ctx.shadowBlur = 20 * scale;
+        ctx.shadowOffsetY = 6 * scale;
+        const aGrad = ctx.createRadialGradient(bx + bw * 0.5, by + bh * 0.45, 10, bx + bw * 0.5, by + bh * 0.45, bw * 0.70);
+        aGrad.addColorStop(0, '#4C1D95');
+        aGrad.addColorStop(0.6, '#2A0E5C');
+        aGrad.addColorStop(1, '#160634');
+        ctx.fillStyle = aGrad;
+        this._traceBaroquePlaquePath(ctx, bx, by + 8 * scale, bw, bh - 8 * scale, cut, topDome);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#FDE047'; ctx.lineWidth = 2.0 * scale; ctx.stroke();
+
+        // Lush molten-gold 3D Baroque acanthus corners + radiant star finial at crown apex
+        const fS = 72 * scale;
+        this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', bx - fS * 0.14, by - fS * 0.08, fS, fS, { shadowBlur: 8 * scale });
+        this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', bx + bw - fS * 0.86, by + bh - fS * 0.86, fS, fS, { flipX: true, flipY: true, shadowBlur: 8 * scale });
+
+        const sS = 62 * scale;
+        const okStar = this._drawOrnamentSprite(ctx, 'ornament_bethlehem_nativity_star', bx + bw * 0.5 - sS * 0.5, by - sS * 0.36, sS, sS, {
+            shadowBlur: 12 * scale, shadowColor: 'rgba(253, 224, 71, 0.50)',
+        });
+        if (!okStar) this._drawSparkleStar(ctx, bx + bw * 0.5, by + 18 * scale, 11 * scale, '#FDE047');
+        ctx.restore();
+    },
+
+    _drawNovelOpenBibleFolio(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const midX = bx + bw * 0.5;
+        const dip = Math.min(8 * scale, bh * 0.13);
+        const r = Math.min(6 * scale, bh * 0.10);
+        ctx.save();
+        ctx.shadowColor = 'rgba(30, 18, 8, 0.42)';
+        ctx.shadowBlur = 18 * scale;
+        ctx.shadowOffsetY = 6 * scale;
+
+        ctx.fillStyle = '#5C2217';
+        _roundRect(ctx, bx - 7 * scale, by + 1 * scale, bw + 14 * scale, bh + 6 * scale, r);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        const traceBible = () => {
+            ctx.beginPath();
+            ctx.moveTo(bx, by + dip * 0.65);
+            ctx.quadraticCurveTo(bx + bw * 0.26, by, midX, by + dip);
+            ctx.quadraticCurveTo(bx + bw * 0.74, by, bx + bw, by + dip * 0.65);
+            ctx.lineTo(bx + bw, by + bh - dip * 0.4);
+            ctx.quadraticCurveTo(bx + bw * 0.74, by + bh, midX, by + bh + dip * 0.45);
+            ctx.quadraticCurveTo(bx + bw * 0.26, by + bh, bx, by + bh - dip * 0.4);
+            ctx.closePath();
+        };
+        this._fillTactilePaperClip(ctx, bx, by, bw, bh, scale, traceBible, '#FFFDF7', '#EFE0BD');
+
+        // Spine shadow crease
+        const spineGrad = ctx.createLinearGradient(midX - 18 * scale, by, midX + 18 * scale, by);
+        spineGrad.addColorStop(0, 'rgba(130, 88, 35, 0)');
+        spineGrad.addColorStop(0.5, 'rgba(130, 88, 35, 0.24)');
+        spineGrad.addColorStop(1, 'rgba(130, 88, 35, 0)');
+        ctx.fillStyle = spineGrad;
+        ctx.fillRect(midX - 18 * scale, by + dip * 0.5, 36 * scale, bh);
+
+        ctx.strokeStyle = '#D4AF37'; ctx.lineWidth = 1.9 * scale; traceBible(); ctx.stroke();
+
+        // Crimson satin dovetail bookmark ribbon + Baroque filigree corners
+        const rbW = Math.max(14, 16 * scale), rbDrop = 24 * scale;
+        ctx.fillStyle = '#991B1B';
+        ctx.beginPath();
+        ctx.moveTo(midX - rbW * 0.5, by + bh + dip * 0.25);
+        ctx.lineTo(midX + rbW * 0.5, by + bh + dip * 0.25);
+        ctx.lineTo(midX + rbW * 0.5, by + bh + rbDrop);
+        ctx.lineTo(midX, by + bh + rbDrop - 7 * scale);
+        ctx.lineTo(midX - rbW * 0.5, by + bh + rbDrop);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#FCD34D'; ctx.lineWidth = 1.1 * scale; ctx.stroke();
+
+        const fS = 48 * scale;
+        this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', bx - fS * 0.14, by - fS * 0.12, fS, fS);
+        this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', bx + bw - fS * 0.86, by - fS * 0.12, fS, fS, { flipX: true });
+        ctx.restore();
+    },
+
+    _drawNovelCloudGlory(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const trace = () => this._traceWavyScallopPath(ctx, bx + 4 * scale, by + 4 * scale, bw - 8 * scale, bh - 8 * scale, 26 * scale, 11 * scale, { irregular: true });
+        ctx.save();
+        ctx.shadowColor = 'rgba(217, 155, 45, 0.36)';
+        ctx.shadowBlur = 22 * scale;
+        ctx.shadowOffsetY = 5 * scale;
+        this._fillTactilePaperClip(ctx, bx, by, bw, bh, scale, trace, '#FFFFFF', '#FCEFC9');
+
+        ctx.strokeStyle = 'rgba(217, 119, 6, 0.62)';
+        ctx.lineWidth = 1.6 * scale;
+        trace();
+        ctx.stroke();
+
+        // Symmetrical luminous 3D Angel Wings sweeping off cloud sides + top gold star crest
+        const wW = 78 * scale, wH = 88 * scale;
+        const okW = this._drawOrnamentSprite(ctx, 'ornament_golden_angel_wing', bx - wW * 0.58, by + bh * 0.5 - wH * 0.56, wW, wH, {
+            shadowBlur: 12 * scale, shadowColor: 'rgba(217, 119, 6, 0.38)',
+        });
+        this._drawOrnamentSprite(ctx, 'ornament_golden_angel_wing', bx + bw - wW * 0.42, by + bh * 0.5 - wH * 0.56, wW, wH, {
+            flipX: true, shadowBlur: 12 * scale, shadowColor: 'rgba(217, 119, 6, 0.38)',
+        });
+        if (!okW) {
+            this._drawCrossGlyph(ctx, bx + bw * 0.5, by + 6 * scale, 7 * scale, '#D97706', 2.0 * scale);
+        }
+        this._drawOrnamentSprite(ctx, 'ornament_bethlehem_nativity_star', bx + bw * 0.5 - 24 * scale, by - 22 * scale, 48 * scale, 56 * scale, {
+            shadowBlur: 10 * scale, shadowColor: 'rgba(253, 224, 71, 0.55)',
+        });
+        ctx.restore();
+    },
+
+    _drawNovelHollyScallopWreath(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const traceOuter = () => this._traceWavyScallopPath(ctx, bx + 3 * scale, by + 3 * scale, bw - 6 * scale, bh - 6 * scale, 22 * scale, 9 * scale);
+        const traceInner = () => this._traceWavyScallopPath(ctx, bx + 11 * scale, by + 11 * scale, bw - 22 * scale, bh - 22 * scale, 22 * scale, 5 * scale);
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+        ctx.shadowBlur = 18 * scale;
+        ctx.shadowOffsetY = 5 * scale;
+        ctx.fillStyle = '#14532D';
+        traceOuter();
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 1.5 * scale; ctx.stroke();
+
+        this._fillTactilePaperClip(ctx, bx + 11 * scale, by + 11 * scale, bw - 22 * scale, bh - 22 * scale, scale, traceInner, '#FFFDF7', '#F4EAD1');
+        ctx.strokeStyle = 'rgba(185, 28, 28, 0.48)'; ctx.lineWidth = 1.2 * scale; traceInner(); ctx.stroke();
+
+        // Lush oil-painted evergreen pine, holly, berries & pinecone wrapping top-left & bottom-right corners
+        const bS = 104 * scale;
+        const okH = this._drawOrnamentSprite(ctx, 'ornament_xmas_holly_pine_corner', bx - bS * 0.24, by - bS * 0.24, bS, bS, {
+            shadowBlur: 10 * scale, shadowColor: 'rgba(0,0,0,0.4)',
+        });
+        this._drawOrnamentSprite(ctx, 'ornament_xmas_holly_pine_corner', bx + bw - bS * 0.76, by + bh - bS * 0.76, bS, bS, {
+            flipX: true, flipY: true, shadowBlur: 10 * scale, shadowColor: 'rgba(0,0,0,0.4)',
+        });
+        if (!okH) {
+            this._drawHollyBerryCorner(ctx, bx + 14 * scale, by + 12 * scale, scale * 1.15, 0.25);
+            this._drawHollyBerryCorner(ctx, bx + bw - 14 * scale, by + bh - 12 * scale, scale * 1.15, Math.PI + 0.25);
+        }
+        ctx.restore();
+    },
+
+    _drawNovelTornHandmadeFaith(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const traceTop = () => this._traceDecklePaperPath(ctx, bx, by, bw, bh, 8.5 * scale, 3.1);
+        ctx.save();
+        // Tilted handmade dark kraft backing layer peeking wildly beneath deckled cotton sheet
+        ctx.save();
+        const cx = bx + bw * 0.5, cy = by + bh * 0.5;
+        ctx.translate(cx, cy);
+        ctx.rotate(-0.032);
+        ctx.translate(-cx, -cy);
+        this._fillTactilePaperClip(ctx, bx - 6 * scale, by - 4 * scale, bw + 12 * scale, bh + 8 * scale, scale,
+            () => this._traceDecklePaperPath(ctx, bx - 6 * scale, by - 4 * scale, bw + 12 * scale, bh + 8 * scale, 8.5 * scale, 8.2),
+            '#D4B383', '#B0895A');
+        ctx.restore();
+
+        ctx.shadowColor = 'rgba(36, 20, 6, 0.38)';
+        ctx.shadowBlur = 17 * scale;
+        ctx.shadowOffsetY = 5 * scale;
+        this._fillTactilePaperClip(ctx, bx, by, bw, bh, scale, traceTop, '#FFFDF7', '#F2E3C4');
+
+        // Gold foil flakes + corner holly bouquet + 3D ruby wax seal overlapping bottom-right edge
+        ctx.fillStyle = '#D4AF37';
+        ctx.fillRect(bx + 24 * scale, by + bh - 14 * scale, 9 * scale, 4 * scale);
+        ctx.fillRect(bx + 36 * scale, by + bh - 10 * scale, 5 * scale, 3 * scale);
+
+        const hS = 94 * scale;
+        this._drawOrnamentSprite(ctx, 'ornament_xmas_holly_pine_corner', bx - hS * 0.24, by - hS * 0.24, hS, hS, {
+            shadowBlur: 9 * scale,
+        });
+        const sealW = 60 * scale, sealH = 74 * scale;
+        const okSeal = this._drawOrnamentSprite(ctx, 'ornament_wax_seal_cross', bx + bw - sealW * 0.74, by + bh - sealH * 0.72, sealW, sealH, {
+            shadowBlur: 10 * scale,
+        });
+        if (!okSeal) this._drawCrossGlyph(ctx, bx + bw - 18 * scale, by + 15 * scale, 6 * scale, '#B45309', 1.8 * scale);
+        ctx.restore();
+    },
+
+    _drawNovelSwallowtailBanner(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const tailW = Math.min(28 * scale, bw * 0.14);
+        const drop = 11 * scale;
+        const mx = bx + 14 * scale, mw = Math.max(24, bw - 28 * scale);
+        ctx.save();
+        const drawTail = (side) => {
+            const x0 = side < 0 ? mx : mx + mw;
+            const xOut = side < 0 ? mx - tailW : mx + mw + tailW;
+            const notchX = side < 0 ? xOut + tailW * 0.45 : xOut - tailW * 0.45;
+            ctx.fillStyle = '#4A0810';
+            ctx.beginPath();
+            ctx.moveTo(x0, by + bh * 0.35);
+            ctx.lineTo(xOut, by + drop);
+            ctx.lineTo(notchX, by + bh * 0.5 + drop * 0.5);
+            ctx.lineTo(xOut, by + bh + drop);
+            ctx.lineTo(x0, by + bh + drop);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 1.5 * scale; ctx.stroke();
+        };
+        drawTail(-1);
+        drawTail(1);
+
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.50)';
+        ctx.shadowBlur = 18 * scale;
+        ctx.shadowOffsetY = 5 * scale;
+        const bGrad = ctx.createLinearGradient(mx, by, mx, by + bh);
+        bGrad.addColorStop(0, '#A31626');
+        bGrad.addColorStop(0.5, '#780B17');
+        bGrad.addColorStop(1, '#4C060E');
+        ctx.fillStyle = bGrad;
+        this._traceBaroquePlaquePath(ctx, mx, by + 6 * scale, mw, bh - 6 * scale, 14 * scale, 10 * scale);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#FDE047'; ctx.lineWidth = 2.0 * scale; ctx.stroke();
+
+        const fS = 54 * scale;
+        this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', mx - 4 * scale, by + 2 * scale, fS, fS);
+        this._drawOrnamentSprite(ctx, 'ornament_baroque_gold_filigree', mx + mw - fS + 4 * scale, by + 2 * scale, fS, fS, { flipX: true });
+        const sS = 54 * scale;
+        const okStar = this._drawOrnamentSprite(ctx, 'ornament_bethlehem_nativity_star', bx + bw * 0.5 - sS * 0.5, by - sS * 0.36, sS, sS, {
+            shadowBlur: 10 * scale, shadowColor: 'rgba(253, 224, 71, 0.5)',
+        });
+        if (!okStar) this._drawCrossGlyph(ctx, bx + bw * 0.5, by + 6 * scale, 6.5 * scale, '#FDE047', 2.0 * scale);
+        ctx.restore();
+    },
+
+    _drawNovelPostageStampChristmas(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const trace = () => this._traceWavyScallopPath(ctx, bx, by, bw, bh, 14 * scale, 5 * scale, { concave: true });
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
+        ctx.shadowBlur = 16 * scale;
+        ctx.shadowOffsetY = 5 * scale;
+        this._fillTactilePaperClip(ctx, bx, by, bw, bh, scale, trace, '#FBF8F0', '#EFE4CB');
+
+        ctx.strokeStyle = '#B91C1C';
+        ctx.lineWidth = 1.6 * scale;
+        ctx.setLineDash([7 * scale, 5 * scale]);
+        ctx.strokeRect(bx + 11 * scale, by + 11 * scale, Math.max(12, bw - 22 * scale), Math.max(12, bh - 22 * scale));
+        ctx.setLineDash([]);
+
+        // Painted festive pine & holly spray on bottom-left corner + circular red ink postmark upper-right
+        const hS = 82 * scale;
+        this._drawOrnamentSprite(ctx, 'ornament_xmas_holly_pine_corner', bx - hS * 0.20, by + bh - hS * 0.78, hS, hS, {
+            flipY: true, shadowBlur: 7 * scale,
+        });
+
+        const px = bx + bw - 24 * scale, py = by + 24 * scale;
+        ctx.strokeStyle = 'rgba(185, 28, 28, 0.76)';
+        ctx.lineWidth = 1.5 * scale;
+        ctx.beginPath(); ctx.arc(px, py, 13 * scale, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(px, py, 8.5 * scale, 0, Math.PI * 2); ctx.stroke();
+        for (let w = -1; w <= 1; w++) {
+            ctx.beginPath();
+            ctx.moveTo(px - 24 * scale, py + w * 4.5 * scale);
+            ctx.quadraticCurveTo(px - 16 * scale, py + w * 4.5 * scale - 2.5 * scale, px - 11 * scale, py + w * 4.5 * scale);
+            ctx.stroke();
+        }
+        ctx.restore();
+    },
+
+    _drawNovelAngelWingShield(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const sh = Math.min(22 * scale, bh * 0.28);
+        const tip = 15 * scale;
+        ctx.save();
+        // Sweeping pearlescent & champagne-gold 3D Angel Wings on BOTH shoulders behind shield body
+        const wW = 92 * scale, wH = 104 * scale;
+        const okW = this._drawOrnamentSprite(ctx, 'ornament_golden_angel_wing', bx - wW * 0.62, by - wH * 0.14, wW, wH, {
+            shadowBlur: 14 * scale, shadowColor: 'rgba(253, 224, 71, 0.36)',
+        });
+        this._drawOrnamentSprite(ctx, 'ornament_golden_angel_wing', bx + bw - wW * 0.38, by - wH * 0.14, wW, wH, {
+            flipX: true, shadowBlur: 14 * scale, shadowColor: 'rgba(253, 224, 71, 0.36)',
+        });
+
+        ctx.shadowColor = 'rgba(2, 6, 23, 0.58)';
+        ctx.shadowBlur = 20 * scale;
+        ctx.shadowOffsetY = 6 * scale;
+        const sGrad = ctx.createRadialGradient(bx + bw * 0.5, by + bh * 0.4, 8, bx + bw * 0.5, by + bh * 0.4, bw * 0.65);
+        sGrad.addColorStop(0, '#1E3A8A');
+        sGrad.addColorStop(0.55, '#0F2257');
+        sGrad.addColorStop(1, '#07112B');
+        ctx.fillStyle = sGrad;
+        this._traceShieldCrestPath(ctx, bx, by + 6 * scale, bw, bh - 6 * scale, sh, tip);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 2.3 * scale; ctx.stroke();
+        this._traceShieldCrestPath(ctx, bx + 6 * scale, by + 12 * scale, Math.max(20, bw - 12 * scale), Math.max(20, bh - 18 * scale), Math.max(8, sh - 3 * scale), Math.max(6, tip * 0.75));
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.52)'; ctx.lineWidth = 1.1 * scale; ctx.stroke();
+
+        // Crown top peak with Bethlehem jewel star
+        const sS = 60 * scale;
+        const okStar = this._drawOrnamentSprite(ctx, 'ornament_bethlehem_nativity_star', bx + bw * 0.5 - sS * 0.5, by - sS * 0.32, sS, sS, {
+            shadowBlur: 12 * scale, shadowColor: 'rgba(253, 224, 71, 0.55)',
+        });
+        if (!okW || !okStar) {
+            this._drawCrossGlyph(ctx, bx + bw * 0.5, by + 16 * scale, 7.5 * scale, '#FDE047', 2.2 * scale);
+        }
+        ctx.restore();
+    },
+
+    _drawNovelWinterFrostedGlass(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const r = Math.min(20 * scale, bh * 0.36);
+        ctx.save();
+        ctx.shadowColor = 'rgba(2, 10, 24, 0.52)';
+        ctx.shadowBlur = 18 * scale;
+        ctx.shadowOffsetY = 5 * scale;
+        const g = ctx.createLinearGradient(bx, by, bx + bw * 0.4, by + bh);
+        g.addColorStop(0, '#163D6B');
+        g.addColorStop(0.55, '#0D2647');
+        g.addColorStop(1, '#08172E');
+        _roundRect(ctx, bx, by, bw, bh, r);
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.save();
+        _roundRect(ctx, bx, by, bw, bh, r);
+        ctx.clip();
+        const sheen = ctx.createLinearGradient(bx, by, bx + bw * 0.85, by + bh * 0.85);
+        sheen.addColorStop(0, 'rgba(224, 242, 254, 0.24)');
+        sheen.addColorStop(0.45, 'rgba(255, 255, 255, 0.04)');
+        sheen.addColorStop(1, 'rgba(56, 189, 248, 0.16)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.restore();
+
+        _roundRect(ctx, bx, by, bw, bh, r);
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.86)';
+        ctx.lineWidth = 2.0 * scale;
+        ctx.stroke();
+        _roundRect(ctx, bx + 6 * scale, by + 6 * scale, Math.max(20, bw - 12 * scale), Math.max(12, bh - 12 * scale), Math.max(4, r - 5 * scale));
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.42)';
+        ctx.lineWidth = 1.0 * scale;
+        ctx.stroke();
+
+        const sfS = 70 * scale;
+        const ok = this._drawOrnamentSprite(ctx, 'ornament_winter_frosted_snowflake', bx - sfS * 0.30, by - sfS * 0.30, sfS, sfS, { shadowBlur: 8 * scale });
+        this._drawOrnamentSprite(ctx, 'ornament_winter_frosted_snowflake', bx + bw - sfS * 0.70, by + bh - sfS * 0.70, sfS * 0.9, sfS * 0.9, { flipX: true, shadowBlur: 6 * scale });
+        if (!ok) this._drawSnowflake(ctx, bx + 18 * scale, by + 18 * scale, 10 * scale, '#BAE6FD');
+        ctx.restore();
+    },
+
+    _drawNovelWinterIcicleEave(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const r = Math.min(16 * scale, bh * 0.28);
+        ctx.save();
+        ctx.shadowColor = 'rgba(2, 10, 24, 0.50)';
+        ctx.shadowBlur = 16 * scale;
+        ctx.shadowOffsetY = 5 * scale;
+        const g = ctx.createLinearGradient(bx, by, bx, by + bh);
+        g.addColorStop(0, '#163149');
+        g.addColorStop(1, '#091522');
+        _roundRect(ctx, bx, by, bw, bh, r);
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.72)';
+        ctx.lineWidth = 1.8 * scale;
+        ctx.stroke();
+        _roundRect(ctx, bx + 6 * scale, by + 6 * scale, Math.max(20, bw - 12 * scale), Math.max(12, bh - 12 * scale), Math.max(4, r - 5 * scale));
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.38)';
+        ctx.lineWidth = 1.0 * scale;
+        ctx.stroke();
+
+        const gW = Math.min(bw * 1.06, 540 * scale);
+        const gH = gW * (247 / 480);
+        const okIc = this._drawOrnamentSprite(ctx, 'ornament_winter_icicle_garland', bx + bw * 0.5 - gW * 0.5, by - gH * 0.78, gW, gH, {
+            shadowBlur: 10 * scale,
+            shadowColor: 'rgba(186, 230, 253, 0.45)',
+        });
+        if (!okIc) this._drawSnowflake(ctx, bx + bw * 0.5, by + 12 * scale, 10 * scale, '#BAE6FD');
+        this._drawSparkleStar(ctx, bx + bw - 18 * scale, by + bh - 16 * scale, 8 * scale, '#E0F2FE');
+        ctx.restore();
+    },
+
+    _drawNovelWinterAuroraBorealis(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const r = Math.min(26 * scale, bh * 0.44);
+        ctx.save();
+        ctx.shadowColor = 'rgba(45, 212, 191, 0.28)';
+        ctx.shadowBlur = 18 * scale;
+        ctx.shadowOffsetY = 4 * scale;
+        _roundRect(ctx, bx, by, bw, bh, r);
+        ctx.fillStyle = '#071122';
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.save();
+        _roundRect(ctx, bx, by, bw, bh, r);
+        ctx.clip();
+        const ag = ctx.createLinearGradient(bx, by + bh, bx + bw, by);
+        ag.addColorStop(0, 'rgba(45, 212, 191, 0.38)');
+        ag.addColorStop(0.42, 'rgba(56, 189, 248, 0.28)');
+        ag.addColorStop(0.75, 'rgba(168, 85, 247, 0.34)');
+        ag.addColorStop(1, 'rgba(14, 165, 233, 0.22)');
+        ctx.fillStyle = ag;
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.restore();
+
+        const rim = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+        rim.addColorStop(0, '#5EEAD4');
+        rim.addColorStop(0.5, '#38BDF8');
+        rim.addColorStop(1, '#C084FC');
+        _roundRect(ctx, bx, by, bw, bh, r);
+        ctx.strokeStyle = rim;
+        ctx.lineWidth = 2.4 * scale;
+        ctx.stroke();
+
+        const sfS = 62 * scale;
+        const ok = this._drawOrnamentSprite(ctx, 'ornament_winter_frosted_snowflake', bx + bw - sfS * 0.70, by - sfS * 0.28, sfS, sfS, { shadowBlur: 8 * scale });
+        if (!ok) this._drawSparkleStar(ctx, bx + bw - 20 * scale, by + 16 * scale, 10 * scale, '#5EEAD4');
+        this._drawSparkleStar(ctx, bx + 20 * scale, by + bh - 18 * scale, 8 * scale, '#7DD3FC');
+        ctx.restore();
+    },
+
+    _drawNovelWinterCardinalBirch(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        ctx.save();
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.34)';
+        ctx.shadowBlur = 14 * scale;
+        ctx.shadowOffsetY = 4 * scale;
+        const trace = () => this._traceDecklePaperPath(ctx, bx, by, bw, bh, 4.2 * scale, 3.1);
+        this._fillTactilePaperClip(ctx, bx, by, bw, bh, scale, trace, '#FDFBF7', '#E8E0CE');
+        ctx.shadowColor = 'transparent';
+
+        ctx.strokeStyle = '#64748B';
+        ctx.lineWidth = 1.6 * scale;
+        trace();
+        ctx.stroke();
+
+        const cS = 88 * scale;
+        const okC = this._drawOrnamentSprite(ctx, 'ornament_winter_cardinal_branch', bx - cS * 0.22, by - cS * 0.42, cS, cS, {
+            shadowBlur: 10 * scale,
+            shadowColor: 'rgba(15, 23, 42, 0.4)',
+        });
+        if (!okC) this._drawSparkleStar(ctx, bx + 18 * scale, by + 16 * scale, 9 * scale, '#DC2626');
+        const pS = 72 * scale;
+        this._drawOrnamentSprite(ctx, 'ornament_winter_snow_pinecone_berry', bx + bw - pS * 0.72, by + bh - pS * 0.72, pS, pS, {
+            flipX: true,
+            flipY: true,
+            shadowBlur: 6 * scale,
+        });
+        ctx.restore();
+    },
+
+    _drawNovelWinterPineconeFrost(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const r = Math.min(18 * scale, bh * 0.32);
+        ctx.save();
+        ctx.shadowColor = 'rgba(2, 16, 12, 0.52)';
+        ctx.shadowBlur = 16 * scale;
+        ctx.shadowOffsetY = 5 * scale;
+        const g = ctx.createLinearGradient(bx, by, bx, by + bh);
+        g.addColorStop(0, '#123A32');
+        g.addColorStop(1, '#071B17');
+        _roundRect(ctx, bx, by, bw, bh, r);
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 2.0 * scale;
+        ctx.stroke();
+        _roundRect(ctx, bx + 7 * scale, by + 7 * scale, Math.max(20, bw - 14 * scale), Math.max(12, bh - 14 * scale), Math.max(4, r - 6 * scale));
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.48)';
+        ctx.lineWidth = 1.2 * scale;
+        ctx.setLineDash([6 * scale, 4 * scale]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const pS = 80 * scale;
+        const okP = this._drawOrnamentSprite(ctx, 'ornament_winter_snow_pinecone_berry', bx - pS * 0.24, by - pS * 0.24, pS, pS, { shadowBlur: 8 * scale });
+        this._drawOrnamentSprite(ctx, 'ornament_winter_snow_pinecone_berry', bx + bw - pS * 0.76, by + bh - pS * 0.76, pS, pS, { flipX: true, flipY: true, shadowBlur: 8 * scale });
+        if (!okP) this._drawSnowflake(ctx, bx + 18 * scale, by + 18 * scale, 9 * scale, '#E2E8F0');
+        ctx.restore();
+    },
+
+    _drawNovelWinterCloudSnowdrift(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        ctx.save();
+        ctx.shadowColor = 'rgba(15, 39, 74, 0.36)';
+        ctx.shadowBlur = 16 * scale;
+        ctx.shadowOffsetY = 5 * scale;
+        const traceOuter = () => this._traceWavyScallopPath(ctx, bx + 3 * scale, by + 3 * scale, bw - 6 * scale, bh - 6 * scale, 22 * scale, 9 * scale, { irregular: true });
+        const traceInner = () => this._traceWavyScallopPath(ctx, bx + 10 * scale, by + 10 * scale, Math.max(24, bw - 20 * scale), Math.max(16, bh - 20 * scale), 22 * scale, 5 * scale);
+        traceOuter();
+        ctx.fillStyle = '#1B365D';
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        this._fillTactilePaperClip(ctx, bx + 10 * scale, by + 10 * scale, Math.max(24, bw - 20 * scale), Math.max(16, bh - 20 * scale), scale, traceInner, '#F8FBFF', '#E6F0FA');
+        ctx.strokeStyle = '#93C5FD';
+        ctx.lineWidth = 1.6 * scale;
+        traceInner();
+        ctx.stroke();
+
+        const sfS = 58 * scale;
+        const okS = this._drawOrnamentSprite(ctx, 'ornament_winter_frosted_snowflake', bx - sfS * 0.24, by - sfS * 0.24, sfS, sfS, { shadowBlur: 6 * scale });
+        this._drawOrnamentSprite(ctx, 'ornament_winter_frosted_snowflake', bx + bw - sfS * 0.76, by + bh - sfS * 0.76, sfS, sfS, { flipX: true, shadowBlur: 6 * scale });
+        if (!okS) this._drawSnowflake(ctx, bx + 18 * scale, by + 18 * scale, 8 * scale, '#BAE6FD');
+        ctx.restore();
+    },
+
+    _drawNovelWinterKnitScarfRed(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const r = Math.min(18 * scale, bh * 0.32);
+        ctx.save();
+        ctx.shadowColor = 'rgba(42, 4, 12, 0.48)';
+        ctx.shadowBlur = 16 * scale;
+        ctx.shadowOffsetY = 5 * scale;
+        const g = ctx.createLinearGradient(bx, by, bx, by + bh);
+        g.addColorStop(0, '#8A1526');
+        g.addColorStop(1, '#4C0812');
+        _roundRect(ctx, bx, by, bw, bh, r);
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.save();
+        _roundRect(ctx, bx, by, bw, bh, r);
+        ctx.clip();
+        ctx.strokeStyle = 'rgba(255, 245, 235, 0.14)';
+        ctx.lineWidth = 2 * scale;
+        const step = 14 * scale;
+        for (let kx = bx - bh; kx < bx + bw + bh; kx += step) {
+            ctx.beginPath();
+            ctx.moveTo(kx, by);
+            ctx.lineTo(kx + bh * 0.4, by + bh);
+            ctx.stroke();
+        }
+        ctx.restore();
+
+        _roundRect(ctx, bx + 5 * scale, by + 5 * scale, Math.max(20, bw - 10 * scale), Math.max(12, bh - 10 * scale), Math.max(4, r - 4 * scale));
+        ctx.strokeStyle = '#FFFDF7';
+        ctx.lineWidth = 2.0 * scale;
+        ctx.setLineDash([7 * scale, 5 * scale]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const pS = 74 * scale;
+        const okK = this._drawOrnamentSprite(ctx, 'ornament_winter_snow_pinecone_berry', bx - pS * 0.24, by - pS * 0.22, pS, pS, { shadowBlur: 8 * scale });
+        if (!okK) this._drawSnowflake(ctx, bx + 18 * scale, by + 18 * scale, 8 * scale, '#FFFDF7');
+        ctx.restore();
+    },
+
+    _drawNovelWinterCabinWindow(ctx, rect) {
+        const { bx, by, bw, bh, scale } = rect;
+        const r = Math.min(16 * scale, bh * 0.26);
+        ctx.save();
+        ctx.shadowColor = 'rgba(18, 9, 4, 0.54)';
+        ctx.shadowBlur = 16 * scale;
+        ctx.shadowOffsetY = 5 * scale;
+        _roundRect(ctx, bx, by, bw, bh, r);
+        ctx.fillStyle = '#331D10';
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        const pad = 7 * scale;
+        const ix = bx + pad, iy = by + pad, iw = Math.max(20, bw - pad * 2), ih = Math.max(14, bh - pad * 2);
+        const ir = Math.max(4, r - pad * 0.7);
+        const hg = ctx.createRadialGradient(bx + bw * 0.5, by + bh * 0.55, 8 * scale, bx + bw * 0.5, by + bh * 0.5, bw * 0.65);
+        hg.addColorStop(0, '#5A341B');
+        hg.addColorStop(1, '#26140A');
+        _roundRect(ctx, ix, iy, iw, ih, ir);
+        ctx.fillStyle = hg;
+        ctx.fill();
+
+        // Frosted window corner glaze
+        const frostG = ctx.createRadialGradient(ix, iy, 2, ix, iy, bw * 0.42);
+        frostG.addColorStop(0, 'rgba(224, 242, 254, 0.34)');
+        frostG.addColorStop(1, 'rgba(224, 242, 254, 0)');
+        ctx.fillStyle = frostG;
+        ctx.fillRect(ix, iy, iw, ih);
+
+        _roundRect(ctx, ix, iy, iw, ih, ir);
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.68)';
+        ctx.lineWidth = 1.6 * scale;
+        ctx.stroke();
+
+        const pS = 72 * scale;
+        const okW = this._drawOrnamentSprite(ctx, 'ornament_winter_snow_pinecone_berry', bx + bw - pS * 0.78, by - pS * 0.22, pS, pS, { flipX: true, shadowBlur: 8 * scale });
+        if (!okW) this._drawSnowflake(ctx, bx + bw - 18 * scale, by + 18 * scale, 8 * scale, '#BAE6FD');
+        ctx.restore();
+    },
+
+    _drawNyeFlipHeaderBadge(ctx, cx, cy, time = 0, scale = 1, lightMode = false) {
+        const bw = 122 * scale;
+        const bh = 28 * scale;
+        const cycle = ((Number(time) * 0.65) % 1 + 1) % 1;
+        const flipT = Math.min(1, Math.max(0, cycle / 0.36));
+        const show2027 = cycle >= 0.18;
+        const flapY = cycle < 0.36 ? Math.max(0.22, Math.abs(Math.cos(flipT * Math.PI))) : 1;
+        ctx.save();
+        ctx.translate(cx, cy);
+        _roundRect(ctx, -bw / 2, -bh / 2, bw, bh, 8 * scale);
+        ctx.fillStyle = lightMode ? '#291B0E' : '#111218';
+        ctx.fill();
+        ctx.strokeStyle = '#D4AF37';
+        ctx.lineWidth = Math.max(1.3, 1.6 * scale);
+        ctx.stroke();
+        // Compact connected readout '2026 → 202' + flipping box '[6/7]'
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.font = `800 ${Math.round(13 * scale)}px "Archivo", sans-serif`;
+        ctx.fillStyle = '#F8FAFC';
+        if (typeof ctx.fillText === 'function') ctx.fillText('2026 → 202', 26 * scale, 1 * scale);
+        const fx = 37 * scale;
+        _roundRect(ctx, fx - 9 * scale, -bh * 0.38, 18 * scale, bh * 0.76, 3.5 * scale);
+        ctx.fillStyle = '#2B2110';
+        ctx.fill();
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = Math.max(1.0, scale);
+        ctx.stroke();
+        ctx.save();
+        ctx.translate(fx, 1 * scale);
+        ctx.scale(1, flapY);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = show2027 ? '#FDE047' : '#F8FAFC';
+        ctx.font = `900 ${Math.round(14 * scale)}px "Archivo", sans-serif`;
+        if (typeof ctx.fillText === 'function') ctx.fillText(show2027 ? '7' : '6', 0, 0);
+        ctx.restore();
+        ctx.restore();
+    },
+
+    _drawNovelNyeCard(ctx, rect, variant, time = 0) {
+        const { bx, by, bw, bh, scale = 1, lineCount = 2 } = rect;
+        const x = Number(bx) || 0;
+        const y = Number(by) || 0;
+        const w = Math.max(20, Number(bw) || 120);
+        const h = Math.max(16, Number(bh) || 44);
+        if (!Number.isFinite(scale)) return;
+        const r = Math.min(18, Math.max(10, h * 0.16));
+        const t = Number(time) || 0;
+        const isLightPaper = variant === 'nye_champagne_gold_toast'
+            || variant === 'nye_parchment_faith_2027'
+            || variant === 'nye_ember_scorched_note'
+            || variant === 'nye_red_strike_rewrite';
+        const isDeckled = variant === 'nye_parchment_faith_2027' || variant === 'nye_ember_scorched_note';
+        const drawBubbleRow = (count, colFill, colRim, direction = -1) => {
+            for (let i = 0; i < count; i++) {
+                const prog = ((t * 0.62 + i * 0.19) % 1 + 1) % 1;
+                const sideLeft = i % 2 === 0;
+                const bx = (sideLeft ? x + 20 + (i * 11) % 24 : x + w - 20 - (i * 11) % 24);
+                const by = y + h * (direction < 0 ? (0.82 - prog * 0.64) : (0.18 + prog * 0.64));
+                const br = 2.2 + (i % 3) * 1.1;
+                ctx.fillStyle = colFill;
+                ctx.beginPath();
+                ctx.arc(bx, by, br, 0, Math.PI * 2);
+                ctx.fill();
+                if (colRim) {
+                    ctx.strokeStyle = colRim;
+                    ctx.lineWidth = 0.8;
+                    ctx.stroke();
+                }
+            }
+        };
+
+        ctx.save();
+        // Base shadow
+        ctx.shadowColor = isLightPaper ? 'rgba(30, 18, 8, 0.34)' : 'rgba(0, 0, 0, 0.52)';
+        ctx.shadowBlur = 16;
+        ctx.shadowOffsetY = 5;
+
+        const g = ctx.createLinearGradient(x, y, x, y + h);
+        if (variant === 'nye_champagne_gold_toast') {
+            g.addColorStop(0, '#FFFDF7');
+            g.addColorStop(1, '#F6E6C2');
+        } else if (variant === 'nye_parchment_faith_2027') {
+            g.addColorStop(0, '#FCF8ED');
+            g.addColorStop(1, '#EDE0C2');
+        } else if (variant === 'nye_ember_scorched_note') {
+            g.addColorStop(0, '#FDF8EC');
+            g.addColorStop(1, '#EBD3AE');
+        } else if (variant === 'nye_red_strike_rewrite') {
+            g.addColorStop(0, '#FFFFFF');
+            g.addColorStop(1, '#F5EFE3');
+        } else if (variant === 'nye_slot_ticket_strip') {
+            g.addColorStop(0, '#241B35');
+            g.addColorStop(1, '#100C18');
+        } else if (variant === 'nye_filmstrip_sprocket_card') {
+            g.addColorStop(0, '#141824');
+            g.addColorStop(1, '#080A0F');
+        } else if (variant === 'nye_midnight_firework_gala') {
+            g.addColorStop(0, '#101B38');
+            g.addColorStop(1, '#060A16');
+        } else if (variant === 'nye_disco_mirror_glam') {
+            g.addColorStop(0, '#231747');
+            g.addColorStop(1, '#0E0922');
+        } else if (variant === 'nye_clock_1159_countdown') {
+            g.addColorStop(0, '#2B1B12');
+            g.addColorStop(1, '#120A06');
+        } else if (variant === 'nye_liquid_chrome_futuristic') {
+            g.addColorStop(0, '#131D30');
+            g.addColorStop(1, '#070B14');
+        } else if (variant === 'nye_crimson_velvet_confetti') {
+            g.addColorStop(0, '#6F1126');
+            g.addColorStop(1, '#31050F');
+        } else {
+            // nye_flip_2026_2027_board
+            g.addColorStop(0, '#1C1E28');
+            g.addColorStop(1, '#0D0E14');
+        }
+
+        if (isDeckled) {
+            this._traceHandTornCardPath(ctx, x, y, w, h, 3.2, 2027);
+        } else {
+            _roundRect(ctx, x, y, w, h, r);
+        }
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        // Variant-specific textured sheen + animated interior details
+        ctx.save();
+        if (isDeckled) {
+            this._traceHandTornCardPath(ctx, x, y, w, h, 3.2, 2027);
+        } else {
+            _roundRect(ctx, x, y, w, h, r);
+        }
+        if (typeof ctx.clip === 'function') ctx.clip();
+
+        if (variant === 'nye_flip_2026_2027_board') {
+            // Horizontal split-flap hinge crease
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+            ctx.lineWidth = 1.6;
+            const rows = Math.max(1, Number(lineCount) || 1);
+            for (let li = 0; li < rows; li++) {
+                const hy = y + ((li + 0.54) / rows) * h;
+                ctx.beginPath();
+                ctx.moveTo(x + 12, hy);
+                ctx.lineTo(x + w - 12, hy);
+                ctx.stroke();
+            }
+            // Side mechanical rivets
+            for (const rxPos of [x + 14, x + w - 14]) {
+                ctx.fillStyle = '#D4AF37';
+                ctx.beginPath();
+                ctx.arc(rxPos, y + h * 0.5, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        } else if (variant === 'nye_liquid_chrome_futuristic') {
+            const sweepX = x + (((t * 0.35) % 1.4) - 0.2) * w;
+            const sg = ctx.createLinearGradient(sweepX - 70, y, sweepX + 70, y + h);
+            sg.addColorStop(0, 'rgba(255,255,255,0)');
+            sg.addColorStop(0.5, 'rgba(248,250,252,0.22)');
+            sg.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = sg;
+            ctx.fillRect(x, y, w, h);
+        } else if (variant === 'nye_champagne_gold_toast') {
+            drawBubbleRow(7, 'rgba(251, 191, 36, 0.36)', 'rgba(180, 83, 9, 0.45)', -1);
+        } else if (variant === 'nye_midnight_firework_gala') {
+            drawBubbleRow(8, 'rgba(253, 224, 71, 0.48)', null, -1);
+        } else if (variant === 'nye_disco_mirror_glam') {
+            const sx = x + w * 0.5 + Math.sin(t * 2.1) * w * 0.28;
+            const bgSpot = ctx.createRadialGradient(sx, y + h * 0.25, 4, sx, y + h * 0.3, w * 0.42);
+            bgSpot.addColorStop(0, 'rgba(244, 114, 182, 0.26)');
+            bgSpot.addColorStop(1, 'rgba(244, 114, 182, 0)');
+            ctx.fillStyle = bgSpot;
+            ctx.fillRect(x, y, w, h);
+            drawBubbleRow(7, 'rgba(255, 255, 255, 0.42)', null, 1);
+        } else if (variant === 'nye_clock_1159_countdown') {
+            // Subtle Roman clock tick ring along top/bottom edge
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.35)';
+            ctx.lineWidth = 1.4;
+            for (let tx = x + 30; tx < x + w - 26; tx += 18) {
+                ctx.beginPath();
+                ctx.moveTo(tx, y + 4);
+                ctx.lineTo(tx, y + 10);
+                ctx.moveTo(tx, y + h - 4);
+                ctx.lineTo(tx, y + h - 10);
+                ctx.stroke();
+            }
+        } else if (variant === 'nye_crimson_velvet_confetti') {
+            const confCols = ['#FDE047', '#FB7185', '#FFFFFF', '#F59E0B'];
+            for (let c = 0; c < 10; c++) {
+                const cyP = y + ((((c * 31 + t * 28) % Math.max(20, h - 14))) + 7);
+                const cxP = c % 2 === 0 ? x + 16 + (c * 5) % 18 : x + w - 16 - (c * 5) % 18;
+                ctx.save();
+                ctx.translate(cxP, cyP);
+                ctx.rotate(t * 3 + c);
+                ctx.fillStyle = confCols[c % confCols.length];
+                ctx.fillRect(-3.5, -1.8, 7, 3.6);
+                ctx.restore();
+            }
+        } else if (variant === 'nye_slot_ticket_strip') {
+            // Chasing marquee bulbs along top & bottom bezel + subtle casino reel drums on left
+            const stepB = Math.max(16, 20 * scale);
+            const litStep = Math.floor(t * 7) % 3;
+            for (let bx = x + 18; bx < x + w - 14; bx += stepB) {
+                const isLit = Math.round(bx / stepB) % 3 === litStep;
+                ctx.fillStyle = isLit ? '#FEF08A' : 'rgba(253, 224, 71, 0.25)';
+                ctx.beginPath();
+                ctx.arc(bx, y + 7, isLit ? 2.4 : 1.6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(bx, y + h - 7, isLit ? 2.4 : 1.6, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        } else if (variant === 'nye_ember_scorched_note') {
+            // Lower molten ember glow + rising fire sparks along deckled paper
+            const eb = ctx.createLinearGradient(x, y + h * 0.65, x, y + h);
+            eb.addColorStop(0, 'rgba(234, 88, 12, 0)');
+            eb.addColorStop(1, `rgba(234, 88, 12, ${(0.20 + 0.08 * Math.sin(t * 2.4)).toFixed(3)})`);
+            ctx.fillStyle = eb;
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = 'rgba(124, 45, 18, 0.45)';
+            ctx.lineWidth = 3.2;
+            this._traceHandTornCardPath(ctx, x, y, w, h, 3.2, 2027);
+            ctx.stroke();
+            drawBubbleRow(7, 'rgba(249, 115, 22, 0.72)', 'rgba(253, 224, 71, 0.55)', -1);
+        } else if (variant === 'nye_red_strike_rewrite') {
+            // Clean architectural notebook rules
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.05)';
+            ctx.lineWidth = 1;
+            for (let gy = y + 18; gy < y + h - 10; gy += 16) {
+                ctx.beginPath();
+                ctx.moveTo(x + 12, gy);
+                ctx.lineTo(x + w - 12, gy);
+                ctx.stroke();
+            }
+        } else if (variant === 'nye_filmstrip_sprocket_card') {
+            // Scrolling top & bottom 35mm sprocket holes + warm Kodak halation seam
+            const pitch = 22;
+            const sxOff = ((-(t * 36)) % pitch + pitch) % pitch;
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+            ctx.fillRect(x, y + 2, w, 12);
+            ctx.fillRect(x, y + h - 14, w, 12);
+            for (let hx = x - pitch + sxOff; hx < x + w + pitch; hx += pitch) {
+                ctx.fillStyle = '#040508';
+                ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+                ctx.lineWidth = 1;
+                _roundRect(ctx, hx, y + 4, 11, 7, 2);
+                ctx.fill();
+                ctx.stroke();
+                _roundRect(ctx, hx, y + h - 11, 11, 7, 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+            const halG = ctx.createLinearGradient(x, y, x + Math.min(72, w * 0.22), y);
+            halG.addColorStop(0, `rgba(249, 115, 22, ${(0.24 + 0.06 * Math.sin(t * 2.1)).toFixed(3)})`);
+            halG.addColorStop(1, 'rgba(249, 115, 22, 0)');
+            ctx.fillStyle = halG;
+            ctx.fillRect(x, y, Math.min(82, w * 0.25), h);
+        }
+        ctx.restore();
+
+        // Outer metallic rim border
+        const rimCol = (variant === 'nye_liquid_chrome_futuristic' || variant === 'nye_disco_mirror_glam')
+            ? '#E2E8F0'
+            : (variant === 'nye_parchment_faith_2027'
+                ? '#C59A3D'
+                : (variant === 'nye_ember_scorched_note'
+                    ? '#C2410C'
+                    : (variant === 'nye_red_strike_rewrite' ? '#0F172A' : '#F59E0B')));
+        ctx.strokeStyle = rimCol;
+        ctx.lineWidth = 2.4;
+        if (isDeckled) {
+            this._traceHandTornCardPath(ctx, x, y, w, h, 3.2, 2027);
+        } else {
+            _roundRect(ctx, x, y, w, h, r);
+        }
+        ctx.stroke();
+
+        // Inner hairline accent frame
+        if (!isDeckled) {
+            ctx.strokeStyle = variant === 'nye_red_strike_rewrite' ? 'rgba(220, 38, 38, 0.45)' : 'rgba(253, 230, 138, 0.38)';
+            ctx.lineWidth = 1.0;
+            _roundRect(ctx, x + 5, y + 5, w - 10, h - 10, Math.max(6, r - 4));
+            ctx.stroke();
+        }
+
+        // Marginal/Corner 3D baked NYE ornaments & live flip/clock details positioned safely in padding zone
+        if (variant === 'nye_flip_2026_2027_board') {
+            this._drawNyeFlipHeaderBadge(ctx, x + w * 0.5, y - 6, t, 1.06, false);
+        } else if (variant === 'nye_slot_ticket_strip') {
+            // Top mini slot reel badge + right-side spring lever ball
+            this._drawNyeFlipHeaderBadge(ctx, x + w * 0.5, y - 5, t, 1.04, false);
+            const leverNod = Math.sin(t * 2.6) * 4;
+            ctx.strokeStyle = '#E2E8F0';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(x + w - 4, y + h * 0.55);
+            ctx.lineTo(x + w + 6, y + h * 0.34 + leverNod);
+            ctx.stroke();
+            ctx.fillStyle = '#EF4444';
+            ctx.strokeStyle = '#FEF08A';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(x + w + 6, y + h * 0.34 + leverNod, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        } else if (variant === 'nye_ember_scorched_note') {
+            this._drawNyeFlipHeaderBadge(ctx, x + w * 0.5, y - 5, t, 1.00, true);
+            this._drawStar8(ctx, x + w - 20, y + h - 16, 7.5, '#EA580C');
+        } else if (variant === 'nye_red_strike_rewrite') {
+            // Editorial corner red-marked 2026 -> 2027 badge perched at top center
+            const bw = 152;
+            const bh = 28;
+            const bx = x + w * 0.5 - bw * 0.5;
+            const by = y - bh * 0.54;
+            ctx.save();
+            ctx.fillStyle = '#FFFDF9';
+            ctx.strokeStyle = '#0F172A';
+            ctx.lineWidth = 1.6;
+            _roundRect(ctx, bx, by, bw, bh, 7);
+            ctx.fill();
+            ctx.stroke();
+            const strikeProg = Math.max(0.25, Math.min(1, ((t * 0.5) % 1) * 1.6));
+            if (typeof ctx.fillText === 'function') {
+                ctx.font = '800 14px "DM Serif Display", Georgia, serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#475569';
+                ctx.fillText('2026', bx + 38, by + bh * 0.5 + 0.5);
+                ctx.fillStyle = '#DC2626';
+                ctx.fillText('2027 ✨', bx + 108, by + bh * 0.5 + 0.5);
+            }
+            ctx.strokeStyle = '#DC2626';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(bx + 18, by + bh * 0.5 + 4);
+            ctx.lineTo(bx + 18 + 42 * strikeProg, by + bh * 0.5 - 4 * strikeProg);
+            ctx.stroke();
+            ctx.restore();
+        } else if (variant === 'nye_filmstrip_sprocket_card') {
+            this._drawNyeFlipHeaderBadge(ctx, x + w * 0.5, y - 5, t, 1.00, false);
+            this._drawStar8(ctx, x + 20, y + h * 0.5, 6.5, '#F59E0B');
+            this._drawStar8(ctx, x + w - 20, y + h * 0.5, 6.5, '#FDE047');
+        } else if (variant === 'nye_liquid_chrome_futuristic') {
+            this._drawNyeFlipHeaderBadge(ctx, x + w * 0.5, y - 6, t, 1.02, false);
+            this._drawStar8(ctx, x + 18, y + 14, 7, '#F8FAFC');
+            this._drawStar8(ctx, x + w - 18, y + h - 14, 7, '#F8FAFC');
+        } else if (variant === 'nye_parchment_faith_2027') {
+            this._drawNyeFlipHeaderBadge(ctx, x + w * 0.5, y - 5, t, 1.00, true);
+            ctx.strokeStyle = '#B45309';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(x + w - 22, y + h - 22);
+            ctx.lineTo(x + w - 22, y + h - 8);
+            ctx.moveTo(x + w - 28, y + h - 17);
+            ctx.lineTo(x + w - 16, y + h - 17);
+            ctx.stroke();
+        } else if (variant === 'nye_champagne_gold_toast') {
+            const sprSize = Math.min(78, Math.max(52, h * 0.78));
+            const ok = this._drawOrnamentSprite(ctx, 'ornament_nye_champagne_flutes', x + 28 - sprSize * 0.5, y + h * 0.44 - sprSize * 0.5, sprSize, sprSize, { shadowBlur: 6 });
+            if (!ok) this._drawFivePointStar(ctx, x + 28, y + h * 0.44, sprSize * 0.22, '#F59E0B', '#92400E');
+        } else if (variant === 'nye_midnight_firework_gala') {
+            const sprSize = Math.min(82, Math.max(54, h * 0.80));
+            const ok = this._drawOrnamentSprite(ctx, 'ornament_nye_gold_firework_burst', x + w - 26 - sprSize * 0.5, y + h * 0.42 - sprSize * 0.5, sprSize, sprSize, { shadowBlur: 8 });
+            if (!ok) this._drawStar8(ctx, x + w - 26, y + h * 0.42, sprSize * 0.24, '#FDE047');
+        } else if (variant === 'nye_disco_mirror_glam') {
+            const sprSize = Math.min(76, Math.max(50, h * 0.76));
+            const ok = this._drawOrnamentSprite(ctx, 'ornament_nye_disco_mirror_ball', x + 28 - sprSize * 0.5, y + h * 0.42 - sprSize * 0.5, sprSize, sprSize, {
+                rotateRad: Math.sin(t * 2.1) * 0.06,
+                shadowBlur: 6,
+            });
+            if (!ok) this._drawStar8(ctx, x + 28, y + h * 0.42, sprSize * 0.22, '#E2E8F0');
+        } else if (variant === 'nye_clock_1159_countdown') {
+            const sprSize = Math.min(76, Math.max(50, h * 0.76));
+            const ok = this._drawOrnamentSprite(ctx, 'ornament_nye_midnight_clock', x + 28 - sprSize * 0.5, y + h * 0.46 - sprSize * 0.5, sprSize, sprSize, { shadowBlur: 6 });
+            if (!ok) this._drawStar8(ctx, x + 28, y + h * 0.46, sprSize * 0.22, '#F59E0B');
+            const secAng = -Math.PI / 2 + t * Math.PI * 2;
+            ctx.strokeStyle = '#EF4444';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(x + 28, y + h * 0.48);
+            ctx.lineTo(x + 28 + Math.cos(secAng) * sprSize * 0.24, y + h * 0.48 + Math.sin(secAng) * sprSize * 0.24);
+            ctx.stroke();
+        } else if (variant === 'nye_crimson_velvet_confetti') {
+            const sprSize = Math.min(76, Math.max(48, h * 0.74));
+            const ok = this._drawOrnamentSprite(ctx, 'ornament_nye_gold_firework_burst', x + w - 26 - sprSize * 0.5, y + 18 - sprSize * 0.5, sprSize, sprSize, { shadowBlur: 6 });
+            if (!ok) this._drawFivePointStar(ctx, x + w - 26, y + 18, sprSize * 0.22, '#FDE047', '#991B1B');
+        }
+        ctx.restore();
+    },
+
+    _drawNovelCardBacking(ctx, activeLines, padX, padTop, padBottom, cfg, styleId, time = 0) {
+        if (!activeLines || activeLines.length === 0) return;
+        const variant = cfg.cardVariant || styleId;
+        if (variant === 'brutalist_neo_pop') {
+            this._drawNovelBrutalistBlocks(ctx, activeLines, padX, padTop, padBottom);
+            return;
+        }
+        const rect = this._computeNovelUnifiedRect(activeLines, padX, padTop, padBottom, cfg.extraPad || {});
+        const renderers = {
+            ios_glass_chat: (c, r) => this._drawNovelIosGlassChat(c, r),
+            thermal_receipt: (c, r) => this._drawNovelThermalReceipt(c, r),
+            washi_tape_note: (c, r) => this._drawNovelWashiTapeNote(c, r),
+            cinema_sprocket_frame: (c, r) => this._drawNovelCinemaSprocket(c, r),
+            hud_viewfinder_reticle: (c, r) => this._drawNovelHudViewfinder(c, r),
+            vintage_ticket_stub: (c, r) => this._drawNovelTicketStub(c, r),
+            search_bar_pill: (c, r) => this._drawNovelSearchBarPill(c, r),
+            comic_action_bubble: (c, r) => this._drawNovelComicBubble(c, r),
+            neon_laser_frame: (c, r) => this._drawNovelNeonLaserFrame(c, r),
+            xmas_cathedral_arch: (c, r) => this._drawNovelCathedralArch(c, r),
+            faith_wax_seal_scroll: (c, r) => this._drawNovelWaxSealScroll(c, r),
+            silent_night_candle_glow: (c, r) => this._drawNovelSilentNightCandle(c, r),
+            bethlehem_star_halo: (c, r) => this._drawNovelBethlehemStar(c, r),
+            hymnal_music_sheet: (c, r) => this._drawNovelHymnalSheet(c, r),
+            faith_dove_olive_plaque: (c, r) => this._drawNovelOlivePeacePlaque(c, r),
+            xmas_ralph_tartan: (c, r) => this._drawNovelRalphTartan(c, r),
+            xmas_ornament_tag: (c, r) => this._drawNovelOrnamentTag(c, r),
+            faith_crown_cross_crest: (c, r) => this._drawNovelAdventCrown(c, r),
+            holy_bible_open_folio: (c, r) => this._drawNovelOpenBibleFolio(c, r),
+            cloud_glory_dream: (c, r) => this._drawNovelCloudGlory(c, r),
+            holly_scallop_wreath: (c, r) => this._drawNovelHollyScallopWreath(c, r),
+            torn_handmade_faith: (c, r) => this._drawNovelTornHandmadeFaith(c, r),
+            swallowtail_herald_banner: (c, r) => this._drawNovelSwallowtailBanner(c, r),
+            postage_stamp_christmas: (c, r) => this._drawNovelPostageStampChristmas(c, r),
+            angel_wing_shield: (c, r) => this._drawNovelAngelWingShield(c, r),
+            winter_frosted_glass: (c, r) => this._drawNovelWinterFrostedGlass(c, r),
+            winter_icicle_eave: (c, r) => this._drawNovelWinterIcicleEave(c, r),
+            winter_aurora_borealis: (c, r) => this._drawNovelWinterAuroraBorealis(c, r),
+            winter_cardinal_birch: (c, r) => this._drawNovelWinterCardinalBirch(c, r),
+            winter_pinecone_frost: (c, r) => this._drawNovelWinterPineconeFrost(c, r),
+            winter_cloud_snowdrift: (c, r) => this._drawNovelWinterCloudSnowdrift(c, r),
+            winter_knit_scarf_red: (c, r) => this._drawNovelWinterKnitScarfRed(c, r),
+            winter_cabin_window: (c, r) => this._drawNovelWinterCabinWindow(c, r),
+            nye_flip_2026_2027_board: (c, r) => this._drawNovelNyeCard(c, r, 'nye_flip_2026_2027_board', time),
+            nye_champagne_gold_toast: (c, r) => this._drawNovelNyeCard(c, r, 'nye_champagne_gold_toast', time),
+            nye_midnight_firework_gala: (c, r) => this._drawNovelNyeCard(c, r, 'nye_midnight_firework_gala', time),
+            nye_disco_mirror_glam: (c, r) => this._drawNovelNyeCard(c, r, 'nye_disco_mirror_glam', time),
+            nye_clock_1159_countdown: (c, r) => this._drawNovelNyeCard(c, r, 'nye_clock_1159_countdown', time),
+            nye_liquid_chrome_futuristic: (c, r) => this._drawNovelNyeCard(c, r, 'nye_liquid_chrome_futuristic', time),
+            nye_parchment_faith_2027: (c, r) => this._drawNovelNyeCard(c, r, 'nye_parchment_faith_2027', time),
+            nye_crimson_velvet_confetti: (c, r) => this._drawNovelNyeCard(c, r, 'nye_crimson_velvet_confetti', time),
+            nye_slot_ticket_strip: (c, r) => this._drawNovelNyeCard(c, r, 'nye_slot_ticket_strip', time),
+            nye_ember_scorched_note: (c, r) => this._drawNovelNyeCard(c, r, 'nye_ember_scorched_note', time),
+            nye_red_strike_rewrite: (c, r) => this._drawNovelNyeCard(c, r, 'nye_red_strike_rewrite', time),
+            nye_filmstrip_sprocket_card: (c, r) => this._drawNovelNyeCard(c, r, 'nye_filmstrip_sprocket_card', time),
+        };
+        const fn = renderers[variant] || renderers.ios_glass_chat;
+        fn(ctx, rect);
+    },
+
     drawTextCutoutBacking(ctx, lineItems, opts = {}) {
         if (!ctx || !Array.isArray(lineItems) || lineItems.length === 0) return;
         const activeLines = lineItems.filter(ln => ln && ln.w > 0.5 && ln.text && ln.text.trim().length > 0);
@@ -14976,6 +19344,13 @@ const ReelsBrushEngine = {
         // ── Mode 1.0: 美式极简微边框/圣诞简约丝带底衬 ──
         if (cfg.mode === 'minimal_ribbon') {
             this._drawMinimalRibbonBacking(ctx, activeLines, padX, padTop, padBottom, cfg);
+            ctx.restore();
+            return;
+        }
+
+        // ── Mode 1.1: 2026全网爆款创意特效底图 (10款新锐矢量底板) ──
+        if (cfg.mode === 'novel_card') {
+            this._drawNovelCardBacking(ctx, activeLines, padX, padTop, padBottom, cfg, styleId, Number(opts.time) || 0);
             ctx.restore();
             return;
         }
@@ -18641,7 +23016,7 @@ function _drawIntroCountdownOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, c
     const layoutMode = ov.intro_layout || 'ring';
     // 纯音效冲击开场 (audio_only): 画面保持 100% 透明纯净，仅在开篇播放冲击音效
     if (layoutMode === 'audio_only') return;
-    const isRevealTransition = layoutMode !== 'ring' && layoutMode !== 'kinetic_stack' && layoutMode !== 'neon_bulb_digit';
+    const isRevealTransition = layoutMode !== 'ring' && layoutMode !== 'kinetic_stack' && layoutMode !== 'neon_bulb_digit' && layoutMode !== 'nye_kinetic_reveal';
     const isSnapshotPausedAtZero = !ov._exporting && !ov._previewPlaying && rawElapsed <= 0.001;
     const fadeInDur = isRevealTransition
         ? 0
@@ -18719,6 +23094,12 @@ function _drawIntroCountdownOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, c
     }
     if ((ov.intro_layout || 'ring') === 'neon_bulb_digit') {
         return _drawNeonBulbDigitIntroOverlay(
+            ctx, ov, currentTime, start, end, dur, rawElapsed,
+            isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW || 1080, canvasH || 1920
+        );
+    }
+    if ((ov.intro_layout || 'ring') === 'nye_kinetic_reveal') {
+        return _drawIntroNyeKineticRevealOverlay(
             ctx, ov, currentTime, start, end, dur, rawElapsed,
             isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW || 1080, canvasH || 1920
         );
@@ -18893,6 +23274,8 @@ function _drawIntroCountdownOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, c
     let centerDisplay = String(ov.intro_center_text ?? '37');
     if (ov.intro_center_mode === 'days_to_date') {
         centerDisplay = String(computeIntroDaysRemaining(ov.intro_target_date || '12-25', ov.intro_day_offset || 0));
+    } else if (ov.intro_center_mode === 'today_date') {
+        centerDisplay = formatIntroDateDisplay(ov.intro_date_format || 'mmdd', ov.intro_day_offset || 0, ov.intro_target_date || '');
     } else if (ov.intro_center_mode === 'countdown_sec') {
         const secLeft = isSnapshotPausedAtZero ? Math.ceil(dur) : Math.max(1, Math.ceil(Math.max(0.01, dur - rawElapsed)));
         centerDisplay = String(secLeft);
@@ -19218,56 +23601,74 @@ const _NEON_DIGIT_FALLBACK_PTS = {
 };
 
 function _sampleNeonMarqueeBulbPoints(text, fontFamily, fsPx) {
-    const key = `${text}|${fontFamily}|${Math.round(fsPx)}`;
+    const textStr = String(text || '1');
+    const key = `${textStr}|${fontFamily}|${Math.round(fsPx)}`;
     if (_neonBulbSampleCache.has(key)) return _neonBulbSampleCache.get(key);
 
     let pts = [];
     if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
         try {
-            const cSize = 140;
+            const cH = 140;
             const c = document.createElement('canvas');
-            c.width = cSize; c.height = cSize;
+            c.width = cH; c.height = cH;
             const cctx = c && typeof c.getContext === 'function' ? c.getContext('2d') : null;
             if (cctx && typeof cctx.getImageData === 'function' && typeof cctx.fillText === 'function') {
-                const probeFs = text.length >= 3 ? 62 : (text.length === 2 ? 84 : 104);
-                cctx.clearRect(0, 0, cSize, cSize);
+                const len = textStr.length;
+                const probeFs = len >= 9 ? 46 : (len >= 6 ? 54 : (len >= 3 ? 62 : (len === 2 ? 84 : 104)));
+                const fontSpec = `900 ${probeFs}px "${fontFamily || 'Georgia'}", "Times New Roman", serif`;
+                cctx.font = fontSpec;
+                const measuredW = cctx.measureText?.(textStr)?.width || len * probeFs * 0.62;
+                const cW = Math.max(140, Math.min(820, Math.ceil(measuredW + 44)));
+                if (c.width !== cW) c.width = cW;
+                cctx.clearRect(0, 0, cW, cH);
                 cctx.fillStyle = '#FFFFFF';
                 cctx.textAlign = 'center';
                 cctx.textBaseline = 'middle';
-                cctx.font = `900 ${probeFs}px "${fontFamily || 'Georgia'}", "Times New Roman", serif`;
-                cctx.fillText(text, cSize * 0.5, cSize * 0.5);
-                const img = cctx.getImageData(0, 0, cSize, cSize).data;
+                cctx.font = fontSpec;
+                cctx.fillText(textStr, cW * 0.5, cH * 0.5);
+                const img = cctx.getImageData(0, 0, cW, cH).data;
 
-                // Prioritize interior pixels (eroded mask where 4-neighbors are also opaque)
-                const hits = [];
+                // Prioritize interior pixels and interleave horizontal buckets so wide dates/words get uniform bulbs
+                const numBuckets = Math.max(1, Math.min(20, Math.ceil(cW / 34)));
+                const buckets = Array.from({ length: numBuckets }, () => []);
                 const rOff = 2;
-                for (let py = 3; py < cSize - 3; py += 2) {
-                    for (let px = 3; px < cSize - 3; px += 2) {
-                        const a = img[(py * cSize + px) * 4 + 3];
+                for (let py = 3; py < cH - 3; py += 2) {
+                    for (let px = 3; px < cW - 3; px += 2) {
+                        const a = img[(py * cW + px) * 4 + 3];
                         if (a < 180) continue;
-                        const aL = img[(py * cSize + (px - rOff)) * 4 + 3];
-                        const aR = img[(py * cSize + (px + rOff)) * 4 + 3];
-                        const aU = img[((py - rOff) * cSize + px) * 4 + 3];
-                        const aD = img[((py + rOff) * cSize + px) * 4 + 3];
+                        const aL = img[(py * cW + (px - rOff)) * 4 + 3];
+                        const aR = img[(py * cW + (px + rOff)) * 4 + 3];
+                        const aU = img[((py - rOff) * cW + px) * 4 + 3];
+                        const aD = img[((py + rOff) * cW + px) * 4 + 3];
                         const interiorScore = (aL > 150 && aR > 150 && aU > 150 && aD > 150) ? 2 : 1;
-                        if (interiorScore === 2 || text.length >= 2) {
-                            hits.push({ px, py, interiorScore });
+                        if (interiorScore === 2 || len >= 2) {
+                            const bIdx = Math.min(numBuckets - 1, Math.floor((px / cW) * numBuckets));
+                            buckets[bIdx].push({ px, py, interiorScore });
                         }
                     }
                 }
-                hits.sort((a, b) => b.interiorScore - a.interiorScore || a.py - b.py || a.px - b.px);
-                const minDist = text.length >= 3 ? 8.5 : (text.length === 2 ? 10.0 : 12.2);
+                const interleaved = [];
+                buckets.forEach(arr => arr.sort((a, b) => b.interiorScore - a.interiorScore || a.py - b.py || a.px - b.px));
+                const maxBucketLen = buckets.reduce((mx, arr) => Math.max(mx, arr.length), 0);
+                for (let r = 0; r < maxBucketLen; r++) {
+                    for (let bi = 0; bi < numBuckets; bi++) {
+                        if (r < buckets[bi].length) interleaved.push(buckets[bi][r]);
+                    }
+                }
+                const minDist = len >= 9 ? 5.6 : (len >= 5 ? 6.8 : (len >= 3 ? 8.5 : (len === 2 ? 10.0 : 12.2)));
+                const nonSpaceCount = Math.max(1, textStr.replace(/\s+/g, '').length);
+                const maxBulbs = Math.min(132, Math.max(32, nonSpaceCount * 11));
                 const chosen = [];
-                for (const h of hits) {
+                for (const h of interleaved) {
                     if (chosen.every(p => Math.hypot(p.px - h.px, p.py - h.py) >= minDist)) {
                         chosen.push(h);
-                        if (chosen.length >= 32) break;
+                        if (chosen.length >= maxBulbs) break;
                     }
                 }
                 const normScale = fsPx / probeFs;
                 pts = chosen.map(p => ({
-                    dx: (p.px - cSize * 0.5) * normScale,
-                    dy: (p.py - cSize * 0.5) * normScale,
+                    dx: (p.px - cW * 0.5) * normScale,
+                    dy: (p.py - cH * 0.5) * normScale,
                 }));
             }
         } catch (_) {
@@ -19276,11 +23677,23 @@ function _sampleNeonMarqueeBulbPoints(text, fontFamily, fsPx) {
     }
 
     if (pts.length < 4) {
-        const template = _NEON_DIGIT_FALLBACK_PTS[text] || _NEON_DIGIT_FALLBACK_PTS['1'];
-        pts = template.map(([nx, ny]) => ({
-            dx: (nx - 0.5) * fsPx * 0.72,
-            dy: (ny - 0.5) * fsPx * 0.88,
-        }));
+        const template = _NEON_DIGIT_FALLBACK_PTS[textStr];
+        if (template) {
+            pts = template.map(([nx, ny]) => ({
+                dx: (nx - 0.5) * fsPx * 0.72,
+                dy: (ny - 0.5) * fsPx * 0.88,
+            }));
+        } else {
+            const slotCount = Math.max(1, textStr.length);
+            const totalW = fsPx * 0.56 * slotCount;
+            for (let i = 0; i < slotCount; i++) {
+                if (textStr[i] === ' ') continue;
+                const cxSlot = -totalW * 0.5 + (i + 0.5) * (totalW / slotCount);
+                for (const [ox, oy] of [[0, -0.32], [-0.14, 0], [0.14, 0], [0, 0.32]]) {
+                    pts.push({ dx: cxSlot + ox * fsPx, dy: oy * fsPx });
+                }
+            }
+        }
     }
 
     if (_neonBulbSampleCache.size > 48) {
@@ -19348,8 +23761,12 @@ function _getIntroTransitionHelper() {
  */
 function _drawNeonBulbDigitIntroOverlay(ctx, ov, currentTime, start, end, dur, rawElapsed, isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW, canvasH) {
     const mode = ov.intro_center_mode || 'fixed';
+    const dateFmt = ov.intro_date_format || 'mmdd';
+    const isDateFlip = mode === 'today_date' && (dateFmt === 'flip_mmdd' || dateFmt === 'flip_en_mon_dd');
     let displayTxt = String(ov.intro_center_text ?? '1').trim() || '1';
-    if (!isSnapshotPausedAtZero) {
+    if (mode === 'today_date' && !isDateFlip) {
+        displayTxt = formatIntroDateDisplay(dateFmt, ov.intro_day_offset || 0, ov.intro_target_date || '');
+    } else if (!isSnapshotPausedAtZero) {
         if (mode === 'countdown_sec') {
             const remSec = Math.max(1, Math.ceil(Math.max(0.01, dur - rawElapsed)));
             displayTxt = String(remSec);
@@ -19406,7 +23823,7 @@ function _drawNeonBulbDigitIntroOverlay(ctx, ov, currentTime, start, end, dur, r
         ctx.shadowColor = 'transparent';
         ctx.shadowBlur = 0;
         const bulbPts = _sampleNeonMarqueeBulbPoints(segText, fontFamily, fontSizePx);
-        const bulbR = Math.max(2.6, fontSizePx * (segText.length >= 3 ? 0.025 : 0.038));
+        const bulbR = Math.max(2.0, fontSizePx * (segText.length >= 8 ? 0.022 : (segText.length >= 3 ? 0.026 : 0.038)));
         for (let i = 0; i < bulbPts.length; i++) {
             const pt = bulbPts[i];
             const bx = pt.dx;
@@ -19447,13 +23864,15 @@ function _drawNeonBulbDigitIntroOverlay(ctx, ov, currentTime, start, end, dur, r
     }
 
     const tAnim = isSnapshotPausedAtZero ? 0.6 : rawElapsed;
-    if (mode === 'transition_flip') {
+    if (mode === 'transition_flip' || isDateFlip) {
         const helper = _getIntroTransitionHelper();
-        const [fromStr, toStr] = helper.resolvePair({
-            from: ov.intro_transition_from,
-            to: ov.intro_transition_to,
-            text: ov.intro_center_text,
-        });
+        const [fromStr, toStr] = isDateFlip
+            ? formatIntroYesterdayTodayPair(dateFmt, ov.intro_day_offset || 0, ov.intro_target_date || '')
+            : helper.resolvePair({
+                from: ov.intro_transition_from,
+                to: ov.intro_transition_to,
+                text: ov.intro_center_text,
+            });
         const { prefix, oldSuffix, newSuffix } = helper.splitDiff(fromStr, toStr);
         const u = isSnapshotPausedAtZero ? 0.49 : Math.max(0, Math.min(1, rawElapsed / Math.max(0.4, dur)));
         const ph = helper.computePhases(u);
@@ -19461,7 +23880,7 @@ function _drawNeonBulbDigitIntroOverlay(ctx, ov, currentTime, start, end, dur, r
         ctx.font = `900 ${fsPx.toFixed(1)}px "${fontFamily}", "Times New Roman", serif`;
         const wFrom = ctx.measureText?.(fromStr)?.width || fromStr.length * fsPx * 0.56;
         const wTo = ctx.measureText?.(toStr)?.width || toStr.length * fsPx * 0.56;
-        const maxStageW = Math.max(240, (canvasW || 1080) * 0.84);
+        const maxStageW = Math.max(240, (canvasW || 1080) * 0.88);
         const peakW = Math.max(wFrom, wTo);
         if (peakW > maxStageW && peakW > 0) {
             fsPx = Math.max(44, fsPx * (maxStageW / peakW));
@@ -19500,20 +23919,528 @@ function _drawNeonBulbDigitIntroOverlay(ctx, ov, currentTime, start, end, dur, r
         return;
     }
 
-    // 2 & 3. Standard neon digit casing body + lit bulbs
+    // 2 & 3. Standard neon digit / full date string casing body + lit bulbs
     ctx.font = `900 ${fsPx.toFixed(1)}px "${fontFamily}", "Times New Roman", serif`;
     const singleW = ctx.measureText?.(displayTxt)?.width || displayTxt.length * fsPx * 0.56;
-    const maxStageW = Math.max(240, (canvasW || 1080) * 0.84);
+    const maxStageW = Math.max(240, (canvasW || 1080) * 0.88);
     if (singleW > maxStageW && singleW > 0) {
         fsPx = Math.max(44, fsPx * (maxStageW / singleW));
     }
     drawMarqueeSegment(displayTxt, cx, cy, 1, 1, glowHex, fsPx, tAnim, 0);
 
     ctx.restore();
-    ov._renderedX = cx - fsPx * 0.65;
+    const drawnW = Math.max(140, Math.min(singleW, maxStageW), fsPx * 1.3);
+    ov._renderedX = cx - drawnW * 0.5;
     ov._renderedY = cy - fsPx * 0.60;
-    ov._renderedW = Math.max(140, fsPx * 1.3);
+    ov._renderedW = drawnW;
     ov._renderedH = Math.max(160, fsPx * 1.2);
+}
+
+/**
+ * Render the 6 viral Wave-2 2026->2027 kinetic transition openers:
+ * nye_slot_reel | nye_ember_burn | nye_scratch_foil | nye_laser_outline | nye_calendar_tear | nye_polaroid_flash
+ */
+function _drawIntroNyeKineticRevealOverlay(
+    ctx,
+    ov,
+    currentTime,
+    start,
+    end,
+    dur,
+    rawElapsed,
+    isSnapshotPausedAtZero,
+    baseOpacity,
+    unitScale,
+    canvasW,
+    canvasH
+) {
+    if (!ctx) return;
+    const style = String(ov.intro_curtain_style || 'nye_slot_reel');
+    const cW = Number(canvasW) > 10 ? Number(canvasW) : 1080;
+    const cH = Number(canvasH) > 10 ? Number(canvasH) : 1920;
+    const s = Math.max(0.32, Number(unitScale) || Math.min(cW / 1080, cH / 1920));
+    const cx = cW * 0.5 + (parseFloat(ov.intro_offset_x) || 0) * s;
+    const cy = cH * 0.5 + (parseFloat(ov.intro_offset_y) || -260) * s;
+
+    const fromStr = String(ov.intro_transition_from || '2026').trim().slice(0, 8) || '2026';
+    const toStr = String(ov.intro_transition_to || '2027').trim().slice(0, 8) || '2027';
+    const topTxt = String(ov.intro_top_text || '').trim();
+    const botTxt = String(ov.intro_bottom_text || '').trim();
+    const c1 = ov.intro_color1 || '#F59E0B';
+    const c2 = ov.intro_color2 || '#FFFBEB';
+    const fontFamily = ov.intro_font_family || 'Archivo';
+
+    const safeDur = Math.max(0.8, Number(dur) || 3.8);
+    const liveElapsed = isSnapshotPausedAtZero ? safeDur * 0.52 : Math.max(0, Number(rawElapsed) || 0);
+    const u = Math.max(0, Math.min(1, liveElapsed / (safeDur * 0.86)));
+    const tOsc = isSnapshotPausedAtZero ? 0.52 : Math.max(0, Number(currentTime) || liveElapsed);
+    const fadeOut = isSnapshotPausedAtZero ? 1 : (liveElapsed > safeDur - 0.35 ? Math.max(0, (safeDur - liveElapsed) / 0.35) : 1);
+    const alpha = Math.max(0, Math.min(1, baseOpacity * fadeOut));
+    if (alpha <= 0.01) return;
+
+    const boxW = Math.min(cW * 0.84, 680 * s);
+    const boxH = 220 * s;
+    const bx = cx - boxW * 0.5;
+    const by = cy - boxH * 0.5;
+
+    const drawTextSafe = (txt, tx, ty, fontSpec, fill, stroke, strokeW = 0) => {
+        if (!txt || typeof ctx.fillText !== 'function') return;
+        ctx.font = fontSpec;
+        if (stroke && strokeW > 0 && typeof ctx.strokeText === 'function') {
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = strokeW;
+            ctx.lineJoin = 'round';
+            ctx.strokeText(txt, tx, ty);
+        }
+        ctx.fillStyle = fill;
+        ctx.fillText(txt, tx, ty);
+    };
+
+    const drawPillLabel = (txt, py, fillBg, rimCol, textCol, fsPx) => {
+        if (!txt) return;
+        ctx.save();
+        ctx.font = `800 ${Math.round(fsPx)}px "${fontFamily}", "Segoe UI", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const tw = ctx.measureText?.(txt)?.width || txt.length * fsPx * 0.58;
+        const pw = Math.min(cW * 0.88, tw + 44 * s);
+        const ph = fsPx * 1.72;
+        ctx.fillStyle = fillBg;
+        ctx.strokeStyle = rimCol;
+        ctx.lineWidth = Math.max(1.5, 2.0 * s);
+        _roundRect(ctx, cx - pw * 0.5, py - ph * 0.5, pw, ph, ph * 0.5);
+        ctx.fill();
+        ctx.stroke();
+        drawTextSafe(txt, cx, py + s, ctx.font, textCol, 'rgba(0,0,0,0.45)', 2 * s);
+        ctx.restore();
+    };
+
+    ctx.save();
+    ctx.globalAlpha = (ctx.globalAlpha || 1) * alpha;
+
+    // Soft ambient backdrop aura so centerpiece stays readable over bright OR dark footage
+    if (typeof ctx.createRadialGradient === 'function') {
+        const aura = ctx.createRadialGradient(cx, cy, boxW * 0.08, cx, cy, boxW * 0.72);
+        aura.addColorStop(0, 'rgba(6, 9, 18, 0.72)');
+        aura.addColorStop(0.62, 'rgba(6, 9, 18, 0.36)');
+        aura.addColorStop(1, 'rgba(6, 9, 18, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(cx, cy, boxW * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    if (style === 'nye_slot_reel') {
+        // 🎰 4-drum casino slot machine chassis + pull lever + staggered lock
+        const cabW = Math.min(cW * 0.80, 600 * s);
+        const cabH = 216 * s;
+        const cx0 = cx - cabW * 0.5;
+        const cy0 = cy - cabH * 0.5;
+        // Side mechanical lever arm
+        const pullPhase = u < 0.25 ? Math.sin((u / 0.25) * Math.PI) : 0;
+        const lx = cx0 + cabW + 6 * s;
+        const knobY = cy0 + cabH * (0.28 + pullPhase * 0.44);
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = Math.max(4, 7 * s);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx0 + cabW - 8 * s, cy0 + cabH * 0.58);
+        ctx.lineTo(lx + 18 * s, knobY);
+        ctx.stroke();
+        ctx.fillStyle = '#EF4444';
+        ctx.strokeStyle = '#FEF08A';
+        ctx.lineWidth = 2.5 * s;
+        ctx.beginPath();
+        ctx.arc(lx + 18 * s, knobY, 16 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Outer metallic gold housing
+        const cabGrad = ctx.createLinearGradient(cx0, cy0, cx0, cy0 + cabH);
+        cabGrad.addColorStop(0, '#451A03');
+        cabGrad.addColorStop(0.5, '#1C100B');
+        cabGrad.addColorStop(1, '#291509');
+        ctx.fillStyle = cabGrad;
+        ctx.strokeStyle = c1;
+        ctx.lineWidth = Math.max(3, 5 * s);
+        _roundRect(ctx, cx0, cy0, cabW, cabH, 26 * s);
+        ctx.fill();
+        ctx.stroke();
+
+        // Chasing marquee bulbs around housing perimeter
+        const bulbStep = Math.max(18, 28 * s);
+        const litMod = Math.floor(tOsc * 9) % 3;
+        for (let bxi = cx0 + 24 * s, idx = 0; bxi <= cx0 + cabW - 24 * s; bxi += bulbStep, idx++) {
+            const on = idx % 3 === litMod;
+            for (const byi of [cy0 + 13 * s, cy0 + cabH - 13 * s]) {
+                ctx.fillStyle = on ? '#FEF08A' : 'rgba(253, 224, 71, 0.25)';
+                ctx.beginPath();
+                ctx.arc(bxi, byi, on ? 5.2 * s : 3.4 * s, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // 4 vertical spinning / staggered-locking character drums
+        const len = Math.max(4, fromStr.length, toStr.length);
+        const fChars = fromStr.padStart(len, ' ').split('');
+        const tChars = toStr.padStart(len, ' ').split('');
+        const gap = 14 * s;
+        const innerPadX = 28 * s;
+        const drumW = (cabW - innerPadX * 2 - gap * (len - 1)) / len;
+        const drumH = cabH - 58 * s;
+        const dy0 = cy0 + 29 * s;
+        const drumFontPx = Math.min(drumH * 0.72, drumW * 0.86);
+
+        for (let i = 0; i < len; i++) {
+            const dx0 = cx0 + innerPadX + i * (drumW + gap);
+            const lockAt = 0.36 + i * 0.14;
+            const dGrad = ctx.createLinearGradient(dx0, dy0, dx0, dy0 + drumH);
+            dGrad.addColorStop(0, '#0F172A');
+            dGrad.addColorStop(0.22, '#F8FAFC');
+            dGrad.addColorStop(0.78, '#E2E8F0');
+            dGrad.addColorStop(1, '#0F172A');
+            ctx.save();
+            ctx.fillStyle = dGrad;
+            ctx.strokeStyle = u >= lockAt ? '#F59E0B' : '#94A3B8';
+            ctx.lineWidth = u >= lockAt ? Math.max(2.5, 3.6 * s) : Math.max(1.4, 2 * s);
+            _roundRect(ctx, dx0, dy0, drumW, drumH, 14 * s);
+            ctx.fill();
+            ctx.stroke();
+            if (typeof ctx.clip === 'function') ctx.clip();
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (u < lockAt) {
+                const spinIdx = Math.floor((tOsc * 14 + i * 2) % 10);
+                const ySpin = ((tOsc * 520 * s) % (drumH * 0.55));
+                drawTextSafe(String(spinIdx), dx0 + drumW * 0.5, dy0 + ySpin + drumH * 0.15, `900 ${Math.round(drumFontPx * 0.86)}px "${fontFamily}", Impact, sans-serif`, '#334155', null, 0);
+                drawTextSafe(fChars[i] || '•', dx0 + drumW * 0.5, dy0 + ySpin + drumH * 0.68, `900 ${Math.round(drumFontPx * 0.86)}px "${fontFamily}", Impact, sans-serif`, '#64748B', null, 0);
+            } else {
+                const lockAge = Math.min(1, (u - lockAt) / 0.12);
+                const bounceY = Math.sin(lockAge * Math.PI) * -9 * s * (1 - lockAge);
+                drawTextSafe(tChars[i] || '•', dx0 + drumW * 0.5, dy0 + drumH * 0.52 + bounceY, `900 ${Math.round(drumFontPx)}px "${fontFamily}", Impact, sans-serif`, '#9A3412', '#FDE047', 2 * s);
+            }
+            ctx.restore();
+        }
+        // Confetti sparks once final drum locks
+        if (u >= 0.78) {
+            const cols = ['#FDE047', '#EF4444', '#38BDF8', '#FFFFFF'];
+            for (let p = 0; p < 16; p++) {
+                const ang = (p / 16) * Math.PI * 2 + u * 0.5;
+                const dist = cabW * 0.48 + ((tOsc * 90 + p * 17) % (75 * s));
+                ctx.fillStyle = cols[p % cols.length];
+                ctx.fillRect(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist * 0.6, 10 * s, 5 * s);
+            }
+        }
+    } else if (style === 'nye_ember_burn') {
+        // 🔥 Advancing ember wave burning away fromStr (ash gray) to reveal glowing gold toStr
+        const frameW = Math.min(cW * 0.82, 620 * s);
+        const frameH = 210 * s;
+        const fx0 = cx - frameW * 0.5;
+        const fy0 = cy - frameH * 0.5;
+        const burnX = fx0 + u * frameW;
+        const txtFontPx = Math.min(168 * s, frameW * 0.34);
+        const fontSpec = `900 ${Math.round(txtFontPx)}px "Cinzel", Georgia, serif`;
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // Ahead of burn wave: charred ash-gray old year (fromStr)
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(burnX, fy0 - 30 * s, fx0 + frameW - burnX + 30 * s, frameH + 60 * s);
+        if (typeof ctx.clip === 'function') ctx.clip();
+        drawTextSafe(fromStr, cx, cy, fontSpec, '#94A3B8', '#0F172A', 6 * s);
+        ctx.restore();
+
+        // Behind burn wave: radiant molten gold new year (toStr)
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(fx0 - 30 * s, fy0 - 30 * s, Math.max(0, burnX - fx0 + 30 * s), frameH + 60 * s);
+        if (typeof ctx.clip === 'function') ctx.clip();
+        ctx.shadowColor = '#F59E0B';
+        ctx.shadowBlur = 24 * s;
+        drawTextSafe(toStr, cx, cy, fontSpec, '#FEF08A', '#9A3412', 6 * s);
+        ctx.restore();
+
+        // Incandescent vertical jagged flame front + rising sparks along burnX
+        if (u > 0.03 && u < 0.98) {
+            const emberGrad = ctx.createRadialGradient(burnX, cy, 4 * s, burnX, cy, 86 * s);
+            emberGrad.addColorStop(0, 'rgba(255, 251, 235, 0.92)');
+            emberGrad.addColorStop(0.28, 'rgba(249, 115, 22, 0.68)');
+            emberGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+            ctx.fillStyle = emberGrad;
+            ctx.beginPath();
+            ctx.arc(burnX, cy, 86 * s, 0, Math.PI * 2);
+            ctx.fill();
+            for (let k = 0; k < 14; k++) {
+                const phase = ((tOsc * 1.4 + k * 0.13) % 1 + 1) % 1;
+                const sx = burnX + Math.sin(tOsc * 6 + k) * 26 * s;
+                const sy = cy + 68 * s - phase * 165 * s;
+                ctx.fillStyle = k % 2 === 0 ? '#FEF08A' : '#F97316';
+                ctx.beginPath();
+                ctx.arc(sx, sy, (2.8 + (k % 3) * 1.6) * s, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+    } else if (style === 'nye_scratch_foil') {
+        // 🪙 Brushed silver scratch-off ticket revealing champagne-gold 2027 along S-curve swipes
+        const cardW = Math.min(cW * 0.80, 580 * s);
+        const cardH = 216 * s;
+        const cx0 = cx - cardW * 0.5;
+        const cy0 = cy - cardH * 0.5;
+
+        // Outer metallic gold card frame
+        ctx.fillStyle = '#0F172A';
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = 4 * s;
+        _roundRect(ctx, cx0, cy0, cardW, cardH, 24 * s);
+        ctx.fill();
+        ctx.stroke();
+
+        // Brushed silver foil cover inside card (pre-scratch surface)
+        const pad = 16 * s;
+        const fx = cx0 + pad;
+        const fy = cy0 + pad;
+        const fw = cardW - pad * 2;
+        const fh = cardH - pad * 2;
+        const foilG = ctx.createLinearGradient(fx, fy, fx + fw, fy + fh);
+        foilG.addColorStop(0, '#94A3B8');
+        foilG.addColorStop(0.35, '#E2E8F0');
+        foilG.addColorStop(0.65, '#CBD5E1');
+        foilG.addColorStop(1, '#64748B');
+        ctx.fillStyle = foilG;
+        _roundRect(ctx, fx, fy, fw, fh, 16 * s);
+        ctx.fill();
+
+        // Faint pre-scratch "2026?" texture on silver foil
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        drawTextSafe(`SCRATCH // ${fromStr}`, cx, cy, `800 ${Math.round(34 * s)}px "${fontFamily}", sans-serif`, 'rgba(30, 41, 59, 0.35)', null, 0);
+
+        // Reveal zone: clip to expanding scratch window + gold prize layer (no destination-out side effects!)
+        const revealFrac = Math.max(0.08, Math.min(1, u * 1.12));
+        ctx.save();
+        ctx.beginPath();
+        const strokeBandH = fh * (0.28 + 0.72 * revealFrac);
+        _roundRect(ctx, fx, cy - strokeBandH * 0.5, fw * revealFrac, strokeBandH, 18 * s);
+        if (typeof ctx.clip === 'function') ctx.clip();
+        const winGrad = ctx.createLinearGradient(fx, fy, fx, fy + fh);
+        winGrad.addColorStop(0, '#78350F');
+        winGrad.addColorStop(0.5, '#1E1B4B');
+        winGrad.addColorStop(1, '#451A03');
+        ctx.fillStyle = winGrad;
+        ctx.fillRect(fx, fy, fw, fh);
+        drawTextSafe(toStr, cx, cy, `900 ${Math.round(Math.min(148 * s, fw * 0.36))}px "${fontFamily}", Impact, sans-serif`, '#FEF08A', '#D97706', 5 * s);
+        ctx.restore();
+
+        // Leading gleaming gold scratch coin along scratch frontier
+        if (revealFrac < 0.99) {
+            const coinX = fx + fw * revealFrac;
+            const coinY = cy + Math.sin(revealFrac * Math.PI * 4) * (fh * 0.24);
+            ctx.fillStyle = '#F59E0B';
+            ctx.strokeStyle = '#FFFBEB';
+            ctx.lineWidth = 3 * s;
+            ctx.beginPath();
+            ctx.arc(coinX, coinY, 22 * s, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+    } else if (style === 'nye_laser_outline') {
+        // ⚡ High-energy laser vector outline morphing ice-blue 2026 -> molten gold 2027
+        const txtFontPx = Math.min(182 * s, boxW * 0.34);
+        const fontSpec = `900 ${Math.round(txtFontPx)}px "Bricolage Grotesque", "${fontFamily}", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // Reticle crop corners
+        const rx0 = bx + 20 * s;
+        const ry0 = by + 12 * s;
+        const rw = boxW - 40 * s;
+        const rh = boxH - 24 * s;
+        ctx.strokeStyle = u < 0.48 ? 'rgba(56, 189, 248, 0.72)' : 'rgba(253, 224, 71, 0.85)';
+        ctx.lineWidth = 2.6 * s;
+        const arm = 26 * s;
+        ctx.beginPath();
+        ctx.moveTo(rx0, ry0 + arm); ctx.lineTo(rx0, ry0); ctx.lineTo(rx0 + arm, ry0);
+        ctx.moveTo(rx0 + rw - arm, ry0); ctx.lineTo(rx0 + rw, ry0); ctx.lineTo(rx0 + rw, ry0 + arm);
+        ctx.moveTo(rx0, ry0 + rh - arm); ctx.lineTo(rx0, ry0 + rh); ctx.lineTo(rx0 + arm, ry0 + rh);
+        ctx.moveTo(rx0 + rw - arm, ry0 + rh); ctx.lineTo(rx0 + rw, ry0 + rh); ctx.lineTo(rx0 + rw, ry0 + rh - arm);
+        ctx.stroke();
+
+        if (u < 0.48) {
+            ctx.shadowColor = '#38BDF8';
+            ctx.shadowBlur = 22 * s;
+            if (typeof ctx.strokeText === 'function') {
+                ctx.font = fontSpec;
+                ctx.strokeStyle = '#38BDF8';
+                ctx.lineWidth = 4.2 * s;
+                ctx.strokeText(fromStr, cx, cy);
+            }
+            drawTextSafe(fromStr, cx, cy, fontSpec, 'rgba(224, 242, 254, 0.22)', null, 0);
+        } else {
+            const fillMix = Math.min(1, (u - 0.48) / 0.36);
+            // Holographic laser sweep X transforming cyan outline -> molten gold solid
+            const sweepX = cx - boxW * 0.42 + fillMix * boxW * 0.84;
+            ctx.shadowColor = '#38BDF8';
+            ctx.shadowBlur = 18 * s;
+            if (typeof ctx.strokeText === 'function') {
+                ctx.font = fontSpec;
+                ctx.strokeStyle = '#38BDF8';
+                ctx.lineWidth = 4.2 * s;
+                ctx.strokeText(toStr, cx, cy);
+            }
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(bx - 30 * s, by - 30 * s, Math.max(0, sweepX - bx + 30 * s), boxH + 60 * s);
+            if (typeof ctx.clip === 'function') ctx.clip();
+            ctx.shadowColor = '#F59E0B';
+            ctx.shadowBlur = 24 * s;
+            drawTextSafe(toStr, cx, cy, fontSpec, '#FFFBEB', '#F59E0B', 4.6 * s);
+            ctx.restore();
+            // Vertical laser scan beam at sweepX
+            if (fillMix < 0.98) {
+                const beamG = ctx.createLinearGradient(sweepX - 18 * s, cy, sweepX + 18 * s, cy);
+                beamG.addColorStop(0, 'rgba(56, 189, 248, 0)');
+                beamG.addColorStop(0.5, 'rgba(255, 251, 235, 0.92)');
+                beamG.addColorStop(1, 'rgba(56, 189, 248, 0)');
+                ctx.fillStyle = beamG;
+                ctx.fillRect(sweepX - 18 * s, by + 18 * s, 36 * s, boxH - 36 * s);
+            }
+        }
+        // Orbiting laser spark node around perimeter
+        const perimAng = tOsc * 5.2;
+        const lx = cx + Math.cos(perimAng) * (rw * 0.46);
+        const ly = cy + Math.sin(perimAng) * (rh * 0.44);
+        ctx.fillStyle = u < 0.48 ? '#38BDF8' : '#FEF08A';
+        ctx.beginPath();
+        ctx.arc(lx, ly, 7.5 * s, 0, Math.PI * 2);
+        ctx.fill();
+    } else if (style === 'nye_calendar_tear') {
+        // 📆 3D tear-away desk calendar DEC 31 (2026) flipping down to crisp JAN 1 (2027)
+        const calW = Math.min(cW * 0.68, 460 * s);
+        const calH = 260 * s;
+        const cx0 = cx - calW * 0.5;
+        const cy0 = cy - calH * 0.5;
+        const headH = 58 * s;
+
+        // Back plate (new 2027 page resting cleanly underneath)
+        ctx.fillStyle = '#FFFBEB';
+        ctx.strokeStyle = '#D97706';
+        ctx.lineWidth = 3.2 * s;
+        _roundRect(ctx, cx0, cy0, calW, calH, 22 * s);
+        ctx.fill();
+        ctx.stroke();
+
+        // Crimson top binding bar + metallic spiral rings
+        ctx.fillStyle = '#B91C1C';
+        _roundRect(ctx, cx0, cy0, calW, headH, 20 * s);
+        ctx.fill();
+        ctx.fillRect(cx0, cy0 + headH * 0.5, calW, headH * 0.5);
+        for (let rIdx = 0; rIdx < 5; rIdx++) {
+            const rx = cx0 + calW * (0.16 + rIdx * 0.17);
+            ctx.fillStyle = '#E2E8F0';
+            _roundRect(ctx, rx - 5 * s, cy0 - 12 * s, 10 * s, 26 * s, 5 * s);
+            ctx.fill();
+        }
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const isFlipped = u >= 0.46;
+        drawTextSafe(isFlipped ? 'JAN 1 // NEW CHAPTER' : 'DEC 31 // YEAR END', cx, cy0 + headH * 0.54, `800 ${Math.round(22 * s)}px "${fontFamily}", sans-serif`, '#FFFFFF', null, 0);
+
+        // New page numeral
+        drawTextSafe(toStr, cx, cy0 + headH + (calH - headH) * 0.52, `900 ${Math.round(118 * s)}px "Cinzel", Georgia, serif`, '#9A3412', '#FDE047', 2 * s);
+
+        // Lifting / peeling old 2026 sheet
+        if (u < 0.82) {
+            const peelP = Math.max(0, (u - 0.18) / 0.64);
+            ctx.save();
+            ctx.globalAlpha = (ctx.globalAlpha || 1) * Math.max(0, 1 - peelP * 1.1);
+            ctx.translate(cx0 + calW * 0.5, cy0 + headH);
+            ctx.scale(1, Math.max(0.08, 1 - peelP * 0.92));
+            ctx.fillStyle = '#F8FAFC';
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 2 * s;
+            _roundRect(ctx, -calW * 0.48, 2 * s, calW * 0.96, calH - headH - 8 * s, 14 * s);
+            ctx.fill();
+            ctx.stroke();
+            drawTextSafe(fromStr, 0, (calH - headH) * 0.50, `900 ${Math.round(112 * s)}px "Cinzel", Georgia, serif`, '#475569', null, 0);
+            ctx.restore();
+        }
+    } else {
+        // 🎞️ nye_polaroid_flash: scrolling 35mm sprocket track + instant Polaroid shutter flash developing 2027
+        const polW = Math.min(cW * 0.64, 410 * s);
+        const polH = 218 * s;
+        const px0 = cx - polW * 0.5;
+        const py0 = cy - polH * 0.5 - 24 * s;
+
+        // Scrolling 35mm sprocket track cleanly positioned below Polaroid frame and above bottom pill
+        const stripY = py0 + polH + 8 * s;
+        const stripW = Math.min(cW * 0.88, 720 * s);
+        const stripX = cx - stripW * 0.5;
+        ctx.fillStyle = '#090B10';
+        _roundRect(ctx, stripX, stripY, stripW, 30 * s, 6 * s);
+        ctx.fill();
+        const pitch = 30 * s;
+        const sxOff = ((-(tOsc * 65 * s)) % pitch + pitch) % pitch;
+        ctx.fillStyle = '#F59E0B';
+        for (let hx = stripX + 12 * s + sxOff; hx < stripX + stripW - 18 * s; hx += pitch) {
+            _roundRect(ctx, hx, stripY + 7 * s, 13 * s, 16 * s, 3 * s);
+            ctx.fill();
+        }
+
+        // Polaroid cream matte frame
+        ctx.save();
+        ctx.translate(cx, py0 + polH * 0.5);
+        ctx.rotate((1 - u) * -0.06);
+        ctx.fillStyle = '#FAF8F2';
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 2.5 * s;
+        _roundRect(ctx, -polW * 0.5, -polH * 0.5, polW, polH, 10 * s);
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner photo exposure window
+        const iw = polW - 36 * s;
+        const ih = polH - 64 * s;
+        const ix = -iw * 0.5;
+        const iy = -polH * 0.5 + 16 * s;
+        const flashBloom = Math.exp(-Math.pow((u - 0.42) * 14, 2));
+        const pGrad = ctx.createLinearGradient(ix, iy, ix + iw, iy + ih);
+        pGrad.addColorStop(0, u < 0.42 ? '#0F172A' : '#1E1B4B');
+        pGrad.addColorStop(1, u < 0.42 ? '#1E293B' : '#92400E');
+        ctx.fillStyle = pGrad;
+        ctx.fillRect(ix, iy, iw, ih);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (u < 0.42) {
+            drawTextSafe(fromStr, 0, iy + ih * 0.5, `900 ${Math.round(84 * s)}px "${fontFamily}", sans-serif`, 'rgba(148, 163, 184, 0.55)', null, 0);
+        } else {
+            const devAlpha = Math.min(1, (u - 0.42) / 0.28);
+            drawTextSafe(toStr, 0, iy + ih * 0.5, `900 ${Math.round(98 * s)}px "${fontFamily}", sans-serif`, `rgba(254, 240, 138, ${devAlpha.toFixed(3)})`, '#78350F', 4 * s);
+        }
+        if (flashBloom > 0.05) {
+            ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.92, flashBloom).toFixed(3)})`;
+            ctx.fillRect(ix, iy, iw, ih);
+        }
+        drawTextSafe(`FRAME // ${toStr}`, 0, polH * 0.5 - 22 * s, `700 ${Math.round(18 * s)}px "Caveat", cursive, sans-serif`, '#334155', null, 0);
+        ctx.restore();
+    }
+
+    if (topTxt) {
+        drawPillLabel(topTxt, by - 58 * s, 'rgba(15, 23, 42, 0.88)', c1, '#F8FAFC', 28 * s);
+    }
+    if (botTxt) {
+        const botPillY = style === 'nye_polaroid_flash' ? (by + boxH + 74 * s) : (by + boxH + 62 * s);
+        drawPillLabel(botTxt, botPillY, 'rgba(15, 23, 42, 0.88)', c2, c2, 30 * s);
+    }
+
+    ctx.restore();
+    ov._renderedX = bx - 20 * s;
+    ov._renderedY = by - 72 * s;
+    ov._renderedW = Math.max(200, boxW + 40 * s);
+    ov._renderedH = Math.max(240, boxH + 150 * s);
 }
 
 function _buildCurtainPleatsGradient(ctx, x0, x1, foldCount, theme) {
@@ -22054,6 +26981,9 @@ const ReelsOverlay = {
     resolveIntroOverlayConfig,
     createStickerOverlay,
     computeIntroDaysRemaining,
+    parseIntroDateInput,
+    formatIntroDateDisplay,
+    formatIntroYesterdayTodayPair,
     getActiveIntroCountdownOverlay,
     getIntroDelaySec,
     isFullDurationAutoOverlay,

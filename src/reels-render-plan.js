@@ -557,13 +557,21 @@
                 let label = ov.name;
                 if (!label) {
                     if (ov.type === 'intro_countdown' || ov.is_intro_countdown) {
-                        label = ov.intro_layout === 'audio_only'
-                            ? '💥 纯音效冲击开场(无画面)'
-                            : (ov.intro_layout === 'kinetic_stack'
-                                ? '⚡ 爆款白黄斜体开场'
-                                : (ov.intro_layout === 'curtain_reveal'
-                                    ? '🎭 红色幕布拉开开场'
-                                    : `🎬 开场: ${(ov.intro_bottom_text || ov.intro_top_text || 'Countdown').slice(0, 12)}`));
+                        if (ov.intro_layout === 'audio_only') {
+                            label = '💥 纯音效冲击开场(无画面)';
+                        } else if (ov.intro_layout === 'kinetic_stack') {
+                            label = '⚡ 爆款白黄斜体开场';
+                        } else if (ov.intro_layout === 'nye_kinetic_reveal') {
+                            label = `🎇 跨年创意开场: ${(ov.intro_transition_from || '2026')}→${(ov.intro_transition_to || '2027')}`;
+                        } else if (ov.intro_layout === 'neon_bulb_digit') {
+                            label = ov.intro_center_mode === 'today_date'
+                                ? `📅 日期霓虹: ${ov.intro_date_format || 'mmdd'}`
+                                : `💡 霓虹数字: ${(ov.intro_center_text || '1').slice(0, 12)}`;
+                        } else if (ov.intro_layout === 'curtain_reveal') {
+                            label = '🎭 红色幕布拉开开场';
+                        } else {
+                            label = `🎬 开场: ${(ov.intro_bottom_text || ov.intro_top_text || 'Countdown').slice(0, 12)}`;
+                        }
                     } else if (ov.type === 'textcard') {
                         const txt = ov.title_text || ov.body_text || '';
                         label = txt ? `卡片: ${txt.slice(0, 10)}` : '文字卡片';

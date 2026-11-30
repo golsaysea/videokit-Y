@@ -222,6 +222,13 @@ function _cloneOverlaysForWysiwygExport(overlays) {
     }
 }
 
+function _formatMissingOverlayError(label, mediaPath, rawValue, emptyHint) {
+    if (!mediaPath || /^blob:/i.test(mediaPath)) {
+        return `覆层「${label}」${emptyHint}：${rawValue || '(空)'}`;
+    }
+    return `覆层「${label}」指向的本地文件不存在（${mediaPath}），可能来自其他电脑工程或已被移动/删除；请在右侧「媒体(图/视/动图)」面板点击「📁 重选 / 替换素材」，在批量表点击「🔍 查找素材」，或在覆层列表点击 🙈 禁用 / ✕ 删除该图层后再导出。`;
+}
+
 async function _resolveMissingOverlayPath(ov, taskOverlays, log) {
     const opath = _normalizeOverlayLocalPath(ov?.content || '');
     if (await _overlayLocalPathExists(opath)) return opath;
@@ -574,7 +581,7 @@ async function _reelsWysiwygExportAttempt(params) {
             const isAnimSticker = ov.sticker_media_kind === 'video' || /\.(mp4|mov|webm|mkv|avi|gif)(\?|#|$)/i.test(rawStkPath);
             const mediaPath = await _resolveMissingOverlayPath({ ...ov, content: rawStkPath }, taskOverlays, log);
             if (!mediaPath || /^blob:/i.test(mediaPath) || !(await _overlayLocalPathExists(mediaPath))) {
-                throw new Error(`贴纸「${ov.name || ov.id || '自定义贴纸'}」缺少有效本地路径，请重新导入素材后再导出：${rawStkPath || '(空)'}`);
+                throw new Error(_formatMissingOverlayError(ov.name || ov.id || '自定义贴纸', mediaPath, rawStkPath, '缺少有效本地路径，请重新导入素材后再导出'));
             }
             ov.sticker_media_path = mediaPath;
             if (!isAnimSticker) {
@@ -586,7 +593,7 @@ async function _reelsWysiwygExportAttempt(params) {
         if (!['image', 'video'].includes(ov.type)) continue;
         const mediaPath = await _resolveMissingOverlayPath(ov, taskOverlays, log);
         if (!mediaPath || /^blob:/i.test(mediaPath) || !(await _overlayLocalPathExists(mediaPath))) {
-            throw new Error(`覆层「${ov.name || ov.id || '未命名媒体'}」缺少有效本地路径，请重新选择该覆层素材后再导出：${ov.content || '(空)'}`);
+            throw new Error(_formatMissingOverlayError(ov.name || ov.id || '未命名媒体', mediaPath, ov.content, '缺少有效本地路径，请重新选择该覆层素材后再导出'));
         }
         // 导出快照必须只保留一种来源标识。此前这里虽然用解析后的绝对路径
         // 校验成功，但实际绘制仍使用 local-media:// / file:// 形式的旧 content，

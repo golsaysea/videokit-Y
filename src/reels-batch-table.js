@@ -23219,13 +23219,15 @@ function _collectPathsToCheck(tasks) {
     const _normalizePath = (val) => {
         if (!val || typeof val !== 'string') return '';
         let p = val.trim();
-        if (p.startsWith('file://')) {
-            p = p.substring(7);
-            if (p.startsWith('/') && p.match(/^\/[a-zA-Z]:/)) {
-                p = p.substring(1);
-            }
+        if (/^local-media:\/\//i.test(p)) {
+            p = p.split('?')[0].split('#')[0].replace(/^local-media:\/\//i, '');
+        } else if (/^file:\/\//i.test(p)) {
+            p = p.replace(/^file:\/\//i, '');
         }
         try { p = decodeURIComponent(p); } catch (_) {}
+        if (/^\/+[a-zA-Z]:/.test(p)) {
+            p = p.replace(/^\/+/, '');
+        }
         return p;
     };
 
@@ -23265,14 +23267,29 @@ function _collectPathsToCheck(tasks) {
             }
         }
         if (Array.isArray(task.overlays)) {
+            const addOverlayEntry = (ovIdx, subField, rawVal) => {
+                if (!rawVal || typeof rawVal !== 'string') return;
+                if (/^(data|blob|https?):/i.test(rawVal.trim())) return;
+                const ovPath = _normalizePath(rawVal);
+                const fn = ovPath.split('/').pop().split('\\').pop();
+                if (fn) entries.push({ taskIdx: i, field: `overlays[${ovIdx}].${subField}`, path: ovPath, fileName: fn, originalContent: rawVal });
+            };
             for (let oi = 0; oi < task.overlays.length; oi++) {
                 const ov = task.overlays[oi];
-                if (ov && ov.content && (ov.type === 'image' || ov.type === 'video')) {
-                    let ovPath = ov.content;
-                    if (typeof ovPath !== 'string') continue;
-                    ovPath = _normalizePath(ovPath);
-                    const fn = ovPath.split('/').pop().split('\\').pop();
-                    if (fn) entries.push({ taskIdx: i, field: `overlays[${oi}].content`, path: ovPath, fileName: fn, originalContent: ov.content });
+                if (!ov) continue;
+                if (ov.content && (ov.type === 'image' || ov.type === 'video')) {
+                    addOverlayEntry(oi, 'content', ov.content);
+                }
+                if (Array.isArray(ov.sequence_frames)) {
+                    for (let si = 0; si < ov.sequence_frames.length; si++) {
+                        addOverlayEntry(oi, `sequence_frames[${si}]`, ov.sequence_frames[si]);
+                    }
+                }
+                if (ov.type === 'sticker' && ov.sticker_media_path) {
+                    addOverlayEntry(oi, 'sticker_media_path', ov.sticker_media_path);
+                }
+                if (ov.is_phone_cta && ov.cta_mode === 'image' && ov.cta_image_src) {
+                    addOverlayEntry(oi, 'cta_image_src', ov.cta_image_src);
                 }
             }
         }
@@ -23400,11 +23417,25 @@ async function _relocateMissingMaterials() {
                 fixedCount++;
             }
         } else if (m.field.startsWith('overlays[')) {
-            const match = m.field.match(/overlays\[(\d+)\]\.content/);
+            const match = m.field.match(/^overlays\[(\d+)\]\.(content|sticker_media_path|cta_image_src|sequence_frames\[(\d+)\])$/);
             if (match) {
                 const idx = parseInt(match[1]);
-                if (Array.isArray(task.overlays) && task.overlays[idx]) {
-                    task.overlays[idx].content = foundPath;
+                const prop = match[2];
+                const ov = Array.isArray(task.overlays) ? task.overlays[idx] : null;
+                if (ov) {
+                    if (prop === 'content') ov.content = foundPath;
+                    else if (prop === 'sticker_media_path') ov.sticker_media_path = foundPath;
+                    else if (prop === 'cta_image_src') ov.cta_image_src = foundPath;
+                    else if (match[3] != null && Array.isArray(ov.sequence_frames)) {
+                        ov.sequence_frames[parseInt(match[3])] = foundPath;
+                    }
+                    delete ov._img;
+                    delete ov._videoEl;
+                    delete ov._imgLoaded;
+                    delete ov._currentFrameImage;
+                    delete ov._exportImage;
+                    ov._mediaMissing = false;
+                    ov._mediaCheckedPath = foundPath;
                     fixedCount++;
                 }
             }

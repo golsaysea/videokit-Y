@@ -1,35 +1,30 @@
-# VideoKit 4.6.22 (正式版)
+# VideoKit 4.7.10 (正式版)
 
-## 本次 4.6.22 正式版核心更新（整合 4.6.9-beta ~ 4.6.22-beta 全量新特性与修复）
+## 本次 4.7.10 正式版核心更新（整合 4.7.0-beta ~ 4.7.9-beta 全量新特性与基础操作修复）
 
-### 1. 🧩 独立「双层拼接」合成工作台与 Batch Reels / WYSIWYG 无缝打通
-- **全新独立 `🧩 双层拼接` 页面**（[reels-dual-compositor.js](../src/reels-dual-compositor.js)、[reels-composite-mask.js](../src/reels-composite-mask.js)）：支持背景底层与前景叠加层多模式混合、**四向边缘羽化（上/下/左/右独立渐变遮罩）**、实时缩放/位置调整、底部播放控制条完整防裁切适配，并可一键推送至 **Batch Reels 队列** 参与无损 WYSIWYG 导出。
+### 1. 🔧 基础操作体检与核心稳定性修复
+- **🖼️ 覆层媒体选中与缺素材提示修复**：修复 [reels-overlay-panel.js](../src/reels-overlay-panel.js) 中 `_extractLocalPathFromMedia` / `_syncMediaFileStatusUI` 所在类位置偏移导致的点击图片/视频覆层报错问题，并修复图层列表与属性面板异步文件存在性检测竞态；针对换电脑/重装系统后的缺失媒体路径（含 `local-media:///`），列表即时标注状态、面板变红提醒并支持一键禁用或重选替换。
+- **🔤 T 字幕跟读小图标快捷出字修复**：修复 [batch-reels.js](../src/batch-reels.js) `reelsSetSpeechWritingTip` 控件 ID 匹配问题（`#reels-anim-in`），点击「跟读小图标 + 出字效果」时正确同步切换 `typewriter` 入场动画并刷新联动参数。
+- **🖥️ 桌面端版本号与更新偏好兜底**：修复 [main.js](../electron/main.js) 非正式包启动模式下版本号显示及 `get-update-prefs` / `set-update-prefs` 兜底 IPC 缺失导致的控制台报错；对齐 `T 字幕` 跨年分类标题数量标注。
 
-### 2. 💬 Facebook 爆款 T 字幕、3D 旋转金十字架与滚动字幕库全量升级
-- **新增多款爆款 T 字幕预设（`sub-251` ~ `sub-255`）**：
-  - `sub-255`：**🟢 三词上推递进_白绿递增**（3 行逐词上推递进白绿高亮堆叠，完整打通实时预览与批量导出）。
-  - `sub-254`：**🎬 马库斯_黄橙渐变3行逐字弹出**（搭配动态混合排版与 `Nerko One` / `DynaPuff` 等圆润展示字体）。
-  - `sub-251` ~ `sub-253`：Daily Prayers 橙白黑边首尾大字堆叠、白黄斜体逐词堆叠、白粉立体祈祷逐词堆叠。
-- **全新 `ov-36` 爆款滚动卡片（`36-FB爆款_3D旋转金十字架+奶油条祈祷滚词`）**：支持顶部 **3D 旋转金色十字架** 与 `#FDE9CE` 四向羽化奶油行内胶囊滚动正文同步呈现。
-- **全量滚动字幕预设库转正（`sc-01` ~ `sc-214`）**：`214` 款滚动字幕风格预设（`428` 条 ID 映射）、`14` 款一键特效、`31` 块底板与 `78` 枚徽章完整上线；支持 **逐行追踪高亮（`speech_or_progress` 默认 + `keep_read_color` 保持已读色与光标/下划线同步）**，以及纯色块背景 **4 向羽化同步与更大内边距调节**。
+### 2. 🎆 `2026→2027` 跨年全系与「今日动态日期霓虹」工作室开场（149 款）
+- **149 款可见开场特效**：新增物理开关门/翻书/节日拟音音效、分层薄雾与 3D 积云渲染、`2026→2027` 翻牌/液态铬金/老虎机/撕页日历/电影胶片等跨年开场、霓虹灯珠数字开场，以及支持实时日期推算与偏置的 **动态今日日期霓虹开场**（`MMdd`、`yyyy MMdd`、`Month dd`、`昨日→今日翻页`）。
+- **134+ 款画面小图标与跟读图标**：新增 `🎆 跨年2027`、`💡 霓虹数字`、飞羽红雀与逐句信仰配图组合，支持独立 `🎄 小图标` 面板管理、持久动效与批量同步。
 
-### 3. 🎬 88 款工作室片头特效与贴纸系统跨端全打通
-- **新增高颜值片头与视觉材质**：`curtain_red_reveal`（红丝绒对开帘幕拉开 + 窗帘上沿遮幅）、`fb_yellow_stack_hook`（白黄斜体逐词开场钩子），以及实拍质感木门/谷仓门、白头鹰与红雀水墨特效、美国/加拿大国旗、Morandi 水彩/羊皮纸/复古报纸等 **88** 款片头（含 **50+** 款北美爆款开场），通过 `CLI`、`Web`、`Flask` 与 `Canva API` 全端统一曝光并自动路由至 WYSIWYG 渲染管线。
-- **贴纸与分面板解耦架构**：`ReelsIntroPanel`、`ReelsStickerPanel` 与 `ReelsDecorPanel` 独立解耦，修复贴纸全时长播放、`sway_bell`/`twinkle` 动画及多页面同步问题；`Preview V2`/`V1` 新增开场后人声时间轴精准对齐修复与 `Ctrl+F` 全屏预览切换。
+### 3. 💬 323 款 T 字幕预设 & 260 款滚动字幕预设全面上线
+- **T 字幕扩充至 `sub-01` ~ `sub-323`（356 个命名预设）**：新增美式极简细金边框（`sub-268`~`275`）、2026 全网爆款底图（iMessage 毛玻璃气泡、热敏小票、粗野主义、和纸便签、电影齿孔等）、圣诞平安夜系列、异形花边系列、冬天雪景系列及 `2026→2027` 跨年主题预设（`sub-312`~`323`）。
+- **滚动字幕扩充至 `sc-01` ~ `sc-260`**：新增异形雕刻卡片、冬日雪景立体滚动卡与 `2026→2027` 跨年病毒爆款滚动卡（`sc-223`~`260`）。
 
-### 4. ☁️ 云端工程管理中心、个人字体扩展包与时间轴稳定性增强
-- **云端工程库与 9:16 实时预览**：支持 `.vktpl`/文件夹链接一键拆解同步至本地工程库与云端缓存，新增 Google Drive 媒体自动下载器（自动避免 `标签3`/`标签25` 通用目录冲突并回填 `bgSrcUrl`/`audioSrcUrl`）、工程项目列表 **9:16 无损实时预览弹窗** 及可选启动自动同步最新版本策略。
-- **个人字体扩展包导入**：支持 `.zip` 压缩包与多字体批量持久化导入，内置扩展字体（含 `Nerko One` / `DynaPuff` 等）自动入库，一键应用至预览与导出。
-- **时间轴与多轨配音防误报优化**：时间轴编辑器忽略音频轨道空白告警并防止头部徽章重叠；新增超时残留配音自动清理流程。
-
-### 5. 🎨 VideoKit × Canva 插件桥接与服务端热更新支持
-- 新增 [canva-bridge.js](../electron/services/canva-bridge.js) 与 `canva-app/` Canva Apps SDK v2 客户端脚手架，提供 `/api/canva/presets`、`/api/canva/render`（带 SSRF 安全校验）与 `/api/canva/jobs/:jobId` Token 化媒体分发接口。
+### 4. 🎵 独立配乐标签、双层遮罩操控与工作区体验升级
+- **独立 `🎵 配乐` 标签页与联网免版权库**：支持单配乐/多配乐池音量微调、联网试听无版权音乐（`CC0` / `CC-BY`）并导出自动生成署名清单 `credits.txt`。
+- **双层拼接与遮罩画布内缩放**：新增圆形/异形遮罩内画面平移（`X/Y`）与缩放控制、横屏 `1920×1080` 缩放方向锁修复，以及快剪/多片段/双层拼接导出防尾端音视频重复循环修复。
+- **工作区标签管理与批量整理**：保留文件夹内标签顺序，支持按默认优先的自然数字排序（`🔢 按序排列`）、标签拖拽换序及重装/跨机缺失路径一键定位。
 
 ---
 
 ### 安装包说明
-- Windows 安装版: `VideoKit-Setup-4.6.22.exe`（自动检测覆盖升级并保留全部本地设置与工程数据）
-- Windows 压缩包: `VideoKit-Setup-4.6.22.zip`
-- macOS Apple Silicon (M系列): `VideoKit-4.6.22-macOS-arm64.dmg` / `VideoKit-4.6.22-macOS-arm64.zip`
-- macOS Intel (x64): `VideoKit-4.6.22-macOS-x64.dmg` / `VideoKit-4.6.22-macOS-x64.zip`
-- Linux: `VideoKit-4.6.22-Linux-*.AppImage` / `.deb` / `.tar.gz`
+- Windows 安装版: `VideoKit-Setup-4.7.10.exe`（自动检测覆盖升级并保留全部本地设置与工程数据）
+- Windows 压缩包: `VideoKit-Setup-4.7.10.zip`
+- macOS Apple Silicon (M系列): `VideoKit-4.7.10-macOS-arm64.dmg` / `VideoKit-4.7.10-macOS-arm64.zip`
+- macOS Intel (x64): `VideoKit-4.7.10-macOS-x64.dmg` / `VideoKit-4.7.10-macOS-x64.zip`
+- Linux: `VideoKit-4.7.10-Linux-*.AppImage` / `.deb` / `.tar.gz`

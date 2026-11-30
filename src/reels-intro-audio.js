@@ -582,6 +582,10 @@
         neon_bulb_321_count: 'countdown_321_tension',
         neon_bulb_7_gold: 'sacred_worship_strings_swell',
         neon_year_2026_2027: 'countdown_321_tension',
+        neon_date_mmdd: 'warm_piano_strings_atonement',
+        neon_date_yyyy_mmdd: 'countdown_321_tension',
+        neon_date_english: 'sacred_worship_strings_swell',
+        neon_date_yesterday_flip: 'countdown_321_tension',
         newyear_2026_2027_ring: 'curtain_grand_fanfare',
         black_text_fly_through: 'impact_cinema_boom',
         black_mirror_slit: 'impact_riser_slam',
@@ -589,6 +593,12 @@
         black_top_down_curtain: 'impact_whip_whoosh',
         dove_xmas_mail_reveal: 'xmas_wonder_glockenspiel',
         dove_grace_light_reveal: 'sacred_angelic_choir',
+        nye_slot_reel_2027: 'countdown_321_tension',
+        nye_ember_burn_2027: 'impact_cinema_boom',
+        nye_scratch_foil_2027: 'holiday_gift_sparkle',
+        nye_laser_outline_2027: 'impact_riser_slam',
+        nye_calendar_tear_2027: 'parchment_paper_quill',
+        nye_polaroid_flash_2027: 'impact_camera_flash_shutter',
     };
 
     function getIntroAudioTrackMeta(trackId) {
@@ -657,6 +667,14 @@
             return (preset.intro_center_mode === 'countdown_sec' || preset.intro_center_mode === 'transition_flip')
                 ? 'countdown_321_tension'
                 : 'warm_piano_strings_atonement';
+        }
+        if (cat === 'nye_2027' || layout === 'nye_kinetic_reveal') {
+            if (style === 'nye_ember_burn') return 'impact_cinema_boom';
+            if (style === 'nye_scratch_foil') return 'holiday_gift_sparkle';
+            if (style === 'nye_laser_outline') return 'impact_riser_slam';
+            if (style === 'nye_calendar_tear') return 'parchment_paper_quill';
+            if (style === 'nye_polaroid_flash') return 'impact_camera_flash_shutter';
+            return 'countdown_321_tension';
         }
         if (cat === 'gift' || layout === 'gift_scroll_reveal') {
             return (style === 'wax_scroll' || style === 'envelope_flap') ? 'parchment_paper_quill' : 'holiday_gift_sparkle';

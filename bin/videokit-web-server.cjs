@@ -828,7 +828,7 @@ function createWebServer(options = {}) {
             sendJson(res, 200, {
                 status: 'ok',
                 mode: 'web-bridge',
-                version: typeof getPackageVersion === 'function' ? getPackageVersion() : '4.6.25-beta',
+                version: typeof getPackageVersion === 'function' ? getPackageVersion() : '4.7.10',
                 commit: commit || undefined,
                 ui_source: uiInfo.source,
                 ui_reason: uiInfo.reason,
@@ -897,7 +897,7 @@ function createWebServer(options = {}) {
             const presetsMod = require('../src/reels-presets-init.js');
             sendJson(res, 200, {
                 status: 'ok',
-                version: typeof getPackageVersion === 'function' ? getPackageVersion() : '4.5.9',
+                version: typeof getPackageVersion === 'function' ? getPackageVersion() : '4.7.10',
                 subtitle_presets: presetsMod.REELS_PRESET_ID_MAP || {},
                 scroll_presets: Object.fromEntries(Object.entries(presetsMod.REELS_SCROLL_PRESET_ID_MAP || {}).filter(([k]) => k.startsWith('sc-'))),
                 overlay_presets: presetsMod.REELS_OVERLAY_PRESET_ID_MAP || {},

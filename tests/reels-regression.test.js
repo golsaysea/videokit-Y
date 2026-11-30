@@ -4935,11 +4935,12 @@ test('Scroll subtitle inspector organizes controls into clean collapsibles while
     assert.match(scrollBlock, /<details class="rop-scroll-subacc" id="rop-scroll-acc-tw-icons">/);
 
     // All preset/button counts remain intact inside accordions
-    assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-card-bg-preset/g) || []).length, 29);
+    assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-card-bg-preset/g) || []).length, 57);
+    assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-card-shape-btn/g) || []).length, 10);
     assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-corner-badge-quick/g) || []).length, 13);
     assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-body-bg-preset/g) || []).length, 19);
     assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-tw-style-preset/g) || []).length, 14);
-    assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-tw-icon-chip/g) || []).length, 64);
+    assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-tw-icon-chip/g) || []).length, 76);
     assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-feather-preset/g) || []).length, 5);
 
     // Critical DOM element IDs remain identically addressable
@@ -7836,7 +7837,7 @@ test('Decor panel supports explicit apply-this-page (task) and apply-this-tab (t
     assert.strictEqual(tB1.overlays.find(o => o.type === 'decor')?.decor_style, 'cinema_35mm_grain', 'In task mode, tabB must remain untouched');
 });
 
-test('All 232 scroll presets (sc-01..sc-232) + all boards & 78 emblems render cleanly without collapsing variants', () => {
+test('All 256 scroll presets (sc-01..sc-256) + all boards & 78 emblems render cleanly without collapsing variants', () => {
     const sandbox = loadBrowserScript('src/reels-anim-engine.js', {
         window: { addEventListener() {} },
     });
@@ -7851,8 +7852,8 @@ test('All 232 scroll presets (sc-01..sc-232) + all boards & 78 emblems render cl
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, REELS_SCROLL_PRESET_ID_MAP, resolveBuiltinPreset } = sandbox.window;
 
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 232, 'Expected all 232 built-in scroll style presets');
-    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 464, 'Expected all 464 scroll preset ID mappings (sc-01..232 & scroll-01..232)');
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 260, 'Expected all 260 built-in scroll style presets');
+    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 520, 'Expected all 520 scroll preset ID mappings (sc-01..260 & scroll-01..260)');
 
     const newBoardIds = [
         'kraft_torn_note', 'kraft_stamped_letter', 'kraft_espresso_prayer',
@@ -7919,12 +7920,12 @@ test('All 232 scroll presets (sc-01..sc-232) + all boards & 78 emblems render cl
         createPattern() { return null; },
     };
 
-    // 1. Validate & render all 232 scroll presets sc-01..sc-232 directly without alias collapsing
+    // 1. Validate & render all 248 scroll presets sc-01..sc-248 directly without alias collapsing
     const seenNames = new Set();
     const seenCardBoardsInNaSpecs = new Set();
     const seenCategories = new Set();
     const seenXmasEmblems = new Set();
-    for (let num = 1; num <= 232; num++) {
+    for (let num = 1; num <= 260; num++) {
         const pad = num < 10 ? `0${num}` : `${num}`;
         const scId = `sc-${pad}`;
         const aliasId = `scroll-${pad}`;
@@ -8243,7 +8244,7 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     const modal = appendedById['rop-scroll-style-picker-popover'];
     assert.ok(modal && modal.classList.contains('rsl-backdrop'), 'Modal #rop-scroll-style-picker-popover must use rsl-backdrop class');
     assert.ok(modal.innerHTML.includes('rsl-dialog'), 'Modal must render centered .rsl-dialog');
-    assert.strictEqual(modal.querySelectorAll('.rsl-card').length, 232, 'All 232 scroll cards must render inside studio grid');
+    assert.strictEqual(modal.querySelectorAll('.rsl-card').length, 260, 'All 260 scroll cards must render inside studio grid');
     assert.ok(modal.querySelectorAll('.rsl-chip').length >= 12, 'Expected full material/element filter chips including life and christmas');
     assert.ok(rafQueue.length > 0, 'Lazy canvas thumbnail & stage RAF loops must be scheduled');
 
@@ -8257,8 +8258,8 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     assert.ok(oldPhotoChip, 'Expected 老照片 filter chip');
     oldPhotoChip.dispatchEvent({ type: 'click' });
     const visibleAfterChip = modal.querySelectorAll('.rsl-card').filter(c => c.style.display !== 'none');
-    assert.ok(visibleAfterChip.length > 0 && visibleAfterChip.length < 232, 'Selecting oldphoto chip should filter cards');
-    assert.ok(modal.querySelector('.rsl-count-readout').textContent.includes(`显示 ${visibleAfterChip.length} / 232`));
+    assert.ok(visibleAfterChip.length > 0 && visibleAfterChip.length < 260, 'Selecting oldphoto chip should filter cards');
+    assert.ok(modal.querySelector('.rsl-count-readout').textContent.includes(`显示 ${visibleAfterChip.length} / 260`));
 
     // Verify Christmas chip shows all 50 Christmas cards sc-149..sc-198 (and does NOT include sc-199..sc-214 Thanksgiving cards)
     oldPhotoChip.dispatchEvent({ type: 'click' });
@@ -8266,7 +8267,7 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     assert.ok(xmasChip, 'Expected 🎄 圣诞贺卡 filter chip');
     xmasChip.dispatchEvent({ type: 'click' });
     const xmasCards = modal.querySelectorAll('.rsl-card').filter(c => c.style.display !== 'none');
-    assert.ok(xmasCards.length >= 50 && xmasCards.length < 232, `Expected >= 50 Christmas scroll cards without overflowing into sc-199..214, got ${xmasCards.length}`);
+    assert.ok(xmasCards.length >= 50 && xmasCards.length < 260, `Expected >= 50 Christmas scroll cards without overflowing into sc-199..214, got ${xmasCards.length}`);
 
     // Verify Thanksgiving chip shows all 16 Thanksgiving cards sc-199..sc-214 minimalist autumn/prayer cards
     xmasChip.dispatchEvent({ type: 'click' });
@@ -8274,7 +8275,7 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     assert.ok(thxChip, 'Expected 🍂 感恩节极简 filter chip');
     thxChip.dispatchEvent({ type: 'click' });
     const thxCards = modal.querySelectorAll('.rsl-card').filter(c => c.style.display !== 'none');
-    assert.ok(thxCards.length >= 16 && thxCards.length < 232, `Expected >= 16 Thanksgiving scroll cards without leaking Christmas deck, got ${thxCards.length}`);
+    assert.ok(thxCards.length >= 16 && thxCards.length < 260, `Expected >= 16 Thanksgiving scroll cards without leaking Christmas deck, got ${thxCards.length}`);
 
     // Clear chip & search for 白头鹰
     thxChip.dispatchEvent({ type: 'click' });
@@ -11126,7 +11127,7 @@ test('Festival Countdown Ring Intro (cp-01 style): presets, canvas render, font 
             assert.equal(fillCalls + rectCalls.length + arcCalls.length + drawnTexts.length, 0, `Audio-only opener ${presetId} must draw zero visual overlays`);
         } else if ([
             'frost_wipe', 'iris_spotlight', 'eagle_ink_reveal', 'cardinal_reveal', 'paper_reveal',
-            'glitch_reveal', 'film_burn_reveal', 'polaroid_reveal', 'prism_reveal', 'cloud_reveal',
+            'glitch_reveal', 'film_burn_reveal', 'polaroid_reveal', 'prism_reveal', 'cloud_reveal', 'nye_kinetic_reveal',
         ].includes(presetOv.intro_layout)) {
             assert.ok(fillCalls >= 1 || rectCalls.length >= 1, `Paused snapshot for ${presetId} must draw mask/ink/paper/novel/cloud overlay`);
         } else {
@@ -15418,7 +15419,7 @@ test('Unified 91 animated sticker/cursor icons, pencil + line-by-line (逐行) a
     vm.runInContext(overlaySrc, sandbox);
 
     const catalog = sandbox.window.HOLIDAY_ICON_CATALOG;
-    assert.strictEqual(catalog.length, 122, `Expected unified 122-item icon catalog (91 + 12 neon digits/flip + 7 bright cutouts + 12 3D faith icons), got ${catalog.length}`);
+    assert.strictEqual(catalog.length, 134, `Expected unified 134-item icon catalog (91 + 12 neon digits/flip + 7 bright cutouts + 12 3D faith icons + 8 Wave-1 NYE + 4 Wave-2 NYE), got ${catalog.length}`);
     const newAnimatedIds = [
         'us_patriotic_rose', 'us_texas_bluebonnet', 'us_sunflower_liberty', 'us_dogwood_blossom',
         'us_waving_flag', 'us_flag_heart', 'canada_maple_flag', 'us_canada_friendship_flags',
@@ -15545,7 +15546,7 @@ test('Unified 91 animated sticker/cursor icons, pencil + line-by-line (逐行) a
     };
     makeDomInput('reels-subtitle-cursor-enabled', { checked: false });
     makeDomInput('reels-fullpage-typewriter', { checked: false });
-    makeDomInput('reels-anim-in-type', { value: 'typewriter' });
+    makeDomInput('reels-anim-in', { value: 'typewriter' });
     makeDomInput('reels-typewriter-reveal-type', { value: 'line' });
     makeDomInput('reels-fullpage-typewriter-reveal-type', { value: 'line' });
     makeDomInput('reels-fullpage-typewriter-cursor', { checked: false });
@@ -16048,7 +16049,7 @@ test('2026 Novel Viral Openers, Audio Tracks, Decor FX, T-Subtitles & Scroll Car
     const RO = sandbox.window.ReelsOverlay;
 
     const visibleIntros = Object.values(RO.INTRO_COUNTDOWN_PRESETS).filter(p => p && !p.hiddenFromIntroPicker);
-    assert.equal(visibleIntros.length, 139, 'Expected 139 visible intro presets (137 + 2 wing-flapping dove openers)');
+    assert.equal(visibleIntros.length, 149, 'Expected 149 visible intro presets (145 + 4 neon date presets)');
 
     // Enforce pure physical Foley ONLY (zero piano/music) on all door, blinds, page-turn & scroll openers
     const PURE_FOLEY_TRACKS = new Set([
@@ -18149,6 +18150,126 @@ test('structured per-sentence 3D faith companion icons (hook + semantic body + C
     }
 });
 
+test('10 novel backed subtitle styles (sub-278..sub-287) register across engine, presets, categories, and UI cleanly', () => {
+    const styleSandbox = loadBrowserScript('src/reels-style-engine.js');
+    const codePresets = fs.readFileSync(path.join(ROOT, 'src/reels-presets-init.js'), 'utf8');
+    const codeAnim = fs.readFileSync(path.join(ROOT, 'src/reels-anim-engine.js'), 'utf8');
+    const codeOverlay = fs.readFileSync(path.join(ROOT, 'src/reels-overlay.js'), 'utf8');
+    const codeRenderer = fs.readFileSync(path.join(ROOT, 'src/reels-canvas-renderer.js'), 'utf8');
+    vm.runInContext(codePresets, styleSandbox, { filename: 'src/reels-presets-init.js' });
+    vm.runInContext(codeAnim, styleSandbox, { filename: 'src/reels-anim-engine.js' });
+    vm.runInContext(codeOverlay, styleSandbox, { filename: 'src/reels-overlay.js' });
+    vm.runInContext(codeRenderer, styleSandbox, { filename: 'src/reels-canvas-renderer.js' });
+    const {
+        ReelsBrushEngine,
+        ReelsCanvasRenderer,
+        REELS_BUILTIN_PRESETS,
+        REELS_VIRAL_100_CODES,
+        ReelsStyleEngine,
+    } = vm.runInContext('({ ReelsBrushEngine, ReelsCanvasRenderer, REELS_BUILTIN_PRESETS, REELS_VIRAL_100_CODES, ReelsStyleEngine })', styleSandbox);
+    styleSandbox.window.ReelsBrushEngine = ReelsBrushEngine;
+
+    const novelSpecs = [
+        ['sub-278', 'ios_glass_chat'],
+        ['sub-279', 'brutalist_neo_pop'],
+        ['sub-280', 'thermal_receipt'],
+        ['sub-281', 'washi_tape_note'],
+        ['sub-282', 'cinema_sprocket_frame'],
+        ['sub-283', 'hud_viewfinder_reticle'],
+        ['sub-284', 'vintage_ticket_stub'],
+        ['sub-285', 'search_bar_pill'],
+        ['sub-286', 'comic_action_bubble'],
+        ['sub-287', 'neon_laser_frame'],
+        ['sub-288', 'xmas_cathedral_arch'],
+        ['sub-289', 'faith_wax_seal_scroll'],
+        ['sub-290', 'silent_night_candle_glow'],
+        ['sub-291', 'bethlehem_star_halo'],
+        ['sub-292', 'hymnal_music_sheet'],
+        ['sub-293', 'faith_dove_olive_plaque'],
+        ['sub-294', 'xmas_ralph_tartan'],
+        ['sub-295', 'xmas_ornament_tag'],
+        ['sub-296', 'faith_crown_cross_crest'],
+        ['sub-297', 'holy_bible_open_folio'],
+        ['sub-298', 'cloud_glory_dream'],
+        ['sub-299', 'holly_scallop_wreath'],
+        ['sub-300', 'torn_handmade_faith'],
+        ['sub-301', 'swallowtail_herald_banner'],
+        ['sub-302', 'postage_stamp_christmas'],
+        ['sub-303', 'angel_wing_shield'],
+        ['sub-304', 'winter_frosted_glass'],
+        ['sub-305', 'winter_icicle_eave'],
+        ['sub-306', 'winter_aurora_borealis'],
+        ['sub-307', 'winter_cardinal_birch'],
+        ['sub-308', 'winter_pinecone_frost'],
+        ['sub-309', 'winter_cloud_snowdrift'],
+        ['sub-310', 'winter_knit_scarf_red'],
+        ['sub-311', 'winter_cabin_window'],
+    ];
+
+    const categories = ReelsStyleEngine.getPresetsByCategory().categorized;
+    const categoryGroup = categories.find(g => String(g.category).includes('2026全网爆款带底图'));
+    const xmasFaithGroup = categories.find(g => String(g.category).includes('圣诞平安夜'));
+    const ornateGroup = categories.find(g => String(g.category).includes('异形花边'));
+    const winterGroup = categories.find(g => String(g.category).includes('冬天雪景'));
+    assert.ok(categoryGroup, 'Expected dedicated 2026 novel backed category in PRESET_CATEGORIES');
+    assert.ok(xmasFaithGroup, 'Expected dedicated Christmas Eve & Christian faith backed category in PRESET_CATEGORIES');
+    assert.ok(ornateGroup, 'Expected dedicated irregular ornate scallop backed category in PRESET_CATEGORIES');
+    assert.ok(winterGroup, 'Expected dedicated winter snow backed category in PRESET_CATEGORIES');
+
+    const indexHtml = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    const batchSrc = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
+
+    for (const [code, styleId] of novelSpecs) {
+        const num = Number(code.slice(4));
+        const expectedGroup = num >= 304 ? winterGroup : (num >= 298 ? ornateGroup : (num >= 288 ? xmasFaithGroup : categoryGroup));
+        const presetName = REELS_VIRAL_100_CODES[code];
+        assert.ok(presetName, `Missing REELS_VIRAL_100_CODES entry for ${code}`);
+        const preset = REELS_BUILTIN_PRESETS[presetName];
+        assert.ok(preset, `Missing REELS_BUILTIN_PRESETS object for ${presetName}`);
+        assert.equal(preset.box_brush_style, styleId, `${code} must bind box_brush_style=${styleId}`);
+        assert.equal(preset.use_box, true, `${code} must enable use_box`);
+        assert.ok(ReelsBrushEngine.isTextBackingStyle(styleId), `ReelsBrushEngine must recognize ${styleId}`);
+        assert.equal(ReelsBrushEngine._resolveCutoutStyleId(styleId), styleId, `Cutout resolver must keep ${styleId}`);
+        assert.ok(expectedGroup.names.includes(presetName), `Category must include ${presetName}`);
+        assert.ok(indexHtml.includes(`value="${styleId}"`), `index.html selector missing ${styleId}`);
+        assert.ok(indexHtml.includes(`'${styleId}'`), `index.html quick button missing ${styleId}`);
+        assert.ok(batchSrc.includes(`${styleId}:`), `batch-reels.js BACKING_PROFILES missing ${styleId}`);
+
+        // Render multi-line subtitle & direct drawTextCutoutBacking with balanced Canvas2D save/restore
+        let saveDepth = 0;
+        let ops = 0;
+        const noop = () => { ops++; };
+        const ctx = {
+            globalAlpha: 1,
+            font: '700 50px Montserrat',
+            save() { saveDepth++; ops++; },
+            restore() { saveDepth--; ops++; },
+            translate: noop, rotate: noop, scale: noop,
+            beginPath: noop, closePath: noop, rect: noop, arc: noop, moveTo: noop, lineTo: noop,
+            quadraticCurveTo: noop, bezierCurveTo: noop, setLineDash: noop,
+            fill: noop, stroke: noop, fillRect: noop, strokeRect: noop, clip: noop,
+            fillText: noop, strokeText: noop,
+            createLinearGradient: () => ({ addColorStop: noop }),
+            createRadialGradient: () => ({ addColorStop: noop }),
+            createPattern: () => ({}),
+            measureText: (t) => ({ width: String(t).length * 24 }),
+            drawImage: noop,
+        };
+        const lines = [
+            { text: 'Stop scrolling right now,', x: 180, y: 920, w: 680, h: 58, fontSize: 50, lineIndex: 0 },
+            { text: 'this changes everything.', x: 210, y: 992, w: 620, h: 58, fontSize: 50, lineIndex: 1 },
+        ];
+        ReelsBrushEngine.drawTextCutoutBacking(ctx, lines, {
+            style: styleId, padX: 24, padY: 12, color: preset.color_bg, opacity: 0.96,
+        });
+        assert.equal(saveDepth, 0, `${styleId} drawTextCutoutBacking leaked ctx.save() (saveDepth=${saveDepth})`);
+        assert.ok(ops >= 8, `${styleId} drawTextCutoutBacking must emit real vector operations (got ${ops})`);
+
+        const renderer = new ReelsCanvasRenderer({ getContext: () => ctx });
+        renderer.renderSubtitle(preset, { start: 0, end: 3, text: 'Stop scrolling right now, this changes everything.' }, 1.2, 1080, 1920);
+        assert.equal(saveDepth, 0, `${styleId} renderSubtitle leaked ctx.save() (saveDepth=${saveDepth})`);
+    }
+});
 
 
 
@@ -18163,3 +18284,757 @@ test('structured per-sentence 3D faith companion icons (hook + semantic body + C
 
 
 
+
+
+test('Breakthrough 3D-ornamented scroll cards (sc-233..sc-240) & sculpted card shapes render with balanced saveDepth', () => {
+    const assets = require(path.join(ROOT, 'src/reels-intro-assets.js'));
+    let saveDepth = 0;
+    const drewTextCalls = { fillText: 0, paths: 0 };
+    const makeCtx = () => ({
+        canvas: { width: 1080, height: 1920 },
+        font: '700 44px Cinzel',
+        fillStyle: '#FFFFFF',
+        strokeStyle: '#000000',
+        lineWidth: 1,
+        lineCap: 'round',
+        lineJoin: 'round',
+        shadowColor: 'transparent',
+        shadowBlur: 0,
+        shadowOffsetX: 0,
+        shadowOffsetY: 0,
+        globalAlpha: 1,
+        globalCompositeOperation: 'source-over',
+        save() { saveDepth++; },
+        restore() { saveDepth--; assert.ok(saveDepth >= 0, `Unmatched restore(): depth=${saveDepth}`); },
+        beginPath() { drewTextCalls.paths++; },
+        closePath() {},
+        moveTo() {},
+        lineTo() {},
+        quadraticCurveTo() {},
+        bezierCurveTo() {},
+        arc() {},
+        ellipse() {},
+        rect() {},
+        clip() {},
+        translate() {},
+        rotate() {},
+        scale() {},
+        setLineDash() {},
+        fill() {},
+        stroke() {},
+        fillRect() {},
+        strokeRect() {},
+        clearRect() {},
+        drawImage() {},
+        fillText() { drewTextCalls.fillText++; },
+        strokeText() {},
+        measureText(t) { return { width: String(t || '').length * 20 }; },
+        createLinearGradient() { return { addColorStop() {} }; },
+        createRadialGradient() { return { addColorStop() {} }; },
+        createPattern() { return null; },
+    });
+    const fakeDoc = {
+        visibilityState: 'visible',
+        createElement(tag) {
+            if (tag === 'canvas') {
+                const c = { width: 1080, height: 1920, _ctx: null, getContext() { return this._ctx || (this._ctx = makeCtx()); } };
+                return c;
+            }
+            return { style: {} };
+        },
+    };
+    const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+        window: { REELS_INTRO_ASSETS: assets, addEventListener() {} },
+        document: fakeDoc,
+        Image: class { set src(v) { this._src = v; } },
+    });
+    loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-presets-init.js', sandbox);
+
+    const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset } = sandbox.window;
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 260);
+
+    const newShapes = ['cathedral_pointed', 'baroque_cartouche', 'herald_shield', 'scallop_cloud'];
+    const ctx = makeCtx();
+    for (const shape of newShapes) {
+        saveDepth = 0;
+        ReelsBrushEngine._traceCardShapePath(ctx, shape, 110, 640, 860, 880, 16, 40, 0);
+        ReelsBrushEngine._traceInsetCardShape(ctx, shape, 110, 640, 860, 880, 16, 18, 40);
+        const anc = ReelsBrushEngine._getCardOrnamentAnchors(shape, 110, 640, 860, 880, 18);
+        assert.ok(Array.isArray(anc.tl) && Array.isArray(anc.tc) && Array.isArray(anc.br), `Anchors required for ${shape}`);
+        assert.strictEqual(saveDepth, 0);
+    }
+
+    const expectedShapesSeen = new Set();
+    for (let n = 233; n <= 240; n++) {
+        const scId = `sc-${n}`;
+        const resolved = resolveBuiltinPreset(scId);
+        const alias = resolveBuiltinPreset(`scroll-${n}`);
+        assert.ok(resolved && resolved.kind === 'scroll_style' && resolved.id === scId, `${scId} must resolve cleanly`);
+        assert.ok(alias && alias.name === resolved.name, `scroll-${n} must alias ${scId}`);
+        const st = resolved.style;
+        expectedShapesSeen.add(st.bg_shape);
+        assert.ok(ReelsBrushEngine.CARD_BACKGROUND_STYLES[st.bg_style]?.breakthroughSpec, `${scId} board ${st.bg_style} must define breakthroughSpec`);
+
+        saveDepth = 0;
+        const ov = ReelsOverlay.createScrollOverlay({
+            ...st,
+            scroll_title: 'CHRISTMAS EVE GRACE',
+            content: 'Glory to God in the highest heaven,\nAnd peace on earth to those He loves.\nMay this season shine with hope.\nAmen.',
+            start: 0,
+            end: 10,
+            _taskSegments: [
+                { start: 0, end: 3.2, text: 'Glory to God in the highest heaven,' },
+                { start: 3.2, end: 6.5, text: 'And peace on earth to those He loves.' },
+                { start: 6.5, end: 10, text: 'Amen.' },
+            ],
+        });
+        ReelsOverlay.drawOverlay(ctx, ov, 2.5, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${scId} drawOverlay must balance ctx.save/restore`);
+
+        saveDepth = 0;
+        ReelsBrushEngine.drawThemedCardBackground(ctx, 110, 640, 860, 880, 16, {
+            style: st.bg_style,
+            shape: st.bg_shape,
+            opacity: 0.96,
+            currentTime: 2.5,
+            scrollOffsetY: 36,
+        });
+        assert.strictEqual(saveDepth, 0, `${scId} drawThemedCardBackground must balance ctx.save/restore`);
+    }
+    for (const s of newShapes) {
+        assert.ok(expectedShapesSeen.has(s), `Expected sc-233..sc-240 to exercise sculpted shape "${s}"`);
+    }
+    assert.ok(drewTextCalls.fillText >= 8, `Expected text rendering calls for sc-233..sc-240, got ${drewTextCalls.fillText}`);
+});
+
+test('Winter snow scenery ornaments (47 assets), sc-241..sc-248 scroll cards & winter cursor mappings render cleanly', () => {
+    const assets = require(path.join(ROOT, 'src/reels-intro-assets.js'));
+    assert.strictEqual(Object.keys(assets).length, 47, 'Expected 47 offline assets (including 4 winter snow + 4 NYE 2026->2027 ornaments)');
+    for (const k of [
+        'ornament_winter_frosted_snowflake',
+        'ornament_winter_icicle_garland',
+        'ornament_winter_snow_pinecone_berry',
+        'ornament_winter_cardinal_branch',
+    ]) {
+        assert.ok(String(assets[k] || '').startsWith('data:image/webp;base64,'), `Expected winter ornament WebP ${k}`);
+    }
+
+    const batchSrc = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
+    assert.ok(batchSrc.includes("winter_frosted_glass: 'frost_crystal_feather'"), 'Expected winter_frosted_glass cursor mapping');
+    assert.ok(batchSrc.includes("winter_cardinal_birch: 'northern_cardinal'"), 'Expected winter_cardinal_birch cardinal cursor mapping');
+
+    let saveDepth = 0;
+    const makeCtx = () => ({
+        canvas: { width: 1080, height: 1920 },
+        font: '700 44px Cinzel',
+        fillStyle: '#FFFFFF',
+        strokeStyle: '#000000',
+        lineWidth: 1,
+        lineCap: 'round',
+        lineJoin: 'round',
+        shadowColor: 'transparent',
+        shadowBlur: 0,
+        shadowOffsetX: 0,
+        shadowOffsetY: 0,
+        globalAlpha: 1,
+        globalCompositeOperation: 'source-over',
+        save() { saveDepth++; },
+        restore() { saveDepth--; assert.ok(saveDepth >= 0, `Unmatched restore(): depth=${saveDepth}`); },
+        beginPath() {},
+        closePath() {},
+        moveTo() {},
+        lineTo() {},
+        quadraticCurveTo() {},
+        bezierCurveTo() {},
+        arc() {},
+        ellipse() {},
+        rect() {},
+        clip() {},
+        translate() {},
+        rotate() {},
+        scale() {},
+        setLineDash() {},
+        fill() {},
+        stroke() {},
+        fillRect() {},
+        strokeRect() {},
+        clearRect() {},
+        drawImage() {},
+        fillText() {},
+        strokeText() {},
+        measureText(t) { return { width: String(t || '').length * 20 }; },
+        createLinearGradient() { return { addColorStop() {} }; },
+        createRadialGradient() { return { addColorStop() {} }; },
+        createPattern() { return null; },
+    });
+    const fakeDoc = {
+        visibilityState: 'visible',
+        createElement(tag) {
+            if (tag === 'canvas') {
+                return { width: 1080, height: 1920, _ctx: null, getContext() { return this._ctx || (this._ctx = makeCtx()); } };
+            }
+            return { style: {} };
+        },
+    };
+    const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+        window: { REELS_INTRO_ASSETS: assets, addEventListener() {} },
+        document: fakeDoc,
+        Image: class { set src(v) { this._src = v; } },
+    });
+    loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-presets-init.js', sandbox);
+
+    const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset } = sandbox.window;
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 260);
+
+    const ctx = makeCtx();
+    for (let n = 241; n <= 248; n++) {
+        const scId = `sc-${n}`;
+        const resolved = resolveBuiltinPreset(scId);
+        const alias = resolveBuiltinPreset(`scroll-${n}`);
+        assert.ok(resolved && resolved.kind === 'scroll_style' && resolved.id === scId, `${scId} must resolve cleanly`);
+        assert.ok(alias && alias.name === resolved.name, `scroll-${n} must alias ${scId}`);
+        const st = resolved.style;
+        assert.ok(String(st.bg_style).startsWith('winter_'), `${scId} must use a winter_* board`);
+        assert.ok(ReelsBrushEngine.CARD_BACKGROUND_STYLES[st.bg_style]?.breakthroughSpec, `${scId} board must define breakthroughSpec`);
+
+        saveDepth = 0;
+        const ov = ReelsOverlay.createScrollOverlay({
+            ...st,
+            scroll_title: 'WINTER SNOW PEACE',
+            content: 'Quiet snow falls gently upon the earth,\nWrapping every pine in silver stillness.\nMay grace warm your home tonight.\nAmen.',
+            start: 0,
+            end: 10,
+            _taskSegments: [
+                { start: 0, end: 3.3, text: 'Quiet snow falls gently upon the earth,' },
+                { start: 3.3, end: 6.6, text: 'Wrapping every pine in silver stillness.' },
+                { start: 6.6, end: 10, text: 'Amen.' },
+            ],
+        });
+        ReelsOverlay.drawOverlay(ctx, ov, 2.5, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${scId} drawOverlay must balance ctx.save/restore`);
+    }
+});
+
+test('NYE 2026->2027 viral suite: 4 baked ornaments (47 assets), 8 animated icons (130 catalog), sub-312..sub-319 & sc-249..sc-256 render with time sync', () => {
+    const assets = require(path.join(ROOT, 'src/reels-intro-assets.js'));
+    assert.strictEqual(Object.keys(assets).length, 47, 'Expected 47 offline assets including 4 NYE 2026->2027 ornaments');
+    for (const k of [
+        'ornament_nye_champagne_flutes',
+        'ornament_nye_midnight_clock',
+        'ornament_nye_disco_mirror_ball',
+        'ornament_nye_gold_firework_burst',
+    ]) {
+        assert.ok(String(assets[k] || '').startsWith('data:image/webp;base64,'), `Expected NYE ornament WebP ${k}`);
+    }
+
+    let saveDepth = 0;
+    const makeCtx = () => {
+        const calls = [];
+        const g = () => ({ addColorStop() {} });
+        return {
+            _calls: calls,
+            save() { saveDepth++; },
+            restore() { saveDepth = Math.max(0, saveDepth - 1); },
+            translate(x, y) { calls.push(['translate', x, y]); },
+            rotate(a) { calls.push(['rotate', a]); },
+            scale(x, y) { calls.push(['scale', x, y]); },
+            beginPath() {},
+            closePath() {},
+            moveTo(x, y) { calls.push(['moveTo', x, y]); },
+            lineTo(x, y) { calls.push(['lineTo', x, y]); },
+            quadraticCurveTo() {},
+            bezierCurveTo() {},
+            arc(x, y, r) { calls.push(['arc', x, y, r]); },
+            ellipse() {},
+            rect() {},
+            roundRect() {},
+            fillRect(x, y, w, h) { calls.push(['fillRect', x, y, w, h]); },
+            strokeRect() {},
+            fill() {},
+            stroke() {},
+            clip() {},
+            clearRect() {},
+            drawImage() {},
+            fillText(t, x, y) { calls.push(['fillText', t, x, y]); },
+            strokeText() {},
+            measureText: (t) => ({ width: String(t || '').length * 22 }),
+            setLineDash() {},
+            createLinearGradient: g,
+            createRadialGradient: g,
+            createPattern: () => null,
+        };
+    };
+
+    const fakeDoc = {
+        visibilityState: 'visible',
+        createElement(tag) {
+            if (tag === 'canvas') {
+                return { width: 1080, height: 1920, _ctx: null, getContext() { return this._ctx || (this._ctx = makeCtx()); } };
+            }
+            return { style: {} };
+        },
+    };
+    const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+        window: { REELS_INTRO_ASSETS: assets, addEventListener() {} },
+        document: fakeDoc,
+        Image: class { set src(v) { this._src = v; } },
+    });
+    loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-presets-init.js', sandbox);
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+
+    const { ReelsOverlay, ReelsBrushEngine, ReelsCanvasRenderer, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset, HOLIDAY_ICON_CATALOG, drawHolidayStickerIcon, drawSpeechWritingTip } = sandbox.window;
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 260);
+    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 134);
+
+    // Verify all 8 NYE 2026->2027 icons exist, render as both sticker & cursor, and animate across t=0 vs t=0.42
+    const nyeIconIds = [
+        'nye_flip_clock_2027',
+        'nye_liquid_chrome_2027',
+        'nye_firework_skyburst',
+        'nye_champagne_toast',
+        'nye_disco_ball_spin',
+        'nye_midnight_clock_12',
+        'nye_confetti_popper_2027',
+        'nye_faith_2027_crown',
+    ];
+    for (const id of nyeIconIds) {
+        const entry = HOLIDAY_ICON_CATALOG.find(item => item.id === id);
+        assert.ok(entry && entry.category === '跨年2027', `Icon ${id} must belong to 跨年2027 category`);
+        const ctxA = makeCtx();
+        const ctxB = makeCtx();
+        saveDepth = 0;
+        assert.strictEqual(drawHolidayStickerIcon(ctxA, id, 120, 120, 140, { time: 0 }), true);
+        assert.strictEqual(drawHolidayStickerIcon(ctxB, id, 120, 120, 140, { time: 0.42 }), true);
+        assert.strictEqual(saveDepth, 0, `${id} sticker must balance ctx.save/restore`);
+        assert.notDeepStrictEqual(ctxA._calls, ctxB._calls, `Sticker ${id} must animate between t=0 and t=0.42`);
+
+        const curA = makeCtx();
+        const curB = makeCtx();
+        saveDepth = 0;
+        drawSpeechWritingTip(curA, id, 220, 440, 44, -8, 0);
+        drawSpeechWritingTip(curB, id, 220, 440, 44, -8, 0.42);
+        assert.strictEqual(saveDepth, 0, `${id} cursor must balance ctx.save/restore`);
+        assert.notDeepStrictEqual(curA._calls, curB._calls, `Cursor ${id} must animate between t=0 and t=0.42`);
+    }
+
+    // Verify all 8 NYE T-subtitle presets sub-312..sub-319 resolve and render cleanly
+    const mockCanvas = { width: 1080, height: 1920, getContext: () => makeCtx() };
+    const subRenderer = new ReelsCanvasRenderer(mockCanvas);
+    const seg = {
+        start: 0,
+        end: 3.5,
+        text: 'Goodbye 2026 Welcome 2027',
+        words: [
+            { word: 'Goodbye', start: 0, end: 0.8 },
+            { word: '2026', start: 0.8, end: 1.6 },
+            { word: 'Welcome', start: 1.6, end: 2.4 },
+            { word: '2027', start: 2.4, end: 3.5 },
+        ],
+    };
+    for (let s = 312; s <= 319; s++) {
+        const subId = `sub-${s}`;
+        const resolved = resolveBuiltinPreset(subId);
+        assert.ok(resolved && resolved.kind === 'subtitle' && resolved.preset, `${subId} must resolve cleanly`);
+        assert.ok(String(resolved.preset.box_brush_style).startsWith('nye_'), `${subId} must use nye_* backing style`);
+        saveDepth = 0;
+        subRenderer.renderSubtitle(resolved.preset, seg, 1.9, 1080, 1920, false, false);
+        assert.strictEqual(saveDepth, 0, `${subId} renderSubtitle must balance ctx.save/restore`);
+    }
+
+    // Verify all 8 NYE scroll cards sc-249..sc-256 & aliases scroll-249..scroll-256
+    const ctx = makeCtx();
+    for (let n = 249; n <= 256; n++) {
+        const scId = `sc-${n}`;
+        const resolved = resolveBuiltinPreset(scId);
+        const alias = resolveBuiltinPreset(`scroll-${n}`);
+        assert.ok(resolved && resolved.kind === 'scroll_style' && resolved.id === scId, `${scId} must resolve cleanly`);
+        assert.ok(alias && alias.name === resolved.name, `scroll-${n} must alias ${scId}`);
+        const st = resolved.style;
+        assert.ok(String(st.bg_style).startsWith('nye_'), `${scId} must use a nye_* board`);
+        assert.ok(ReelsBrushEngine.CARD_BACKGROUND_STYLES[st.bg_style]?.breakthroughSpec, `${scId} board must define breakthroughSpec`);
+        assert.ok(nyeIconIds.includes(st.scroll_tw_cursor_kind), `${scId} must pair with one of the new NYE 2027 cursors`);
+
+        saveDepth = 0;
+        const ov = ReelsOverlay.createScrollOverlay({
+            ...st,
+            scroll_title: '2026 -> 2027',
+            content: 'Goodbye 2026 and welcome 2027.\nWalk into new grace and peace.\nAmen.',
+            start: 0,
+            end: 10,
+            _taskSegments: [
+                { start: 0, end: 3.3, text: 'Goodbye 2026 and welcome 2027.' },
+                { start: 3.3, end: 6.6, text: 'Walk into new grace and peace.' },
+                { start: 6.6, end: 10, text: 'Amen.' },
+            ],
+        });
+        ReelsOverlay.drawOverlay(ctx, ov, 2.5, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${scId} drawOverlay must balance ctx.save/restore`);
+    }
+});
+
+test('Overlay missing-path normalization: _collectPathsToCheck strips local-media:/// & check missing error + panel reselect controls', () => {
+    const batchTableSrc = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
+    const exportSrc = fs.readFileSync(path.join(ROOT, 'src/reels-wysiwyg-export.js'), 'utf8');
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+
+    // Verify UI reselect & quick-disable controls exist in media overlay inspector
+    assert.ok(panelSrc.includes('id="rop-media-reselect-btn"'), 'Overlay panel must expose #rop-media-reselect-btn');
+    assert.ok(panelSrc.includes('id="rop-media-disable-btn"'), 'Overlay panel must expose #rop-media-disable-btn');
+    assert.ok(panelSrc.includes('[⚠️缺失]'), 'Overlay list must surface missing media badge');
+
+    // Verify export error formatter distinguishes missing disk file from empty/blob URL
+    const fnMatch = exportSrc.match(/function _formatMissingOverlayError[\s\S]*?^\}/m);
+    assert.ok(fnMatch, '_formatMissingOverlayError helper must exist in reels-wysiwyg-export.js');
+    const fmtCtx = {};
+    vm.runInNewContext(fnMatch[0], fmtCtx);
+    const missingDiskMsg = fmtCtx._formatMissingOverlayError(
+        'xmas-wreath-transparent.webm',
+        'C:/Users/yy/Downloads/xmas-wreath-transparent.webm',
+        'local-media:///C:/Users/yy/Downloads/xmas-wreath-transparent.webm',
+        '缺少有效本地路径，请重新选择该覆层素材后再导出'
+    );
+    assert.ok(missingDiskMsg.includes('本地文件不存在'), `Expected clear missing-file explanation, got: ${missingDiskMsg}`);
+    assert.ok(missingDiskMsg.includes('C:/Users/yy/Downloads/xmas-wreath-transparent.webm'));
+    const blobMsg = fmtCtx._formatMissingOverlayError('xmas', 'blob:https://app/1', 'blob:https://app/1', '缺少有效本地路径');
+    assert.ok(blobMsg.includes('缺少有效本地路径'));
+
+    // Verify _collectPathsToCheck decodes local-media:///C:/Users/yy/... AND collects sticker/cta/sequence_frames
+    const collectMatch = batchTableSrc.match(/function _collectPathsToCheck\(tasks\) \{[\s\S]*?\n\}/);
+    assert.ok(collectMatch, '_collectPathsToCheck must exist in reels-batch-table.js');
+    const colCtx = {};
+    vm.runInNewContext(collectMatch[0], colCtx);
+    const entries = colCtx._collectPathsToCheck([{
+        overlays: [
+            { type: 'video', content: 'local-media:///C:/Users/yy/Downloads/xmas-wreath-transparent.webm?reelsPreview=1' },
+            { type: 'sticker', sticker_media_path: 'local-media:///C:/Users/yy/Desktop/custom%20badge.png' },
+            { is_phone_cta: true, cta_mode: 'image', cta_image_src: 'file:///D:/cta/banner.png' },
+            { type: 'image', content: 'data:image/png;base64,AAAA' },
+            { type: 'video', content: 'D:/seq/001.png', sequence_frames: ['local-media:///D:/seq/001.png', 'local-media:///D:/seq/002.png'] },
+        ],
+    }]);
+    const mapByField = Object.fromEntries(entries.map(e => [e.field, e]));
+    assert.strictEqual(mapByField['overlays[0].content']?.path, 'C:/Users/yy/Downloads/xmas-wreath-transparent.webm');
+    assert.strictEqual(mapByField['overlays[0].content']?.fileName, 'xmas-wreath-transparent.webm');
+    assert.strictEqual(mapByField['overlays[1].sticker_media_path']?.path, 'C:/Users/yy/Desktop/custom badge.png');
+    assert.strictEqual(mapByField['overlays[2].cta_image_src']?.path, 'D:/cta/banner.png');
+    assert.strictEqual(mapByField['overlays[4].sequence_frames[1]']?.path, 'D:/seq/002.png');
+    assert.strictEqual(mapByField['overlays[3].content'], undefined, 'data: URLs must not be treated as local disk files');
+
+    // Verify panel _extractLocalPathFromMedia handles local-media:///C:/... identically
+    const extMatch = panelSrc.match(/_extractLocalPathFromMedia\(rawSrc\) \{[\s\S]*?\n    \}/);
+    assert.ok(extMatch, '_extractLocalPathFromMedia must exist in ReelsOverlayPanel');
+    const panelFnCtx = {};
+    vm.runInNewContext('function ' + extMatch[0], panelFnCtx);
+    assert.strictEqual(
+        panelFnCtx._extractLocalPathFromMedia('local-media:///C:/Users/yy/Downloads/xmas-wreath-transparent.webm'),
+        'C:/Users/yy/Downloads/xmas-wreath-transparent.webm'
+    );
+});
+
+
+test('Wave-2 NYE 2026->2027 suite: 6 kinetic openers (145 visible), 4 animated icons (134 catalog), sub-320..sub-323 & sc-257..sc-260 render with duration/time sync', () => {
+    const assets = {};
+    let saveDepth = 0;
+    const makeCtx = () => {
+        const calls = [];
+        return {
+            _calls: calls,
+            canvas: { width: 1080, height: 1920 },
+            save() { saveDepth++; calls.push(['save']); },
+            restore() { saveDepth--; calls.push(['restore']); },
+            setTransform() {},
+            translate(x, y) { calls.push(['translate', Math.round(x), Math.round(y)]); },
+            rotate(r) { calls.push(['rotate', +r.toFixed(3)]); },
+            scale(x, y = x) { calls.push(['scale', +x.toFixed(3), +y.toFixed(3)]); },
+            beginPath() { calls.push(['beginPath']); },
+            closePath() {},
+            moveTo(x, y) { calls.push(['moveTo', Math.round(x), Math.round(y)]); },
+            lineTo(x, y) { calls.push(['lineTo', Math.round(x), Math.round(y)]); },
+            quadraticCurveTo() {},
+            bezierCurveTo() {},
+            rect(x, y, w, h) { calls.push(['rect', Math.round(x), Math.round(y), Math.round(w), Math.round(h)]); },
+            roundRect(x, y, w, h) { calls.push(['roundRect', Math.round(x), Math.round(y), Math.round(w), Math.round(h)]); },
+            arc(x, y, r) { calls.push(['arc', Math.round(x), Math.round(y), Math.round(r)]); },
+            ellipse() {},
+            fill() { calls.push(['fill']); },
+            stroke() { calls.push(['stroke']); },
+            fillRect(x, y, w, h) { calls.push(['fillRect', Math.round(x), Math.round(y), Math.round(w), Math.round(h)]); },
+            clearRect() {},
+            strokeRect() {},
+            fillText(t, x, y) { calls.push(['fillText', t, Math.round(x), Math.round(y)]); },
+            strokeText() {},
+            clip() {},
+            setLineDash() {},
+            drawImage() {},
+            measureText: (t) => ({ width: String(t || '').length * 16 }),
+            createLinearGradient: () => ({ addColorStop() {} }),
+            createRadialGradient: () => ({ addColorStop() {} }),
+            createPattern: () => null,
+        };
+    };
+    const fakeDoc = {
+        visibilityState: 'visible',
+        createElement(tag) {
+            if (tag === 'canvas') {
+                return { width: 1080, height: 1920, _ctx: null, getContext() { return this._ctx || (this._ctx = makeCtx()); } };
+            }
+            return { style: {} };
+        },
+    };
+    const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+        window: { REELS_INTRO_ASSETS: assets, addEventListener() {} },
+        document: fakeDoc,
+        Image: class { set src(v) { this._src = v; } },
+    });
+    const ReelsIntroAudio = require('../src/reels-intro-audio.js');
+    const ReelsRenderPlan = require('../src/reels-render-plan.js');
+    sandbox.ReelsIntroAudio = ReelsIntroAudio;
+    sandbox.ReelsRenderPlan = ReelsRenderPlan;
+    loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-presets-init.js', sandbox);
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+
+    const {
+        ReelsOverlay,
+        ReelsCanvasRenderer,
+        REELS_BUILTIN_SCROLL_STYLE_PRESETS,
+        resolveBuiltinPreset,
+        HOLIDAY_ICON_CATALOG,
+        drawHolidayStickerIcon,
+        drawSpeechWritingTip,
+    } = sandbox.window;
+
+    const visibleIntros = Object.entries(ReelsOverlay.INTRO_COUNTDOWN_PRESETS).filter(([, v]) => !v.hiddenFromIntroPicker);
+    assert.strictEqual(visibleIntros.length, 149, 'Expected 149 visible intro openers including Neon Date presets');
+    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 134, 'Expected 134 animated icons in catalog');
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 260, 'Expected 260 built-in scroll cards');
+
+    // 1. All 6 Wave-2 openers render cleanly, animate across t=0.4 vs t=2.2, map audio & timeline label
+    const wave2Openers = [
+        'nye_slot_reel_2027',
+        'nye_ember_burn_2027',
+        'nye_scratch_foil_2027',
+        'nye_laser_outline_2027',
+        'nye_calendar_tear_2027',
+        'nye_polaroid_flash_2027',
+    ];
+    for (const id of wave2Openers) {
+        const preset = ReelsOverlay.INTRO_COUNTDOWN_PRESETS[id];
+        assert.ok(preset, `Opener ${id} missing`);
+        assert.strictEqual(preset.intro_layout, 'nye_kinetic_reveal');
+        assert.strictEqual(preset.intro_category, 'nye_2027');
+        assert.ok(ReelsIntroAudio.INTRO_PRESET_AUDIO_MAP[id], `Audio mapping missing for ${id}`);
+        assert.ok(ReelsIntroAudio.getDefaultIntroAudioForPreset(preset), `Audio resolver failed for ${id}`);
+
+        const unlabeledOv = ReelsOverlay.createIntroCountdownOverlay({ ...preset, start: 0, end: preset.intro_duration });
+        unlabeledOv.name = '';
+        const tracks = ReelsRenderPlan.getEditorTracks({
+            id: `t-${id}`,
+            duration: 6,
+            overlays: [unlabeledOv],
+        }, { duration: 6 });
+        const ovItem = tracks.flatMap(tr => tr.clips || []).find(cl => cl.name && cl.name.includes('跨年创意开场'));
+        assert.ok(ovItem, `Timeline label missing for ${id}`);
+
+        const ov = ReelsOverlay.createIntroCountdownOverlay({ ...preset, start: 0, end: preset.intro_duration, _exporting: true });
+        saveDepth = 0;
+        const c1 = makeCtx();
+        ReelsOverlay.drawOverlay(c1, ov, 0.4, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${id} t=0.4 must balance save/restore`);
+
+        saveDepth = 0;
+        const c2 = makeCtx();
+        ReelsOverlay.drawOverlay(c2, ov, 2.2, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${id} t=2.2 must balance save/restore`);
+        assert.notDeepStrictEqual(c1._calls, c2._calls, `${id} must animate between t=0.4 and t=2.2`);
+    }
+
+    // Check nye_kinetic_reveal stays outside INTRO_REVEAL_LAYOUT_SET so transition inputs stay customizable
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    const setMatch = panelSrc.match(/const INTRO_REVEAL_LAYOUT_SET = new Set\(\[([\s\S]*?)\]\)/);
+    assert.ok(setMatch && !setMatch[1].includes('nye_kinetic_reveal'), 'nye_kinetic_reveal must remain outside INTRO_REVEAL_LAYOUT_SET');
+
+    // 2. All 4 Wave-2 NYE icons render & animate cleanly across t=0 vs t=0.45 (both sticker & cursor)
+    for (const iconId of ['nye_slot_reels_2027', 'nye_calendar_flip_page', 'nye_cork_balloon_pop', 'nye_film_polaroid_2027']) {
+        const entry = HOLIDAY_ICON_CATALOG.find(i => i.id === iconId);
+        assert.ok(entry && entry.category === '跨年2027', `${iconId} must belong to 跨年2027`);
+        saveDepth = 0;
+        const ca = makeCtx();
+        drawHolidayStickerIcon(ca, iconId, 540, 960, 120, { time: 0 });
+        assert.strictEqual(saveDepth, 0);
+        saveDepth = 0;
+        const cb = makeCtx();
+        drawHolidayStickerIcon(cb, iconId, 540, 960, 120, { time: 0.45 });
+        assert.strictEqual(saveDepth, 0);
+        assert.notDeepStrictEqual(ca._calls, cb._calls, `${iconId} sticker must animate`);
+
+        saveDepth = 0;
+        drawSpeechWritingTip(makeCtx(), iconId, 500, 1100, 34, 0, 0.45);
+        assert.strictEqual(saveDepth, 0);
+    }
+
+    // 3. All 4 Wave-2 T-subtitles (sub-320..sub-323) and 4 scroll cards (sc-257..sc-260) render cleanly
+    const mockCanvas = { width: 1080, height: 1920, getContext: () => makeCtx() };
+    const renderer = new ReelsCanvasRenderer(mockCanvas);
+    for (let s = 320; s <= 323; s++) {
+        const subId = `sub-${s}`;
+        const res = resolveBuiltinPreset(subId);
+        assert.ok(res && res.preset && res.preset.use_box, `${subId} must resolve cleanly`);
+        saveDepth = 0;
+        renderer.renderSubtitle(res.preset, {
+            start: 0, end: 3.0, text: 'Goodbye 2026, Hello 2027!',
+            words: [{ word: 'Goodbye', start: 0, end: 0.8 }, { word: '2026,', start: 0.8, end: 1.5 }, { word: 'Hello', start: 1.5, end: 2.2 }, { word: '2027!', start: 2.2, end: 3.0 }],
+        }, 1.7, 1080, 1920, false, false);
+        assert.strictEqual(saveDepth, 0, `${subId} render must balance save/restore`);
+    }
+
+    for (let n = 257; n <= 260; n++) {
+        const scId = `sc-${n}`;
+        const res = resolveBuiltinPreset(scId);
+        const alias = resolveBuiltinPreset(`scroll-${n}`);
+        assert.ok(res && res.kind === 'scroll_style', `${scId} must resolve cleanly`);
+        assert.strictEqual(alias?.name, res.name, `scroll-${n} must alias ${scId}`);
+        saveDepth = 0;
+        const cScroll = makeCtx();
+        const ov = ReelsOverlay.createScrollOverlay({
+            ...res.style,
+            _exporting: true,
+            scroll_title: '2026 -> 2027',
+            content: 'Goodbye 2026.\nWelcome 2027 with joy.',
+            start: 0,
+            end: 10,
+            _taskSegments: [{ start: 0, end: 5, text: 'Goodbye 2026.' }, { start: 5, end: 10, text: 'Welcome 2027 with joy.' }],
+        });
+        ReelsOverlay.drawOverlay(cScroll, ov, 7.5, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${scId} drawOverlay must balance save/restore`);
+    }
+});
+
+
+test('Neon dynamic today-date openers (1201 / 2026 1201 / December 01 / yesterday->today flip): formatting, UI controls, audio, timeline & distributed neon bulbs', () => {
+    const assets = {};
+    let saveDepth = 0;
+    const makeCtx = () => {
+        const calls = [];
+        return {
+            _calls: calls,
+            canvas: { width: 1080, height: 1920 },
+            save() { saveDepth++; calls.push(['save']); },
+            restore() { saveDepth--; calls.push(['restore']); },
+            setTransform() {},
+            translate(x, y) { calls.push(['translate', Math.round(x), Math.round(y)]); },
+            rotate(r) { calls.push(['rotate', +r.toFixed(3)]); },
+            scale(x, y = x) { calls.push(['scale', +x.toFixed(3), +y.toFixed(3)]); },
+            beginPath() {},
+            closePath() {},
+            moveTo() {},
+            lineTo() {},
+            quadraticCurveTo() {},
+            bezierCurveTo() {},
+            rect() {},
+            roundRect() {},
+            arc(x, y, r) { calls.push(['arc', Math.round(x), Math.round(y), Math.round(r)]); },
+            ellipse() {},
+            fill() {},
+            stroke() {},
+            fillRect() {},
+            clearRect() {},
+            strokeRect() {},
+            fillText(t, x, y) { calls.push(['fillText', t, Math.round(x), Math.round(y)]); },
+            strokeText(t, x, y) { calls.push(['strokeText', t, Math.round(x), Math.round(y)]); },
+            clip() {},
+            setLineDash() {},
+            drawImage() {},
+            measureText: (t) => ({ width: String(t || '').length * 80 }),
+            createLinearGradient: () => ({ addColorStop() {} }),
+            createRadialGradient: () => ({ addColorStop() {} }),
+        };
+    };
+    const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+        window: { REELS_INTRO_ASSETS: assets, addEventListener() {} },
+        Image: class { set src(v) { this._src = v; } },
+    });
+    const ReelsIntroAudio = require('../src/reels-intro-audio.js');
+    const ReelsRenderPlan = require('../src/reels-render-plan.js');
+    sandbox.ReelsIntroAudio = ReelsIntroAudio;
+    sandbox.ReelsRenderPlan = ReelsRenderPlan;
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    const RO = sandbox.window.ReelsOverlay;
+
+    const nov30 = new Date(2026, 10, 30, 12, 0, 0);
+    assert.strictEqual(RO.formatIntroDateDisplay('mmdd', 1, '', nov30), '1201');
+    assert.strictEqual(RO.formatIntroDateDisplay('yyyy_mmdd', 1, '', nov30), '2026 1201');
+    assert.strictEqual(RO.formatIntroDateDisplay('en_month_dd', 1, '', nov30), 'December 01');
+    assert.strictEqual(RO.formatIntroDateDisplay('en_mon_dd', 1, '', nov30), 'DEC 01');
+    assert.strictEqual(RO.formatIntroDateDisplay('mm_dot_dd', 1, '', nov30), '12.01');
+    assert.strictEqual(RO.formatIntroDateDisplay('yyyy_dot_mm_dot_dd', 1, '', nov30), '2026.12.01');
+    assert.strictEqual(RO.formatIntroDateDisplay('zh_m_d', 1, '', nov30), '12月1日');
+    assert.strictEqual(RO.formatIntroDateDisplay('en_month_dd', 0, '2026-12-01'), 'December 01');
+    assert.strictEqual(RO.formatIntroDateDisplay('yyyy_mmdd', 0, '12-01', nov30), '2026 1201');
+    assert.deepStrictEqual([...RO.formatIntroYesterdayTodayPair('flip_mmdd', 1, '', nov30)], ['1130', '1201']);
+
+    for (const [id, expectedText] of [
+        ['neon_date_mmdd', '1201'],
+        ['neon_date_yyyy_mmdd', '2026 1201'],
+        ['neon_date_english', 'December 01'],
+    ]) {
+        const preset = RO.INTRO_COUNTDOWN_PRESETS[id];
+        assert.ok(preset && preset.intro_center_mode === 'today_date', `${id} must use today_date mode`);
+        assert.ok(ReelsIntroAudio.INTRO_PRESET_AUDIO_MAP[id], `Audio mapping missing for ${id}`);
+
+        const ov = RO.createIntroCountdownOverlay({ ...preset, intro_target_date: '2026-12-01', start: 0, end: preset.duration, _exporting: true });
+        saveDepth = 0;
+        const ctx = makeCtx();
+        RO.drawOverlay(ctx, ov, 1.1, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${id} must balance save/restore`);
+        assert.ok(ctx._calls.some(c => c[0] === 'fillText' && c[1] === expectedText), `${id} should draw "${expectedText}"`);
+        const arcCount = ctx._calls.filter(c => c[0] === 'arc').length;
+        assert.ok(arcCount >= 16, `${id} should render distributed marquee bulbs (got ${arcCount} arcs)`);
+
+        ov.name = '';
+        const tracks = ReelsRenderPlan.getEditorTracks({ id: `t-${id}`, duration: 5, overlays: [ov] }, { duration: 5 });
+        assert.ok(tracks.flatMap(tr => tr.clips || []).some(cl => cl.name && cl.name.includes('日期霓虹')));
+    }
+
+    const flipPreset = RO.INTRO_COUNTDOWN_PRESETS.neon_date_yesterday_flip;
+    assert.ok(flipPreset && flipPreset.intro_center_mode === 'today_date' && flipPreset.intro_date_format === 'flip_mmdd');
+    const flipOv = RO.createIntroCountdownOverlay({ ...flipPreset, intro_target_date: '2026-12-01', start: 0, end: flipPreset.duration, _exporting: true });
+    saveDepth = 0;
+    const fCtx = makeCtx();
+    RO.drawOverlay(fCtx, flipOv, 1.9, 1080, 1920);
+    assert.strictEqual(saveDepth, 0);
+    assert.ok(fCtx._calls.some(c => c[0] === 'fillText' && (c[1] === '11' || c[1] === '201')), 'Yesterday->Today flip should keep common prefix "11" or transition suffix "201"');
+
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    assert.ok(panelSrc.includes('value="today_date"'), 'UI must expose today_date center mode');
+    assert.ok(panelSrc.includes('id="rdp-intro-date-format"'), 'UI must expose date format picker');
+    assert.ok(panelSrc.includes('id="rdp-intro-today-custom-date"'), 'UI must expose optional base date input');
+    assert.ok(panelSrc.includes('id="rdp-intro-today-offset"'), 'UI must expose day offset control');
+});
+
+test('ReelsOverlayPanel media status helper placement, SpeechWritingTip anim select ID & fallback updater IPC', () => {
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    const decorIdx = panelSrc.indexOf('class ReelsDecorPanel {');
+    const overlayClassSection = panelSrc.slice(panelSrc.indexOf('class ReelsOverlayPanel {'), decorIdx);
+    assert.ok(overlayClassSection.includes('_syncMediaFileStatusUI(ov)'), 'ReelsOverlayPanel must own _syncMediaFileStatusUI');
+    assert.ok(overlayClassSection.includes('_extractLocalPathFromMedia(rawSrc)'), 'ReelsOverlayPanel must own _extractLocalPathFromMedia');
+    assert.ok(overlayClassSection.includes('ov._mediaCheckedResolved'), 'ReelsOverlayPanel must coordinate async list and property media checks cleanly');
+    const decorSection = panelSrc.slice(decorIdx, panelSrc.indexOf('class ReelsIntroPanel {'));
+    assert.ok(!decorSection.includes('_syncMediaFileStatusUI(ov)'), '_syncMediaFileStatusUI must not be orphaned in ReelsDecorPanel');
+
+    const batchSrc = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
+    assert.ok(!batchSrc.includes("getElementById('reels-anim-in-type')"), 'reelsSetSpeechWritingTip must target #reels-anim-in instead of non-existent #reels-anim-in-type');
+    assert.ok(batchSrc.includes("const animInEl = document.getElementById('reels-anim-in')"), 'reelsSetSpeechWritingTip must read #reels-anim-in');
+
+    const mainSrc = fs.readFileSync(path.join(ROOT, 'electron/main.js'), 'utf8');
+    assert.ok(mainSrc.includes("handleTrusted('get-update-prefs'"), 'electron/main.js must provide get-update-prefs fallback handler outside packaged autoUpdater');
+    assert.ok(mainSrc.includes("handleTrusted('set-update-prefs'"), 'electron/main.js must provide set-update-prefs fallback handler outside packaged autoUpdater');
+    assert.ok(mainSrc.includes('getResolvedAppVersion()'), 'electron/main.js must expose resolved package.json version in dev mode');
+});

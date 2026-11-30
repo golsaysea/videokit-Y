@@ -4248,6 +4248,328 @@ window.reelsApplyTextBackingPreset = function(styleId) {
             use_stroke: false, border_width: 0,
             color_bg: '#131519', opacity_bg: 248, box_padding_x: 26, box_padding_y: 12, box_radius: 11,
             box_connected: false
+        },
+        ios_glass_chat: {
+            font_family: 'Inter', bold: true, italic: false,
+            color_text: '#FFFFFF', color_high: '#FDE047', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#0A56D0', opacity_bg: 235, box_padding_x: 26, box_padding_y: 13, box_radius: 22,
+            box_connected: true
+        },
+        brutalist_neo_pop: {
+            font_family: 'Archivo Black', bold: true, italic: false,
+            color_text: '#0D0D0D', color_high: '#E11D48', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FFE600', opacity_bg: 255, box_padding_x: 22, box_padding_y: 10, box_radius: 2,
+            box_connected: false
+        },
+        thermal_receipt: {
+            font_family: 'Oswald', bold: true, italic: false,
+            color_text: '#141414', color_high: '#DC2626', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#F7F4EC', opacity_bg: 252, box_padding_x: 26, box_padding_y: 12, box_radius: 0,
+            box_connected: true
+        },
+        washi_tape_note: {
+            font_family: 'Kalam', bold: true, italic: false,
+            color_text: '#2B1D14', color_high: '#C2410C', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FFF6D6', opacity_bg: 254, box_padding_x: 28, box_padding_y: 14, box_radius: 6,
+            box_connected: true
+        },
+        cinema_sprocket_frame: {
+            font_family: 'Montserrat', bold: true, italic: false,
+            color_text: '#F8FAFC', color_high: '#FBBF24', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#121318', opacity_bg: 250, box_padding_x: 26, box_padding_y: 12, box_radius: 6,
+            box_connected: true
+        },
+        hud_viewfinder_reticle: {
+            font_family: 'DM Sans', bold: true, italic: false,
+            color_text: '#FFFFFF', color_high: '#22D3EE', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#090E17', opacity_bg: 230, box_padding_x: 28, box_padding_y: 12, box_radius: 6,
+            box_connected: true
+        },
+        vintage_ticket_stub: {
+            font_family: 'Playfair Display', bold: true, italic: true,
+            color_text: '#29130C', color_high: '#B91C1C', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#F4E4C6', opacity_bg: 254, box_padding_x: 26, box_padding_y: 12, box_radius: 10,
+            box_connected: true
+        },
+        search_bar_pill: {
+            font_family: 'Poppins', bold: true, italic: false,
+            color_text: '#111827', color_high: '#2563EB', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FFFFFF', opacity_bg: 254, box_padding_x: 24, box_padding_y: 12, box_radius: 36,
+            box_connected: true
+        },
+        comic_action_bubble: {
+            font_family: 'Comic Relief', bold: true, italic: false,
+            color_text: '#111111', color_high: '#EA580C', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FFFBEB', opacity_bg: 255, box_padding_x: 28, box_padding_y: 14, box_radius: 26,
+            box_connected: true
+        },
+        neon_laser_frame: {
+            font_family: 'Montserrat', bold: true, italic: false,
+            color_text: '#F8FAFC', color_high: '#22D3EE', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#090B16', opacity_bg: 244, box_padding_x: 28, box_padding_y: 14, box_radius: 14,
+            box_connected: true
+        },
+        xmas_cathedral_arch: {
+            font_family: 'Cinzel', bold: true, italic: false,
+            color_text: '#FFFBEB', color_high: '#FCD34D', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#101933', opacity_bg: 248, box_padding_x: 24, box_padding_y: 12, box_radius: 8,
+            box_connected: true
+        },
+        faith_wax_seal_scroll: {
+            font_family: 'Lora', bold: true, italic: true,
+            color_text: '#2B1810', color_high: '#991B1B', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FBF2DE', opacity_bg: 254, box_padding_x: 26, box_padding_y: 12, box_radius: 8,
+            box_connected: true
+        },
+        silent_night_candle_glow: {
+            font_family: 'Playfair Display', bold: true, italic: true,
+            color_text: '#FFF8EB', color_high: '#FDE047', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#0B1020', opacity_bg: 245, box_padding_x: 26, box_padding_y: 12, box_radius: 14,
+            box_connected: true
+        },
+        bethlehem_star_halo: {
+            font_family: 'DM Serif Display', bold: true, italic: false,
+            color_text: '#FFFFFF', color_high: '#FDE047', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#091430', opacity_bg: 248, box_padding_x: 26, box_padding_y: 12, box_radius: 12,
+            box_connected: true
+        },
+        hymnal_music_sheet: {
+            font_family: 'Cormorant Garamond', bold: true, italic: true,
+            color_text: '#271911', color_high: '#9A3412', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FCF8EE', opacity_bg: 254, box_padding_x: 26, box_padding_y: 12, box_radius: 6,
+            box_connected: true
+        },
+        faith_dove_olive_plaque: {
+            font_family: 'Gelasio', bold: true, italic: false,
+            color_text: '#1B2B22', color_high: '#0F766E', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FDFBF6', opacity_bg: 254, box_padding_x: 24, box_padding_y: 12, box_radius: 20,
+            box_connected: true
+        },
+        xmas_ralph_tartan: {
+            font_family: 'Libre Baskerville', bold: true, italic: false,
+            color_text: '#FFF9EE', color_high: '#FCD34D', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#0E261A', opacity_bg: 252, box_padding_x: 24, box_padding_y: 12, box_radius: 8,
+            box_connected: true
+        },
+        xmas_ornament_tag: {
+            font_family: 'Montserrat', bold: true, italic: false,
+            color_text: '#1E1210', color_high: '#B91C1C', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FFFDF7', opacity_bg: 254, box_padding_x: 24, box_padding_y: 12, box_radius: 12,
+            box_connected: true
+        },
+        faith_crown_cross_crest: {
+            font_family: 'Merriweather', bold: true, italic: false,
+            color_text: '#FAF5FF', color_high: '#FDE047', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#2E1065', opacity_bg: 250, box_padding_x: 26, box_padding_y: 12, box_radius: 10,
+            box_connected: true
+        },
+        holy_bible_open_folio: {
+            font_family: 'Playfair Display', bold: true, italic: false,
+            color_text: '#1F1610', color_high: '#B45309', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FFFDF6', opacity_bg: 254, box_padding_x: 26, box_padding_y: 12, box_radius: 6,
+            box_connected: true
+        },
+        cloud_glory_dream: {
+            font_family: 'Playfair Display', bold: true, italic: true,
+            color_text: '#2C1D11', color_high: '#B45309', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FFFDF7', opacity_bg: 254, box_padding_x: 26, box_padding_y: 12, box_radius: 24,
+            box_connected: true
+        },
+        holly_scallop_wreath: {
+            font_family: 'Kalam', bold: true, italic: false,
+            color_text: '#143322', color_high: '#DC2626', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FFFDF7', opacity_bg: 254, box_padding_x: 26, box_padding_y: 12, box_radius: 20,
+            box_connected: true
+        },
+        torn_handmade_faith: {
+            font_family: 'Cormorant Garamond', bold: true, italic: true,
+            color_text: '#231812', color_high: '#9A3412', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FAF3E3', opacity_bg: 254, box_padding_x: 26, box_padding_y: 12, box_radius: 0,
+            box_connected: true
+        },
+        swallowtail_herald_banner: {
+            font_family: 'Cinzel', bold: true, italic: false,
+            color_text: '#FFFBEB', color_high: '#FDE047', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#7F1D1D', opacity_bg: 250, box_padding_x: 26, box_padding_y: 12, box_radius: 10,
+            box_connected: true
+        },
+        postage_stamp_christmas: {
+            font_family: 'Montserrat', bold: true, italic: false,
+            color_text: '#1E1B18', color_high: '#DC2626', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FBF8F0', opacity_bg: 254, box_padding_x: 24, box_padding_y: 12, box_radius: 0,
+            box_connected: true
+        },
+        angel_wing_shield: {
+            font_family: 'DM Serif Display', bold: true, italic: false,
+            color_text: '#FFFFFF', color_high: '#FDE047', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#0B1736', opacity_bg: 250, box_padding_x: 26, box_padding_y: 12, box_radius: 10,
+            box_connected: true
+        },
+        winter_frosted_glass: {
+            font_family: 'Cinzel', bold: true, italic: false,
+            color_text: '#F8FAFC', color_high: '#7DD3FC', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#0B1D36', opacity_bg: 248, box_padding_x: 26, box_padding_y: 12, box_radius: 18,
+            box_connected: true
+        },
+        winter_icicle_eave: {
+            font_family: 'Playfair Display', bold: true, italic: false,
+            color_text: '#FFFDF8', color_high: '#FDE047', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#13293D', opacity_bg: 250, box_padding_x: 26, box_padding_y: 14, box_radius: 14,
+            box_connected: true
+        },
+        winter_aurora_borealis: {
+            font_family: 'Poppins', bold: true, italic: false,
+            color_text: '#FFFFFF', color_high: '#5EEAD4', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#060F20', opacity_bg: 248, box_padding_x: 26, box_padding_y: 12, box_radius: 24,
+            box_connected: true
+        },
+        winter_cardinal_birch: {
+            font_family: 'Cormorant Garamond', bold: true, italic: true,
+            color_text: '#1E293B', color_high: '#DC2626', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FDFBF7', opacity_bg: 254, box_padding_x: 28, box_padding_y: 12, box_radius: 0,
+            box_connected: true
+        },
+        winter_pinecone_frost: {
+            font_family: 'DM Serif Display', bold: true, italic: false,
+            color_text: '#F8FAFC', color_high: '#FDE68A', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#0D2D27', opacity_bg: 250, box_padding_x: 26, box_padding_y: 12, box_radius: 16,
+            box_connected: true
+        },
+        winter_cloud_snowdrift: {
+            font_family: 'Bodoni Moda', bold: true, italic: false,
+            color_text: '#0F274A', color_high: '#0284C7', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#F8FBFF', opacity_bg: 254, box_padding_x: 26, box_padding_y: 12, box_radius: 22,
+            box_connected: true
+        },
+        winter_knit_scarf_red: {
+            font_family: 'Prata', bold: true, italic: false,
+            color_text: '#FFFDF7', color_high: '#FDE047', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#7B1120', opacity_bg: 252, box_padding_x: 26, box_padding_y: 12, box_radius: 16,
+            box_connected: true
+        },
+        winter_cabin_window: {
+            font_family: 'Young Serif', bold: true, italic: false,
+            color_text: '#FEF9EE', color_high: '#FBBF24', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#2E1A0E', opacity_bg: 252, box_padding_x: 26, box_padding_y: 12, box_radius: 14,
+            box_connected: true
+        },
+        nye_flip_2026_2027_board: {
+            font_family: 'Archivo', bold: true, italic: false,
+            color_text: '#FFFDF5', color_high: '#FDE047', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#15161E', opacity_bg: 254, box_padding_x: 28, box_padding_y: 14, box_radius: 14,
+            box_connected: true
+        },
+        nye_champagne_gold_toast: {
+            font_family: 'Cinzel', bold: true, italic: false,
+            color_text: '#3A1E08', color_high: '#B45309', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FFFDF5', opacity_bg: 254, box_padding_x: 28, box_padding_y: 12, box_radius: 18,
+            box_connected: true
+        },
+        nye_midnight_firework_gala: {
+            font_family: 'Bodoni Moda', bold: true, italic: false,
+            color_text: '#FFFDF7', color_high: '#FBBF24', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#0A0F1F', opacity_bg: 254, box_padding_x: 28, box_padding_y: 12, box_radius: 16,
+            box_connected: true
+        },
+        nye_disco_mirror_glam: {
+            font_family: 'Poppins', bold: true, italic: false,
+            color_text: '#F8FAFC', color_high: '#F472B6', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#171028', opacity_bg: 254, box_padding_x: 28, box_padding_y: 12, box_radius: 18,
+            box_connected: true
+        },
+        nye_clock_1159_countdown: {
+            font_family: 'Cormorant Garamond', bold: true, italic: false,
+            color_text: '#FFFBEB', color_high: '#FDE047', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#1C140F', opacity_bg: 254, box_padding_x: 28, box_padding_y: 12, box_radius: 16,
+            box_connected: true
+        },
+        nye_liquid_chrome_futuristic: {
+            font_family: 'Bricolage Grotesque', bold: true, italic: false,
+            color_text: '#F8FAFC', color_high: '#38BDF8', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#0B1120', opacity_bg: 254, box_padding_x: 28, box_padding_y: 14, box_radius: 16,
+            box_connected: true
+        },
+        nye_parchment_faith_2027: {
+            font_family: 'Young Serif', bold: true, italic: false,
+            color_text: '#2B180C', color_high: '#B45309', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#F9F4E8', opacity_bg: 254, box_padding_x: 28, box_padding_y: 14, box_radius: 14,
+            box_connected: true
+        },
+        nye_crimson_velvet_confetti: {
+            font_family: 'Calistoga', bold: true, italic: false,
+            color_text: '#FFFBEB', color_high: '#FDE047', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#540E1D', opacity_bg: 254, box_padding_x: 28, box_padding_y: 12, box_radius: 16,
+            box_connected: true
+        },
+        nye_slot_ticket_strip: {
+            font_family: 'Archivo', bold: true, italic: false,
+            color_text: '#FFFBEB', color_high: '#FDE047', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#16111D', opacity_bg: 254, box_padding_x: 28, box_padding_y: 14, box_radius: 14,
+            box_connected: true
+        },
+        nye_ember_scorched_note: {
+            font_family: 'Cormorant Garamond', bold: true, italic: false,
+            color_text: '#29150A', color_high: '#C2410C', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FBF3E4', opacity_bg: 254, box_padding_x: 28, box_padding_y: 14, box_radius: 14,
+            box_connected: true
+        },
+        nye_red_strike_rewrite: {
+            font_family: 'DM Serif Display', bold: true, italic: false,
+            color_text: '#0F172A', color_high: '#DC2626', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FFFDF9', opacity_bg: 254, box_padding_x: 28, box_padding_y: 14, box_radius: 12,
+            box_connected: true
+        },
+        nye_filmstrip_sprocket_card: {
+            font_family: 'Bricolage Grotesque', bold: true, italic: false,
+            color_text: '#F8FAFC', color_high: '#F59E0B', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#0C0E14', opacity_bg: 254, box_padding_x: 28, box_padding_y: 14, box_radius: 12,
+            box_connected: true
         }
     };
 
@@ -4264,6 +4586,26 @@ window.reelsApplyTextBackingPreset = function(styleId) {
         xmas_emerald_pill: 'jingle_bell',
         xmas_crimson_pill: 'xmas_velvet_bow',
         xmas_snow_cream_pill: 'xmas_advent_candle',
+        winter_frosted_glass: 'frost_crystal_feather',
+        winter_icicle_eave: 'snowflake_wand',
+        winter_aurora_borealis: 'sparkle_wand',
+        winter_cardinal_birch: 'northern_cardinal',
+        winter_pinecone_frost: 'frost_crystal_feather',
+        winter_cloud_snowdrift: 'snowflake_wand',
+        winter_knit_scarf_red: 'feather_gold',
+        winter_cabin_window: 'feather_gold',
+        nye_flip_2026_2027_board: 'nye_flip_clock_2027',
+        nye_champagne_gold_toast: 'nye_champagne_toast',
+        nye_midnight_firework_gala: 'nye_firework_skyburst',
+        nye_disco_mirror_glam: 'nye_disco_ball_spin',
+        nye_clock_1159_countdown: 'nye_midnight_clock_12',
+        nye_liquid_chrome_futuristic: 'nye_liquid_chrome_2027',
+        nye_parchment_faith_2027: 'nye_faith_2027_crown',
+        nye_crimson_velvet_confetti: 'nye_confetti_popper_2027',
+        nye_slot_ticket_strip: 'nye_slot_reels_2027',
+        nye_ember_scorched_note: 'nye_calendar_flip_page',
+        nye_red_strike_rewrite: 'nye_cork_balloon_pop',
+        nye_filmstrip_sprocket_card: 'nye_film_polaroid_2027',
         newspaper_cutout: 'quill',
         newspaper_sepia: 'fountain_pen',
         torn_cream_paper: 'quill',
@@ -21174,7 +21516,7 @@ window.reelsSetSpeechWritingTip = function(kind, standardSubtitleMode = false) {
     const set = (id, value, check = false) => { const el=document.getElementById(id); if(el) {if(check)el.checked=value;else el.value=value;} };
     const subCursorEl = document.getElementById('reels-subtitle-cursor-enabled');
     const fpTwEl = document.getElementById('reels-fullpage-typewriter');
-    const animInEl = document.getElementById('reels-anim-in-type');
+    const animInEl = document.getElementById('reels-anim-in');
     const useStandardTSubtitle = Boolean(
         standardSubtitleMode
         || ((!fpTwEl || !fpTwEl.checked) && (
@@ -21193,6 +21535,7 @@ window.reelsSetSpeechWritingTip = function(kind, standardSubtitleMode = false) {
         // Ensure emerging word/char/sentence/line reveal is enabled together with the icon without clobbering user's choice
         if (animInEl && animInEl.value !== 'typewriter' && animInEl.value !== 'zoom_typewriter') {
             animInEl.value = 'typewriter';
+            if (typeof reelsRefreshAnimationParameterAvailability === 'function') reelsRefreshAnimationParameterAvailability();
         }
         const twRevEl = document.getElementById('reels-typewriter-reveal-type');
         if (twRevEl && twRevEl.value !== 'sentence' && twRevEl.value !== 'char' && twRevEl.value !== 'line') {
