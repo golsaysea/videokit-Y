@@ -145,51 +145,49 @@ jobs:
             dist-electron/*.blockmap
           retention-days: 30
 
-  build-mac:
-    name: 🍎 macOS (${{ matrix.arch }})
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: arm64
-            runner: macos-26
-          - arch: x64
-            runner: macos-15-intel
+  build-mac-x64:
+    name: 🍎 macOS (x64)
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: ./.github/actions/package-mac
         with:
-          node-version: '22'
-          cache: npm
-      - name: Install dependencies
-        run: npm ci
-      - name: Prepare verified native Python and FFmpeg
-        run: node scripts/prepare-macos-runtime.cjs ${{ matrix.arch }}
-      - name: Build and test
-        run: |
-          node scripts/check-security-boundaries.cjs
-          node scripts/check-safe-extract.cjs
-          node scripts/check-batch-preview-follow.cjs
-          node scripts/check-scroll-preset-duration.cjs
-          npm run build
-      - name: Package macOS
-        run: npx electron-builder --mac --${{ matrix.arch }} --publish never
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Preserve architecture-specific update metadata
-        run: node -e "const fs=require('fs'),path=require('path'),yaml=require('js-yaml'); const ymlName=fs.readdirSync('dist-electron').find(f=>f.endsWith('-mac.yml')||f==='latest-mac.yml'); fs.writeFileSync('dist-electron/latest-mac-${{ matrix.arch }}.json',JSON.stringify(yaml.load(fs.readFileSync(path.join('dist-electron',ymlName),'utf8'))))"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+          arch: x64
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  build-mac-arm64:
+    name: 🍎 macOS (arm64 · macos-14)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/package-mac
         with:
-          name: macos-${{ matrix.arch }}-builds
-          path: |
-            dist-electron/*.dmg
-            dist-electron/*.zip
-            dist-electron/*.blockmap
-            dist-electron/latest-mac-*.json
-          if-no-files-found: error
-          retention-days: 30
+          arch: arm64
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  build-mac-arm64-fallback:
+    name: 🍎 macOS (arm64 · macos-15 fallback)
+    needs: [build-mac-arm64]
+    if: ${{ always() && !cancelled() && (needs.build-mac-arm64.result == 'failure' || needs.build-mac-arm64.result == 'cancelled') }}
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/package-mac
+        with:
+          arch: arm64
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  build-mac-arm64-fallback2:
+    name: 🍎 macOS (arm64 · macos-26 fallback)
+    needs: [build-mac-arm64, build-mac-arm64-fallback]
+    if: ${{ always() && !cancelled() && needs.build-mac-arm64.result != 'success' && needs.build-mac-arm64-fallback.result != 'success' }}
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/package-mac
+        with:
+          arch: arm64
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
   build-linux:
     name: 🐧 Linux (x64)
@@ -248,9 +246,14 @@ jobs:
 
   create-release:
     name: 📢 创建 GitHub Release
-    needs: [build-windows, build-mac, build-linux]
+    needs: [build-windows, build-mac-x64, build-mac-arm64, build-mac-arm64-fallback, build-mac-arm64-fallback2, build-linux]
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: >-
+      ${{ always() && startsWith(github.ref, 'refs/tags/v') &&
+      needs.build-windows.result == 'success' &&
+      needs.build-linux.result == 'success' &&
+      needs.build-mac-x64.result == 'success' &&
+      (needs.build-mac-arm64.result == 'success' || needs.build-mac-arm64-fallback.result == 'success' || needs.build-mac-arm64-fallback2.result == 'success') }}
 
     permissions:
       id-token: write
