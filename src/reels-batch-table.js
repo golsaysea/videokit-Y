@@ -711,6 +711,19 @@ function _switchToTab(tabId, opts = {}) {
     }
 }
 
+/** Pick an unused sequential tab label like 标签15 to avoid colliding with existing tabs. */
+function _nextUniqueDefaultTabName(tabs = _batchTableState.tabs || []) {
+    const usedNames = new Set((tabs || []).map(t => String(t?.name || '').trim()).filter(Boolean));
+    let maxNum = 0;
+    usedNames.forEach(n => {
+        const m = /^标签(\d+)$/.exec(n);
+        if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10) || 0);
+    });
+    let nextNum = Math.max((tabs || []).length + 1, maxNum + 1);
+    while (usedNames.has(`标签${nextNum}`)) nextNum++;
+    return `标签${nextNum}`;
+}
+
 function _addTab(name, group = '', options = {}) {
     const id = 'tab_' + _batchTableState.nextTabId++;
     const isTemplateWin = typeof window !== 'undefined' && window.location?.hash?.startsWith('#template=');
@@ -720,7 +733,7 @@ function _addTab(name, group = '', options = {}) {
         : String(_batchTableState.activeLibraryFolderId || '').trim();
     const tab = {
         id,
-        name: name || `标签${_batchTableState.tabs.length + 1}`,
+        name: name || _nextUniqueDefaultTabName(_batchTableState.tabs),
         group: String(group || '').trim(),
         ...(folderId ? { libraryFolderId: folderId } : {}),
         _isLiveProject: isLive,
@@ -1186,6 +1199,168 @@ function _setTabsGroup(tabIds, groupName) {
     return changed;
 }
 
+/** Natural numeric comparison with '默认*' tabs anchored at the front of the tab bar. */
+function _compareNaturalTabNames(a, b) {
+    const nameA = String(a || '').trim();
+    const nameB = String(b || '').trim();
+    const isDefA = nameA === '默认' || nameA.startsWith('默认');
+    const isDefB = nameB === '默认' || nameB.startsWith('默认');
+    if (isDefA !== isDefB) return isDefA ? -1 : 1;
+    return nameA.localeCompare(nameB, 'zh-CN', { numeric: true, sensitivity: 'base' });
+}
+
+let _persistTabOrderTimer = null;
+
+/** Persist current workspace tab sequence into the active library folder's folderOrders (retries once if concurrent save changed directory items). */
+async function _persistWorkspaceTabOrderToFolder() {
+    const folderId = String(_batchTableState.activeLibraryFolderId || '').trim();
+    if (!folderId || typeof apiFetch !== 'function') return false;
+    for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+            const [foldersResp, listResp] = await Promise.all([
+                apiFetch(`${API_BASE}/live-projects/folders/list`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
+                apiFetch(`${API_BASE}/live-projects/list`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
+            ]);
+            const foldersParsed = await foldersResp.json();
+            const foldersData = foldersParsed?.data || foldersParsed || {};
+            const foldersRaw = Array.isArray(foldersData.folders) ? foldersData.folders : [];
+            const assignments = foldersData.assignments || {};
+            const listParsed = await listResp.json();
+            const allItems = Array.isArray(listParsed?.data) ? listParsed.data : (Array.isArray(listParsed) ? listParsed : []);
+            const childFolderIds = new Set(foldersRaw.filter(f => f && String(f.parentId || '') === folderId).map(f => f.id));
+            const directItemIds = new Set(allItems.filter(t => t && String(assignments[t.id] || '') === folderId).map(t => t.id));
+            const prevOrder = Array.isArray(foldersData.folderOrders?.[folderId]) ? foldersData.folderOrders[folderId] : [];
+
+            // Keep child folders in their existing folder rank order, then order direct project cards by tab bar sequence.
+            const folderKeys = [];
+            const seenKeys = new Set();
+            for (const k of prevOrder) {
+                if (typeof k === 'string' && k.startsWith('f:') && childFolderIds.has(k.slice(2)) && !seenKeys.has(k)) {
+                    folderKeys.push(k);
+                    seenKeys.add(k);
+                }
+            }
+            for (const fid of childFolderIds) {
+                const k = `f:${fid}`;
+                if (!seenKeys.has(k)) { folderKeys.push(k); seenKeys.add(k); }
+            }
+            const cardKeys = [];
+            for (const tab of (_batchTableState.tabs || [])) {
+                const tplId = String(tab?.libraryTemplateId || '').trim();
+                if (tplId && directItemIds.has(tplId) && !seenKeys.has(`t:${tplId}`)) {
+                    cardKeys.push(`t:${tplId}`);
+                    seenKeys.add(`t:${tplId}`);
+                }
+            }
+            for (const id of directItemIds) {
+                const k = `t:${id}`;
+                if (!seenKeys.has(k)) { cardKeys.push(k); seenKeys.add(k); }
+            }
+            const order = [...folderKeys, ...cardKeys];
+            if (!order.length) return false;
+            const reorderResp = await apiFetch(`${API_BASE}/live-projects/folders/reorder`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ order, parentId: folderId }),
+            });
+            const reorderJson = await reorderResp?.json?.().catch(() => null);
+            const reorderRes = reorderJson?.data || reorderJson;
+            if (reorderResp && reorderResp.ok === false) {
+                throw new Error(reorderRes?.error || reorderJson?.error || '排序写入失败');
+            }
+            window.reelsRefreshTemplateLibraryIfOpen?.('liveProject');
+            return true;
+        } catch (err) {
+            if (attempt === 0 && /目录已变化|变化/.test(String(err?.message || ''))) {
+                continue;
+            }
+            console.warn('[BatchTable] 保存标签顺序到工程文件夹失败:', err);
+            return false;
+        }
+    }
+    return false;
+}
+
+function _applyTabOrderStateAndSync(orderedTabs, options = {}) {
+    if (!Array.isArray(orderedTabs) || !orderedTabs.length) return false;
+    _batchTableState.tabs = orderedTabs;
+    _clusterTabsBySmallGroup();
+    _normalizeBatchTabState();
+    _syncActiveProjectionGroupFields();
+    if (_isBatchGroupedProjection(window._reelsState?.tasks || [])) {
+        _restoreGroupedProjectionFromTabs(_batchTableState.appliedTabIds);
+    }
+    _skipNextApply = true;
+    if (_batchTableState.visible) _renderBatchTable();
+    if (typeof _renderTaskList === 'function') _renderTaskList({ preserveScroll: true });
+    _batchAutoSave({ skipSync: true });
+    if (options.syncFolderOrder !== false && _batchTableState.activeLibraryFolderId) {
+        clearTimeout(_persistTabOrderTimer);
+        _persistTabOrderTimer = setTimeout(() => { _persistWorkspaceTabOrderToFolder(); }, 180);
+    }
+    return true;
+}
+
+function _sortWorkspaceTabsNaturally() {
+    try { _applyBatchTableChanges(); } catch (_) {}
+    _syncTasksToActiveTab();
+    const curTabs = _batchTableState.tabs || [];
+    if (curTabs.length <= 1) return false;
+    const origIdx = new Map(curTabs.map((t, i) => [t, i]));
+    const sorted = [...curTabs].sort((a, b) => {
+        const cmp = _compareNaturalTabNames(a?.name, b?.name);
+        return cmp !== 0 ? cmp : ((origIdx.get(a) ?? 0) - (origIdx.get(b) ?? 0));
+    });
+    const ok = _applyTabOrderStateAndSync(sorted, { syncFolderOrder: true });
+    if (ok && typeof showToast === 'function') {
+        showToast(`✅ 已按自然顺序排列 ${curTabs.length} 个标签页（默认在前，数字递增）`, 'success', 2600);
+    }
+    return ok;
+}
+window.reelsSortBatchTabsNaturally = _sortWorkspaceTabsNaturally;
+
+function _moveTabByStep(tabId, deltaOrMode) {
+    try { _applyBatchTableChanges(); } catch (_) {}
+    _syncTasksToActiveTab();
+    const curTabs = [...(_batchTableState.tabs || [])];
+    const openTabs = curTabs.filter(t => t && !t.hidden);
+    const visIdx = openTabs.findIndex(t => t.id === tabId);
+    if (visIdx < 0) return false;
+    const targetVisIdx = deltaOrMode === 'first'
+        ? 0
+        : Math.max(0, Math.min(openTabs.length - 1, visIdx + Number(deltaOrMode || 0)));
+    if (targetVisIdx === visIdx) return false;
+    const srcTab = openTabs[visIdx];
+    const dstTab = openTabs[targetVisIdx];
+    const srcFullIdx = curTabs.indexOf(srcTab);
+    curTabs.splice(srcFullIdx, 1);
+    const dstFullIdx = curTabs.indexOf(dstTab);
+    const insertIdx = targetVisIdx > visIdx ? dstFullIdx + 1 : dstFullIdx;
+    if (dstTab.group && !srcTab.group) srcTab.group = dstTab.group;
+    else if (!dstTab.group && srcTab.group) srcTab.group = '';
+    curTabs.splice(insertIdx, 0, srcTab);
+    return _applyTabOrderStateAndSync(curTabs, { syncFolderOrder: true });
+}
+window.reelsMoveBatchTab = _moveTabByStep;
+
+function _reorderTabByDrop(sourceTabId, targetTabId, insertAfter = false) {
+    if (!sourceTabId || !targetTabId || sourceTabId === targetTabId) return false;
+    try { _applyBatchTableChanges(); } catch (_) {}
+    _syncTasksToActiveTab();
+    const curTabs = [...(_batchTableState.tabs || [])];
+    const srcIdx = curTabs.findIndex(t => t && t.id === sourceTabId);
+    const dstIdx = curTabs.findIndex(t => t && t.id === targetTabId);
+    if (srcIdx < 0 || dstIdx < 0) return false;
+    const [srcTab] = curTabs.splice(srcIdx, 1);
+    const targetTab = curTabs.find(t => t && t.id === targetTabId);
+    const nextDstIdx = curTabs.indexOf(targetTab);
+    if (nextDstIdx < 0) return false;
+    // Match target group membership so small-group clustering does not snap the dropped tab back.
+    srcTab.group = String(targetTab.group || '').trim();
+    curTabs.splice(insertAfter ? nextDstIdx + 1 : nextDstIdx, 0, srcTab);
+    return _applyTabOrderStateAndSync(curTabs, { syncFolderOrder: true });
+}
+
 function _toggleTabGroupCollapse(groupName) {
     const g = String(groupName || '').trim();
     if (!g) return;
@@ -1230,9 +1405,14 @@ function _showTabContextMenu(tabId, clientX, clientY) {
     menu.style.cssText = `position:fixed;left:${Math.min(clientX, window.innerWidth - 210)}px;top:${Math.min(clientY, window.innerHeight - 260)}px;z-index:100001;min-width:190px;background:#16162a;border:1px solid #353560;border-radius:8px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,0.65);font-size:12px;color:#e5e7eb;`;
     const btnCss = 'display:block;width:100%;text-align:left;padding:6px 10px;background:none;border:none;color:#e5e7eb;border-radius:4px;cursor:pointer;font-size:12px;';
     const openCount = (_batchTableState.tabs || []).filter(t => t && !t.hidden).length;
+    const openIdx = (_batchTableState.tabs || []).filter(t => t && !t.hidden).findIndex(t => t.id === tabId);
     menu.innerHTML = `
         <div style="padding:4px 10px;font-size:10px;color:#94a3b8;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:4px;">标签：${_escHtml(tab.name)}${tab.group ? `（${_escHtml(tab.group)}）` : ''}</div>
         <button class="rbt-ctx-item" data-act="rename" style="${btnCss}">✏️ 重命名标签</button>
+        ${openIdx > 0 ? `<button class="rbt-ctx-item" data-act="move-left" style="${btnCss}">⬅️ 左移一格</button>` : ''}
+        ${openIdx >= 0 && openIdx < openCount - 1 ? `<button class="rbt-ctx-item" data-act="move-right" style="${btnCss}">➡️ 右移一格</button>` : ''}
+        ${openIdx > 0 ? `<button class="rbt-ctx-item" data-act="move-first" style="${btnCss}">⏫ 移到最前</button>` : ''}
+        ${openCount > 1 ? `<button class="rbt-ctx-item" data-act="sort-natural" style="${btnCss};color:#6ee7b7;">🔢 全部标签按自然序排列</button>` : ''}
         ${openCount > 1 ? `<button class="rbt-ctx-item" data-act="hide-bg" style="${btnCss};color:#c4b5fd;">📥 收起此工程到后台</button>` : ''}
         <button class="rbt-ctx-item" data-act="proj-manager" style="${btnCss};color:#a5b4fc;">🗂️ 工程管理（选择打开/后台）</button>
         ${tab.libraryTemplateId && (_batchTableState.tabs || []).length > 1 ? `<button class="rbt-ctx-item" data-act="delete-lib" style="${btnCss};color:#fca5a5;">🗑️ 从工程库彻底删除</button>` : ''}
@@ -1257,6 +1437,10 @@ function _showTabContextMenu(tabId, clientX, clientY) {
             const targetGroup = btn.dataset.group || '';
             cleanup();
             if (act === 'rename') await _renameTab(tabId);
+            else if (act === 'move-left') _moveTabByStep(tabId, -1);
+            else if (act === 'move-right') _moveTabByStep(tabId, 1);
+            else if (act === 'move-first') _moveTabByStep(tabId, 'first');
+            else if (act === 'sort-natural') _sortWorkspaceTabsNaturally();
             else if (act === 'hide-bg') _hideTabToBackground(tabId);
             else if (act === 'proj-manager') _showProjectManagerModal(tabId);
             else if (act === 'delete-lib') _removeTab(tabId, { deleteFromLibrary: true });
@@ -2219,14 +2403,22 @@ function _computeLibraryFolderDirectTemplates(folderId = '', allTemplates = [], 
         : {};
     const direct = (Array.isArray(allTemplates) ? allTemplates : []).filter(t => t && t.id && String(assignments[t.id] || '').trim() === cleanId);
     const rawOrder = foldersData?.folderOrders?.[cleanId] || (!cleanId ? foldersData?.libraryOrder : null);
+    const ranks = new Map();
     if (Array.isArray(rawOrder) && rawOrder.length) {
-        const ranks = new Map();
         rawOrder.forEach((key, idx) => {
             if (typeof key === 'string' && key.startsWith('t:')) ranks.set(key.slice(2), idx);
         });
-        return [...direct].sort((a, b) => (ranks.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (ranks.get(b.id) ?? Number.MAX_SAFE_INTEGER));
     }
-    return direct;
+    return [...direct].sort((a, b) => {
+        const rA = ranks.has(a.id) ? ranks.get(a.id) : Number.MAX_SAFE_INTEGER;
+        const rB = ranks.has(b.id) ? ranks.get(b.id) : Number.MAX_SAFE_INTEGER;
+        if (rA !== rB) return rA - rB;
+        // Never let updatedAt edits reshuffle unranked tabs: fall back to creation order ASC then natural name.
+        const cA = Date.parse(a.createdAt || '') || 0;
+        const cB = Date.parse(b.createdAt || '') || 0;
+        if (cA && cB && cA !== cB) return cA - cB;
+        return _compareNaturalTabNames(a.name, b.name);
+    });
 }
 
 async function _fetchLibraryTemplatesByIds(ids = []) {
@@ -3119,9 +3311,20 @@ async function _syncBatchTableWithActiveFolder(options = {}) {
             fetchedList.forEach(item => { if (item?.id) fetchedMap.set(item.id, item); });
         }
 
+        const rawSavedOrder = foldersData?.folderOrders?.[folderId];
+        const hasSavedFolderOrder = Array.isArray(rawSavedOrder) && rawSavedOrder.some(k => typeof k === 'string' && k.startsWith('t:'));
+        const existingTabOrderIdx = new Map((_batchTableState.tabs || []).map((t, i) => [t?.libraryTemplateId || t?.id, i]));
+        const orderedSummariesForSync = (!hasSavedFolderOrder && existingByTplId.size > 0 && !options.upgradeToFolderScope)
+            ? [...directSummaries].sort((a, b) => {
+                const iA = existingTabOrderIdx.has(a.id) ? existingTabOrderIdx.get(a.id) : Number.MAX_SAFE_INTEGER;
+                const iB = existingTabOrderIdx.has(b.id) ? existingTabOrderIdx.get(b.id) : Number.MAX_SAFE_INTEGER;
+                return iA - iB;
+            })
+            : directSummaries;
+
         let changed = false;
         const nextTabs = [];
-        for (const summary of directSummaries) {
+        for (const summary of orderedSummariesForSync) {
             const existing = existingByTplId.get(summary.id);
             const fetched = fetchedMap.get(summary.id);
             if (existing && !fetched) {
@@ -3990,9 +4193,9 @@ function _renderBatchTable() {
         const isActive = tab.id === _batchTableState.activeTabId;
         const count = tab.tasks?.length || 0;
         const thumbSrc = tab.libraryTemplateId ? String(window._reelsLibraryThumbCache?.[tab.libraryTemplateId] || '') : '';
-        const thumbHtml = thumbSrc ? `<img class="rbt-tab-thumb" src="${_escHtml(thumbSrc)}" alt="">` : '';
-        const tip = tab.group ? `小分组「${tab.group}」 · 双击重命名 · 右键分配小分组/收起到后台` : '双击重命名 · 右键分配小分组/收起到后台';
-        return `<div class="rbt-tab ${isActive ? 'rbt-tab-active' : ''}" data-tab-id="${tab.id}" title="${_escHtml(tip)}">
+        const thumbHtml = thumbSrc ? `<img class="rbt-tab-thumb" draggable="false" src="${_escHtml(thumbSrc)}" alt="">` : '';
+        const tip = tab.group ? `小分组「${tab.group}」 · 拖拽调顺序 · 双击重命名 · 右键菜单` : '拖拽调顺序 · 双击重命名 · 右键菜单';
+        return `<div class="rbt-tab ${isActive ? 'rbt-tab-active' : ''}" draggable="true" data-tab-id="${tab.id}" title="${_escHtml(tip)}">
             ${thumbHtml}
             <span class="rbt-tab-name">${_escHtml(tab.name)}</span>
             ${count > 0 ? `<span class="rbt-tab-count">${count}</span>` : ''}
@@ -4053,6 +4256,7 @@ function _renderBatchTable() {
                     ${tabsHtml}
                     <div class="rbt-tab rbt-tab-add" title="新建标签页">＋</div>
                     <div class="rbt-tab rbt-tab-clean-empty" id="rbt-clean-empty-tabs-btn" title="一键清理所有没有任务的空标签页（至少保留一个标签页）" style="color:#fcd34d;font-size:11px;margin-left:4px;cursor:pointer;border:1px solid rgba(251,191,36,0.4);background:rgba(245,158,11,0.16);font-weight:600;">🧹 一键清理空标签</div>
+                    ${tabsToRender.length > 1 ? `<div class="rbt-tab rbt-tab-sort-order" id="rbt-sort-tabs-btn" title="按「默认」优先 + 标签数字/名称自然顺序排列，并保存排序到当前文件夹" style="color:#6ee7b7;font-size:11px;margin-left:4px;cursor:pointer;border:1px solid rgba(52,211,153,0.42);background:rgba(16,185,129,0.15);font-weight:600;">🔢 按序排列</div>` : ''}
                     <div class="rbt-tab rbt-tab-clear-all" title="清空删除所有标签页" style="color:#f66;font-size:11px;margin-left:4px;">🗑 清空</div>
                     <div class="rbt-tab rbt-tab-merge" id="rbt-merge-tabs-btn" title="将多个标签页的任务合并到当前渲染队列" style="color:#7b8bef;font-size:11px;margin-left:4px;cursor:pointer;border:1px solid rgba(123,139,239,0.3);background:rgba(123,139,239,0.1);">📋 应用标签页</div>
                     <div class="rbt-tab rbt-tab-groups-btn" id="rbt-tab-groups-btn" title="管理标签小分组（把标签归纳到小分组、折叠/重命名）" style="color:#67e8f9;font-size:11px;margin-left:4px;cursor:pointer;border:1px solid rgba(34,211,238,0.35);background:rgba(34,211,238,0.12);">📂 小分组</div>
@@ -6100,6 +6304,11 @@ function _bindBatchTableEvents() {
                 _cleanEmptyTabs();
                 return;
             }
+            // ★ 按自然数字顺序整理标签页顺序
+            if (e.target.closest('.rbt-tab-sort-order')) {
+                _sortWorkspaceTabsNaturally();
+                return;
+            }
             // ★ 应用标签页 → 合并到当前任务列表
             if (e.target.closest('.rbt-tab-merge')) {
                 _showMergeTabsModal();
@@ -6157,6 +6366,53 @@ function _bindBatchTableEvents() {
                 e.stopPropagation();
                 _showTabContextMenu(tabEl.dataset.tabId, e.clientX, e.clientY);
             }
+        });
+        // ══ 标签拖拽调整顺序 ══
+        let _dragTabId = '';
+        const clearTabDragIndicators = () => {
+            tabBar.querySelectorAll('.rbt-tab').forEach(el => {
+                el.classList.remove('rbt-tab-dragging', 'rbt-tab-drop-before', 'rbt-tab-drop-after');
+            });
+        };
+        tabBar.addEventListener('dragstart', (e) => {
+            const tabEl = e.target.closest('.rbt-tab[data-tab-id]');
+            if (!tabEl || e.target.closest('.rbt-tab-close')) { e.preventDefault(); return; }
+            _dragTabId = tabEl.dataset.tabId || '';
+            tabEl.classList.add('rbt-tab-dragging');
+            if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = 'move';
+                try { e.dataTransfer.setData('text/plain', _dragTabId); } catch (_) {}
+            }
+        });
+        tabBar.addEventListener('dragover', (e) => {
+            if (!_dragTabId) return;
+            const targetEl = e.target.closest('.rbt-tab[data-tab-id]');
+            if (!targetEl || targetEl.dataset.tabId === _dragTabId) return;
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+            const rect = targetEl.getBoundingClientRect();
+            const after = e.clientX > rect.left + rect.width / 2;
+            tabBar.querySelectorAll('.rbt-tab').forEach(el => {
+                el.classList.remove('rbt-tab-drop-before', 'rbt-tab-drop-after');
+            });
+            targetEl.classList.add(after ? 'rbt-tab-drop-after' : 'rbt-tab-drop-before');
+        });
+        tabBar.addEventListener('drop', (e) => {
+            if (!_dragTabId) return;
+            const targetEl = e.target.closest('.rbt-tab[data-tab-id]');
+            const srcId = _dragTabId;
+            _dragTabId = '';
+            const after = targetEl ? targetEl.classList.contains('rbt-tab-drop-after') : false;
+            clearTabDragIndicators();
+            if (targetEl && targetEl.dataset.tabId && targetEl.dataset.tabId !== srcId) {
+                e.preventDefault();
+                e.stopPropagation();
+                _reorderTabByDrop(srcId, targetEl.dataset.tabId, after);
+            }
+        });
+        tabBar.addEventListener('dragend', () => {
+            _dragTabId = '';
+            clearTabDragIndicators();
         });
     }
 
@@ -21123,6 +21379,9 @@ function _injectBatchTableCSS() {
         .rbt-tab-active::after {
             content:''; position:absolute; bottom:-1px; left:0; right:0; height:2px; background:var(--accent);
         }
+        .rbt-tab-dragging { opacity:0.42; }
+        .rbt-tab-drop-before { box-shadow:inset 3px 0 0 #34d399; }
+        .rbt-tab-drop-after { box-shadow:inset -3px 0 0 #34d399; }
         .rbt-tab-close {
             font-size:14px; line-height:1; opacity:0.4; transition:all .15s; padding:0 2px;
         }

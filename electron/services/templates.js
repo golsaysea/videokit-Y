@@ -427,10 +427,24 @@ function createLibraryStore({ dirName, idPrefix = 'tpl_', entityLabel = '模板'
         const available = new Set(readIndex().map(t => t.id));
         if (ids.some(id => !available.has(id))) throw new Error(`${entityLabel}不存在`);
         const affected = new Set([folderId]);
+        const targetKeySet = Array.isArray(data.folderOrders?.[folderId]) ? new Set(data.folderOrders[folderId]) : null;
         for (const id of ids) {
-            affected.add(data.assignments[id] || '');
+            const prevFolder = data.assignments[id] || '';
+            affected.add(prevFolder);
+            if (prevFolder !== folderId && Array.isArray(data.folderOrders?.[prevFolder])) {
+                data.folderOrders[prevFolder] = data.folderOrders[prevFolder].filter(k => k !== `t:${id}`);
+                if (!prevFolder) data.libraryOrder = [...data.folderOrders['']];
+            }
             if (folderId) data.assignments[id] = folderId;
             else delete data.assignments[id];
+            // Keep existing manual folder order intact by appending newly inserted/moved items at the end.
+            if (targetKeySet && !targetKeySet.has(`t:${id}`)) {
+                data.folderOrders[folderId].push(`t:${id}`);
+                targetKeySet.add(`t:${id}`);
+            }
+        }
+        if (targetKeySet && !folderId) {
+            data.libraryOrder = [...data.folderOrders['']];
         }
         for (const f of data.folders) if (affected.has(f.id)) f.updatedAt = new Date().toISOString();
         writeFolders(data);

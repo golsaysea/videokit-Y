@@ -757,11 +757,8 @@ window.reelsApplyFolderById = async function(targetFolderId = '') {
 
     const directTemplates = allTemplates.filter(t => (st.folderData.assignments[t.id] || '') === folderId);
     const keyOrder = st.folderData.folderOrders?.[folderId || ''] || (folderId ? [] : st.folderData.libraryOrder) || [];
-    const orderedTemplates = (localStorage.getItem(st.cfg.sortKey) || 'manual') === 'manual' && Array.isArray(keyOrder) && keyOrder.length
-        ? (() => {
-            const rank = new Map(keyOrder.map((k, i) => [k, i]));
-            return [...directTemplates].sort((a, b) => (rank.get('t:' + a.id) ?? -1) - (rank.get('t:' + b.id) ?? -1));
-        })()
+    const orderedTemplates = (localStorage.getItem(st.cfg.sortKey) || 'manual') === 'manual'
+        ? _sortDirectByManualOrder(directTemplates, keyOrder, t => 't:' + t.id)
         : directTemplates;
 
     if (!orderedTemplates.length) {
@@ -1028,9 +1025,13 @@ async function _refreshLibraryView(st) {
 
         const query = st.searchTerm.trim();
         const searching = !!query;
-        const items = searching
+        const sortMode = localStorage.getItem(st.cfg.sortKey) || 'manual';
+        const rawDirectItems = searching
             ? allItems.filter(t => _templateMatchesSearch(t, query, _buildTemplateFolderPathText(st.folderData.assignments[t.id] || '', st.folderData.folders, st.cfg.homeLabel)))
             : allItems.filter(t => (st.folderData.assignments[t.id] || '') === st.folderId);
+        const items = (!searching && sortMode === 'manual' && st.mode === 'liveProject')
+            ? [...rawDirectItems].sort(_compareLibraryCreationAndName)
+            : rawDirectItems;
         const childFoldersRaw = searching
             ? []
             : st.folderData.folders.filter(f => (f.parentId || '') === st.folderId);
@@ -1189,13 +1190,27 @@ async function _refreshLibraryView(st) {
 
         const folderOrderKey = st.folderId || '';
         const manualOrderList = st.folderData.folderOrders?.[folderOrderKey] || (!st.folderId ? st.folderData.libraryOrder : null);
-        if (!searching && (localStorage.getItem(st.cfg.sortKey) || 'manual') === 'manual' && Array.isArray(manualOrderList) && manualOrderList.length) {
+        if (!searching && sortMode === 'manual' && Array.isArray(manualOrderList) && manualOrderList.length) {
             const grid = container.querySelector(`.${p}-card-grid`);
             const rank = new Map(manualOrderList.map((id, i) => [id, i]));
+            const metaByKey = new Map([
+                ...folders.map(f => ['f:' + f.id, f]),
+                ...items.map(t => ['t:' + t.id, t]),
+            ]);
             if (grid) {
                 Array.from(grid.children)
                     .filter(el => el.matches('.tpl-card,.tpl-folder-card'))
-                    .sort((a, b) => (rank.get(_libItemKey(a)) ?? -1) - (rank.get(_libItemKey(b)) ?? -1))
+                    .sort((a, b) => {
+                        const kA = _libItemKey(a);
+                        const kB = _libItemKey(b);
+                        const rA = rank.has(kA) ? rank.get(kA) : Number.MAX_SAFE_INTEGER;
+                        const rB = rank.has(kB) ? rank.get(kB) : Number.MAX_SAFE_INTEGER;
+                        if (rA !== rB) return rA - rB;
+                        const isFolderA = a.classList.contains('tpl-folder-card') ? 0 : 1;
+                        const isFolderB = b.classList.contains('tpl-folder-card') ? 0 : 1;
+                        if (isFolderA !== isFolderB) return isFolderA - isFolderB;
+                        return _compareLibraryCreationAndName(metaByKey.get(kA), metaByKey.get(kB));
+                    })
                     .forEach(card => grid.appendChild(card));
             }
         }
@@ -3415,6 +3430,35 @@ function _initLibraryReordering(st, modal, container) {
         }
     });
     grid.addEventListener('dragend', () => { if (dragged) { resetOpacity(); restore(); dragged = null; } });
+}
+
+/** Compare library entries by creation time ascending, then natural numeric name ('默认' anchored first). */
+function _compareLibraryCreationAndName(a, b) {
+    const tA = Date.parse(a?.createdAt || '') || 0;
+    const tB = Date.parse(b?.createdAt || '') || 0;
+    if (tA && tB && tA !== tB) return tA - tB;
+    const nA = String(a?.name || '').trim();
+    const nB = String(b?.name || '').trim();
+    const dA = nA === '默认' || nA.startsWith('默认');
+    const dB = nB === '默认' || nB.startsWith('默认');
+    if (dA !== dB) return dA ? -1 : 1;
+    return nA.localeCompare(nB, 'zh-CN', { numeric: true, sensitivity: 'base' });
+}
+
+/** Sort direct folder items by saved manual order first, placing unranked items stably at the tail. */
+function _sortDirectByManualOrder(items, manualOrder, getKey) {
+    const list = Array.isArray(items) ? [...items] : [];
+    const rank = Array.isArray(manualOrder) && manualOrder.length
+        ? new Map(manualOrder.map((k, i) => [k, i]))
+        : null;
+    return list.sort((a, b) => {
+        const kA = getKey(a);
+        const kB = getKey(b);
+        const rA = rank?.has(kA) ? rank.get(kA) : Number.MAX_SAFE_INTEGER;
+        const rB = rank?.has(kB) ? rank.get(kB) : Number.MAX_SAFE_INTEGER;
+        if (rA !== rB) return rA - rB;
+        return _compareLibraryCreationAndName(a, b);
+    });
 }
 
 function _sortLibraryItems(st, items) {

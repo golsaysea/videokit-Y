@@ -7334,6 +7334,162 @@ test('Project Library auto-archives live workspace tabs (open, hidden & combined
     }
 });
 
+test('Batch Table tab ordering, drag/step/natural sort, folderOrders stability, and unique tab names', async () => {
+    const os = require('node:os');
+    const Module = require('node:module');
+    const origLoad = Module._load;
+    const tmpUserData = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-tab-order-'));
+    const templatesResolved = require.resolve('../electron/services/templates');
+    const mockApp = { getPath: () => tmpUserData };
+    const mockShared = {
+        getCandidateTemplateDirs: () => [path.join(tmpUserData, 'videokit-templates')],
+        getCandidateLiveProjectDirs: () => [path.join(tmpUserData, 'videokit-live-projects')],
+        isIsolatedTestProfile: () => true,
+    };
+
+    try {
+        Module._load = function (request, parent, isMain) {
+            if (request === 'electron') return { app: mockApp };
+            if (request === './sharedProfile' && parent && parent.filename.endsWith(`${path.sep}templates.js`)) {
+                return mockShared;
+            }
+            return origLoad.apply(this, arguments);
+        };
+        delete require.cache[templatesResolved];
+        const tplService = require('../electron/services/templates');
+
+        const f1128 = tplService.createLiveProjectFolder('1128').folder;
+        const pDef = tplService.saveLiveProject({ name: '默认', folderId: f1128.id, projectData: { tasks: [{ baseName: 'd' }] } });
+        const p2 = tplService.saveLiveProject({ name: '标签2', folderId: f1128.id, projectData: { tasks: [{ baseName: 't2' }] } });
+        const p3 = tplService.saveLiveProject({ name: '标签3', folderId: f1128.id, projectData: { tasks: [{ baseName: 't3' }] } });
+        const p4 = tplService.saveLiveProject({ name: '标签4', folderId: f1128.id, projectData: { tasks: [{ baseName: 't4' }] } });
+        const p11 = tplService.saveLiveProject({ name: '标签11', folderId: f1128.id, projectData: { tasks: [{ baseName: 't11' }] } });
+        const p13 = tplService.saveLiveProject({ name: '标签13', folderId: f1128.id, projectData: { tasks: [{ baseName: 't13' }] } });
+
+        // Explicitly re-save 标签11 and 标签13 so their updatedAt timestamps become newest (would previously jump to front!).
+        await new Promise(r => setTimeout(r, 15));
+        tplService.saveLiveProject({ id: p11.id, name: '标签11', folderId: f1128.id, projectData: { tasks: [{ baseName: 't11_edited' }] } });
+        tplService.saveLiveProject({ id: p13.id, name: '标签13', folderId: f1128.id, projectData: { tasks: [{ baseName: 't13_edited' }] } });
+
+        // Pin explicit manual order and then save a new 标签15 into folder -> must append at tail, NOT prepend before index 0!
+        tplService.reorderLiveProjectLibrary([`t:${pDef.id}`, `t:${p2.id}`, `t:${p3.id}`, `t:${p4.id}`, `t:${p11.id}`, `t:${p13.id}`], f1128.id);
+        const p15 = tplService.saveLiveProject({ name: '标签15', folderId: f1128.id, projectData: { tasks: [{ baseName: 't15' }] } });
+        const foldersAfterNew = tplService.readLiveProjectFolders();
+        assert.deepEqual(
+            foldersAfterNew.folderOrders[f1128.id],
+            [`t:${pDef.id}`, `t:${p2.id}`, `t:${p3.id}`, `t:${p4.id}`, `t:${p11.id}`, `t:${p13.id}`, `t:${p15.id}`],
+            'Newly added item inside ordered folder must append at tail rather than prepending before index 0'
+        );
+
+        const apiFetchMock = async (url, init = {}) => {
+            const u = String(url || '');
+            const body = init.body ? JSON.parse(init.body) : {};
+            let res = { success: true };
+            if (u.endsWith('/live-projects/folders/list')) res = tplService.readLiveProjectFolders();
+            else if (u.endsWith('/live-projects/folders/reorder')) res = tplService.reorderLiveProjectLibrary(body.order, body.parentId || '');
+            else if (u.endsWith('/live-projects/list')) res = tplService.listLiveProjects();
+            else if (u.endsWith('/live-projects/get')) res = tplService.getLiveProject(body.id);
+            else if (u.endsWith('/live-projects/get-many')) res = tplService.getLiveProjectsByIds(body.ids || []);
+            else if (u.endsWith('/live-projects/save')) res = tplService.saveLiveProject(body);
+            return { ok: true, async json() { return { data: res }; } };
+        };
+
+        const makeEl = (overrides = {}) => ({
+            value: '', checked: false, disabled: false, textContent: '', innerHTML: '', style: {}, dataset: {},
+            options: [], children: [], classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+            appendChild() {}, removeChild() {}, remove() {}, contains: () => false, addEventListener() {},
+            setAttribute() {}, focus() {}, click() {}, querySelector: () => null, querySelectorAll: () => [],
+            getBoundingClientRect: () => ({ width: 800, height: 600, top: 0, left: 0 }),
+            ...overrides,
+        });
+        const domElements = new Map([
+            ['reels-task-list', makeEl()],
+            ['reels-task-count', makeEl()],
+            ['reels-task-panel-count', makeEl()],
+            ['reels-active-folder-bar', makeEl()],
+            ['reels-batch-table-container', makeEl({ style: { display: 'none' } })],
+            ['reels-work-mode', makeEl({ value: 'srt' })],
+        ]);
+        const timers = [];
+        const sandbox = loadBrowserScript('src/reels-project.js', {
+            window: {
+                innerWidth: 1280, innerHeight: 800, location: { hash: '' },
+                addEventListener() {}, removeEventListener() {},
+                electronAPI: { toFileUrl: (p) => 'file:///' + String(p || '').replace(/\\/g, '/'), getDefaultProjectDir: () => '', saveBatchWorkspace: () => true, readBatchWorkspace: () => '' },
+            },
+            document: {
+                head: makeEl(), body: makeEl(), createElement: () => makeEl(),
+                getElementById: (id) => domElements.get(id) || null,
+                querySelector: () => null, querySelectorAll: () => [],
+                addEventListener() {}, removeEventListener() {},
+            },
+            API_BASE: 'http://127.0.0.1:0/api',
+            apiFetch: apiFetchMock,
+            setTimeout: (fn) => { timers.push(fn); return timers.length; },
+            clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {}, requestAnimationFrame: () => 0,
+            getComputedStyle: () => ({ display: 'none', height: '0px' }),
+            getWritingVisualStyle: (s) => s,
+            reelsRefreshWritingTitleEditor: () => {},
+            reelsRefreshSpeechWritingImageUI: () => {},
+            showToast: () => {}, alert: () => {}, confirm: () => true,
+        });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8'), sandbox, { filename: 'src/reels-batch-table.js' });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8'), sandbox, { filename: 'src/batch-reels.js' });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-templates.js'), 'utf8'), sandbox, { filename: 'src/reels-templates.js' });
+
+        // Opening folder via reelsApplyFolderById preserves exact order even after 标签11/13 updatedAt became newest
+        const applied = await sandbox.window.reelsApplyFolderById(f1128.id);
+        assert.equal(applied, true);
+        let tabNames = JSON.parse(vm.runInContext(`JSON.stringify(_batchTableState.tabs.map(t => t.name))`, sandbox));
+        assert.deepEqual(tabNames, ['默认', '标签2', '标签3', '标签4', '标签11', '标签13', '标签15']);
+
+        // Simulate user's scrambled state inside Batch Table & verify natural sort + unique _addTab naming + drop/step move
+        vm.runInContext(`
+            reelsToggleBatchTable();
+            _batchTableState.tabs = [
+                { id: 't11', name: '标签11', group: '', hidden: false, libraryTemplateId: '${p11.id}', libraryFolderId: '${f1128.id}', tasks: [] },
+                { id: 't13', name: '标签13', group: '', hidden: false, libraryTemplateId: '${p13.id}', libraryFolderId: '${f1128.id}', tasks: [] },
+                { id: 'tdef', name: '默认', group: '', hidden: false, libraryTemplateId: '${pDef.id}', libraryFolderId: '${f1128.id}', tasks: [] },
+                { id: 't4', name: '标签4', group: '', hidden: false, libraryTemplateId: '${p4.id}', libraryFolderId: '${f1128.id}', tasks: [] },
+                { id: 't2', name: '标签2', group: '', hidden: false, libraryTemplateId: '${p2.id}', libraryFolderId: '${f1128.id}', tasks: [] },
+                { id: 't3', name: '标签3', group: '', hidden: false, libraryTemplateId: '${p3.id}', libraryFolderId: '${f1128.id}', tasks: [] },
+                { id: 't15', name: '标签15', group: '', hidden: false, libraryTemplateId: '${p15.id}', libraryFolderId: '${f1128.id}', tasks: [] }
+            ];
+            _batchTableState.activeTabId = 't11';
+            _loadTabTasks(_getActiveTab());
+        `, sandbox);
+
+        // Creating a new tab when 标签15 exists must produce 标签16 (never duplicate existing names)
+        const newTabName = vm.runInContext(`_addTab(undefined, '', { live: false }).name`, sandbox);
+        assert.equal(newTabName, '标签16');
+
+        // Natural sort anchors 默认 first and orders 标签2, 3, 4, 11, 13, 15, 16 numerically
+        sandbox.window.reelsSortBatchTabsNaturally();
+        tabNames = JSON.parse(vm.runInContext(`JSON.stringify(_batchTableState.tabs.map(t => t.name))`, sandbox));
+        assert.deepEqual(tabNames, ['默认', '标签2', '标签3', '标签4', '标签11', '标签13', '标签15', '标签16']);
+
+        // Flush scheduled _persistWorkspaceTabOrderToFolder and confirm folderOrders saved cleanly
+        await Promise.all(timers.map(fn => Promise.resolve(fn()).catch(() => {})));
+        const persisted = tplService.readLiveProjectFolders().folderOrders[f1128.id];
+        assert.deepEqual(persisted, [`t:${pDef.id}`, `t:${p2.id}`, `t:${p3.id}`, `t:${p4.id}`, `t:${p11.id}`, `t:${p13.id}`, `t:${p15.id}`]);
+
+        // Step move & drag-drop move keep UI cleanly synced
+        sandbox.window.reelsMoveBatchTab('t4', 'first');
+        tabNames = JSON.parse(vm.runInContext(`JSON.stringify(_batchTableState.tabs.map(t => t.name))`, sandbox));
+        assert.equal(tabNames[0], '标签4');
+
+        // Batch Table HTML exposes draggable="true" and 🔢 按序排列 control
+        vm.runInContext(`_skipNextApply = true; _renderBatchTable();`, sandbox);
+        const batchHtml = domElements.get('reels-batch-table-container').innerHTML;
+        assert.match(batchHtml, /id="rbt-sort-tabs-btn"/);
+        assert.match(batchHtml, /draggable="true"\s+data-tab-id="/);
+    } finally {
+        Module._load = origLoad;
+        delete require.cache[templatesResolved];
+        fs.rmSync(tmpUserData, { recursive: true, force: true });
+    }
+});
+
 test('Christmas default theme and update reminder prefs (stable ON by default, beta OFF by default with warning remark)', () => {
     const appSrc = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
     const htmlSrc = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
