@@ -242,7 +242,15 @@ const HOLIDAY_ICON_CATALOG = [
     { id: 'sparkle_wand', emoji: '✨', label: '星光魔法棒', category: '书写笔尖', accent: '#FDE047' },
     { id: 'candle_flame', emoji: '🕯️', label: '温暖摇曳烛火', category: '书写笔尖', accent: '#F97316' },
     { id: 'feather_gold', emoji: '🪽', label: '鎏金神圣金羽', category: '书写笔尖', accent: '#FDE047' },
-    // ── ✨ 高清实拍 / 油画阳光去底贴纸（含圣诞红帽信鸽 & 明亮日光照动物） ──
+    // ── ✨ 高清实拍 / 油画阳光去底贴纸（置顶 8 款国家地理实拍级真动态北美红雀 + 圣诞红帽信鸽 & 明亮日光照动物） ──
+    { id: 'real_cardinal_flying', emoji: '🐦', label: '实拍展翅悬停红雀', category: '高清写实', alsoInCardinal: true, isRealCardinalIcon: true, accent: '#DC2626' },
+    { id: 'real_cardinal_perch_pine', emoji: '🌲', label: '实拍雪松栖枝红雀', category: '高清写实', alsoInCardinal: true, isRealCardinalIcon: true, accent: '#DC2626' },
+    { id: 'real_cardinal_singing_glow', emoji: '🎵', label: '实拍仰首欢唱红雀', category: '高清写实', alsoInCardinal: true, isRealCardinalIcon: true, accent: '#F59E0B' },
+    { id: 'real_cardinal_angel_halo', emoji: '✨', label: '实拍圣光守护红雀', category: '高清写实', alsoInCardinal: true, isRealCardinalIcon: true, accent: '#FACC15' },
+    { id: 'real_cardinal_olive_cross', emoji: '✝️', label: '实拍衔金十字红雀', category: '高清写实', alsoInCardinal: true, isRealCardinalIcon: true, accent: '#FBBF24' },
+    { id: 'real_cardinal_couple_heart', emoji: '💑', label: '实拍雌雄双雀依偎', category: '高清写实', alsoInCardinal: true, isRealCardinalIcon: true, accent: '#FB7185' },
+    { id: 'real_cardinal_snow_lantern', emoji: '🏮', label: '实拍暖灯雪夜红雀', category: '高清写实', alsoInCardinal: true, isRealCardinalIcon: true, accent: '#F97316' },
+    { id: 'real_cardinal_landing_hover', emoji: '🪽', label: '实拍张尾减速降落', category: '高清写实', alsoInCardinal: true, isRealCardinalIcon: true, accent: '#EF4444' },
     { id: 'xmas_mail_dove', emoji: '🕊️', label: '圣诞红帽信鸽', category: '高清写实', accent: '#DC2626', spriteKey: 'sticker_xmas_mail_dove' },
     { id: 'bright_oil_dove', emoji: '🕊️', label: '油画鎏金白鸽', category: '高清写实', accent: '#F59E0B', spriteKey: 'sticker_bright_oil_dove' },
     { id: 'bright_photo_dove', emoji: '🕊️', label: '写实圣光白鸽', category: '高清写实', accent: '#E2E8F0', spriteKey: 'sticker_bright_photo_dove' },
@@ -900,6 +908,346 @@ function _holidayHollyLeaf(ctx, cx, cy, angle, scale = 1.0, dark = false) {
     ctx.restore();
 }
 
+const _REAL_CARDINAL_ICON_IDS = new Set([
+    'real_cardinal_flying',
+    'real_cardinal_perch_pine',
+    'real_cardinal_singing_glow',
+    'real_cardinal_angel_halo',
+    'real_cardinal_olive_cross',
+    'real_cardinal_couple_heart',
+    'real_cardinal_snow_lantern',
+    'real_cardinal_landing_hover',
+]);
+
+const _REAL_CARDINAL_PIVOTS = {
+    sticker_real_cardinal_fly_up:   { anchorX: 0.208, anchorY: 0.519, bodyScale: 0.90 },
+    sticker_real_cardinal_fly_mid:  { anchorX: 0.396, anchorY: 0.438, bodyScale: 1.06 },
+    sticker_real_cardinal_fly_down: { anchorX: 0.257, anchorY: 0.294, bodyScale: 0.88 },
+};
+
+function _drawFlappingRealCardinalUnit(ctx, ox, oy, unitScale, t, fps, circleFallback) {
+    const cycleKeys = [
+        'sticker_real_cardinal_fly_up',
+        'sticker_real_cardinal_fly_mid',
+        'sticker_real_cardinal_fly_down',
+        'sticker_real_cardinal_fly_mid',
+    ];
+    for (let i = 0; i < cycleKeys.length; i++) _resolveBrightSpriteImage(cycleKeys[i]);
+    const rawPos = Math.max(0, t * (fps || 8.8));
+    const idx0 = Math.floor(rawPos) % 4;
+    const idx1 = (idx0 + 1) % 4;
+    const frac = rawPos - Math.floor(rawPos);
+    const liftY = Math.sin(rawPos * Math.PI * 0.5) * 0.028;
+
+    let drewAny = false;
+    const drawPose = (key, alpha) => {
+        const im = _resolveBrightSpriteImage(key);
+        if (!im || typeof ctx.drawImage !== 'function' || alpha <= 0.01) return;
+        const iw = Number(im.naturalWidth || im.width || 480);
+        const ih = Number(im.naturalHeight || im.height || 480);
+        const meta = _REAL_CARDINAL_PIVOTS[key] || { anchorX: 0.35, anchorY: 0.45, bodyScale: 1 };
+        const w = unitScale * meta.bodyScale;
+        const h = w * (ih / Math.max(1, iw));
+        ctx.save();
+        ctx.globalAlpha = (ctx.globalAlpha ?? 1) * alpha;
+        ctx.drawImage(im, -w * meta.anchorX, -h * meta.anchorY, w, h);
+        ctx.restore();
+        drewAny = true;
+    };
+
+    ctx.save();
+    ctx.translate(ox, oy + liftY);
+    if (frac > 0.72) {
+        const blend = (frac - 0.72) / 0.28;
+        drawPose(cycleKeys[idx0], 1 - blend * 0.45);
+        drawPose(cycleKeys[idx1], blend * 0.85);
+    } else {
+        drawPose(cycleKeys[idx0], 1);
+    }
+    if (!drewAny && typeof circleFallback === 'function') {
+        circleFallback(0, 0, 0.26, '#DC2626', '#FEF08A', 0.02);
+        circleFallback(-0.08, -0.06, 0.05, '#111827');
+    }
+    ctx.restore();
+}
+
+function _drawTumblingRealFeatherUnit(ctx, fx, fy, fSize, rotRad, flipPhase, alpha) {
+    const im = _resolveBrightSpriteImage('sticker_real_cardinal_feather');
+    if (!im || typeof ctx.drawImage !== 'function' || alpha <= 0.01) return;
+    const iw = Number(im.naturalWidth || im.width || 320);
+    const ih = Number(im.naturalHeight || im.height || 314);
+    const fh = fSize * (ih / Math.max(1, iw));
+    ctx.save();
+    ctx.globalAlpha = (ctx.globalAlpha ?? 1) * alpha;
+    ctx.translate(fx, fy);
+    ctx.rotate(rotRad);
+    const cosFlip = Math.cos(flipPhase);
+    ctx.scale(Math.max(0.24, Math.abs(cosFlip)) * (cosFlip < 0 ? -1 : 1), 1);
+    ctx.drawImage(im, -fSize * 0.5, -fh * 0.5, fSize, fh);
+    ctx.restore();
+}
+
+function _drawPhotorealCardinalSticker(ctx, kind, t, opts, circle) {
+    const isThumb = Boolean(opts && opts.thumbnail);
+    switch (kind) {
+        case 'real_cardinal_flying': {
+            const glow = _holidayRadGrad(ctx, 0, 0, 0.03, 0, 0, 0.48, [
+                [0, 'rgba(254, 240, 138, 0.34)'],
+                [0.6, 'rgba(239, 68, 68, 0.12)'],
+                [1, 'rgba(239, 68, 68, 0)'],
+            ], 'rgba(254, 240, 138, 0.18)');
+            circle(0, 0, 0.48, glow);
+            _drawFlappingRealCardinalUnit(ctx, -0.06, 0.02, 0.86, isThumb ? 0.12 : t, 8.8, circle);
+            if (!isThumb) {
+                for (let i = 0; i < 5; i++) {
+                    const a = t * 2.2 + i * 1.25;
+                    circle(Math.cos(a) * 0.35, Math.sin(a * 1.3) * 0.23 + 0.08, 0.017, i % 2 === 0 ? 'rgba(254,240,138,0.88)' : 'rgba(255,255,255,0.88)');
+                }
+            }
+            break;
+        }
+        case 'real_cardinal_perch_pine': {
+            const im = _resolveBrightSpriteImage('sticker_real_cardinal_perch_pine');
+            if (im && typeof ctx.drawImage === 'function') {
+                const iw = Number(im.naturalWidth || im.width || 416);
+                const ih = Number(im.naturalHeight || im.height || 480);
+                const fit = 0.94 / Math.max(iw, ih, 1);
+                const dw = iw * fit, dh = ih * fit;
+                const breath = isThumb ? 1 : (1 + Math.sin(t * 3.4) * 0.022);
+                const sway = isThumb ? 0 : (Math.sin(t * 1.9) * 0.032);
+                ctx.save();
+                ctx.rotate(sway);
+                ctx.scale(1, breath);
+                ctx.drawImage(im, -dw * 0.5, -dh * 0.5, dw, dh);
+                ctx.restore();
+            } else {
+                circle(0, 0, 0.30, '#DC2626', '#16A34A', 0.03);
+            }
+            if (!isThumb) {
+                for (let i = 0; i < 6; i++) {
+                    const sx = Math.sin(i * 4.1 + t * 1.2) * 0.36;
+                    const sy = ((t * 0.28 + i * 0.17) % 1 - 0.5) * 0.82;
+                    circle(sx, sy, 0.018, 'rgba(255,255,255,0.88)');
+                }
+            }
+            break;
+        }
+        case 'real_cardinal_singing_glow': {
+            const im = _resolveBrightSpriteImage('sticker_real_cardinal_singing_up');
+            if (im && typeof ctx.drawImage === 'function') {
+                const iw = Number(im.naturalWidth || im.width || 264);
+                const ih = Number(im.naturalHeight || im.height || 460);
+                const fit = 0.94 / Math.max(iw, ih, 1);
+                const dw = iw * fit, dh = ih * fit;
+                const bob = isThumb ? 0 : (Math.sin(t * 6.5) * 0.03);
+                ctx.save();
+                ctx.rotate(bob);
+                ctx.scale(1 + (isThumb ? 0 : Math.abs(Math.sin(t * 6.5)) * 0.025), 1);
+                ctx.drawImage(im, -dw * 0.55, -dh * 0.48, dw, dh);
+                ctx.restore();
+            } else {
+                circle(0, 0, 0.28, '#DC2626', '#F59E0B', 0.03);
+            }
+            const beakX = 0.08, beakY = -0.27;
+            for (let k = 0; k < 3; k++) {
+                const p = ((isThumb ? 0.25 : t * 1.35) + k * 0.33) % 1;
+                ctx.save();
+                ctx.strokeStyle = `rgba(253, 224, 71, ${((1 - p) * 0.85).toFixed(2)})`;
+                ctx.lineWidth = 0.018;
+                ctx.beginPath();
+                ctx.arc(beakX, beakY, 0.065 + p * 0.24, -0.95, 0.25);
+                ctx.stroke();
+                ctx.restore();
+            }
+            if (!isThumb && typeof ctx.fillText === 'function') {
+                const notes = ['♪', '♫'];
+                for (let n = 0; n < 2; n++) {
+                    const np = (t * 0.85 + n * 0.5) % 1;
+                    ctx.save();
+                    ctx.fillStyle = `rgba(254, 240, 138, ${((1 - np) * 0.95).toFixed(2)})`;
+                    ctx.font = 'bold 0.13px serif';
+                    ctx.fillText(notes[n], beakX + 0.10 + np * 0.20, beakY - 0.04 - np * 0.18);
+                    ctx.restore();
+                }
+            }
+            break;
+        }
+        case 'real_cardinal_angel_halo': {
+            const pulse = isThumb ? 0.95 : (0.78 + 0.22 * Math.sin(t * 3.0));
+            const aura = _holidayRadGrad(ctx, 0, -0.04, 0.03, 0, 0, 0.48, [
+                [0, `rgba(254, 249, 195, ${(0.58 * pulse).toFixed(2)})`],
+                [0.55, `rgba(251, 191, 36, ${(0.24 * pulse).toFixed(2)})`],
+                [1, 'rgba(251, 191, 36, 0)'],
+            ], 'rgba(254, 249, 195, 0.35)');
+            circle(0, 0, 0.48, aura);
+            const im = _resolveBrightSpriteImage('sticker_real_cardinal_perch_pine');
+            _resolveBrightSpriteImage('sticker_real_cardinal_feather');
+            if (im && typeof ctx.drawImage === 'function') {
+                const iw = Number(im.naturalWidth || im.width || 416);
+                const ih = Number(im.naturalHeight || im.height || 480);
+                const fit = 0.88 / Math.max(iw, ih, 1);
+                const dw = iw * fit, dh = ih * fit;
+                ctx.drawImage(im, -dw * 0.5, -dh * 0.46, dw, dh);
+            } else {
+                circle(0, 0, 0.28, '#DC2626', '#FACC15', 0.03);
+            }
+            ctx.save();
+            ctx.translate(0.03, -0.40 + (isThumb ? 0 : Math.sin(t * 2.6) * 0.012));
+            ctx.strokeStyle = `rgba(254, 240, 138, ${(0.94 * pulse).toFixed(2)})`;
+            ctx.lineWidth = 0.026;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 0.14, 0.042, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+            if (!isThumb) {
+                for (let f = 0; f < 2; f++) {
+                    const fp = (t * 0.42 + f * 0.5) % 1;
+                    const fx = (f === 0 ? -1 : 1) * 0.25 + Math.sin(t * 2.4 + f) * 0.05;
+                    const fy = -0.10 + fp * 0.52;
+                    _drawTumblingRealFeatherUnit(ctx, fx, fy, 0.18, fp * 2.2 + f, t * 2.2 + f, (1 - fp) * 0.92);
+                }
+            }
+            break;
+        }
+        case 'real_cardinal_olive_cross': {
+            _drawFlappingRealCardinalUnit(ctx, 0.02, -0.03, 0.82, isThumb ? 0.12 : t, 8.4, circle);
+            const bx = -0.23;
+            const by = -0.02 + (isThumb ? 0 : Math.sin(t * 8.4 * Math.PI * 0.5) * 0.022);
+            ctx.save();
+            ctx.translate(bx, by);
+            ctx.rotate(isThumb ? 0 : Math.sin(t * 3.8) * 0.18);
+            ctx.fillStyle = '#16A34A';
+            ctx.beginPath(); ctx.ellipse(-0.035, 0, 0.038, 0.017, -0.4, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(0.035, 0, 0.038, 0.017, 0.4, 0, Math.PI * 2); ctx.fill();
+            circle(0, 0, 0.018, '#DC2626');
+            ctx.strokeStyle = '#FEF08A';
+            ctx.lineWidth = 0.032;
+            ctx.beginPath();
+            ctx.moveTo(0, 0.02); ctx.lineTo(0, 0.23);
+            ctx.moveTo(-0.072, 0.09); ctx.lineTo(0.072, 0.09);
+            ctx.stroke();
+            ctx.restore();
+            break;
+        }
+        case 'real_cardinal_couple_heart': {
+            const im = _resolveBrightSpriteImage('sticker_real_cardinal_couple_branch');
+            if (im && typeof ctx.drawImage === 'function') {
+                const iw = Number(im.naturalWidth || im.width || 520);
+                const ih = Number(im.naturalHeight || im.height || 378);
+                const fit = 0.96 / Math.max(iw, ih, 1);
+                const dw = iw * fit, dh = ih * fit;
+                ctx.save();
+                if (!isThumb) {
+                    ctx.rotate(Math.sin(t * 2.1) * 0.024);
+                    ctx.scale(1 + Math.sin(t * 3.2) * 0.016, 1 + Math.cos(t * 3.2) * 0.016);
+                }
+                ctx.drawImage(im, -dw * 0.5, -dh * 0.45, dw, dh);
+                ctx.restore();
+            } else {
+                circle(-0.12, 0, 0.20, '#DC2626');
+                circle(0.12, 0.02, 0.19, '#B45309');
+            }
+            for (let k = 0; k < (isThumb ? 1 : 3); k++) {
+                const p = isThumb ? 0.2 : ((t * 0.65 + k * 0.33) % 1);
+                const hx = (isThumb ? 0 : Math.sin(t * 2.5 + k * 2) * 0.05) - 0.02;
+                const hy = -0.14 - p * 0.26;
+                const s = 0.042 + (1 - p) * 0.022;
+                ctx.save();
+                ctx.translate(hx, hy);
+                ctx.globalAlpha = (ctx.globalAlpha ?? 1) * (1 - p) * 0.92;
+                ctx.fillStyle = k % 2 === 0 ? '#FB7185' : '#FDE047';
+                ctx.beginPath();
+                ctx.moveTo(0, s * 0.4);
+                ctx.bezierCurveTo(-s, -s * 0.4, -s * 0.5, -s * 1.1, 0, -s * 0.45);
+                ctx.bezierCurveTo(s * 0.5, -s * 1.1, s, -s * 0.4, 0, s * 0.4);
+                ctx.fill();
+                ctx.restore();
+            }
+            break;
+        }
+        case 'real_cardinal_snow_lantern': {
+            const flicker = isThumb ? 0.95 : (0.84 + 0.16 * Math.sin(t * 9.5) * Math.cos(t * 4.3));
+            const swing = isThumb ? 0 : (Math.sin(t * 2.4) * 0.045);
+            const lx = -0.24, ly = -0.04;
+            const lGlow = _holidayRadGrad(ctx, lx, ly, 0.02, lx, ly, 0.44 + (isThumb ? 0 : flicker * 0.04), [
+                [0, `rgba(254, 243, 199, ${(0.95 * flicker).toFixed(2)})`],
+                [0.45, `rgba(245, 158, 11, ${(0.42 * flicker).toFixed(2)})`],
+                [1, 'rgba(245, 158, 11, 0)'],
+            ], 'rgba(245, 158, 11, 0.35)');
+            circle(lx, ly, 0.44, lGlow);
+            ctx.save();
+            ctx.translate(lx, ly - 0.16);
+            if (swing) ctx.rotate(swing);
+            ctx.translate(0, 0.16);
+            ctx.fillStyle = `rgba(253, 224, 71, ${(0.90 * flicker).toFixed(2)})`;
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 0.016;
+            ctx.beginPath();
+            ctx.moveTo(-0.068, -0.095); ctx.lineTo(0.068, -0.095);
+            ctx.lineTo(0.052, 0.105); ctx.lineTo(-0.052, 0.105);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#0F172A';
+            ctx.fillRect(-0.082, -0.12, 0.164, 0.028);
+            ctx.fillRect(-0.072, 0.10, 0.144, 0.028);
+            ctx.beginPath(); ctx.moveTo(-0.088, -0.12); ctx.lineTo(0, -0.185); ctx.lineTo(0.088, -0.12); ctx.closePath(); ctx.fill();
+            ctx.restore();
+            const im = _resolveBrightSpriteImage('sticker_real_cardinal_perch_pine');
+            if (im && typeof ctx.drawImage === 'function') {
+                const iw = Number(im.naturalWidth || im.width || 416);
+                const ih = Number(im.naturalHeight || im.height || 480);
+                const fit = 0.82 / Math.max(iw, ih, 1);
+                const dw = iw * fit, dh = ih * fit;
+                ctx.save();
+                if (!isThumb) {
+                    ctx.rotate(Math.sin(t * 2.0 + 0.6) * 0.026);
+                    ctx.scale(1, 1 + Math.sin(t * 3.6) * 0.022);
+                }
+                ctx.drawImage(im, -dw * 0.32, -dh * 0.45, dw, dh);
+                ctx.restore();
+            } else {
+                circle(0.10, 0, 0.24, '#DC2626');
+            }
+            if (!isThumb) {
+                for (let i = 0; i < 5; i++) {
+                    const sx = Math.sin(i * 3.7 + t * 1.1) * 0.38;
+                    const sy = ((t * 0.26 + i * 0.2) % 1 - 0.5) * 0.80;
+                    circle(sx, sy, 0.016, i % 2 === 0 ? 'rgba(254,243,199,0.9)' : 'rgba(255,255,255,0.86)');
+                }
+            }
+            break;
+        }
+        case 'real_cardinal_landing_hover': {
+            const im = _resolveBrightSpriteImage('sticker_real_cardinal_hover_brake');
+            if (im && typeof ctx.drawImage === 'function') {
+                const iw = Number(im.naturalWidth || im.width || 520);
+                const ih = Number(im.naturalHeight || im.height || 472);
+                const fit = 0.96 / Math.max(iw, ih, 1);
+                const dw = iw * fit, dh = ih * fit;
+                const flare = isThumb ? 1 : (1 + Math.sin(t * 7.5) * 0.042);
+                const hoverY = isThumb ? 0 : (Math.cos(t * 7.5) * 0.022);
+                ctx.save();
+                ctx.translate(0, hoverY);
+                ctx.scale(flare, 2 - flare * 0.98);
+                ctx.drawImage(im, -dw * 0.5, -dh * 0.48, dw, dh);
+                ctx.restore();
+            } else {
+                circle(0, 0, 0.30, '#DC2626', '#FEF08A', 0.025);
+            }
+            if (!isThumb) {
+                for (let s = 0; s < 8; s++) {
+                    const p = (t * 1.4 + s * 0.125) % 1;
+                    const dir = s % 2 === 0 ? 1 : -1;
+                    const sx = dir * (0.06 + p * 0.32);
+                    const sy = 0.29 - Math.sin(p * Math.PI) * 0.09;
+                    circle(sx, sy, 0.024 * (1 - p * 0.5), `rgba(255,255,255,${((1 - p) * 0.78).toFixed(2)})`);
+                }
+            }
+            break;
+        }
+    }
+}
+
 /**
  * Draw any of the 32 high-craft shaded Christmas/Holiday icons centered around (cx, cy).
  * Used cleanly by both standalone draggable sticker overlays AND subtitle companion/thumb badges.
@@ -941,6 +1289,12 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
         if (fill) { ctx.fillStyle = fill; ctx.fill(); }
         if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
     };
+
+    if (_REAL_CARDINAL_ICON_IDS.has(kind)) {
+        _drawPhotorealCardinalSticker(ctx, kind, t, opts, circle);
+        ctx.restore();
+        return true;
+    }
 
     const spriteSpec = _BRIGHT_SPRITE_ICON_ASSETS[kind];
     if (spriteSpec) {

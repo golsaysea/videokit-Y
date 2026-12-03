@@ -7852,8 +7852,8 @@ test('All 256 scroll presets (sc-01..sc-256) + all boards & 78 emblems render cl
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, REELS_SCROLL_PRESET_ID_MAP, resolveBuiltinPreset } = sandbox.window;
 
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 260, 'Expected all 260 built-in scroll style presets');
-    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 520, 'Expected all 520 scroll preset ID mappings (sc-01..260 & scroll-01..260)');
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 266, 'Expected all 266 built-in scroll style presets');
+    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 532, 'Expected all 532 scroll preset ID mappings (sc-01..266 & scroll-01..266)');
 
     const newBoardIds = [
         'kraft_torn_note', 'kraft_stamped_letter', 'kraft_espresso_prayer',
@@ -7925,7 +7925,7 @@ test('All 256 scroll presets (sc-01..sc-256) + all boards & 78 emblems render cl
     const seenCardBoardsInNaSpecs = new Set();
     const seenCategories = new Set();
     const seenXmasEmblems = new Set();
-    for (let num = 1; num <= 260; num++) {
+    for (let num = 1; num <= 266; num++) {
         const pad = num < 10 ? `0${num}` : `${num}`;
         const scId = `sc-${pad}`;
         const aliasId = `scroll-${pad}`;
@@ -7941,7 +7941,7 @@ test('All 256 scroll presets (sc-01..sc-256) + all boards & 78 emblems render cl
         if (style.bg_enabled && style.bg_style) {
             assert.ok(ReelsBrushEngine.CARD_BACKGROUND_STYLES[style.bg_style], `${scId} bg_style ${style.bg_style} must exist`);
         }
-        if (num >= 49) {
+        if (num >= 49 && num <= 260) {
             seenCardBoardsInNaSpecs.add(style.bg_style);
             assert.strictEqual(style.bg_width, 0, `${scId} card width must auto-follow subtitle clip box (bg_width === 0)`);
             assert.strictEqual(style.bg_height, 0, `${scId} card height must auto-follow subtitle clip box (bg_height === 0)`);
@@ -8244,7 +8244,7 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     const modal = appendedById['rop-scroll-style-picker-popover'];
     assert.ok(modal && modal.classList.contains('rsl-backdrop'), 'Modal #rop-scroll-style-picker-popover must use rsl-backdrop class');
     assert.ok(modal.innerHTML.includes('rsl-dialog'), 'Modal must render centered .rsl-dialog');
-    assert.strictEqual(modal.querySelectorAll('.rsl-card').length, 260, 'All 260 scroll cards must render inside studio grid');
+    assert.strictEqual(modal.querySelectorAll('.rsl-card').length, 266, 'All 266 scroll cards must render inside studio grid');
     assert.ok(modal.querySelectorAll('.rsl-chip').length >= 12, 'Expected full material/element filter chips including life and christmas');
     assert.ok(rafQueue.length > 0, 'Lazy canvas thumbnail & stage RAF loops must be scheduled');
 
@@ -8258,8 +8258,8 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     assert.ok(oldPhotoChip, 'Expected 老照片 filter chip');
     oldPhotoChip.dispatchEvent({ type: 'click' });
     const visibleAfterChip = modal.querySelectorAll('.rsl-card').filter(c => c.style.display !== 'none');
-    assert.ok(visibleAfterChip.length > 0 && visibleAfterChip.length < 260, 'Selecting oldphoto chip should filter cards');
-    assert.ok(modal.querySelector('.rsl-count-readout').textContent.includes(`显示 ${visibleAfterChip.length} / 260`));
+    assert.ok(visibleAfterChip.length > 0 && visibleAfterChip.length < 266, 'Selecting oldphoto chip should filter cards');
+    assert.ok(modal.querySelector('.rsl-count-readout').textContent.includes(`显示 ${visibleAfterChip.length} / 266`));
 
     // Verify Christmas chip shows all 50 Christmas cards sc-149..sc-198 (and does NOT include sc-199..sc-214 Thanksgiving cards)
     oldPhotoChip.dispatchEvent({ type: 'click' });
@@ -8267,7 +8267,7 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     assert.ok(xmasChip, 'Expected 🎄 圣诞贺卡 filter chip');
     xmasChip.dispatchEvent({ type: 'click' });
     const xmasCards = modal.querySelectorAll('.rsl-card').filter(c => c.style.display !== 'none');
-    assert.ok(xmasCards.length >= 50 && xmasCards.length < 260, `Expected >= 50 Christmas scroll cards without overflowing into sc-199..214, got ${xmasCards.length}`);
+    assert.ok(xmasCards.length >= 50 && xmasCards.length < 266, `Expected >= 50 Christmas scroll cards without overflowing into sc-199..214, got ${xmasCards.length}`);
 
     // Verify Thanksgiving chip shows all 16 Thanksgiving cards sc-199..sc-214 minimalist autumn/prayer cards
     xmasChip.dispatchEvent({ type: 'click' });
@@ -8275,7 +8275,7 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     assert.ok(thxChip, 'Expected 🍂 感恩节极简 filter chip');
     thxChip.dispatchEvent({ type: 'click' });
     const thxCards = modal.querySelectorAll('.rsl-card').filter(c => c.style.display !== 'none');
-    assert.ok(thxCards.length >= 16 && thxCards.length < 260, `Expected >= 16 Thanksgiving scroll cards without leaking Christmas deck, got ${thxCards.length}`);
+    assert.ok(thxCards.length >= 16 && thxCards.length < 266, `Expected >= 16 Thanksgiving scroll cards without leaking Christmas deck, got ${thxCards.length}`);
 
     // Clear chip & search for 白头鹰
     thxChip.dispatchEvent({ type: 'click' });
@@ -15413,7 +15413,7 @@ test('Unified 91 animated sticker/cursor icons, pencil + line-by-line (逐行) a
     vm.runInContext(overlaySrc, sandbox);
 
     const catalog = sandbox.window.HOLIDAY_ICON_CATALOG;
-    assert.strictEqual(catalog.length, 221, `Expected unified 221-item icon catalog (134 + 36 luxury + 20 holiday word + 15 apocalypse warning + 16 viral morph stickers), got ${catalog.length}`);
+    assert.strictEqual(catalog.length, 229, `Expected unified 229-item icon catalog (221 + 8 photorealistic cardinal icons), got ${catalog.length}`);
     const newAnimatedIds = [
         'us_patriotic_rose', 'us_texas_bluebonnet', 'us_sunflower_liberty', 'us_dogwood_blossom',
         'us_waving_flag', 'us_flag_heart', 'canada_maple_flag', 'us_canada_friendship_flags',
@@ -18347,7 +18347,7 @@ test('Breakthrough 3D-ornamented scroll cards (sc-233..sc-240) & sculpted card s
     loadBrowserScript('src/reels-presets-init.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 260);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 266);
 
     const newShapes = ['cathedral_pointed', 'baroque_cartouche', 'herald_shield', 'scallop_cloud'];
     const ctx = makeCtx();
@@ -18405,7 +18405,7 @@ test('Breakthrough 3D-ornamented scroll cards (sc-233..sc-240) & sculpted card s
 
 test('Winter snow scenery ornaments (47 assets), sc-241..sc-248 scroll cards & winter cursor mappings render cleanly', () => {
     const assets = require(path.join(ROOT, 'src/reels-intro-assets.js'));
-    assert.strictEqual(Object.keys(assets).length, 47, 'Expected 47 offline assets (including 4 winter snow + 4 NYE 2026->2027 ornaments)');
+    assert.strictEqual(Object.keys(assets).length, 55, 'Expected 55 offline assets (including 4 winter snow + 4 NYE 2026->2027 ornaments + 8 photorealistic cardinal sprites)');
     for (const k of [
         'ornament_winter_frosted_snowflake',
         'ornament_winter_icicle_garland',
@@ -18463,11 +18463,14 @@ test('Winter snow scenery ornaments (47 assets), sc-241..sc-248 scroll cards & w
         createRadialGradient() { return { addColorStop() {} }; },
         createPattern() { return null; },
     });
+    const offscreenCanvases = [];
     const fakeDoc = {
         visibilityState: 'visible',
         createElement(tag) {
             if (tag === 'canvas') {
-                return { width: 1080, height: 1920, _ctx: null, getContext() { return this._ctx || (this._ctx = makeCtx()); } };
+                const cv = { width: 1080, height: 1920, _ctx: null, getContext() { return this._ctx || (this._ctx = makeCtx()); } };
+                offscreenCanvases.push(cv);
+                return cv;
             }
             return { style: {} };
         },
@@ -18482,7 +18485,7 @@ test('Winter snow scenery ornaments (47 assets), sc-241..sc-248 scroll cards & w
     loadBrowserScript('src/reels-presets-init.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 260);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 266);
 
     const ctx = makeCtx();
     for (let n = 241; n <= 248; n++) {
@@ -18515,7 +18518,7 @@ test('Winter snow scenery ornaments (47 assets), sc-241..sc-248 scroll cards & w
 
 test('NYE 2026->2027 viral suite: 4 baked ornaments (47 assets), 8 animated icons (130 catalog), sub-312..sub-319 & sc-249..sc-256 render with time sync', () => {
     const assets = require(path.join(ROOT, 'src/reels-intro-assets.js'));
-    assert.strictEqual(Object.keys(assets).length, 47, 'Expected 47 offline assets including 4 NYE 2026->2027 ornaments');
+    assert.strictEqual(Object.keys(assets).length, 55, 'Expected 55 offline assets including 4 NYE 2026->2027 ornaments and 8 photorealistic cardinal sprites');
     for (const k of [
         'ornament_nye_champagne_flutes',
         'ornament_nye_midnight_clock',
@@ -18564,11 +18567,14 @@ test('NYE 2026->2027 viral suite: 4 baked ornaments (47 assets), 8 animated icon
         };
     };
 
+    const offscreenCanvases = [];
     const fakeDoc = {
         visibilityState: 'visible',
         createElement(tag) {
             if (tag === 'canvas') {
-                return { width: 1080, height: 1920, _ctx: null, getContext() { return this._ctx || (this._ctx = makeCtx()); } };
+                const cv = { width: 1080, height: 1920, _ctx: null, getContext() { return this._ctx || (this._ctx = makeCtx()); } };
+                offscreenCanvases.push(cv);
+                return cv;
             }
             return { style: {} };
         },
@@ -18584,8 +18590,8 @@ test('NYE 2026->2027 viral suite: 4 baked ornaments (47 assets), 8 animated icon
     loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, ReelsCanvasRenderer, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset, HOLIDAY_ICON_CATALOG, drawHolidayStickerIcon, drawSpeechWritingTip } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 260);
-    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 221);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 266);
+    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 229);
 
     // Verify all 8 NYE 2026->2027 icons exist, render as both sticker & cursor, and animate across t=0 vs t=0.42
     const nyeIconIds = [
@@ -18773,11 +18779,14 @@ test('Wave-2 NYE 2026->2027 suite: 6 kinetic openers (145 visible), 4 animated i
             createPattern: () => null,
         };
     };
+    const offscreenCanvases = [];
     const fakeDoc = {
         visibilityState: 'visible',
         createElement(tag) {
             if (tag === 'canvas') {
-                return { width: 1080, height: 1920, _ctx: null, getContext() { return this._ctx || (this._ctx = makeCtx()); } };
+                const cv = { width: 1080, height: 1920, _ctx: null, getContext() { return this._ctx || (this._ctx = makeCtx()); } };
+                offscreenCanvases.push(cv);
+                return cv;
             }
             return { style: {} };
         },
@@ -18808,8 +18817,8 @@ test('Wave-2 NYE 2026->2027 suite: 6 kinetic openers (145 visible), 4 animated i
 
     const visibleIntros = Object.entries(ReelsOverlay.INTRO_COUNTDOWN_PRESETS).filter(([, v]) => !v.hiddenFromIntroPicker);
     assert.strictEqual(visibleIntros.length, 207, 'Expected 207 visible intro openers including 36 Luxury Light Show + 12 English/Holiday + 16 Viral Morph openers');
-    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 221, 'Expected 221 animated icons in catalog including 36 Luxury + 20 Holiday Word + 15 Apocalypse Warning + 16 Viral Morph stickers');
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 260, 'Expected 260 built-in scroll cards');
+    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 229, 'Expected 229 animated icons in catalog including 8 photorealistic cardinal icons');
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 266, 'Expected 266 built-in scroll cards');
 
     // 1. All 6 Wave-2 openers render cleanly, animate across t=0.4 vs t=2.2, map audio & timeline label
     const wave2Openers = [
@@ -19078,11 +19087,14 @@ test('Luxury Light Show NYE/Xmas openers, cumulative T-subtitle highlight (sub-3
             createPattern: () => null,
         };
     };
+    const offscreenCanvases = [];
     const fakeDoc = {
         visibilityState: 'visible',
         createElement(tag) {
             if (tag === 'canvas') {
-                return { width: 1080, height: 1920, _ctx: null, getContext() { return this._ctx || (this._ctx = makeCtx()); } };
+                const cv = { width: 1080, height: 1920, _ctx: null, getContext() { return this._ctx || (this._ctx = makeCtx()); } };
+                offscreenCanvases.push(cv);
+                return cv;
             }
             return { style: {} };
         },
@@ -20885,4 +20897,188 @@ test('🛡️ v4.7.11 渲染进程防崩溃 (ASUS OOM / -36861): 贴纸隐藏 Vi
     const mainSrc = fs.readFileSync(path.join(ROOT, 'electron/main.js'), 'utf8');
     assert.ok(tplSrc.includes('stageCanvas.width = 0;'), 'reels-templates.js must zero offscreen 1080x1920 stageCanvas in finally');
     assert.ok(mainSrc.includes('uploadToServer: false'), 'electron/main.js must initialize local-only offline crashReporter');
+});
+
+test('Photorealistic Northern Cardinal animated icons (8 sprites) + Facebook Reel 1651575296771858 per-line frosted capsule scroll (sc-261..sc-266)', () => {
+    const assets = require(path.join(ROOT, 'src/reels-intro-assets.js'));
+    const spriteKeys = [
+        'sticker_real_cardinal_fly_up',
+        'sticker_real_cardinal_fly_mid',
+        'sticker_real_cardinal_fly_down',
+        'sticker_real_cardinal_hover_brake',
+        'sticker_real_cardinal_perch_pine',
+        'sticker_real_cardinal_singing_up',
+        'sticker_real_cardinal_couple_branch',
+        'sticker_real_cardinal_feather',
+    ];
+    for (const k of spriteKeys) {
+        assert.ok(String(assets[k] || '').startsWith('data:image/webp;base64,'), `Missing photorealistic cardinal WebP asset ${k}`);
+    }
+
+    let saveDepth = 0;
+    const makeCtx = () => {
+        const calls = [];
+        return {
+            _calls: calls,
+            canvas: { width: 1080, height: 1920 },
+            font: '600 52px Inter',
+            fillStyle: '#000',
+            strokeStyle: '#000',
+            lineWidth: 1,
+            globalAlpha: 1,
+            globalCompositeOperation: 'source-over',
+            save() { saveDepth++; calls.push(['save']); },
+            restore() { saveDepth--; assert.ok(saveDepth >= 0, `Unmatched restore: ${saveDepth}`); calls.push(['restore']); },
+            setTransform() {},
+            translate(x, y) { calls.push(['translate', +Number(x).toFixed(2), +Number(y).toFixed(2)]); },
+            rotate(r) { calls.push(['rotate', +Number(r).toFixed(3)]); },
+            scale(x, y = x) { calls.push(['scale', +Number(x).toFixed(3), +Number(y).toFixed(3)]); },
+            beginPath() { calls.push(['beginPath']); },
+            closePath() {},
+            moveTo() {},
+            lineTo() {},
+            quadraticCurveTo() {},
+            bezierCurveTo() {},
+            arc(x, y, r) { calls.push(['arc', Math.round(x), Math.round(y), Math.round(r)]); },
+            ellipse() {},
+            rect() {},
+            roundRect(x, y, w, h, r) { calls.push(['roundRect', Math.round(x), Math.round(y), Math.round(w), Math.round(h), Math.round(r || 0)]); },
+            fill() { calls.push(['fill']); },
+            stroke() { calls.push(['stroke']); },
+            fillRect(x, y, w, h) { calls.push(['fillRect', Math.round(x), Math.round(y), Math.round(w), Math.round(h)]); },
+            clearRect() {},
+            strokeRect() {},
+            clip() { calls.push(['clip']); },
+            setLineDash() {},
+            drawImage(_img, x, y, w, h) { calls.push(['drawImage', Math.round(x), Math.round(y), Math.round(w), Math.round(h)]); },
+            fillText(t, x, y) { calls.push(['fillText', t, Math.round(x), Math.round(y)]); },
+            strokeText() {},
+            measureText: (t) => ({ width: String(t || '').length * 24 }),
+            createLinearGradient: () => ({ addColorStop() {} }),
+            createRadialGradient: () => ({ addColorStop() {} }),
+            createPattern: () => null,
+        };
+    };
+
+    const offscreenCanvases = [];
+    const fakeDoc = {
+        visibilityState: 'visible',
+        createElement(tag) {
+            if (tag === 'canvas') {
+                const cv = { width: 1080, height: 1920, _ctx: null, getContext() { return this._ctx || (this._ctx = makeCtx()); } };
+                offscreenCanvases.push(cv);
+                return cv;
+            }
+            return { style: {} };
+        },
+    };
+    const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+        window: { REELS_INTRO_ASSETS: assets, addEventListener() {} },
+        document: fakeDoc,
+        Image: class {
+            constructor() { this.complete = true; this.naturalWidth = 560; this.naturalHeight = 560; }
+            set src(v) { this._src = v; }
+        },
+    });
+    loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-presets-init.js', sandbox);
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+
+    const {
+        ReelsOverlay,
+        resolveBuiltinPreset,
+        HOLIDAY_ICON_CATALOG,
+        drawHolidayStickerIcon,
+        drawSpeechWritingTip,
+    } = sandbox.window;
+
+    // 1. Intro opener count remains strictly 207 (no unwanted new cardinal openers)
+    const visibleIntros = Object.entries(ReelsOverlay.INTRO_COUNTDOWN_PRESETS).filter(([, v]) => !v.hiddenFromIntroPicker);
+    assert.strictEqual(visibleIntros.length, 207, 'Visible intro opener count must remain 207');
+
+    // 2. All 8 photorealistic Northern Cardinal animated icons exist, animate, and work as stickers + cursors
+    const realCardinalIds = [
+        'real_cardinal_flying',
+        'real_cardinal_perch_pine',
+        'real_cardinal_singing_glow',
+        'real_cardinal_angel_halo',
+        'real_cardinal_olive_cross',
+        'real_cardinal_couple_heart',
+        'real_cardinal_snow_lantern',
+        'real_cardinal_landing_hover',
+    ];
+    for (const id of realCardinalIds) {
+        const entry = HOLIDAY_ICON_CATALOG.find(i => i.id === id);
+        assert.ok(entry, `Missing ${id} in HOLIDAY_ICON_CATALOG`);
+        assert.strictEqual(entry.category, '高清写实');
+        assert.strictEqual(entry.isRealCardinalIcon, true);
+        assert.strictEqual(entry.alsoInCardinal, true);
+
+        saveDepth = 0;
+        const cThumb = makeCtx();
+        assert.strictEqual(drawHolidayStickerIcon(cThumb, id, 120, 120, 160, { thumbnail: true, time: 0.2 }), true);
+        assert.strictEqual(saveDepth, 0, `${id} thumbnail must balance save/restore`);
+
+        saveDepth = 0;
+        const cA = makeCtx();
+        assert.strictEqual(drawHolidayStickerIcon(cA, id, 300, 400, 180, { time: 0 }), true);
+        assert.strictEqual(saveDepth, 0);
+
+        saveDepth = 0;
+        const cB = makeCtx();
+        assert.strictEqual(drawHolidayStickerIcon(cB, id, 300, 400, 180, { time: 0.55 }), true);
+        assert.strictEqual(saveDepth, 0);
+        assert.notDeepStrictEqual(cA._calls, cB._calls, `${id} sticker must animate between t=0 and t=0.55`);
+        assert.ok(cB._calls.some(c => c[0] === 'drawImage'), `${id} must draw real photographic cardinal sprite`);
+
+        saveDepth = 0;
+        const cCur = makeCtx();
+        drawSpeechWritingTip(cCur, id, 420, 900, 44, 0, 0.55);
+        assert.strictEqual(saveDepth, 0, `${id} writing cursor must balance save/restore`);
+    }
+
+    // 3. Facebook Reel 1651575296771858 per-line frosted capsule scroll presets sc-261..sc-266
+    for (let n = 261; n <= 266; n++) {
+        const scId = `sc-${n}`;
+        const resolved = resolveBuiltinPreset(scId);
+        const alias = resolveBuiltinPreset(`scroll-${n}`);
+        assert.ok(resolved && resolved.kind === 'scroll_style' && resolved.id === scId, `${scId} must resolve cleanly`);
+        assert.strictEqual(alias?.name, resolved.name, `scroll-${n} must alias ${scId}`);
+        assert.strictEqual(resolved.category, '💊 爆款逐行磨砂胶囊条滚动');
+        const st = resolved.style;
+        assert.strictEqual(st.scroll_body_bg_enabled, true);
+        assert.strictEqual(st.scroll_body_bg_mode, 'inline');
+        assert.strictEqual(st.scroll_body_bg_radius, 999);
+        assert.strictEqual(st.feather_mode, 'clip');
+        assert.strictEqual(st.feather_top, 96);
+        assert.strictEqual(st.feather_bottom, 96);
+
+        saveDepth = 0;
+        const cScroll = makeCtx();
+        const ov = ReelsOverlay.createScrollOverlay({
+            ...st,
+            content: 'If God wakes you up at 3 AM,\ndo not ignore His whisper.\nSay Amen and receive peace.',
+            start: 0,
+            end: 10,
+            _taskSegments: [
+                { start: 0, end: 3.5, text: 'If God wakes you up at 3 AM,' },
+                { start: 3.5, end: 7.0, text: 'do not ignore His whisper.' },
+                { start: 7.0, end: 10.0, text: 'Say Amen and receive peace.' },
+            ],
+        });
+        offscreenCanvases.forEach(cv => { if (cv._ctx) cv._ctx._calls.length = 0; });
+        ReelsOverlay.drawOverlay(cScroll, ov, 4.2, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${scId} drawOverlay must balance save/restore`);
+        const allCalls = [
+            ...cScroll._calls,
+            ...offscreenCanvases.flatMap(cv => (cv._ctx ? cv._ctx._calls : [])),
+        ];
+        const pillRects = allCalls.filter(c => c[0] === 'roundRect');
+        assert.ok(pillRects.length >= 3, `${scId} must draw per-line semicircular capsule pills via roundRect`);
+        for (const [, , , pw, ph, pr] of pillRects) {
+            assert.strictEqual(pr, Math.round(Math.min(999, pw * 0.5, ph * 0.5)), `${scId} capsule radius must clamp cleanly to semicircular pill height/2`);
+        }
+        assert.ok(cScroll._calls.some(c => c[0] === 'drawImage'), `${scId} must composite top/bottom feathered capsule layer onto main canvas`);
+    }
 });

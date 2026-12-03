@@ -12494,12 +12494,24 @@ function _drawScrollTextBlock(ctx, ov, lines, textX, textY, textW, lineHeight, f
                 let by = drawY;
                 for (const line of lines) {
                     const trimmed = String(line || '').trim();
-                    const lw = trimmed ? ctx.measureText(line).width : 0;
+                    const lw = trimmed
+                        ? ((typeof _measureTextWidth === 'function' && bLetterSpacing !== 0 && typeof ctx.letterSpacing === 'undefined')
+                            ? _measureTextWidth(ctx, line, bLetterSpacing)
+                            : ctx.measureText(line).width)
+                        : 0;
                     if (trimmed && lw > 0) {
                         const lx = _alignX(ctx, line, textX, textW, align, bLetterSpacing);
-                        const glyphTop = by + fontSize * 0.19;
-                        const glyphH = fontSize * 1.04;
-                        _roundRect(ctx, lx - bbgPadH, glyphTop - bbgPadTop, lw + bbgPadH * 2, glyphH + bbgPadTop + bbgPadBot, bbgRad);
+                        const glyphTop = by + fontSize * 0.16;
+                        const glyphH = fontSize * 1.08;
+                        const pillW = lw + bbgPadH * 2;
+                        const pillH = glyphH + bbgPadTop + bbgPadBot;
+                        const effRad = Math.max(0, Math.min(bbgRad, pillW * 0.5, pillH * 0.5));
+                        if (typeof ctx.roundRect === 'function') {
+                            ctx.beginPath();
+                            ctx.roundRect(lx - bbgPadH, glyphTop - bbgPadTop, pillW, pillH, effRad);
+                        } else {
+                            _roundRect(ctx, lx - bbgPadH, glyphTop - bbgPadTop, pillW, pillH, effRad);
+                        }
                         ctx.fill();
                     }
                     by += lineHeight;

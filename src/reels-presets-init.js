@@ -9707,6 +9707,74 @@ function _buildScrollPreset(presetId, category, overrides = {}) {
 }
 
 const REELS_BUILTIN_SCROLL_STYLE_PRESETS = {
+    // ── 〇、💊 爆款逐行磨砂胶囊条滚动 · Facebook Reel 原版同款 (sc-261 ~ sc-266) ──
+    "💊 FB爆款原版·半透雾白胶囊黑字丝滑滚动 (Paul Campbell同款)": _buildScrollPreset("sc-261", "💊 爆款逐行磨砂胶囊条滚动", {
+        x: 70, y: 920, w: 940, h: 730, scroll_from_y: 1460,
+        font_family: "Inter", fontsize: 52, font_weight: 600, bold: false, italic: false,
+        color: "#0D1117", use_stroke: false, stroke_width: 0, shadow_enabled: false,
+        text_width: 820, line_spacing: 30, scroll_letter_spacing: 0, scroll_uppercase: false,
+        scroll_body_bg_enabled: true, scroll_body_bg_style: "solid", scroll_body_bg_mode: "inline",
+        scroll_body_bg_color: "#DCE2EA", scroll_body_bg_opacity: 76, scroll_body_bg_radius: 999,
+        scroll_body_bg_pad_h: 28, scroll_body_bg_pad_top: 8, scroll_body_bg_pad_bottom: 8,
+        feather_mode: "clip", feather_top: 96, feather_bottom: 96,
+    }),
+    "💊 FB爆款跟读版·半透雾白胶囊黑字+当前朗读行朱红聚焦": _buildScrollPreset("sc-262", "💊 爆款逐行磨砂胶囊条滚动", {
+        x: 70, y: 920, w: 940, h: 730, scroll_from_y: 1460,
+        font_family: "Inter", fontsize: 52, font_weight: 600, bold: false, italic: false,
+        color: "#0D1117", use_stroke: false, stroke_width: 0, shadow_enabled: false,
+        text_width: 820, line_spacing: 30, scroll_letter_spacing: 0, scroll_uppercase: false,
+        scroll_body_bg_enabled: true, scroll_body_bg_style: "solid", scroll_body_bg_mode: "inline",
+        scroll_body_bg_color: "#DCE2EA", scroll_body_bg_opacity: 78, scroll_body_bg_radius: 999,
+        scroll_body_bg_pad_h: 28, scroll_body_bg_pad_top: 8, scroll_body_bg_pad_bottom: 8,
+        feather_mode: "clip", feather_top: 96, feather_bottom: 96,
+        scroll_focus_flow_enabled: true, scroll_focus_start_pct: 42, scroll_focus_end_pct: 56,
+        scroll_typewriter_enabled: true, scroll_tw_speech_sync: true, scroll_tw_reveal_type: "line",
+        scroll_tw_line_track_mode: "speech_or_progress",
+        scroll_tw_hide_unread: false, scroll_tw_unrevealed_opacity: 100,
+        scroll_tw_active_highlight: true, scroll_tw_active_color: "#B91C1C", scroll_tw_keep_read_color: false,
+        scroll_tw_cursor_enabled: false, scroll_tw_underline_enabled: false,
+    }),
+    "💊 曜石黑透磨砂胶囊·纯白字丝滑滚动 (亮雪景背景救星)": _buildScrollPreset("sc-263", "💊 爆款逐行磨砂胶囊条滚动", {
+        x: 70, y: 920, w: 940, h: 730, scroll_from_y: 1460,
+        font_family: "Inter", fontsize: 52, font_weight: 600, bold: false, italic: false,
+        color: "#F8FAFC", use_stroke: false, stroke_width: 0, shadow_enabled: false,
+        text_width: 820, line_spacing: 30, scroll_letter_spacing: 0, scroll_uppercase: false,
+        scroll_body_bg_enabled: true, scroll_body_bg_style: "solid", scroll_body_bg_mode: "inline",
+        scroll_body_bg_color: "#0F172A", scroll_body_bg_opacity: 72, scroll_body_bg_radius: 999,
+        scroll_body_bg_pad_h: 28, scroll_body_bg_pad_top: 8, scroll_body_bg_pad_bottom: 8,
+        feather_mode: "clip", feather_top: 96, feather_bottom: 96,
+    }),
+    "💊 冰透蓝白雾感胶囊·深海藏青字滚动 (冰雪/红雀绝配)": _buildScrollPreset("sc-264", "💊 爆款逐行磨砂胶囊条滚动", {
+        x: 70, y: 920, w: 940, h: 730, scroll_from_y: 1460,
+        font_family: "Manrope", fontsize: 52, font_weight: 600, bold: false, italic: false,
+        color: "#0F172A", use_stroke: false, stroke_width: 0, shadow_enabled: false,
+        text_width: 820, line_spacing: 30, scroll_letter_spacing: 0, scroll_uppercase: false,
+        scroll_body_bg_enabled: true, scroll_body_bg_style: "solid", scroll_body_bg_mode: "inline",
+        scroll_body_bg_color: "#E0F2FE", scroll_body_bg_opacity: 78, scroll_body_bg_radius: 999,
+        scroll_body_bg_pad_h: 28, scroll_body_bg_pad_top: 8, scroll_body_bg_pad_bottom: 8,
+        feather_mode: "clip", feather_top: 96, feather_bottom: 96,
+    }),
+    "💊 暖奶油棉麻胶囊·深咖衬线祈祷丝滑滚动": _buildScrollPreset("sc-265", "💊 爆款逐行磨砂胶囊条滚动", {
+        x: 70, y: 920, w: 940, h: 730, scroll_from_y: 1460,
+        font_family: "Lora", fontsize: 52, font_weight: 600, bold: false, italic: false,
+        color: "#27160C", use_stroke: false, stroke_width: 0, shadow_enabled: false,
+        text_width: 820, line_spacing: 30, scroll_letter_spacing: 0, scroll_uppercase: false,
+        scroll_body_bg_enabled: true, scroll_body_bg_style: "solid", scroll_body_bg_mode: "inline",
+        scroll_body_bg_color: "#FAF3E5", scroll_body_bg_opacity: 80, scroll_body_bg_radius: 999,
+        scroll_body_bg_pad_h: 28, scroll_body_bg_pad_top: 8, scroll_body_bg_pad_bottom: 8,
+        feather_mode: "clip", feather_top: 96, feather_bottom: 96,
+    }),
+    "💊 绯红丝绒半透胶囊·纯白粗体警示滚动 (强钩子开头)": _buildScrollPreset("sc-266", "💊 爆款逐行磨砂胶囊条滚动", {
+        x: 70, y: 920, w: 940, h: 730, scroll_from_y: 1460,
+        font_family: "Inter", fontsize: 52, font_weight: 700, bold: true, italic: false,
+        color: "#FFFFFF", use_stroke: false, stroke_width: 0, shadow_enabled: false,
+        text_width: 820, line_spacing: 30, scroll_letter_spacing: 0, scroll_uppercase: false,
+        scroll_body_bg_enabled: true, scroll_body_bg_style: "solid", scroll_body_bg_mode: "inline",
+        scroll_body_bg_color: "#881337", scroll_body_bg_opacity: 76, scroll_body_bg_radius: 999,
+        scroll_body_bg_pad_h: 28, scroll_body_bg_pad_top: 8, scroll_body_bg_pad_bottom: 8,
+        feather_mode: "clip", feather_top: 96, feather_bottom: 96,
+    }),
+
     // ── 一、经典描边滚动 (sc-01 ~ sc-10) ──
     "手写白字粗黑边滚动": _buildScrollPreset("sc-01", "经典描边滚动", {
         font_family: "Kalam", fontsize: 89, font_weight: 400, bold: false,
@@ -11101,6 +11169,12 @@ const REELS_SCROLL_PRESET_ID_MAP = {
     "sc-46": "❝ 曜石黑杂志金线卡+左上双引号金标+逐行金线",
     "sc-47": "👑 圣洁皇冠紫檀卡+左上皇冠鎏金角标+祈祷圣光",
     "sc-48": "🪶 三行黑透圆角条+金羽绿字跟读滚动 (Anointed Woman同款)",
+    "sc-261": "💊 FB爆款原版·半透雾白胶囊黑字丝滑滚动 (Paul Campbell同款)",
+    "sc-262": "💊 FB爆款跟读版·半透雾白胶囊黑字+当前朗读行朱红聚焦",
+    "sc-263": "💊 曜石黑透磨砂胶囊·纯白字丝滑滚动 (亮雪景背景救星)",
+    "sc-264": "💊 冰透蓝白雾感胶囊·深海藏青字滚动 (冰雪/红雀绝配)",
+    "sc-265": "💊 暖奶油棉麻胶囊·深咖衬线祈祷丝滑滚动",
+    "sc-266": "💊 绯红丝绒半透胶囊·纯白粗体警示滚动 (强钩子开头)",
 };
 
 for (const [id, cat, name, archKey, emblemId, mode, fontOverride, cursorKind, shapeOverride, cardOverrides] of _NA_PRAYER_STYLE_SPECS) {

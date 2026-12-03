@@ -1790,6 +1790,14 @@ class ReelsOverlayPanel {
                                         <option value="minimal_pumpkin">🎃 奶油赤陶线条南瓜</option>
                                         <option value="warm_mug">☕ 暖秋手冲热饮杯</option>
                                         <option value="olive_branch">🌿 静谧感恩橄榄枝</option>
+                                        <option value="real_cardinal_flying">🐦 实拍展翅悬停红雀(4帧真羽)</option>
+                                        <option value="real_cardinal_perch_pine">🌲 实拍雪松栖枝红雀</option>
+                                        <option value="real_cardinal_singing_glow">🎵 实拍仰首欢唱红雀</option>
+                                        <option value="real_cardinal_angel_halo">✨ 实拍圣光守护红雀</option>
+                                        <option value="real_cardinal_olive_cross">✝️ 实拍衔金十字红雀</option>
+                                        <option value="real_cardinal_couple_heart">💑 实拍雌雄双雀依偎</option>
+                                        <option value="real_cardinal_snow_lantern">🏮 实拍暖灯雪夜红雀</option>
+                                        <option value="real_cardinal_landing_hover">🪽 实拍张尾减速降落红雀</option>
                                         <option value="cardinal_feather">🪶 红雀红褐色羽毛</option>
                                         <option value="northern_cardinal">🐦 红雀鸟松枝冬青</option>
                                         <option value="cardinal_quill_gold">✒️ 红雀棕羽金钢笔</option>
@@ -5575,7 +5583,9 @@ class ReelsOverlayPanel {
         const catalog = (typeof window !== 'undefined' && Array.isArray(window.HOLIDAY_ICON_CATALOG))
             ? window.HOLIDAY_ICON_CATALOG
             : [];
-        const list = filterCat === 'all' ? catalog : catalog.filter((item) => item.category === filterCat);
+        const list = filterCat === 'all'
+            ? catalog
+            : catalog.filter((item) => item.category === filterCat || (filterCat === '飞羽红雀' && item.alsoInCardinal));
         const allTab = this.container?.querySelector('#rop-sticker-category-tabs .rop-sticker-cat-tab[data-cat="all"]');
         if (allTab) allTab.textContent = `全部 (${catalog.length})`;
         grid.innerHTML = list.map((item) => {
@@ -9834,6 +9844,10 @@ class ReelsOverlayPanel {
             const num = numMatch ? Number(numMatch[1]) : 0;
             const flags = new Set();
             const tags = [];
+            if (st.scroll_body_bg_enabled && st.scroll_body_bg_mode === 'inline' && !st.bg_enabled) {
+                flags.add('capsule_pill');
+                tags.push('💊 逐行胶囊');
+            }
             if (/kraft|牛皮/.test(hay)) { flags.add('kraft'); tags.push('牛皮纸'); }
             if (/minimal|简约|极简|linen|vellum/.test(hay)) { flags.add('minimal'); tags.push('简约纸张'); }
             if (st.bg_shape && st.bg_shape !== 'rect') {
@@ -9983,6 +9997,7 @@ class ReelsOverlayPanel {
         const countBadgeText = `共 ${items.length} 款 · sc-01 ~ sc-${builtinCount}`;
 
         const FILTER_CHIPS = [
+            ['capsule_pill', '💊 FB逐行胶囊条'],
             ['newyear', '🎆 跨年2027'],
             ['winter', '❄️ 冬天雪景'],
             ['shaped', '💠 异形/圆/心/不规则纸'],
@@ -19453,11 +19468,12 @@ class ReelsStickerPanel {
             : [];
         const visibleCatalog = rawCatalog.filter(item => item && !item.hiddenFromStickerPicker);
         const catalog = [
+            ...visibleCatalog.filter(item => item.isRealCardinalIcon),
             ...visibleCatalog.filter(item => item.category === '爆款蜕变'),
             ...visibleCatalog.filter(item => item.category === '灾难启示'),
             ...visibleCatalog.filter(item => item.category === '节日霓虹字'),
             ...visibleCatalog.filter(item => item.category === '高奢光影'),
-            ...visibleCatalog.filter(item => item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
+            ...visibleCatalog.filter(item => !item.isRealCardinalIcon && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
         ];
         if (!catalog.length) {
             grid.innerHTML = '<div style="grid-column:1/-1;font-size:11px;color:#94a3b8;padding:8px;">正在加载圣诞/节日小图标库...</div>';
@@ -19477,6 +19493,7 @@ class ReelsStickerPanel {
             btn.dataset.cat = item.category || '圣诞经典';
             btn.dataset.alsoLux = item.alsoInLux ? '1' : '';
             btn.dataset.alsoNye = item.alsoInNye2027 ? '1' : '';
+            btn.dataset.alsoCardinal = item.alsoInCardinal ? '1' : '';
             btn.title = `${item.emoji} ${item.label}（点击放置或替换当前选中图标）`;
             btn.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(15,23,42,0.55);color:#f8fafc;cursor:pointer;font-size:10px;line-height:1.2;transition:all 0.14s;';
 
@@ -19535,7 +19552,8 @@ class ReelsStickerPanel {
             const matchCat = this._activeCategory === 'all'
                 || card.dataset.cat === this._activeCategory
                 || (this._activeCategory === '高奢光影' && card.dataset.alsoLux === '1')
-                || (this._activeCategory === '跨年2027' && card.dataset.alsoNye === '1');
+                || (this._activeCategory === '跨年2027' && card.dataset.alsoNye === '1')
+                || (this._activeCategory === '飞羽红雀' && card.dataset.alsoCardinal === '1');
             card.style.display = matchCat ? 'flex' : 'none';
             const isSel = Boolean(activeKind && card.dataset.kind === activeKind);
             card.style.borderColor = isSel ? '#facc15' : 'rgba(255,255,255,0.12)';

@@ -5045,7 +5045,10 @@ window.reelsInitChristmasIconPickers = function() {
                     el.style.color = act ? '#fef08a' : '';
                 });
                 grid.querySelectorAll('.reels-xmas-sub-icon-chip').forEach((chip) => {
-                    chip.style.display = (chosen === 'all' || chip.dataset.category === chosen) ? 'flex' : 'none';
+                    const match = chosen === 'all'
+                        || chip.dataset.category === chosen
+                        || (chosen === '飞羽红雀' && chip.dataset.alsoCardinal === '1');
+                    chip.style.display = match ? 'flex' : 'none';
                 });
             });
             parent.insertBefore(catBar, grid);
@@ -5053,7 +5056,7 @@ window.reelsInitChristmasIconPickers = function() {
         grid.innerHTML = catalog.map((item) => {
             const safeId = String(item.id).replace(/[^a-zA-Z0-9_-]/g, '');
             const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-            return `<button type="button" class="reels-xmas-sub-icon-chip" data-kind="${safeId}" data-category="${esc(item.category)}" title="${esc(item.emoji + ' ' + item.label + ' (' + item.category + ')')}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 3px;border-radius:6px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);color:#f1f5f9;cursor:pointer;">
+            return `<button type="button" class="reels-xmas-sub-icon-chip" data-kind="${safeId}" data-category="${esc(item.category)}" data-also-cardinal="${item.alsoInCardinal ? '1' : ''}" title="${esc(item.emoji + ' ' + item.label + ' (' + item.category + ')')}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 3px;border-radius:6px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);color:#f1f5f9;cursor:pointer;">
                 <canvas class="reels-xmas-sub-icon-cvs" data-kind="${safeId}" width="38" height="38" style="width:30px;height:30px;display:block;"></canvas>
                 <span style="font-size:9.5px;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(item.label)}</span>
             </button>`;
