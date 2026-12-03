@@ -2615,6 +2615,9 @@ function reelsApplyAnimationPreset(silent = false) {
         setChk('reels-karaoke-hl', preset.karaoke_highlight);
         setChk('reels-highlight-enabled', preset.karaoke_highlight);
     }
+    if (preset.highlight_cumulative !== undefined) {
+        setChk('reels-highlight-cumulative', Boolean(preset.highlight_cumulative));
+    }
 
     _persistSubtitleStyleByScope(_readStyleFromUI());
     reelsRefreshAnimationParameterAvailability();
@@ -3114,6 +3117,9 @@ function _readStyleFromUI() {
         highlight_enabled: get('reels-highlight-enabled')
             ? chk('reels-highlight-enabled')
             : (get('reels-karaoke-hl') ? chk('reels-karaoke-hl') : true),
+        highlight_cumulative: get('reels-highlight-cumulative')
+            ? chk('reels-highlight-cumulative')
+            : Boolean(existingStyle.highlight_cumulative),
         highlight_scale_enabled: get('reels-highlight-scale-enabled')
             ? chk('reels-highlight-scale-enabled')
             : chk('reels-anim-highlight-scale-enabled'),
@@ -3157,7 +3163,15 @@ function _readStyleFromUI() {
         opacity_shadow: chk('reels-shadow') ? 150 : 0,
 
         // Box
-        use_box: chk('reels-use-box') || chk('reels-box-wipe') || val('reels-anim-in') === 'box_wipe',
+        unread_box_mode: get('reels-unread-box-mode')
+            ? (val('reels-unread-box-mode') || 'auto')
+            : (existingStyle.unread_box_mode || 'auto'),
+        unread_box_opacity: get('reels-unread-box-opacity')
+            ? Math.max(0, Math.min(100, num('reels-unread-box-opacity', 100)))
+            : (existingStyle.unread_box_opacity ?? 100),
+        use_box: (get('reels-unread-box-mode') && val('reels-unread-box-mode') === 'none')
+            ? false
+            : (chk('reels-use-box') || chk('reels-box-wipe') || val('reels-anim-in') === 'box_wipe'),
         box_adaptive_width: chk('reels-box-adaptive-width') || chk('reels-box-wipe') || val('reels-anim-in') === 'box_wipe',
         box_connected: (chk('reels-box-wipe') || val('reels-anim-in') === 'box_wipe')
             ? false
@@ -3323,14 +3337,17 @@ function _readStyleFromUI() {
             ? num('reels-kinetic-scale-min', existingStyle.kinetic_scale_min ?? 0.72)
             : (existingStyle.kinetic_scale_min ?? 0.72),
         kinetic_background_dim: get('reels-kinetic-bg-dim')
-            ? Math.max(0, Math.min(1, num('reels-kinetic-bg-dim', Math.round((existingStyle.kinetic_background_dim ?? 0.72) * 100)) / 100))
-            : (existingStyle.kinetic_background_dim ?? 0.72),
+            ? Math.max(0, Math.min(1, num('reels-kinetic-bg-dim', Math.round((existingStyle.kinetic_background_dim ?? 0) * 100)) / 100))
+            : (existingStyle.kinetic_background_dim ?? 0),
         kinetic_spotlight_opacity: get('reels-kinetic-spotlight')
             ? Math.max(0, Math.min(1, num('reels-kinetic-spotlight', Math.round((existingStyle.kinetic_spotlight_opacity ?? 0.22) * 100)) / 100))
             : (existingStyle.kinetic_spotlight_opacity ?? 0.22),
         kinetic_vignette_strength: get('reels-kinetic-vignette')
-            ? Math.max(0, Math.min(1, num('reels-kinetic-vignette', Math.round((existingStyle.kinetic_vignette_strength ?? 0.78) * 100)) / 100))
-            : (existingStyle.kinetic_vignette_strength ?? 0.78),
+            ? Math.max(0, Math.min(1, num('reels-kinetic-vignette', Math.round((existingStyle.kinetic_vignette_strength ?? 0) * 100)) / 100))
+            : (existingStyle.kinetic_vignette_strength ?? 0),
+        active_word_particles: get('reels-active-word-particles')
+            ? (val('reels-active-word-particles') || 'none')
+            : (existingStyle.active_word_particles || 'none'),
         blur_sharp_max: num('reels-blur-max', 20),
         blur_sharp_clear_frac: 0.4,
 
@@ -3690,6 +3707,7 @@ function _writeStyleToUI(style) {
     }
     set('reels-text-gradient-scope', style.text_gradient_scope || 'line');
     _restoreSubtitleHighlightControls(style);
+    setChk('reels-highlight-cumulative', Boolean(style.highlight_cumulative));
     const hlScaleEnabled = Boolean(style.highlight_scale_enabled);
     setChk('reels-highlight-scale-enabled', hlScaleEnabled);
     setChk('reels-anim-highlight-scale-enabled', hlScaleEnabled);
@@ -3745,7 +3763,13 @@ function _writeStyleToUI(style) {
     set('reels-shadow-blur', style.shadow_blur ?? 4);
     set('reels-shadow-offset-x', style.shadow_offset_x ?? 0);
     set('reels-shadow-offset-y', style.shadow_offset_y ?? 2);
-    setChk('reels-use-box', style.use_box || style.box_wipe_enabled || style.anim_in_type === 'box_wipe');
+    setChk('reels-use-box', (style.unread_box_mode === 'none') ? false : Boolean(style.use_box || style.box_wipe_enabled || style.anim_in_type === 'box_wipe'));
+    set('reels-unread-box-mode', style.unread_box_mode || 'auto');
+    set('reels-unread-box-opacity', style.unread_box_opacity ?? 100);
+    set('reels-unread-box-opacity-range', style.unread_box_opacity ?? 100);
+    setChk('reels-writing-uppercase-sync', Boolean(style.uppercase || style.text_transform === 'uppercase'));
+    set('reels-writing-unread-text-opacity', Math.round(style.unread_opacity ?? 0));
+    set('reels-writing-unread-text-opacity-range', Math.round(style.unread_opacity ?? 0));
     setChk('reels-box-adaptive-width', style.box_adaptive_width || style.box_wipe_enabled || style.anim_in_type === 'box_wipe');
     setChk('reels-box-connected', (style.box_wipe_enabled || style.anim_in_type === 'box_wipe') ? false : (style.box_connected !== false));
     setChk('reels-box-wipe', Boolean(style.box_wipe_enabled || style.anim_in_type === 'box_wipe'));
@@ -3878,15 +3902,23 @@ function _writeStyleToUI(style) {
     const kScaleMin = style.kinetic_scale_min ?? 0.72;
     set('reels-kinetic-scale-min', kScaleMin);
     set('reels-kinetic-scale-min-range', kScaleMin);
-    const kBgDim = Math.round((style.kinetic_background_dim ?? 0.72) * 100);
+    const kBgDim = Math.round((style.kinetic_background_dim ?? 0) * 100);
     set('reels-kinetic-bg-dim', kBgDim);
     set('reels-kinetic-bg-dim-range', kBgDim);
     const kSpot = Math.round((style.kinetic_spotlight_opacity ?? 0.22) * 100);
     set('reels-kinetic-spotlight', kSpot);
     set('reels-kinetic-spotlight-range', kSpot);
-    const kVig = Math.round((style.kinetic_vignette_strength ?? 0.78) * 100);
+    const kVig = Math.round((style.kinetic_vignette_strength ?? 0) * 100);
     set('reels-kinetic-vignette', kVig);
     set('reels-kinetic-vignette-range', kVig);
+    set('reels-active-word-particles', style.active_word_particles || 'none');
+    const unifiedBackdropDimPct = Math.round(Math.max(
+        style.global_mask_enabled ? (style.global_mask_opacity ?? 0) * 100 : 0,
+        style.ambient_lighting_enabled ? Math.max(style.ambient_dark_opacity ?? 0, style.ambient_dark_center_opacity ?? 0) * 100 : 0,
+        style.anim_in_type === 'kinetic_glow_stack' ? Math.max(style.kinetic_background_dim ?? 0, style.kinetic_vignette_strength ?? 0) * 100 : 0
+    ));
+    set('reels-glow-backdrop-dim', unifiedBackdropDimPct);
+    set('reels-glow-backdrop-dim-range', unifiedBackdropDimPct);
     set('reels-blur-max', style.blur_sharp_max || 20);
     set('reels-typewriter-reveal-type', style.typewriter_reveal_type || 'word');
     const wprMin = style.word_pop_random_min_scale ?? 0.7;
@@ -3981,6 +4013,7 @@ function _writeStyleToUI(style) {
     set('reels-fullpage-typewriter-cursor-kind', style.fullpage_typewriter_cursor_kind ?? "char");
     reelsRefreshSpeechWritingImageUI();
     set('reels-fullpage-typewriter-cursor-scale', style.fullpage_typewriter_cursor_scale ?? 1);
+    set('reels-fullpage-typewriter-cursor-scale-range', style.fullpage_typewriter_cursor_scale ?? 1);
     set('reels-fullpage-typewriter-cursor-offset-x', style.fullpage_typewriter_cursor_offset_x ?? 0);
     set('reels-fullpage-typewriter-cursor-offset-y', style.fullpage_typewriter_cursor_offset_y ?? 0);
     set('reels-fullpage-typewriter-cursor-angle', style.fullpage_typewriter_cursor_angle ?? 0);
@@ -4570,6 +4603,76 @@ window.reelsApplyTextBackingPreset = function(styleId) {
             use_stroke: false, border_width: 0,
             color_bg: '#0C0E14', opacity_bg: 254, box_padding_x: 28, box_padding_y: 14, box_radius: 12,
             box_connected: true
+        },
+        nye_crystal_pill: {
+            font_family: 'Montserrat', bold: true, italic: true,
+            color_text: '#F8FAFC', color_high: '#38BDF8', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#0A1935', opacity_bg: 245, box_padding_x: 30, box_padding_y: 14, box_radius: 26,
+            box_connected: true
+        },
+        nye_royal_velvet: {
+            font_family: 'Playfair Display', bold: true, italic: true,
+            color_text: '#FFFBEB', color_high: '#FBBF24', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#0E0C0A', opacity_bg: 252, box_padding_x: 30, box_padding_y: 14, box_radius: 12,
+            box_connected: true
+        },
+        nye_confetti_cream: {
+            font_family: 'Montserrat', bold: true, italic: false,
+            color_text: '#1E1B4B', color_high: '#B45309', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FFFDF7', opacity_bg: 254, box_padding_x: 28, box_padding_y: 13, box_radius: 24,
+            box_connected: true
+        },
+        bbq_butcher_paper: {
+            font_family: 'Alfa Slab One', bold: false, italic: false,
+            color_text: '#2B140E', color_high: '#B91C1C', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: true, color_outline: '#FBF0E4', border_width: 2,
+            color_bg: '#ECCCB2', opacity_bg: 255, box_padding_x: 28, box_padding_y: 14, box_radius: 10,
+            box_connected: true
+        },
+        bbq_grill_marks: {
+            font_family: 'Oswald', bold: true, italic: false,
+            color_text: '#FFFBEB', color_high: '#FBBF24', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: true, color_outline: '#1A0B05', border_width: 3,
+            color_bg: '#2B140C', opacity_bg: 252, box_padding_x: 28, box_padding_y: 13, box_radius: 12,
+            box_connected: true
+        },
+        bbq_glaze_pill: {
+            font_family: 'Montserrat', bold: true, italic: false,
+            color_text: '#FEF3C7', color_high: '#FFFFFF', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: true, color_outline: '#3E1308', border_width: 4,
+            color_bg: '#69190A', opacity_bg: 250, box_padding_x: 28, box_padding_y: 13, box_radius: 24,
+            box_connected: true
+        },
+        bbq_gingham_check: {
+            font_family: 'Montserrat', bold: true, italic: false,
+            color_text: '#1C1917', color_high: '#DC2626', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: false, border_width: 0,
+            color_bg: '#FFFDF9', opacity_bg: 255, box_padding_x: 30, box_padding_y: 14, box_radius: 14,
+            box_connected: true
+        },
+        bbq_oak_brand: {
+            font_family: 'Rye', bold: false, italic: false,
+            color_text: '#FEF3C7', color_high: '#FB923C', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: true, color_outline: '#271107', border_width: 3.5,
+            color_bg: '#3E1F10', opacity_bg: 254, box_padding_x: 28, box_padding_y: 14, box_radius: 10,
+            box_connected: true
+        },
+        bbq_neon_sign_frame: {
+            font_family: 'Montserrat', bold: true, italic: true,
+            color_text: '#FFEDD5', color_high: '#FDE047', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: true, color_outline: '#7C2D12', border_width: 4,
+            color_bg: '#1C0D08', opacity_bg: 242, box_padding_x: 28, box_padding_y: 14, box_radius: 16,
+            box_connected: true
+        },
+        bbq_smoke_wisp: {
+            font_family: 'Playfair Display', bold: true, italic: true,
+            color_text: '#FFFDF9', color_high: '#F59E0B', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: true, color_outline: '#29150C', border_width: 4,
+            color_bg: '#1E110B', opacity_bg: 215, box_padding_x: 28, box_padding_y: 12, box_radius: 20,
+            box_connected: true
         }
     };
 
@@ -4606,6 +4709,9 @@ window.reelsApplyTextBackingPreset = function(styleId) {
         nye_ember_scorched_note: 'nye_calendar_flip_page',
         nye_red_strike_rewrite: 'nye_cork_balloon_pop',
         nye_filmstrip_sprocket_card: 'nye_film_polaroid_2027',
+        nye_crystal_pill: 'nye_firework_skyburst',
+        nye_royal_velvet: 'nye_champagne_toast',
+        nye_confetti_cream: 'nye_confetti_popper_2027',
         newspaper_cutout: 'quill',
         newspaper_sepia: 'fountain_pen',
         torn_cream_paper: 'quill',
@@ -4618,9 +4724,7 @@ window.reelsApplyTextBackingPreset = function(styleId) {
         use_box: true,
         box_adaptive_width: true,
         box_brush_style: styleId,
-        box_wipe_enabled: false,
-        uppercase: false,
-        text_transform: 'none'
+        box_wipe_enabled: false
     }, profile);
 
     const syncTwEl = document.getElementById('reels-backing-quick-typewriter');
@@ -7811,16 +7915,30 @@ function reelsLoadBackgroundPoster(path) {
 }
 function reelsPrimeBackgroundVideo(video,path,onReady) {
     video._reelsPreviewCleanup?.();
-    let live=true,frame=null,nativeFallback=false;
+    let live=true,frame=null,nativeFallback=false,compatFallback=false;
     const refresh=()=>{
         if(!live||video.readyState<2||video.videoWidth<=0)return;
         onReady();
         if(frame===null && typeof video.requestVideoFrameCallback==='function')frame=video.requestVideoFrameCallback(()=>{frame=null;if(live)onReady();});
     };
     const failed=()=>{
-        if(!live||nativeFallback||!(video.currentSrc||video.src).includes('reelsPreview='))return;
-        const native=window.electronAPI?.toFileUrl?.(path);if(!native)return;
-        nativeFallback=true;video.src=native;video.load();
+        if(!live)return;
+        const src=video.currentSrc||video.src||'';
+        if(!nativeFallback && src.includes('reelsPreview=')){
+            const native=window.electronAPI?.toFileUrl?.(path);if(!native)return;
+            nativeFallback=true;video.src=native;video.load();
+            return;
+        }
+        if(video.dataset?.rpv2ManagedCompat==='true'||compatFallback||!path)return;
+        if(typeof window.electronAPI?.prepareCompatibleVideoPreview==='function'){
+            compatFallback=true;
+            window.electronAPI.prepareCompatibleVideoPreview(path).then(res=>{
+                if(!live||!res?.ok||!res.proxyPath)return;
+                const url=window.electronAPI?.toFileUrl?.(res.proxyPath);
+                if(!url)return;
+                video.src=url;video.load();
+            }).catch(()=>{});
+        }
     };
     for(const name of ['loadeddata','canplay','seeked'])video.addEventListener(name,refresh);
     video.addEventListener('error',failed);
@@ -16492,14 +16610,35 @@ function _getCvExportMaskParams(task) {
     };
 }
 
+function _resolveExportSubfoldersByTask(tasks, allTasks = []) {
+    const groups = _groupReelsTasksForPackaging(tasks, allTasks);
+    const map = new Map();
+    if (!Array.isArray(groups) || groups.length <= 1) return map;
+    for (const g of groups) {
+        const sub = String(g.folderName || '').trim();
+        if (!sub) continue;
+        for (const item of (g.items || [])) {
+            if (item?.task) {
+                map.set(item.task, sub);
+                if (item.task.id) map.set(`id:${item.task.id}`, sub);
+            }
+        }
+    }
+    return map;
+}
+
 function _buildReelsJobOutputInfo(job, baseName, outputDirTrimmed, outputJoinSep, suffix) {
     let jobBaseName = baseName;
     if (job?.presetName) {
         const safePresetName = String(job.presetName).replace(/[<>:"/\\|?*]+/g, '_').replace(/[. ]+$/g, '').trim() || '模板';
         jobBaseName = `${baseName}_${safePresetName}`;
     }
-    const outputPath = `${outputDirTrimmed}${outputJoinSep}${jobBaseName}${suffix}.mp4`;
-    return { jobBaseName, outputPath };
+    const cleanSubDir = job?.subDir
+        ? String(job.subDir).replace(/[<>:"/\\|?*\x00-\x1f]+/g, '_').replace(/[. ]+$/g, '').trim()
+        : '';
+    const jobOutputDir = cleanSubDir ? `${outputDirTrimmed}${outputJoinSep}${cleanSubDir}` : outputDirTrimmed;
+    const outputPath = `${jobOutputDir}${outputJoinSep}${jobBaseName}${suffix}.mp4`;
+    return { jobBaseName, jobOutputDir, outputPath };
 }
 
 async function _runReelsWysiwygWithFallback({ wysiwygParams, tw, th, task, i, totalJobs, presetLabel, statusEl, concurrency, estimatedDuration, expectedDuration }) {
@@ -16943,10 +17082,14 @@ async function _reelsStartExportImpl(options = {}) {
     // ═══ 多模板矩阵展开 ═══
     const multiPresetCfg = resumeState?.multiPresetCfg || journalResume?.journal?.multiPresetCfg || _getMultiPresetConfig();
     if (multiPresetCfg) multiPresetCfg.naming = 'flat';
+    const exportSubdirMap = _resolveExportSubfoldersByTask(tasks, _reelsState.tasks);
+    const resolveSourceTaskSubDir = (sourceTask) =>
+        exportSubdirMap.get(sourceTask) || (sourceTask?.id ? exportSubdirMap.get(`id:${sourceTask.id}`) : '') || '';
     const exportJobs = [];
     if (multiPresetCfg) {
         // 矩阵模式：tasks × presets
         for (const sourceTask of tasks) {
+            const subDir = resolveSourceTaskSubDir(sourceTask);
             for (const presetName of multiPresetCfg.presets) {
                 let task = _cloneReelsTaskForExport(sourceTask);
                 task = _cloneTaskWithPreset(task, presetName);
@@ -16956,6 +17099,7 @@ async function _reelsStartExportImpl(options = {}) {
                     subtitleStyle: _cloneSubtitleStyle(_resolveSubtitleStyleForTask(sourceTask)),
                     presetName,
                     naming: multiPresetCfg.naming,
+                    subDir,
                 });
             }
         }
@@ -16963,12 +17107,14 @@ async function _reelsStartExportImpl(options = {}) {
     } else {
         // 常规模式：每任务一个 job
         for (const sourceTask of tasks) {
+            const subDir = resolveSourceTaskSubDir(sourceTask);
             exportJobs.push({
                 task: _cloneReelsTaskForExport(sourceTask),
                 taskListRowNo: rowOfTask(sourceTask),
                 subtitleStyle: _cloneSubtitleStyle(_resolveSubtitleStyleForTask(sourceTask)),
                 presetName: null,
                 naming: null,
+                subDir,
             });
         }
     }
@@ -17244,9 +17390,8 @@ async function _reelsStartExportImpl(options = {}) {
         try {
             let baseName = _exportResolvedNames[i] || _resolveReelsExportBaseName(task, namingMode);
 
-            // One batch folder for every tab, queue and preset. Keep presets in filenames.
-            const jobOutputDir = outputDirTrimmed;
-            const { jobBaseName, outputPath } = _buildReelsJobOutputInfo(job, baseName, jobOutputDir, outputJoinSep, suffix);
+            // Multi-tab exports automatically group into per-tab subfolders (<outputDir>/<tabName>/); single-tab stays flat.
+            const { jobBaseName, jobOutputDir, outputPath } = _buildReelsJobOutputInfo(job, baseName, outputDirTrimmed, outputJoinSep, suffix);
             if (resumeManifest.jobs[i]) {
                 resumeManifest.jobs[i].status = 'running';
                 resumeManifest.jobs[i].outputPath = outputPath;
@@ -18960,7 +19105,16 @@ function reelsSaveProject(event) {
     };
 
     window.reelsSyncWatermarkFromUI?.();
+    const batchSnap = typeof window.reelsBuildBatchTabsSnapshotForSave === 'function'
+        ? window.reelsBuildBatchTabsSnapshotForSave()
+        : null;
     ReelsProject.saveProject({
+        ...(batchSnap?.name ? { name: batchSnap.name } : {}),
+        ...(Array.isArray(batchSnap?.tabs) && batchSnap.tabs.length > 0 ? {
+            tabs: batchSnap.tabs,
+            activeTabId: batchSnap.activeTabId || '',
+            collapsedTabGroups: batchSnap.collapsedTabGroups || {},
+        } : {}),
         tasks: _reelsState.tasks,
         style: globalStyle,
         exportOpts,
@@ -21512,11 +21666,114 @@ window.reelsSetBgOffsetUI = function(axis, value) {
     window.reelsSaveBgConfigUI();
 };
 
+window.reelsOnGlowBackdropDimChange = function(rawPct) {
+    const pct = Math.max(0, Math.min(100, Math.round(Number(rawPct) || 0)));
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+
+    setVal('reels-glow-backdrop-dim', pct);
+    setVal('reels-glow-backdrop-dim-range', pct);
+    const animIn = document.getElementById('reels-anim-in')?.value || '';
+
+    if (pct <= 0) {
+        setChk('reels-ambient-lighting-enabled', false);
+        setVal('reels-ambient-dark-opacity', 0);
+        setVal('reels-ambient-dark-opacity-range', 0);
+        setVal('reels-ambient-dark-center', 0);
+        setVal('reels-ambient-dark-center-range', 0);
+        setChk('reels-global-mask', false);
+        setVal('reels-global-mask-opacity', 0);
+        setVal('reels-global-mask-opacity-range', 0);
+        setVal('reels-kinetic-bg-dim', 0);
+        setVal('reels-kinetic-bg-dim-range', 0);
+        setVal('reels-kinetic-vignette', 0);
+        setVal('reels-kinetic-vignette-range', 0);
+        if (_reelsState.style) {
+            _reelsState.style.kinetic_tint_opacity = 0;
+            _reelsState.style.kinetic_background_dim = 0;
+            _reelsState.style.kinetic_vignette_strength = 0;
+        }
+    } else if (animIn === 'kinetic_glow_stack') {
+        const bgDim = Math.round(pct * 0.72);
+        setVal('reels-kinetic-bg-dim', bgDim);
+        setVal('reels-kinetic-bg-dim-range', bgDim);
+        setVal('reels-kinetic-vignette', pct);
+        setVal('reels-kinetic-vignette-range', pct);
+        setChk('reels-ambient-lighting-enabled', false);
+        setChk('reels-global-mask', false);
+    } else if (document.getElementById('reels-ambient-glow-enabled')?.checked || document.getElementById('reels-ambient-lighting-enabled')?.checked) {
+        setChk('reels-ambient-lighting-enabled', true);
+        setVal('reels-ambient-dark-opacity', pct);
+        setVal('reels-ambient-dark-opacity-range', pct);
+        const centerPct = Math.round(pct * 0.75);
+        setVal('reels-ambient-dark-center', centerPct);
+        setVal('reels-ambient-dark-center-range', centerPct);
+        setChk('reels-global-mask', false);
+    } else {
+        setChk('reels-global-mask', true);
+        const mask255 = Math.round((pct / 100) * 255);
+        setVal('reels-global-mask-opacity', mask255);
+        setVal('reels-global-mask-opacity-range', mask255);
+    }
+    if (typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
+};
+
+window.reelsOnWritingFollowControlsChange = function(opts = {}) {
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+
+    if (opts.uppercase !== undefined) {
+        setChk('reels-uppercase', opts.uppercase);
+        setChk('reels-writing-uppercase-sync', opts.uppercase);
+    }
+    if (opts.cursorScale !== undefined) {
+        const sc = Math.max(0.2, Math.min(4, parseFloat(opts.cursorScale) || 1));
+        setVal('reels-fullpage-typewriter-cursor-scale', sc);
+        setVal('reels-fullpage-typewriter-cursor-scale-range', sc);
+    }
+    if (opts.unreadBoxMode !== undefined) {
+        setVal('reels-unread-box-mode', opts.unreadBoxMode);
+        if (opts.unreadBoxMode === 'none') {
+            setChk('reels-use-box', false);
+            setChk('reels-box-wipe', false);
+        } else if (opts.unreadBoxMode === 'static_full' || opts.unreadBoxMode === 'progressive') {
+            setChk('reels-use-box', true);
+        }
+    }
+    if (opts.unreadBoxOpacity !== undefined) {
+        const op = Math.max(0, Math.min(100, Math.round(Number(opts.unreadBoxOpacity) || 0)));
+        setVal('reels-unread-box-opacity', op);
+        setVal('reels-unread-box-opacity-range', op);
+        const modeEl = document.getElementById('reels-unread-box-mode');
+        if (modeEl && (modeEl.value === 'auto' || modeEl.value === 'progressive')) {
+            modeEl.value = 'static_full';
+        }
+        if (op > 0) setChk('reels-use-box', true);
+    }
+    if (opts.unreadTextOpacity !== undefined) {
+        const uop = Math.max(0, Math.min(100, Math.round(Number(opts.unreadTextOpacity) || 0)));
+        const u255 = Math.round((uop / 100) * 255);
+        setChk('reels-hide-until-spoken', uop < 100);
+        setVal('reels-unread-opacity', uop);
+        setVal('reels-unread-opacity-range', uop);
+        setVal('reels-writing-unread-text-opacity', uop);
+        setVal('reels-writing-unread-text-opacity-range', uop);
+        setVal('reels-typewriter-unread-opacity', u255);
+        setVal('reels-typewriter-unread-opacity-range', u255);
+        setVal('reels-tw-unrevealed-opacity', u255);
+        setVal('reels-tw-unrevealed-opacity-range', u255);
+    }
+    window.reelsRefreshSpeechWritingPreview();
+};
+
 window.reelsSetSpeechWritingTip = function(kind, standardSubtitleMode = false) {
     const set = (id, value, check = false) => { const el=document.getElementById(id); if(el) {if(check)el.checked=value;else el.value=value;} };
     const subCursorEl = document.getElementById('reels-subtitle-cursor-enabled');
     const fpTwEl = document.getElementById('reels-fullpage-typewriter');
     const animInEl = document.getElementById('reels-anim-in');
+    const curScaleEl = document.getElementById('reels-fullpage-typewriter-cursor-scale');
+    const curScaleVal = curScaleEl ? parseFloat(curScaleEl.value) : NaN;
+    const hasCustomScale = Number.isFinite(curScaleVal) && Math.abs(curScaleVal - 1) > 0.02;
     const useStandardTSubtitle = Boolean(
         standardSubtitleMode
         || ((!fpTwEl || !fpTwEl.checked) && (
@@ -21528,10 +21785,9 @@ window.reelsSetSpeechWritingTip = function(kind, standardSubtitleMode = false) {
         set('reels-subtitle-cursor-enabled', true, true);
         set('reels-fullpage-typewriter-cursor', true, true);
         set('reels-fullpage-typewriter-cursor-kind', kind);
-        set('reels-fullpage-typewriter-cursor-scale', kind === 'rose' ? 0.85 : 1.15);
-        set('reels-fullpage-typewriter-cursor-offset-x', 0);
-        set('reels-fullpage-typewriter-cursor-offset-y', 0);
-        set('reels-fullpage-typewriter-cursor-angle', 0);
+        const targetScale = hasCustomScale ? curScaleVal : (kind === 'rose' ? 0.85 : 1.15);
+        set('reels-fullpage-typewriter-cursor-scale', targetScale);
+        set('reels-fullpage-typewriter-cursor-scale-range', targetScale);
         // Ensure emerging word/char/sentence/line reveal is enabled together with the icon without clobbering user's choice
         if (animInEl && animInEl.value !== 'typewriter' && animInEl.value !== 'zoom_typewriter') {
             animInEl.value = 'typewriter';
@@ -21542,10 +21798,10 @@ window.reelsSetSpeechWritingTip = function(kind, standardSubtitleMode = false) {
             twRevEl.value = 'word';
         }
         set('reels-hide-until-spoken', true, true);
-        set('reels-unread-opacity', 0);
-        set('reels-unread-opacity-range', 0);
-        set('reels-tw-unrevealed-opacity', 0);
-        set('reels-tw-unrevealed-opacity-range', 0);
+        const ubModeEl = document.getElementById('reels-unread-box-mode');
+        if (ubModeEl && ubModeEl.value === 'auto') {
+            ubModeEl.value = 'static_full';
+        }
     } else {
         set('reels-fullpage-typewriter', true, true);
         set('reels-fullpage-typewriter-cursor', true, true);
@@ -21555,13 +21811,14 @@ window.reelsSetSpeechWritingTip = function(kind, standardSubtitleMode = false) {
             fpRevEl.value = 'char';
         }
         set('reels-fullpage-typewriter-cursor-kind', kind);
-        set('reels-fullpage-typewriter-cursor-scale', kind === 'rose' ? .75 : 1.4);
-        set('reels-fullpage-typewriter-cursor-offset-x', 0);
-        set('reels-fullpage-typewriter-cursor-offset-y', 0);
-        set('reels-fullpage-typewriter-cursor-angle', 0);
+        const targetScale = hasCustomScale ? curScaleVal : (kind === 'rose' ? 0.75 : 1.4);
+        set('reels-fullpage-typewriter-cursor-scale', targetScale);
+        set('reels-fullpage-typewriter-cursor-scale-range', targetScale);
         set('reels-scrolling-mode', false, true);
-        set('reels-tw-unrevealed-opacity', 0);
-        set('reels-tw-unrevealed-opacity-range', 0);
+        const ubModeEl = document.getElementById('reels-unread-box-mode');
+        if (ubModeEl && ubModeEl.value === 'auto') {
+            ubModeEl.value = 'static_full';
+        }
     }
     const options=document.getElementById('reels-fullpage-typewriter-options');if(options)options.style.display='';
     const control=document.getElementById('reels-fullpage-typewriter-cursor-kind');
@@ -21586,6 +21843,12 @@ window.reelsDisableSubtitleCursor = function() {
     if (typeof window.reelsSyncChristmasIconAdjustUI === 'function') window.reelsSyncChristmasIconAdjustUI();
 };
 window.reelsRefreshSpeechWritingPreview = function() {
+    const scEl = document.getElementById('reels-fullpage-typewriter-cursor-scale');
+    const scRangeEl = document.getElementById('reels-fullpage-typewriter-cursor-scale-range');
+    if (scEl && scRangeEl && document.activeElement === scEl) scRangeEl.value = scEl.value;
+    if (typeof _persistSubtitleStyleByScope === 'function') {
+        _persistSubtitleStyleByScope(_readStyleFromUI());
+    }
     if(typeof reelsUpdatePreview==='function')reelsUpdatePreview();
     if(window.ReelsPreviewV2?.isOpen?.())window.ReelsPreviewV2.render();
 };

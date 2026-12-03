@@ -140,11 +140,28 @@ async function getMediaDuration(filePath) {
     }
 }
 
-/** 用 ffprobe 检测文件是否真有音频轨道 */
+/** 获取可解码音频流过滤器标识（优先 AAC，跳过 apple_apac 等 FFmpeg 无法解码的音轨） */
+function _audioFilterSel(filePath, inputIdx = 0) {
+    try {
+        const { getAudioStreamFilterSelector } = require('./video-compat-proxy');
+        return getAudioStreamFilterSelector(filePath, inputIdx, { ffprobePath: findFFprobe() });
+    } catch (_) {
+        return `${inputIdx}:a`;
+    }
+}
+
+/** 用 ffprobe 检测文件是否真有可解码音频轨道 */
 async function hasAudioTrack(filePath) {
     if (!filePath) return false;
     // 如果是 .wav 文件，我们自己拼接生成的文件肯定有音轨，直接返回 true，防止 ffprobe 路径或权限的额外干扰
     if (filePath.toLowerCase().endsWith('.wav')) return true;
+    try {
+        const { probeDecodableAudioStream } = require('./video-compat-proxy');
+        const info = probeDecodableAudioStream(filePath, { ffprobePath: findFFprobe() });
+        if (info.hasDecodableAudio || info.hasUnsupportedAudio) {
+            return info.hasDecodableAudio;
+        }
+    } catch (_) {}
     try {
         const { runCommand } = require('./ffmpeg');
         const { stdout } = await runCommand('ffprobe', [
@@ -203,6 +220,9 @@ function outputDurationArgs(session) {
 function _getAudioTrackDuration(filePath) {
     try {
         if (!filePath || !fs.existsSync(filePath)) return 0;
+        const { probeDecodableAudioStream } = require('./video-compat-proxy');
+        const info = probeDecodableAudioStream(filePath, { ffprobePath: findFFprobe() });
+        if (info.hasDecodableAudio && info.duration > 0) return info.duration;
         const rawJson = execFileSync(findFFprobe(), [
             '-v', 'error',
             '-select_streams', 'a:0',
@@ -994,7 +1014,7 @@ async function prepareBg(opts) {
                         }
                         audioArgs.push('-t', String(clip.duration / ptsFactor));
                         audioArgs.push('-i', clip.path);
-                        filterParts.push(`[${inputIdx}:a]aformat=sample_fmts=flt:channel_layouts=stereo:sample_rates=44100[a${inputIdx}]`);
+                        filterParts.push(`[${_audioFilterSel(clip.path, inputIdx)}]aformat=sample_fmts=flt:channel_layouts=stereo:sample_rates=44100[a${inputIdx}]`);
                     } else {
                         audioArgs.push('-f', 'lavfi', '-i', `anullsrc=r=44100:cl=stereo:d=${clip.duration / ptsFactor}`);
                         filterParts.push(`[${inputIdx}:a]aformat=sample_fmts=flt:channel_layouts=stereo:sample_rates=44100[a${inputIdx}]`);
@@ -2444,7 +2464,8 @@ function _buildInsertAudioFilterChain({ item, inputIdx, padTail = '', label = '[
     const fadeFilter = fadeOut > 0.02
         ? `,afade=t=out:st=${Math.max(0, effDur - fadeOut).toFixed(3)}:d=${fadeOut.toFixed(3)}`
         : '';
-    return `[${inputIdx}:a]atrim=start=${trimStart.toFixed(3)}:duration=${duration.toFixed(3)},asetpts=PTS-STARTPTS${fadeFilter},volume=${gain.toFixed(3)},adelay=${delay}|${delay}${padTail}${label}`;
+    const streamSel = item?.sourcePath ? _audioFilterSel(item.sourcePath, inputIdx) : `${inputIdx}:a`;
+    return `[${streamSel}]atrim=start=${trimStart.toFixed(3)}:duration=${duration.toFixed(3)},asetpts=PTS-STARTPTS${fadeFilter},volume=${gain.toFixed(3)},adelay=${delay}|${delay}${padTail}${label}`;
 }
 
 async function mixAudio(session) {
@@ -2620,7 +2641,7 @@ async function mixAudio(session) {
                 const filter = atempoChain
                     ? `${trimPrefix}volume=${ai.volume.toFixed(3)}${mainAudioGate},${atempoChain}`
                     : `${trimPrefix}volume=${ai.volume.toFixed(3)}${mainAudioGate}`;
-                filterParts.push(`[${idx}:a]${filter}${label}`);
+                filterParts.push(`[${_audioFilterSel(ai.path, idx)}]${filter}${label}`);
                 labels.push(label);
             });
             const padTail = (getSessionVideoDuration(session) > 0 || audioInputs.length === 0) ? ',apad' : '';
@@ -2725,7 +2746,7 @@ async function mixAudio(session) {
             : '';
 
         // 人声音量
-        filterParts.push(`[1:a]volume=${voiceVolume.toFixed(3)}${mainAudioGate}[vpre]`);
+        filterParts.push(`[${_audioFilterSel(voicePath, 1)}]volume=${voiceVolume.toFixed(3)}${mainAudioGate}[vpre]`);
 
         // 音频变速（atempo）：audioDurScale=150% → 减速为 0.667x（拉长1.5倍）
         const aDurScale = session.audioDurScale || 100;
@@ -2794,19 +2815,19 @@ async function mixAudio(session) {
             const bgTempo = buildAtempoChainForDurationScale(session.bgDurScale || 100);
             const bgBaseFilter = `volume=${bgVolume.toFixed(3)}${mainAudioGate}`;
             const bgFilter = bgTempo ? `${bgBaseFilter},${bgTempo}` : bgBaseFilter;
-            filterParts.push(`[${bgInputIdx}:a]${bgFilter}${loopBgAudio2 ? '' : voicePadTail}[bg]`);
+            filterParts.push(`[${_audioFilterSel(backgroundPath, bgInputIdx)}]${bgFilter}${loopBgAudio2 ? '' : voicePadTail}[bg]`);
             mixLabels.push('[bg]');
         }
 
         // BGM
         if (bgmInputIdx >= 0) {
-            filterParts.push(`[${bgmInputIdx}:a]volume=${bgmVolume.toFixed(3)}${mainAudioGate}[bgm]`);
+            filterParts.push(`[${_audioFilterSel(bgmPath, bgmInputIdx)}]volume=${bgmVolume.toFixed(3)}${mainAudioGate}[bgm]`);
             mixLabels.push('[bgm]');
         }
 
         // 覆层视频音频
         if (cvInputIdx >= 0) {
-            filterParts.push(`[${cvInputIdx}:a]${cvTrimPrefix}volume=${cvVol.toFixed(3)}${mainAudioGate}${voicePadTail}[cva]`);
+            filterParts.push(`[${_audioFilterSel(cvPath, cvInputIdx)}]${cvTrimPrefix}volume=${cvVol.toFixed(3)}${mainAudioGate}${voicePadTail}[cva]`);
             mixLabels.push('[cva]');
         }
         insertInputs.forEach((item, index) => {

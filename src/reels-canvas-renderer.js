@@ -250,19 +250,19 @@ const HOLIDAY_ICON_CATALOG = [
     { id: 'bright_oil_reindeer', emoji: '🦌', label: '油画暖冬驯鹿', category: '高清写实', accent: '#B45309', spriteKey: 'sticker_bright_oil_reindeer' },
     { id: 'bright_photo_lamb', emoji: '🐑', label: '写实阳光小羊', category: '高清写实', accent: '#FDE047', spriteKey: 'sticker_bright_photo_lamb' },
     { id: 'bright_oil_bunny', emoji: '🐇', label: '油画雪绒小兔', category: '高清写实', accent: '#F472B6', spriteKey: 'sticker_bright_oil_bunny' },
-    // 2026 -> 2027 New Year's Eve Viral Suite (8 animated interactive icons)
-    { id: 'nye_flip_clock_2027', emoji: '🕰️', label: '2026→2027 复古翻页钟', category: '跨年2027', accent: '#F59E0B' },
-    { id: 'nye_liquid_chrome_2027', emoji: '⚡', label: '液态铬金 2026→2027', category: '跨年2027', accent: '#E2E8F0' },
+    // 2026 -> 2027 New Year's Eve Viral Suite (legacy flat-box items hidden from picker, kept for task compatibility)
+    { id: 'nye_flip_clock_2027', emoji: '🕰️', label: '2026→2027 复古翻页钟', category: '跨年2027', accent: '#F59E0B', hiddenFromStickerPicker: true },
+    { id: 'nye_liquid_chrome_2027', emoji: '⚡', label: '液态铬金 2026→2027', category: '跨年2027', accent: '#E2E8F0', hiddenFromStickerPicker: true },
     { id: 'nye_firework_skyburst', emoji: '🎆', label: '2027 午夜金焰烟花', category: '跨年2027', accent: '#FBBF24' },
     { id: 'nye_champagne_toast', emoji: '🥂', label: '香槟碰杯金气泡', category: '跨年2027', accent: '#FDE68A' },
     { id: 'nye_disco_ball_spin', emoji: '🪩', label: '午夜迪斯科闪球', category: '跨年2027', accent: '#CBD5E1' },
     { id: 'nye_midnight_clock_12', emoji: '🕛', label: '跨年十二点金怀表', category: '跨年2027', accent: '#D4AF37' },
-    { id: 'nye_confetti_popper_2027', emoji: '🎉', label: '2027 礼花彩带炮筒', category: '跨年2027', accent: '#FB7185' },
+    { id: 'nye_confetti_popper_2027', emoji: '🎉', label: '2027 礼花彩带炮筒', category: '跨年2027', accent: '#FB7185', hiddenFromStickerPicker: true },
     { id: 'nye_faith_2027_crown', emoji: '🕊️', label: '2027 主恩祈愿金冠', category: '跨年2027', accent: '#FCD34D' },
-    { id: 'nye_slot_reels_2027', emoji: '🎰', label: '2027 老虎机滚轮', category: '跨年2027', accent: '#F59E0B' },
-    { id: 'nye_calendar_flip_page', emoji: '📆', label: '撕页日历 DEC31→JAN1', category: '跨年2027', accent: '#EF4444' },
-    { id: 'nye_cork_balloon_pop', emoji: '🍾', label: '软木塞爆破 2027气球', category: '跨年2027', accent: '#F472B6' },
-    { id: 'nye_film_polaroid_2027', emoji: '🎞️', label: '胶片闪光显影 2027', category: '跨年2027', accent: '#FBBF24' },
+    { id: 'nye_slot_reels_2027', emoji: '🎰', label: '2027 老虎机滚轮', category: '跨年2027', accent: '#F59E0B', hiddenFromStickerPicker: true },
+    { id: 'nye_calendar_flip_page', emoji: '📆', label: '撕页日历 DEC31→JAN1', category: '跨年2027', accent: '#EF4444', hiddenFromStickerPicker: true },
+    { id: 'nye_cork_balloon_pop', emoji: '🍾', label: '软木塞爆破 2027气球', category: '跨年2027', accent: '#F472B6', hiddenFromStickerPicker: true },
+    { id: 'nye_film_polaroid_2027', emoji: '🎞️', label: '胶片闪光显影 2027', category: '跨年2027', accent: '#FBBF24', hiddenFromStickerPicker: true },
 ];
 
 const _BRIGHT_SPRITE_ICON_ASSETS = {
@@ -510,17 +510,174 @@ const _NEON_DIGIT_STICKER_SPECS = [
     { id: 'neon_digit_0', emoji: '0️⃣', label: '霓虹数字 0', text: '0', glow: '#facc15', bulb: '#fef9c3' },
     { id: 'neon_digit_321', emoji: '⏱️', label: '倒计时 3·2·1', text: '321', glow: '#f97316', bulb: '#ffedd5', countdown: true },
     { id: 'neon_digit_year_flip', emoji: '🎊', label: '跨年变数字 2026→2027', text: '2026→2027', from: '2026', to: '2027', glow: '#f59e0b', bulb: '#fff7d6', flip: true },
+    // ── 🎄 12 款第一版跑马灯泡同款 · 多节日双色变色 + 烟花粒子霓虹字贴纸（支持换任意节日或自写） ──
+    { id: 'neon_word_merry_christmas', emoji: '🎄', label: '圣诞跑马灯 · Merry Christmas', lead: 'Merry', tail: 'Christmas', glow: '#f59e0b', tailGlow: '#ef4444', bulb: '#fffbeb', category: '节日霓虹字' },
+    { id: 'neon_word_happy_2027_flip', emoji: '🎊', label: '跨年翻牌灯 · Happy 2026→2027', lead: 'Happy', tail: '2026→2027', glow: '#f59e0b', tailGlow: '#facc15', bulb: '#fffbeb', category: '节日霓虹字' },
+    { id: 'neon_word_merry_xmas', emoji: '🌲', label: '绿金圣诞灯 · Merry Xmas', lead: 'Merry', tail: 'Xmas', glow: '#fde68a', tailGlow: '#10b981', bulb: '#fffbeb', category: '节日霓虹字' },
+    { id: 'neon_word_holy_night', emoji: '🌟', label: '平安夜霓虹 · Holy Night', lead: 'Holy', tail: 'Night', glow: '#38bdf8', tailGlow: '#facc15', bulb: '#f0f9ff', category: '节日霓虹字' },
+    { id: 'neon_word_happy_new_year', emoji: '🎆', label: '新年快乐灯 · Happy New Year', lead: 'Happy', tail: 'New Year', glow: '#fbbf24', tailGlow: '#ec4899', bulb: '#fffbeb', category: '节日霓虹字' },
+    { id: 'neon_word_xmas_eve_flip', emoji: '🎅', label: '圣诞夜翻牌 · Eve→Day', lead: 'Christmas', tail: 'Eve→Day', glow: '#f59e0b', tailGlow: '#ef4444', bulb: '#fffbeb', category: '节日霓虹字' },
+    { id: 'neon_word_god_bless', emoji: '🙏', label: '日常祝福灯 · God Bless You', lead: 'God Bless', tail: 'You', glow: '#fde68a', tailGlow: '#fb7185', bulb: '#fffbeb', category: '节日霓虹字' },
+    { id: 'neon_word_let_it_snow', emoji: '❄️', label: '冰雪圣诞灯 · Let It Snow', lead: 'Let It', tail: 'Snow', glow: '#fbbf24', tailGlow: '#22d3ee', bulb: '#f0f9ff', category: '节日霓虹字' },
+    { id: 'neon_word_joy_world', emoji: '🕯️', label: '普世欢腾灯 · Joy to World', lead: 'Joy to the', tail: 'World', glow: '#fef3c7', tailGlow: '#f59e0b', bulb: '#fffbeb', category: '节日霓虹字' },
+    { id: 'neon_word_give_thanks', emoji: '🦃', label: '感恩节霓虹 · Give Thanks', lead: 'Give', tail: 'Thanks', glow: '#fde68a', tailGlow: '#ea580c', bulb: '#fffbeb', category: '节日霓虹字' },
+    { id: 'neon_word_peace_love', emoji: '🕊️', label: '恩典平安灯 · Grace & Peace', lead: 'Grace &', tail: 'Peace', glow: '#e0f2fe', tailGlow: '#fde047', bulb: '#fffbeb', category: '节日霓虹字' },
+    { id: 'neon_word_cn_xmas', emoji: '🧧', label: '中文跑马灯 · 圣诞快乐', lead: '圣诞', tail: '快乐', glow: '#f59e0b', tailGlow: '#ef4444', bulb: '#fffbeb', category: '节日霓虹字' },
 ];
 for (const spec of _NEON_DIGIT_STICKER_SPECS) {
     HOLIDAY_ICON_CATALOG.push({
         id: spec.id,
         emoji: spec.emoji,
         label: spec.label,
-        category: '霓虹数字',
-        accent: spec.glow,
+        category: spec.category || '霓虹数字',
+        alsoInNye2027: Boolean(spec.category === '节日霓虹字' || spec.flip),
+        isNeonWordIcon: Boolean(spec.lead || spec.tail),
+        defaultLead: spec.lead || '',
+        defaultTail: spec.tail || '',
+        defaultGlow: spec.glow || '#f59e0b',
+        defaultTailGlow: spec.tailGlow || '#ff2a5f',
+        accent: spec.tailGlow || spec.glow,
     });
 }
 const _NEON_DIGIT_SPEC_MAP = Object.fromEntries(_NEON_DIGIT_STICKER_SPECS.map((s) => [s.id, s]));
+
+// ── ✨ 36 款零底框高奢光影动态小图标（无人机编队 / 圣诞串灯 / 卡地亚流金 / 垂柳烟花 / 极光 / 水晶灯 / 高定排版） ──
+const _LUXURY_LIGHT_STICKER_SPECS = [
+    { id: 'lux_drone_swarm_2027', emoji: '🛸', label: '千架无人机光阵', subStyle: 'drone_swarm', c1: '#38BDF8', c2: '#FDE047', font: 'Montserrat' },
+    { id: 'lux_drone_dove_2027', emoji: '🕊️', label: '无人机振翅白鸽', subStyle: 'drone_flapping_dove', c1: '#38BDF8', c2: '#FDE68A', font: 'Montserrat' },
+    { id: 'lux_drone_crown_2027', emoji: '👑', label: '无人机3D皇冠', subStyle: 'drone_crown_meteor', c1: '#FBBF24', c2: '#7DD3FC', font: 'Cinzel' },
+    { id: 'lux_drone_tree_2027', emoji: '🎄', label: '无人机螺旋圣诞树', subStyle: 'drone_spiral_tree', c1: '#34D399', c2: '#FDE047', font: 'Playfair Display' },
+    { id: 'lux_drone_stairway_2027', emoji: '🌌', label: '无人机通天云梯', subStyle: 'drone_heaven_stairway', c1: '#FEF08A', c2: '#BAE6FD', font: 'Cinzel' },
+    { id: 'lux_drone_star_2027', emoji: '🌟', label: '无人机伯利恒星', subStyle: 'drone_star_totem', c1: '#FBBF24', c2: '#E0F2FE', font: 'Cinzel' },
+    { id: 'lux_fairy_lights', emoji: '💡', label: '圣诞暖金仙女灯', subStyle: 'xmas_fairy_bokeh', c1: '#F59E0B', c2: '#FFFBEB', font: 'Playfair Display' },
+    { id: 'lux_aurora_lights', emoji: '❄️', label: '极光冰晶彩灯', subStyle: 'xmas_aurora_crystal', c1: '#67E8F9', c2: '#FEF08A', font: 'Playfair Display' },
+    { id: 'lux_sparkler_script', emoji: '🎇', label: '仙女棒流金手写', subStyle: 'sparkler_pyro', c1: '#F59E0B', c2: '#FFFBEB', font: 'Playfair Display' },
+    { id: 'lux_vogue_editorial', emoji: '🥂', label: 'Vogue高定眩光', subStyle: 'editorial_flare', c1: '#FDE68A', c2: '#38BDF8', font: 'Cinzel', overline: 'DEC 31 · JAN 01' },
+    { id: 'lux_cartier_ribbon', emoji: '🎀', label: '卡地亚流金丝带', subStyle: 'cartier_gold_ribbon', c1: '#F59E0B', c2: '#FFFBEB', font: 'Playfair Display' },
+    { id: 'lux_candle_bokeh', emoji: '🕯️', label: '平安夜烛火散景', subStyle: 'sanctuary_candle_bokeh', c1: '#FB923C', c2: '#FEF3C7', font: 'Playfair Display', overline: 'PEACE · LIGHT' },
+    { id: 'lux_champagne_bubbles', emoji: '🍾', label: '香槟微距金气泡', subStyle: 'champagne_bubbles', c1: '#FDE68A', c2: '#FFFDF7', font: 'Playfair Display' },
+    { id: 'lux_willow_pyro', emoji: '🎆', label: '迪士尼垂柳金烟花', subStyle: 'weeping_willow_pyro', c1: '#FBBF24', c2: '#FFFBEB', font: 'Cinzel' },
+    { id: 'lux_eclipse_ring', emoji: '🌒', label: '日冕钻石环破晓', subStyle: 'eclipse_diamond_ring', c1: '#FDE68A', c2: '#38BDF8', font: 'Cinzel' },
+    { id: 'lux_a24_kerning', emoji: '🎞️', label: 'A24电影呼吸字距', subStyle: 'a24_kinetic_kerning', c1: '#F8FAFC', c2: '#E2E8F0', font: 'Playfair Display', overline: 'A NEW CHAPTER' },
+    { id: 'lux_cartier_24k', emoji: '✨', label: '卡地亚24K金细线', subStyle: 'cartier_24k_hairline', c1: '#F59E0B', c2: '#FEF08A', font: 'Cinzel' },
+    { id: 'lux_nordic_aurora', emoji: '🌌', label: '北欧极光丝绸幕', subStyle: 'nordic_aurora_silk', c1: '#34D399', c2: '#A78BFA', font: 'Playfair Display' },
+    { id: 'lux_constellation', emoji: '🌠', label: '宝格丽星图连线', subStyle: 'celestial_constellation', c1: '#FDE68A', c2: '#93C5FD', font: 'Cinzel' },
+    { id: 'lux_tiffany_prism', emoji: '💎', label: '蒂芙尼钻光色散', subStyle: 'diamond_prism_dispersion', c1: '#E0F2FE', c2: '#67E8F9', font: 'Cinzel' },
+    { id: 'lux_tyndall_godrays', emoji: '☀️', label: '圣殿丁达尔神光', subStyle: 'sanctuary_tyndall_rays', c1: '#FDE68A', c2: '#FFFBEB', font: 'Cinzel', overline: '✦ GRACE & LIGHT ✦' },
+    { id: 'lux_rolex_astrolabe', emoji: '⌚', label: '劳力士午夜星盘', subStyle: 'rolex_astrolabe_strike', c1: '#F59E0B', c2: '#FDE68A', font: 'Cinzel' },
+    { id: 'lux_liquid_mercury', emoji: '🌊', label: '液态铂金水银字', subStyle: 'liquid_platinum_mercury', c1: '#E2E8F0', c2: '#FDE68A', font: 'Montserrat' },
+    { id: 'lux_macro_ice_fern', emoji: '❄️', label: '微距六角冰晶羽', subStyle: 'macro_ice_fern', c1: '#7DD3FC', c2: '#FDE68A', font: 'Playfair Display' },
+    { id: 'lux_vienna_harp', emoji: '🎻', label: '维也纳鎏金竖琴', subStyle: 'vienna_golden_harp', c1: '#FBBF24', c2: '#FFFBEB', font: 'Playfair Display' },
+    { id: 'lux_gilded_petals', emoji: '🌹', label: '金箔丝绒花瓣雨', subStyle: 'gilded_petal_breeze', c1: '#FDA4AF', c2: '#FDE68A', font: 'Playfair Display' },
+    { id: 'lux_ysl_lightgate', emoji: '⚡', label: '圣罗兰刀锋光门', subStyle: 'ysl_razor_lightgate', c1: '#F8FAFC', c2: '#94A3B8', font: 'Montserrat', overline: 'EDITION · 2027' },
+    { id: 'lux_rose_window', emoji: '🕍', label: '圣母院玫瑰花窗', subStyle: 'cathedral_rose_window', c1: '#F59E0B', c2: '#60A5FA', font: 'Cinzel' },
+    { id: 'lux_interstellar_halo', emoji: '🪐', label: '星际穿越引力环', subStyle: 'interstellar_gargantua', c1: '#FDE68A', c2: '#FB923C', font: 'Cinzel' },
+    { id: 'lux_swarovski_crystal', emoji: '💎', label: '施华洛世奇垂珠', subStyle: 'swarovski_chandelier', c1: '#E0F2FE', c2: '#FDE68A', font: 'Playfair Display' },
+    { id: 'lux_chanel_embroidery', emoji: '🧵', label: '香奈儿金线刺绣', subStyle: 'chanel_gold_embroidery', c1: '#FBBF24', c2: '#FFFBEB', font: 'Playfair Display' },
+    { id: 'lux_kintsugi_gold', emoji: '🏺', label: '金缮流金裂脉', subStyle: 'kintsugi_gold_veins', c1: '#F59E0B', c2: '#FEF08A', font: 'Cinzel' },
+    { id: 'lux_hermes_veil', emoji: '🌬️', label: '爱马仕流金丝纱', subStyle: 'hermes_silk_veil', c1: '#FDE68A', c2: '#F8FAFC', font: 'Playfair Display' },
+    { id: 'lux_sky_lanterns', emoji: '🏮', label: '漫天祈愿孔明灯', subStyle: 'tangled_sky_lanterns', c1: '#FB923C', c2: '#FEF3C7', font: 'Playfair Display' },
+    { id: 'lux_leica_bokeh', emoji: '📸', label: '徕卡猫眼旋焦斑', subStyle: 'leica_swirl_bokeh', c1: '#FBBF24', c2: '#7DD3FC', font: 'Playfair Display' },
+    { id: 'lux_symphonic_cymatics', emoji: '🎼', label: '柏林交响金涟漪', subStyle: 'symphonic_cymatics', c1: '#FDE047', c2: '#93C5FD', font: 'Cinzel' },
+    // ── ✨ 8 款英文圣诞/新年花体手写与高奢光影祝福词贴纸（支持一键换任意节日或自写） ──
+    { id: 'lux_en_gold_script_xmas', emoji: '✒️', label: '24K流金手写 · Merry Christmas', subStyle: 'gold_cursive_script', lead: 'Merry', tail: 'Christmas', c1: '#FDE047', c2: '#F43F5E', tailGlow: '#F43F5E', font: 'Dancing Script', category: '节日霓虹字' },
+    { id: 'lux_en_sparkler_nye', emoji: '🎇', label: '仙女棒手写 · Happy New Year', subStyle: 'sparkler_cursive_script', lead: 'Happy', tail: 'New Year', c1: '#FEF08A', c2: '#FB923C', tailGlow: '#FB923C', font: 'Dancing Script', category: '节日霓虹字' },
+    { id: 'lux_en_drone_nye', emoji: '🛸', label: '无人机英文 · Happy New Year', subStyle: 'drone_swarm', lead: 'Happy', tail: 'New Year', c1: '#38BDF8', c2: '#FDE047', tailGlow: '#FDE047', font: 'Montserrat', category: '节日霓虹字' },
+    { id: 'lux_en_drone_dove_xmas', emoji: '🕊️', label: '白鸽化英文 · Merry Christmas', subStyle: 'drone_flapping_dove', lead: 'Merry', tail: 'Christmas', c1: '#7DD3FC', c2: '#F43F5E', tailGlow: '#F43F5E', font: 'Montserrat', category: '节日霓虹字' },
+    { id: 'lux_en_fairy_xmas', emoji: '💡', label: '仙女串灯英文 · Merry Christmas', subStyle: 'xmas_fairy_bokeh', lead: 'Merry', tail: 'Christmas', c1: '#FDE68A', c2: '#10B981', tailGlow: '#10B981', font: 'Playfair Display', category: '节日霓虹字' },
+    { id: 'lux_en_cartier_xmas', emoji: '🎀', label: '流金丝带英文 · Merry Christmas', subStyle: 'cartier_gold_ribbon', lead: 'Merry', tail: 'Christmas', c1: '#FEF3C7', c2: '#E11D48', tailGlow: '#E11D48', font: 'Playfair Display', category: '节日霓虹字' },
+    { id: 'lux_en_willow_nye', emoji: '🎆', label: '垂柳烟花英文 · Happy New Year', subStyle: 'weeping_willow_pyro', lead: 'Happy', tail: 'New Year', c1: '#FFFBEB', c2: '#FBBF24', tailGlow: '#FBBF24', font: 'Cinzel', category: '节日霓虹字' },
+    { id: 'lux_en_vogue_nye', emoji: '🥂', label: 'Vogue眩光英文 · HAPPY NEW YEAR', subStyle: 'editorial_flare', lead: 'HAPPY', tail: 'NEW YEAR', c1: '#F8FAFC', c2: '#FDE68A', tailGlow: '#FDE68A', font: 'Cinzel', category: '节日霓虹字' },
+];
+for (const spec of _LUXURY_LIGHT_STICKER_SPECS) {
+    HOLIDAY_ICON_CATALOG.push({
+        id: spec.id,
+        emoji: spec.emoji,
+        label: spec.label,
+        category: spec.category || '高奢光影',
+        alsoInLux: Boolean(spec.category === '节日霓虹字'),
+        alsoInNye2027: true,
+        isLuxuryLightIcon: true,
+        isNeonWordIcon: Boolean(spec.lead || spec.tail),
+        flip: !spec.lead && !spec.tail,
+        defaultLead: spec.lead || '',
+        defaultTail: spec.tail || '',
+        defaultGlow: spec.c1 || '#f59e0b',
+        defaultTailGlow: spec.tailGlow || spec.c2 || '#fde047',
+        accent: spec.tailGlow || spec.c1,
+    });
+}
+const _LUXURY_LIGHT_SPEC_MAP = Object.fromEntries(_LUXURY_LIGHT_STICKER_SPECS.map((s) => [s.id, s]));
+
+// ── 🔄 16 款零底框「2026→2027 / 任意词蜕变翻转」爆款动态小图标（重锤爆裂 / 车站翻牌 / 流金沙漏 / 破冰重生 / 金蝶破茧 / 凤凰涅槃 / 海浪涤荡 / 吹烛许愿 / 数字雨解码 / 超导强磁 / 雷霆瞬切 / 水晶三棱柱 / 橡皮手写 / 气球升空 / 圣殿金门 / 碎钻折纸） ──
+const _VIRAL_MORPH_STICKER_SPECS = [
+    { id: 'morph_smash_hammer', emoji: '🔨', label: '流星重锤砸碎6→迸金7', subStyle: 'smash_hammer_tail', c1: '#FDE047', c2: '#38BDF8', font: 'Cinzel' },
+    { id: 'morph_split_flap', emoji: '🚂', label: '车站机械翻页牌连翻', subStyle: 'split_flap_solari', c1: '#FBBF24', c2: '#F8FAFC', font: 'Montserrat' },
+    { id: 'morph_golden_sand', emoji: '⏳', label: '流金沙漏风化重聚', subStyle: 'golden_sand_wind', c1: '#FCD34D', c2: '#F59E0B', font: 'Cinzel' },
+    { id: 'morph_ice_shatter', emoji: '🧊', label: '寒冰龟裂破冰显金字', subStyle: 'ice_shatter_rebirth', c1: '#7DD3FC', c2: '#FACC15', font: 'Cinzel' },
+    { id: 'morph_butterfly_bloom', emoji: '🦋', label: '破茧化金蝶聚新字', subStyle: 'butterfly_chrysalis_bloom', c1: '#FDE68A', c2: '#F472B6', font: 'Playfair Display' },
+    { id: 'morph_phoenix_rebirth', emoji: '🔥', label: '浴火凤凰双翼重生', subStyle: 'phoenix_wing_rebirth', c1: '#FB923C', c2: '#FEF08A', font: 'Cinzel' },
+    { id: 'morph_golden_wave', emoji: '🌊', label: '星芒海浪冲刷显金字', subStyle: 'golden_wave_wash', c1: '#38BDF8', c2: '#FDE047', font: 'Playfair Display' },
+    { id: 'morph_candle_wish', emoji: '🕯️', label: '吹熄旧岁烛烟化新岁', subStyle: 'candle_smoke_wish', c1: '#FDBA74', c2: '#FEF9C3', font: 'Playfair Display' },
+    { id: 'morph_matrix_decode', emoji: '🧬', label: '流金数字雨逐位解码', subStyle: 'matrix_gold_decode', c1: '#FDE047', c2: '#2DD4BF', font: 'Montserrat' },
+    { id: 'morph_magnetic_snap', emoji: '🧲', label: '超导微珠爆散强磁吸回', subStyle: 'magnetic_particle_snap', c1: '#E2E8F0', c2: '#FBBF24', font: 'Montserrat' },
+    { id: 'morph_thunder_strike', emoji: '⚡', label: '紫金雷霆劈落爆闪瞬切', subStyle: 'thunderbolt_strike_morph', c1: '#C084FC', c2: '#FEF08A', font: 'Cinzel' },
+    { id: 'morph_crystal_prism', emoji: '🪞', label: '3D水晶三棱柱旋转翻面', subStyle: 'crystal_prism_spin', c1: '#BAE6FD', c2: '#FDE68A', font: 'Cinzel' },
+    { id: 'morph_eraser_write', emoji: '✏️', label: '橡皮擦旧字→金笔手写', subStyle: 'eraser_handwrite_fix', c1: '#F8FAFC', c2: '#FACC15', font: 'Playfair Display' },
+    { id: 'morph_balloon_swap', emoji: '🎈', label: '旧岁气球飞走→新气球升', subStyle: 'helium_balloon_swap', c1: '#FCA5A5', c2: '#FDE047', font: 'Montserrat' },
+    { id: 'morph_portal_doors', emoji: '🚪', label: '圣殿流金双门推门见光', subStyle: 'portal_golden_doors', c1: '#F59E0B', c2: '#FFFBEB', font: 'Cinzel' },
+    { id: 'morph_origami_diamond', emoji: '💎', label: '碎钻几何折片旋展拼合', subStyle: 'origami_diamond_fold', c1: '#F9A8D4', c2: '#FDE68A', font: 'Cinzel' },
+];
+for (const spec of _VIRAL_MORPH_STICKER_SPECS) {
+    HOLIDAY_ICON_CATALOG.push({
+        id: spec.id,
+        emoji: spec.emoji,
+        label: spec.label,
+        category: '爆款蜕变',
+        alsoInLux: true,
+        alsoInNye2027: true,
+        isViralMorphIcon: true,
+        isLuxuryLightIcon: true,
+        flip: true,
+        defaultFrom: '2026',
+        defaultTo: '2027',
+        defaultGlow: spec.c1 || '#FDE047',
+        defaultTailGlow: spec.c2 || '#F59E0B',
+        accent: spec.c1 || '#FDE047',
+    });
+}
+const _VIRAL_MORPH_SPEC_MAP = Object.fromEntries(_VIRAL_MORPH_STICKER_SPECS.map((s) => [s.id, s]));
+
+// ── 🚨 15 款零底框「灾难警示 · 启示录神圣异象」动态小图标（飓风 / 龙卷闪电 / 血月陨星 / 警报灯 / 雷达 / 天使吹号 / 天使审判 / 末日四骑士） ──
+const _WARNING_APOCALYPSE_STICKER_SPECS = [
+    { id: 'warn_hurricane_eye', emoji: '🌀', label: '超级飓风眼 · 雷暴云旋', accent: '#38bdf8' },
+    { id: 'warn_tornado_lightning', emoji: '🌪️', label: '末日龙卷风 · 雷霆电弧', accent: '#facc15' },
+    { id: 'warn_blood_moon_meteor', emoji: '☄️', label: '血月全食 · 天火陨星', accent: '#ef4444' },
+    { id: 'warn_crimson_beacon', emoji: '🚨', label: '3D红光爆闪警报灯', accent: '#ef4444' },
+    { id: 'warn_radar_hazard', emoji: '⚠️', label: '紧急雷达脉冲警报标', accent: '#f59e0b' },
+    { id: 'warn_siren_horn_blast', emoji: '📢', label: '防空警报号角 · 震荡波', accent: '#ef4444' },
+    { id: 'warn_angel_trumpet', emoji: '🎺', label: '炽天使振翅吹响金号', accent: '#fbbf24' },
+    { id: 'warn_seven_trumpets_sky', emoji: '📯', label: '天裂神光 · 启示录七号', accent: '#fde047' },
+    { id: 'warn_angel_flaming_sword', emoji: '⚔️', label: '审判天使 · 烈焰圣剑', accent: '#fb923c' },
+    { id: 'warn_angel_scales_judgment', emoji: '⚖️', label: '神圣审判 · 圣翼天平', accent: '#fde047' },
+    { id: 'warn_four_horsemen_charge', emoji: '🐎', label: '末日四骑士 · 血月齐驰', accent: '#ef4444' },
+    { id: 'warn_horseman_white_bow', emoji: '👑', label: '第一印 · 白马冠冕神弓', accent: '#fde047' },
+    { id: 'warn_horseman_red_war', emoji: '🔥', label: '第二印 · 红马烈焰巨剑', accent: '#ef4444' },
+    { id: 'warn_horseman_black_famine', emoji: '⚖️', label: '第三印 · 黑马暗夜天平', accent: '#c084fc' },
+    { id: 'warn_horseman_pale_death', emoji: '💀', label: '第四印 · 灰马死神巨镰', accent: '#5eead4' },
+];
+for (const spec of _WARNING_APOCALYPSE_STICKER_SPECS) {
+    HOLIDAY_ICON_CATALOG.push({
+        id: spec.id,
+        emoji: spec.emoji,
+        label: spec.label,
+        category: '灾难启示',
+        isWarningApocalypseIcon: true,
+        defaultGlow: spec.accent,
+        accent: spec.accent,
+    });
+}
+const _WARNING_APOCALYPSE_SPEC_MAP = Object.fromEntries(_WARNING_APOCALYPSE_STICKER_SPECS.map((s) => [s.id, s]));
 
 const HOLIDAY_ICON_SET = new Set(HOLIDAY_ICON_CATALOG.map((item) => item.id));
 const HOLIDAY_ICON_MAP = Object.fromEntries(HOLIDAY_ICON_CATALOG.map((item) => [item.id, item]));
@@ -3115,6 +3272,21 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
             break;
         }
         default: {
+            const warnSpec = _WARNING_APOCALYPSE_SPEC_MAP[kind];
+            if (warnSpec) {
+                _drawWarningApocalypseStickerCanvas(ctx, warnSpec, opts, t, size);
+                break;
+            }
+            const morphSpec = _VIRAL_MORPH_SPEC_MAP[kind];
+            if (morphSpec) {
+                _drawLuxuryLightStickerCanvas(ctx, morphSpec, opts, t, size);
+                break;
+            }
+            const luxSpec = _LUXURY_LIGHT_SPEC_MAP[kind];
+            if (luxSpec) {
+                _drawLuxuryLightStickerCanvas(ctx, luxSpec, opts, t, size);
+                break;
+            }
             const neonSpec = _NEON_DIGIT_SPEC_MAP[kind];
             if (neonSpec) {
                 _drawNeonDigitStickerCanvas(ctx, neonSpec, opts, t, size);
@@ -3177,9 +3349,45 @@ function _hexToRgbTuple(hex, fallback = [245, 158, 11]) {
     return fallback;
 }
 
+function _mixStickerHex(hexA, hexB, frac = 0) {
+    const [r1, g1, b1] = _hexToRgbTuple(hexA, [245, 158, 11]);
+    const [r2, g2, b2] = _hexToRgbTuple(hexB, [239, 68, 68]);
+    const k = Math.max(0, Math.min(1, Number(frac) || 0));
+    const toH = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+    return `#${toH(r1 + (r2 - r1) * k)}${toH(g1 + (g2 - g1) * k)}${toH(b1 + (b2 - b1) * k)}`;
+}
+
+function _splitStickerHolidayPhrase(rawText, expLead = '', expTail = '') {
+    const lExp = String(expLead ?? '').trim();
+    const tExp = String(expTail ?? '').trim();
+    if (lExp || tExp) {
+        return { isPhrase: Boolean(lExp && tExp), lead: lExp, tail: tExp };
+    }
+    const s = String(rawText ?? '').trim();
+    if (!s) return { isPhrase: false, lead: '', tail: '' };
+    if (s.includes('|') || s.includes('\n')) {
+        const parts = s.split(/[|\r\n]+/).map((p) => p.trim()).filter(Boolean);
+        if (parts.length >= 2) return { isPhrase: true, lead: parts[0], tail: parts.slice(1).join(' ') };
+    }
+    if (!/(->|→|=>|➜)/.test(s) && /\s+/.test(s)) {
+        const words = s.split(/\s+/).filter(Boolean);
+        if (words.length >= 2) {
+            if (words.length === 3 && /^(new|mother'?s|father'?s|4th|saint|st\.?)$/i.test(words[1])) {
+                return { isPhrase: true, lead: words[0], tail: `${words[1]} ${words[2]}` };
+            }
+            return { isPhrase: true, lead: words.slice(0, -1).join(' '), tail: words[words.length - 1] };
+        }
+    }
+    if (/^[\u4e00-\u9fff]{4,8}$/.test(s)) {
+        const cut = Math.floor(s.length / 2);
+        return { isPhrase: true, lead: s.slice(0, cut), tail: s.slice(cut) };
+    }
+    return { isPhrase: false, lead: '', tail: s };
+}
+
 /**
- * Sample evenly spaced interior/stroke points for any neon digit or custom short text
- * on a 100x100 local coordinate grid, falling back to geometric digit spines in VM/SSR.
+ * Sample evenly spaced interior/stroke points for any neon digit or custom holiday phrase
+ * on a dynamic-width local coordinate grid, falling back to geometric digit spines in VM/SSR.
  */
 function _sampleNeonStickerBulbPoints(glyph, fontStr) {
     const cacheKey = `${glyph}|${fontStr}`;
@@ -3190,40 +3398,52 @@ function _sampleNeonStickerBulbPoints(glyph, fontStr) {
     if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
         try {
             const c = document.createElement('canvas');
-            c.width = 100;
+            c.width = 120;
             c.height = 100;
             const x2d = c.getContext?.('2d');
             if (x2d && typeof x2d.getImageData === 'function') {
-                x2d.clearRect(0, 0, 100, 100);
+                x2d.font = fontStr;
+                const mw = Number(x2d.measureText?.(glyph)?.width) || (String(glyph).length * 22);
+                const cW = Math.max(100, Math.min(260, Math.ceil(mw + 24)));
+                if (c.width !== cW) c.width = cW;
+                x2d.clearRect(0, 0, cW, 100);
                 x2d.font = fontStr;
                 x2d.textAlign = 'center';
                 x2d.textBaseline = 'middle';
                 x2d.fillStyle = '#ffffff';
-                x2d.fillText(glyph, 50, 52);
-                const img = x2d.getImageData(0, 0, 100, 100).data;
-                const interior = [];
-                const edge = [];
-                for (let py = 6; py < 94; py += 2) {
-                    for (let px = 6; px < 94; px += 2) {
-                        if (img[(py * 100 + px) * 4 + 3] < 180) continue;
-                        const up = img[((py - 2) * 100 + px) * 4 + 3] > 170;
-                        const dn = img[((py + 2) * 100 + px) * 4 + 3] > 170;
-                        const lf = img[(py * 100 + px - 2) * 4 + 3] > 170;
-                        const rt = img[(py * 100 + px + 2) * 4 + 3] > 170;
-                        if (up && dn && lf && rt) interior.push([px - 50, py - 52]);
-                        else edge.push([px - 50, py - 52]);
+                x2d.fillText(glyph, cW * 0.5, 52);
+                const img = x2d.getImageData(0, 0, cW, 100).data;
+                const numBuckets = Math.max(1, Math.min(14, Math.ceil(cW / 16)));
+                const buckets = Array.from({ length: numBuckets }, () => []);
+                for (let py = 4; py < 96; py += 2) {
+                    for (let px = 3; px < cW - 3; px += 2) {
+                        if (img[(py * cW + px) * 4 + 3] < 175) continue;
+                        const up = img[((py - 2) * cW + px) * 4 + 3] > 160;
+                        const dn = img[((py + 2) * cW + px) * 4 + 3] > 160;
+                        const lf = img[(py * cW + px - 2) * 4 + 3] > 160;
+                        const rt = img[(py * cW + px + 2) * 4 + 3] > 160;
+                        const score = (up && dn && lf && rt) ? 2 : 1;
+                        const bIdx = Math.min(numBuckets - 1, Math.floor((px / cW) * numBuckets));
+                        buckets[bIdx].push({ bx: px - cW * 0.5, by: py - 52, score });
+                    }
+                }
+                buckets.forEach((arr) => arr.sort((a, b) => (b.score - a.score) || (a.bx - b.bx) || (a.by - b.by)));
+                const interleaved = [];
+                const maxBLen = buckets.reduce((mx, arr) => Math.max(mx, arr.length), 0);
+                for (let r = 0; r < maxBLen; r++) {
+                    for (let bi = 0; bi < numBuckets; bi++) {
+                        if (r < buckets[bi].length) interleaved.push(buckets[bi][r]);
                     }
                 }
                 const picked = [];
-                const minDistSq = (glyph.length > 2 ? 4.8 : 6.4) ** 2;
-                for (const pool of [interior, edge]) {
-                    for (const [bx, by] of pool) {
-                        if (picked.every(([qx, qy]) => (bx - qx) ** 2 + (by - qy) ** 2 >= minDistSq)) {
-                            picked.push([bx, by]);
-                            if (picked.length >= 28) break;
-                        }
+                const len = String(glyph).length;
+                const minDistSq = (len >= 7 ? 3.5 : (len > 2 ? 4.5 : 6.4)) ** 2;
+                const maxBulbs = len >= 6 ? 44 : (len > 2 ? 34 : 28);
+                for (const item of interleaved) {
+                    if (picked.every(([qx, qy]) => (item.bx - qx) ** 2 + (item.by - qy) ** 2 >= minDistSq)) {
+                        picked.push([item.bx, item.by]);
+                        if (picked.length >= maxBulbs) break;
                     }
-                    if (picked.length >= 28) break;
                 }
                 if (picked.length >= 4) pts = picked;
             }
@@ -3236,11 +3456,12 @@ function _sampleNeonStickerBulbPoints(glyph, fontStr) {
             pts = _NEON_DIGIT_BULB_SPINES[chars[0]];
         } else {
             pts = [];
-            const span = Math.min(28, 72 / Math.max(1, chars.length));
+            const span = Math.min(28, 76 / Math.max(1, chars.length));
             const startX = -((chars.length - 1) * span) / 2;
             const scale = chars.length > 1 ? Math.min(0.85, 1.5 / chars.length) : 1;
             chars.forEach((ch, ci) => {
-                const spine = _NEON_DIGIT_BULB_SPINES[ch] || [[0, -18], [0, 0], [0, 18]];
+                if (ch === ' ') return;
+                const spine = _NEON_DIGIT_BULB_SPINES[ch] || [[0, -18], [-8, 0], [8, 0], [0, 18]];
                 const cx = startX + ci * span;
                 for (const [sx, sy] of spine) {
                     pts.push([cx + sx * scale, sy * scale]);
@@ -3249,7 +3470,7 @@ function _sampleNeonStickerBulbPoints(glyph, fontStr) {
         }
     }
 
-    if (_NEON_BULB_SAMPLE_CACHE.size >= 64) {
+    if (_NEON_BULB_SAMPLE_CACHE.size >= 96) {
         _NEON_BULB_SAMPLE_CACHE.delete(_NEON_BULB_SAMPLE_CACHE.keys().next().value);
     }
     _NEON_BULB_SAMPLE_CACHE.set(cacheKey, pts);
@@ -3448,16 +3669,21 @@ function _drawNeonCornerGlints(ctx, timeVal, scaleMul = 1.0) {
 }
 
 /**
- * Draw an animated Broadway/Neon marquee bulb digit sticker in normalized icon coordinates [-0.5..+0.5].
+ * Draw an animated Broadway/Neon marquee bulb digit or multi-holiday phrase sticker in normalized icon coordinates [-0.5..+0.5].
  * Uses 0.01 internal scale so ~76px serif typography stays crisp and free of Chromium sub-pixel clamping.
  */
 function _drawNeonDigitStickerCanvas(ctx, spec, opts = {}, t = 0, drawSize = 120) {
     const customText = String(opts.text ?? '').trim();
+    const customFrom = String(opts.from ?? '').trim();
+    const customTo = String(opts.to ?? '').trim();
+    const customLead = String(opts.lead ?? '').trim();
+    const customTail = String(opts.tail ?? '').trim();
     const glowHex = String(opts.glowColor || spec.glow || '#f59e0b').trim() || '#f59e0b';
     const [gr, gg, gb] = _hexToRgbTuple(glowHex);
-    const bulbHex = opts.glowColor ? glowHex : (spec.bulb || '#fef3c7');
+    const bulbHex = opts.glowColor ? '#fffbeb' : (spec.bulb || '#fef3c7');
     const timeVal = Math.max(0, Number(t) || 0);
     const pulse = 0.88 + 0.12 * Math.sin(timeVal * 4.2);
+    const isThumb = Boolean(opts.thumbnail || (drawSize > 0 && drawSize <= 48));
 
     const haloGrad = _holidayRadGrad(ctx, 0, 0, 0.02, 0, 0, 0.48, [
         [0, `rgba(${gr}, ${gg}, ${gb}, ${(0.42 * pulse).toFixed(3)})`],
@@ -3469,15 +3695,143 @@ function _drawNeonDigitStickerCanvas(ctx, spec, opts = {}, t = 0, drawSize = 120
     ctx.arc(0, 0, 0.48, 0, Math.PI * 2);
     ctx.fill();
 
-    if (spec.flip) {
+    const parsedPhrase = (!customFrom && !customTo)
+        ? _splitStickerHolidayPhrase(
+            customText,
+            customLead || (!customText ? (spec.lead || '') : ''),
+            customTail || (!customText ? (spec.tail || '') : '')
+        )
+        : { isPhrase: false, lead: '', tail: '' };
+
+    const useHolidayPhraseMode = Boolean(
+        !customFrom && !customTo && (
+            customLead || customTail ||
+            (!customText && (spec.lead || spec.tail)) ||
+            (customText && !/(->|→|=>|➜)/.test(customText) && parsedPhrase.isPhrase)
+        )
+    );
+
+    if (useHolidayPhraseMode) {
+        const leadStr = parsedPhrase.lead;
+        const tailRaw = parsedPhrase.tail || customText || 'Christmas';
+        const tailFlipMatch = tailRaw.match(/^(.+?)\s*(?:->|→|=>|➜)\s*(.+)$/);
+        const tailTargetHex = /^#[0-9a-f]{3,8}$/i.test(String(opts.tailColor || '').trim())
+            ? String(opts.tailColor).trim()
+            : (spec.tailGlow || '#ef4444');
+        const loopCycle = 3.8;
+        const u = (isThumb || (opts.pausedPreview && timeVal <= 0.005)) ? 0.54 : ((timeVal % loopCycle) / loopCycle);
+        const shiftP = u < 0.36 ? 0 : Math.min(1, (u - 0.36) / 0.18);
+        const activeTailHex = glowHex.toUpperCase() === tailTargetHex.toUpperCase()
+            ? _mixStickerHex(glowHex, '#fde047', Math.sin(shiftP * Math.PI) * 0.68)
+            : _mixStickerHex(glowHex, tailTargetHex, shiftP);
+        const tailPop = (u >= 0.38 && u <= 0.60) ? (1 + 0.08 * Math.sin(((u - 0.38) / 0.22) * Math.PI)) : 1;
+
+        ctx.save();
+        ctx.scale(0.01, 0.01);
+
+        if (isThumb) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(7, 11, 24, 0.88)';
+            ctx.strokeStyle = `rgba(${gr}, ${gg}, ${gb}, 0.50)`;
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            if (typeof ctx.roundRect === 'function') ctx.roundRect(-47, -38, 94, 76, 16);
+            else ctx.rect(-47, -38, 94, 76);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        const drawNeonWordLine = (wordTxt, lineCx, lineCy, targetPx, maxW, colHex, scaleY = 1, alphaVal = 1, seedOff = 0) => {
+            if (!wordTxt || alphaVal <= 0.02) return 20;
+            let fPx = targetPx;
+            let fStr = `900 ${fPx}px "Georgia", "Times New Roman", serif`;
+            ctx.font = fStr;
+            const mw = _measureApproxWidth(ctx, wordTxt, fPx);
+            if (mw > maxW && mw > 0) {
+                fPx = Math.max(12, Math.floor(fPx * (maxW / mw)));
+                fStr = `900 ${fPx}px "Georgia", "Times New Roman", serif`;
+                ctx.font = fStr;
+            }
+            const [cr, cg, cb] = _hexToRgbTuple(colHex);
+            ctx.save();
+            ctx.globalAlpha *= alphaVal;
+            ctx.translate(lineCx, lineCy);
+            if (Math.abs(scaleY - 1) > 0.002) ctx.scale(1, scaleY);
+            ctx.font = fStr;
+            _drawNeonLayeredGlyphText(ctx, wordTxt, 0, 0, fPx, colHex, pulse, 'center');
+            const bulbs = _sampleNeonStickerBulbPoints(wordTxt, fStr);
+            const bScale = Math.max(0.32, Math.min(0.82, fPx / 54));
+            for (let i = 0; i < bulbs.length; i++) {
+                const [bx, by] = bulbs[i];
+                const chase = 0.58 + 0.42 * Math.sin(timeVal * 7.0 - (i + seedOff) * 0.62);
+                ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${(0.42 * chase).toFixed(3)})`;
+                ctx.beginPath(); ctx.arc(bx, by, 3.6 * bScale, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fffbeb';
+                ctx.beginPath(); ctx.arc(bx, by, 1.8 * bScale, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = `rgba(255, 255, 255, ${(0.80 + 0.20 * chase).toFixed(3)})`;
+                ctx.beginPath(); ctx.arc(bx, by, 1.0 * bScale, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+            return fPx;
+        };
+
+        const leadY = leadStr ? -15 : 0;
+        const tailY = leadStr ? 14 : 2;
+        if (leadStr) {
+            drawNeonWordLine(leadStr, 0, leadY, 24, 88, glowHex, 1, 1, 0);
+        }
+
+        if (tailFlipMatch) {
+            const [tFrom, tTo] = [tailFlipMatch[1].trim(), tailFlipMatch[2].trim()];
+            const { prefix, oldSuffix, newSuffix } = _splitDigitTransitionDiff(tFrom, tTo);
+            const ph = _computeDigitFlipPhases(u);
+            const longest = tFrom.length >= tTo.length ? tFrom : tTo;
+            let fPx = 28;
+            ctx.font = `900 ${fPx}px "Georgia", "Times New Roman", serif`;
+            const mw = _measureApproxWidth(ctx, longest, fPx);
+            if (mw > 88 && mw > 0) fPx = Math.max(13, Math.floor(fPx * (88 / mw)));
+            ctx.font = `900 ${fPx}px "Georgia", "Times New Roman", serif`;
+            const preW = _measureApproxWidth(ctx, prefix, fPx);
+            const oldW = _measureApproxWidth(ctx, oldSuffix, fPx);
+            const newW = _measureApproxWidth(ctx, newSuffix, fPx);
+            const gap = prefix ? Math.max(1.2, fPx * 0.045) : 0;
+            const totW = preW + gap + (oldW + (newW - oldW) * ph.mix);
+            const sx = -totW * 0.5;
+            if (prefix) drawNeonWordLine(prefix, sx + preW * 0.5, tailY, fPx, 88, glowHex, 1, 1, 6);
+            if ((isThumb ? 0.36 : ph.oldAlpha) > 0.02 && oldSuffix) {
+                drawNeonWordLine(oldSuffix, sx + preW + gap + oldW * 0.5, tailY + (isThumb ? -0.68 : ph.oldDy) * fPx * 0.85, fPx, 88, glowHex, isThumb ? 0.65 : ph.oldScaleY, isThumb ? 0.36 : ph.oldAlpha, 12);
+            }
+            if ((isThumb ? 1 : ph.newAlpha) > 0.02 && newSuffix) {
+                drawNeonWordLine(newSuffix, sx + preW + gap + newW * 0.5, tailY + (isThumb ? 0.05 : ph.newDy) * fPx * 0.85, fPx, 88, activeTailHex, isThumb ? 1.04 : ph.newScaleY, isThumb ? 1 : ph.newAlpha, 20);
+            }
+            if (opts.particles !== false && (ph.burstP > 0 || isThumb)) {
+                _drawFireworkSparkBurst(ctx, sx + preW + gap + newW * 0.5, tailY, 26, isThumb ? 0.38 : ph.burstP, activeTailHex);
+            }
+        } else {
+            drawNeonWordLine(tailRaw, 0, tailY, leadStr ? 30 : 42, 90, activeTailHex, tailPop, 1, 14);
+            const burstP = isThumb ? 0.36 : ((u >= 0.38 && u < 0.92) ? (u - 0.38) / 0.54 : 0);
+            if (opts.particles !== false && burstP > 0) {
+                _drawFireworkSparkBurst(ctx, 0, tailY, 32, burstP, activeTailHex);
+            }
+        }
+
+        _drawNeonCornerGlints(ctx, timeVal, 0.72);
+        ctx.restore();
+        return;
+    }
+
+    if (spec.flip || customFrom || customTo || /(->|→|=>|➜)/.test(customText)) {
         const [fromStr, toStr] = _resolveDigitTransitionPair({
             from: opts.from !== undefined ? opts.from : spec.from,
             to: opts.to !== undefined ? opts.to : spec.to,
             text: customText,
         });
-        const isThumb = Boolean(opts.thumbnail || (drawSize > 0 && drawSize <= 48));
+        const tailFlipHex = /^#[0-9a-f]{3,8}$/i.test(String(opts.tailColor || '').trim())
+            ? String(opts.tailColor).trim()
+            : glowHex;
         const loopCycle = 3.8;
-        const u = isThumb ? 0.50 : ((timeVal % loopCycle) / loopCycle);
+        const u = (isThumb || (opts.pausedPreview && timeVal <= 0.005)) ? 0.50 : ((timeVal % loopCycle) / loopCycle);
         const { prefix, oldSuffix, newSuffix } = _splitDigitTransitionDiff(fromStr, toStr);
         const ph = _computeDigitFlipPhases(u);
 
@@ -3485,14 +3839,14 @@ function _drawNeonDigitStickerCanvas(ctx, spec, opts = {}, t = 0, drawSize = 120
         ctx.scale(0.01, 0.01);
 
         const maxChars = Math.max(fromStr.length, toStr.length, 4);
-        let fontPx = Math.max(24, Math.round(70 / Math.pow(maxChars, 0.58)));
+        let fontPx = Math.max(20, Math.round(70 / Math.pow(maxChars, 0.58)));
         let fontStr = `900 ${fontPx}px "Georgia", "Times New Roman", serif`;
         ctx.font = fontStr;
         const wFromTest = _measureApproxWidth(ctx, fromStr, fontPx);
         const wToTest = _measureApproxWidth(ctx, toStr, fontPx);
         const maxTestW = Math.max(wFromTest, wToTest);
-        if (maxTestW > 84) {
-            fontPx = Math.max(18, Math.floor(fontPx * (84 / maxTestW)));
+        if (maxTestW > 86) {
+            fontPx = Math.max(14, Math.floor(fontPx * (86 / maxTestW)));
             fontStr = `900 ${fontPx}px "Georgia", "Times New Roman", serif`;
             ctx.font = fontStr;
         }
@@ -3529,18 +3883,18 @@ function _drawNeonDigitStickerCanvas(ctx, spec, opts = {}, t = 0, drawSize = 120
             ctx.globalAlpha = drawNewAlpha;
             ctx.translate(startX + preW + sufGap + newSufW * 0.5, 2 + drawNewDy * lineH);
             ctx.scale(1, drawNewScaleY);
-            _drawNeonLayeredGlyphText(ctx, newSuffix, 0, 0, fontPx, glowHex, pulse * 1.08, 'center');
+            _drawNeonLayeredGlyphText(ctx, newSuffix, 0, 0, fontPx, tailFlipHex, pulse * 1.08, 'center');
             ctx.restore();
         }
 
-        if (ph.burstP > 0 || isThumb) {
-            _drawFireworkSparkBurst(ctx, startX + preW + sufGap + newSufW * 0.5, 2, 34, isThumb ? 0.38 : ph.burstP, glowHex);
+        if (opts.particles !== false && (ph.burstP > 0 || isThumb)) {
+            _drawFireworkSparkBurst(ctx, startX + preW + sufGap + newSufW * 0.5, 2, 34, isThumb ? 0.38 : ph.burstP, tailFlipHex);
         }
 
         // Lit bulbs synced to whichever value owns the stage
         const activeStr = ph.mix >= 0.5 ? toStr : fromStr;
         const bulbs = _sampleNeonStickerBulbPoints(activeStr, fontStr);
-        const bulbScale = fontPx < 56 ? Math.max(0.45, fontPx / 76) : 0.9;
+        const bulbScale = fontPx < 56 ? Math.max(0.42, fontPx / 76) : 0.9;
         for (let i = 0; i < bulbs.length; i++) {
             const [bx, by] = bulbs[i];
             const chase = 0.56 + 0.44 * Math.sin(timeVal * 7.2 - i * 0.58);
@@ -3630,10 +3984,1336 @@ function _drawNeonDigitStickerCanvas(ctx, spec, opts = {}, t = 0, drawSize = 120
     ctx.restore();
 }
 
+/**
+ * Draw any of the 36 luxury zero-box light-show stickers in normalized icon coordinates [-0.5..+0.5].
+ * Delegates to ReelsOverlay.drawLuxuryLightShowSticker for full 2,300-line multi-layer optical rendering,
+ * with a crisp standalone luminous particle fallback when ReelsCanvasRenderer is invoked standalone.
+ */
+function _drawLuxuryLightStickerCanvas(ctx, spec, opts = {}, t = 0, drawSize = 120) {
+    const ovMod = (typeof window !== 'undefined' && window.ReelsOverlay)
+        || (typeof ReelsOverlay !== 'undefined' ? ReelsOverlay : null);
+    if (ovMod && typeof ovMod.drawLuxuryLightShowSticker === 'function') {
+        if (ovMod.drawLuxuryLightShowSticker(ctx, spec, opts, t, drawSize)) {
+            return;
+        }
+    }
+
+    // Standalone vector/particle fallback (e.g., isolated canvas-renderer unit tests without ReelsOverlay)
+    const timeVal = Math.max(0, Number(t) || 0);
+    const glowHex = String(opts.glowColor || spec.c1 || '#F59E0B').trim() || '#F59E0B';
+    const [gr, gg, gb] = _hexToRgbTuple(glowHex);
+    const [fromStr, toStr] = _resolveDigitTransitionPair({
+        from: opts.from !== undefined ? opts.from : '2026',
+        to: opts.to !== undefined ? opts.to : '2027',
+        text: String(opts.text ?? '').trim(),
+    });
+    const loopU = (((timeVal % 4.0) + 4.0) % 4.0) / 4.0;
+    const activeTxt = loopU >= 0.44 ? toStr : fromStr;
+    const pulse = 0.85 + 0.15 * Math.sin(timeVal * 4.0);
+
+    ctx.save();
+    ctx.scale(0.01, 0.01);
+    const aura = _holidayRadGrad(ctx, 0, 0, 2, 0, 0, 46, [
+        [0, `rgba(${gr}, ${gg}, ${gb}, ${(0.38 * pulse).toFixed(3)})`],
+        [0.6, `rgba(${gr}, ${gg}, ${gb}, ${(0.12 * pulse).toFixed(3)})`],
+        [1, 'rgba(0, 0, 0, 0)'],
+    ], `rgba(${gr}, ${gg}, ${gb}, 0.22)`);
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, 0, 46, 0, Math.PI * 2);
+    ctx.fill();
+
+    for (let i = 0; i < 18; i++) {
+        const ang = (i / 18) * Math.PI * 2 + timeVal * 0.9;
+        const rad = 26 + (i % 3) * 6 + Math.sin(timeVal * 3 + i) * 3;
+        const px = Math.cos(ang) * rad;
+        const py = Math.sin(ang) * rad * 0.68;
+        ctx.fillStyle = i % 2 === 0 ? glowHex : (spec.c2 || '#FFFBEB');
+        ctx.beginPath();
+        ctx.arc(px, py, 1.4 + (i % 2) * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    _drawNeonLayeredGlyphText(ctx, activeTxt, 0, 2, 28, glowHex, pulse, 'center');
+    ctx.restore();
+}
+
+function _warnRoundRectPath(ctx, x, y, w, h, r) {
+    const rad = Math.max(0, Math.min(r, Math.abs(w) * 0.5, Math.abs(h) * 0.5));
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+}
+
+function _warnEllipsePath(ctx, x, y, rx, ry, rot = 0) {
+    ctx.beginPath();
+    if (typeof ctx.ellipse === 'function') {
+        ctx.ellipse(x, y, Math.max(0.001, rx), Math.max(0.001, ry), rot, 0, Math.PI * 2);
+    } else {
+        ctx.arc(x, y, Math.max(0.001, Math.max(rx, ry)), 0, Math.PI * 2);
+    }
+}
+
+function _drawWarnFourPointStar(ctx, x, y, rOut, rIn, rot, color, alpha = 1) {
+    if (alpha <= 0.01 || rOut <= 0.001) return;
+    ctx.save();
+    ctx.translate(x, y);
+    if (rot) ctx.rotate(rot);
+    ctx.globalAlpha *= alpha;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        const r = i % 2 === 0 ? rOut : rIn;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+}
+
+function _drawWarnJaggedLightning(ctx, pts, coreHex, glowHex, width, alpha = 1) {
+    if (alpha <= 0.02 || !Array.isArray(pts) || pts.length < 2) return;
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = glowHex;
+    ctx.shadowBlur = width * 6;
+    ctx.strokeStyle = glowHex;
+    ctx.lineWidth = width * 2.1;
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i++) {
+        if (i === 0) ctx.moveTo(pts[i][0], pts[i][1]);
+        else ctx.lineTo(pts[i][0], pts[i][1]);
+    }
+    ctx.stroke();
+
+    ctx.shadowBlur = width * 2;
+    ctx.strokeStyle = coreHex || '#ffffff';
+    ctx.lineWidth = width * 0.85;
+    ctx.stroke();
+    ctx.restore();
+}
+
+function _drawWarnFeatheredAngelWing(ctx, ox, oy, side, scaleX, scaleY, flapRad, glowHex, tipHex) {
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(side * scaleX, scaleY);
+    ctx.rotate(flapRad);
+    ctx.shadowColor = glowHex;
+    ctx.shadowBlur = 10;
+
+    ctx.fillStyle = _holidayLinGrad(ctx, 0, 0, -0.34, -0.22, [
+        [0, '#fffbeb'],
+        [0.55, tipHex],
+        [1, glowHex],
+    ], tipHex);
+    ctx.beginPath();
+    ctx.moveTo(0, 0.02);
+    ctx.bezierCurveTo(-0.08, -0.18, -0.26, -0.26, -0.40, -0.14);
+    ctx.quadraticCurveTo(-0.26, -0.06, 0, 0.06);
+    ctx.closePath();
+    ctx.fill();
+
+    const feathers = 8;
+    for (let i = 0; i < feathers; i++) {
+        const f = i / (feathers - 1);
+        const len = 0.42 - f * 0.16;
+        const ang = -0.34 + f * 1.08;
+        ctx.save();
+        ctx.rotate(ang);
+        ctx.fillStyle = _holidayLinGrad(ctx, 0, 0, -len, 0, [
+            [0, '#ffffff'],
+            [0.55, tipHex],
+            [1, glowHex],
+        ], tipHex);
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+        ctx.lineWidth = 0.006;
+        ctx.beginPath();
+        ctx.moveTo(0, -0.012);
+        ctx.quadraticCurveTo(-len * 0.58, -0.032, -len, -0.004);
+        ctx.quadraticCurveTo(-len * 0.55, 0.026, 0, 0.016);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+    }
+    ctx.restore();
+}
+
+function _drawWarnApocalypticHorseman(ctx, t, theme) {
+    const {
+        bodyFill = '#140f1d',
+        coatGrad = ['#ffffff', '#e2e8f0', '#94a3b8'],
+        rimColor = '#fde047',
+        auraColor = 'rgba(253, 224, 71, 0.35)',
+        maneColor = '#fef08a',
+        eyeColor = '#ffffff',
+        weapon = 'bow',
+        phaseOffset = 0,
+        scale = 1,
+        ox = 0,
+        oy = 0,
+        drawAura = true,
+    } = theme;
+
+    const gPhase = t * 9.2 + phaseOffset;
+    const bobY = Math.sin(gPhase) * 0.022;
+    const pitch = Math.cos(gPhase) * 0.065;
+
+    ctx.save();
+    ctx.translate(ox, oy + bobY);
+    ctx.scale(scale, scale);
+    ctx.rotate(pitch);
+
+    if (drawAura) {
+        ctx.fillStyle = _holidayRadGrad(ctx, 0, -0.02, 0.02, 0, -0.02, 0.44, [
+            [0, auraColor],
+            [0.6, 'rgba(0,0,0,0.08)'],
+            [1, 'rgba(0,0,0,0)'],
+        ], auraColor);
+        ctx.beginPath();
+        ctx.arc(0, -0.02, 0.44, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    const drawLeg = (hx, hy, a1, l1, a2, l2, wTop, wMid, wHoof, isBackLayer) => {
+        const kx = hx + Math.cos(a1) * l1;
+        const ky = hy + Math.sin(a1) * l1;
+        const fx = kx + Math.cos(a2) * l2;
+        const fy = ky + Math.sin(a2) * l2;
+        ctx.save();
+        ctx.strokeStyle = isBackLayer ? coatGrad[2] : coatGrad[1];
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = wTop;
+        ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.stroke();
+        ctx.lineWidth = wMid;
+        ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
+        ctx.fillStyle = rimColor;
+        ctx.shadowColor = rimColor;
+        ctx.shadowBlur = 6;
+        ctx.beginPath();
+        ctx.arc(fx, fy, wHoof, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    };
+
+    const f1 = 0.55 + Math.sin(gPhase) * 0.62;
+    const f1Knee = f1 + 0.48 + Math.max(0, Math.cos(gPhase)) * 0.55;
+    const f2 = 0.55 + Math.sin(gPhase + 0.85) * 0.62;
+    const f2Knee = f2 + 0.48 + Math.max(0, Math.cos(gPhase + 0.85)) * 0.55;
+
+    const h1 = 2.05 + Math.sin(gPhase + Math.PI * 0.85) * 0.58;
+    const h1Hock = h1 - 0.42 - Math.max(0, Math.sin(gPhase)) * 0.45;
+    const h2 = 2.05 + Math.sin(gPhase + Math.PI * 0.85 + 0.75) * 0.58;
+    const h2Hock = h2 - 0.42 - Math.max(0, Math.sin(gPhase + 0.75)) * 0.45;
+
+    drawLeg(0.14, 0.06, f2, 0.12, f2Knee, 0.11, 0.034, 0.022, 0.016, true);
+    drawLeg(-0.15, 0.05, h2, 0.13, h2Hock, 0.12, 0.038, 0.024, 0.016, true);
+
+    // Streaming Horse Tail
+    ctx.save();
+    ctx.fillStyle = maneColor;
+    ctx.shadowColor = rimColor;
+    ctx.shadowBlur = 8;
+    const tailWave = Math.sin(t * 10 + phaseOffset) * 0.035;
+    ctx.beginPath();
+    ctx.moveTo(-0.20, -0.01);
+    ctx.bezierCurveTo(-0.30, -0.06 + tailWave, -0.39, 0.01 - tailWave, -0.45, 0.08 + tailWave);
+    ctx.bezierCurveTo(-0.37, 0.11, -0.28, 0.06, -0.19, 0.03);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Billowing Rider Cape
+    ctx.save();
+    const capeWave = Math.cos(t * 9.5 + phaseOffset) * 0.03;
+    ctx.fillStyle = _holidayLinGrad(ctx, -0.02, -0.18, -0.34, -0.10, [
+        [0, bodyFill],
+        [0.65, rimColor],
+        [1, 'rgba(0,0,0,0.2)'],
+    ], bodyFill);
+    ctx.strokeStyle = rimColor;
+    ctx.lineWidth = 0.008;
+    ctx.beginPath();
+    ctx.moveTo(-0.02, -0.19);
+    ctx.bezierCurveTo(-0.15, -0.25 + capeWave, -0.28, -0.22 - capeWave, -0.37, -0.13 + capeWave);
+    ctx.quadraticCurveTo(-0.22, -0.08, -0.05, -0.10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Rider Torso & Crown/Hood
+    ctx.save();
+    ctx.fillStyle = bodyFill;
+    ctx.strokeStyle = rimColor;
+    ctx.lineWidth = 0.011;
+    ctx.shadowColor = rimColor;
+    ctx.shadowBlur = 7;
+    ctx.beginPath();
+    ctx.moveTo(-0.07, 0.01);
+    ctx.lineTo(-0.04, -0.19);
+    ctx.lineTo(0.05, -0.17);
+    ctx.lineTo(0.03, 0.01);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0.02, -0.235, 0.038, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    if (weapon === 'bow') {
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.moveTo(-0.015, -0.265);
+        ctx.lineTo(-0.022, -0.315);
+        ctx.lineTo(0.002, -0.282);
+        ctx.lineTo(0.022, -0.325);
+        ctx.lineTo(0.040, -0.282);
+        ctx.lineTo(0.058, -0.312);
+        ctx.lineTo(0.052, -0.265);
+        ctx.closePath();
+        ctx.fill();
+    } else if (weapon === 'scythe') {
+        ctx.beginPath();
+        ctx.moveTo(-0.03, -0.23);
+        ctx.quadraticCurveTo(0.01, -0.31, 0.065, -0.235);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    }
+    ctx.fillStyle = eyeColor;
+    ctx.beginPath();
+    ctx.arc(0.040, -0.236, 0.008, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Muscular Warhorse Body, Arched Neck & Head
+    ctx.save();
+    ctx.fillStyle = _holidayLinGrad(ctx, -0.22, -0.16, 0.28, 0.12, [
+        [0, coatGrad[2]],
+        [0.45, coatGrad[0]],
+        [1, coatGrad[1]],
+    ], coatGrad[0]);
+    ctx.strokeStyle = rimColor;
+    ctx.lineWidth = 0.011;
+    ctx.shadowColor = rimColor;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.moveTo(-0.21, 0.01);
+    ctx.bezierCurveTo(-0.22, -0.06, -0.14, -0.08, -0.06, -0.05);
+    ctx.quadraticCurveTo(0.03, -0.04, 0.10, -0.07);
+    ctx.bezierCurveTo(0.15, -0.15, 0.21, -0.22, 0.26, -0.22);
+    ctx.lineTo(0.27, -0.265);
+    ctx.lineTo(0.295, -0.22);
+    ctx.lineTo(0.355, -0.155);
+    ctx.quadraticCurveTo(0.345, -0.125, 0.31, -0.13);
+    ctx.lineTo(0.25, -0.135);
+    ctx.bezierCurveTo(0.23, -0.06, 0.21, 0.03, 0.15, 0.075);
+    ctx.bezierCurveTo(0.05, 0.095, -0.08, 0.085, -0.17, 0.065);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = maneColor;
+    for (let m = 0; m < 4; m++) {
+        const mf = m / 3;
+        const mx = 0.12 + mf * 0.11;
+        const my = -0.09 - mf * 0.11;
+        const mw = Math.sin(t * 11 + m * 1.1 + phaseOffset) * 0.02;
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
+        ctx.quadraticCurveTo(mx - 0.06, my - 0.04 + mw, mx - 0.10, my - 0.01 - mw);
+        ctx.quadraticCurveTo(mx - 0.04, my + 0.015, mx + 0.015, my + 0.015);
+        ctx.fill();
+    }
+
+    ctx.fillStyle = eyeColor;
+    ctx.shadowColor = eyeColor;
+    ctx.shadowBlur = 6;
+    ctx.beginPath();
+    ctx.arc(0.285, -0.188, 0.0085, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    drawLeg(0.15, 0.05, f1, 0.125, f1Knee, 0.115, 0.038, 0.024, 0.018, false);
+    drawLeg(-0.16, 0.04, h1, 0.135, h1Hock, 0.125, 0.042, 0.026, 0.018, false);
+
+    // Weapon
+    ctx.save();
+    ctx.shadowColor = rimColor;
+    ctx.shadowBlur = 10;
+    if (weapon === 'bow') {
+        const bx = 0.17, by = -0.17;
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 0.015;
+        ctx.beginPath();
+        ctx.arc(bx - 0.04, by, 0.14, -1.12, 1.12);
+        ctx.stroke();
+        const pull = 0.04 * (0.5 + 0.5 * Math.sin(t * 4.5));
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 0.006;
+        ctx.beginPath();
+        ctx.moveTo(bx - 0.04 + Math.cos(-1.12) * 0.14, by + Math.sin(-1.12) * 0.14);
+        ctx.lineTo(bx - 0.02 - pull, by);
+        ctx.lineTo(bx - 0.04 + Math.cos(1.12) * 0.14, by + Math.sin(1.12) * 0.14);
+        ctx.stroke();
+        const shot = (t * 1.4) % 1;
+        const arrowX = shot > 0.65 ? bx + (shot - 0.65) * 0.75 : (bx - pull);
+        ctx.strokeStyle = '#fffbeb';
+        ctx.lineWidth = 0.011;
+        ctx.beginPath();
+        ctx.moveTo(arrowX - 0.08, by);
+        ctx.lineTo(arrowX + 0.13, by);
+        ctx.stroke();
+        _drawWarnFourPointStar(ctx, arrowX + 0.13, by, 0.042, 0.012, t * 3, '#fef08a', 1);
+    } else if (weapon === 'sword') {
+        const swAng = -0.75 + Math.sin(t * 5.2) * 0.12;
+        ctx.translate(0.04, -0.20);
+        ctx.rotate(swAng);
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 0.018;
+        ctx.beginPath();
+        ctx.moveTo(-0.045, -0.02); ctx.lineTo(0.045, -0.02);
+        ctx.stroke();
+        ctx.fillStyle = _holidayLinGrad(ctx, 0, -0.02, 0, -0.32, [
+            [0, '#fef08a'], [0.5, '#fb923c'], [1, '#ef4444'],
+        ], '#fb923c');
+        ctx.beginPath();
+        ctx.moveTo(-0.020, -0.02);
+        ctx.lineTo(-0.012, -0.28);
+        ctx.lineTo(0, -0.34);
+        ctx.lineTo(0.012, -0.28);
+        ctx.lineTo(0.020, -0.02);
+        ctx.closePath();
+        ctx.fill();
+        for (let k = 0; k < 5; k++) {
+            const fy = -0.06 - k * 0.052;
+            const fx = Math.sin(t * 14 + k * 1.7) * 0.024;
+            ctx.fillStyle = k % 2 === 0 ? 'rgba(254,240,138,0.88)' : 'rgba(239,68,68,0.82)';
+            ctx.beginPath();
+            ctx.arc(fx, fy, 0.019 - k * 0.002, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    } else if (weapon === 'scales') {
+        const hx = 0.11, hy = -0.27;
+        const tilt = Math.sin(t * 3.8) * 0.24;
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 0.011;
+        ctx.beginPath(); ctx.moveTo(0.04, -0.18); ctx.lineTo(hx, hy); ctx.stroke();
+        ctx.save();
+        ctx.translate(hx, hy);
+        ctx.rotate(tilt);
+        ctx.beginPath(); ctx.moveTo(-0.09, 0); ctx.lineTo(0.09, 0); ctx.stroke();
+        for (const sx of [-0.085, 0.085]) {
+            ctx.save();
+            ctx.translate(sx, 0);
+            ctx.rotate(-tilt);
+            ctx.strokeStyle = '#e9d5ff';
+            ctx.lineWidth = 0.006;
+            ctx.beginPath();
+            ctx.moveTo(0, 0); ctx.lineTo(-0.028, 0.065);
+            ctx.moveTo(0, 0); ctx.lineTo(0.028, 0.065);
+            ctx.stroke();
+            ctx.fillStyle = '#c084fc';
+            ctx.beginPath();
+            ctx.arc(0, 0.065, 0.032, 0, Math.PI);
+            ctx.fill();
+            ctx.restore();
+        }
+        ctx.restore();
+    } else if (weapon === 'scythe') {
+        const slashOsc = Math.sin(t * 4.6);
+        ctx.save();
+        ctx.translate(0.05, -0.18);
+        ctx.rotate(-0.35 + slashOsc * 0.26);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 0.014;
+        ctx.beginPath();
+        ctx.moveTo(-0.14, 0.10);
+        ctx.quadraticCurveTo(0.0, -0.06, 0.10, -0.23);
+        ctx.stroke();
+        ctx.fillStyle = _holidayLinGrad(ctx, 0.10, -0.23, 0.32, -0.06, [
+            [0, '#ffffff'], [0.55, '#99f6e4'], [1, '#14b8a6'],
+        ], '#99f6e4');
+        ctx.beginPath();
+        ctx.moveTo(0.09, -0.24);
+        ctx.bezierCurveTo(0.24, -0.26, 0.34, -0.14, 0.30, -0.02);
+        ctx.bezierCurveTo(0.27, -0.12, 0.19, -0.19, 0.08, -0.20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+    ctx.restore();
+    ctx.restore();
+}
+
+function _drawWarningApocalypseStickerCanvas(ctx, spec, opts = {}, rawTime = 0, drawSize = 120) {
+    const t = Math.max(0, Number(rawTime) || 0);
+    const isThumb = Boolean(opts.thumbnail || (drawSize > 0 && drawSize <= 48));
+    const customHex = /^#[0-9a-f]{3,8}$/i.test(String(opts.glowColor || '').trim())
+        ? String(opts.glowColor).trim()
+        : '';
+
+    ctx.save();
+    if (isThumb) {
+        const [ar, ag, ab] = _hexToRgbTuple(customHex || spec.accent || '#ef4444', [239, 68, 68]);
+        ctx.save();
+        ctx.fillStyle = 'rgba(7, 10, 20, 0.86)';
+        ctx.strokeStyle = `rgba(${ar}, ${ag}, ${ab}, 0.52)`;
+        ctx.lineWidth = 0.022;
+        _warnRoundRectPath(ctx, -0.47, -0.45, 0.94, 0.90, 0.16);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    switch (spec.id) {
+        case 'warn_hurricane_eye': {
+            const rot = -t * 1.65;
+            ctx.fillStyle = _holidayRadGrad(ctx, 0, 0, 0.05, 0, 0, 0.48, [
+                [0, 'rgba(2, 6, 23, 0.92)'],
+                [0.24, 'rgba(56, 189, 248, 0.48)'],
+                [0.62, 'rgba(148, 163, 184, 0.26)'],
+                [1, 'rgba(15, 23, 42, 0)'],
+            ], 'rgba(56, 189, 248, 0.25)');
+            ctx.beginPath(); ctx.arc(0, 0, 0.48, 0, Math.PI * 2); ctx.fill();
+
+            const arms = 5;
+            const steps = isThumb ? 10 : 18;
+            for (let a = 0; a < arms; a++) {
+                const baseA = rot + (a * Math.PI * 2) / arms;
+                for (let s = 0; s < steps; s++) {
+                    const u = s / (steps - 1);
+                    const r = 0.095 + u * 0.34;
+                    const theta = baseA + u * 2.45;
+                    const px = Math.cos(theta) * r;
+                    const py = Math.sin(theta) * r;
+                    const puffR = (0.042 + (1 - u) * 0.036) * (0.9 + 0.1 * Math.sin(t * 3 + s));
+                    const alpha = (1 - u * 0.72) * 0.62;
+                    ctx.fillStyle = u < 0.35
+                        ? `rgba(224, 242, 254, ${alpha.toFixed(3)})`
+                        : (u < 0.7 ? `rgba(148, 197, 235, ${alpha.toFixed(3)})` : `rgba(100, 116, 139, ${(alpha * 0.75).toFixed(3)})`);
+                    ctx.beginPath();
+                    ctx.arc(px, py, puffR, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.strokeStyle = customHex || 'rgba(240, 249, 255, 0.55)';
+                ctx.lineWidth = 0.012;
+                ctx.beginPath();
+                for (let s = 0; s <= 16; s++) {
+                    const u = s / 16;
+                    const r = 0.09 + u * 0.35;
+                    const theta = baseA + 0.18 + u * 2.55;
+                    const px = Math.cos(theta) * r, py = Math.sin(theta) * r;
+                    if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                }
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = _holidayRadGrad(ctx, 0, 0, 0.01, 0, 0, 0.095, [
+                [0, '#020617'], [0.72, '#0f172a'], [1, customHex || '#bae6fd'],
+            ], '#020617');
+            ctx.beginPath(); ctx.arc(0, 0, 0.092, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = customHex || 'rgba(224, 242, 254, 0.88)';
+            ctx.lineWidth = 0.014;
+            ctx.stroke();
+
+            const flash = Math.pow(Math.max(0, Math.sin(t * 6.4 + 0.8)), 3);
+            if (flash > 0.12 && !isThumb) {
+                const la = rot * -0.7 + Math.floor(t * 2.2) * 2.1;
+                const lx = Math.cos(la) * 0.16, ly = Math.sin(la) * 0.16;
+                _drawWarnJaggedLightning(ctx, [
+                    [lx, ly], [lx + 0.05, ly - 0.04], [lx + 0.02, ly - 0.09], [lx + 0.09, ly - 0.14],
+                ], '#ffffff', customHex || '#38bdf8', 0.010, flash);
+            }
+            break;
+        }
+
+        case 'warn_tornado_lightning': {
+            ctx.fillStyle = _holidayRadGrad(ctx, 0, -0.26, 0.04, 0, -0.10, 0.48, [
+                [0, 'rgba(56, 189, 248, 0.28)'],
+                [0.5, 'rgba(30, 41, 59, 0.45)'],
+                [1, 'rgba(0, 0, 0, 0)'],
+            ], 'rgba(30, 41, 59, 0.3)');
+            ctx.beginPath(); ctx.arc(0, -0.05, 0.48, 0, Math.PI * 2); ctx.fill();
+
+            const b1 = Math.pow(Math.max(0, Math.sin(t * 5.8 + 0.4)), 3);
+            const b2 = Math.pow(Math.max(0, Math.sin(t * 4.7 + 2.5)), 3);
+            _drawWarnJaggedLightning(ctx, [
+                [-0.22, -0.30], [-0.28, -0.16], [-0.20, -0.11], [-0.30, 0.05], [-0.23, 0.20],
+            ], '#fef9c3', customHex || '#facc15', 0.011, isThumb ? 0.9 : (0.25 + 0.75 * b1));
+            _drawWarnJaggedLightning(ctx, [
+                [0.21, -0.28], [0.27, -0.14], [0.19, -0.06], [0.28, 0.12],
+            ], '#ffffff', '#38bdf8', 0.010, isThumb ? 0.85 : (0.20 + 0.80 * b2));
+
+            for (const [cxp, cyp, cr] of [[-0.20, -0.33, 0.11], [0, -0.35, 0.14], [0.20, -0.32, 0.11], [-0.10, -0.29, 0.11], [0.11, -0.29, 0.11]]) {
+                ctx.fillStyle = _holidayRadGrad(ctx, cxp, cyp - cr * 0.3, cr * 0.1, cxp, cyp, cr, [
+                    [0, '#94a3b8'], [0.55, '#334155'], [1, 'rgba(15,23,42,0)'],
+                ], '#475569');
+                ctx.beginPath(); ctx.arc(cxp, cyp, cr, 0, Math.PI * 2); ctx.fill();
+            }
+
+            const rings = isThumb ? 14 : 26;
+            for (let i = 0; i < rings; i++) {
+                const f = i / (rings - 1);
+                const ry = -0.27 + f * 0.63;
+                const sway = Math.sin(f * 4.6 - t * 6.2) * (0.055 * Math.sin(f * Math.PI));
+                const rx = sway + (f * f) * Math.sin(t * 3.2) * 0.04;
+                const rw = (0.25 * Math.pow(1 - f, 0.72) + 0.026) * (0.94 + 0.06 * Math.sin(t * 9 + i));
+                const rh = rw * 0.28;
+                ctx.fillStyle = `rgba(30, 41, 59, ${(0.55 - f * 0.15).toFixed(3)})`;
+                ctx.strokeStyle = i % 2 === 0
+                    ? `rgba(226, 232, 240, ${(0.75 - f * 0.25).toFixed(3)})`
+                    : `rgba(125, 211, 252, ${(0.52 - f * 0.2).toFixed(3)})`;
+                ctx.lineWidth = 0.013;
+                _warnEllipsePath(ctx, rx, ry, rw, rh, Math.sin(f * 3 + t * 4) * 0.08);
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            const touchX = Math.sin(t * 3.2) * 0.04;
+            ctx.fillStyle = _holidayRadGrad(ctx, touchX, 0.36, 0.01, touchX, 0.36, 0.18, [
+                [0, 'rgba(251, 146, 60, 0.55)'],
+                [0.5, 'rgba(148, 163, 184, 0.38)'],
+                [1, 'rgba(15, 23, 42, 0)'],
+            ], 'rgba(251, 146, 60, 0.35)');
+            _warnEllipsePath(ctx, touchX, 0.36, 0.18, 0.055, 0);
+            ctx.fill();
+            if (!isThumb) {
+                for (let d = 0; d < 12; d++) {
+                    const da = t * 8.5 + d * 1.1;
+                    const dh = d / 12;
+                    const dr = 0.05 + (1 - dh) * 0.16;
+                    const dx = Math.cos(da) * dr;
+                    const dy = 0.34 - dh * 0.45 + Math.sin(da) * 0.02;
+                    ctx.fillStyle = d % 3 === 0 ? '#fde047' : '#cbd5e1';
+                    ctx.beginPath(); ctx.arc(dx, dy, 0.008, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+            break;
+        }
+
+        case 'warn_blood_moon_meteor': {
+            const pulse = 0.85 + 0.15 * Math.sin(t * 3.2);
+            ctx.fillStyle = _holidayRadGrad(ctx, -0.05, -0.05, 0.14, -0.05, -0.05, 0.46, [
+                [0, `rgba(239, 68, 68, ${(0.65 * pulse).toFixed(3)})`],
+                [0.45, `rgba(185, 28, 28, ${(0.32 * pulse).toFixed(3)})`],
+                [1, 'rgba(127, 29, 29, 0)'],
+            ], 'rgba(220, 38, 38, 0.35)');
+            ctx.beginPath(); ctx.arc(-0.05, -0.05, 0.46, 0, Math.PI * 2); ctx.fill();
+
+            ctx.fillStyle = _holidayRadGrad(ctx, -0.12, -0.13, 0.03, -0.05, -0.05, 0.24, [
+                [0, '#fca5a5'], [0.35, customHex || '#dc2626'], [0.78, '#7f1d1d'], [1, '#450a0a'],
+            ], customHex || '#dc2626');
+            ctx.beginPath(); ctx.arc(-0.05, -0.05, 0.235, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#fecaca';
+            ctx.lineWidth = 0.010;
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(69, 10, 10, 0.38)';
+            for (const [mx, my, mr] of [[-0.12, -0.08, 0.055], [0.04, -0.12, 0.042], [-0.02, 0.05, 0.065]]) {
+                ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
+            }
+
+            const meteors = [
+                { spd: 0.95, off: 0.0, y0: -0.36, x0: -0.10, sc: 1.0 },
+                { spd: 0.95, off: 0.42, y0: -0.16, x0: -0.34, sc: 0.78 },
+                { spd: 0.95, off: 0.73, y0: -0.32, x0: 0.12, sc: 0.68 },
+            ];
+            for (const m of meteors) {
+                const u = isThumb ? ((m.off + 0.55) % 1) : ((t * m.spd + m.off) % 1);
+                const mx = m.x0 + u * 0.52;
+                const my = m.y0 + u * 0.56;
+                const fade = Math.sin(u * Math.PI);
+                if (fade <= 0.05) continue;
+                ctx.save();
+                ctx.globalAlpha *= fade;
+                const tx = mx - 0.19 * m.sc, ty = my - 0.21 * m.sc;
+                ctx.strokeStyle = _holidayLinGrad(ctx, tx, ty, mx, my, [
+                    [0, 'rgba(239,68,68,0)'], [0.55, 'rgba(249,115,22,0.75)'], [1, '#fef08a'],
+                ], '#fb923c');
+                ctx.lineWidth = 0.032 * m.sc;
+                ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(mx, my); ctx.stroke();
+                ctx.fillStyle = '#ffffff';
+                ctx.shadowColor = '#fb923c';
+                ctx.shadowBlur = 10;
+                ctx.beginPath(); ctx.arc(mx, my, 0.022 * m.sc, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+            break;
+        }
+
+        case 'warn_crimson_beacon': {
+            const spin = t * 5.2;
+            const facing = Math.pow(Math.max(0, Math.cos(spin)), 6);
+
+            for (let rIdx = 0; rIdx < 2; rIdx++) {
+                const rp = (t * 1.15 + rIdx * 0.5) % 1;
+                ctx.strokeStyle = `rgba(239, 68, 68, ${((1 - rp) * 0.65).toFixed(3)})`;
+                ctx.lineWidth = 0.014 * (1 - rp * 0.5);
+                ctx.beginPath();
+                ctx.arc(0, -0.04, 0.16 + rp * 0.30, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            const beamSpan = Math.sin(spin);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            for (const dir of [-1, 1]) {
+                const bx = dir * 0.45 * Math.abs(beamSpan);
+                if (Math.abs(bx) > 0.04) {
+                    ctx.fillStyle = _holidayLinGrad(ctx, 0, -0.05, bx, -0.18, [
+                        [0, 'rgba(254, 202, 202, 0.72)'],
+                        [0.45, 'rgba(239, 68, 68, 0.38)'],
+                        [1, 'rgba(239, 68, 68, 0)'],
+                    ], 'rgba(239, 68, 68, 0.32)');
+                    ctx.beginPath();
+                    ctx.moveTo(0, -0.05);
+                    ctx.lineTo(bx, -0.26);
+                    ctx.lineTo(bx, 0.14);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            }
+            ctx.restore();
+
+            ctx.fillStyle = _holidayLinGrad(ctx, -0.15, -0.26, 0.15, 0.14, [
+                [0, '#fca5a5'], [0.35, customHex || '#ef4444'], [0.75, '#b91c1c'], [1, '#7f1d1d'],
+            ], customHex || '#ef4444');
+            ctx.strokeStyle = '#fecaca';
+            ctx.lineWidth = 0.012;
+            ctx.beginPath();
+            ctx.moveTo(-0.15, 0.14);
+            ctx.lineTo(-0.125, -0.12);
+            ctx.arc(0, -0.12, 0.125, Math.PI, 0, false);
+            ctx.lineTo(0.15, 0.14);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            const refX = Math.sin(spin) * 0.065;
+            ctx.fillStyle = _holidayRadGrad(ctx, refX, -0.05, 0.01, refX, -0.05, 0.11, [
+                [0, '#ffffff'], [0.35, '#fef08a'], [0.7, 'rgba(251, 146, 60, 0.65)'], [1, 'rgba(239, 68, 68, 0)'],
+            ], '#fef08a');
+            ctx.beginPath(); ctx.arc(refX, -0.05, 0.11, 0, Math.PI * 2); ctx.fill();
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.62)';
+            ctx.lineWidth = 0.018;
+            ctx.beginPath();
+            ctx.moveTo(-0.085, 0.10);
+            ctx.lineTo(-0.072, -0.12);
+            ctx.stroke();
+
+            ctx.fillStyle = _holidayLinGrad(ctx, -0.20, 0.14, 0.20, 0.25, [
+                [0, '#334155'], [0.3, '#94a3b8'], [0.5, '#f1f5f9'], [0.75, '#475569'], [1, '#0f172a'],
+            ], '#475569');
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 0.010;
+            _warnRoundRectPath(ctx, -0.19, 0.13, 0.38, 0.095, 0.03);
+            ctx.fill();
+            ctx.stroke();
+
+            if (facing > 0.25) {
+                _drawWarnFourPointStar(ctx, 0, -0.05, 0.34 * facing, 0.045 * facing, 0, '#ffffff', facing * 0.95);
+                _drawWarnFourPointStar(ctx, 0, -0.05, 0.22 * facing, 0.035 * facing, Math.PI / 4, '#fde047', facing * 0.85);
+            }
+            break;
+        }
+
+        case 'warn_radar_hazard': {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.68)';
+            ctx.strokeStyle = 'rgba(248, 113, 113, 0.45)';
+            ctx.lineWidth = 0.010;
+            ctx.beginPath(); ctx.arc(0, 0.02, 0.34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            const sweep = t * 3.4;
+            ctx.save();
+            ctx.translate(0, 0.02);
+            ctx.rotate(sweep);
+            ctx.fillStyle = _holidayLinGrad(ctx, 0, 0, 0.32, 0.12, [
+                [0, 'rgba(239, 68, 68, 0.50)'], [1, 'rgba(239, 68, 68, 0)'],
+            ], 'rgba(239, 68, 68, 0.25)');
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, 0.33, -0.55, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            for (const side of [-1, 1]) {
+                for (let k = 0; k < 2; k++) {
+                    const wp = (t * 1.6 + k * 0.5) % 1;
+                    const r = 0.28 + wp * 0.17;
+                    ctx.strokeStyle = `rgba(251, 191, 36, ${((1 - wp) * 0.85).toFixed(3)})`;
+                    ctx.lineWidth = 0.016;
+                    ctx.beginPath();
+                    const a0 = side > 0 ? -0.52 : Math.PI - 0.52;
+                    ctx.arc(0, 0.02, r, a0, a0 + 1.04);
+                    ctx.stroke();
+                }
+            }
+
+            const pop = 1 + 0.045 * Math.sin(t * 7.5);
+            ctx.save();
+            ctx.scale(pop, pop);
+            ctx.shadowColor = customHex || '#ef4444';
+            ctx.shadowBlur = 14;
+            ctx.fillStyle = _holidayLinGrad(ctx, 0, -0.27, 0, 0.23, [
+                [0, '#fef08a'], [0.45, customHex || '#f59e0b'], [1, '#dc2626'],
+            ], customHex || '#f59e0b');
+            ctx.beginPath();
+            ctx.moveTo(0, -0.27);
+            ctx.lineTo(0.27, 0.21);
+            ctx.lineTo(-0.27, 0.21);
+            ctx.closePath();
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = 0.042;
+            ctx.strokeStyle = customHex || '#ef4444';
+            ctx.stroke();
+            ctx.fill();
+
+            ctx.fillStyle = '#18090d';
+            ctx.beginPath();
+            ctx.moveTo(0, -0.19);
+            ctx.lineTo(0.195, 0.165);
+            ctx.lineTo(-0.195, 0.165);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#fef08a';
+            ctx.shadowColor = '#fde047';
+            ctx.shadowBlur = 8;
+            _warnRoundRectPath(ctx, -0.024, -0.10, 0.048, 0.155, 0.022);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(0, 0.112, 0.028, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            break;
+        }
+
+        case 'warn_siren_horn_blast': {
+            const blast = Math.abs(Math.sin(t * 4.8));
+            const recoil = blast * 0.022;
+
+            for (let w = 0; w < 3; w++) {
+                const p = (t * 1.45 + w / 3) % 1;
+                const alpha = (1 - p) * 0.82;
+                ctx.strokeStyle = w % 2 === 0
+                    ? `rgba(239, 68, 68, ${alpha.toFixed(3)})`
+                    : `rgba(253, 224, 71, ${alpha.toFixed(3)})`;
+                ctx.lineWidth = 0.016 * (1 - p * 0.4);
+                ctx.beginPath();
+                ctx.arc(0.12, -0.04, 0.12 + p * 0.30, -0.72, 0.72);
+                ctx.stroke();
+            }
+
+            ctx.save();
+            ctx.translate(-recoil, 0);
+            ctx.shadowColor = customHex || '#ef4444';
+            ctx.shadowBlur = 12;
+            ctx.fillStyle = _holidayLinGrad(ctx, -0.26, -0.22, 0.14, 0.18, [
+                [0, '#fde047'], [0.35, customHex || '#ef4444'], [0.75, '#991b1b'], [1, '#450a0a'],
+            ], customHex || '#ef4444');
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 0.012;
+            ctx.beginPath();
+            ctx.moveTo(-0.24, -0.09);
+            ctx.lineTo(-0.11, -0.09);
+            ctx.quadraticCurveTo(0.04, -0.14, 0.14, -0.25);
+            ctx.lineTo(0.14, 0.17);
+            ctx.quadraticCurveTo(0.04, 0.06, -0.11, 0.01);
+            ctx.lineTo(-0.24, 0.01);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#1f070b';
+            _warnEllipsePath(ctx, 0.14, -0.04, 0.045, 0.21, 0);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(0.12, -0.04, 0.045 * (0.8 + 0.35 * blast), 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#cbd5e1';
+            _warnRoundRectPath(ctx, -0.19, 0.01, 0.055, 0.15, 0.02);
+            ctx.fill();
+            ctx.restore();
+            break;
+        }
+
+        case 'warn_angel_trumpet': {
+            const flap = Math.sin(t * 3.8) * 0.22;
+            const mainGlow = customHex || '#f59e0b';
+            ctx.fillStyle = _holidayRadGrad(ctx, -0.04, -0.02, 0.04, 0, 0, 0.48, [
+                [0, 'rgba(254, 249, 195, 0.52)'],
+                [0.45, 'rgba(245, 158, 11, 0.22)'],
+                [1, 'rgba(245, 158, 11, 0)'],
+            ], 'rgba(245, 158, 11, 0.22)');
+            ctx.beginPath(); ctx.arc(0, 0, 0.48, 0, Math.PI * 2); ctx.fill();
+
+            _drawWarnFeatheredAngelWing(ctx, -0.10, -0.06, 1, 0.88, 0.88, 0.28 + flap * 0.7, '#d97706', '#fde68a');
+            _drawWarnFeatheredAngelWing(ctx, -0.08, -0.04, 1, 1.05, 1.05, 0.05 + flap, mainGlow, '#fef9c3');
+
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 0.012;
+            ctx.beginPath();
+            ctx.arc(-0.04, -0.17, 0.072, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.save();
+            ctx.fillStyle = _holidayLinGrad(ctx, -0.16, -0.18, 0.02, 0.34, [
+                [0, '#fffbeb'], [0.45, '#fde68a'], [1, '#b45309'],
+            ], '#fde68a');
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 0.010;
+            ctx.shadowColor = mainGlow;
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.moveTo(-0.06, -0.11);
+            ctx.bezierCurveTo(-0.14, 0.04, -0.22, 0.22, -0.26, 0.34);
+            ctx.quadraticCurveTo(-0.10, 0.30, 0.02, 0.33);
+            ctx.bezierCurveTo(0.01, 0.16, 0.0, 0.01, -0.01, -0.10);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(-0.035, -0.165, 0.042, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.lineWidth = 0.024;
+            ctx.strokeStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.moveTo(-0.02, -0.09);
+            ctx.lineTo(0.08, -0.13);
+            ctx.lineTo(0.02, -0.17);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(0.01, -0.175);
+            ctx.rotate(-0.32);
+            ctx.shadowColor = '#fbbf24';
+            ctx.shadowBlur = 12;
+            ctx.fillStyle = _holidayLinGrad(ctx, 0, -0.03, 0.36, 0.03, [
+                [0, '#fef9c3'], [0.5, mainGlow], [1, '#fef08a'],
+            ], '#fbbf24');
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 0.008;
+            ctx.beginPath();
+            ctx.moveTo(0, -0.010);
+            ctx.lineTo(0.28, -0.016);
+            ctx.quadraticCurveTo(0.34, -0.028, 0.37, -0.065);
+            ctx.lineTo(0.37, 0.065);
+            ctx.quadraticCurveTo(0.34, 0.028, 0.28, 0.016);
+            ctx.lineTo(0, 0.010);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            for (let s = 0; s < 3; s++) {
+                const sp = (t * 1.25 + s / 3) % 1;
+                ctx.strokeStyle = `rgba(254, 240, 138, ${((1 - sp) * 0.88).toFixed(3)})`;
+                ctx.lineWidth = 0.012;
+                ctx.beginPath();
+                ctx.arc(0.37, 0, 0.04 + sp * 0.16, -0.75, 0.75);
+                ctx.stroke();
+            }
+            if (!isThumb) {
+                for (let st = 0; st < 7; st++) {
+                    const su = (t * 0.85 + st * 0.14) % 1;
+                    const ang = (st - 3) * 0.20;
+                    const dist = 0.38 + su * 0.14;
+                    _drawWarnFourPointStar(ctx, Math.cos(ang) * dist, Math.sin(ang) * dist * 1.4, 0.026 * (1 - su * 0.4), 0.007, t * 2 + st, '#ffffff', 1 - su * 0.7);
+                }
+            }
+            ctx.restore();
+            break;
+        }
+
+        case 'warn_seven_trumpets_sky': {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = _holidayLinGrad(ctx, 0, -0.44, 0, 0.42, [
+                [0, 'rgba(254, 249, 195, 0.78)'],
+                [0.45, 'rgba(251, 191, 36, 0.32)'],
+                [1, 'rgba(245, 158, 11, 0)'],
+            ], 'rgba(251, 191, 36, 0.32)');
+            ctx.beginPath();
+            ctx.moveTo(-0.08, -0.44);
+            ctx.lineTo(0.08, -0.44);
+            ctx.lineTo(0.32, 0.42);
+            ctx.lineTo(-0.32, 0.42);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            for (const [cxp, cyp, cr] of [[-0.24, -0.34, 0.14], [-0.11, -0.37, 0.11], [0.11, -0.37, 0.11], [0.24, -0.34, 0.14]]) {
+                ctx.fillStyle = _holidayRadGrad(ctx, cxp, cyp + cr * 0.3, cr * 0.1, cxp, cyp, cr, [
+                    [0, '#fde68a'], [0.35, '#475569'], [1, 'rgba(15,23,42,0)'],
+                ], '#475569');
+                ctx.beginPath(); ctx.arc(cxp, cyp, cr, 0, Math.PI * 2); ctx.fill();
+            }
+
+            for (let i = 0; i < 7; i++) {
+                const a = t * 1.1 + (i * Math.PI * 2) / 7;
+                const sx = Math.cos(a) * 0.29;
+                const sy = 0.04 + Math.sin(a) * 0.15;
+                _drawWarnFourPointStar(ctx, sx, sy, 0.044, 0.012, t * 2 + i, i % 2 === 0 ? (customHex || '#fef08a') : '#ffffff', 0.92);
+            }
+
+            ctx.save();
+            ctx.rotate(-0.45 + Math.sin(t * 6) * 0.03);
+            ctx.shadowColor = customHex || '#f59e0b';
+            ctx.shadowBlur = 14;
+            ctx.fillStyle = _holidayLinGrad(ctx, -0.22, 0, 0.24, 0, [
+                [0, '#fef3c7'], [0.5, customHex || '#f59e0b'], [1, '#fffbeb'],
+            ], customHex || '#f59e0b');
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 0.011;
+            ctx.beginPath();
+            ctx.moveTo(-0.22, -0.02);
+            ctx.quadraticCurveTo(0.0, 0.06, 0.22, -0.10);
+            ctx.lineTo(0.25, 0.05);
+            ctx.quadraticCurveTo(0.0, 0.14, -0.22, 0.01);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+            break;
+        }
+
+        case 'warn_angel_flaming_sword': {
+            const wingBreath = Math.sin(t * 3.2) * 0.14;
+            ctx.fillStyle = _holidayRadGrad(ctx, 0, 0, 0.04, 0, 0, 0.46, [
+                [0, 'rgba(251, 146, 60, 0.48)'],
+                [0.5, 'rgba(239, 68, 68, 0.18)'],
+                [1, 'rgba(0, 0, 0, 0)'],
+            ], 'rgba(251, 146, 60, 0.25)');
+            ctx.beginPath(); ctx.arc(0, 0, 0.46, 0, Math.PI * 2); ctx.fill();
+
+            _drawWarnFeatheredAngelWing(ctx, -0.05, -0.14, 1, 0.96, 0.96, -0.18 + wingBreath, customHex || '#ea580c', '#fef08a');
+            _drawWarnFeatheredAngelWing(ctx, 0.05, -0.14, -1, 0.96, 0.96, -0.18 + wingBreath, customHex || '#ea580c', '#fef08a');
+            _drawWarnFeatheredAngelWing(ctx, -0.04, -0.04, 1, 0.68, 0.68, 0.35 - wingBreath * 0.6, '#dc2626', '#fed7aa');
+            _drawWarnFeatheredAngelWing(ctx, 0.04, -0.04, -1, 0.68, 0.68, 0.35 - wingBreath * 0.6, '#dc2626', '#fed7aa');
+
+            _drawWarnFourPointStar(ctx, 0, -0.25, 0.13, 0.025, t * 0.8, '#fef08a', 0.85);
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 0.011;
+            ctx.beginPath(); ctx.arc(0, -0.25, 0.075, 0, Math.PI * 2); ctx.stroke();
+
+            ctx.fillStyle = _holidayLinGrad(ctx, 0, -0.30, 0, 0.18, [
+                [0, '#fffbeb'], [0.5, '#fde68a'], [1, '#9a3412'],
+            ], '#fde68a');
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 0.009;
+            ctx.beginPath();
+            ctx.arc(0, -0.25, 0.042, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(-0.065, -0.19);
+            ctx.lineTo(0.065, -0.19);
+            ctx.lineTo(0.095, 0.14);
+            ctx.quadraticCurveTo(0, 0.19, -0.095, 0.14);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.save();
+            ctx.shadowColor = customHex || '#ef4444';
+            ctx.shadowBlur = 16;
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 0.022;
+            ctx.beginPath();
+            ctx.moveTo(-0.11, -0.06); ctx.lineTo(0.11, -0.06);
+            ctx.moveTo(0, -0.14); ctx.lineTo(0, -0.05);
+            ctx.stroke();
+
+            for (let f = 0; f < 9; f++) {
+                const fy = -0.03 + f * 0.042;
+                const fx = Math.sin(t * 15 - f * 1.3) * (0.028 * (1 - f / 11));
+                const fr = (0.036 - f * 0.0025) * (0.85 + 0.25 * Math.sin(t * 10 + f));
+                ctx.fillStyle = f % 2 === 0 ? 'rgba(239, 68, 68, 0.78)' : 'rgba(251, 191, 36, 0.85)';
+                ctx.beginPath(); ctx.arc(fx, fy, Math.max(0.008, fr), 0, Math.PI * 2); ctx.fill();
+            }
+
+            ctx.fillStyle = _holidayLinGrad(ctx, 0, -0.05, 0, 0.36, [
+                [0, '#ffffff'], [0.6, '#fef08a'], [1, customHex || '#fb923c'],
+            ], '#fef08a');
+            ctx.beginPath();
+            ctx.moveTo(-0.022, -0.05);
+            ctx.lineTo(0.022, -0.05);
+            ctx.lineTo(0.012, 0.30);
+            ctx.lineTo(0, 0.37);
+            ctx.lineTo(-0.012, 0.30);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            const swP = (t * 1.1) % 1;
+            ctx.strokeStyle = `rgba(254, 240, 138, ${((1 - swP) * 0.85).toFixed(3)})`;
+            ctx.lineWidth = 0.013;
+            _warnEllipsePath(ctx, 0, 0.36, 0.06 + swP * 0.26, (0.06 + swP * 0.26) * 0.26, 0);
+            ctx.stroke();
+            break;
+        }
+
+        case 'warn_angel_scales_judgment': {
+            const tilt = Math.sin(t * 2.4) * 0.20;
+            const flap = Math.sin(t * 3.4) * 0.12;
+
+            _drawWarnFeatheredAngelWing(ctx, -0.03, -0.18, 1, 0.78, 0.78, -0.12 + flap, '#d97706', '#fef9c3');
+            _drawWarnFeatheredAngelWing(ctx, 0.03, -0.18, -1, 0.78, 0.78, -0.12 + flap, '#d97706', '#fef9c3');
+
+            ctx.shadowColor = customHex || '#f59e0b';
+            ctx.shadowBlur = 12;
+            ctx.strokeStyle = customHex || '#fde047';
+            ctx.lineWidth = 0.024;
+            ctx.beginPath();
+            ctx.moveTo(0, -0.32); ctx.lineTo(0, 0.32);
+            ctx.moveTo(-0.14, 0.32); ctx.lineTo(0.14, 0.32);
+            ctx.stroke();
+            _drawWarnFourPointStar(ctx, 0, -0.28, 0.095, 0.022, 0, '#ffffff', 0.95);
+
+            ctx.save();
+            ctx.translate(0, -0.12);
+            ctx.rotate(tilt);
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 0.020;
+            ctx.beginPath();
+            ctx.moveTo(-0.27, 0);
+            ctx.quadraticCurveTo(0, -0.035, 0.27, 0);
+            ctx.stroke();
+
+            for (const [sx, flameHex, rimHex] of [[-0.26, '#38bdf8', '#fef08a'], [0.26, '#ef4444', '#fb923c']]) {
+                ctx.save();
+                ctx.translate(sx, 0);
+                ctx.rotate(-tilt);
+                ctx.strokeStyle = '#fde68a';
+                ctx.lineWidth = 0.008;
+                ctx.beginPath();
+                ctx.moveTo(0, 0); ctx.lineTo(-0.065, 0.16);
+                ctx.moveTo(0, 0); ctx.lineTo(0.065, 0.16);
+                ctx.stroke();
+
+                const fh = 0.085 + 0.02 * Math.sin(t * 9 + sx * 10);
+                ctx.fillStyle = _holidayRadGrad(ctx, 0, 0.13, 0.01, 0, 0.12, fh, [
+                    [0, '#ffffff'], [0.45, rimHex], [1, flameHex],
+                ], rimHex);
+                ctx.beginPath();
+                ctx.moveTo(-0.045, 0.16);
+                ctx.quadraticCurveTo(-0.05, 0.10, 0, 0.16 - fh * 1.25);
+                ctx.quadraticCurveTo(0.05, 0.10, 0.045, 0.16);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = _holidayLinGrad(ctx, -0.08, 0.16, 0.08, 0.21, [
+                    [0, '#fef08a'], [0.5, '#d97706'], [1, '#78350f'],
+                ], '#d97706');
+                ctx.beginPath();
+                ctx.arc(0, 0.155, 0.08, 0, Math.PI);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+            ctx.restore();
+            break;
+        }
+
+        case 'warn_four_horsemen_charge': {
+            ctx.fillStyle = _holidayRadGrad(ctx, -0.10, -0.20, 0.03, -0.05, -0.12, 0.44, [
+                [0, 'rgba(220, 38, 38, 0.65)'],
+                [0.45, 'rgba(153, 27, 27, 0.28)'],
+                [1, 'rgba(15, 23, 42, 0)'],
+            ], 'rgba(220, 38, 38, 0.32)');
+            ctx.beginPath(); ctx.arc(-0.05, -0.12, 0.44, 0, Math.PI * 2); ctx.fill();
+
+            ctx.fillStyle = _holidayRadGrad(ctx, -0.14, -0.22, 0.02, -0.12, -0.20, 0.16, [
+                [0, '#fca5a5'], [0.5, customHex || '#dc2626'], [1, '#450a0a'],
+            ], customHex || '#dc2626');
+            ctx.beginPath(); ctx.arc(-0.12, -0.20, 0.155, 0, Math.PI * 2); ctx.fill();
+
+            const flash = isThumb ? 0.85 : (0.25 + 0.75 * Math.pow(Math.max(0, Math.sin(t * 5.5)), 3));
+            _drawWarnJaggedLightning(ctx, [
+                [0.06, -0.40], [0.14, -0.28], [0.08, -0.23], [0.20, -0.10],
+            ], '#fef08a', '#ef4444', 0.009, flash);
+
+            _drawWarnApocalypticHorseman(ctx, t, {
+                bodyFill: '#090612',
+                coatGrad: ['#334155', '#1e1b4b', '#020617'],
+                rimColor: '#c084fc',
+                maneColor: '#a855f7',
+                eyeColor: '#e9d5ff',
+                weapon: 'scales',
+                phaseOffset: 3.4,
+                scale: 0.44,
+                ox: -0.17,
+                oy: -0.07,
+                drawAura: false,
+            });
+            _drawWarnApocalypticHorseman(ctx, t, {
+                bodyFill: '#1e293b',
+                coatGrad: ['#ffffff', '#f8fafc', '#cbd5e1'],
+                rimColor: '#fde047',
+                maneColor: '#fef08a',
+                eyeColor: '#fef08a',
+                weapon: 'bow',
+                phaseOffset: 0.0,
+                scale: 0.47,
+                ox: 0.14,
+                oy: -0.04,
+                drawAura: false,
+            });
+            _drawWarnApocalypticHorseman(ctx, t, {
+                bodyFill: '#2a0808',
+                coatGrad: ['#f87171', '#dc2626', '#7f1d1d'],
+                rimColor: '#fb923c',
+                maneColor: '#fde047',
+                eyeColor: '#fef08a',
+                weapon: 'sword',
+                phaseOffset: 1.7,
+                scale: 0.52,
+                ox: -0.09,
+                oy: 0.13,
+                drawAura: false,
+            });
+            _drawWarnApocalypticHorseman(ctx, t, {
+                bodyFill: '#042f2e',
+                coatGrad: ['#ccfbf1', '#5eead4', '#115e59'],
+                rimColor: '#99f6e4',
+                maneColor: '#ecfeff',
+                eyeColor: '#ffffff',
+                weapon: 'scythe',
+                phaseOffset: 4.9,
+                scale: 0.56,
+                ox: 0.13,
+                oy: 0.20,
+                drawAura: false,
+            });
+
+            if (!isThumb) {
+                for (let e = 0; e < 14; e++) {
+                    const eu = (t * 1.4 + e * 0.09) % 1;
+                    const ex = 0.36 - eu * 0.78;
+                    const ey = 0.30 + Math.sin(e * 2.1 + t * 5) * 0.06;
+                    ctx.fillStyle = e % 2 === 0 ? '#fde047' : '#ef4444';
+                    ctx.beginPath(); ctx.arc(ex, ey, 0.007 * (1 - eu * 0.5), 0, Math.PI * 2); ctx.fill();
+                }
+            }
+            break;
+        }
+
+        case 'warn_horseman_white_bow': {
+            _drawWarnApocalypticHorseman(ctx, t, {
+                bodyFill: '#1e293b',
+                coatGrad: ['#ffffff', '#f1f5f9', '#94a3b8'],
+                rimColor: customHex || '#fde047',
+                auraColor: 'rgba(254, 240, 138, 0.36)',
+                maneColor: '#fef08a',
+                eyeColor: '#fef08a',
+                weapon: 'bow',
+                scale: 0.92,
+                ox: -0.02,
+                oy: 0.06,
+            });
+            break;
+        }
+
+        case 'warn_horseman_red_war': {
+            _drawWarnApocalypticHorseman(ctx, t, {
+                bodyFill: '#290707',
+                coatGrad: ['#fca5a5', '#dc2626', '#7f1d1d'],
+                rimColor: customHex || '#fb923c',
+                auraColor: 'rgba(239, 68, 68, 0.42)',
+                maneColor: '#fde047',
+                eyeColor: '#fef08a',
+                weapon: 'sword',
+                scale: 0.92,
+                ox: 0.0,
+                oy: 0.08,
+            });
+            if (!isThumb) {
+                for (let i = 0; i < 12; i++) {
+                    const u = (t * 1.2 + i * 0.11) % 1;
+                    const ex = 0.25 - u * 0.65;
+                    const ey = 0.25 - u * 0.35 + Math.sin(t * 7 + i) * 0.05;
+                    ctx.fillStyle = i % 2 === 0 ? '#fde047' : '#ef4444';
+                    ctx.beginPath(); ctx.arc(ex, ey, 0.009 * (1 - u * 0.6), 0, Math.PI * 2); ctx.fill();
+                }
+            }
+            break;
+        }
+
+        case 'warn_horseman_black_famine': {
+            _drawWarnApocalypticHorseman(ctx, t, {
+                bodyFill: '#070410',
+                coatGrad: ['#475569', '#1e1b4b', '#020617'],
+                rimColor: customHex || '#c084fc',
+                auraColor: 'rgba(168, 85, 247, 0.36)',
+                maneColor: '#e9d5ff',
+                eyeColor: '#f3e8ff',
+                weapon: 'scales',
+                scale: 0.92,
+                ox: -0.01,
+                oy: 0.07,
+            });
+            break;
+        }
+
+        case 'warn_horseman_pale_death': {
+            _drawWarnApocalypticHorseman(ctx, t, {
+                bodyFill: '#042f2e',
+                coatGrad: ['#ecfeff', '#5eead4', '#134e4a'],
+                rimColor: customHex || '#99f6e4',
+                auraColor: 'rgba(45, 212, 191, 0.36)',
+                maneColor: '#ccfbf1',
+                eyeColor: '#ffffff',
+                weapon: 'scythe',
+                scale: 0.92,
+                ox: -0.02,
+                oy: 0.07,
+            });
+            if (!isThumb) {
+                for (let i = 0; i < 10; i++) {
+                    const u = (t * 0.9 + i * 0.13) % 1;
+                    const mx = 0.22 - u * 0.62;
+                    const my = 0.22 + Math.sin(t * 4 + i) * 0.04;
+                    ctx.fillStyle = `rgba(153, 246, 228, ${((1 - u) * 0.35).toFixed(3)})`;
+                    ctx.beginPath(); ctx.arc(mx, my, 0.026 + u * 0.03, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+            break;
+        }
+    }
+    ctx.restore();
+}
+
 if (typeof window !== 'undefined') {
     window.HOLIDAY_ICON_CATALOG = HOLIDAY_ICON_CATALOG;
     window.HOLIDAY_ICON_SET = HOLIDAY_ICON_SET;
     window.HOLIDAY_ICON_MAP = HOLIDAY_ICON_MAP;
+    window.LUXURY_LIGHT_STICKER_SPECS = _LUXURY_LIGHT_STICKER_SPECS;
+    window.VIRAL_MORPH_STICKER_SPECS = _VIRAL_MORPH_STICKER_SPECS;
+    window.WARNING_APOCALYPSE_STICKER_SPECS = _WARNING_APOCALYPSE_STICKER_SPECS;
     window.drawHolidayStickerIcon = drawHolidayStickerIcon;
     window.isImageOrVectorWritingTip = isImageOrVectorWritingTip;
     window._reelsDigitFlipHelper = {
@@ -3946,8 +5626,8 @@ function drawSpeechWritingTip(ctx, kind, x, y, size, angle, time = 0) {
     if (CLASSIC_TIP_DIRECT_SET.has(kind)) {
         _drawClassicWritingTipLocal(ctx, kind);
     } else if (HOLIDAY_ICON_SET.has(kind)) {
-        const isNye = kind.startsWith('nye_');
-        drawHolidayStickerIcon(ctx, kind, isNye ? 0.64 : 0.44, isNye ? -0.56 : -0.46, isNye ? 0.90 : 0.94, { angleDeg: 0, time: t });
+        const isWideBadge = kind.startsWith('nye_') || kind.startsWith('lux_') || kind.startsWith('warn_');
+        drawHolidayStickerIcon(ctx, kind, isWideBadge ? 0.64 : 0.44, isWideBadge ? -0.56 : -0.46, isWideBadge ? 0.90 : 0.94, { angleDeg: 0, time: t });
     } else {
         _drawClassicWritingTipLocal(ctx, 'quill');
     }
@@ -4144,7 +5824,7 @@ class ReelsCanvasRenderer {
 
     // 环境光的暗部调色（电影级暗角过渡）：支持暗部颜色、暗部强度、中心暗度与暗角范围实时调节
     renderAmbientLightingBase(style, videoW, videoH) {
-        const isEnabled = style?.ambient_lighting_enabled || style?.ambient_glow_enabled;
+        const isEnabled = Boolean(style?.ambient_lighting_enabled);
         if (!isEnabled) return;
         const ctx = this.ctx;
         const outerOpacity = Math.max(0, Math.min(1, Number(style.ambient_dark_opacity ?? .70)));
@@ -5264,14 +6944,18 @@ class ReelsCanvasRenderer {
         }
 
         // ── 背景框绘制 ──
-        const isBoxWipe = Boolean(s.box_wipe_enabled || animInType === 'box_wipe');
+        const unreadBoxMode = String(s.unread_box_mode || 'auto').toLowerCase();
+        const unreadBoxOpacityFrac = Math.max(0, Math.min(1, Number(s.unread_box_opacity ?? 100) / 100));
+        const rawBoxWipe = Boolean(s.box_wipe_enabled || animInType === 'box_wipe');
+        const isBoxWipe = (unreadBoxMode === 'static_full' || unreadBoxMode === 'none') ? false : rawBoxWipe;
         let boxWipeCursorX = null;
         let boxWipeCursorY = null;
         let boxWipeCursorSize = fontSize;
-        if (s.use_box || isBoxWipe) {
+        if (unreadBoxMode !== 'none' && (s.use_box || rawBoxWipe)) {
             ctx.save();
             const bgColor = s.color_bg || '#000000';
-            const bgAlpha = (s.opacity_bg ?? 150) / 255;
+            const baseBgAlpha = (s.opacity_bg ?? 150) / 255;
+            const bgAlpha = unreadBoxMode === 'static_full' ? (baseBgAlpha * unreadBoxOpacityFrac) : baseBgAlpha;
             ctx.globalAlpha = globalAlpha * bgAlpha;
 
             // Box blur (feathered edge)
@@ -5415,14 +7099,21 @@ class ReelsCanvasRenderer {
             if (isTextBacking) {
                 const bColorMode = s.box_brush_color_mode || 'original';
                 const backingLines = [];
+                const fullStaticLines = [];
                 let backingStartY = cy - totalH / 2;
                 if (advEnabled) {
                     const advValign = (s.advanced_textbox_valign || 'center').toLowerCase();
                     if (advValign === 'top') backingStartY = advY;
                     else if (advValign === 'bottom') backingStartY = advY + advH - totalH;
                 }
-                const progressiveTw = isTypewriter && twRevealedCount >= 0 && twUnreadOpacity <= 0.05;
-                const progressiveSpoken = hideUntilSpoken && unreadOpacityFactor <= 0.05 && currentTime != null;
+                const baseProgTw = isTypewriter && twRevealedCount >= 0 && twUnreadOpacity <= 0.05;
+                const baseProgSpoken = hideUntilSpoken && unreadOpacityFactor <= 0.05 && currentTime != null;
+                const progressiveTw = unreadBoxMode === 'static_full'
+                    ? (unreadBoxOpacityFrac < 0.995 && (baseProgTw || isTypewriter))
+                    : (unreadBoxMode === 'progressive' ? (isTypewriter && twRevealedCount >= 0) : baseProgTw);
+                const progressiveSpoken = unreadBoxMode === 'static_full'
+                    ? (unreadBoxOpacityFrac < 0.995 && (baseProgSpoken || (hideUntilSpoken && currentTime != null)))
+                    : (unreadBoxMode === 'progressive' ? (hideUntilSpoken && currentTime != null) : baseProgSpoken);
                 let wCounter = 0;
                 let cCounter = 0;
 
@@ -5445,6 +7136,20 @@ class ReelsCanvasRenderer {
                     const lineAlignMode = resolveLineAlignMode(i);
                     const xStart = computeAlignedLineX(i, lineAlignMode === 'right' ? effectiveLineW : anchorLineW);
                     const y = backingStartY + (lineTextTopOffsets[i] || 0);
+
+                    if (unreadBoxMode === 'static_full' && unreadBoxOpacityFrac > 0.005 && unreadBoxOpacityFrac < 0.995) {
+                        fullStaticLines.push({
+                            text: line,
+                            x: xStart,
+                            y,
+                            w: effectiveLineW,
+                            h: lineHScaled,
+                            fontSize: fontSize * lineScale,
+                            fontStr,
+                            letterSpacing,
+                            lineIndex: i,
+                        });
+                    }
 
                     const lineWords = line.split(/\s+/).filter(Boolean);
                     if (!progressiveTw && !progressiveSpoken && !s.only_show_active_word) {
@@ -5559,7 +7264,26 @@ class ReelsCanvasRenderer {
                     }
                 }
 
-                if (backingLines.length > 0) {
+                if (fullStaticLines.length > 0) {
+                    ctx.save();
+                    ctx.globalAlpha = globalAlpha * baseBgAlpha * unreadBoxOpacityFrac;
+                    brushEngine.drawTextCutoutBacking(ctx, fullStaticLines, {
+                        style: bStyle,
+                        color: bgColor,
+                        opacity: 1,
+                        colormode: bColorMode,
+                        padX: padLeft,
+                        padY: (padTop + padBottom) * 0.5,
+                        padTop,
+                        padBottom,
+                        time: Number(currentTime) || 0,
+                    });
+                    ctx.restore();
+                }
+
+                if (backingLines.length > 0 && !(unreadBoxMode === 'static_full' && unreadBoxOpacityFrac <= 0.005 && !progressiveTw && !progressiveSpoken)) {
+                    ctx.save();
+                    ctx.globalAlpha = globalAlpha * (unreadBoxMode === 'static_full' && fullStaticLines.length > 0 ? baseBgAlpha : bgAlpha);
                     brushEngine.drawTextCutoutBacking(ctx, backingLines, {
                         style: bStyle,
                         color: bgColor,
@@ -5571,6 +7295,7 @@ class ReelsCanvasRenderer {
                         padBottom,
                         time: Number(currentTime) || 0,
                     });
+                    ctx.restore();
                 }
             } else if (isBrush) {
                 let brushColor = bgColor;
@@ -5979,17 +7704,20 @@ class ReelsCanvasRenderer {
                 const wordEnd = wt.end;
 
                 let isActiveSpoken = false;
+                let isCumulativeSpoken = false;
                 if (activeSpokenIdx >= 0) {
                     if (wordPopGroups) {
                         const activeTiming = resolvedWordTimings[activeSpokenIdx];
                         isActiveSpoken = activeTiming != null
                             && Math.abs(wordStart - activeTiming.start) < 1e-6
                             && Math.abs(wordEnd - activeTiming.end) < 1e-6;
+                        isCumulativeSpoken = activeTiming != null && wordStart <= activeTiming.start + 1e-6;
                     } else {
                         isActiveSpoken = wordIdx === activeSpokenIdx;
+                        isCumulativeSpoken = wordIdx <= activeSpokenIdx;
                     }
                 }
-                const isHighlight = highlightEnabled && isActiveSpoken;
+                const isHighlight = highlightEnabled && (s.highlight_cumulative ? isCumulativeSpoken : isActiveSpoken);
                 const isHighlightZoom = highlightScaleEnabled && isActiveSpoken;
 
                 let allocScale = 1.0;
@@ -6587,6 +8315,26 @@ class ReelsCanvasRenderer {
 
                 // Bullet restore
                 if (isBullet && lineAlpha < 0.999 && isWordActive) ctx.restore();
+
+                // Active-word celebratory sparkler / BBQ ember particles
+                if (
+                    s.active_word_particles &&
+                    s.active_word_particles !== 'none' &&
+                    isActiveSpoken &&
+                    isWordActive &&
+                    wordOpacity > 0.05 &&
+                    !style?._ambient_text_final_pass
+                ) {
+                    this._drawActiveWordParticles(
+                        ctx,
+                        s.active_word_particles,
+                        drawX,
+                        wordY,
+                        wordW * lineScale,
+                        lineHScaled,
+                        Number(currentTime) || 0
+                    );
+                }
 
                 // Track standard T-subtitle emerging word/char cursor tip position
                 if (subtitleCursorEnabled && isWordActive && wordOpacity > 0.01) {
@@ -8648,7 +10396,7 @@ class ReelsCanvasRenderer {
         const allTokens = [];
         for (let i = 0; i < segments.length; i++) {
             const seg = segments[i];
-            const text = seg.edited_text || seg.text || '';
+            const text = this._applyTextTransform(seg.edited_text || seg.text || '', s);
             if (!text.trim()) continue;
 
             const segStart = seg.start || 0;
@@ -8657,16 +10405,22 @@ class ReelsCanvasRenderer {
 
             const segTokens = [];
             if (s.fullpage_typewriter_reveal_type === 'sentence') {
-                segTokens.push(...getSentenceWritingTokens(seg, text, s.fullpage_typewriter_speech_sync !== false));
+                segTokens.push(...getSentenceWritingTokens(seg, text, s.fullpage_typewriter_speech_sync !== false).map(tok => ({
+                    ...tok,
+                    text: this._applyTextTransform(tok.text || '', s),
+                })));
             } else if (s.fullpage_typewriter_reveal_type === 'char' && textDirection !== 'rtl') {
-                segTokens.push(...getSpeechWritingTokens(seg, text, s.fullpage_typewriter_speech_sync !== false));
+                segTokens.push(...getSpeechWritingTokens(seg, text, s.fullpage_typewriter_speech_sync !== false).map(tok => ({
+                    ...tok,
+                    text: this._applyTextTransform(tok.text || '', s),
+                })));
             } else {
                 // Word-by-word
                 if (seg.words && seg.words.length > 0) {
                     for (let wi = 0; wi < seg.words.length; wi++) {
                         const w = seg.words[wi];
                         segTokens.push({
-                            text: w.word,
+                            text: this._applyTextTransform(w.word || '', s),
                             start: w.start,
                             end: w.end
                         });
@@ -9014,7 +10768,9 @@ class ReelsCanvasRenderer {
         ctx.save();
 
         // 4. Background box rendering
-        if (s.use_box) {
+        const fpUnreadBoxMode = String(s.unread_box_mode || 'auto').toLowerCase();
+        const fpUnreadBoxOpacityFrac = Math.max(0, Math.min(1, Number(s.unread_box_opacity ?? 100) / 100));
+        if (s.use_box && fpUnreadBoxMode !== 'none') {
             const brushEngine = (typeof window !== 'undefined' && window.ReelsBrushEngine)
                 || (typeof globalThis !== 'undefined' && globalThis.ReelsBrushEngine);
             const brushStyle = s.box_brush_style || 'rect';
@@ -9023,7 +10779,9 @@ class ReelsCanvasRenderer {
             if (isTextBacking) {
                 const twAlign = (s.fullpage_typewriter_align || 'center').toLowerCase();
                 const unrevOpacity = s.fullpage_typewriter_unrevealed_opacity ?? s.tw_unrevealed_opacity ?? 0.0;
-                const hideUnrevealedBacking = unrevOpacity <= 0.05;
+                const hideUnrevealedBacking = fpUnreadBoxMode === 'static_full'
+                    ? (fpUnreadBoxOpacityFrac <= 0.005)
+                    : (fpUnreadBoxMode === 'progressive' ? true : (unrevOpacity <= 0.05));
                 const backingLines = [];
 
                 for (let li = 0; li < visibleLines.length; li++) {
@@ -9095,10 +10853,12 @@ class ReelsCanvasRenderer {
                 }
 
                 if (backingLines.length > 0) {
+                    const effectiveCutoutOpacity = ((s.opacity_bg ?? 255) / 255)
+                        * (fpUnreadBoxMode === 'static_full' && !hideUnrevealedBacking ? fpUnreadBoxOpacityFrac : 1);
                     brushEngine.drawTextCutoutBacking(ctx, backingLines, {
                         style: brushStyle,
                         color: s.color_bg || '#F3EFE6',
-                        opacity: (s.opacity_bg ?? 255) / 255,
+                        opacity: effectiveCutoutOpacity,
                         padX: padLeft,
                         padY: (padTop + padBottom) * 0.5,
                         padTop,
@@ -9112,7 +10872,7 @@ class ReelsCanvasRenderer {
             } else {
                 ctx.save();
                 const bgColor = s.color_bg || '#000000';
-                const bgAlpha = (s.opacity_bg ?? 180) / 255;
+                const bgAlpha = ((s.opacity_bg ?? 180) / 255) * (fpUnreadBoxMode === 'static_full' ? fpUnreadBoxOpacityFrac : 1);
                 ctx.globalAlpha = bgAlpha;
                 const rad = s.box_radius || 12;
 
@@ -10734,7 +12494,7 @@ class ReelsCanvasRenderer {
         const dimOpacity = clamp01(Number(
             (s.ambient_lighting_enabled && s.ambient_dark_center_opacity !== undefined)
                 ? s.ambient_dark_center_opacity
-                : (s.kinetic_background_dim ?? 0.50)
+                : (s.kinetic_background_dim ?? 0)
         ));
         if (dimOpacity > 0.001) {
             const darkColor = (s.ambient_lighting_enabled && s.ambient_dark_color) ? s.ambient_dark_color : '#000000';
@@ -10743,7 +12503,7 @@ class ReelsCanvasRenderer {
             ctx.fillRect(0, 0, videoW, videoH);
         }
 
-        const tintOpacity = clamp01(Number(s.kinetic_tint_opacity ?? 0.18));
+        const tintOpacity = clamp01(Number(s.kinetic_tint_opacity ?? 0));
         if (tintOpacity > 0.001) {
             const tR = Math.round(glowR * 0.51);
             const tG = Math.round(glowG * 0.42);
@@ -10755,7 +12515,7 @@ class ReelsCanvasRenderer {
         const vignetteStrength = clamp01(Number(
             (s.ambient_lighting_enabled && s.ambient_dark_opacity !== undefined)
                 ? s.ambient_dark_opacity
-                : (s.kinetic_vignette_strength ?? 0.96)
+                : (s.kinetic_vignette_strength ?? 0)
         ));
         if (vignetteStrength > 0.001) {
             const vignetteRadiusFactor = Math.max(0.25, Math.min(1.5, Number(
@@ -10839,7 +12599,7 @@ class ReelsCanvasRenderer {
         const overallAlpha = Math.min(segIn, segOut);
         const groupIntro = clamp01((currentTime - words[groupStart].start) / 0.12);
 
-        const kineticDimVal = Number(s.kinetic_background_dim ?? 0.68);
+        const kineticDimVal = Number(s.kinetic_background_dim ?? 0);
         if (groupStart > 0 && groupIntro < 1 && kineticDimVal > 0.001) {
             ctx.save();
             ctx.fillStyle = `rgba(0,0,0,${(1 - groupIntro) * 0.72 * Math.min(1, kineticDimVal / 0.68)})`;
@@ -11815,6 +13575,81 @@ class ReelsCanvasRenderer {
         ctx.restore();
     }
 
+    _drawActiveWordParticles(ctx, mode, wordX, wordY, wordW, wordH, currentTime) {
+        if (!ctx || !mode || mode === 'none') return;
+        const cx = wordX + wordW * 0.5;
+        const cy = wordY + wordH * 0.48;
+        const t = Number(currentTime) || 0;
+
+        ctx.save();
+        if (mode === 'sparkler') {
+            // 🎆 跨年香槟仙女棒金色星火四射粒子
+            const count = 10;
+            for (let i = 0; i < count; i++) {
+                const phase = ((t * 2.6 + i * 0.31) % 1 + 1) % 1;
+                const ang = (i / count) * Math.PI * 2 + Math.sin(t * 2.1 + i) * 0.25;
+                const rx = wordW * 0.54 + 12 + phase * 26;
+                const ry = wordH * 0.48 + 8 + phase * 22;
+                const px = cx + Math.cos(ang) * rx;
+                const py = cy + Math.sin(ang) * ry;
+                const alpha = Math.sin(phase * Math.PI) * 0.95;
+                if (alpha <= 0.03) continue;
+                const starR = Math.max(4, Math.min(11, wordH * 0.12)) * (0.65 + 0.55 * (1 - phase));
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.translate(px, py);
+                ctx.rotate(t * 1.8 + i * 0.5);
+                // Sparkler ray line
+                ctx.strokeStyle = '#FDE047';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(-starR * 1.4, 0);
+                ctx.lineTo(starR * 1.4, 0);
+                ctx.moveTo(0, -starR * 1.4);
+                ctx.lineTo(0, starR * 1.4);
+                ctx.stroke();
+                // 4-point diamond core
+                ctx.fillStyle = (i % 2 === 0) ? '#FFFBEB' : '#FBBF24';
+                ctx.beginPath();
+                ctx.moveTo(0, -starR * 0.9);
+                ctx.lineTo(starR * 0.28, -starR * 0.28);
+                ctx.lineTo(starR * 0.9, 0);
+                ctx.lineTo(starR * 0.28, starR * 0.28);
+                ctx.lineTo(0, starR * 0.9);
+                ctx.lineTo(-starR * 0.28, starR * 0.28);
+                ctx.lineTo(-starR * 0.9, 0);
+                ctx.lineTo(-starR * 0.28, -starR * 0.28);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+        } else if (mode === 'embers') {
+            // 🍖 果木红炽炭火升腾火星粒子
+            const count = 11;
+            const colors = ['#FEF08A', '#FBBF24', '#FB923C', '#EA580C', '#EF4444'];
+            for (let i = 0; i < count; i++) {
+                const phase = ((t * 1.9 + i * 0.27) % 1 + 1) % 1;
+                const spreadFrac = ((i * 37) % 100) / 100 - 0.5;
+                const sway = Math.sin(t * 4.2 + i * 1.7) * 9;
+                const px = cx + spreadFrac * (wordW + 24) + sway;
+                const py = wordY + wordH * 0.72 - phase * (wordH * 0.95 + 26);
+                const alpha = Math.sin(phase * Math.PI) * 0.92;
+                if (alpha <= 0.03) continue;
+                const r = Math.max(2.2, Math.min(5.8, wordH * 0.058)) * (1.1 - phase * 0.45);
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.shadowColor = '#EA580C';
+                ctx.shadowBlur = 8;
+                ctx.fillStyle = colors[i % colors.length];
+                ctx.beginPath();
+                ctx.ellipse(px, py, r * 0.82, r * 1.35, sway * 0.03, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+        ctx.restore();
+    }
+
     _collectContinuousTimedWords(s, segment) {
         const segStart = Number(segment?.start) || 0;
         const segEnd = Number(segment?.end) || segStart;
@@ -12568,6 +14403,7 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         ReelsCanvasRenderer,
         HOLIDAY_ICON_CATALOG,
+        VIRAL_MORPH_STICKER_SPECS: _VIRAL_MORPH_STICKER_SPECS,
         parseSRT,
         formatSRTTime,
         generateASS,

@@ -691,6 +691,9 @@ function _switchToTab(tabId, opts = {}) {
         _syncTasksToActiveTab();
     }
     _batchTableState.activeTabId = tabId;
+    if (typeof window !== 'undefined' && typeof window.ReelsOverlay?.pruneMediaCaches === 'function') {
+        try { window.ReelsOverlay.pruneMediaCaches(); } catch (_) {}
+    }
     const tab = _getActiveTab();
     _loadTabTasks(tab);
     _batchTableState.selectedRows = new Set();
@@ -1580,12 +1583,44 @@ function _normalizeTabCompareName(name = '') {
     return String(name || '').trim().toLowerCase();
 }
 
+function _isCloudGarbagePlaceholder(name = '') {
+    const clean = String(name || '').trim();
+    if (!clean) return true;
+    return /^(?:默认|(?:\d{4}-\d{2}-\d{2}[_\s-]*)?(?:临时云端工程|临时标签|云端工程|云端每日工程|云端可编辑工程|每日云端工程|每日工程|云端直连工程|本机直装云端工程|未命名工程|导入工程|加载工程|工程))$/i.test(clean);
+}
+
+function _isGenericCloudTabPlaceholder(name = '') {
+    const clean = String(name || '').trim();
+    if (!clean) return true;
+    return _isCloudGarbagePlaceholder(clean) || /^标签\s*\d+$/i.test(clean);
+}
+
+function _resolveCleanCloudFallbackLabel(projItem = {}, dlData = null) {
+    const fromResolved = String(dlData?.resolved_title || '').trim();
+    if (fromResolved && !_isGenericCloudTabPlaceholder(fromResolved)) return fromResolved;
+    const fromProjName = String(dlData?.project?.name || '').trim();
+    if (fromProjName && !_isGenericCloudTabPlaceholder(fromProjName)) return fromProjName;
+    const fromItem = String(projItem?.title || '').trim();
+    if (fromItem && !_isGenericCloudTabPlaceholder(fromItem)) return fromItem;
+    const fromSaved = dlData?.saved_path
+        ? String(dlData.saved_path).split(/[/\\]/).pop().replace(/\.(?:reels-project\.)?(?:json|vktpl)$/i, '').trim()
+        : '';
+    if (fromSaved && !_isGenericCloudTabPlaceholder(fromSaved) && !/^gdrive_|^url_|^meta_/i.test(fromSaved)) {
+        return fromSaved;
+    }
+    return projItem?.date ? `${projItem.date}_云端工程` : '云端工程';
+}
+
 function _findExistingTabsForCloudEntry(projItem = {}) {
     const rawUrl = String(projItem?.url || projItem?.drive_url || '').trim();
     const cloudKey = _extractCloudSourceKey(rawUrl);
     const title = String(projItem?.title || '').trim();
+    const shortTitle = title.replace(/^\d{4}-\d{2}-\d{2}[_\s-]+/, '').trim();
     const dateTitle = [projItem?.date, projItem?.title].filter(Boolean).join('_').trim();
-    const nameSet = new Set([title, dateTitle].map(_normalizeTabCompareName).filter(Boolean));
+    const validNames = [title, shortTitle, dateTitle]
+        .filter(n => n && !_isGenericCloudTabPlaceholder(n))
+        .map(_normalizeTabCompareName);
+    const nameSet = new Set(validNames);
     const tabs = _batchTableState.tabs || [];
     const matchedTabs = tabs.filter(tab => {
         if (!tab) return false;
@@ -1597,26 +1632,41 @@ function _findExistingTabsForCloudEntry(projItem = {}) {
     return { matchedTabs, cloudKey, rawUrl };
 }
 
-function _findDuplicateTabConflicts(importedTabs = [], existingTabs = _batchTableState.tabs || []) {
+function _findDuplicateTabConflicts(importedTabs = [], existingTabs = _batchTableState.tabs || [], conflictOpts = {}) {
     const list = Array.isArray(existingTabs) ? existingTabs : [];
-    const onlyEmptyPlaceholder = list.length === 1 && _isBatchTabEmpty(list[0]) && !list[0].cloudKey;
+    const onlyEmptyPlaceholder = list.length === 1 && _isBatchTabEmpty(list[0]) && !list[0].cloudKey && !list[0].libraryTemplateId;
     const matchedPairs = [];
     const unmatchedTabs = [];
     if (onlyEmptyPlaceholder) {
         return { matchedPairs, unmatchedTabs: [...importedTabs] };
     }
+    const targetFolderId = String(conflictOpts?.targetFolderId || '').trim();
     const usedExistingIds = new Set();
     for (const incomingTab of importedTabs) {
         if (!incomingTab) continue;
         const incName = _normalizeTabCompareName(incomingTab.name);
         const incGroup = _normalizeTabCompareName(incomingTab.group);
         const incCloud = String(incomingTab.cloudKey || '').trim();
+        const incFolder = String(incomingTab.libraryFolderId || targetFolderId || '').trim();
         const hit = list.find(ex => {
             if (!ex || usedExistingIds.has(ex.id)) return false;
             const exName = _normalizeTabCompareName(ex.name);
             const exGroup = _normalizeTabCompareName(ex.group);
-            if (incCloud && ex.cloudKey && incCloud === ex.cloudKey) {
+            const exCloud = String(ex.cloudKey || '').trim();
+            const exFolder = String(ex.libraryFolderId || '').trim();
+            // If saving/importing into a specific user folder, only match tabs already in that exact same folder
+            if (incFolder) {
+                return Boolean(exFolder === incFolder && incName && exName === incName && incGroup === exGroup);
+            }
+            // Two DIFFERENT cloud projects (different cloudKey) must NEVER overwrite each other even if tabs share role names like '小孩子'
+            if (incCloud && exCloud) {
+                if (incCloud !== exCloud) return false;
                 if (importedTabs.length === 1 || (incName && exName === incName && incGroup === exGroup)) return true;
+                return false;
+            }
+            // A cloud project must NEVER overwrite a tab that already belongs to a user's personal live-project folder
+            if (incCloud && !exCloud && exFolder) {
+                return false;
             }
             return Boolean(incName && exName === incName && incGroup === exGroup);
         });
@@ -1632,20 +1682,36 @@ function _findDuplicateTabConflicts(importedTabs = [], existingTabs = _batchTabl
 
 function _replaceTabContentInPlace(existingTab, incomingTab) {
     if (!existingTab || !incomingTab) return;
+    const prevCloudKey = String(existingTab.cloudKey || '').trim();
+    const nextCloudKey = String(incomingTab.cloudKey !== undefined ? incomingTab.cloudKey : prevCloudKey).trim();
+    const prevFolderId = String(existingTab.libraryFolderId || '').trim();
+    const nextFolderId = String(incomingTab.libraryFolderId || '').trim();
+    const crossSourceChanged = Boolean(
+        (prevCloudKey && nextCloudKey && prevCloudKey !== nextCloudKey)
+        || (prevFolderId && nextFolderId && prevFolderId !== nextFolderId)
+    );
     existingTab.name = incomingTab.name || existingTab.name;
     existingTab.group = String(incomingTab.group || '').trim();
     existingTab.materialDir = incomingTab.materialDir || '';
     existingTab._folderQueueId = incomingTab._folderQueueId || '';
     existingTab._externalFolderQueuesCombined = !!incomingTab._externalFolderQueuesCombined;
     existingTab.lastRefreshTime = incomingTab.lastRefreshTime || new Date().toISOString();
-    existingTab.cloudKey = String(incomingTab.cloudKey || existingTab.cloudKey || '').trim();
-    existingTab.cloudUrl = String(incomingTab.cloudUrl || existingTab.cloudUrl || '').trim();
+    existingTab.cloudKey = nextCloudKey;
+    existingTab.cloudUrl = String(incomingTab.cloudUrl !== undefined ? incomingTab.cloudUrl : (existingTab.cloudUrl || '')).trim();
+    if (incomingTab.copiedFromCloudKey) {
+        existingTab.copiedFromCloudKey = String(incomingTab.copiedFromCloudKey).trim();
+    }
     if (incomingTab.libraryTemplateId) {
         existingTab.libraryTemplateId = String(incomingTab.libraryTemplateId || '').trim();
         existingTab.libraryFolderId = String(incomingTab.libraryFolderId || '').trim();
         existingTab.libraryUpdatedAt = String(incomingTab.libraryUpdatedAt || '').trim();
         existingTab._libraryDirty = false;
+    } else if (crossSourceChanged) {
+        existingTab.libraryTemplateId = '';
+        if (nextFolderId) existingTab.libraryFolderId = nextFolderId;
+        existingTab._libraryDirty = Boolean(incomingTab._isLiveProject);
     } else if (incomingTab._isLiveProject) {
+        if (nextFolderId) existingTab.libraryFolderId = nextFolderId;
         existingTab._libraryDirty = true;
     }
     if (incomingTab._isLiveProject) {
@@ -1975,7 +2041,7 @@ function _showProjectManagerModal(focusTabId = '') {
                     });
                     const data = await resp.json();
                     if (!resp.ok || data.status !== 'success') throw new Error(data.error || '下载云端工程失败');
-                    const label = [item.date, item.title].filter(Boolean).join('_') || '云端每日工程';
+                    const label = _resolveCleanCloudFallbackLabel(item, data);
                     const cKey = _extractCloudSourceKey(item.url || item.drive_url || '');
                     await _applyDownloadedCloudProjectToBatchTable(data.project, data.saved_path, 'append', label, {
                         cloudKey: cKey,
@@ -2131,14 +2197,16 @@ function _buildImportedTabObjects(rawTabs, fallbackName = '导入工程', tagPre
         const isCloud = tagPrefix === 'cloud';
         const hasExplicitGroup = Boolean(String(t?.group || '').trim());
         const shortFallback = cleanFallback.replace(/^\d{4}-\d{2}-\d{2}[_\s-]+/, '').trim() || cleanFallback;
-        const isGenericTabName = /^默认$|^标签\d+$/i.test(rawTabName);
-        let tabName = rawTabName || `${cleanFallback}_${tIdx + 1}`;
-        if (rawTabs.length === 1 && (!rawTabName || isGenericTabName)) {
-            tabName = cleanFallback;
-        } else if (isCloud && options.loadMode !== 'replace' && !hasExplicitGroup && isGenericTabName && shortFallback && !rawTabName.includes(shortFallback)) {
-            tabName = `${shortFallback} · ${rawTabName}`;
+        const usableFallback = !_isGenericCloudTabPlaceholder(shortFallback) ? shortFallback : cleanFallback;
+        const isGarbageTabName = !rawTabName || _isCloudGarbagePlaceholder(rawTabName);
+        const isNumberedGenericTab = /^标签\s*\d+$/i.test(rawTabName);
+        let tabName = (!isGarbageTabName ? rawTabName : '') || `${usableFallback}_${tIdx + 1}`;
+        if (rawTabs.length === 1 && (isGarbageTabName || (isCloud && /^标签\s*1$/i.test(rawTabName))) && !_isCloudGarbagePlaceholder(usableFallback)) {
+            tabName = usableFallback;
+        } else if (isCloud && options.loadMode !== 'replace' && !hasExplicitGroup && (isGarbageTabName || isNumberedGenericTab) && !_isGenericCloudTabPlaceholder(shortFallback) && !rawTabName.includes(shortFallback)) {
+            tabName = `${shortFallback} · ${rawTabName || ('标签' + (tIdx + 1))}`;
         }
-        const tabGroup = String(t?.group || (isCloud && options.loadMode !== 'replace' && rawTabs.length > 1 && shortFallback ? shortFallback : '')).trim();
+        const tabGroup = String(t?.group || (isCloud && options.loadMode !== 'replace' && rawTabs.length > 1 && !_isGenericCloudTabPlaceholder(shortFallback) ? shortFallback : '')).trim();
         const forceVisible = options.forceVisible !== undefined
             ? !!options.forceVisible
             : (isCloud || (Array.isArray(rawTabs) && rawTabs.every(item => item?.hidden)));
@@ -2162,8 +2230,27 @@ function _buildImportedTabObjects(rawTabs, fallbackName = '导入工程', tagPre
                 imported.bgSrcUrl = '';
             }
             const mediaAudio = imported.audioPath || imported.voicePath || '';
-            if (mediaAudio && window.electronAPI?.toFileUrl) {
+            const hasFileExistsCheck = typeof window.electronAPI?.fileExists === 'function';
+            const syncImportedVoiceTimeline = (tl, targetAudioPath) => {
+                if (!tl || typeof tl !== 'object' || !Array.isArray(tl.clips) || !tl.sources) return;
+                const voiceClips = tl.clips.filter(c => c && c.track === 'voice' && c.sourceId && tl.sources[c.sourceId]);
+                if (voiceClips.length === 1 && targetAudioPath) {
+                    tl.sources[voiceClips[0].sourceId].path = targetAudioPath;
+                }
+            };
+            if (mediaAudio && hasFileExistsCheck && !/^(data|blob|https?):/i.test(mediaAudio) && !window.electronAPI.fileExists(mediaAudio)) {
+                imported._cloudAudioMissing = mediaAudio;
+                imported.audioPath = '';
+                if ('voicePath' in imported) imported.voicePath = '';
+                imported.audioSrcUrl = '';
+                if (imported.timeline && Array.isArray(imported.timeline.clips)) {
+                    imported.timeline.clips = imported.timeline.clips.filter(c => c && c.track !== 'voice');
+                }
+            } else if (mediaAudio && window.electronAPI?.toFileUrl) {
+                delete imported._cloudAudioMissing;
                 imported.audioSrcUrl = window.electronAPI.toFileUrl(mediaAudio);
+                syncImportedVoiceTimeline(imported.timeline, mediaAudio);
+                if (imported.renderPlan?.timeline) syncImportedVoiceTimeline(imported.renderPlan.timeline, mediaAudio);
             } else if (!mediaAudio) {
                 imported.audioSrcUrl = '';
             }
@@ -2217,12 +2304,14 @@ function _applyImportedTabsToState(importedTabs, normalizedData, options = {}) {
             ? { ...normalizedData.collapsedTabGroups } : {};
         if (options.projectName) _batchTableState.projectName = options.projectName;
     } else {
-        if (_batchTableState.tabs.length === 1 && _isBatchTabEmpty(_batchTableState.tabs[0]) && !_batchTableState.tabs[0].cloudKey) {
+        if (_batchTableState.tabs.length === 1 && _isBatchTabEmpty(_batchTableState.tabs[0]) && !_batchTableState.tabs[0].cloudKey && !_batchTableState.tabs[0].libraryTemplateId) {
             _batchTableState.tabs = importedTabs;
             tabsAdded = importedTabs.length;
             affectedTabs = [...importedTabs];
         } else {
-            const { matchedPairs, unmatchedTabs } = _findDuplicateTabConflicts(importedTabs, _batchTableState.tabs);
+            const { matchedPairs, unmatchedTabs } = _findDuplicateTabConflicts(importedTabs, _batchTableState.tabs, {
+                targetFolderId: options.targetFolderId || '',
+            });
             if (matchedPairs.length > 0) {
                 matchedFirstTabId = matchedPairs[0].existingTab.id;
                 let strategy = options.duplicateStrategy || '';
@@ -2244,8 +2333,8 @@ function _applyImportedTabsToState(importedTabs, normalizedData, options = {}) {
                     for (const pair of matchedPairs) {
                         if (pair.existingTab) {
                             pair.existingTab.hidden = false;
-                            if (options.cloudKey && !pair.existingTab.cloudKey) pair.existingTab.cloudKey = String(options.cloudKey).trim();
-                            if (options.cloudUrl && !pair.existingTab.cloudUrl) pair.existingTab.cloudUrl = String(options.cloudUrl).trim();
+                            if (options.cloudKey && !pair.existingTab.cloudKey && !options.targetFolderId) pair.existingTab.cloudKey = String(options.cloudKey).trim();
+                            if (options.cloudUrl && !pair.existingTab.cloudUrl && !options.targetFolderId) pair.existingTab.cloudUrl = String(options.cloudUrl).trim();
                             if (!pair.existingTab.libraryTemplateId) affectedTabs.push(pair.existingTab);
                         }
                     }
@@ -2253,8 +2342,21 @@ function _applyImportedTabsToState(importedTabs, normalizedData, options = {}) {
                 }
             }
             if (unmatchedTabs.length > 0) {
+                // When opening a new cloud project or saving a copy into a different folder, safely hide any old workspace tabs
+                // that share the exact same role name (e.g. '小孩子', '马克思') so old data stays 100% preserved in its own folder without workspace clutter
+                if (options.cloudKey || options.targetFolderId || options.hidePreviousSameNameTabs) {
+                    const incomingNameSet = new Set(unmatchedTabs.map(t => _normalizeTabCompareName(t?.name)).filter(Boolean));
+                    const matchedExistingIdSet = new Set(matchedPairs.map(p => p.existingTab?.id).filter(Boolean));
+                    for (const ex of (_batchTableState.tabs || [])) {
+                        if (!ex || ex.hidden || matchedExistingIdSet.has(ex.id)) continue;
+                        if (incomingNameSet.has(_normalizeTabCompareName(ex.name))) {
+                            ex.hidden = true;
+                        }
+                    }
+                }
                 _batchTableState.tabs.push(...unmatchedTabs);
                 affectedTabs.push(...unmatchedTabs);
+                if (!matchedFirstTabId && unmatchedTabs[0]?.id) matchedFirstTabId = unmatchedTabs[0].id;
                 tabsAdded = unmatchedTabs.length;
             } else if (tabsUpdated === 0 && matchedFirstTabId) {
                 const existingHit = _batchTableState.tabs.find(t => t && t.id === matchedFirstTabId);
@@ -2472,12 +2574,33 @@ function _buildTabFromLibraryTemplate(tplData, summary = {}, folderId = '') {
         if (!clean.id) _ensureTaskId(clean);
         if (tplId) clean._libraryTemplateId = tplId;
         const mediaBg = clean.bgPath || clean.videoPath || (Array.isArray(clean.bgClipPool) ? clean.bgClipPool.find(Boolean) : '') || '';
-        if (mediaBg && window.electronAPI?.toFileUrl && !clean.bgSrcUrl) {
+        if (mediaBg && window.electronAPI?.toFileUrl) {
             clean.bgSrcUrl = window.electronAPI.toFileUrl(mediaBg);
         }
         const mediaAudio = clean.audioPath || clean.voicePath || '';
-        if (mediaAudio && window.electronAPI?.toFileUrl && !clean.audioSrcUrl) {
+        const hasFileExistsCheck = typeof window.electronAPI?.fileExists === 'function';
+        const syncRestoredVoiceTimeline = (tl, targetAudioPath) => {
+            if (!tl || typeof tl !== 'object' || !Array.isArray(tl.clips) || !tl.sources) return;
+            const voiceClips = tl.clips.filter(c => c && c.track === 'voice' && c.sourceId && tl.sources[c.sourceId]);
+            if (voiceClips.length === 1 && targetAudioPath) {
+                tl.sources[voiceClips[0].sourceId].path = targetAudioPath;
+            }
+        };
+        if (mediaAudio && hasFileExistsCheck && !/^(data|blob|https?):/i.test(mediaAudio) && !window.electronAPI.fileExists(mediaAudio)) {
+            clean._cloudAudioMissing = mediaAudio;
+            clean.audioPath = '';
+            if ('voicePath' in clean) clean.voicePath = '';
+            clean.audioSrcUrl = '';
+            if (clean.timeline && Array.isArray(clean.timeline.clips)) {
+                clean.timeline.clips = clean.timeline.clips.filter(c => c && c.track !== 'voice');
+            }
+        } else if (mediaAudio && window.electronAPI?.toFileUrl) {
+            delete clean._cloudAudioMissing;
             clean.audioSrcUrl = window.electronAPI.toFileUrl(mediaAudio);
+            syncRestoredVoiceTimeline(clean.timeline, mediaAudio);
+            if (clean.renderPlan?.timeline) syncRestoredVoiceTimeline(clean.renderPlan.timeline, mediaAudio);
+        } else if (!mediaAudio) {
+            clean.audioSrcUrl = '';
         }
         return clean;
     });
@@ -4989,9 +5112,14 @@ function _rbtCaptureVideoFrameFallback(videoSrc, seekTime = 0.5) {
                 const c = document.createElement('canvas');
                 c.width = cw;
                 c.height = ch;
-                const ctx = c.getContext('2d');
-                ctx.drawImage(v, 0, 0, cw, ch);
-                cleanup(c.toDataURL('image/jpeg', 0.72));
+                try {
+                    const ctx = c.getContext('2d');
+                    ctx.drawImage(v, 0, 0, cw, ch);
+                    cleanup(c.toDataURL('image/jpeg', 0.72));
+                } finally {
+                    c.width = 0;
+                    c.height = 0;
+                }
             } catch (_) {
                 cleanup('');
             }
@@ -23482,6 +23610,45 @@ async function _relocateMissingMaterials() {
     if (statusEl) statusEl.textContent = `✅ 素材查找完成: 修复 ${fixedCount}/${missing.length}`;
 }
 
+/** 供主面板「保存工程」调用：同步当前编辑任务并导出完整多标签快照，确保云端分享 100% 保留真实标签命名 */
+window.reelsBuildBatchTabsSnapshotForSave = function() {
+    try { _safeSyncBatchActiveTabIfPopulated(); } catch (_) {}
+    const allTabs = Array.isArray(_batchTableState.tabs) ? _batchTableState.tabs.filter(Boolean) : [];
+    const nonEmptyTabs = allTabs.filter(t => Array.isArray(t.tasks) && t.tasks.length > 0);
+    const targetTabs = nonEmptyTabs.length > 0 ? nonEmptyTabs : allTabs;
+    if (!targetTabs.length) return null;
+    const activeTab = _getActiveTab() || targetTabs[0];
+    const serializedTabs = targetTabs.map(tab => {
+        const cleanTabName = String(tab.name || '').trim() || '标签1';
+        const cleanGroup = String(tab.group || '').trim();
+        const tasks = _serializeTasks(tab.tasks || []).map(tk => ({
+            ...tk,
+            _batchTabId: tab.id,
+            _batchTabName: cleanTabName,
+            ...(cleanGroup ? { _batchTabGroup: cleanGroup } : {}),
+        }));
+        return {
+            id: tab.id,
+            name: cleanTabName,
+            group: cleanGroup,
+            hidden: !!tab.hidden,
+            ...(Array.isArray(tab.watermarks) ? { watermarks: _normalizeTabWatermarksArray(tab.watermarks) } : {}),
+            materialDir: tab.materialDir || '',
+            lastRefreshTime: tab.lastRefreshTime || null,
+            tasks,
+        };
+    });
+    const projectLabel = serializedTabs.length === 1
+        ? serializedTabs[0].name
+        : (serializedTabs.map(t => t.name).filter(Boolean).slice(0, 3).join('_') || activeTab?.name || '');
+    return {
+        name: projectLabel,
+        activeTabId: activeTab?.id || serializedTabs[0]?.id || '',
+        collapsedTabGroups: { ...(_batchTableState.collapsedTabGroups || {}) },
+        tabs: serializedTabs,
+    };
+};
+
 /** 按选择范围导出 JSON 工程；不改变当前标签或其他工程。 */
 function _batchExportConfig(scope = 'current') {
     if (_batchTableState.visible) _applyBatchTableChanges();
@@ -23498,8 +23665,12 @@ function _batchExportConfig(scope = 'current') {
         ? _normalizeTabWatermarksArray(window._resolveReelsWatermarksForTask(null, activeTab)) || []
         : (Array.isArray(window._reelsState?.watermarks) ? window._reelsState.watermarks : []);
     const globalStyle = window._reelsState?.globalSubtitleStyle;
+    const exportTitle = scope === 'all'
+        ? (tabs.filter(t => (t?.tasks || []).length > 0).map(t => t.name).filter(Boolean).slice(0, 3).join('_') || '全部工程')
+        : String(activeTab?.name || '当前工程');
     const data = {
         version: '2.0',
+        name: exportTitle,
         timestamp: new Date().toISOString(),
         activeTabId: activeTab?.id || tabs[0]?.id,
         nextTabId: _batchTableState.nextTabId,
@@ -23620,41 +23791,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         setTimeout(() => { reelsRefreshLibraryThumbCache(); }, 300);
     }
 
-    // 启动时静默检查 Cloudflare 云端中控配置（轻量 Key/日期贴列表默认开启；完整工程自动缓存默认关闭，仅勾选后自动下载最新日期到云端库）
-    setTimeout(async () => {
-        try {
-            const resp = await apiFetch('settings/cloud-hub');
-            if (!resp.ok) return;
-            let cfg = await resp.json();
-            if (cfg && cfg.hub_url && cfg.auto_sync_on_startup !== false) {
-                const syncResp = await apiFetch('settings/cloud-hub/sync', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ sync_mode: cfg.sync_mode || 'merge' }),
-                });
-                const syncData = await syncResp.json().catch(() => ({}));
-                if (syncData && syncData.status === 'success') {
-                    if (syncData.settings) cfg = { ...cfg, ...syncData.settings };
-                    const st = syncData.stats || {};
-                    const totalKeys = (st.groq || 0) + (st.gladia || 0) + (st.deepgram || 0) + (st.gemini || 0) + (st.elevenlabs || 0);
-                    console.log(`[CloudHub] 启动自动同步完成: Keys=${totalKeys}, 日期贴=${st.daily_projects || 0}`);
-                    if (typeof window.loadSettings === 'function') {
-                        window.loadSettings(false).catch(() => {});
-                    }
-                    if (typeof showToast === 'function' && (totalKeys > 0 || st.daily_projects > 0)) {
-                        showToast(`☁️ 云端已同步：${totalKeys} 个 API Key · ${st.daily_projects || 0} 个每日工程`, 'info', 3500);
-                    }
-                }
-            }
-            if (cfg && cfg.auto_sync_projects_on_startup === true && typeof window.reelsAutoSyncLatestCloudProjectToLibrary === 'function') {
-                window.reelsAutoSyncLatestCloudProjectToLibrary(cfg).catch(err => {
-                    console.warn('[CloudHub] Startup project auto-sync skipped:', err?.message || err);
-                });
-            }
-        } catch (err) {
-            console.warn('[CloudHub] Startup auto-sync skipped:', err?.message || err);
+    // 启动时自动检查 Cloudflare / Google Drive 云端日期贴更新，并按配置的定时周期高频无感巡检（类软件版本更新）
+    setTimeout(() => {
+        if (typeof window.reelsCheckCloudProjectUpdates === 'function') {
+            window.reelsCheckCloudProjectUpdates({ reason: 'startup' }).catch(err => {
+                console.warn('[CloudHub] Startup update check skipped:', err?.message || err);
+            });
+        }
+        if (typeof window.reelsScheduleCloudHubPolling === 'function') {
+            window.reelsScheduleCloudHubPolling();
         }
     }, 1200);
+
+    window.addEventListener('focus', () => {
+        if (typeof window.reelsMaybeCheckCloudUpdatesOnFocus === 'function') {
+            window.reelsMaybeCheckCloudUpdatesOnFocus();
+        }
+    });
 
     // 每30秒自动保存一次（安全网：仅在有未保存改动时触发，避免无意义的整包序列化阻塞界面）
     setInterval(() => {
@@ -25303,7 +25456,83 @@ function _saveCloudProjectSharedCopy(rawProject, label = '', savedPath = '') {
     }
 }
 
-async function _syncCloudTabsToProjectLibrary(tabs = [], normalizedData = null) {
+async function _listUserLiveProjectFolders() {
+    if (typeof apiFetch !== 'function' || typeof API_BASE !== 'string' || !API_BASE) {
+        return { folders: [], cloudFolderId: '', assignments: {} };
+    }
+    try {
+        const listResp = await apiFetch(`${API_BASE}/live-projects/folders/list`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}',
+        });
+        const listRaw = await listResp?.json?.().catch(() => null);
+        const allFolders = Array.isArray(listRaw?.folders)
+            ? listRaw.folders
+            : (Array.isArray(listRaw?.data?.folders) ? listRaw.data.folders : []);
+        const assignments = (listRaw?.assignments && typeof listRaw.assignments === 'object')
+            ? listRaw.assignments
+            : ((listRaw?.data?.assignments && typeof listRaw.data.assignments === 'object') ? listRaw.data.assignments : {});
+        const cloudFolder = allFolders.find(f => f && String(f.name || '').trim() === CLOUD_LIVE_PROJECT_FOLDER_NAME);
+        const userFolders = allFolders.filter(f => f && f.id && String(f.name || '').trim() !== CLOUD_LIVE_PROJECT_FOLDER_NAME);
+        return { folders: userFolders, allFolders, cloudFolderId: cloudFolder?.id ? String(cloudFolder.id) : '', assignments };
+    } catch (_) {
+        return { folders: [], allFolders: [], cloudFolderId: '', assignments: {} };
+    }
+}
+
+async function _ensureUserLiveProjectFolderByName(folderName = '') {
+    const cleanName = String(folderName || '').trim();
+    if (!cleanName || typeof apiFetch !== 'function' || typeof API_BASE !== 'string' || !API_BASE) return null;
+    const { folders } = await _listUserLiveProjectFolders();
+    const existing = folders.find(f => String(f.name || '').trim().toLowerCase() === cleanName.toLowerCase());
+    if (existing?.id) return { id: String(existing.id), name: String(existing.name || cleanName), existed: true };
+    try {
+        const createResp = await apiFetch(`${API_BASE}/live-projects/folders/create`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: cleanName, parentId: '' }),
+        });
+        const createdRaw = await createResp?.json?.().catch(() => null);
+        const folderId = createdRaw?.folder?.id || createdRaw?.data?.folder?.id || createdRaw?.id || '';
+        if (folderId) return { id: String(folderId), name: cleanName, existed: false };
+    } catch (_) {}
+    return null;
+}
+
+async function _resolveCloudCopyTargetFolder(copySpec = {}, entryMeta = {}) {
+    const mode = String(copySpec?.mode || copySpec?.copy_to_folder_mode || 'none').trim();
+    if (!mode || mode === 'none') return { folderId: '', folderName: '' };
+    const { folders } = await _listUserLiveProjectFolders();
+    if (mode === 'specific') {
+        const targetId = String(copySpec?.folderId || copySpec?.copy_target_folder_id || '').trim();
+        if (targetId === '__active_tab_folder__') {
+            const activeFid = String(_getActiveTab()?.libraryFolderId || '').trim();
+            const matchedActive = folders.find(f => String(f.id) === activeFid);
+            if (matchedActive) return { folderId: String(matchedActive.id), folderName: String(matchedActive.name || '') };
+        }
+        const matched = folders.find(f => String(f.id) === targetId);
+        if (matched) return { folderId: String(matched.id), folderName: String(matched.name || '') };
+        if (!copySpec?.customFolderName && !copySpec?.copy_custom_folder_name) {
+            return { folderId: '', folderName: '' };
+        }
+    }
+    // mode === 'auto_new' (or fallback custom name)
+    const customName = String(copySpec?.customFolderName ?? copySpec?.copy_custom_folder_name ?? '').trim();
+    let autoFolderName = customName;
+    if (!autoFolderName) {
+        const rawDate = String(entryMeta?.date || new Date().toISOString().slice(0, 10)).trim();
+        const shortMmDd = /^\d{4}-(\d{2})-(\d{2})$/.test(rawDate) ? rawDate.slice(5).replace('-', '') : rawDate;
+        const cleanTitle = !_isGenericCloudTabPlaceholder(entryMeta?.title) ? String(entryMeta.title || '').trim() : '';
+        autoFolderName = cleanTitle
+            ? (shortMmDd && !cleanTitle.includes(shortMmDd) ? `${shortMmDd} · ${cleanTitle}` : cleanTitle)
+            : `${shortMmDd || rawDate} 日期贴`;
+    }
+    const ensured = await _ensureUserLiveProjectFolderByName(autoFolderName);
+    return ensured ? { folderId: ensured.id, folderName: ensured.name } : { folderId: '', folderName: '' };
+}
+
+async function _syncCloudTabsToProjectLibrary(tabs = [], normalizedData = null, syncOpts = {}) {
     if (typeof apiFetch !== 'function' || typeof API_BASE !== 'string' || !API_BASE) {
         return { synced: 0, folderId: '' };
     }
@@ -25311,7 +25540,17 @@ async function _syncCloudTabsToProjectLibrary(tabs = [], normalizedData = null) 
         return { synced: 0, folderId: '' };
     }
     try {
-        const { folderId, assignments } = await _getCloudLiveProjectsFolderContext();
+        const explicitTargetFolderId = String(syncOpts?.targetFolderId || '').trim();
+        let folderId = explicitTargetFolderId;
+        let assignments = {};
+        if (explicitTargetFolderId) {
+            const folderCtx = await _listUserLiveProjectFolders();
+            assignments = folderCtx.assignments || {};
+        } else {
+            const cloudCtx = await _getCloudLiveProjectsFolderContext();
+            folderId = cloudCtx.folderId;
+            assignments = cloudCtx.assignments || {};
+        }
         let existingItems = [];
         try {
             const listResp = await apiFetch(`${API_BASE}/live-projects/list`, {
@@ -25325,15 +25564,18 @@ async function _syncCloudTabsToProjectLibrary(tabs = [], normalizedData = null) 
                 : (Array.isArray(rawList?.data) ? rawList.data : (Array.isArray(rawList?.items) ? rawList.items : []));
         } catch (_) {}
 
-        const nameToExistingId = new Map();
+        const lookupToExistingId = new Map();
         for (const item of existingItems) {
             if (!item?.id || !item?.name) continue;
-            const assignedFolder = String(assignments?.[item.id] || '').trim();
+            const assignedFolder = String(assignments?.[item.id] || item.folderId || '').trim();
             if (folderId && assignedFolder && assignedFolder !== folderId) continue;
             if (folderId && !assignedFolder) continue;
             const itemName = String(item.name).trim();
-            if (!nameToExistingId.has(itemName) || (folderId && assignedFolder === folderId)) {
-                nameToExistingId.set(itemName, String(item.id));
+            const itemCloudKey = String(item.projectData?.cloudMeta?.cloudKey || item.cloudMeta?.cloudKey || '').trim();
+            // In user-selected target folder, match by tab name inside that folder; in shared ☁️ 云端同步工程 folder, isolate by cloudKey + tabName so different cloud projects never overwrite each other!
+            const compositeKey = (!explicitTargetFolderId && itemCloudKey) ? `${itemCloudKey}::${itemName}` : itemName;
+            if (!lookupToExistingId.has(compositeKey) || (folderId && assignedFolder === folderId)) {
+                lookupToExistingId.set(compositeKey, String(item.id));
             }
         }
 
@@ -25345,14 +25587,18 @@ async function _syncCloudTabsToProjectLibrary(tabs = [], normalizedData = null) 
             : (Array.isArray(window._reelsState?.watermarks) ? _normalizeTabWatermarksArray(window._reelsState.watermarks) : []);
 
         let synced = 0;
+        let offscreenThumbCount = 0;
+        let sharedFallbackThumb = String(normalizedData?.thumbnail || '').trim();
         for (const tab of tabs) {
             if (!tab) continue;
             const tabName = String(tab.name || '云端工程').trim() || '云端工程';
+            const tabCloudKey = String(tab.cloudKey || '').trim();
             const assignedLibFolder = tab.libraryTemplateId ? String(assignments?.[tab.libraryTemplateId] || '').trim() : '';
             const safeLinkedId = (tab.libraryTemplateId && (!folderId || !assignedLibFolder || assignedLibFolder === folderId))
                 ? tab.libraryTemplateId
                 : '';
-            const existingId = String(safeLinkedId || nameToExistingId.get(tabName) || '').trim();
+            const lookupKey = (!explicitTargetFolderId && tabCloudKey) ? `${tabCloudKey}::${tabName}` : tabName;
+            const existingId = String(safeLinkedId || lookupToExistingId.get(lookupKey) || '').trim();
             const projectData = window.ReelsProject.collectProjectData({
                 tasks: tab.tasks || [],
                 backgroundLibrary: normalizedData?.backgroundLibrary || window._reelsState?.backgroundLibrary || [],
@@ -25361,18 +25607,33 @@ async function _syncCloudTabsToProjectLibrary(tabs = [], normalizedData = null) 
                 watermarks: Array.isArray(tab.watermarks) ? _normalizeTabWatermarksArray(tab.watermarks) : fallbackWatermarks,
                 selectedIdx: tab.tasks?.length ? 0 : -1,
             });
-            projectData.cloudMeta = {
-                cloudKey: String(tab.cloudKey || '').trim(),
-                cloudUrl: String(tab.cloudUrl || '').trim(),
-                group: String(tab.group || '').trim(),
-            };
+            if (!explicitTargetFolderId) {
+                projectData.cloudMeta = {
+                    cloudKey: tabCloudKey,
+                    cloudUrl: String(tab.cloudUrl || '').trim(),
+                    group: String(tab.group || '').trim(),
+                };
+            } else if (tab.copiedFromCloudKey || tabCloudKey) {
+                projectData.copiedFromCloudMeta = {
+                    cloudKey: String(tab.copiedFromCloudKey || tabCloudKey).trim(),
+                    copiedAt: new Date().toISOString(),
+                };
+            }
             let thumb = String(
                 (existingId && window._reelsLibraryThumbCache?.[existingId])
-                || normalizedData?.thumbnail
+                || sharedFallbackThumb
                 || ''
             ).trim();
-            if (!thumb && tab.tasks?.length && typeof window.reelsCaptureProjectThumbnailFromData === 'function') {
-                try { thumb = await window.reelsCaptureProjectThumbnailFromData(projectData, ''); } catch (_) {}
+            // Cap synchronous offscreen 1080x1920 video thumbnail captures during multi-tab cloud import to avoid OOM/GPU decoder spikes
+            if (!thumb && offscreenThumbCount < 2 && tab.tasks?.length && typeof window.reelsCaptureProjectThumbnailFromData === 'function') {
+                offscreenThumbCount++;
+                try {
+                    thumb = await window.reelsCaptureProjectThumbnailFromData(projectData, '');
+                    if (thumb && !sharedFallbackThumb && tabs.length > 2) {
+                        sharedFallbackThumb = thumb;
+                    }
+                    await new Promise(r => setTimeout(r, 0));
+                } catch (_) {}
             }
             const resp = await apiFetch(`${API_BASE}/live-projects/save`, {
                 method: 'POST',
@@ -25430,6 +25691,51 @@ function _openCloudTabsImmediately(matchedTabs = [], onAfterOpen = null) {
     return true;
 }
 
+function _buildCopyTargetFolderSelectValue(cfg = {}, userFolders = []) {
+    const mode = String(cfg?.copy_to_folder_mode || 'none').trim();
+    const targetId = String(cfg?.copy_target_folder_id || '').trim();
+    if (mode === 'auto_new') return 'auto_new';
+    if (mode === 'specific' && targetId) {
+        if (targetId === '__active_tab_folder__' || userFolders.some(f => String(f.id) === targetId)) {
+            return `specific:${targetId}`;
+        }
+    }
+    return 'none';
+}
+
+function _renderCopyTargetFolderControlsHtml(userFolders = [], cfg = {}, prefix = 'cpm') {
+    const selectedVal = _buildCopyTargetFolderSelectValue(cfg, userFolders);
+    const activeFid = String(_getActiveTab()?.libraryFolderId || '').trim();
+    const activeFolder = activeFid ? userFolders.find(f => String(f.id) === activeFid) : null;
+    const folderOptions = userFolders.map(f => {
+        const val = `specific:${f.id}`;
+        const sel = selectedVal === val ? 'selected' : '';
+        return `<option value="${_escHtml(val)}" ${sel}>📁 ${_escHtml(f.name)}</option>`;
+    }).join('');
+    return `
+        <span style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;background:rgba(16,185,129,0.1);border:1px solid rgba(52,211,153,0.32);padding:3px 8px;border-radius:7px;">
+            <span style="font-size:11.5px;color:#6ee7b7;font-weight:700;white-space:nowrap;" title="开启后，下载加载的工程会在您选定的文件夹里独立存一份副本，您在工作区随意修改不会改变云端同步原版，也不会覆盖其他日期文件夹">📁 另存到我的文件夹:</span>
+            <select id="${prefix}-copy-folder-select" style="padding:3px 7px;background:#090d16;border:1px solid #334155;border-radius:5px;color:#f8fafc;font-size:11.5px;max-width:250px;">
+                <option value="none" ${selectedVal === 'none' ? 'selected' : ''}>☁️ 不另存（直接打开云端同步版）</option>
+                <option value="auto_new" ${selectedVal === 'auto_new' ? 'selected' : ''}>✨ 自动按日期/标题新建独立文件夹（云端不变）</option>
+                ${activeFolder ? `<option value="specific:__active_tab_folder__" ${selectedVal === 'specific:__active_tab_folder__' ? 'selected' : ''}>📌 当前工程文件夹（${_escHtml(activeFolder.name)}）</option>` : ''}
+                ${folderOptions ? `<optgroup label="📂 我的工程项目文件夹（独立副本·云端不变）">${folderOptions}</optgroup>` : ''}
+            </select>
+            <button type="button" id="${prefix}-new-copy-folder-btn" title="立即在「🗂️ 工程项目」中新建一个您自己的工程文件夹并设为另存目标" style="padding:2px 7px;font-size:11px;font-weight:600;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.5);color:#a7f3d0;border-radius:5px;cursor:pointer;white-space:nowrap;">➕ 新建文件夹</button>
+        </span>
+    `;
+}
+
+function _parseCopyFolderSelectElement(selectEl) {
+    const raw = String(selectEl?.value || 'none').trim();
+    if (raw === 'auto_new') return { copy_to_folder_mode: 'auto_new', copy_target_folder_id: '' };
+    if (raw.startsWith('specific:')) {
+        const fid = raw.slice('specific:'.length).trim();
+        return fid ? { copy_to_folder_mode: 'specific', copy_target_folder_id: fid } : { copy_to_folder_mode: 'none', copy_target_folder_id: '' };
+    }
+    return { copy_to_folder_mode: 'none', copy_target_folder_id: '' };
+}
+
 async function _applyDownloadedCloudProjectToBatchTable(rawProject, savedPath = '', loadMode = 'append', projectLabel = '', options = {}) {
     if (!rawProject || typeof rawProject !== 'object') {
         throw new Error('工程数据为空或格式无效');
@@ -25474,45 +25780,95 @@ async function _applyDownloadedCloudProjectToBatchTable(rawProject, savedPath = 
         }
     }
 
-    const importedTabs = _buildImportedTabObjects(data.tabs, fallbackName, 'cloud', { defaultWatermarks: data.watermarks, loadMode });
     const cloudKey = String(options.cloudKey || '').trim();
     const cloudUrl = String(options.cloudUrl || '').trim();
-    if (cloudKey || cloudUrl) {
+
+    // Resolve optional "save an independent copy to user's own folder while keeping cloud sync original untouched"
+    let resolvedCopyFolder = { folderId: '', folderName: '' };
+    if (options.copyTargetFolderId) {
+        const { folders } = await _listUserLiveProjectFolders();
+        const hit = folders.find(f => String(f.id) === String(options.copyTargetFolderId).trim());
+        resolvedCopyFolder = {
+            folderId: String(options.copyTargetFolderId).trim(),
+            folderName: hit?.name || String(options.copyTargetFolderName || ''),
+        };
+    } else if (options.copyToFolderSpec && typeof options.copyToFolderSpec === 'object') {
+        resolvedCopyFolder = await _resolveCloudCopyTargetFolder(options.copyToFolderSpec, {
+            date: options.entryDate || '',
+            title: fallbackName,
+        });
+    }
+    const useUserCopyFolder = Boolean(resolvedCopyFolder.folderId);
+
+    // If saving into user's own folder, still ensure the untouched cloud original exists in ☁️ 云端同步工程 when requested
+    if (useUserCopyFolder && options.ensureCloudLibraryOriginal !== false && (cloudKey || cloudUrl)) {
+        const cloudMirrorTabs = _buildImportedTabObjects(data.tabs, fallbackName, 'cloud', { defaultWatermarks: data.watermarks, loadMode: 'append' });
+        cloudMirrorTabs.forEach(tab => {
+            if (!tab) return;
+            if (cloudKey) tab.cloudKey = cloudKey;
+            if (cloudUrl) tab.cloudUrl = cloudUrl;
+        });
+        await _syncCloudTabsToProjectLibrary(cloudMirrorTabs, data).catch(() => {});
+    }
+
+    const importedTabs = _buildImportedTabObjects(data.tabs, fallbackName, useUserCopyFolder ? 'localcopy' : 'cloud', { defaultWatermarks: data.watermarks, loadMode });
+    if (useUserCopyFolder) {
+        importedTabs.forEach(tab => {
+            if (!tab) return;
+            tab.libraryFolderId = resolvedCopyFolder.folderId;
+            tab._isLiveProject = true;
+            if (cloudKey) tab.copiedFromCloudKey = cloudKey;
+            tab.cloudKey = '';
+            tab.cloudUrl = '';
+        });
+    } else if (cloudKey || cloudUrl) {
         importedTabs.forEach(tab => {
             if (!tab) return;
             if (cloudKey && !tab.cloudKey) tab.cloudKey = cloudKey;
             if (cloudUrl && !tab.cloudUrl) tab.cloudUrl = cloudUrl;
         });
     }
+
     const savedFileName = savedPath ? (String(savedPath).split(/[/\\]/).pop() || '') : '';
     const applyRes = _applyImportedTabsToState(importedTabs, data, {
         loadMode,
         projectName: savedFileName,
         applyGlobalMeta: true,
-        cloudKey,
-        cloudUrl,
+        cloudKey: useUserCopyFolder ? '' : cloudKey,
+        cloudUrl: useUserCopyFolder ? '' : cloudUrl,
+        targetFolderId: resolvedCopyFolder.folderId,
+        hidePreviousSameNameTabs: true,
         duplicateStrategy: options.duplicateStrategy || '',
     });
-    _saveCloudProjectSharedCopy(rawProject, fallbackName, savedPath);
+
+    if (useUserCopyFolder && resolvedCopyFolder.folderName) {
+        _saveCloudProjectSharedCopy(rawProject, `${resolvedCopyFolder.folderName}_${fallbackName}`, '');
+    } else {
+        _saveCloudProjectSharedCopy(rawProject, fallbackName, savedPath);
+    }
+
     const syncTargets = Array.isArray(applyRes?.affectedTabs) && applyRes.affectedTabs.length > 0
         ? applyRes.affectedTabs
         : importedTabs;
-    let folderId = '';
+    let folderId = resolvedCopyFolder.folderId || '';
     if (options.deferLibrarySync === true) {
-        _syncCloudTabsToProjectLibrary(syncTargets, data).catch(() => {});
+        _syncCloudTabsToProjectLibrary(syncTargets, data, { targetFolderId: resolvedCopyFolder.folderId }).catch(() => {});
     } else {
-        const libSyncRes = await _syncCloudTabsToProjectLibrary(syncTargets, data);
-        folderId = libSyncRes?.folderId || '';
+        const libSyncRes = await _syncCloudTabsToProjectLibrary(syncTargets, data, { targetFolderId: resolvedCopyFolder.folderId });
+        folderId = libSyncRes?.folderId || folderId;
     }
     const totalTasks = importedTabs.reduce((s, tab) => s + (tab.tasks?.length || 0), 0);
     return {
         folderId,
+        copiedFolderName: resolvedCopyFolder.folderName || '',
+        usedUserCopyFolder: useUserCopyFolder,
+        activeWorkspaceTabs: syncTargets,
         tabsCount: importedTabs.length,
         tasksCount: totalTasks,
         tabsAdded: applyRes?.tabsAdded ?? importedTabs.length,
         tabsUpdated: applyRes?.tabsUpdated ?? 0,
         skippedDuplicates: applyRes?.skippedDuplicates ?? 0,
-        matchedFirstTabId: applyRes?.matchedFirstTabId || '',
+        matchedFirstTabId: applyRes?.matchedFirstTabId || (syncTargets[0]?.id || ''),
     };
 }
 
@@ -25591,7 +25947,7 @@ window.reelsBatchSyncCloudProjectsToLibrary = async function(options = {}) {
                 continue;
             }
             if (dlData.status === 'success' && dlData.project) {
-                const label = [item.date, item.title].filter(Boolean).join('_') || '云端每日工程';
+                const label = _resolveCleanCloudFallbackLabel(item, dlData);
                 const applied = await _applyDownloadedCloudProjectToBatchTable(dlData.project, dlData.saved_path, loadMode, label, {
                     cloudKey,
                     cloudUrl: rawUrl,
@@ -25641,17 +25997,34 @@ window.openCloudHubDialog = async function() {
         sync_mode: 'merge',
         auto_sync_on_startup: true,
         auto_sync_projects_on_startup: false,
+        auto_prefetch_latest: false,
+        auto_check_updates: true,
+        poll_interval_sec: 120,
+        copy_to_folder_mode: 'none',
+        copy_target_folder_id: '',
+        copy_custom_folder_name: '',
         local_material_root: '',
         single_google_drive_url: '',
         last_sync_at: '',
         last_sync_summary: null,
         daily_projects: [],
     };
+    let userFolders = [];
+    let localCachedItems = [];
     try {
-        const resp = await apiFetch('settings/cloud-hub');
-        if (resp.ok) {
-            const loaded = await resp.json();
-            if (loaded && typeof loaded === 'object') cfg = { ...cfg, ...loaded };
+        const [hubRes, folderCtx, regRes] = await Promise.allSettled([
+            apiFetch('settings/cloud-hub').then(r => (r?.ok ? r.json() : null)),
+            _listUserLiveProjectFolders(),
+            apiFetch('settings/cloud-hub/local-list').then(r => (r?.ok ? r.json() : null)),
+        ]);
+        if (hubRes.status === 'fulfilled' && hubRes.value && typeof hubRes.value === 'object') {
+            cfg = { ...cfg, ...hubRes.value };
+        }
+        if (folderCtx.status === 'fulfilled' && Array.isArray(folderCtx.value?.folders)) {
+            userFolders = folderCtx.value.folders;
+        }
+        if (regRes.status === 'fulfilled' && Array.isArray(regRes.value?.items)) {
+            localCachedItems = regRes.value.items;
         }
     } catch (e) {
         console.warn('[CloudHub] Failed to load settings:', e);
@@ -25661,6 +26034,28 @@ window.openCloudHubDialog = async function() {
     const modal = document.createElement('div');
     modal.id = 'rbt-cloud-hub-modal';
     modal.style.cssText = 'position:fixed;inset:0;z-index:100020;background:rgba(4,7,18,0.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px;';
+
+    const buildDisplayProjects = () => {
+        const base = Array.isArray(cfg.daily_projects) ? [...cfg.daily_projects] : [];
+        const matchedKeys = new Set();
+        for (const rem of base) {
+            const loc = _matchCloudEntryToLocalRegistry(rem, localCachedItems);
+            if (loc?.key) matchedKeys.add(loc.key);
+        }
+        for (const loc of localCachedItems) {
+            if (!loc || matchedKeys.has(loc.key)) continue;
+            base.push({
+                id: `loc_${loc.key}`,
+                date: loc.date || '',
+                title: loc.title || '本地历史缓存工程',
+                url: loc.resolved_url || loc.url || '',
+                note: '📦 本机历史已缓存（云端链接已替换但本机完整保留）',
+                _localOnlyCacheKey: loc.key,
+                _localJsonPath: loc.local_json_path || '',
+            });
+        }
+        return base;
+    };
 
     const renderProjectsListHtml = (projects = []) => {
         if (!Array.isArray(projects) || projects.length === 0) {
@@ -25772,6 +26167,24 @@ window.openCloudHubDialog = async function() {
                             <input type="checkbox" id="ch-auto-sync-projects" ${cfg.auto_sync_projects_on_startup === true ? 'checked' : ''} style="accent-color:#10b981;">
                             <span>启动时自动缓存最新日期工程到本地（默认关闭，仅入库不占工作区内存）</span>
                         </label>
+                        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#fde68a;cursor:pointer;" title="开启后，软件会像检测版本更新一样定时巡检 Cloudflare 日期贴链接变化，一旦你在 Cloudflare 替换了新链接，其他电脑自动弹窗提醒">
+                            <input type="checkbox" id="ch-auto-check-updates" ${cfg.auto_check_updates !== false ? 'checked' : ''} style="accent-color:#f59e0b;">
+                            <span>自动巡检云端日期贴更新并通知（默认开启）</span>
+                        </label>
+                        <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:#cbd5e1;" title="像检测软件更新一样定时检测 Cloudflare 里的谷歌链接是否替换">
+                            <span>⏱️ 巡检频率:</span>
+                            <select id="ch-poll-interval" style="padding:3px 7px;background:#090d16;border:1px solid #334155;border-radius:6px;color:#f8fafc;font-size:11.5px;">
+                                <option value="60" ${Number(cfg.poll_interval_sec) === 60 ? 'selected' : ''}>每 1 分钟极速检测</option>
+                                <option value="120" ${(cfg.poll_interval_sec === undefined || Number(cfg.poll_interval_sec) === 120) ? 'selected' : ''}>每 2 分钟自动检测（推荐）</option>
+                                <option value="300" ${Number(cfg.poll_interval_sec) === 300 ? 'selected' : ''}>每 5 分钟检测</option>
+                                <option value="900" ${Number(cfg.poll_interval_sec) === 900 ? 'selected' : ''}>每 15 分钟检测</option>
+                                <option value="0" ${Number(cfg.poll_interval_sec) === 0 ? 'selected' : ''}>关闭后台定时检测</option>
+                            </select>
+                        </label>
+                        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#86efac;cursor:pointer;" title="开启后，后台巡检一旦发现你在 Cloudflare 换了新日期贴链接，自动静默把工程与素材预下载到本地云端库（不占当前工作区内存），协同电脑点一下瞬间秒开">
+                            <input type="checkbox" id="ch-auto-prefetch-latest" ${cfg.auto_prefetch_latest === true ? 'checked' : ''} style="accent-color:#22c55e;">
+                            <span>⚡ 发现新日期贴自动后台预下载（协同秒开）</span>
+                        </label>
                     </div>
 
                     <!-- 本地素材总目录（用于跨电脑下载 Google Drive 工程后自动重连视频/音频/SRT） -->
@@ -25795,8 +26208,8 @@ window.openCloudHubDialog = async function() {
                         <button type="button" id="ch-open-web-admin-btn" title="在浏览器打开 Cloudflare 网页管理后台（KV版）或查看 JSON 配置" style="padding:7px 12px;font-size:12px;background:rgba(139,92,246,0.16);border:1px solid rgba(139,92,246,0.45);color:#c4b5fd;border-radius:6px;cursor:pointer;">
                             🌐 打开云端地址
                         </button>
-                        <button type="button" id="ch-copy-simple-worker-btn" title="推荐：无需创建KV！只需在代码顶部填好 Key 和 1 个谷歌云盘链接，粘贴到 Cloudflare 点 Deploy 即可" style="margin-left:auto;padding:7px 12px;font-size:11.5px;background:rgba(245,158,11,0.22);border:1px solid rgba(245,158,11,0.65);color:#fde68a;border-radius:6px;cursor:pointer;font-weight:700;">
-                            📋 复制极简模板（免KV · 只填Key+1个谷歌链接）
+                        <button type="button" id="ch-copy-simple-worker-btn" title="推荐：无需创建KV！支持只放 1 个链接，也支持同时填多个谷歌链接供多人/分时段协同文案" style="margin-left:auto;padding:7px 12px;font-size:11.5px;background:rgba(245,158,11,0.22);border:1px solid rgba(245,158,11,0.65);color:#fde68a;border-radius:6px;cursor:pointer;font-weight:700;">
+                            📋 复制极简模板（免KV · 支持单链或多链多人协同）
                         </button>
                         <button type="button" id="ch-copy-worker-btn" title="复制带网页管理后台的高级 KV 版 Worker 代码" style="padding:7px 10px;font-size:11px;background:rgba(148,163,184,0.12);border:1px solid rgba(148,163,184,0.35);color:#cbd5e1;border-radius:6px;cursor:pointer;">
                             📋 高级KV版
@@ -25812,6 +26225,7 @@ window.openCloudHubDialog = async function() {
                             <span id="ch-linked-drive-badge" style="font-size:11px;font-weight:500;color:#38bdf8;">${cfg.single_google_drive_url ? `· 🔗 已关联总链接` : ''}</span>
                         </div>
                         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            ${_renderCopyTargetFolderControlsHtml(userFolders, cfg, 'ch')}
                             <button type="button" id="ch-sync-all-projects-btn" title="把下方所有日期贴工程一键下载同步到「当前标签」和「🗂️ 工程项目」文件夹，并生成预览封面" style="padding:5px 10px;font-size:11px;font-weight:700;background:linear-gradient(135deg,#0284c7,#2563eb);border:1px solid #38bdf8;color:#fff;border-radius:6px;cursor:pointer;white-space:nowrap;">⬇️ 全部同步到工程项目/当前标签</button>
                             <span style="font-size:11px;color:#94a3b8;">加载方式:</span>
                             <select id="ch-project-load-mode" style="padding:4px 8px;background:#090d16;border:1px solid #334155;border-radius:6px;color:#f8fafc;font-size:11px;">
@@ -25830,17 +26244,17 @@ window.openCloudHubDialog = async function() {
                         </button>
                     </div>
 
-                    <!-- 发布新日期贴到列表 / 云端 -->
+                    <!-- 发布新日期贴到列表 / 云端（支持单条或多条多人分时段协同链接） -->
                     <details style="background:rgba(15,23,42,0.6);border:1px solid rgba(148,163,184,0.18);border-radius:8px;padding:8px 12px;">
-                        <summary style="cursor:pointer;font-size:12px;font-weight:600;color:#93c5fd;user-select:none;">➕ 发布 / 添加新的每日工程（日期贴）到列表与 Cloudflare 云端</summary>
-                        <div style="margin-top:10px;display:grid;grid-template-columns:130px 180px 1fr;gap:8px;">
+                        <summary style="cursor:pointer;font-size:12px;font-weight:600;color:#93c5fd;user-select:none;">➕ 发布 / 批量添加每日工程（支持多人分时段多条链接同时在线）</summary>
+                        <div style="margin-top:10px;display:grid;grid-template-columns:130px 180px 1fr;gap:8px;align-items:start;">
                             <input type="date" id="ch-new-date" value="${_escHtml(todayStr)}" style="padding:6px 8px;background:#090d16;border:1px solid #334155;border-radius:6px;color:#f8fafc;font-size:12px;">
-                            <input type="text" id="ch-new-title" placeholder="标题，如: 11月6日英语组工程" style="padding:6px 8px;background:#090d16;border:1px solid #334155;border-radius:6px;color:#f8fafc;font-size:12px;">
-                            <input type="text" id="ch-new-url" placeholder="粘贴 Google Drive 工程 .json 分享链接 (Anyone with the link)..." style="padding:6px 8px;background:#090d16;border:1px solid #334155;border-radius:6px;color:#f8fafc;font-size:12px;">
+                            <input type="text" id="ch-new-title" placeholder="标题/时段，如: 早场·祷告文案" style="padding:6px 8px;background:#090d16;border:1px solid #334155;border-radius:6px;color:#f8fafc;font-size:12px;">
+                            <textarea id="ch-new-url" rows="2" placeholder="可粘贴 1 条或多条 Google Drive 分享链接（每行一条，也支持写：早场文案 | https://drive.google.com/... | 备注）" style="padding:6px 8px;background:#090d16;border:1px solid #334155;border-radius:6px;color:#f8fafc;font-size:12px;resize:vertical;font-family:inherit;"></textarea>
                         </div>
                         <div style="margin-top:8px;display:flex;gap:8px;align-items:center;">
-                            <input type="text" id="ch-new-note" placeholder="备注说明（可选，例如：今日共12条任务，使用v3音色）" style="flex:1;padding:6px 8px;background:#090d16;border:1px solid #334155;border-radius:6px;color:#f8fafc;font-size:12px;">
-                            <input type="text" id="ch-new-mat-hint" placeholder="素材目录提示（可选，例如：2026-11-06_素材包）" style="width:220px;padding:6px 8px;background:#090d16;border:1px solid #334155;border-radius:6px;color:#f8fafc;font-size:12px;">
+                            <input type="text" id="ch-new-note" placeholder="备注说明（可选，例如：负责人A · 14:00场次）" style="flex:1;padding:6px 8px;background:#090d16;border:1px solid #334155;border-radius:6px;color:#f8fafc;font-size:12px;">
+                            <input type="text" id="ch-new-mat-hint" placeholder="素材目录提示（可选，例如：2026-12-02_素材包）" style="width:220px;padding:6px 8px;background:#090d16;border:1px solid #334155;border-radius:6px;color:#f8fafc;font-size:12px;">
                             <button type="button" id="ch-add-daily-btn" style="padding:6px 14px;font-size:12px;font-weight:700;background:#3b82f6;border:none;color:#fff;border-radius:6px;cursor:pointer;white-space:nowrap;">
                                 ➕ 添加并同步到云端
                             </button>
@@ -25849,7 +26263,7 @@ window.openCloudHubDialog = async function() {
 
                     <!-- 日期贴列表 -->
                     <div id="ch-projects-list" style="display:flex;flex-direction:column;gap:8px;max-height:290px;overflow-y:auto;padding-right:2px;">
-                        ${renderProjectsListHtml(cfg.daily_projects)}
+                        ${renderProjectsListHtml(buildDisplayProjects())}
                     </div>
                 </div>
             </div>
@@ -25889,16 +26303,27 @@ window.openCloudHubDialog = async function() {
         }
     };
 
-    const readFormSettings = () => ({
-        hub_url: modal.querySelector('#ch-hub-url')?.value?.trim() || '',
-        access_token: modal.querySelector('#ch-access-token')?.value?.trim() || '',
-        sync_mode: modal.querySelector('#ch-sync-mode')?.value || 'merge',
-        auto_sync_on_startup: !!modal.querySelector('#ch-auto-sync')?.checked,
-        auto_sync_projects_on_startup: !!modal.querySelector('#ch-auto-sync-projects')?.checked,
-        local_material_root: modal.querySelector('#ch-local-mat-root')?.value?.trim() || '',
-        single_google_drive_url: modal.querySelector('#ch-quick-drive-url')?.value?.trim() || cfg.single_google_drive_url || '',
-        daily_projects: cfg.daily_projects || [],
-    });
+    const readFormSettings = () => {
+        const pollSel = modal.querySelector('#ch-poll-interval');
+        const parsedPoll = pollSel ? parseInt(pollSel.value, 10) : Number(cfg.poll_interval_sec);
+        const copyParsed = modal.querySelector('#ch-copy-folder-select')
+            ? _parseCopyFolderSelectElement(modal.querySelector('#ch-copy-folder-select'))
+            : { copy_to_folder_mode: cfg.copy_to_folder_mode || 'none', copy_target_folder_id: cfg.copy_target_folder_id || '' };
+        return {
+            hub_url: modal.querySelector('#ch-hub-url')?.value?.trim() || '',
+            access_token: modal.querySelector('#ch-access-token')?.value?.trim() || '',
+            sync_mode: modal.querySelector('#ch-sync-mode')?.value || 'merge',
+            auto_sync_on_startup: !!modal.querySelector('#ch-auto-sync')?.checked,
+            auto_sync_projects_on_startup: !!modal.querySelector('#ch-auto-sync-projects')?.checked,
+            auto_prefetch_latest: modal.querySelector('#ch-auto-prefetch-latest') ? !!modal.querySelector('#ch-auto-prefetch-latest').checked : (cfg.auto_prefetch_latest === true),
+            auto_check_updates: modal.querySelector('#ch-auto-check-updates') ? !!modal.querySelector('#ch-auto-check-updates').checked : (cfg.auto_check_updates !== false),
+            poll_interval_sec: Number.isFinite(parsedPoll) ? parsedPoll : 120,
+            ...copyParsed,
+            local_material_root: modal.querySelector('#ch-local-mat-root')?.value?.trim() || '',
+            single_google_drive_url: modal.querySelector('#ch-quick-drive-url')?.value?.trim() || cfg.single_google_drive_url || '',
+            daily_projects: cfg.daily_projects || [],
+        };
+    };
 
     const saveCurrentSettings = async () => {
         const payload = readFormSettings();
@@ -25911,20 +26336,22 @@ window.openCloudHubDialog = async function() {
         if (resData && resData.settings) {
             cfg = { ...cfg, ...resData.settings };
         }
+        window.reelsScheduleCloudHubPolling?.(cfg.poll_interval_sec);
         return cfg;
     };
 
     const triggerDownloadAndLoadProject = async (projItem, btnEl = null) => {
         const rawUrl = String(projItem?.url || projItem?.drive_url || '').trim();
-        if (!rawUrl) {
+        if (!rawUrl && !projItem?._localOnlyCacheKey) {
             alert('该日期贴没有有效的下载链接');
             return;
         }
         const selectedLoadMode = modal.querySelector('#ch-project-load-mode')?.value || 'append';
+        const copySpec = _parseCopyFolderSelectElement(modal.querySelector('#ch-copy-folder-select'));
         const { matchedTabs, cloudKey } = _findExistingTabsForCloudEntry(projItem);
-        const projLabel = [projItem.date, projItem.title].filter(Boolean).join('_') || projItem.title || '云端每日工程';
+        const projLabel = _resolveCleanCloudFallbackLabel(projItem) || [projItem.date, projItem.title].filter(Boolean).join('_') || '云端每日工程';
         let preChosenDuplicateStrategy = '';
-        if (selectedLoadMode === 'append' && matchedTabs.length > 0) {
+        if (selectedLoadMode === 'append' && copySpec.copy_to_folder_mode === 'none' && matchedTabs.length > 0) {
             const action = await _chooseDuplicateCloudAction(projLabel, matchedTabs);
             if (action === 'cancel') return;
             if (action === 'open') {
@@ -25942,31 +26369,55 @@ window.openCloudHubDialog = async function() {
             btnEl.disabled = true;
             btnEl.textContent = '⏳ 下载解析中...';
         }
-        setFooterMsg(`⏳ 正在下载工程「${projItem.title || projItem.date || ''}」并自动同步云盘音视频/字幕素材...`, '#38bdf8');
+        setFooterMsg(`⏳ 正在加载工程${projItem.title && !_isGenericCloudTabPlaceholder(projItem.title) ? `「${projItem.title}」` : ''}...`, '#38bdf8');
         try {
             await saveCurrentSettings();
-            const activeTab = _getActiveTab();
-            const matRoot = cfg.local_material_root || activeTab?.materialDir || _batchTableState.projectDir || '';
-            const resp = await apiFetch('settings/cloud-hub/download-project', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    url: rawUrl,
-                    parent_folder_url: projItem.parent_folder_url || cfg.single_google_drive_url || '',
-                    title: projItem.title || '',
-                    date: projItem.date || '',
-                    local_material_root: matRoot,
-                    save_dir: _batchTableState.projectDir || '',
-                }),
-            });
-            const data = await resp.json();
-            if (!resp.ok || (data.status !== 'success' && data.status !== 'folder_listed')) {
-                throw new Error(data.error || data.detail || '下载云端工程失败');
+            let data = null;
+            if (projItem?._localOnlyCacheKey) {
+                const locResp = await apiFetch('settings/cloud-hub/local-get', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ key: projItem._localOnlyCacheKey, url: rawUrl }),
+                });
+                const locJson = await locResp.json().catch(() => null);
+                if (locResp.ok && locJson?.projectData) {
+                    data = {
+                        status: 'success',
+                        project: locJson.projectData,
+                        saved_path: projItem._localJsonPath || '',
+                        resolved_title: projItem.title || '',
+                        relink_stats: { fixed: 0, missing: 0, downloaded: 0 },
+                    };
+                }
+            }
+            if (!data) {
+                const activeTab = _getActiveTab();
+                const matRoot = cfg.local_material_root || activeTab?.materialDir || _batchTableState.projectDir || '';
+                const cleanReqTitle = _isGenericCloudTabPlaceholder(projItem.title) ? '' : (projItem.title || '');
+                const resp = await apiFetch('settings/cloud-hub/download-project', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        url: rawUrl,
+                        parent_folder_url: projItem.parent_folder_url || cfg.single_google_drive_url || '',
+                        title: cleanReqTitle,
+                        date: projItem.date || '',
+                        remote_modified: projItem.remote_modified || '',
+                        pin_direct_folder: Boolean(projItem.pin_direct_folder),
+                        local_material_root: matRoot,
+                        save_dir: _batchTableState.projectDir || '',
+                    }),
+                });
+                data = await resp.json();
+                if (!resp.ok || (data.status !== 'success' && data.status !== 'folder_listed')) {
+                    throw new Error(data.error || data.detail || '下载云端工程失败');
+                }
             }
             if (data.status === 'folder_listed') {
                 cfg.daily_projects = Array.isArray(data.projects) ? data.projects : [];
                 cfg.single_google_drive_url = rawUrl;
                 rebindProjectItemEvents();
+                window.reelsRefreshCloudUpdateBadgeFromState?.(cfg).catch?.(() => {});
                 const badge = modal.querySelector('#ch-linked-drive-badge');
                 if (badge) badge.textContent = '· 🔗 已展开云盘文件夹';
                 const listMsg = data.message || `📁 已从谷歌文件夹读取到 ${cfg.daily_projects.length} 个可编辑工程，请在下方点击加载`;
@@ -25975,17 +26426,39 @@ window.openCloudHubDialog = async function() {
                 return;
             }
             const loadMode = modal.querySelector('#ch-project-load-mode')?.value || 'append';
-            const label = [projItem.date, projItem.title].filter(Boolean).join('_') || '云端每日工程';
+            const label = _resolveCleanCloudFallbackLabel(projItem, data);
+            if (data.resolved_title && _isGenericCloudTabPlaceholder(projItem.title)) {
+                projItem.title = data.resolved_title;
+            }
             const applied = await _applyDownloadedCloudProjectToBatchTable(data.project, data.saved_path, loadMode, label, {
                 cloudKey,
                 cloudUrl: rawUrl,
-                duplicateStrategy: preChosenDuplicateStrategy,
+                entryDate: projItem.date || '',
+                copyToFolderSpec: copySpec,
+                duplicateStrategy: preChosenDuplicateStrategy || (copySpec.copy_to_folder_mode !== 'none' ? 'replace' : ''),
             });
+            try {
+                const [latestCfgResp, latestRegResp, latestFolderCtx] = await Promise.allSettled([
+                    apiFetch('settings/cloud-hub').then(r => (r?.ok ? r.json() : null)),
+                    apiFetch('settings/cloud-hub/local-list').then(r => (r?.ok ? r.json() : null)),
+                    _listUserLiveProjectFolders(),
+                ]);
+                if (latestCfgResp.status === 'fulfilled' && Array.isArray(latestCfgResp.value?.daily_projects)) {
+                    cfg.daily_projects = latestCfgResp.value.daily_projects;
+                }
+                if (latestRegResp.status === 'fulfilled' && Array.isArray(latestRegResp.value?.items)) {
+                    localCachedItems = latestRegResp.value.items;
+                }
+                if (latestFolderCtx.status === 'fulfilled' && Array.isArray(latestFolderCtx.value?.folders)) {
+                    userFolders = latestFolderCtx.value.folders;
+                }
+            } catch (_) {}
             markWorkspaceReady(applied.matchedFirstTabId || _batchTableState.activeTabId, applied.folderId || '');
             rebindProjectItemEvents();
+            window.reelsRefreshCloudUpdateBadgeFromState?.(cfg).catch?.(() => {});
             const relink = data.relink_stats || { fixed: 0, missing: 0, downloaded: 0 };
             const actionNote = (applied.tabsUpdated > 0 && applied.tabsAdded === 0)
-                ? `已覆盖更新本地同名工程 ${applied.tabsUpdated} 个标签`
+                ? `已覆盖更新同名标签 ${applied.tabsUpdated} 个`
                 : (applied.skippedDuplicates > 0 && applied.tabsAdded === 0)
                     ? `检测到重名工程，已跳过重复加入 ${applied.skippedDuplicates} 个标签`
                     : `${applied.tabsCount} 个标签页、${applied.tasksCount} 条任务` + (applied.skippedDuplicates > 0 ? `（跳过重名 ${applied.skippedDuplicates} 个）` : '');
@@ -25993,8 +26466,12 @@ window.openCloudHubDialog = async function() {
                 relink.downloaded > 0 ? `从云盘下载 ${relink.downloaded} 个素材` : '',
                 relink.fixed > 0 ? `自动关联 ${relink.fixed} 处素材` : '',
                 relink.missing > 0 ? `仍有 ${relink.missing} 处素材未找到` : '',
+                relink.missing_audio_tasks > 0 ? `⚠️ ${relink.missing_audio_tasks} 条任务云端音频缺失已自动清理静音假状态` : '',
             ].filter(Boolean).join('，');
-            const summaryMsg = `✅ 「${label}」已加载到当前标签并同步到「工程项目 → ☁️ 云端同步工程」：${actionNote}` +
+            const targetFolderText = applied.usedUserCopyFolder && applied.copiedFolderName
+                ? `📁 ${applied.copiedFolderName}（独立副本 · 云端原版保持不变）`
+                : '☁️ 云端同步工程';
+            const summaryMsg = `✅ 「${label}」已加载到当前标签并存入「工程项目 → ${targetFolderText}」：${actionNote}` +
                 (mediaNote ? `（${mediaNote}）` : '');
             setFooterMsg(summaryMsg, '#4ade80');
             if (typeof showToast === 'function') showToast(summaryMsg, 'success', 5000);
@@ -26014,11 +26491,12 @@ window.openCloudHubDialog = async function() {
     const rebindProjectItemEvents = () => {
         const listEl = modal.querySelector('#ch-projects-list');
         if (!listEl) return;
-        listEl.innerHTML = renderProjectsListHtml(cfg.daily_projects);
+        const displayList = buildDisplayProjects();
+        listEl.innerHTML = renderProjectsListHtml(displayList);
         listEl.querySelectorAll('.ch-open-local-proj-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const idx = parseInt(btn.dataset.idx, 10);
-                const item = (cfg.daily_projects || [])[idx];
+                const item = displayList[idx];
                 if (!item) return;
                 const { matchedTabs } = _findExistingTabsForCloudEntry(item);
                 if (!matchedTabs.length) return;
@@ -26032,14 +26510,14 @@ window.openCloudHubDialog = async function() {
         listEl.querySelectorAll('.ch-download-proj-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const idx = parseInt(btn.dataset.idx, 10);
-                const item = (cfg.daily_projects || [])[idx];
+                const item = displayList[idx];
                 if (item) triggerDownloadAndLoadProject(item, btn);
             });
         });
         listEl.querySelectorAll('.ch-copy-proj-url-btn').forEach(btn => {
             btn.addEventListener('click', async () => {
                 const idx = parseInt(btn.dataset.idx, 10);
-                const item = (cfg.daily_projects || [])[idx];
+                const item = displayList[idx];
                 const url = item?.url || item?.drive_url || '';
                 if (!url) return;
                 try {
@@ -26051,10 +26529,24 @@ window.openCloudHubDialog = async function() {
         listEl.querySelectorAll('.ch-delete-proj-btn').forEach(btn => {
             btn.addEventListener('click', async () => {
                 const idx = parseInt(btn.dataset.idx, 10);
-                const item = (cfg.daily_projects || [])[idx];
+                const item = displayList[idx];
                 if (!item) return;
                 if (!confirm(`确定移除每日工程「${item.date ? item.date + ' ' : ''}${item.title || ''}」吗？`)) return;
-                cfg.daily_projects.splice(idx, 1);
+                if (item._localOnlyCacheKey) {
+                    try {
+                        await apiFetch('settings/cloud-hub/clear-local', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ key: item._localOnlyCacheKey, url: item.url || '', delete_media: true }),
+                        });
+                        localCachedItems = localCachedItems.filter(it => it && it.key !== item._localOnlyCacheKey);
+                    } catch (_) {}
+                    rebindProjectItemEvents();
+                    setFooterMsg('🗑 已清理该本机历史缓存工程', '#fbbf24');
+                    return;
+                }
+                const realIdx = (cfg.daily_projects || []).findIndex(p => p && (p.id === item.id || p.url === item.url));
+                if (realIdx >= 0) cfg.daily_projects.splice(realIdx, 1);
                 await saveCurrentSettings();
                 const hubUrl = modal.querySelector('#ch-hub-url')?.value?.trim() || '';
                 if (hubUrl) {
@@ -26180,6 +26672,7 @@ window.openCloudHubDialog = async function() {
                 window.loadSettings(false).catch(() => {});
             }
             if (data.settings) cfg = { ...cfg, ...data.settings };
+            window.reelsScheduleCloudHubPolling?.(cfg.poll_interval_sec);
             const badgeEl = modal.querySelector('#ch-sync-status-badge');
             if (badgeEl) badgeEl.innerHTML = renderSyncBadge();
             const linkedBadge = modal.querySelector('#ch-linked-drive-badge');
@@ -26187,6 +26680,7 @@ window.openCloudHubDialog = async function() {
             const quickInput = modal.querySelector('#ch-quick-drive-url');
             if (quickInput && cfg.single_google_drive_url) quickInput.value = cfg.single_google_drive_url;
             rebindProjectItemEvents();
+            window.reelsRefreshCloudUpdateBadgeFromState?.(cfg).catch?.(() => {});
             const s = data.stats || {};
             const folderWarn = data.folder_warning || data.summary?.folder_warning || '';
             const baseMsg = `✅ 同步成功！Groq(${s.groq || 0}) · Gladia(${s.gladia || 0}) · Deepgram(${s.deepgram || 0}) · Gemini(${s.gemini || 0}) · ElevenLabs(${s.elevenlabs || 0}) · 工程(${s.daily_projects || 0}个)`;
@@ -26261,7 +26755,7 @@ window.openCloudHubDialog = async function() {
             if (!data?.code) throw new Error('未能读取 Worker 模板代码');
             await navigator.clipboard.writeText(data.code);
             const msg = variant === 'simple'
-                ? '✅ 已复制极简版 Cloudflare 代码！去 Cloudflare 新建 Worker 粘贴，只需在代码顶部填好 Key 和 1 个谷歌链接，点 Deploy 即可（无需建 KV）！'
+                ? '✅ 已复制极简版 Cloudflare 代码！去 Cloudflare 新建/编辑 Worker 粘贴，在 google_drive_urls 数组里可填 1 条或多条多人/分时段协同链接，点 Deploy 即可！'
                 : '✅ 已复制高级 KV 版 Worker 代码！去 Cloudflare 新建 Worker 粘贴部署并绑定 KV (Variable name 填 HUB_KV) 即可使用。';
             setFooterMsg(msg, '#4ade80');
             alert(msg);
@@ -26273,6 +26767,42 @@ window.openCloudHubDialog = async function() {
     modal.querySelector('#ch-copy-simple-worker-btn')?.addEventListener('click', () => copyWorkerTemplate('simple'));
     modal.querySelector('#ch-copy-worker-btn')?.addEventListener('click', () => copyWorkerTemplate('kv'));
 
+    modal.querySelector('#ch-copy-folder-select')?.addEventListener('change', async () => {
+        try {
+            await saveCurrentSettings();
+            setFooterMsg('✅ 已保存下载另存文件夹偏好（下载加载时将按此设置保存副本，云端原版不变）', '#4ade80');
+        } catch (_) {}
+    });
+
+    modal.querySelector('#ch-new-copy-folder-btn')?.addEventListener('click', async () => {
+        const defaultName = `${todayStr.slice(5).replace('-', '')} 日期贴`;
+        const entered = typeof window.reelsShowInputDialog === 'function'
+            ? await window.reelsShowInputDialog('新建我的工程文件夹', '请输入文件夹名称（下载加载时自动存一份独立副本进去，云端原版不变）：', defaultName)
+            : defaultName;
+        const cleanName = String(entered || '').trim();
+        if (!cleanName) return;
+        const created = await _ensureUserLiveProjectFolderByName(cleanName);
+        if (!created?.id) {
+            alert('新建工程文件夹失败，请重试');
+            return;
+        }
+        const folderCtx = await _listUserLiveProjectFolders();
+        userFolders = folderCtx.folders || userFolders;
+        const selEl = modal.querySelector('#ch-copy-folder-select');
+        if (selEl) {
+            const val = `specific:${created.id}`;
+            if (![...selEl.options].some(o => o.value === val)) {
+                const opt = document.createElement('option');
+                opt.value = val;
+                opt.textContent = `📁 ${created.name}`;
+                selEl.appendChild(opt);
+            }
+            selEl.value = val;
+        }
+        await saveCurrentSettings();
+        setFooterMsg(`✅ 已新建并选中工程文件夹「📁 ${created.name}」！接下来下载工程会自动存一份独立副本进去，云端原版不变。`, '#4ade80');
+    });
+
     modal.querySelector('#ch-quick-download-btn')?.addEventListener('click', () => {
         const quickUrl = modal.querySelector('#ch-quick-drive-url')?.value?.trim() || '';
         if (!quickUrl) {
@@ -26280,32 +26810,55 @@ window.openCloudHubDialog = async function() {
             return;
         }
         triggerDownloadAndLoadProject(
-            { date: todayStr, title: '临时云端工程', url: quickUrl },
+            { date: '', title: '', url: quickUrl, pin_direct_folder: true },
             modal.querySelector('#ch-quick-download-btn')
         );
     });
 
     modal.querySelector('#ch-add-daily-btn')?.addEventListener('click', async () => {
         const dateVal = modal.querySelector('#ch-new-date')?.value?.trim() || todayStr;
-        const titleVal = modal.querySelector('#ch-new-title')?.value?.trim() || `${dateVal} 每日工程`;
-        const urlVal = modal.querySelector('#ch-new-url')?.value?.trim() || '';
+        const baseTitleVal = modal.querySelector('#ch-new-title')?.value?.trim() || '';
+        const rawUrlBlock = modal.querySelector('#ch-new-url')?.value?.trim() || '';
         const noteVal = modal.querySelector('#ch-new-note')?.value?.trim() || '';
         const matHintVal = modal.querySelector('#ch-new-mat-hint')?.value?.trim() || '';
-        if (!urlVal) {
-            alert('请粘贴 Google Drive 工程文件的分享链接');
+        if (!rawUrlBlock) {
+            alert('请粘贴 1 条或多条 Google Drive 工程文件的分享链接');
             return;
         }
-        const newEntry = {
-            id: `dp_${Date.now()}`,
-            date: dateVal,
-            title: titleVal,
-            url: urlVal,
-            drive_url: urlVal,
-            note: noteVal,
-            material_folder_hint: matHintVal,
-        };
+        const lines = rawUrlBlock.split(/[\r\n]+/).map(s => s.trim()).filter(Boolean);
+        const createdEntries = [];
+        lines.forEach((line, idx) => {
+            let lineUrl = line;
+            let lineTitle = baseTitleVal;
+            let lineNote = noteVal;
+            if (line.includes('|') && /https?:\/\//i.test(line)) {
+                const segs = line.split('|').map(s => s.trim()).filter(Boolean);
+                const foundUrl = segs.find(s => /^https?:\/\//i.test(s)) || '';
+                const others = segs.filter(s => s !== foundUrl);
+                if (foundUrl) {
+                    lineUrl = foundUrl;
+                    if (others[0]) lineTitle = others[0];
+                    if (others.length > 1) lineNote = [others.slice(1).join(' · '), noteVal].filter(Boolean).join(' · ');
+                }
+            }
+            if (!lineUrl) return;
+            const finalTitle = lineTitle
+                ? (lines.length > 1 && lineTitle === baseTitleVal ? `${lineTitle}_${idx + 1}` : lineTitle)
+                : '';
+            createdEntries.push({
+                id: `dp_${Date.now()}_${idx}`,
+                date: dateVal,
+                title: finalTitle || `${dateVal} 每日工程`,
+                url: lineUrl,
+                drive_url: lineUrl,
+                note: lineNote,
+                material_folder_hint: matHintVal,
+                updated_at: new Date(Date.now() - idx).toISOString(),
+            });
+        });
+        if (!createdEntries.length) return;
         if (!Array.isArray(cfg.daily_projects)) cfg.daily_projects = [];
-        cfg.daily_projects.unshift(newEntry);
+        cfg.daily_projects.unshift(...createdEntries);
         await saveCurrentSettings();
         rebindProjectItemEvents();
 
@@ -26313,27 +26866,29 @@ window.openCloudHubDialog = async function() {
         const hubUrl = modal.querySelector('#ch-hub-url')?.value?.trim() || '';
         let pushedCloud = false;
         if (hubUrl) {
-            try {
-                const resp = await apiFetch('settings/cloud-hub/push', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        hub_url: hubUrl,
-                        access_token: modal.querySelector('#ch-access-token')?.value?.trim() || '',
-                        action: 'add_daily_project',
-                        project: newEntry,
-                    }),
-                });
-                if (resp.ok) pushedCloud = true;
-            } catch (_) {}
+            for (const entry of [...createdEntries].reverse()) {
+                try {
+                    const resp = await apiFetch('settings/cloud-hub/push', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            hub_url: hubUrl,
+                            access_token: modal.querySelector('#ch-access-token')?.value?.trim() || '',
+                            action: 'add_daily_project',
+                            project: entry,
+                        }),
+                    });
+                    if (resp.ok) pushedCloud = true;
+                } catch (_) {}
+            }
         }
         modal.querySelector('#ch-new-title').value = '';
         modal.querySelector('#ch-new-url').value = '';
         modal.querySelector('#ch-new-note').value = '';
         setFooterMsg(
             pushedCloud
-                ? `✅ 已添加日期贴「${dateVal} ${titleVal}」并同步发布到 Cloudflare 云端！`
-                : `✅ 已添加日期贴「${dateVal} ${titleVal}」到本地列表！`,
+                ? `✅ 已添加 ${createdEntries.length} 条协同日期贴并同步发布到 Cloudflare 云端！`
+                : `✅ 已添加 ${createdEntries.length} 条日期贴到本地列表！`,
             '#4ade80'
         );
     });
@@ -26450,12 +27005,305 @@ async function _removeCloudProjectFromLiveLibrary(entry = {}) {
     }
 }
 
+function _sortCloudEntriesNewestFirst(list = []) {
+    if (!Array.isArray(list)) return [];
+    return [...list].sort((a, b) => {
+        const dCmp = String(b?.date || '').localeCompare(String(a?.date || ''));
+        if (dCmp !== 0) return dCmp;
+        const uA = String(a?.updated_at || a?.remote?.updated_at || a?.local?.synced_at || '');
+        const uB = String(b?.updated_at || b?.remote?.updated_at || b?.local?.synced_at || '');
+        return uB.localeCompare(uA);
+    });
+}
+
+/** Detect whether a remote cloud project entry has been updated since its local cached copy was synced. */
+function _isCloudEntryUpdatedRemotely(entry = {}, loc = null) {
+    if (!entry || !loc) return false;
+    const remHash = String(entry.content_hash || '').trim();
+    const locHash = String(loc.content_hash || '').trim();
+    if (remHash && locHash && remHash !== locHash) return true;
+    const remMod = String(entry.remote_modified || '').trim();
+    const locMod = String(loc.remote_modified || '').trim();
+    if (remMod && locMod && remMod !== locMod) return true;
+    const remUpdated = entry.updated_at ? Date.parse(entry.updated_at) : NaN;
+    const locSynced = loc.synced_at ? Date.parse(loc.synced_at) : NaN;
+    if (Number.isFinite(remUpdated) && Number.isFinite(locSynced) && remUpdated > locSynced + 2000) {
+        return true;
+    }
+    return false;
+}
+
+function _setCloudToolbarUpdateBadge(count = 0, newestLabel = '') {
+    const badge = document.getElementById('reels-cloud-mgr-update-badge');
+    const btn = document.getElementById('reels-cloud-project-manager-btn');
+    const num = Math.max(0, Number(count) || 0);
+    if (badge) {
+        if (num > 0) {
+            badge.textContent = num > 99 ? '99+' : String(num);
+            badge.style.display = 'inline-block';
+        } else {
+            badge.textContent = '';
+            badge.style.display = 'none';
+        }
+    }
+    if (btn) {
+        btn.title = num > 0
+            ? `☁️ 云端有 ${num} 个新工程或新修改待查看${newestLabel ? `（最新：${newestLabel}）` : ''} — 点击按需预览/打开`
+            : '按需管理云端每日工程：未点击下载不占用本地内存与硬盘，支持单独缓存、预览、一键恢复云端原版与一键清理缓存';
+    }
+}
+
+window.reelsRefreshCloudUpdateBadgeFromState = async function(cfgOverride = null, localRegOverride = null) {
+    let cfg = cfgOverride && typeof cfgOverride === 'object' ? { ...cfgOverride } : null;
+    let localItems = Array.isArray(localRegOverride?.items) ? localRegOverride.items : null;
+    if (typeof apiFetch === 'function' && (!cfg || !localItems)) {
+        const [cfgRes, regRes] = await Promise.allSettled([
+            cfg ? Promise.resolve(cfg) : apiFetch('settings/cloud-hub').then(r => (r?.ok ? r.json() : null)),
+            localItems ? Promise.resolve({ items: localItems }) : apiFetch('settings/cloud-hub/local-list').then(r => (r?.ok ? r.json() : null)),
+        ]);
+        if (!cfg && cfgRes.status === 'fulfilled' && cfgRes.value) cfg = cfgRes.value;
+        if (!localItems && regRes.status === 'fulfilled' && Array.isArray(regRes.value?.items)) localItems = regRes.value.items;
+    }
+    const entries = Array.isArray(cfg?.daily_projects)
+        ? _sortCloudEntriesNewestFirst(cfg.daily_projects)
+        : [];
+    const safeLocal = Array.isArray(localItems) ? localItems : [];
+    const unsyncedEntries = [];
+    const updatedEntries = [];
+    for (const rem of entries) {
+        if (!rem) continue;
+        const loc = _matchCloudEntryToLocalRegistry(rem, safeLocal);
+        if (!loc) {
+            unsyncedEntries.push(rem);
+        } else if (_isCloudEntryUpdatedRemotely(rem, loc)) {
+            updatedEntries.push(rem);
+        }
+    }
+    const newestEntry = entries[0] || null;
+    const newestLoc = newestEntry ? _matchCloudEntryToLocalRegistry(newestEntry, safeLocal) : null;
+    const pendingCount = unsyncedEntries.length + updatedEntries.length;
+    const newestLabel = newestEntry ? [newestEntry.date, newestEntry.title].filter(Boolean).join(' ') : '';
+    _setCloudToolbarUpdateBadge(pendingCount, newestLabel);
+    return {
+        pendingCount,
+        unsyncedEntries,
+        updatedEntries,
+        newestEntry,
+        newestLoc,
+        entries,
+        localItems: safeLocal,
+    };
+};
+
+function _showCloudUpdateNotificationBanner({
+    newestEntry = null,
+    newestLoc = null,
+    unsyncedCount = 0,
+    updatedCount = 0,
+    autoCachedNow = 0,
+    cfg = {},
+    forceBanner = false,
+} = {}) {
+    if (!newestEntry || typeof document === 'undefined' || !document.body) return false;
+    const rawUrl = String(newestEntry.url || newestEntry.drive_url || '').trim();
+    const openCheck = _findExistingTabsForCloudEntry({ ...newestEntry, ...(newestLoc || {}), url: rawUrl });
+    const isAlreadyOpen = openCheck.matchedTabs.length > 0;
+    if (isAlreadyOpen && unsyncedCount === 0 && updatedCount === 0 && !forceBanner) {
+        return false;
+    }
+
+    const sig = [
+        newestEntry.id || rawUrl,
+        newestEntry.date || '',
+        newestEntry.content_hash || newestEntry.remote_modified || newestEntry.updated_at || '',
+        unsyncedCount,
+        updatedCount,
+    ].join('|');
+
+    if (!forceBanner) {
+        try {
+            if (localStorage.getItem('vk_cloud_update_dismissed_sig') === sig) return false;
+        } catch (_) {}
+    }
+
+    document.getElementById('vk-cloud-update-banner')?.remove();
+    const banner = document.createElement('div');
+    banner.id = 'vk-cloud-update-banner';
+    banner.style.cssText = 'position:fixed;top:52px;right:18px;z-index:10045;width:min(400px,calc(100vw - 36px));background:linear-gradient(145deg,rgba(8,47,73,0.97),rgba(15,23,42,0.98));border:1px solid rgba(56,189,248,0.65);border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,0.75);padding:13px 15px;color:#f8fafc;backdrop-filter:blur(10px);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;';
+
+    const isNewestCached = Boolean(newestLoc && newestLoc.local_json_path && !_isCloudEntryUpdatedRemotely(newestEntry, newestLoc));
+    const displayTitle = (!_isGenericCloudTabPlaceholder(newestLoc?.title) && newestLoc?.title)
+        || (!_isGenericCloudTabPlaceholder(newestEntry.title) && newestEntry.title)
+        || newestEntry.title
+        || '云端最新日期贴（点开自动还原原标签命名）';
+    const statusParts = [];
+    if (autoCachedNow > 0 || isNewestCached) statusParts.push('✨ 已后台预下载就绪（点开秒用）');
+    if (unsyncedCount > 0) statusParts.push(`${unsyncedCount} 个新日期贴待加载`);
+    if (updatedCount > 0) statusParts.push(`${updatedCount} 个云端原版有更新`);
+    const statusLine = statusParts.join(' · ') || '检测到 Cloudflare 云端发布了新日期贴';
+
+    banner.innerHTML = `
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                <span style="font-size:15px;">🚀</span>
+                <span style="font-size:13px;font-weight:800;color:#f8fafc;">发现云端新日期贴更新</span>
+                ${newestEntry.date ? `<span style="font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:rgba(245,158,11,0.22);border:1px solid rgba(251,191,36,0.5);color:#fde68a;font-family:monospace;">📅 ${_escHtml(newestEntry.date)}</span>` : ''}
+            </div>
+            <button type="button" id="vk-cloud-banner-close" title="关闭提醒" style="background:none;border:none;color:#94a3b8;font-size:16px;line-height:1;cursor:pointer;padding:0 2px;">✕</button>
+        </div>
+        <div style="margin-top:7px;font-size:12.5px;font-weight:700;color:#bae6fd;word-break:break-word;">
+            ${_escHtml(displayTitle)}
+        </div>
+        <div style="margin-top:4px;font-size:11px;color:#cbd5e1;line-height:1.45;">
+            ${_escHtml(statusLine)}
+        </div>
+        <div style="margin-top:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button type="button" id="vk-cloud-banner-open-latest" style="padding:5px 10px;font-size:11.5px;font-weight:700;background:linear-gradient(135deg,#10b981,#059669);border:1px solid #34d399;color:#fff;border-radius:6px;cursor:pointer;">
+                ⚡ 一键按原标签打开
+            </button>
+            <button type="button" id="vk-cloud-banner-copy-folder-open" title="自动在「🗂️ 工程项目」新建独立文件夹存一份副本并打开，云端原版与旧工程完全不变" style="padding:5px 10px;font-size:11.5px;font-weight:700;background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.55);color:#a7f3d0;border-radius:6px;cursor:pointer;">
+                📁 存新文件夹打开(不改云端)
+            </button>
+            <button type="button" id="vk-cloud-banner-open-mgr" style="padding:5px 9px;font-size:11.5px;font-weight:600;background:rgba(14,165,233,0.2);border:1px solid rgba(56,189,248,0.5);color:#bae6fd;border-radius:6px;cursor:pointer;">
+                ☁️ 选稿(${Math.max(1, unsyncedCount + updatedCount)})
+            </button>
+            <button type="button" id="vk-cloud-banner-later" style="margin-left:auto;padding:5px 8px;font-size:11px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.15);color:#cbd5e1;border-radius:6px;cursor:pointer;">
+                稍后
+            </button>
+        </div>
+    `;
+    document.body.appendChild(banner);
+
+    const dismissBanner = (rememberSig = false) => {
+        if (rememberSig) {
+            try { localStorage.setItem('vk_cloud_update_dismissed_sig', sig); } catch (_) {}
+        }
+        banner.remove();
+    };
+
+    banner.querySelector('#vk-cloud-banner-close')?.addEventListener('click', () => dismissBanner(true));
+    banner.querySelector('#vk-cloud-banner-later')?.addEventListener('click', () => dismissBanner(true));
+    banner.querySelector('#vk-cloud-banner-open-mgr')?.addEventListener('click', () => {
+        dismissBanner(false);
+        window.openCloudProjectManager?.();
+    });
+
+    const handleBannerOpen = async (btnEl, overrideCopySpec = null) => {
+        const origLabel = btnEl ? btnEl.textContent : '';
+        if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.textContent = '⏳ 正在加载...';
+        }
+        try {
+            let label = _resolveCleanCloudFallbackLabel({ ...newestEntry, ...(newestLoc || {}) });
+            let projectPayload = null;
+            let savedPath = newestLoc?.local_json_path || '';
+            if (isNewestCached && newestLoc?.key) {
+                const localRes = await apiFetch('settings/cloud-hub/local-get', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ key: newestLoc.key, url: rawUrl }),
+                });
+                const localData = await localRes.json().catch(() => null);
+                if (localRes.ok && localData?.projectData) {
+                    projectPayload = localData.projectData;
+                    label = _resolveCleanCloudFallbackLabel(newestEntry, { project: projectPayload, resolved_title: newestLoc?.title || '' });
+                }
+            }
+            if (!projectPayload) {
+                const matRoot = cfg.local_material_root || _getActiveTab()?.materialDir || _batchTableState.projectDir || '';
+                const cleanReqTitle = _isGenericCloudTabPlaceholder(newestEntry.title) ? '' : (newestEntry.title || '');
+                const dlResp = await apiFetch('settings/cloud-hub/download-project', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        url: rawUrl,
+                        parent_folder_url: newestEntry.parent_folder_url || cfg.single_google_drive_url || '',
+                        title: cleanReqTitle,
+                        date: newestEntry.date || '',
+                        remote_modified: newestEntry.remote_modified || '',
+                        local_material_root: matRoot,
+                        persist_local: true,
+                        force_reset: true,
+                    }),
+                });
+                const dlData = await dlResp.json().catch(() => null);
+                if (!dlResp.ok || !dlData?.project) {
+                    throw new Error(dlData?.error || dlData?.detail || '下载最新云端工程失败');
+                }
+                projectPayload = dlData.project;
+                savedPath = dlData.saved_path || savedPath;
+                label = _resolveCleanCloudFallbackLabel(newestEntry, dlData);
+                await _syncRawCloudProjectToLibraryOnly(projectPayload, label, {
+                    cloudKey: _extractCloudSourceKey(rawUrl),
+                    cloudUrl: rawUrl,
+                });
+            }
+            const copySpec = overrideCopySpec || {
+                copy_to_folder_mode: cfg.copy_to_folder_mode || 'none',
+                copy_target_folder_id: cfg.copy_target_folder_id || '',
+                copy_custom_folder_name: cfg.copy_custom_folder_name || '',
+            };
+            const applied = await _applyDownloadedCloudProjectToBatchTable(projectPayload, savedPath, 'append', label, {
+                cloudKey: _extractCloudSourceKey(rawUrl),
+                cloudUrl: rawUrl,
+                entryDate: newestEntry.date || '',
+                copyToFolderSpec: copySpec,
+                duplicateStrategy: 'replace',
+            });
+            const targetOpenTab = Array.isArray(applied?.activeWorkspaceTabs) && applied.activeWorkspaceTabs.length > 0
+                ? applied.activeWorkspaceTabs
+                : (_findExistingTabsForCloudEntry({ ...newestEntry, title: label, url: rawUrl }).matchedTabs || []);
+            if (targetOpenTab.length > 0) {
+                _openCloudTabsImmediately(targetOpenTab);
+            }
+            await window.reelsRefreshCloudUpdateBadgeFromState?.();
+            dismissBanner(true);
+            if (typeof showToast === 'function') {
+                const openedTabName = targetOpenTab[0]?.name || label;
+                const folderSuffix = applied?.usedUserCopyFolder && applied.copiedFolderName
+                    ? `（已独立另存至「📁 ${applied.copiedFolderName}」，云端原版不变）`
+                    : '';
+                showToast(`⚡ 已打开最新云端工程「${openedTabName}」${folderSuffix}`, 'success', 4500);
+            }
+        } catch (err) {
+            if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.textContent = origLabel;
+            }
+            if (typeof showToast === 'function') {
+                showToast(`❌ 打开最新工程失败: ${err?.message || err}`, 'error', 5000);
+            }
+        }
+    };
+
+    banner.querySelector('#vk-cloud-banner-open-latest')?.addEventListener('click', () => {
+        handleBannerOpen(banner.querySelector('#vk-cloud-banner-open-latest'), null);
+    });
+    banner.querySelector('#vk-cloud-banner-copy-folder-open')?.addEventListener('click', () => {
+        handleBannerOpen(banner.querySelector('#vk-cloud-banner-copy-folder-open'), { copy_to_folder_mode: 'auto_new' });
+    });
+
+    if (document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+            const n = new Notification('☁️ VideoKit 云端日期贴更新', {
+                body: `${newestEntry.date ? `[${newestEntry.date}] ` : ''}${newestEntry.title || '最新每日工程'} · ${statusLine}`,
+                silent: false,
+            });
+            n.onclick = () => {
+                try { window.focus?.(); } catch (_) {}
+            };
+        } catch (_) {}
+    }
+    return true;
+}
+
 /**
- * Startup opt-in auto-sync: ONLY downloads the newest date's cloud project(s) not yet cached locally,
- * storing them into the isolated local cloud folder (`cloud_materials/projects` + live-project library)
- * without loading into active workspace memory (`_batchTableState.tabs`).
+ * Startup opt-in auto-sync: ONLY downloads the newest date's cloud project(s) not yet cached locally
+ * (or whose remote file modified time changed), storing them into the isolated local cloud folder
+ * (`cloud_materials/projects` + live-project library) without loading into active workspace memory.
  */
-window.reelsAutoSyncLatestCloudProjectToLibrary = async function(cfgOverride = null) {
+window.reelsAutoSyncLatestCloudProjectToLibrary = async function(cfgOverride = null, opts = {}) {
     if (typeof apiFetch !== 'function') return { skipped: true, reason: 'no_api' };
     let cfg = cfgOverride && typeof cfgOverride === 'object' ? { ...cfgOverride } : null;
     if (!cfg) {
@@ -26464,7 +27312,9 @@ window.reelsAutoSyncLatestCloudProjectToLibrary = async function(cfgOverride = n
             if (resp?.ok) cfg = await resp.json().catch(() => null);
         } catch (_) {}
     }
-    if (!cfg || cfg.auto_sync_projects_on_startup !== true) {
+    const allowByStartup = cfg?.auto_sync_projects_on_startup === true;
+    const allowByPrefetch = Boolean(opts && opts.allowPrefetch && cfg?.auto_prefetch_latest === true);
+    if (!cfg || (!allowByStartup && !allowByPrefetch)) {
         return { skipped: true, reason: 'disabled' };
     }
 
@@ -26476,11 +27326,13 @@ window.reelsAutoSyncLatestCloudProjectToLibrary = async function(cfgOverride = n
         return { skipped: true, reason: 'empty_cloud_list', downloaded: 0 };
     }
 
-    const sorted = [...entries].sort((a, b) => String(b?.date || '').localeCompare(String(a?.date || '')));
+    const sorted = _sortCloudEntriesNewestFirst(entries);
     const newestDate = String(sorted[0]?.date || '').trim();
-    const newestCandidates = newestDate
-        ? sorted.filter(it => String(it?.date || '').trim() === newestDate)
-        : [sorted[0]];
+    const newestCandidates = allowByPrefetch && !allowByStartup
+        ? [sorted[0]]
+        : (newestDate
+            ? sorted.filter(it => String(it?.date || '').trim() === newestDate)
+            : [sorted[0]]);
 
     let localItems = [];
     try {
@@ -26499,26 +27351,35 @@ window.reelsAutoSyncLatestCloudProjectToLibrary = async function(cfgOverride = n
     for (const entry of newestCandidates) {
         const rawUrl = String(entry?.url || entry?.drive_url || '').trim();
         if (!rawUrl) continue;
-        if (_matchCloudEntryToLocalRegistry(entry, localItems)) {
+        const existingLoc = _matchCloudEntryToLocalRegistry(entry, localItems);
+        const remoteChanged = existingLoc ? _isCloudEntryUpdatedRemotely(entry, existingLoc) : false;
+        if (existingLoc && !remoteChanged) {
             skipped++;
             continue;
         }
         try {
+            const cleanReqTitle = _isGenericCloudTabPlaceholder(entry.title) ? '' : (entry.title || '');
             const dlResp = await apiFetch('settings/cloud-hub/download-project', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
+                    key: existingLoc?.key || '',
                     url: rawUrl,
                     parent_folder_url: entry.parent_folder_url || cfg.single_google_drive_url || '',
-                    title: entry.title || '',
+                    title: cleanReqTitle,
                     date: entry.date || '',
+                    remote_modified: entry.remote_modified || '',
                     local_material_root: matRoot,
                     persist_local: true,
+                    force_reset: Boolean(remoteChanged),
                 }),
             });
             const dlData = await dlResp?.json?.().catch(() => null);
             if (dlResp?.ok && dlData?.status === 'success' && dlData.project) {
-                const label = [entry.date, entry.title].filter(Boolean).join('_') || entry.title || '云端每日工程';
+                const label = _resolveCleanCloudFallbackLabel(entry, dlData);
+                if (dlData.resolved_title && _isGenericCloudTabPlaceholder(entry.title)) {
+                    entry.title = dlData.resolved_title;
+                }
                 await _syncRawCloudProjectToLibraryOnly(dlData.project, label, {
                     cloudKey: _extractCloudSourceKey(rawUrl),
                     cloudUrl: rawUrl,
@@ -26533,25 +27394,193 @@ window.reelsAutoSyncLatestCloudProjectToLibrary = async function(cfgOverride = n
     }
 
     if (downloaded > 0 && typeof showToast === 'function') {
-        showToast(`☁️ 启动自动同步：已将最新（${newestDate || '本期'}）云端工程缓存到「☁️ 云端工程管理」（未占用工作区内存）`, 'success', 4500);
+        showToast(`☁️ 自动预下载完成：最新云端工程已就绪于「☁️ 云端工程管理」（点开秒用，不占工作区内存）`, 'success', 4500);
     }
     return { ok: true, latestDate: newestDate, downloaded, skipped, failed };
+};
+
+let _cloudUpdateCheckPromise = null;
+let _lastCloudUpdateCheckMs = 0;
+let _lastCloudUpdateCheckDay = '';
+let _cloudHubPollTimer = null;
+let _cloudHubPollIntervalSec = -1;
+
+window.reelsScheduleCloudHubPolling = async function(intervalSecOverride = null) {
+    let sec = intervalSecOverride;
+    if (sec === null || sec === undefined || Number.isNaN(Number(sec))) {
+        try {
+            if (typeof apiFetch === 'function') {
+                const resp = await apiFetch('settings/cloud-hub');
+                if (resp?.ok) {
+                    const cfg = await resp.json().catch(() => null);
+                    if (cfg && Number.isFinite(Number(cfg.poll_interval_sec))) {
+                        sec = Number(cfg.poll_interval_sec);
+                    }
+                }
+            }
+        } catch (_) {}
+    }
+    const parsed = Number.isFinite(Number(sec)) ? Math.round(Number(sec)) : 120;
+    const normalizedSec = parsed <= 0 ? 0 : Math.max(30, Math.min(86400, parsed));
+    if (_cloudHubPollTimer) {
+        clearInterval(_cloudHubPollTimer);
+        _cloudHubPollTimer = null;
+    }
+    _cloudHubPollIntervalSec = normalizedSec;
+    if (normalizedSec > 0) {
+        _cloudHubPollTimer = setInterval(() => {
+            if (typeof window.reelsCheckCloudProjectUpdates === 'function') {
+                window.reelsCheckCloudProjectUpdates({ reason: 'interval', silentToast: true }).catch(() => {});
+            }
+        }, normalizedSec * 1000);
+    }
+    return normalizedSec;
+};
+
+window.reelsCheckCloudProjectUpdates = async function(options = {}) {
+    if (typeof apiFetch !== 'function') return { skipped: true, reason: 'no_api' };
+    if (_cloudUpdateCheckPromise && !options.force) return _cloudUpdateCheckPromise;
+
+    _cloudUpdateCheckPromise = (async () => {
+        try {
+            const resp = await apiFetch('settings/cloud-hub');
+            if (!resp?.ok) return { skipped: true, reason: 'settings_unavailable' };
+            let cfg = await resp.json().catch(() => null);
+            if (!cfg || typeof cfg !== 'object') return { skipped: true, reason: 'empty_settings' };
+
+            const reason = String(options.reason || 'manual');
+            if ((reason === 'interval' || reason === 'focus') && cfg.auto_check_updates === false && !options.force) {
+                return { skipped: true, reason: 'auto_check_disabled' };
+            }
+
+            _lastCloudUpdateCheckMs = Date.now();
+            _lastCloudUpdateCheckDay = new Date().toISOString().slice(0, 10);
+
+            let hubChanged = false;
+            let remoteSingleChanged = false;
+
+            if (cfg.hub_url && (options.forceSync || reason !== 'startup' || cfg.auto_sync_on_startup !== false)) {
+                const syncResp = await apiFetch('settings/cloud-hub/sync', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sync_mode: cfg.sync_mode || 'merge' }),
+                });
+                const syncData = await syncResp?.json?.().catch(() => ({}));
+                if (syncData && syncData.status === 'success') {
+                    if (syncData.settings) cfg = { ...cfg, ...syncData.settings };
+                    hubChanged = Boolean(syncData.hub_changed);
+                    remoteSingleChanged = Boolean(syncData.remote_single_changed);
+                    const st = syncData.stats || {};
+                    const totalKeys = (st.groq || 0) + (st.gladia || 0) + (st.deepgram || 0) + (st.gemini || 0) + (st.elevenlabs || 0);
+                    if ((reason === 'startup' || hubChanged) && typeof window.loadSettings === 'function') {
+                        window.loadSettings(false).catch(() => {});
+                    }
+                    if (!options.silentToast && reason === 'startup' && typeof showToast === 'function' && (totalKeys > 0 || st.daily_projects > 0)) {
+                        showToast(`☁️ 云端已同步：${totalKeys} 个 API Key · ${st.daily_projects || 0} 个每日工程`, 'info', 3500);
+                    }
+                }
+            } else if (cfg.single_google_drive_url) {
+                const expanded = await _expandCloudFolderUrlIfNeeded(cfg.single_google_drive_url, cfg);
+                if (Array.isArray(expanded) && expanded.length > 0) {
+                    const prevList = Array.isArray(cfg.daily_projects) ? cfg.daily_projects : [];
+                    const merged = [
+                        ...expanded,
+                        ...prevList.filter(p => !expanded.some(ep => ep.url === p.url)),
+                    ];
+                    const saveResp = await apiFetch('settings/cloud-hub', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ daily_projects: merged }),
+                    });
+                    const saveData = await saveResp?.json?.().catch(() => null);
+                    if (saveData?.settings) cfg = { ...cfg, ...saveData.settings };
+                    else cfg.daily_projects = merged;
+                }
+            }
+
+            const desiredPollSec = Number.isFinite(Number(cfg.poll_interval_sec))
+                ? (Number(cfg.poll_interval_sec) <= 0 ? 0 : Math.max(30, Math.round(Number(cfg.poll_interval_sec))))
+                : 120;
+            if (desiredPollSec !== _cloudHubPollIntervalSec && typeof window.reelsScheduleCloudHubPolling === 'function') {
+                window.reelsScheduleCloudHubPolling(desiredPollSec).catch?.(() => {});
+            }
+
+            let autoSyncRes = null;
+            if ((cfg.auto_sync_projects_on_startup === true || cfg.auto_prefetch_latest === true) && typeof window.reelsAutoSyncLatestCloudProjectToLibrary === 'function') {
+                autoSyncRes = await window.reelsAutoSyncLatestCloudProjectToLibrary(cfg, { allowPrefetch: true }).catch(() => null);
+            }
+
+            const badgeState = await window.reelsRefreshCloudUpdateBadgeFromState(cfg);
+            const autoDownloaded = Number(autoSyncRes?.downloaded || 0);
+            if ((cfg.auto_check_updates !== false || options.forceBanner) && badgeState.newestEntry && (badgeState.pendingCount > 0 || autoDownloaded > 0 || remoteSingleChanged)) {
+                _showCloudUpdateNotificationBanner({
+                    newestEntry: badgeState.newestEntry,
+                    newestLoc: badgeState.newestLoc,
+                    unsyncedCount: badgeState.unsyncedEntries.length,
+                    updatedCount: badgeState.updatedEntries.length,
+                    autoCachedNow: autoDownloaded,
+                    cfg,
+                    forceBanner: Boolean(options.forceBanner || remoteSingleChanged),
+                });
+            }
+
+            return {
+                ok: true,
+                hubChanged,
+                remoteSingleChanged,
+                pendingCount: badgeState.pendingCount,
+                unsyncedCount: badgeState.unsyncedEntries.length,
+                updatedCount: badgeState.updatedEntries.length,
+                autoDownloaded,
+                newestDate: badgeState.newestEntry?.date || '',
+            };
+        } finally {
+            _cloudUpdateCheckPromise = null;
+        }
+    })();
+
+    return _cloudUpdateCheckPromise;
+};
+
+window.reelsMaybeCheckCloudUpdatesOnFocus = function() {
+    const now = Date.now();
+    const today = new Date().toISOString().slice(0, 10);
+    const dayChanged = Boolean(_lastCloudUpdateCheckDay && _lastCloudUpdateCheckDay !== today);
+    if (!dayChanged && now - _lastCloudUpdateCheckMs < 45 * 1000) return;
+    if (typeof window.reelsCheckCloudProjectUpdates === 'function') {
+        window.reelsCheckCloudProjectUpdates({ reason: 'focus', silentToast: true }).catch(() => {});
+    }
 };
 
 /** Open dedicated Cloud Project Manager modal (`☁️ 云端工程管理`). */
 window.openCloudProjectManager = async function() {
     document.getElementById('rbt-cloud-proj-mgr-modal')?.remove();
 
-    let cfg = { hub_url: '', single_google_drive_url: '', local_material_root: '', auto_sync_projects_on_startup: false, daily_projects: [] };
+    let cfg = {
+        hub_url: '',
+        single_google_drive_url: '',
+        local_material_root: '',
+        auto_sync_projects_on_startup: false,
+        auto_prefetch_latest: false,
+        auto_check_updates: true,
+        poll_interval_sec: 120,
+        copy_to_folder_mode: 'none',
+        copy_target_folder_id: '',
+        copy_custom_folder_name: '',
+        daily_projects: [],
+    };
     let localRegistry = { items: [], total_bytes: 0, json_bytes: 0, media_bytes: 0 };
+    let userFolders = [];
 
     const reloadData = async () => {
-        const [cfgRes, regRes] = await Promise.allSettled([
+        const [cfgRes, regRes, folderCtx] = await Promise.allSettled([
             apiFetch('settings/cloud-hub').then(r => (r.ok ? r.json() : null)),
             apiFetch('settings/cloud-hub/local-list').then(r => (r.ok ? r.json() : null)),
+            _listUserLiveProjectFolders(),
         ]);
         if (cfgRes.status === 'fulfilled' && cfgRes.value) cfg = { ...cfg, ...cfgRes.value };
         if (regRes.status === 'fulfilled' && regRes.value) localRegistry = { ...localRegistry, ...regRes.value };
+        if (folderCtx.status === 'fulfilled' && Array.isArray(folderCtx.value?.folders)) userFolders = folderCtx.value.folders;
     };
     await reloadData();
 
@@ -26560,27 +27589,53 @@ window.openCloudProjectManager = async function() {
     modal.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(2,6,23,0.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px;';
 
     modal.innerHTML = `
-        <div style="width:min(940px,96vw);max-height:90vh;background:#0f172a;border:1px solid rgba(56,189,248,0.4);border-radius:14px;box-shadow:0 28px 72px rgba(0,0,0,0.85);display:flex;flex-direction:column;overflow:hidden;color:#e2e8f0;">
+        <div style="width:min(960px,96vw);max-height:90vh;background:#0f172a;border:1px solid rgba(56,189,248,0.4);border-radius:14px;box-shadow:0 28px 72px rgba(0,0,0,0.85);display:flex;flex-direction:column;overflow:hidden;color:#e2e8f0;">
             <div style="padding:14px 20px;background:linear-gradient(135deg,#082f49,#0f172a);border-bottom:1px solid rgba(56,189,248,0.22);display:flex;align-items:center;justify-content:space-between;gap:12px;">
                 <div>
-                    <div style="font-size:16px;font-weight:800;color:#f8fafc;display:flex;align-items:center;gap:8px;">
+                    <div style="font-size:16px;font-weight:800;color:#f8fafc;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                         <span>☁️ 云端工程管理</span>
-                        <span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(14,165,233,0.2);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;">按需本地缓存 · 未点击不占内存</span>
+                        <span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(14,165,233,0.2);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;">按需本地缓存 · 支持多链协同选稿 · 另存我的文件夹不改云端原版</span>
                     </div>
                     <div id="cpm-summary-line" style="font-size:11.5px;color:#94a3b8;margin-top:3px;">正在读取云端与本地缓存状态...</div>
                 </div>
                 <button type="button" id="cpm-close-x" style="background:none;border:none;color:#94a3b8;font-size:22px;cursor:pointer;padding:2px 6px;">✕</button>
             </div>
 
-            <div style="padding:10px 20px;background:rgba(15,23,42,0.92);border-bottom:1px solid rgba(148,163,184,0.14);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-                <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#cbd5e1;cursor:pointer;" title="开启后，每次打开软件自动下载「最新日期」且本地还没有的云端工程到本地缓存，但不自动加入当前工作区，绝不覆盖本地修改">
-                    <input type="checkbox" id="cpm-auto-sync-toggle" ${cfg.auto_sync_projects_on_startup === true ? 'checked' : ''} style="accent-color:#10b981;">
-                    <span>启动时自动缓存最新日期工程（默认关闭，仅入库不占工作区内存）</span>
-                </label>
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <button type="button" id="cpm-open-hub-btn" style="padding:5px 10px;font-size:11.5px;background:rgba(51,65,85,0.65);border:1px solid #475569;color:#e2e8f0;border-radius:6px;cursor:pointer;">⚙️ 云端中控设置</button>
-                    <button type="button" id="cpm-refresh-btn" style="padding:5px 12px;font-size:11.5px;font-weight:700;background:linear-gradient(135deg,#0284c7,#2563eb);border:1px solid #38bdf8;color:#fff;border-radius:6px;cursor:pointer;">🔄 刷新云端列表</button>
-                    <button type="button" id="cpm-clear-all-btn" style="padding:5px 10px;font-size:11.5px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;border-radius:6px;cursor:pointer;">🧹 清理全部本地缓存</button>
+            <div style="padding:10px 20px;background:rgba(15,23,42,0.92);border-bottom:1px solid rgba(148,163,184,0.14);display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#cbd5e1;cursor:pointer;" title="开启后，每次打开软件自动下载「最新日期」且本地还没有的云端工程到本地缓存，但不自动加入当前工作区，绝不覆盖本地修改">
+                            <input type="checkbox" id="cpm-auto-sync-toggle" ${cfg.auto_sync_projects_on_startup === true ? 'checked' : ''} style="accent-color:#10b981;">
+                            <span>启动自动缓存最新工程</span>
+                        </label>
+                        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#fde68a;cursor:pointer;" title="开启后，后台定时检测 Cloudflare 链接是否替换，发现新版立即弹出更新卡片">
+                            <input type="checkbox" id="cpm-auto-notify-toggle" ${cfg.auto_check_updates !== false ? 'checked' : ''} style="accent-color:#f59e0b;">
+                            <span>自动检测更新并通知</span>
+                        </label>
+                        <label style="display:flex;align-items:center;gap:4px;font-size:11.5px;color:#cbd5e1;">
+                            <span>⏱️</span>
+                            <select id="cpm-poll-interval" style="padding:2px 6px;background:#090d16;border:1px solid #334155;border-radius:5px;color:#f8fafc;font-size:11px;">
+                                <option value="60" ${Number(cfg.poll_interval_sec) === 60 ? 'selected' : ''}>每1分钟巡检</option>
+                                <option value="120" ${(cfg.poll_interval_sec === undefined || Number(cfg.poll_interval_sec) === 120) ? 'selected' : ''}>每2分钟巡检(推荐)</option>
+                                <option value="300" ${Number(cfg.poll_interval_sec) === 300 ? 'selected' : ''}>每5分钟巡检</option>
+                                <option value="900" ${Number(cfg.poll_interval_sec) === 900 ? 'selected' : ''}>每15分钟巡检</option>
+                                <option value="0" ${Number(cfg.poll_interval_sec) === 0 ? 'selected' : ''}>关闭巡检</option>
+                            </select>
+                        </label>
+                        <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:#86efac;cursor:pointer;" title="开启后，后台巡检一旦发现你在 Cloudflare 替换了新日期贴链接，自动静默把工程与素材预下载到本地库，协同电脑点开秒用">
+                            <input type="checkbox" id="cpm-auto-prefetch-toggle" ${cfg.auto_prefetch_latest === true ? 'checked' : ''} style="accent-color:#22c55e;">
+                            <span>⚡ 新日期贴后台预下载</span>
+                        </label>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <button type="button" id="cpm-open-hub-btn" style="padding:5px 10px;font-size:11.5px;background:rgba(51,65,85,0.65);border:1px solid #475569;color:#e2e8f0;border-radius:6px;cursor:pointer;">⚙️ 云端中控设置</button>
+                        <button type="button" id="cpm-refresh-btn" style="padding:5px 12px;font-size:11.5px;font-weight:700;background:linear-gradient(135deg,#0284c7,#2563eb);border:1px solid #38bdf8;color:#fff;border-radius:6px;cursor:pointer;">🔄 刷新云端列表</button>
+                        <button type="button" id="cpm-clear-all-btn" style="padding:5px 10px;font-size:11.5px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;border-radius:6px;cursor:pointer;">🧹 清理全部本地缓存</button>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                    ${_renderCopyTargetFolderControlsHtml(userFolders, cfg, 'cpm')}
+                    <span style="font-size:11px;color:#94a3b8;">💡 选择「我的文件夹」后，点下方「⚡ 打开编辑」会自动存一份独立副本到您的文件夹，云端原版与旧日期工程完全不变！</span>
                 </div>
             </div>
 
@@ -26606,16 +27661,22 @@ window.openCloudProjectManager = async function() {
         const rows = remote.map((rem, idx) => {
             const loc = _matchCloudEntryToLocalRegistry(rem, localItems);
             if (loc?.key) matchedLocalKeys.add(loc.key);
-            return { rowId: `rem_${idx}`, remote: rem, local: loc, date: rem.date || loc?.date || '', title: rem.title || loc?.title || '云端工程', url: rem.url || rem.drive_url || '' };
+            const bestTitle = (!_isGenericCloudTabPlaceholder(rem?.title) && rem?.title)
+                || (!_isGenericCloudTabPlaceholder(loc?.title) && loc?.title)
+                || rem.title
+                || loc?.title
+                || '云端工程';
+            return { rowId: `rem_${idx}`, remote: rem, local: loc, date: rem.date || loc?.date || '', title: bestTitle, url: rem.url || rem.drive_url || '' };
         });
         for (const loc of localItems) {
             if (!loc || matchedLocalKeys.has(loc.key)) continue;
             rows.push({ rowId: `loc_${loc.key}`, remote: null, local: loc, date: loc.date || '', title: loc.title || '本地已缓存云端工程', url: loc.url || loc.resolved_url || '' });
         }
-        return rows.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+        return _sortCloudEntriesNewestFirst(rows);
     };
 
     const renderList = () => {
+        window.reelsRefreshCloudUpdateBadgeFromState?.(cfg, localRegistry).catch?.(() => {});
         const rows = buildMergedEntries();
         const localItems = Array.isArray(localRegistry.items) ? localRegistry.items : [];
         const summaryEl = modal.querySelector('#cpm-summary-line');
@@ -26632,27 +27693,31 @@ window.openCloudProjectManager = async function() {
             const loc = row.local;
             const rem = row.remote;
             const isSynced = Boolean(loc && loc.local_json_path);
+            const hasRemoteUpdate = Boolean(isSynced && rem && _isCloudEntryUpdatedRemotely(rem, loc));
             const openCheck = _findExistingTabsForCloudEntry({ ...(rem || {}), ...(loc || {}), url: row.url });
             const isOpenInWorkspace = openCheck.matchedTabs.length > 0;
             const note = String(rem?.note || '').trim();
             const statsText = isSynced
-                ? `${loc.tabs_count || 1} 标签 · ${loc.tasks_count || 0} 条任务 · JSON ${_formatCloudCacheBytes(loc.json_size_bytes || 0)}${loc.missing_media > 0 ? ` · ⚠️ 缺 ${loc.missing_media} 个素材` : ' · ✅ 素材就绪'}`
+                ? `${loc.tabs_count || 1} 标签 · ${loc.tasks_count || 0} 条任务 · JSON ${_formatCloudCacheBytes(loc.json_size_bytes || 0)}${loc.missing_media > 0 ? ` · ⚠️ 缺 ${loc.missing_media} 个素材` : ' · ✅ 素材就绪'}${hasRemoteUpdate ? ' · 🔔 云端文件已更新' : ''}`
                 : (note || '仅保存在云端列表，尚未下载到本地，不占内存与硬盘空间');
-            const badgeHtml = isOpenInWorkspace
+            const badgeHtml = (isOpenInWorkspace
                 ? `<span style="padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.45);color:#6ee7b7;">🟢 工作区已打开</span>`
                 : isSynced
                     ? `<span style="padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(14,165,233,0.18);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;">✅ 已同步到本地</span>`
-                    : `<span style="padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:600;background:rgba(100,116,139,0.2);border:1px solid rgba(148,163,184,0.35);color:#cbd5e1;">☁️ 仅云端（0 内存）</span>`;
+                    : `<span style="padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:600;background:rgba(100,116,139,0.2);border:1px solid rgba(148,163,184,0.35);color:#cbd5e1;">☁️ 仅云端（0 内存）</span>`)
+                + (hasRemoteUpdate
+                    ? ` <span style="padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;background:rgba(245,158,11,0.24);border:1px solid rgba(251,191,36,0.65);color:#fde68a;">🔄 云端有新版</span>`
+                    : '');
             const actionsHtml = isSynced ? `
                 <button type="button" class="cpm-act-preview" data-idx="${idx}" style="padding:5px 10px;font-size:11.5px;font-weight:600;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;border-radius:6px;cursor:pointer;">👁️ 预览效果</button>
                 <button type="button" class="cpm-act-open" data-idx="${idx}" style="padding:5px 11px;font-size:11.5px;font-weight:700;background:linear-gradient(135deg,#10b981,#059669);border:1px solid #34d399;color:#fff;border-radius:6px;cursor:pointer;">⚡ 打开编辑</button>
-                <button type="button" class="cpm-act-reset" data-idx="${idx}" ${row.url ? '' : 'disabled'} title="从云端重新拉取最新原版工程并覆盖本地（已缓存的音视频素材自动复用）" style="padding:5px 10px;font-size:11.5px;background:rgba(245,158,11,0.16);border:1px solid rgba(251,191,36,0.45);color:#fde68a;border-radius:6px;cursor:pointer;">🔄 重置云端原版</button>
+                <button type="button" class="cpm-act-reset" data-idx="${idx}" ${row.url ? '' : 'disabled'} title="从云端重新拉取最新原版工程并覆盖本地（已缓存的音视频素材自动复用）" style="padding:5px 10px;font-size:11.5px;font-weight:${hasRemoteUpdate ? '800' : '500'};background:${hasRemoteUpdate ? 'linear-gradient(135deg,#d97706,#f59e0b)' : 'rgba(245,158,11,0.16)'};border:1px solid ${hasRemoteUpdate ? '#fcd34d' : 'rgba(251,191,36,0.45)'};color:${hasRemoteUpdate ? '#fff' : '#fde68a'};border-radius:6px;cursor:pointer;">${hasRemoteUpdate ? '⬇️ 拉取云端新版' : '🔄 重置云端原版'}</button>
                 <button type="button" class="cpm-act-clear" data-idx="${idx}" title="删除该工程的本地缓存 JSON 与孤立缓存素材，释放本地空间" style="padding:5px 9px;font-size:11.5px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;border-radius:6px;cursor:pointer;">🧹 清理缓存</button>
             ` : `
                 <button type="button" class="cpm-act-download" data-idx="${idx}" style="padding:6px 14px;font-size:11.5px;font-weight:700;background:linear-gradient(135deg,#0ea5e9,#2563eb);border:1px solid #38bdf8;color:#fff;border-radius:6px;cursor:pointer;">⬇️ 下载到本地</button>
             `;
             return `
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;background:rgba(30,41,59,0.58);border:1px solid ${isSynced ? 'rgba(56,189,248,0.35)' : 'rgba(148,163,184,0.18)'};border-radius:10px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;background:rgba(30,41,59,0.58);border:1px solid ${hasRemoteUpdate ? 'rgba(251,191,36,0.55)' : (isSynced ? 'rgba(56,189,248,0.35)' : 'rgba(148,163,184,0.18)')};border-radius:10px;">
                     <div style="min-width:240px;flex:1;">
                         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                             <span style="padding:2px 7px;border-radius:5px;font-size:11px;font-weight:700;background:rgba(245,158,11,0.18);border:1px solid rgba(251,191,36,0.4);color:#fde68a;font-family:monospace;">${_escHtml(row.date || '无日期')}</span>
@@ -26677,28 +27742,30 @@ window.openCloudProjectManager = async function() {
                 setStatus(`⏳ 正在从云端下载「${row.title}」及关联素材到本地云端缓存（不会自动占工作区内存）...`, '#38bdf8');
                 try {
                     const matRoot = cfg.local_material_root || _getActiveTab()?.materialDir || _batchTableState.projectDir || '';
+                    const cleanReqTitle = _isGenericCloudTabPlaceholder(row.title) ? '' : (row.title || '');
                     const dlResp = await apiFetch('settings/cloud-hub/download-project', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             url: row.url,
                             parent_folder_url: row.remote?.parent_folder_url || cfg.single_google_drive_url || '',
-                            title: row.title,
+                            title: cleanReqTitle,
                             date: row.date,
+                            remote_modified: row.remote?.remote_modified || '',
                             local_material_root: matRoot,
                             persist_local: true,
                         }),
                     });
                     const dlData = await dlResp.json().catch(() => null);
                     if (!dlResp.ok || !dlData?.project) throw new Error(dlData?.error || dlData?.detail || '下载失败');
-                    const label = [row.date, row.title].filter(Boolean).join('_') || row.title;
+                    const label = _resolveCleanCloudFallbackLabel(row, dlData);
                     await _syncRawCloudProjectToLibraryOnly(dlData.project, label, {
                         cloudKey: _extractCloudSourceKey(row.url),
                         cloudUrl: row.url,
                     });
                     await reloadData();
                     renderList();
-                    setStatus(`✅ 「${row.title}」已同步到本地缓存与云端工程库！可随时点击「👁️ 预览效果」或「⚡ 打开编辑」。`, '#4ade80');
+                    setStatus(`✅ 「${dlData.resolved_title || label}」已同步到本地缓存与云端工程库！可随时点击「👁️ 预览效果」或「⚡ 打开编辑」。`, '#4ade80');
                 } catch (err) {
                     btn.disabled = false; btn.textContent = orig;
                     setStatus(`❌ 下载失败: ${err.message || err}`, '#f87171');
@@ -26726,15 +27793,22 @@ window.openCloudProjectManager = async function() {
                         projectData: data.projectData,
                         openLabel: '⚡ 打开到工作区编辑',
                         onOpenWorkspace: async () => {
-                            const label = [row.date, row.title].filter(Boolean).join('_') || row.title;
-                            await _applyDownloadedCloudProjectToBatchTable(data.projectData, row.local.local_json_path, 'append', label, {
+                            const copySpec = modal.querySelector('#cpm-copy-folder-select')
+                                ? _parseCopyFolderSelectElement(modal.querySelector('#cpm-copy-folder-select'))
+                                : { copy_to_folder_mode: cfg.copy_to_folder_mode || 'none', copy_target_folder_id: cfg.copy_target_folder_id || '' };
+                            const label = _resolveCleanCloudFallbackLabel(row, { project: data.projectData, resolved_title: row.local?.title || '' });
+                            const applied = await _applyDownloadedCloudProjectToBatchTable(data.projectData, row.local.local_json_path, 'append', label, {
                                 cloudKey: _extractCloudSourceKey(row.url),
                                 cloudUrl: row.url,
+                                entryDate: row.date || '',
+                                copyToFolderSpec: copySpec,
                                 duplicateStrategy: 'replace',
                             });
-                            const openAfter = _findExistingTabsForCloudEntry({ ...(row.remote || {}), ...(row.local || {}), url: row.url });
+                            const targetOpen = Array.isArray(applied?.activeWorkspaceTabs) && applied.activeWorkspaceTabs.length > 0
+                                ? applied.activeWorkspaceTabs
+                                : (_findExistingTabsForCloudEntry({ ...(row.remote || {}), ...(row.local || {}), title: label, url: row.url }).matchedTabs || []);
                             modal.remove();
-                            if (openAfter.matchedTabs.length > 0) _openCloudTabsImmediately(openAfter.matchedTabs);
+                            if (targetOpen.length > 0) _openCloudTabsImmediately(targetOpen);
                         },
                     });
                     setStatus(`✅ 已打开「${row.title}」9:16 效果预览（未加入当前工作区标签，不占工作区内存）。`, '#4ade80');
@@ -26757,16 +27831,28 @@ window.openCloudProjectManager = async function() {
                     });
                     const data = await res.json();
                     if (!res.ok || !data?.projectData) throw new Error(data?.error || '读取本地工程失败');
-                    const label = [row.date, row.title].filter(Boolean).join('_') || row.title;
-                    await _applyDownloadedCloudProjectToBatchTable(data.projectData, row.local.local_json_path, 'append', label, {
+                    const copySpec = modal.querySelector('#cpm-copy-folder-select')
+                        ? _parseCopyFolderSelectElement(modal.querySelector('#cpm-copy-folder-select'))
+                        : { copy_to_folder_mode: cfg.copy_to_folder_mode || 'none', copy_target_folder_id: cfg.copy_target_folder_id || '' };
+                    const label = _resolveCleanCloudFallbackLabel(row, { project: data.projectData, resolved_title: row.local?.title || '' });
+                    const applied = await _applyDownloadedCloudProjectToBatchTable(data.projectData, row.local.local_json_path, 'append', label, {
                         cloudKey: _extractCloudSourceKey(row.url),
                         cloudUrl: row.url,
+                        entryDate: row.date || '',
+                        copyToFolderSpec: copySpec,
                         duplicateStrategy: 'replace',
                     });
-                    const openAfter = _findExistingTabsForCloudEntry({ ...(row.remote || {}), ...(row.local || {}), url: row.url });
+                    const targetOpen = Array.isArray(applied?.activeWorkspaceTabs) && applied.activeWorkspaceTabs.length > 0
+                        ? applied.activeWorkspaceTabs
+                        : (_findExistingTabsForCloudEntry({ ...(row.remote || {}), ...(row.local || {}), title: label, url: row.url }).matchedTabs || []);
                     modal.remove();
-                    if (openAfter.matchedTabs.length > 0) _openCloudTabsImmediately(openAfter.matchedTabs);
-                    if (typeof showToast === 'function') showToast(`⚡ 已将云端工程「${row.title}」打开到当前工作区`, 'success');
+                    if (targetOpen.length > 0) _openCloudTabsImmediately(targetOpen);
+                    if (typeof showToast === 'function') {
+                        const folderNote = applied?.usedUserCopyFolder && applied.copiedFolderName
+                            ? `（已独立存一份至「📁 ${applied.copiedFolderName}」，云端原版不变）`
+                            : '';
+                        showToast(`⚡ 已将工程「${targetOpen[0]?.name || label}」打开到当前工作区${folderNote}`, 'success', 4500);
+                    }
                 } catch (err) {
                     btn.disabled = false; btn.textContent = '⚡ 打开编辑';
                     setStatus(`❌ 打开失败: ${err.message || err}`, '#f87171');
@@ -26784,6 +27870,7 @@ window.openCloudProjectManager = async function() {
                 setStatus(`⏳ 正在从云端重新拉取「${row.title}」原版并覆盖本地工程...`, '#fbbf24');
                 try {
                     const matRoot = cfg.local_material_root || _getActiveTab()?.materialDir || _batchTableState.projectDir || '';
+                    const cleanReqTitle = _isGenericCloudTabPlaceholder(row.title) ? '' : (row.title || '');
                     const dlResp = await apiFetch('settings/cloud-hub/download-project', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -26791,8 +27878,9 @@ window.openCloudProjectManager = async function() {
                             key: row.local?.key || '',
                             url: row.url,
                             parent_folder_url: row.remote?.parent_folder_url || row.local?.parent_folder_url || cfg.single_google_drive_url || '',
-                            title: row.title,
+                            title: cleanReqTitle,
                             date: row.date,
+                            remote_modified: row.remote?.remote_modified || '',
                             local_material_root: matRoot,
                             persist_local: true,
                             force_reset: true,
@@ -26800,12 +27888,12 @@ window.openCloudProjectManager = async function() {
                     });
                     const dlData = await dlResp.json().catch(() => null);
                     if (!dlResp.ok || !dlData?.project) throw new Error(dlData?.error || dlData?.detail || '重置失败');
-                    const label = [row.date, row.title].filter(Boolean).join('_') || row.title;
+                    const label = _resolveCleanCloudFallbackLabel(row, dlData);
                     await _syncRawCloudProjectToLibraryOnly(dlData.project, label, {
                         cloudKey: _extractCloudSourceKey(row.url),
                         cloudUrl: row.url,
                     });
-                    const alreadyOpen = _findExistingTabsForCloudEntry({ ...(row.remote || {}), ...(row.local || {}), url: row.url });
+                    const alreadyOpen = _findExistingTabsForCloudEntry({ ...(row.remote || {}), ...(row.local || {}), title: label, url: row.url });
                     if (alreadyOpen.matchedTabs.length > 0) {
                         await _applyDownloadedCloudProjectToBatchTable(dlData.project, dlData.saved_path, 'append', label, {
                             cloudKey: _extractCloudSourceKey(row.url),
@@ -26815,7 +27903,7 @@ window.openCloudProjectManager = async function() {
                     }
                     await reloadData();
                     renderList();
-                    setStatus(`✅ 「${row.title}」已重置恢复为云端原版！`, '#4ade80');
+                    setStatus(`✅ 「${dlData.resolved_title || label}」已重置恢复为云端原版！`, '#4ade80');
                 } catch (err) {
                     btn.disabled = false; btn.textContent = orig;
                     setStatus(`❌ 重置失败: ${err.message || err}`, '#f87171');
@@ -26873,6 +27961,123 @@ window.openCloudProjectManager = async function() {
             setStatus(`❌ 更新设置失败: ${err.message}`, '#f87171');
         }
     });
+    modal.querySelector('#cpm-auto-notify-toggle')?.addEventListener('change', async (e) => {
+        const nextVal = !!e.target.checked;
+        try {
+            const resp = await apiFetch('settings/cloud-hub', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ auto_check_updates: nextVal }),
+            });
+            if (resp.ok) {
+                cfg.auto_check_updates = nextVal;
+                setStatus(
+                    nextVal ? '✅ 已开启：后台将定时检测 Cloudflare 云端日期贴链接更新并弹窗提醒' : '⏸️ 已关闭后台更新弹窗通知',
+                    nextVal ? '#4ade80' : '#94a3b8'
+                );
+            }
+        } catch (err) {
+            setStatus(`❌ 更新设置失败: ${err.message}`, '#f87171');
+        }
+    });
+    modal.querySelector('#cpm-poll-interval')?.addEventListener('change', async (e) => {
+        const nextSec = parseInt(e.target.value, 10);
+        const safeSec = Number.isFinite(nextSec) ? nextSec : 120;
+        try {
+            const resp = await apiFetch('settings/cloud-hub', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ poll_interval_sec: safeSec }),
+            });
+            if (resp.ok) {
+                cfg.poll_interval_sec = safeSec;
+                window.reelsScheduleCloudHubPolling?.(safeSec);
+                setStatus(
+                    safeSec > 0 ? `✅ 已设置云端日期贴自动巡检间隔为每 ${Math.round(safeSec / 60)} 分钟` : '⏸️ 已关闭后台定时巡检',
+                    safeSec > 0 ? '#4ade80' : '#94a3b8'
+                );
+            }
+        } catch (err) {
+            setStatus(`❌ 更新巡检间隔失败: ${err.message}`, '#f87171');
+        }
+    });
+    modal.querySelector('#cpm-auto-prefetch-toggle')?.addEventListener('change', async (e) => {
+        const nextVal = !!e.target.checked;
+        try {
+            const resp = await apiFetch('settings/cloud-hub', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ auto_prefetch_latest: nextVal }),
+            });
+            if (resp.ok) {
+                cfg.auto_prefetch_latest = nextVal;
+                setStatus(
+                    nextVal ? '⚡ 已开启：发现 Cloudflare 新日期贴时自动后台静默预下载到本地库，协同电脑点开秒用' : '⏸️ 已关闭新日期贴自动后台预下载',
+                    nextVal ? '#4ade80' : '#94a3b8'
+                );
+            }
+        } catch (err) {
+            setStatus(`❌ 更新设置失败: ${err.message}`, '#f87171');
+        }
+    });
+    modal.querySelector('#cpm-copy-folder-select')?.addEventListener('change', async (e) => {
+        const parsed = _parseCopyFolderSelectElement(e.target);
+        try {
+            const resp = await apiFetch('settings/cloud-hub', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(parsed),
+            });
+            if (resp.ok) {
+                Object.assign(cfg, parsed);
+                setStatus(
+                    parsed.copy_to_folder_mode === 'none'
+                        ? '☁️ 已切换为直接打开云端同步版'
+                        : '📁 已开启「另存到我的文件夹」：点「⚡ 打开编辑」将在您的文件夹保存独立副本，云端同步原版保持不变！',
+                    '#4ade80'
+                );
+            }
+        } catch (err) {
+            setStatus(`❌ 保存文件夹偏好失败: ${err.message}`, '#f87171');
+        }
+    });
+    modal.querySelector('#cpm-new-copy-folder-btn')?.addEventListener('click', async () => {
+        const todayShort = new Date().toISOString().slice(5, 10).replace('-', '');
+        const defaultName = `${todayShort} 日期贴`;
+        const entered = typeof window.reelsShowInputDialog === 'function'
+            ? await window.reelsShowInputDialog('新建我的工程文件夹', '请输入文件夹名称（打开云端工程时将自动另存一份独立副本进去，云端原版不变）：', defaultName)
+            : defaultName;
+        const cleanName = String(entered || '').trim();
+        if (!cleanName) return;
+        const created = await _ensureUserLiveProjectFolderByName(cleanName);
+        if (!created?.id) {
+            setStatus('❌ 新建工程文件夹失败，请重试', '#f87171');
+            return;
+        }
+        const folderCtx = await _listUserLiveProjectFolders();
+        userFolders = folderCtx.folders || userFolders;
+        const selEl = modal.querySelector('#cpm-copy-folder-select');
+        if (selEl) {
+            const val = `specific:${created.id}`;
+            if (![...selEl.options].some(o => o.value === val)) {
+                const opt = document.createElement('option');
+                opt.value = val;
+                opt.textContent = `📁 ${created.name}`;
+                selEl.appendChild(opt);
+            }
+            selEl.value = val;
+        }
+        const payload = { copy_to_folder_mode: 'specific', copy_target_folder_id: created.id };
+        try {
+            await apiFetch('settings/cloud-hub', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            Object.assign(cfg, payload);
+        } catch (_) {}
+        setStatus(`✅ 已新建并选中文件夹「📁 ${created.name}」！现在点击「⚡ 打开编辑」即可存入独立副本，云端原版不变。`, '#4ade80');
+    });
     modal.querySelector('#cpm-refresh-btn')?.addEventListener('click', async () => {
         const btn = modal.querySelector('#cpm-refresh-btn');
         if (btn) { btn.disabled = true; btn.textContent = '⏳ 刷新中...'; }
@@ -26885,7 +28090,16 @@ window.openCloudProjectManager = async function() {
                     body: JSON.stringify({ sync_mode: cfg.sync_mode || 'merge' }),
                 });
             } else if (cfg.single_google_drive_url) {
-                await _expandCloudFolderUrlIfNeeded(cfg.single_google_drive_url, cfg);
+                const expanded = await _expandCloudFolderUrlIfNeeded(cfg.single_google_drive_url, cfg);
+                if (Array.isArray(expanded) && expanded.length > 0) {
+                    const prevList = Array.isArray(cfg.daily_projects) ? cfg.daily_projects : [];
+                    const merged = [...expanded, ...prevList.filter(p => !expanded.some(ep => ep.url === p.url))];
+                    await apiFetch('settings/cloud-hub', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ daily_projects: merged }),
+                    });
+                }
             }
             await reloadData();
             renderList();

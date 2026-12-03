@@ -144,13 +144,26 @@ function collectProjectData(state) {
             ? window._reelsState.watermarks
             : null);
 
+    const serializedTabs = Array.isArray(state.tabs) && state.tabs.length > 0
+        ? JSON.parse(JSON.stringify(state.tabs))
+        : null;
+    const projectName = String(state.name || (serializedTabs && serializedTabs[0]?.name) || '').trim();
+
     return {
         version: PROJECT_VERSION,
         createdAt: new Date().toISOString(),
         app: 'VideoKit',
+        ...(projectName ? { name: projectName } : {}),
         style: JSON.parse(JSON.stringify(style)),
         exportOpts: JSON.parse(JSON.stringify(exportOpts)),
         ...(resolvedWatermarks ? { watermarks: JSON.parse(JSON.stringify(resolvedWatermarks)) } : {}),
+        ...(serializedTabs ? {
+            tabs: serializedTabs,
+            activeTabId: state.activeTabId || serializedTabs[0]?.id || '',
+            ...(state.collapsedTabGroups && typeof state.collapsedTabGroups === 'object'
+                ? { collapsedTabGroups: JSON.parse(JSON.stringify(state.collapsedTabGroups)) }
+                : {}),
+        } : {}),
         tasks: tasksData,
         backgroundLibrary: JSON.parse(JSON.stringify(backgroundLibrary || [])),
         selectedIdx: selectedIdx,
@@ -347,11 +360,18 @@ async function saveProject(state, options = {}) {
     }
     const projectData = collectProjectData(state);
     const json = JSON.stringify(projectData, null, 2);
+    const rawLabel = String(projectData.name || '').trim();
+    const safeLabel = rawLabel
+        ? rawLabel.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/[. ]+$/g, '').slice(0, 64)
+        : '';
+    const defaultFileName = safeLabel && !/^(?:默认|标签\s*\d+)$/i.test(safeLabel)
+        ? `${safeLabel}_${_dateStr()}.json`
+        : `reels_project_${_dateStr()}.json`;
 
     if (window.electronAPI && window.electronAPI.saveFile) {
         // Electron 环境：使用原生保存对话框
         const result = await window.electronAPI.saveFile({
-            defaultPath: `reels_project_${_dateStr()}.json`,
+            defaultPath: defaultFileName,
             filters: [
                 { name: 'Reels Project', extensions: ['json'] },
             ],
@@ -364,7 +384,7 @@ async function saveProject(state, options = {}) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `reels_project_${_dateStr()}.json`;
+        a.download = defaultFileName;
         a.click();
         URL.revokeObjectURL(url);
         return { success: true };

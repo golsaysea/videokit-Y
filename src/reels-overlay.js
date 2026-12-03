@@ -986,6 +986,9 @@ function createScrollOverlay(opts = {}) {
         scroll_title_align: opts.scroll_title_align || '',  // 空 = 跟随正文对齐
         scroll_title_gap: opts.scroll_title_gap ?? 20,      // 标题与正文间距
         scroll_title_fixed: opts.scroll_title_fixed !== false, // 默认固定不滚动
+        scroll_title_anim_in: opts.scroll_title_anim_in || 'none',
+        scroll_title_anim_delay: Math.max(0, parseFloat(opts.scroll_title_anim_delay ?? 0) || 0),
+        scroll_title_anim_dur: Math.max(0.05, parseFloat(opts.scroll_title_anim_dur ?? 0.45) || 0.45),
         scroll_title_independent: opts.scroll_title_independent === true,
         scroll_title_x: opts.scroll_title_x ?? null,        // 独立标题中心 X；null = 跟随正文中心
         scroll_title_y: opts.scroll_title_y ?? null,        // 独立标题顶部 Y；null = 裁切区顶部
@@ -1883,6 +1886,10 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
     ],
 ].forEach(([id, name, desc, cStyle, topTxt, botTxt, c1, c2, dur, audioId]) => {
     INTRO_COUNTDOWN_PRESETS[id] = {
+        id,
+        name,
+        tag: desc,
+        duration: dur,
         intro_style: id,
         intro_name: name,
         intro_desc: desc,
@@ -1898,11 +1905,1150 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
         intro_color2: c2,
         intro_duration: dur,
         intro_offset_y: -260,
-        intro_is_new: true,
+        intro_is_new: false,
+        hiddenFromIntroPicker: true,
         intro_audio_preset: audioId,
         intro_curtain_style: cStyle,
         intro_curtain_theme: 'noir_gold',
         intro_font_size: 168,
+    };
+});
+
+// ✨ 2026→2027 高奢光学与杂志级排版开场（6款零底框纯光影悬浮：夜空无人机编队 / 无人机圣星变形 / 圣诞仙女串灯 / 极光冰晶灯串 / 仙女棒冷烟花手写 / Vogue高定衬线眩光）
+[
+    [
+        'nye_drone_swarm_2027',
+        '🛸 夜空千架无人机编队 · 2026→2027 空中变形',
+        '零底框悬浮夜空 · 260架高密度发光无人机流光汇聚2026 → 空中螺旋光轨重组2027',
+        'drone_swarm',
+        'transition_flip',
+        '2026→2027',
+        '#38BDF8',
+        '#FDE047',
+        4.0,
+        -350,
+        true,
+        'countdown_321_tension',
+        '2026',
+        '2027',
+        215,
+        'Montserrat',
+        '',
+    ],
+    [
+        'nye_drone_star_dove_2027',
+        '🕊️ 无人机星群图腾 · 伯利恒圣星变形 2027',
+        '夜空无人机群先拼出闪耀圣诞八角圣星与光翼 → 百点齐飞丝滑收束为鎏金 2027',
+        'drone_star_totem',
+        'transition_flip',
+        '2026→2027',
+        '#FBBF24',
+        '#E0F2FE',
+        4.2,
+        -340,
+        true,
+        'sacred_angelic_choir',
+        '2026',
+        '2027',
+        215,
+        'Cinzel',
+        '',
+    ],
+    [
+        'xmas_fairy_lights_2027',
+        '🎄 圣诞暖金仙女串灯 · 柔焦散景星芒字',
+        '大光圈柔焦散景圆斑 + 2700K暖白爱迪生小串灯缠绕笔画 + 十字星芒点亮 2026→2027',
+        'xmas_fairy_bokeh',
+        'transition_flip',
+        '2026→2027',
+        '#F59E0B',
+        '#FFFBEB',
+        4.0,
+        -350,
+        true,
+        'xmas_wonder_glockenspiel',
+        '2026',
+        '2027',
+        212,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'xmas_aurora_crystal_lights',
+        '❄️ 极光冰晶圣诞彩灯 · 飘雪丁达尔呼吸灯串',
+        '北欧冬夜冰晶青蓝+香槟暖金双色琉璃灯串，伴随丁达尔微雪星尘柔和呼吸',
+        'xmas_aurora_crystal',
+        'transition_flip',
+        '2026→2027',
+        '#67E8F9',
+        '#FEF08A',
+        4.0,
+        -350,
+        false,
+        'winter_crystal_bells',
+        '2026',
+        '2027',
+        212,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'nye_sparkler_script_2027',
+        '🎇 手持仙女棒冷烟花 · 流金手写轨迹 2026→2027',
+        '白金冷烟花焦点沿高定斜体字形高速书写，边缘持续迸发真实重力下坠金粉火星',
+        'sparkler_pyro',
+        'transition_flip',
+        '2026→2027',
+        '#F59E0B',
+        '#FFFBEB',
+        3.9,
+        -350,
+        true,
+        'holiday_gift_sparkle',
+        '2026',
+        '2027',
+        218,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'nye_editorial_serif_2027',
+        '🥂 Vogue高定杂志衬线 · 镜头拉丝眩光翻页',
+        '零底框极简奢华衬线排版 + 电影宽银幕蓝金横拉眩光扫过，优雅翻页 2026→2027',
+        'editorial_flare',
+        'transition_flip',
+        '2026→2027',
+        '#FDE68A',
+        '#38BDF8',
+        3.9,
+        -340,
+        true,
+        'prism_glass_shimmer',
+        '2026',
+        '2027',
+        222,
+        'Cinzel',
+        'DEC 31  ·  JAN 01',
+    ],
+    // ── 高奢光影开场 第 1 弹 (#1 ~ #10) ──
+    [
+        'nye_drone_dove_2027',
+        '🕊️ 夜空千架无人机 · 振翅和平鸽化作 2027',
+        '蓝金发光无人机群先组成双翼真实上下扇动的立体和平鸽，随后螺旋流光重组为 2027',
+        'drone_flapping_dove',
+        'transition_flip',
+        '2026→2027',
+        '#38BDF8',
+        '#FDE68A',
+        4.1,
+        -345,
+        true,
+        'sacred_angelic_choir',
+        '2026',
+        '2027',
+        215,
+        'Montserrat',
+        '',
+    ],
+    [
+        'nye_drone_cathedral_crown_2027',
+        '👑 无人机3D皇冠星冕 · 流星升腾 2026→2027',
+        '3D景深旋转圣殿皇冠阵列悬浮夜空，先点亮2026再化作流星雨升腾凝结为 2027',
+        'drone_crown_meteor',
+        'transition_flip',
+        '2026→2027',
+        '#FBBF24',
+        '#7DD3FC',
+        4.0,
+        -340,
+        true,
+        'sacred_glory_celestial_horn',
+        '2026',
+        '2027',
+        212,
+        'Cinzel',
+        '',
+    ],
+    [
+        'xmas_drone_tree_star_2027',
+        '🎄 无人机3D螺旋圣诞树 · 登顶伯利恒圣星',
+        '暖金与祖母绿无人机沿3D圆锥螺旋盘旋筑成发光圣诞树，登顶八芒圣星后化作 2027',
+        'drone_spiral_tree',
+        'transition_flip',
+        '2026→2027',
+        '#34D399',
+        '#FDE047',
+        4.1,
+        -340,
+        true,
+        'xmas_festive_sleigh_orchestra',
+        '2026',
+        '2027',
+        214,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'xmas_cartier_ribbon_lights',
+        '🎀 卡地亚流金丝带光束 · 第五大道橱窗星芒字',
+        '双股柔滑3D流金丝带前后穿插缠绕高定衬线字，掠过处逐一点亮暖白星芒与金尘',
+        'cartier_gold_ribbon',
+        'transition_flip',
+        '2026→2027',
+        '#F59E0B',
+        '#FFFBEB',
+        3.9,
+        -345,
+        true,
+        'morning_sheer_harp',
+        '2026',
+        '2027',
+        218,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'xmas_warm_candle_halo_2027',
+        '🕯️ 平安夜百盏烛火 · 大光圈奶油散景字',
+        '百点暖橘烛光摇曳升腾化为f/1.2奶油大光圈散景圆斑，衬线大字沐浴在呼吸烛晕中',
+        'sanctuary_candle_bokeh',
+        'transition_flip',
+        '2026→2027',
+        '#FB923C',
+        '#FEF3C7',
+        4.0,
+        -340,
+        true,
+        'sacred_worship_strings_swell',
+        '2026',
+        '2027',
+        218,
+        'Playfair Display',
+        'PEACE  ·  LIGHT  ·  BLESSING',
+    ],
+    [
+        'nye_champagne_effervescence_2027',
+        '🍾 午夜香槟流金微气泡 · 景深折射 2026→2027',
+        '微距镜头下晶莹剔透的香槟金上升微气泡群，涌起时将 2026 柔和消融凝结出 2027',
+        'champagne_bubbles',
+        'transition_flip',
+        '2026→2027',
+        '#FDE68A',
+        '#FFFDF7',
+        3.9,
+        -345,
+        true,
+        'holiday_gift_sparkle',
+        '2026',
+        '2027',
+        218,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'nye_chrysanthemum_pyro_2027',
+        '🎆 迪士尼天际礼花 · 长曝光垂柳金雨 2026→2027',
+        '流光金星破空升起，绽放真实重力下垂的长曝光香槟金丝垂柳礼花与微闪星尘',
+        'weeping_willow_pyro',
+        'transition_flip',
+        '2026→2027',
+        '#FBBF24',
+        '#FFFBEB',
+        4.0,
+        -345,
+        true,
+        'curtain_grand_fanfare',
+        '2026',
+        '2027',
+        216,
+        'Cinzel',
+        '',
+    ],
+    [
+        'nye_eclipse_diamond_ring_2027',
+        '🌒 日冕钻石环破晓 · IMAX圣光镀金 2026→2027',
+        '深邃日食边缘亮起刺破暗夜的钻石环宽银幕眩光，光弧扫过处将巨字逐寸镀金点亮',
+        'eclipse_diamond_ring',
+        'transition_flip',
+        '2026→2027',
+        '#FDE68A',
+        '#38BDF8',
+        3.9,
+        -340,
+        true,
+        'impact_piano_deep_chord',
+        '2026',
+        '2027',
+        218,
+        'Cinzel',
+        '',
+    ],
+    [
+        'nye_a24_kinetic_kerning_2027',
+        '🎞️ A24电影极简字距呼吸 · 光学微曝跨年排版',
+        '欧美院线片头美学：上方极宽字距细体副标 + 高定衬线大字字距缓缓收拢与微曝呼吸',
+        'a24_kinetic_kerning',
+        'transition_flip',
+        '2026→2027',
+        '#F8FAFC',
+        '#E2E8F0',
+        3.9,
+        -340,
+        true,
+        'warm_piano_strings_atonement',
+        '2026',
+        '2027',
+        212,
+        'Playfair Display',
+        'A  N E W  C H A P T E R   ·   M M X X V I I',
+    ],
+    [
+        'nye_liquid_24k_hairline_2027',
+        '✨ 卡地亚24K流金细线 · 刀锋扫光描边变实心',
+        '游走星芒先沿罗马高定衬线勾勒24K香槟金发丝描边，再由斜向刀锋镜面流光化为实心金字',
+        'cartier_24k_hairline',
+        'transition_flip',
+        '2026→2027',
+        '#F59E0B',
+        '#FEF08A',
+        3.9,
+        -345,
+        true,
+        'impact_sacred_cathedral_bell',
+        '2026',
+        '2027',
+        220,
+        'Cinzel',
+        '',
+    ],
+    // ── 高奢光影开场 第 2 弹 (#11 ~ #20) ──
+    [
+        'xmas_nordic_aurora_curtain_2027',
+        '🌌 北欧极光丝绸天幕 · 翡翠紫金流光字',
+        '夜空垂下呼吸起伏的翡翠绿与冰川青紫极光丝绒垂幕，柔光照亮悬浮高定衬线字',
+        'nordic_aurora_silk',
+        'transition_flip',
+        '2026→2027',
+        '#34D399',
+        '#A78BFA',
+        4.0,
+        -340,
+        true,
+        'cloud_dawn_angelic_swoosh',
+        '2026',
+        '2027',
+        216,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'nye_celestial_constellation_2027',
+        '✨ 宝格丽星图银轨连线 · 星座点亮 2027',
+        '深空主星闪烁亮起，纤细银金星轨自动连线绘出几何星盘与数字骨架并晕染星云金字',
+        'celestial_constellation',
+        'transition_flip',
+        '2026→2027',
+        '#FDE68A',
+        '#93C5FD',
+        4.0,
+        -345,
+        true,
+        'prism_glass_shimmer',
+        '2026',
+        '2027',
+        214,
+        'Cinzel',
+        '',
+    ],
+    [
+        'xmas_diamond_prism_refraction',
+        '💎 蒂芙尼钻面切光 · 水晶棱镜彩虹色散',
+        '冷白追光穿过水晶切面折射出细腻RGB彩虹光谱色散与八心八箭钻芒闪耀',
+        'diamond_prism_dispersion',
+        'transition_flip',
+        '2026→2027',
+        '#E0F2FE',
+        '#67E8F9',
+        3.9,
+        -345,
+        true,
+        'winter_crystal_bells',
+        '2026',
+        '2027',
+        218,
+        'Cinzel',
+        '',
+    ],
+    [
+        'faith_tyndall_godrays_2027',
+        '🕊️ 圣殿穹顶丁达尔神光 · 穿云金尘洗礼字',
+        '高空斜射五束柔和呼吸的教堂穿云丁达尔圣光柱，漂浮金尘中浮现圣洁衬线大字',
+        'sanctuary_tyndall_rays',
+        'transition_flip',
+        '2026→2027',
+        '#FDE68A',
+        '#FFFBEB',
+        4.0,
+        -340,
+        true,
+        'cloud_part_heavenly_breeze',
+        '2026',
+        '2027',
+        218,
+        'Cinzel',
+        '✦   G R A C E   &   L I G H T   ✦',
+    ],
+    [
+        'nye_horology_astrolabe_2027',
+        '⌚ 劳力士陀飞轮午夜星盘 · 秒针归零迸发 2027',
+        '半透明极细香槟金60秒星盘刻度环 + 流金秒针扫至12点整迸发金芒翻页 2027',
+        'rolex_astrolabe_strike',
+        'transition_flip',
+        '2026→2027',
+        '#F59E0B',
+        '#FDE68A',
+        3.9,
+        -340,
+        true,
+        'countdown_321_tension',
+        '2026',
+        '2027',
+        206,
+        'Cinzel',
+        '',
+    ],
+    [
+        'nye_liquid_platinum_mercury_2027',
+        '🌊 液态铂金水银凝结 · 磁吸高反光镜面字',
+        '数十颗银白与冷金液态水银珠向中心磁吸汇聚融合，化为丝滑流动的铂金镀铬镜面巨字',
+        'liquid_platinum_mercury',
+        'transition_flip',
+        '2026→2027',
+        '#E2E8F0',
+        '#FDE68A',
+        3.9,
+        -345,
+        true,
+        'dark_cinema_pulse',
+        '2026',
+        '2027',
+        218,
+        'Montserrat',
+        '',
+    ],
+    [
+        'xmas_macro_ice_fern_2027',
+        '❄️ 微距六角冰晶生长 · 凝霜化金碎钻芒',
+        '沿笔画生长出分形六角冰晶雪枝与冰蓝微光，暖金阳光扫过瞬间闪烁碎钻寒芒',
+        'macro_ice_fern',
+        'transition_flip',
+        '2026→2027',
+        '#7DD3FC',
+        '#FDE68A',
+        3.9,
+        -345,
+        false,
+        'winter_crystal_bells',
+        '2026',
+        '2027',
+        216,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'nye_golden_harp_strings_2027',
+        '🎻 维也纳鎏金竖琴弦 · 拨弦波纹震颤出字',
+        '七根纤细鎏金光弦横贯夜空，轻拨后产生真实阻尼正弦波纹震颤并凝结高雅斜体字',
+        'vienna_golden_harp',
+        'transition_flip',
+        '2026→2027',
+        '#FBBF24',
+        '#FFFBEB',
+        3.9,
+        -345,
+        true,
+        'morning_sheer_harp',
+        '2026',
+        '2027',
+        216,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'faith_gilded_petal_breeze_2027',
+        '🌹 圣洁金箔丝绒花瓣雨 · 柔焦暗香浮光',
+        '前景与中景半透明玫瑰金丝绒光瓣随微风斜向拂过镜头，花雨间温柔翻页 2026→2027',
+        'gilded_petal_breeze',
+        'transition_flip',
+        '2026→2027',
+        '#FDA4AF',
+        '#FDE68A',
+        4.0,
+        -345,
+        true,
+        'warm_piano_strings_atonement',
+        '2026',
+        '2027',
+        216,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'nye_ysl_blade_monolith_2027',
+        '⚡ 圣罗兰暗夜刀锋光门 · 极简冷白高定字',
+        '暗夜中央垂直冷白激光细缝对称推开一道呼吸光门，冷冽纯白高定大字利落登场',
+        'ysl_razor_lightgate',
+        'transition_flip',
+        '2026→2027',
+        '#F8FAFC',
+        '#94A3B8',
+        3.8,
+        -340,
+        true,
+        'impact_whip_whoosh',
+        '2026',
+        '2027',
+        216,
+        'Montserrat',
+        'E D I T I O N   ·   2 0 2 7',
+    ],
+    // ── 高奢光影开场 第 3 弹 (#21 ~ #30) ──
+    [
+        'faith_cathedral_rose_stain_2027',
+        '🕯️ 圣母院玫瑰花窗琉璃光 · 彩绘圣光投射',
+        '背光缓慢旋转半透明哥特玫瑰花窗彩绘琉璃柔光瓣，圣洁光晕投射高定衬线字',
+        'cathedral_rose_window',
+        'transition_flip',
+        '2026→2027',
+        '#F59E0B',
+        '#60A5FA',
+        4.0,
+        -340,
+        true,
+        'sacred_orthodox_sanctuary',
+        '2026',
+        '2027',
+        216,
+        'Cinzel',
+        '',
+    ],
+    [
+        'nye_interstellar_halo_lens_2027',
+        '🪐 星际穿越引力透镜环 · IMAX流金吸积盘',
+        '诺兰电影级上下弯曲引力透镜暖金光环与赤道流光吸积盘，时空脉冲翻页 2026→2027',
+        'interstellar_gargantua',
+        'transition_flip',
+        '2026→2027',
+        '#FDE68A',
+        '#FB923C',
+        4.0,
+        -340,
+        true,
+        'cinema_dark_braam',
+        '2026',
+        '2027',
+        214,
+        'Cinzel',
+        '',
+    ],
+    [
+        'xmas_swarovski_chandelier_2027',
+        '💎 施华洛世奇水晶垂珠 · 轻晃折射星芒瀑',
+        '顶部垂下十余串随风微晃的切面水晶泪滴珠帘，追光扫过折射流动银金星芒瀑布',
+        'swarovski_chandelier',
+        'transition_flip',
+        '2026→2027',
+        '#E0F2FE',
+        '#FDE68A',
+        4.0,
+        -335,
+        true,
+        'xmas_wonder_glockenspiel',
+        '2026',
+        '2027',
+        214,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'faith_drone_heaven_stairway_2027',
+        '🕊️ 无人机通天云梯圣门 · 拾级登天化作 2027',
+        '240架金白无人机先拼出3D透视延伸的通天发光云梯与圣拱门，再丝滑汇聚为 2027',
+        'drone_heaven_stairway',
+        'transition_flip',
+        '2026→2027',
+        '#FEF08A',
+        '#BAE6FD',
+        4.2,
+        -340,
+        true,
+        'sacred_prayer_organ',
+        '2026',
+        '2027',
+        214,
+        'Cinzel',
+        '',
+    ],
+    [
+        'nye_chanel_gold_embroidery_2027',
+        '🧵 香奈儿高定金线刺绣 · 双银针穿梭织字',
+        '闪耀银针牵引24K香槟金丝线在夜空中交叉穿梭密织缎面针脚，亲手绣出璀璨 2027',
+        'chanel_gold_embroidery',
+        'transition_flip',
+        '2026→2027',
+        '#FBBF24',
+        '#FFFBEB',
+        4.0,
+        -345,
+        true,
+        'warm_acoustic_guitar_autumn',
+        '2026',
+        '2027',
+        216,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'nye_kintsugi_gold_veins_2027',
+        '🏺 苏富比金缮流金裂脉 · 熔金愈合破茧 2027',
+        '九道自然分叉的熔融24K金缮光脉从四周向中心蔓延愈合，交汇迸发流金 2026→2027',
+        'kintsugi_gold_veins',
+        'transition_flip',
+        '2026→2027',
+        '#F59E0B',
+        '#FEF08A',
+        3.9,
+        -345,
+        true,
+        'impact_piano_deep_chord',
+        '2026',
+        '2027',
+        218,
+        'Cinzel',
+        '',
+    ],
+    [
+        'nye_silk_chiffon_veil_2027',
+        '🌬️ 爱马仕流金丝绸薄纱 · 柔风拂面揭晓',
+        '26条三维正弦起伏的半透明流金丝绸波浪轻纱拂过画面，薄纱掠过处温柔切换 2027',
+        'hermes_silk_veil',
+        'transition_flip',
+        '2026→2027',
+        '#FDE68A',
+        '#F8FAFC',
+        3.9,
+        -345,
+        true,
+        'morning_sheer_harp',
+        '2026',
+        '2027',
+        218,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'nye_sky_lantern_ascension_2027',
+        '🏮 漫天祈愿暖金孔明灯 · 摇曳升空映星河',
+        '近大远小暖琥珀祈福微光天灯缓缓摇曳升空，近景柔焦散景与远景繁星辉映新年大字',
+        'tangled_sky_lanterns',
+        'transition_flip',
+        '2026→2027',
+        '#FB923C',
+        '#FEF3C7',
+        4.1,
+        -345,
+        true,
+        'sacred_worship_strings_swell',
+        '2026',
+        '2027',
+        218,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'nye_leica_swirl_bokeh_2027',
+        '📸 徕卡Noctilux猫眼旋焦 · 旋焦光斑刀锐字',
+        '外围散景呈现传奇f/0.95镜头猫眼椭圆切向旋焦环绕轨迹，中心焦点高定衬线刀锋般锐利',
+        'leica_swirl_bokeh',
+        'transition_flip',
+        '2026→2027',
+        '#FBBF24',
+        '#7DD3FC',
+        3.9,
+        -345,
+        true,
+        'film_burn_whoosh',
+        '2026',
+        '2027',
+        220,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'nye_symphonic_cymatics_halo_2027',
+        '🎼 柏林交响音律金粉涟漪 · 谐波光环翻页',
+        '围绕文字中心荡漾开精密克拉尼几何谐波金粉光环，随低音律动呼吸脉冲翻页 2027',
+        'symphonic_cymatics',
+        'transition_flip',
+        '2026→2027',
+        '#FDE047',
+        '#93C5FD',
+        3.9,
+        -345,
+        true,
+        'curtain_grand_fanfare',
+        '2026',
+        '2027',
+        218,
+        'Cinzel',
+        '',
+    ],
+    // ── 🔄 16 款爆款「2026→2027 / 任意词蜕变翻转」零底框全屏开场（支持前位锁定仅变尾字6→7，亦可一键切换 FEAR→FAITH / PAIN→PEACE 全年复用） ──
+    [
+        'morph_open_smash_hammer',
+        '🔨 流星重锤砸碎6→迸发金7 · 物理爆裂蜕变',
+        '前三位稳如磐石，流光重锤精准砸碎旧末位，飞溅碎片与冲击波中弹起 24K 新字',
+        'smash_hammer_tail',
+        'transition_flip',
+        '2026→2027',
+        '#FDE047',
+        '#38BDF8',
+        3.8,
+        -345,
+        true,
+        'impact_riser_slam',
+        '2026',
+        '2027',
+        220,
+        'Cinzel',
+        '',
+    ],
+    [
+        'morph_open_split_flap',
+        '🚂 车站机械翻页牌连翻 · 咔嗒定格新岁',
+        '拟真金属中轴上下折页透视翻动，末位高速咔嗒连翻 6→8→9→0→7 后金光定格',
+        'split_flap_solari',
+        'transition_flip',
+        '2026→2027',
+        '#FBBF24',
+        '#F8FAFC',
+        3.8,
+        -345,
+        true,
+        'countdown_321_tension',
+        '2026',
+        '2027',
+        218,
+        'Montserrat',
+        '',
+    ],
+    [
+        'morph_open_golden_sand',
+        '⏳ 流金沙漏风化吹散 · 逆风金沙重聚',
+        '旧字随微风化作数百颗闪烁金沙向右飘散，旋即逆风回卷凝聚成璀璨新字',
+        'golden_sand_wind',
+        'transition_flip',
+        '2026→2027',
+        '#FCD34D',
+        '#F59E0B',
+        3.9,
+        -345,
+        true,
+        'cloud_part_heavenly_breeze',
+        '2026',
+        '2027',
+        218,
+        'Cinzel',
+        '',
+    ],
+    [
+        'morph_open_ice_shatter',
+        '🧊 寒冰封冻金脉龟裂 · 破冰爆裂显金身',
+        '冰封旧字内部亮起滚烫金光蛛网裂痕，冰壳炸裂飞散瞬间露出炽热流金新字',
+        'ice_shatter_rebirth',
+        'transition_flip',
+        '2026→2027',
+        '#7DD3FC',
+        '#FACC15',
+        3.8,
+        -345,
+        true,
+        'winter_crystal_bells',
+        '2026',
+        '2027',
+        220,
+        'Cinzel',
+        '',
+    ],
+    [
+        'morph_open_butterfly_bloom',
+        '🦋 破茧化金粉蝴蝶群 · 盘旋聚拢凝新字',
+        '旧字温柔消融化作扇动发光翅膀的金粉蝴蝶群，盘旋飞舞后聚拢点亮新字',
+        'butterfly_chrysalis_bloom',
+        'transition_flip',
+        '2026→2027',
+        '#FDE68A',
+        '#F472B6',
+        4.0,
+        -345,
+        true,
+        'morning_sheer_harp',
+        '2026',
+        '2027',
+        218,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'morph_open_phoenix_rebirth',
+        '🔥 浴火凤凰双翼掠过 · 漫天火星涅槃',
+        '流金绯红火羽双翼振翅扫过屏幕，旧岁化漫天火星升腾，浴火显出鎏金新岁',
+        'phoenix_wing_rebirth',
+        'transition_flip',
+        '2026→2027',
+        '#FB923C',
+        '#FEF08A',
+        3.9,
+        -345,
+        true,
+        'film_burn_whoosh',
+        '2026',
+        '2027',
+        220,
+        'Cinzel',
+        '',
+    ],
+    [
+        'morph_open_golden_wave',
+        '🌊 星芒海浪冲刷旧痕 · 退潮折射圣洁新字',
+        '晶莹月光浪花横扫抹去旧字痕迹，退潮水光折射间浮现圣洁立体新字',
+        'golden_wave_wash',
+        'transition_flip',
+        '2026→2027',
+        '#38BDF8',
+        '#FDE047',
+        3.9,
+        -345,
+        true,
+        'cloud_dawn_angelic_swoosh',
+        '2026',
+        '2027',
+        218,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'morph_open_candle_wish',
+        '🕯️ 吹熄旧岁暖金烛火 · 袅袅星烟化新岁',
+        '暖金烛苗轻晃吹熄，升起丝滑银金许愿轻烟，在夜空绽放成星芒点亮新字',
+        'candle_smoke_wish',
+        'transition_flip',
+        '2026→2027',
+        '#FDBA74',
+        '#FEF9C3',
+        4.0,
+        -345,
+        true,
+        'warm_piano_strings_atonement',
+        '2026',
+        '2027',
+        218,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'morph_open_matrix_decode',
+        '🧬 流金数字雨瀑布 · 自左向右逐位解码',
+        '倾泻而下的金色字符流高速跳动，自左向右咔嗒逐列锁定发光目标新字',
+        'matrix_gold_decode',
+        'transition_flip',
+        '2026→2027',
+        '#FDE047',
+        '#2DD4BF',
+        3.8,
+        -345,
+        true,
+        'crt_glitch_powerup',
+        '2026',
+        '2027',
+        216,
+        'Montserrat',
+        '',
+    ],
+    [
+        'morph_open_magnetic_snap',
+        '🧲 超导微珠子弹时间悬停 · 强磁吸回重组',
+        '旧字炸开成百余颗悬浮金属光珠短暂静止，随即强磁启动拖尾极速吸成新字',
+        'magnetic_particle_snap',
+        'transition_flip',
+        '2026→2027',
+        '#E2E8F0',
+        '#FBBF24',
+        3.8,
+        -345,
+        true,
+        'cinema_dark_braam',
+        '2026',
+        '2027',
+        218,
+        'Montserrat',
+        '',
+    ],
+    [
+        'morph_open_thunder_strike',
+        '⚡ 紫金雷霆垂直劈落 · 电弧脉冲瞬切新字',
+        '分叉闪电垂直劈中旧字中心，强光脉冲环扩散瞬间，缠绕跳跃电弧的新字现身',
+        'thunderbolt_strike_morph',
+        'transition_flip',
+        '2026→2027',
+        '#C084FC',
+        '#FEF08A',
+        3.7,
+        -345,
+        true,
+        'impact_thunder_crack',
+        '2026',
+        '2027',
+        220,
+        'Cinzel',
+        '',
+    ],
+    [
+        'morph_open_crystal_prism',
+        '🪞 3D水晶三棱柱 · 多米诺折射旋转翻面',
+        '每位字符独立3D水晶切面棱柱依次旋转翻面，切光扫过优雅变为新字',
+        'crystal_prism_spin',
+        'transition_flip',
+        '2026→2027',
+        '#BAE6FD',
+        '#FDE68A',
+        3.8,
+        -345,
+        true,
+        'prism_glass_shimmer',
+        '2026',
+        '2027',
+        218,
+        'Cinzel',
+        '',
+    ],
+    [
+        'morph_open_eraser_write',
+        '✏️ 橡皮擦去旧尾字 · 流光金笔潇洒手写',
+        '擦去旧末位飘落细碎光屑，流光金笔潇洒一笔手写出新尾字并迸发星芒',
+        'eraser_handwrite_fix',
+        'transition_flip',
+        '2026→2027',
+        '#F8FAFC',
+        '#FACC15',
+        3.9,
+        -345,
+        true,
+        'parchment_paper_quill',
+        '2026',
+        '2027',
+        218,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'morph_open_balloon_swap',
+        '🎈 旧岁金箔气球升空飞走 · 香槟新气球补位',
+        '旧末位气球松开丝带摇晃升空远去，下方崭新香槟金气球伴随彩屑欢快补位',
+        'helium_balloon_swap',
+        'transition_flip',
+        '2026→2027',
+        '#FCA5A5',
+        '#FDE047',
+        3.9,
+        -345,
+        true,
+        'xmas_wonder_glockenspiel',
+        '2026',
+        '2027',
+        218,
+        'Montserrat',
+        '',
+    ],
+    [
+        'morph_open_portal_doors',
+        '🚪 圣殿流金双门合拢 · 推门万丈丁达尔光',
+        '高定流金光门向内合拢遮蔽旧岁，门缝迸射丁达尔圣光后推门揭晓新岁',
+        'portal_golden_doors',
+        'transition_flip',
+        '2026→2027',
+        '#F59E0B',
+        '#FFFBEB',
+        4.0,
+        -345,
+        true,
+        'impact_sacred_cathedral_bell',
+        '2026',
+        '2027',
+        218,
+        'Cinzel',
+        '',
+    ],
+    [
+        'morph_open_origami_diamond',
+        '💎 碎钻几何折片旋展 · 多面体折叠拼新字',
+        '旧字解构为多面体宝石三角折片向外旋展变色，再严丝合缝折回拼成新字',
+        'origami_diamond_fold',
+        'transition_flip',
+        '2026→2027',
+        '#F9A8D4',
+        '#FDE68A',
+        3.9,
+        -345,
+        true,
+        'curtain_grand_fanfare',
+        '2026',
+        '2027',
+        218,
+        'Cinzel',
+        '',
+    ],
+].forEach(([id, name, tag, subStyle, mode, txt, c1, c2, dur, offY, delayBody, audioId, fromVal, toVal, fsVal, fontFam, topLabel]) => {
+    INTRO_COUNTDOWN_PRESETS[id] = {
+        id,
+        name,
+        tag,
+        intro_style: id,
+        intro_name: name,
+        intro_desc: tag,
+        intro_category: 'nye_2027',
+        intro_layout: 'luxury_light_show',
+        intro_is_new: true,
+        duration: dur,
+        intro_duration: dur,
+        intro_delay_body: delayBody,
+        intro_curtain_theme: 'midnight_star',
+        intro_curtain_style: subStyle,
+        intro_color1: c1,
+        intro_color2: c2,
+        intro_top_text: topLabel || '',
+        intro_center_mode: mode,
+        intro_center_text: txt,
+        intro_date_format: 'mmdd',
+        intro_transition_from: fromVal || '2026',
+        intro_transition_to: toVal || '2027',
+        intro_tail_only: true,
+        intro_target_date: '12-25',
+        intro_day_offset: 0,
+        intro_bottom_text: '',
+        intro_top_font_family: 'Montserrat',
+        intro_center_font_family: fontFam || 'Playfair Display',
+        intro_bottom_font_family: 'Montserrat',
+        intro_center_fontsize: fsVal || 215,
+        intro_center_color: c1,
+        intro_center_stroke_color: c2,
+        intro_ring_theme: 'gold_ivory',
+        intro_snow_enabled: false,
+        intro_snow_density: 0,
+        intro_backdrop_scrim: 0,
+        intro_offset_y: offY,
+        intro_audio_preset: audioId,
+    };
+});
+
+// 🔄 全年爆款 A → B 蜕变翻转文案对（开场效果 & 小图标双端互通，跨年 2026→2027 与祈祷/治愈金句一键切换）
+const UNIVERSAL_MORPH_PAIRS = [
+    { id: 'morph_2026_2027', label: '🎆 跨年蜕变：2026 → 2027 (仅变尾字6→7)', from: '2026', to: '2027', c1: '#FDE047', c2: '#F59E0B', tailOnly: true },
+    { id: 'morph_fear_faith', label: '🕊️ 惧怕变信心：FEAR → FAITH', from: 'FEAR', to: 'FAITH', c1: '#7DD3FC', c2: '#FDE047', tailOnly: false },
+    { id: 'morph_pain_peace', label: '✨ 伤痛变平安：PAIN → PEACE', from: 'PAIN', to: 'PEACE', c1: '#F9A8D4', c2: '#FEF08A', tailOnly: false },
+    { id: 'morph_worry_grace', label: '🙏 忧虑变恩典：WORRY → GRACE', from: 'WORRY', to: 'GRACE', c1: '#C4B5FD', c2: '#FBBF24', tailOnly: false },
+    { id: 'morph_broken_healed', label: '💖 破碎得医治：BROKEN → HEALED', from: 'BROKEN', to: 'HEALED', c1: '#FDA4AF', c2: '#FDE68A', tailOnly: false },
+    { id: 'morph_lost_found', label: '🌟 迷失得寻回：LOST → FOUND', from: 'LOST', to: 'FOUND', c1: '#93C5FD', c2: '#FACC15', tailOnly: false },
+    { id: 'morph_tears_joy', label: '🌈 眼泪化喜乐：TEARS → JOY', from: 'TEARS', to: 'JOY', c1: '#67E8F9', c2: '#FDE047', tailOnly: false },
+    { id: 'morph_dec_jan', label: '📅 辞旧迎新：DEC 31 → JAN 01', from: 'DEC 31', to: 'JAN 01', c1: '#E2E8F0', c2: '#FBBF24', tailOnly: false },
+    { id: 'morph_2025_2026', label: '⏳ 岁月流转：2025 → 2026 (仅变尾字5→6)', from: '2025', to: '2026', c1: '#FCD34D', c2: '#38BDF8', tailOnly: true },
+];
+
+// 🎉 全年通用节日与日常祝福词库（开场效果 & 小图标双端互通，一键把任意数字/光影预设变成多节日文案）
+const UNIVERSAL_HOLIDAY_PHRASES = [
+    { id: 'xmas_en', label: '🎄 圣诞节英文：Merry Christmas', lead: 'Merry', tail: 'Christmas', c1: '#F59E0B', c2: '#F43F5E' },
+    { id: 'xmas_short', label: '🎄 圣诞简写：Merry Xmas', lead: 'Merry', tail: 'Xmas', c1: '#FDE68A', c2: '#10B981' },
+    { id: 'holy_night', label: '🌟 平安夜：Holy Night', lead: 'Holy', tail: 'Night', c1: '#38BDF8', c2: '#FACC15' },
+    { id: 'joy_world', label: '🕯️ 普世欢腾：Joy to the World', lead: 'Joy to the', tail: 'World', c1: '#FEF3C7', c2: '#F59E0B' },
+    { id: 'let_it_snow', label: '❄️ 冰雪圣诞：Let It Snow', lead: 'Let It', tail: 'Snow', c1: '#FBBF24', c2: '#22D3EE' },
+    { id: 'seasons_greet', label: "🥂 节日问候：Season's Greetings", lead: "Season's", tail: 'Greetings', c1: '#F8FAFC', c2: '#FDE68A' },
+    { id: 'xmas_cn', label: '🎅 中文圣诞：圣诞快乐', lead: '圣诞', tail: '快乐', c1: '#F59E0B', c2: '#EF4444' },
+    { id: 'nye_en', label: '🎆 新年快乐英文：Happy New Year', lead: 'Happy', tail: 'New Year', c1: '#FBBF24', c2: '#EC4899' },
+    { id: 'nye_flip', label: '🎊 跨年翻牌：Happy 2026→2027', lead: 'Happy', tail: '2026→2027', c1: '#F59E0B', c2: '#FACC15' },
+    { id: 'nye_cn', label: '🧧 中文新年：新年快乐', lead: '新年', tail: '快乐', c1: '#FBBF24', c2: '#EF4444' },
+    { id: 'thanksgiving', label: '🦃 感恩节英文：Happy Thanksgiving', lead: 'Happy', tail: 'Thanksgiving', c1: '#FDE68A', c2: '#EA580C' },
+    { id: 'give_thanks', label: '🌾 感恩致谢：Give Thanks', lead: 'Give', tail: 'Thanks', c1: '#FDE68A', c2: '#F59E0B' },
+    { id: 'easter_en', label: '✝️ 复活节英文：Happy Easter', lead: 'Happy', tail: 'Easter', c1: '#FEF3C7', c2: '#A855F7' },
+    { id: 'he_is_risen', label: '🌅 复活赞美：He Is Risen', lead: 'He Is', tail: 'Risen', c1: '#FFFBEB', c2: '#F59E0B' },
+    { id: 'god_bless', label: '🙏 日常祝福：God Bless You', lead: 'God Bless', tail: 'You', c1: '#FDE68A', c2: '#FB7185' },
+    { id: 'grace_peace', label: '🕊️ 恩典平安：Grace & Peace', lead: 'Grace &', tail: 'Peace', c1: '#E0F2FE', c2: '#FDE047' },
+    { id: 'good_morning', label: '☀️ 早安问候：Good Morning', lead: 'Good', tail: 'Morning', c1: '#FEF08A', c2: '#FB923C' },
+    { id: 'good_night', label: '🌙 晚安祝福：Good Night', lead: 'Good', tail: 'Night', c1: '#BAE6FD', c2: '#FDE68A' },
+    { id: 'mothers_day', label: "💐 母亲节：Happy Mother's Day", lead: 'Happy', tail: "Mother's Day", c1: '#FEF3C7', c2: '#F472B6' },
+    { id: 'fathers_day', label: "👔 父亲节：Happy Father's Day", lead: 'Happy', tail: "Father's Day", c1: '#E2E8F0', c2: '#38BDF8' },
+    { id: 'valentine', label: '❤️ 情人节：Happy Valentine', lead: 'Happy', tail: 'Valentine', c1: '#FFE4E6', c2: '#E11D48' },
+    { id: 'birthday', label: '🎂 生日快乐：Happy Birthday', lead: 'Happy', tail: 'Birthday', c1: '#FDE047', c2: '#EC4899' },
+    { id: 'usa_bless', label: '🇺🇸 美国国庆：God Bless America', lead: 'God Bless', tail: 'America', c1: '#F8FAFC', c2: '#EF4444' },
+    { id: 'veterans', label: '🎖️ 致敬老兵：Thank You Veterans', lead: 'Thank You', tail: 'Veterans', c1: '#FDE68A', c2: '#3B82F6' },
+];
+
+// ✨ 12 款英文圣诞节 Merry Christmas / 新年快乐 Happy New Year / 日常祝福高定开场（支持一键换任意节日或自写文案）
+[
+    ['intro_en_gold_script_xmas', '✒️ 24K流金花体手写 · Merry Christmas', '笔尖沿花体英文一笔一划写出 Merry，尾词 Christmas 变圣诞红鎏金并迸发金粉火花（支持换任意节日）', 'luxury_light_show', 'gold_cursive_script', 'Merry', 'Christmas', '#FDE047', '#F43F5E', 4.1, -340, 'xmas_wonder_glockenspiel', 'Dancing Script'],
+    ['intro_en_sparkler_nye', '🎇 仙女棒冷烟花手写英文 · Happy New Year', '白金冷烟花沿花体英文高速书写 Happy New Year，尾词飞溅重力金雨火星（支持换任意节日）', 'luxury_light_show', 'sparkler_cursive_script', 'Happy', 'New Year', '#FEF08A', '#FB923C', 4.1, -340, 'holiday_gift_sparkle', 'Dancing Script'],
+    ['intro_en_v1_bulbs_xmas', '💡 第一版同款跑马灯泡字 · Merry Christmas', '复刻第一版 2026 暖金立体灯泡管！Merry 暖金追光 + 尾词 Christmas 绯红变色与烟花粒子爆发', 'neon_bulb_digit', 'v1_marquee_bulbs', 'Merry', 'Christmas', '#F59E0B', '#EF4444', 4.0, -350, 'xmas_festive_sleigh_orchestra', 'Georgia'],
+    ['intro_en_v1_bulbs_nye', '🎊 第一版同款跑马灯泡字 · Happy New Year', '复刻第一版 2026 立体灯泡管英文版！Happy 暖金常亮 + 尾词 New Year 玫粉跃变鎏金与礼花粒子', 'neon_bulb_digit', 'v1_marquee_bulbs', 'Happy', 'New Year', '#FBBF24', '#EC4899', 4.0, -350, 'curtain_grand_fanfare', 'Georgia'],
+    ['intro_en_fairy_xmas', '🎄 圣诞暖金仙女串灯英文 · Merry Christmas', '2700K 暖白小彩灯缠绕英文笔画 + 奶油大光圈散景，尾词祖母绿与圣诞红呼吸发光', 'luxury_light_show', 'xmas_fairy_bokeh', 'Merry', 'Christmas', '#FDE68A', '#10B981', 4.0, -345, 'xmas_wonder_glockenspiel', 'Playfair Display'],
+    ['intro_en_drone_nye', '🛸 夜空千架无人机拼写英文 · Happy New Year', '数百架蓝金发光无人机在夜空螺旋汇聚拼出英文 Happy New Year，尾词绽放鎏金星芒', 'luxury_light_show', 'drone_swarm', 'Happy', 'New Year', '#38BDF8', '#FDE047', 4.1, -345, 'countdown_321_tension', 'Montserrat'],
+    ['intro_en_drone_dove_xmas', '🕊️ 无人机振翅白鸽化英文 · Merry Christmas', '夜空无人机群先拼出扇翅和平白鸽，再丝滑重组为双色英文 Merry Christmas', 'luxury_light_show', 'drone_flapping_dove', 'Merry', 'Christmas', '#7DD3FC', '#F43F5E', 4.2, -345, 'sacred_angelic_choir', 'Montserrat'],
+    ['intro_en_cartier_xmas', '🎀 卡地亚流金丝带英文 · Merry Christmas', '双股 3D 流金丝带前后穿插缠绕双层高定英文，尾词点亮圣诞绯红与十字星芒', 'luxury_light_show', 'cartier_gold_ribbon', 'Merry', 'Christmas', '#FEF3C7', '#E11D48', 4.0, -345, 'morning_sheer_harp', 'Playfair Display'],
+    ['intro_en_willow_nye', '🎆 迪士尼垂柳金烟花英文 · Happy New Year', '流光金星升空绽放长曝光垂柳金雨礼花，璀璨照亮高定英文 Happy New Year', 'luxury_light_show', 'weeping_willow_pyro', 'Happy', 'New Year', '#FFFBEB', '#FBBF24', 4.0, -345, 'curtain_grand_fanfare', 'Cinzel'],
+    ['intro_en_aurora_holy_night', '❄️ 极光冰晶飘雪英文 · Holy Night', '北欧冰晶青蓝与香槟金琉璃灯串映照英文 Holy Night，伴随飘雪与尾词金粉粒子', 'luxury_light_show', 'xmas_aurora_crystal', 'Holy', 'Night', '#67E8F9', '#FACC15', 4.0, -345, 'winter_crystal_bells', 'Playfair Display'],
+    ['intro_en_vogue_nye', '🥂 Vogue高定宽银幕眩光英文 · HAPPY NEW YEAR', '零底框高定罗马衬线英文排版 + 宽银幕蓝金横拉眩光扫过，尾词镀金变色闪耀', 'luxury_light_show', 'editorial_flare', 'HAPPY', 'NEW YEAR', '#F8FAFC', '#FDE68A', 3.9, -340, 'prism_glass_shimmer', 'Cinzel'],
+    ['intro_en_bless_daily', '🙏 全年日常祝福烛光英文 · God Bless You', '365天日常通用！百点暖橘烛火大光圈散景升腾，英文 God Bless You 尾词温暖变色绽放微粒', 'luxury_light_show', 'sanctuary_candle_bokeh', 'God Bless', 'You', '#FEF3C7', '#FB7185', 4.0, -340, 'sacred_worship_strings_swell', 'Playfair Display'],
+].forEach(([id, name, tag, layout, subStyle, leadTxt, tailTxt, c1, c2, dur, offY, audioId, fontFam]) => {
+    INTRO_COUNTDOWN_PRESETS[id] = {
+        id,
+        name,
+        tag,
+        intro_style: id,
+        intro_name: name,
+        intro_desc: tag,
+        intro_category: layout === 'neon_bulb_digit' ? 'neon_digit' : 'nye_2027',
+        intro_layout: layout,
+        intro_is_new: true,
+        duration: dur,
+        intro_duration: dur,
+        intro_delay_body: true,
+        intro_curtain_theme: 'midnight_star',
+        intro_curtain_style: subStyle,
+        intro_color1: c1,
+        intro_color2: c2,
+        intro_tail_color: c2,
+        intro_tail_particles: true,
+        intro_phrase_lead: leadTxt,
+        intro_phrase_tail: tailTxt,
+        intro_top_text: '',
+        intro_center_mode: 'holiday_phrase',
+        intro_center_text: `${leadTxt}|${tailTxt}`,
+        intro_date_format: 'mmdd',
+        intro_transition_from: leadTxt,
+        intro_transition_to: tailTxt,
+        intro_target_date: '12-25',
+        intro_day_offset: 0,
+        intro_bottom_text: '',
+        intro_top_font_family: 'Montserrat',
+        intro_center_font_family: fontFam || 'Playfair Display',
+        intro_bottom_font_family: 'Montserrat',
+        intro_center_fontsize: 196,
+        intro_center_color: c1,
+        intro_center_stroke_color: c2,
+        intro_ring_theme: 'gold_ivory',
+        intro_snow_enabled: false,
+        intro_snow_density: 0,
+        intro_backdrop_scrim: 0,
+        intro_offset_y: offY,
+        intro_audio_preset: audioId,
     };
 });
 
@@ -2130,9 +3276,14 @@ function createIntroCountdownOverlay(opts = {}) {
         intro_top_color: opts.intro_top_color || preset.intro_top_color || '#FFFFFF',
         intro_center_mode: centerMode,
         intro_center_text: opts.intro_center_text ?? preset.intro_center_text ?? '37',
+        intro_phrase_lead: opts.intro_phrase_lead !== undefined ? String(opts.intro_phrase_lead) : (preset.intro_phrase_lead ?? ''),
+        intro_phrase_tail: opts.intro_phrase_tail !== undefined ? String(opts.intro_phrase_tail) : (preset.intro_phrase_tail ?? ''),
+        intro_tail_color: opts.intro_tail_color || preset.intro_tail_color || preset.intro_color2 || '',
+        intro_tail_particles: opts.intro_tail_particles !== undefined ? Boolean(opts.intro_tail_particles) : (preset.intro_tail_particles !== undefined ? Boolean(preset.intro_tail_particles) : true),
         intro_date_format: opts.intro_date_format || preset.intro_date_format || 'mmdd',
         intro_transition_from: opts.intro_transition_from !== undefined ? String(opts.intro_transition_from) : (preset.intro_transition_from ?? '2026'),
         intro_transition_to: opts.intro_transition_to !== undefined ? String(opts.intro_transition_to) : (preset.intro_transition_to ?? '2027'),
+        intro_tail_only: opts.intro_tail_only !== undefined ? Boolean(opts.intro_tail_only) : (preset.intro_tail_only !== undefined ? Boolean(preset.intro_tail_only) : true),
         intro_target_date: opts.intro_target_date !== undefined ? opts.intro_target_date : (preset.intro_target_date !== undefined ? preset.intro_target_date : (centerMode === 'today_date' ? '' : '12-25')),
         intro_day_offset: Number(opts.intro_day_offset ?? preset.intro_day_offset ?? 0) || 0,
         intro_center_font_family: opts.intro_center_font_family || preset.intro_center_font_family || 'Anton',
@@ -2199,9 +3350,14 @@ function applyIntroCountdownPreset(ov, presetId) {
     ov.intro_top_text = preset.intro_top_text ?? '';
     ov.intro_center_mode = preset.intro_center_mode || 'fixed';
     ov.intro_center_text = preset.intro_center_text ?? '';
+    ov.intro_phrase_lead = preset.intro_phrase_lead ?? '';
+    ov.intro_phrase_tail = preset.intro_phrase_tail ?? '';
+    ov.intro_tail_color = preset.intro_tail_color || preset.intro_color2 || '';
+    ov.intro_tail_particles = preset.intro_tail_particles !== undefined ? Boolean(preset.intro_tail_particles) : true;
     ov.intro_date_format = preset.intro_date_format || 'mmdd';
     ov.intro_transition_from = preset.intro_transition_from ?? '2026';
     ov.intro_transition_to = preset.intro_transition_to ?? '2027';
+    ov.intro_tail_only = preset.intro_tail_only !== undefined ? Boolean(preset.intro_tail_only) : true;
     ov.intro_target_date = preset.intro_target_date !== undefined ? preset.intro_target_date : (ov.intro_center_mode === 'today_date' ? '' : '12-25');
     ov.intro_day_offset = preset.intro_day_offset || 0;
     ov.intro_bottom_text = preset.intro_bottom_text ?? '';
@@ -2398,8 +3554,13 @@ function resolveIntroOverlayConfig(spec, overrides = {}) {
     assignIfDefined('intro_top_color', 'intro_top_color', 'top_color');
     assignIfDefined('intro_center_mode', 'intro_center_mode', 'center_mode');
     assignIfDefined('intro_center_text', 'intro_center_text', 'center_text');
+    assignIfDefined('intro_phrase_lead', 'intro_phrase_lead', 'phrase_lead', 'lead_text');
+    assignIfDefined('intro_phrase_tail', 'intro_phrase_tail', 'phrase_tail', 'tail_text');
+    assignIfDefined('intro_tail_color', 'intro_tail_color', 'tail_color');
+    assignBoolIfDefined('intro_tail_particles', 'intro_tail_particles', 'tail_particles');
     assignIfDefined('intro_transition_from', 'intro_transition_from', 'transition_from', 'from_num');
     assignIfDefined('intro_transition_to', 'intro_transition_to', 'transition_to', 'to_num');
+    assignBoolIfDefined('intro_tail_only', 'intro_tail_only', 'tail_only');
     assignIfDefined('intro_target_date', 'intro_target_date', 'target_date');
     assignIfDefined('intro_center_font_family', 'intro_center_font_family', 'center_font_family');
     assignIfDefined('intro_center_color', 'intro_center_color', 'center_color');
@@ -2521,9 +3682,11 @@ function isIntroSuppressingBodySubtitles(overlays, currentTime, options = {}) {
  */
 function createStickerOverlay(opts = {}) {
     const kind = String(opts.sticker_kind || opts.kind || 'jingle_bell').trim() || 'jingle_bell';
+    const isLux = kind.startsWith('lux_') || kind.startsWith('morph_') || kind.startsWith('neon_word_') || kind.startsWith('warn_');
     const meta = (typeof window !== 'undefined' && window.HOLIDAY_ICON_MAP && window.HOLIDAY_ICON_MAP[kind]) || null;
     const defaultLabel = meta ? `${meta.emoji} ${meta.label}` : `🎄 ${kind}`;
-    const size = Math.max(48, Math.min(800, Number(opts.w ?? opts.size ?? 260) || 260));
+    const defaultSize = isLux ? 380 : 260;
+    const size = Math.max(48, Math.min(800, Number(opts.w ?? opts.size ?? defaultSize) || defaultSize));
     const h = Math.max(48, Math.min(800, Number(opts.h ?? size) || size));
     return {
         id: opts.id || ('ov_stk_' + Math.random().toString(36).slice(2, 8)),
@@ -2531,17 +3694,22 @@ function createStickerOverlay(opts = {}) {
         name: opts.name || defaultLabel,
         sticker_kind: kind,
         sticker_text: opts.sticker_text !== undefined ? String(opts.sticker_text) : '',
+        sticker_lead: opts.sticker_lead !== undefined ? String(opts.sticker_lead) : '',
+        sticker_tail: opts.sticker_tail !== undefined ? String(opts.sticker_tail) : '',
         sticker_from: opts.sticker_from !== undefined ? String(opts.sticker_from) : '',
         sticker_to: opts.sticker_to !== undefined ? String(opts.sticker_to) : '',
+        sticker_tail_only: opts.sticker_tail_only !== undefined ? Boolean(opts.sticker_tail_only) : true,
         sticker_color: opts.sticker_color ? String(opts.sticker_color) : '',
+        sticker_tail_color: opts.sticker_tail_color ? String(opts.sticker_tail_color) : '',
+        sticker_particles: opts.sticker_particles !== undefined ? Boolean(opts.sticker_particles) : true,
         sticker_media_path: opts.sticker_media_path ? String(opts.sticker_media_path) : '',
         sticker_media_kind: opts.sticker_media_kind ? String(opts.sticker_media_kind) : '',
         sticker_key_mode: opts.sticker_key_mode || 'auto',
         sticker_key_tolerance: opts.sticker_key_tolerance !== undefined ? Number(opts.sticker_key_tolerance) : 36,
-        sticker_shadow: opts.sticker_shadow !== false,
+        sticker_shadow: opts.sticker_shadow !== undefined ? Boolean(opts.sticker_shadow) : !isLux,
         sticker_sparkles: Boolean(opts.sticker_sparkles),
-        x: opts.x !== undefined ? Number(opts.x) : 410,
-        y: opts.y !== undefined ? Number(opts.y) : 230,
+        x: opts.x !== undefined ? Number(opts.x) : (isLux ? Math.round(540 - size / 2) : 410),
+        y: opts.y !== undefined ? Number(opts.y) : (isLux ? 185 : 230),
         w: size,
         h,
         rotation: opts.rotation !== undefined ? Number(opts.rotation) : 0,
@@ -2553,10 +3721,12 @@ function createStickerOverlay(opts = {}) {
         anim_in_duration: opts.anim_in_duration ?? 0.45,
         anim_out_type: opts.anim_out_type || 'fade',
         anim_out_duration: opts.anim_out_duration ?? 0.25,
-        cta_loop_anim: opts.cta_loop_anim || (kind.startsWith('neon_digit_') ? 'pulse' : 'sway_bell'),
+        cta_loop_anim: opts.cta_loop_anim || (isLux ? 'float' : (kind.startsWith('neon_digit_') ? 'pulse' : 'sway_bell')),
         transition_preset: opts.transition_preset || 'none',
         intro_keep_visible: Boolean(opts.intro_keep_visible),
         _xmasComboTag: opts._xmasComboTag || undefined,
+        ...(opts._exporting ? { _exporting: true } : {}),
+        ...(opts._previewPlaying ? { _previewPlaying: true } : {}),
     };
 }
 
@@ -2610,13 +3780,44 @@ function _normalizeOverlayMediaPath(p) {
 }
 
 const _imageCache = {};
+const _imageCacheAccess = new Map();
 const _IMAGE_LOADING = { _loading: true }; // sentinel (truthy, prevents re-creation)
+const MAX_CACHED_OVERLAY_IMAGES = 64;
+const MAX_CACHED_OVERLAY_VIDEOS = 4;
+const MAX_CACHED_GIF_DECODERS = 8;
+
+function _disposeCachedImage(key) {
+    const img = _imageCache[key];
+    delete _imageCache[key];
+    _imageCacheAccess.delete(key);
+    if (!img || img === _IMAGE_LOADING) return;
+    try {
+        if (img.parentNode) img.parentNode.removeChild(img);
+        img.onload = null;
+        img.onerror = null;
+    } catch (_) {}
+}
+
+function _evictExcessCachedImages(maxKeep = MAX_CACHED_OVERLAY_IMAGES) {
+    if (_imageCacheAccess.size <= maxKeep) return;
+    const entries = [..._imageCacheAccess.entries()].sort((a, b) => a[1] - b[1]);
+    const removeCount = Math.max(0, entries.length - maxKeep);
+    for (let i = 0; i < removeCount; i++) {
+        _disposeCachedImage(entries[i][0]);
+    }
+}
 
 function primeImageCache(path, img) {
     if (!path || !img) return;
+    const now = Date.now();
     _imageCache[path] = img;
+    _imageCacheAccess.set(path, now);
     const norm = _normalizeOverlayMediaPath(path);
-    if (norm) _imageCache[norm] = img;
+    if (norm) {
+        _imageCache[norm] = img;
+        _imageCacheAccess.set(norm, now);
+    }
+    _evictExcessCachedImages(MAX_CACHED_OVERLAY_IMAGES);
 }
 
 /**
@@ -2626,7 +3827,10 @@ function _getCachedImage(path) {
     if (!path) return null;
     const cached = _imageCache[path];
     if (cached === _IMAGE_LOADING) return null;   // still loading
-    if (cached) return cached;                     // loaded Image
+    if (cached) {
+        _imageCacheAccess.set(path, Date.now());
+        return cached;                             // loaded Image
+    }
 
     const img = new Image();
     // Only set crossOrigin for http(s) — blob: and file: don't need it
@@ -2635,6 +3839,8 @@ function _getCachedImage(path) {
     const isGif = path.toLowerCase().endsWith('.gif');
     img.onload = () => {
         _imageCache[path] = img;
+        _imageCacheAccess.set(path, Date.now());
+        _evictExcessCachedImages(MAX_CACHED_OVERLAY_IMAGES);
         // GIF 需要挂到可见 DOM 中才能让 Chromium 推进动画帧
         if (isGif) _attachGifToDom(img);
         if (typeof window !== 'undefined' && typeof window.ReelsPreviewV2?.render === 'function') {
@@ -2647,7 +3853,10 @@ function _getCachedImage(path) {
             window._reelsState.overlayProxy.render();
         }
     };
-    img.onerror = () => { _imageCache[path] = null; }; // allow retry on error
+    img.onerror = () => {
+        _imageCache[path] = null;
+        _imageCacheAccess.delete(path);
+    }; // allow retry on error
     _imageCache[path] = _IMAGE_LOADING;
     img.src = _normalizeOverlayMediaPath(path);
     return null;
@@ -2668,7 +3877,35 @@ function _attachGifToDom(img) {
 }
 
 const _videoCache = {};
+let _videoAccessSeq = 0;
 let _overlayVideoDomContainer = null;
+
+function _disposeCachedVideo(key) {
+    const vid = _videoCache[key];
+    delete _videoCache[key];
+    if (!vid) return;
+    try { if (typeof vid.pause === 'function') vid.pause(); } catch (_) {}
+    try {
+        if (typeof vid.removeAttribute === 'function') vid.removeAttribute('src');
+        else vid.src = '';
+        if ('srcObject' in vid) vid.srcObject = null;
+        if (typeof vid.load === 'function') vid.load();
+    } catch (_) {}
+    try {
+        if (typeof vid.remove === 'function') vid.remove();
+        else if (vid.parentNode) vid.parentNode.removeChild(vid);
+    } catch (_) {}
+}
+
+function _evictExcessCachedVideos(maxKeep = MAX_CACHED_OVERLAY_VIDEOS) {
+    const keys = Object.keys(_videoCache);
+    if (keys.length <= maxKeep) return;
+    keys.sort((a, b) => ((_videoCache[a]?._lastOverlaySeq || 0) - (_videoCache[b]?._lastOverlaySeq || 0)));
+    const removeCount = Math.max(0, keys.length - maxKeep);
+    for (let i = 0; i < removeCount; i++) {
+        _disposeCachedVideo(keys[i]);
+    }
+}
 
 // Chromium/Electron 可能暂停完全脱离 DOM 的 <video> 解码器。插入轨的视频
 // 原先只存在于 JS 缓存中，因此路径和时间都正确，Canvas 仍拿不到可绘制帧。
@@ -2690,8 +3927,13 @@ function _attachOverlayVideoToDom(video) {
 
 function _getCachedVideo(path) {
     if (!path) return null;
-    if (_videoCache[path]) return _videoCache[path];
+    if (_videoCache[path]) {
+        _videoCache[path]._lastOverlaySeq = ++_videoAccessSeq;
+        return _videoCache[path];
+    }
+    _evictExcessCachedVideos(MAX_CACHED_OVERLAY_VIDEOS - 1);
     const vid = document.createElement('video');
+    vid._lastOverlaySeq = ++_videoAccessSeq;
     vid.src = _normalizeOverlayMediaPath(path);
     vid.muted = true;
     vid.loop = true;
@@ -2721,13 +3963,61 @@ function _getCachedVideo(path) {
 
 // ═══ GIF 逐帧解码器 (WebCodecs ImageDecoder API) ═══
 const _gifDecoderCache = {};
+let _gifAccessSeq = 0;
+
+function _disposeGifDecoder(key) {
+    const gifData = _gifDecoderCache[key];
+    delete _gifDecoderCache[key];
+    if (!gifData) return;
+    gifData._disposed = true;
+    try {
+        if (gifData.frames && typeof gifData.frames === 'object') {
+            for (const k of Object.keys(gifData.frames)) {
+                const frame = gifData.frames[k];
+                if (frame && typeof frame.close === 'function') {
+                    try { frame.close(); } catch (_) {}
+                }
+                delete gifData.frames[k];
+            }
+        }
+        if (gifData.decoder && typeof gifData.decoder.close === 'function') {
+            gifData.decoder.close();
+        }
+        gifData.decoder = null;
+    } catch (_) {}
+}
+
+function _evictExcessGifDecoders(maxKeep = MAX_CACHED_GIF_DECODERS) {
+    const keys = Object.keys(_gifDecoderCache);
+    if (keys.length <= maxKeep) return;
+    keys.sort((a, b) => ((_gifDecoderCache[a]?._lastOverlaySeq || 0) - (_gifDecoderCache[b]?._lastOverlaySeq || 0)));
+    const removeCount = Math.max(0, keys.length - maxKeep);
+    for (let i = 0; i < removeCount; i++) {
+        _disposeGifDecoder(keys[i]);
+    }
+}
+
+function pruneMediaCaches(options = {}) {
+    const keepVideos = Number.isFinite(options.keepVideos) ? Math.max(0, options.keepVideos) : 0;
+    const keepGifs = Number.isFinite(options.keepGifs) ? Math.max(0, options.keepGifs) : 2;
+    const keepImages = Number.isFinite(options.keepImages) ? Math.max(0, options.keepImages) : 24;
+    _evictExcessCachedVideos(keepVideos);
+    _evictExcessGifDecoders(keepGifs);
+    _evictExcessCachedImages(keepImages);
+}
 
 function _getGifDecoder(path) {
     if (!path) return null;
-    if (_gifDecoderCache[path]) return _gifDecoderCache[path];
+    if (_gifDecoderCache[path]) {
+        _gifDecoderCache[path]._lastOverlaySeq = ++_gifAccessSeq;
+        return _gifDecoderCache[path];
+    }
+    _evictExcessGifDecoders(MAX_CACHED_GIF_DECODERS - 1);
 
     // 创建解码器对象
     const gifData = {
+        _lastOverlaySeq: ++_gifAccessSeq,
+        _disposed: false,
         ready: false,
         failed: false,
         frameCount: 0,
@@ -3210,7 +4500,9 @@ function drawOverlay(ctx, origOv, currentTime = 0, canvasW = 1920, canvasH = 108
     const isAnimPreviewing = Boolean(!ov._exporting && ov._ctaAnimPreviewStart && perfObj);
     if (isAnimPreviewing) {
         const elapsed = (perfObj.now() - ov._ctaAnimPreviewStart) / 1000;
-        if (elapsed >= 0 && elapsed <= 2.8) {
+        const stkK = String(ov.sticker_kind || '');
+        const previewWindowSec = (stkK.startsWith('lux_') || stkK.startsWith('neon_word_')) ? 4.05 : 2.8;
+        if (elapsed >= 0 && elapsed <= previewWindowSec) {
             const inOffset = ov._loopPreviewImmediate
                 ? (ov.anim_in_type && ov.anim_in_type !== 'none' ? Math.max(0.05, parseFloat(ov.anim_in_duration || 0.3)) : 0)
                 : 0;
@@ -3502,14 +4794,42 @@ function _getAnimEngine() {
 }
 
 /**
+ * 计算多行固定标题的逐行拆分入场偏移（用于 split_converge 上下双向合拢 与 line_stagger_up 逐行错峰上滑）。
+ */
+function _computeSplitLineEntrance(lineIdx, totalLines, inType, progress, distPx = 68) {
+    if (progress >= 0.999 || (inType !== 'split_converge' && inType !== 'line_stagger_up')) {
+        return { dx: 0, dy: 0, alpha: 1 };
+    }
+    const p = Math.max(0, Math.min(1, Number(progress) || 0));
+    if (inType === 'split_converge') {
+        const ease = 1 - Math.pow(1 - p, 3);
+        const alpha = Math.min(1, p * 4.2);
+        if (totalLines <= 1) {
+            return { dx: 0, dy: -distPx * 0.62 * (1 - ease), alpha };
+        }
+        const dir = lineIdx === 0 ? -1 : 1;
+        return { dx: 0, dy: dir * distPx * (1 - ease), alpha };
+    }
+    const count = Math.max(1, totalLines);
+    const span = count > 1 ? 0.68 : 1.0;
+    const step = count > 1 ? (1 - span) / (count - 1) : 0;
+    const localP = Math.max(0, Math.min(1, (p - lineIdx * step) / span));
+    const ease = 1 - Math.pow(1 - localP, 3);
+    return { dx: 0, dy: distPx * 0.72 * (1 - ease), alpha: Math.min(1, localP * 2.4) };
+}
+
+/**
  * 统一处理覆层入场/出场动画及出现后的持续动态（如来电震动、呼吸放大、Q弹弹出、上下滑入等）。
  */
 function _applyOverlayInOutAnim(ctx, ov, currentTime, start, end, centerX, centerY, slideDist = 140) {
     let animOpFactor = 1;
-    const inType = ov.anim_in_type || 'none';
+    const rawInType = ov.anim_in_type || 'none';
+    const isPerLineTextAnim = (rawInType === 'split_converge' || rawInType === 'line_stagger_up')
+        && (ov.type === 'textcard' || ov.type === 'text');
+    const inType = isPerLineTextAnim ? 'none' : rawInType;
     const outType = ov.anim_out_type || 'none';
     const loopType = ov.cta_loop_anim || 'none';
-    const inDur = inType !== 'none' ? Math.max(0.05, parseFloat(ov.anim_in_duration || 0.3)) : 0;
+    const inDur = rawInType !== 'none' ? Math.max(0.05, parseFloat(ov.anim_in_duration || 0.3)) : 0;
     const outDur = outType !== 'none' ? Math.max(0.05, parseFloat(ov.anim_out_duration || 0.3)) : 0;
 
     const animEng = _getAnimEngine();
@@ -3547,6 +4867,9 @@ function _applyOverlayInOutAnim(ctx, ov, currentTime, start, end, centerX, cente
                     : inProgress;
                 const sc = 1 + 0.65 * (1 - b);
                 scaleX *= sc; scaleY *= sc;
+            } else if (inType === 'split_converge' || inType === 'line_stagger_up') {
+                const ease = 1 - Math.pow(1 - inProgress, 3);
+                extraDy += (inType === 'split_converge' ? -slideDist * 0.55 : slideDist * 0.55) * (1 - ease);
             }
         }
 
@@ -3874,12 +5197,24 @@ function _drawStickerOverlay(ctx, ov, x, y, w, h, currentTime = 0) {
             ? drawHolidayStickerIcon
             : (typeof window !== 'undefined' && typeof window.drawHolidayStickerIcon === 'function' ? window.drawHolidayStickerIcon : null);
         if (drawHolidayFn) {
+            const isLivePlaying = Boolean(
+                ov._exporting ||
+                ov._previewPlaying ||
+                ov._ctaAnimPreviewStart ||
+                (typeof window !== 'undefined' && window._reelsState?.playing)
+            );
             drawn = Boolean(drawHolidayFn(ctx, kind, cx, cy, drawDiameter, {
                 time: currentTime,
                 text: ov.sticker_text,
+                lead: ov.sticker_lead,
+                tail: ov.sticker_tail,
                 from: ov.sticker_from,
                 to: ov.sticker_to,
+                tailOnly: ov.sticker_tail_only !== false,
                 glowColor: ov.sticker_color,
+                tailColor: ov.sticker_tail_color,
+                particles: ov.sticker_particles !== false,
+                pausedPreview: !isLivePlaying,
             }));
         }
         if (!drawn) {
@@ -4155,6 +5490,51 @@ function _drawTextOverlay(ctx, ov, x, y, w, h, currentTime) {
     // 自动换行
     const lines = _wrapText(ctx, content, boxW);
     const lineHeight = fontSize * 1.3 + lineSpacing;
+
+    const textInType = ov.anim_in_type || ov.anim_in || 'none';
+    const isTextSplitAnim = !ov._staticPreview && (textInType === 'split_converge' || textInType === 'line_stagger_up');
+    const textStartSec = parseFloat(ov.start || 0);
+    const textInDur = Math.max(0.05, parseFloat(ov.anim_in_duration ?? ov.anim_in_dur ?? 0.45));
+    const textInProgress = isTextSplitAnim
+        ? Math.max(0, Math.min(1, ((Number(currentTime) || 0) - textStartSec) / textInDur))
+        : 1;
+    if (isTextSplitAnim && textInProgress < 0.999) {
+        const splitDist = Math.max(42, fontSize * 1.05);
+        for (let li = 0; li < lines.length; li++) {
+            const tr = _computeSplitLineEntrance(li, lines.length, textInType, textInProgress, splitDist);
+            if (tr.alpha <= 0.01) continue;
+            const lineStr = lines[li];
+            const yc = boxY + fontSize + li * lineHeight + tr.dy;
+            const lx = _alignX(ctx, lineStr, boxX, boxW, align) + tr.dx;
+            ctx.save();
+            ctx.globalAlpha = (ctx.globalAlpha || 1) * tr.alpha;
+            if (ov.shadow_enabled) {
+                const sx = parseFloat(ov.shadow_offset_x ?? 4);
+                const sy = parseFloat(ov.shadow_offset_y ?? 4);
+                const blur = parseFloat(ov.shadow_blur ?? 4);
+                const shadowAlpha = (ov.shadow_opacity ?? 120) / 255;
+                ctx.save();
+                ctx.shadowColor = _withAlpha(ov.shadow_color || '#000000', shadowAlpha);
+                ctx.shadowBlur = blur;
+                ctx.shadowOffsetX = sx;
+                ctx.shadowOffsetY = sy;
+                ctx.fillStyle = ov.color || '#FFFFFF';
+                ctx.fillText(lineStr, lx, yc);
+                ctx.restore();
+            }
+            if (ov.use_stroke) {
+                ctx.strokeStyle = ov.stroke_color || '#000000';
+                ctx.lineWidth = parseFloat(ov.stroke_width ?? 2) * 2;
+                ctx.lineJoin = 'round';
+                ctx.miterLimit = 2;
+                ctx.strokeText(lineStr, lx, yc);
+            }
+            ctx.fillStyle = ov.color || '#FFFFFF';
+            ctx.fillText(lineStr, lx, yc);
+            ctx.restore();
+        }
+        return;
+    }
 
     // 入/出场动画已由 drawOverlay() 统一处理，此处不再重复
 
@@ -5130,9 +6510,29 @@ function _drawTextCardOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime
 
     // ── 绘制文字与其独立背景 ──
     let currentY = textY + padT;
+    const _rawCardInType = ov.anim_in_type || ov.anim_in || 'none';
+    const _cardSplitAnimType = (!ov._staticPreview && (_rawCardInType === 'split_converge' || _rawCardInType === 'line_stagger_up'))
+        ? _rawCardInType
+        : 'none';
+    const _cardSplitInDur = Math.max(0.05, parseFloat(ov.anim_in_duration ?? ov.anim_in_dur ?? 0.45));
+    const _cardSplitProgress = _cardSplitAnimType !== 'none'
+        ? Math.max(0, Math.min(1, ((Number(currentTime) || 0) - start) / _cardSplitInDur))
+        : 1;
+    const _cardHasMultiSections = (hasTitle ? 1 : 0) + (hasBody ? 1 : 0) + (hasFooter ? 1 : 0) >= 2;
+    const _cardSplitDist = Math.max(46, (titleFontSize || bodyFontSize || 56) * 1.08);
+    const _getSectionSplitTr = (secIdx, lineIdx, lineCount) => {
+        if (_cardSplitAnimType === 'none' || _cardSplitProgress >= 0.999) return { dx: 0, dy: 0, alpha: 1 };
+        if (_cardHasMultiSections) {
+            const secCount = (hasTitle ? 1 : 0) + (hasBody ? 1 : 0) + (hasFooter ? 1 : 0);
+            return _computeSplitLineEntrance(secIdx, secCount, _cardSplitAnimType, _cardSplitProgress, _cardSplitDist);
+        }
+        return _computeSplitLineEntrance(lineIdx, lineCount, _cardSplitAnimType, _cardSplitProgress, _cardSplitDist);
+    };
+    let _activeSecOrd = 0;
 
     // ── 绘制标题文字 ──
     if (hasTitle) {
+        const _myTitleSecOrd = _activeSecOrd++;
         const disableOffsets = useAutoFit || useAutoCenterV;
         const customX = disableOffsets ? 0 : (ov.title_offset_x || 0);
         const customY = disableOffsets ? 0 : (ov.title_offset_y || 0);
@@ -5174,29 +6574,35 @@ function _drawTextCardOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime
                 _drawInlineBgGroup(ctx, 'title', boxes, titleFM.ascent, titleFM.descent, titleFontSize, fx);
             }
             if (typeof _drawRichLine !== 'undefined') _drawRichLine._searchFrom = 0;
-            for (const line of drawTitleLines) {
-                const lx = _alignX(ctx, line, _sectionX(tW, customX), tW, ov.title_align || 'center');
+            for (let _tli = 0; _tli < drawTitleLines.length; _tli++) {
+                const line = drawTitleLines[_tli];
+                const _tSplit = _getSectionSplitTr(_myTitleSecOrd, _tli, drawTitleLines.length);
+                const lx = _alignX(ctx, line, _sectionX(tW, customX), tW, ov.title_align || 'center') + _tSplit.dx;
+                const drawTy = ty + _tSplit.dy;
+                ctx.save();
+                ctx.globalAlpha = (ctx.globalAlpha || 1) * _tSplit.alpha;
                 if (fx.strokeW > 0) {
                     ctx.strokeStyle = fx.strokeC;
                     ctx.lineWidth = fx.strokeW;
                     ctx.lineJoin = 'round';
-                    ctx.strokeText(line, lx, ty);
+                    ctx.strokeText(line, lx, drawTy);
                 }
                 // ── 富文本检测 (含自动着色) ──
                 const _titleMerged = _getAutoColorMergedRanges(ov, 'title', ov.title_text);
                 const _titleRanges = _titleMerged || ov.title_styled_ranges;
                 if (_titleRanges && _titleRanges.length > 0 && typeof ReelsRichText !== 'undefined') {
-                    _drawRichLine(ctx, line, ov.title_text, _titleRanges, lx, ty,
+                    _drawRichLine(ctx, line, ov.title_text, _titleRanges, lx, drawTy,
                         ov.title_color || '#1A1A1A', titleFontSize, titleFamily, titleFallback, titleWeight, ov.title_letter_spacing || 0,
                         _sectionX(tW, customX), tW, ov.title_align || 'center', ov.title_gradient_direction || 'horizontal');
                 } else {
                     if (!indep && ov.title_color_from_style) {
                         ctx.fillStyle = _resolveTitleColor(ov.title_color_from_style);
                     } else {
-                        ctx.fillStyle = _resolveOverlayTextFill(ctx, ov.title_color || '#1A1A1A', lx, ty, titleFontSize, ctx.measureText(line).width, ov.title_gradient_direction || 'horizontal');
+                        ctx.fillStyle = _resolveOverlayTextFill(ctx, ov.title_color || '#1A1A1A', lx, drawTy, titleFontSize, ctx.measureText(line).width, ov.title_gradient_direction || 'horizontal');
                     }
-                    ctx.fillText(line, lx, ty);
+                    ctx.fillText(line, lx, drawTy);
                 }
+                ctx.restore();
                 ty += titleLineH;
             }
             ctx.restore();
@@ -5329,6 +6735,7 @@ function _drawTextCardOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime
 
     // ── 绘制内容文字 ──
     if (hasBody) {
+        const _myBodySecOrd = _activeSecOrd++;
         const disableOffsets = useAutoFit || useAutoCenterV;
         const customX = disableOffsets ? 0 : (ov.body_offset_x || 0);
         const customY = disableOffsets ? 0 : (ov.body_offset_y || 0);
@@ -5377,25 +6784,31 @@ function _drawTextCardOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime
                 _drawInlineBgGroup(ctx, 'body', boxes, bodyFM.ascent, bodyFM.descent, bodyFontSize, fx);
             }
             if (typeof _drawRichLine !== 'undefined') _drawRichLine._searchFrom = 0;
-            for (const line of drawBodyLines) {
-                const lx = _alignX(ctx, line, _sectionX(bW, customX), bW, ov.body_align || 'center');
+            for (let _bli = 0; _bli < drawBodyLines.length; _bli++) {
+                const line = drawBodyLines[_bli];
+                const _bSplit = _getSectionSplitTr(_myBodySecOrd, _bli, drawBodyLines.length);
+                const lx = _alignX(ctx, line, _sectionX(bW, customX), bW, ov.body_align || 'center') + _bSplit.dx;
+                const drawBy = by + _bSplit.dy;
+                ctx.save();
+                ctx.globalAlpha = (ctx.globalAlpha || 1) * _bSplit.alpha;
                 if (fx.strokeW > 0) {
                     ctx.strokeStyle = fx.strokeC;
                     ctx.lineWidth = fx.strokeW;
                     ctx.lineJoin = 'round';
-                    ctx.strokeText(line, lx, by);
+                    ctx.strokeText(line, lx, drawBy);
                 }
                 // ── 富文本检测 (含自动着色) ──
                 const _bodyMerged = _getAutoColorMergedRanges(ov, 'body', ov.body_text);
                 const _bodyRanges = _bodyMerged || ov.body_styled_ranges;
                 if (_bodyRanges && _bodyRanges.length > 0 && typeof ReelsRichText !== 'undefined') {
-                    _drawRichLine(ctx, line, ov.body_text, _bodyRanges, lx, by,
+                    _drawRichLine(ctx, line, ov.body_text, _bodyRanges, lx, drawBy,
                         ov.body_color || '#333333', bodyFontSize, bodyFamily, bodyFallback, bodyWeight, ov.body_letter_spacing || 0,
                         _sectionX(bW, customX), bW, ov.body_align || 'center', ov.body_gradient_direction || 'horizontal');
                 } else {
-                    ctx.fillStyle = _resolveOverlayTextFill(ctx, ov.body_color || '#333333', lx, by, bodyFontSize, ctx.measureText(line).width, ov.body_gradient_direction || 'horizontal');
-                    ctx.fillText(line, lx, by);
+                    ctx.fillStyle = _resolveOverlayTextFill(ctx, ov.body_color || '#333333', lx, drawBy, bodyFontSize, ctx.measureText(line).width, ov.body_gradient_direction || 'horizontal');
+                    ctx.fillText(line, lx, drawBy);
                 }
+                ctx.restore();
                 by += bodyLineH;
             }
             ctx.restore();
@@ -9134,72 +10547,131 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
                 : (legacyDefaultLeftX ? (clipX + clipW / 2) : fromX);
             const titleDrawX = useCenterAnchor ? titleAxisX - tTextW / 2 : titleAxisX;
 
-            // 标题独立背景
-            if (ov.scroll_title_bg_enabled && titleLines.length > 0) {
-                _drawScrollTitleBackground(ctx, ov, titleLines, titleDrawX, titleDrawY, tTextW, tLineH, titleBlockH, tSize, tAlign, tLetterSpacing);
-            }
+            // ── 固定标题独立入场动画（支持延迟出现、上下双向合拢、错峰上滑、淡入、Pop、上下滑入） ──
+            const _tAnimIn = !ov._staticPreview ? String(ov.scroll_title_anim_in || 'none') : 'none';
+            const _tAnimDelay = Math.max(0, parseFloat(ov.scroll_title_anim_delay ?? 0) || 0);
+            const _tAnimDur = Math.max(0.05, parseFloat(ov.scroll_title_anim_dur ?? 0.45) || 0.45);
+            const _ovStartSec = Math.max(0, parseFloat(ov.start || 0) || 0);
+            const _tElapsed = (Number(currentTime) || 0) - (_ovStartSec + _tAnimDelay);
+            const _tAnimP = _tAnimIn !== 'none' ? Math.max(0, Math.min(1, _tElapsed / _tAnimDur)) : 1;
+            const _tWaitingDelay = _tAnimIn !== 'none' && _tElapsed < -1e-4;
+            const _tIsSplitLine = _tAnimIn === 'split_converge' || _tAnimIn === 'line_stagger_up';
+            const _tSplitDist = Math.max(44, tSize * 1.05);
 
-            // 阴影
-            const tShadowEnabled = ov.scroll_title_shadow_enabled !== undefined ? ov.scroll_title_shadow_enabled : ov.shadow_enabled;
-            if (tShadowEnabled) {
-                ctx.save();
-                ctx.shadowColor = _withAlpha(ov.scroll_title_shadow_color || ov.shadow_color || '#000000', (ov.shadow_opacity || 120) / 255);
-                ctx.shadowBlur = parseFloat(ov.scroll_title_shadow_blur ?? ov.shadow_blur ?? 4);
-                ctx.shadowOffsetX = parseFloat(ov.scroll_title_shadow_x ?? ov.shadow_offset_x ?? 2);
-                ctx.shadowOffsetY = parseFloat(ov.scroll_title_shadow_y ?? ov.shadow_offset_y ?? 2);
+            if (_tWaitingDelay) {
+                ctx.restore();
+            } else {
+                if (!_tIsSplitLine && _tAnimIn !== 'none' && _tAnimP < 0.999) {
+                    const ease = 1 - Math.pow(1 - _tAnimP, 3);
+                    const tCx = titleDrawX + tTextW * 0.5;
+                    const tCy = titleDrawY + titleBlockH * 0.5;
+                    ctx.globalAlpha = (ctx.globalAlpha || 1) * (_tAnimIn === 'fade' ? _tAnimP : Math.min(1, _tAnimP * 2.5));
+                    if (_tAnimIn === 'pop') {
+                        const sc = _getAnimEngine()?.computePopScale ? _getAnimEngine().computePopScale(_tAnimP) : (0.7 + 0.3 * ease);
+                        ctx.translate(tCx, tCy);
+                        ctx.scale(sc, sc);
+                        ctx.translate(-tCx, -tCy);
+                    } else if (_tAnimIn === 'slide_down') {
+                        ctx.translate(0, -_tSplitDist * (1 - ease));
+                    } else if (_tAnimIn === 'slide_up') {
+                        ctx.translate(0, _tSplitDist * (1 - ease));
+                    }
+                }
+
+                const _lineTr = (li) => _tIsSplitLine
+                    ? _computeSplitLineEntrance(li, titleLines.length, _tAnimIn, _tAnimP, _tSplitDist)
+                    : { dx: 0, dy: 0, alpha: 1 };
+
+                // 标题独立背景
+                if (ov.scroll_title_bg_enabled && titleLines.length > 0 && (!_tIsSplitLine || _tAnimP >= 0.15)) {
+                    ctx.save();
+                    if (_tIsSplitLine && _tAnimP < 0.999) ctx.globalAlpha = (ctx.globalAlpha || 1) * Math.min(1, _tAnimP * 1.6);
+                    _drawScrollTitleBackground(ctx, ov, titleLines, titleDrawX, titleDrawY, tTextW, tLineH, titleBlockH, tSize, tAlign, tLetterSpacing);
+                    ctx.restore();
+                }
+
+                // 阴影
+                const tShadowEnabled = ov.scroll_title_shadow_enabled !== undefined ? ov.scroll_title_shadow_enabled : ov.shadow_enabled;
+                if (tShadowEnabled) {
+                    ctx.save();
+                    ctx.shadowColor = _withAlpha(ov.scroll_title_shadow_color || ov.shadow_color || '#000000', (ov.shadow_opacity || 120) / 255);
+                    ctx.shadowBlur = parseFloat(ov.scroll_title_shadow_blur ?? ov.shadow_blur ?? 4);
+                    ctx.shadowOffsetX = parseFloat(ov.scroll_title_shadow_x ?? ov.shadow_offset_x ?? 2);
+                    ctx.shadowOffsetY = parseFloat(ov.scroll_title_shadow_y ?? ov.shadow_offset_y ?? 2);
+                    ctx.fillStyle = tColor;
+                    let ty = titleDrawY + tSize;
+                    for (let li = 0; li < titleLines.length; li++) {
+                        const line = titleLines[li];
+                        const tr = _lineTr(li);
+                        ctx.save();
+                        ctx.globalAlpha = (ctx.globalAlpha || 1) * tr.alpha;
+                        const lx = _alignX(ctx, line, titleDrawX, tTextW, tAlign, tLetterSpacing) + tr.dx;
+                        const drawTy = ty + tr.dy;
+                        if (typeof _fillTextWithLetterSpacing !== 'undefined' && tLetterSpacing !== 0 && typeof ctx.letterSpacing === 'undefined') {
+                            _fillTextWithLetterSpacing(ctx, line, lx, drawTy, tLetterSpacing);
+                        } else {
+                            ctx.fillText(line, lx, drawTy);
+                        }
+                        ctx.restore();
+                        ty += tLineH;
+                    }
+                    ctx.restore();
+                }
+                // 描边
+                const tStrokeWidth = parseFloat(ov.scroll_title_stroke_width ?? ov.stroke_width ?? 0);
+                const tUseStroke = tStrokeWidth > 0;
+                if (tUseStroke) {
+                    ctx.save();
+                    ctx.strokeStyle = ov.scroll_title_stroke_color || ov.stroke_color || '#000000';
+                    ctx.lineWidth = tStrokeWidth * 2;
+                    ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+                    let ty = titleDrawY + tSize;
+                    for (let li = 0; li < titleLines.length; li++) {
+                        const line = titleLines[li];
+                        const tr = _lineTr(li);
+                        ctx.save();
+                        ctx.globalAlpha = (ctx.globalAlpha || 1) * tr.alpha;
+                        const lx = _alignX(ctx, line, titleDrawX, tTextW, tAlign, tLetterSpacing) + tr.dx;
+                        const drawTy = ty + tr.dy;
+                        if (typeof _strokeTextWithLetterSpacing !== 'undefined' && tLetterSpacing !== 0 && typeof ctx.letterSpacing === 'undefined') {
+                            _strokeTextWithLetterSpacing(ctx, line, lx, drawTy, tLetterSpacing);
+                        } else {
+                            ctx.strokeText(line, lx, drawTy);
+                        }
+                        ctx.restore();
+                        ty += tLineH;
+                    }
+                    ctx.restore();
+                }
+                // 填充
+                if (typeof _drawRichLine !== 'undefined') _drawRichLine._searchFrom = 0;
                 ctx.fillStyle = tColor;
                 let ty = titleDrawY + tSize;
-                for (const line of titleLines) {
-                    if (typeof _fillTextWithLetterSpacing !== 'undefined' && tLetterSpacing !== 0 && typeof ctx.letterSpacing === 'undefined') {
-                        _fillTextWithLetterSpacing(ctx, line, _alignX(ctx, line, titleDrawX, tTextW, tAlign, tLetterSpacing), ty, tLetterSpacing);
+                for (let li = 0; li < titleLines.length; li++) {
+                    const line = titleLines[li];
+                    const tr = _lineTr(li);
+                    const lx = _alignX(ctx, line, titleDrawX, tTextW, tAlign, tLetterSpacing) + tr.dx;
+                    const drawTy = ty + tr.dy;
+                    const _scrollTitleMerged1 = _getAutoColorMergedRanges(ov, 'scroll_title', titleText);
+                    const _scrollTitleRanges1 = _scrollTitleMerged1 || ov.scroll_title_styled_ranges;
+                    const lineW = ctx.measureText(line).width;
+                    ctx.save();
+                    ctx.globalAlpha = (ctx.globalAlpha || 1) * tr.alpha;
+                    ctx.fillStyle = _resolveOverlayTextFill(ctx, tColor, lx, drawTy, tSize, lineW, ov.scroll_title_gradient_direction || 'horizontal');
+                    if (_scrollTitleRanges1 && _scrollTitleRanges1.length > 0 && typeof ReelsRichText !== 'undefined') {
+                        _drawRichLine(ctx, line, titleText, _scrollTitleRanges1, lx, drawTy, tColor, tSize, tFamily, tFallback, tWeight, tLetterSpacing, undefined, undefined, undefined, ov.scroll_title_gradient_direction || 'horizontal');
                     } else {
-                        ctx.fillText(line, _alignX(ctx, line, titleDrawX, tTextW, tAlign, tLetterSpacing), ty);
+                        if (typeof _fillTextWithLetterSpacing !== 'undefined' && tLetterSpacing !== 0 && typeof ctx.letterSpacing === 'undefined') {
+                            _fillTextWithLetterSpacing(ctx, line, lx, drawTy, tLetterSpacing);
+                        } else {
+                            ctx.fillText(line, lx, drawTy);
+                        }
                     }
+                    ctx.restore();
                     ty += tLineH;
                 }
                 ctx.restore();
             }
-            // 描边
-            const tStrokeWidth = parseFloat(ov.scroll_title_stroke_width ?? ov.stroke_width ?? 0);
-            const tUseStroke = tStrokeWidth > 0;
-            if (tUseStroke) {
-                ctx.save();
-                ctx.strokeStyle = ov.scroll_title_stroke_color || ov.stroke_color || '#000000';
-                ctx.lineWidth = tStrokeWidth * 2;
-                ctx.lineJoin = 'round'; ctx.miterLimit = 2;
-                let ty = titleDrawY + tSize;
-                for (const line of titleLines) {
-                    if (typeof _strokeTextWithLetterSpacing !== 'undefined' && tLetterSpacing !== 0 && typeof ctx.letterSpacing === 'undefined') {
-                        _strokeTextWithLetterSpacing(ctx, line, _alignX(ctx, line, titleDrawX, tTextW, tAlign, tLetterSpacing), ty, tLetterSpacing);
-                    } else {
-                        ctx.strokeText(line, _alignX(ctx, line, titleDrawX, tTextW, tAlign, tLetterSpacing), ty);
-                    }
-                    ty += tLineH;
-                }
-                ctx.restore();
-            }
-            // 填充
-            if (typeof _drawRichLine !== 'undefined') _drawRichLine._searchFrom = 0;
-            ctx.fillStyle = tColor;
-            let ty = titleDrawY + tSize;
-            for (const line of titleLines) {
-                const lx = _alignX(ctx, line, titleDrawX, tTextW, tAlign, tLetterSpacing);
-                const _scrollTitleMerged1 = _getAutoColorMergedRanges(ov, 'scroll_title', titleText);
-                const _scrollTitleRanges1 = _scrollTitleMerged1 || ov.scroll_title_styled_ranges;
-                const lineW = ctx.measureText(line).width;
-                ctx.fillStyle = _resolveOverlayTextFill(ctx, tColor, lx, ty, tSize, lineW, ov.scroll_title_gradient_direction || 'horizontal');
-                if (_scrollTitleRanges1 && _scrollTitleRanges1.length > 0 && typeof ReelsRichText !== 'undefined') {
-                    _drawRichLine(ctx, line, titleText, _scrollTitleRanges1, lx, ty, tColor, tSize, tFamily, tFallback, tWeight, tLetterSpacing, undefined, undefined, undefined, ov.scroll_title_gradient_direction || 'horizontal');
-                } else {
-                    if (typeof _fillTextWithLetterSpacing !== 'undefined' && tLetterSpacing !== 0 && typeof ctx.letterSpacing === 'undefined') {
-                        _fillTextWithLetterSpacing(ctx, line, lx, ty, tLetterSpacing);
-                    } else {
-                        ctx.fillText(line, lx, ty);
-                    }
-                }
-                ty += tLineH;
-            }
-            ctx.restore();
 
             // ── 标题装饰线 ──
             if (ov.scroll_title_deco_enabled && titleLines.length > 0) {
@@ -12922,6 +14394,106 @@ const ReelsBrushEngine = {
             rimWidth: 2.4,
             shadowColor: 'rgba(28, 18, 10, 0.42)',
             shadowBlur: 11,
+            shadowOffsetY: 4,
+        },
+        nye_crystal_pill: {
+            label: '🎆 时代广场午夜冰晶霓虹胶囊牌 (深海蓝毛玻璃+冰青霓虹双框+钻石星芒)',
+            mode: 'xmas_ribbon',
+            baseColor: '#0A1935',
+            rimColor: '#38BDF8',
+            rimWidth: 2.6,
+            shadowColor: 'rgba(8, 47, 73, 0.58)',
+            shadowBlur: 14,
+            shadowOffsetY: 4,
+        },
+        nye_royal_velvet: {
+            label: '🥂 皇家曜石黑金丝绒礼宾带 (黑曜天鹅绒+双层香槟金框+四角菱形金星)',
+            mode: 'xmas_ribbon',
+            baseColor: '#0E0C0A',
+            rimColor: '#FBBF24',
+            rimWidth: 2.6,
+            shadowColor: 'rgba(0, 0, 0, 0.58)',
+            shadowBlur: 14,
+            shadowOffsetY: 4,
+        },
+        nye_confetti_cream: {
+            label: '🎉 跨年礼花彩带暖奶油庆典胶囊 (奶油庆典卡+金红蓝礼花碎屑+琥珀金边)',
+            mode: 'xmas_ribbon',
+            baseColor: '#FFFDF7',
+            rimColor: '#F59E0B',
+            rimWidth: 2.4,
+            shadowColor: 'rgba(30, 27, 75, 0.38)',
+            shadowBlur: 12,
+            shadowOffsetY: 4,
+        },
+        bbq_butcher_paper: {
+            label: '🍖 德州屠夫粉棕手撕油纸 (Pink Butcher Paper+烟熏油脂肌理+木刻双框)',
+            mode: 'xmas_ribbon',
+            baseColor: '#ECCCB2',
+            rimColor: '#7C2D12',
+            rimWidth: 2.4,
+            shadowColor: 'rgba(28, 12, 6, 0.48)',
+            shadowBlur: 13,
+            shadowOffsetY: 4,
+        },
+        bbq_grill_marks: {
+            label: '🥩 铸铁烤架45°菱形焦痕木牌 (深褐炙烤木底+铸铁烙纹+四角黄铜铆钉)',
+            mode: 'xmas_ribbon',
+            baseColor: '#2B140C',
+            rimColor: '#D97706',
+            rimWidth: 2.4,
+            shadowColor: 'rgba(12, 5, 2, 0.56)',
+            shadowBlur: 13,
+            shadowOffsetY: 4,
+        },
+        bbq_glaze_pill: {
+            label: '🍯 波本甜辣烤肉酱油亮琥珀胶囊 (浓郁焦糖红棕酱色+顶部高光油亮反射带)',
+            mode: 'xmas_ribbon',
+            baseColor: '#69190A',
+            rimColor: '#F59E0B',
+            rimWidth: 2.2,
+            shadowColor: 'rgba(24, 6, 2, 0.52)',
+            shadowBlur: 13,
+            shadowOffsetY: 4,
+        },
+        bbq_gingham_check: {
+            label: '🧺 美式后院烧烤红白格野餐垫卡 (经典Gingham红白格纹外框+奶油白内芯)',
+            mode: 'xmas_ribbon',
+            baseColor: '#FFFDF9',
+            rimColor: '#DC2626',
+            rimWidth: 3.0,
+            shadowColor: 'rgba(28, 16, 12, 0.42)',
+            shadowBlur: 12,
+            shadowOffsetY: 4,
+        },
+        bbq_oak_brand: {
+            label: '🪵 德州西部牧场烙铁焦边橡木牌 (烟熏橡木横纹+焦黑烙铁边+四角铁钉)',
+            mode: 'xmas_ribbon',
+            baseColor: '#3E1F10',
+            rimColor: '#B45309',
+            rimWidth: 2.8,
+            shadowColor: 'rgba(15, 6, 2, 0.55)',
+            shadowBlur: 14,
+            shadowOffsetY: 5,
+        },
+        bbq_neon_sign_frame: {
+            label: '🏮 美式66号公路烤肉酒馆复古霓虹灯箱 (暗棕金属底+暖橙招牌红双霓虹管)',
+            mode: 'xmas_ribbon',
+            baseColor: '#1C0D08',
+            rimColor: '#FB923C',
+            rimWidth: 3.0,
+            shadowColor: 'rgba(234, 88, 12, 0.46)',
+            shadowBlur: 16,
+            shadowOffsetY: 4,
+        },
+        bbq_smoke_wisp: {
+            label: '🔥 12小时果木慢熏柔焦暖炭衬带 (半透果木炭黑柔雾+琥珀微光金边)',
+            mode: 'xmas_ribbon',
+            baseColor: '#1E110B',
+            rimColor: '#F59E0B',
+            rimWidth: 1.6,
+            shadowColor: 'rgba(15, 7, 3, 0.48)',
+            shadowBlur: 14,
             shadowOffsetY: 4,
         },
         ..._buildMinimalTextBackingStyles(),
@@ -19667,6 +21239,288 @@ const ReelsBrushEngine = {
                     if (i === activeLines.length - 1) {
                         this._drawRemembrancePoppyOrnament(ctx, bx + bw - 8, by + bh - 6, ornScale, true);
                     }
+                } else if (styleId === 'nye_crystal_pill') {
+                    // 🎆 时代广场午夜冰晶霓虹胶囊牌
+                    const pillR = Math.min(bh * 0.48, bw * 0.5);
+                    const cGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+                    cGrad.addColorStop(0, 'rgba(14, 30, 68, 0.92)');
+                    cGrad.addColorStop(0.5, 'rgba(8, 20, 48, 0.94)');
+                    cGrad.addColorStop(1, 'rgba(5, 13, 34, 0.95)');
+                    ctx.fillStyle = cGrad;
+                    _roundRect(ctx, bx, by, bw, bh, pillR);
+                    ctx.fill();
+                    ctx.shadowColor = '#0EA5E9';
+                    ctx.shadowBlur = 10;
+                    ctx.strokeStyle = '#38BDF8';
+                    ctx.lineWidth = 2.4;
+                    _roundRect(ctx, bx, by, bw, bh, pillR);
+                    ctx.stroke();
+                    ctx.shadowColor = 'transparent';
+                    ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+                    ctx.lineWidth = 1.1;
+                    _roundRect(ctx, bx + 4, by + 4, Math.max(4, bw - 8), Math.max(4, bh - 8), Math.max(2, pillR - 4));
+                    ctx.stroke();
+                    const starR = Math.max(6, Math.min(11, fs * 0.14));
+                    this._drawGoldStarOrnament(ctx, bx + 12, by + bh * 0.5, starR, '#7DD3FC');
+                    this._drawGoldStarOrnament(ctx, bx + bw - 12, by + bh * 0.5, starR, '#7DD3FC');
+                } else if (styleId === 'nye_royal_velvet') {
+                    // 🥂 皇家曜石黑金丝绒礼宾带
+                    const vGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+                    vGrad.addColorStop(0, '#1B1610');
+                    vGrad.addColorStop(0.5, '#0F0C09');
+                    vGrad.addColorStop(1, '#070604');
+                    ctx.fillStyle = vGrad;
+                    _roundRect(ctx, bx, by, bw, bh, Math.min(12, r));
+                    ctx.fill();
+                    ctx.shadowColor = 'transparent';
+                    ctx.strokeStyle = '#FBBF24';
+                    ctx.lineWidth = 2.4;
+                    _roundRect(ctx, bx, by, bw, bh, Math.min(12, r));
+                    ctx.stroke();
+                    ctx.strokeStyle = 'rgba(253, 230, 138, 0.62)';
+                    ctx.lineWidth = 1.1;
+                    _roundRect(ctx, bx + 4, by + 4, Math.max(4, bw - 8), Math.max(4, bh - 8), Math.max(2, Math.min(12, r) - 3));
+                    ctx.stroke();
+                    const starR = Math.max(6.5, Math.min(11, fs * 0.14));
+                    this._drawGoldStarOrnament(ctx, bx + 10, by + 6, starR, '#FDE047');
+                    this._drawGoldStarOrnament(ctx, bx + bw - 10, by + bh - 6, starR * 0.9, '#FDE047');
+                } else if (styleId === 'nye_confetti_cream') {
+                    // 🎉 跨年礼花彩带暖奶油庆典胶囊
+                    const pillR = Math.min(24, bh * 0.44, bw * 0.5);
+                    const crGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+                    crGrad.addColorStop(0, '#FFFDF9');
+                    crGrad.addColorStop(1, '#FEF3C7');
+                    ctx.fillStyle = crGrad;
+                    _roundRect(ctx, bx, by, bw, bh, pillR);
+                    ctx.fill();
+                    ctx.shadowColor = 'transparent';
+                    ctx.save();
+                    _roundRect(ctx, bx, by, bw, bh, pillR);
+                    ctx.clip();
+                    const confColors = ['#F59E0B', '#EF4444', '#3B82F6', '#EC4899', '#10B981'];
+                    const confCount = Math.max(8, Math.min(20, Math.floor(bw / 34)));
+                    for (let ci = 0; ci < confCount; ci++) {
+                        const cxDot = bx + 14 + ((ci * 43 + i * 19) % Math.max(16, bw - 28));
+                        const cyDot = by + ((ci % 2 === 0) ? 6 + (ci * 5) % 10 : bh - 8 - (ci * 5) % 10);
+                        ctx.save();
+                        ctx.translate(cxDot, cyDot);
+                        ctx.rotate((ci * 0.7) % Math.PI);
+                        ctx.fillStyle = confColors[ci % confColors.length];
+                        ctx.globalAlpha = 0.82;
+                        ctx.fillRect(-4, -1.8, 8, 3.6);
+                        ctx.restore();
+                    }
+                    ctx.restore();
+                    ctx.strokeStyle = '#F59E0B';
+                    ctx.lineWidth = 2.2;
+                    _roundRect(ctx, bx, by, bw, bh, pillR);
+                    ctx.stroke();
+                } else if (styleId === 'bbq_butcher_paper') {
+                    // 🍖 德州 Pink Butcher Paper 屠夫粉棕手撕油纸 + 木刻双线印章框
+                    const bpGrad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+                    bpGrad.addColorStop(0, '#F5DEC9');
+                    bpGrad.addColorStop(0.52, '#EBC5A7');
+                    bpGrad.addColorStop(1, '#DFB08C');
+                    ctx.fillStyle = bpGrad;
+                    this._traceHandTornCardPath(ctx, bx, by, bw, bh, 2.8, 335 + i * 13);
+                    ctx.fill();
+                    ctx.shadowColor = 'transparent';
+                    ctx.save();
+                    this._traceHandTornCardPath(ctx, bx, by, bw, bh, 2.8, 335 + i * 13);
+                    ctx.clip();
+                    // Subtle warm smokehouse grease & kraft fibers
+                    ctx.fillStyle = 'rgba(154, 52, 18, 0.08)';
+                    ctx.beginPath();
+                    ctx.ellipse(bx + bw * 0.22, by + bh * 0.35, bw * 0.16, bh * 0.32, 0.2, 0, Math.PI * 2);
+                    ctx.ellipse(bx + bw * 0.78, by + bh * 0.68, bw * 0.18, bh * 0.28, -0.15, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(124, 45, 18, 0.14)';
+                    ctx.lineWidth = 1;
+                    for (let fx = bx + 12; fx < bx + bw - 10; fx += 26) {
+                        ctx.beginPath();
+                        ctx.moveTo(fx, by + 3);
+                        ctx.lineTo(fx + 10, by + bh - 3);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                    ctx.strokeStyle = '#7C2D12';
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    ctx.rect(bx + 5, by + 5, Math.max(4, bw - 10), Math.max(4, bh - 10));
+                    ctx.stroke();
+                    ctx.strokeStyle = 'rgba(185, 28, 28, 0.55)';
+                    ctx.lineWidth = 1.0;
+                    ctx.beginPath();
+                    ctx.rect(bx + 8, by + 8, Math.max(4, bw - 16), Math.max(4, bh - 16));
+                    ctx.stroke();
+                } else if (styleId === 'bbq_grill_marks') {
+                    // 🥩 铸铁烤架 45° 菱形焦痕牛排木牌 + 黄铜铆钉
+                    const gmGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+                    gmGrad.addColorStop(0, '#3B1B0E');
+                    gmGrad.addColorStop(0.55, '#261007');
+                    gmGrad.addColorStop(1, '#170904');
+                    ctx.fillStyle = gmGrad;
+                    _roundRect(ctx, bx, by, bw, bh, Math.min(12, r));
+                    ctx.fill();
+                    ctx.shadowColor = 'transparent';
+                    ctx.save();
+                    _roundRect(ctx, bx, by, bw, bh, Math.min(12, r));
+                    ctx.clip();
+                    ctx.strokeStyle = 'rgba(10, 4, 2, 0.62)';
+                    ctx.lineWidth = Math.max(3, fs * 0.055);
+                    const step = Math.max(20, Math.round(fs * 0.38));
+                    for (let gx = bx - bh; gx < bx + bw + bh; gx += step) {
+                        ctx.beginPath();
+                        ctx.moveTo(gx, by - 4);
+                        ctx.lineTo(gx + bh + 8, by + bh + 4);
+                        ctx.stroke();
+                        ctx.beginPath();
+                        ctx.moveTo(gx + bh + 8, by - 4);
+                        ctx.lineTo(gx, by + bh + 4);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                    ctx.strokeStyle = '#D97706';
+                    ctx.lineWidth = 2.2;
+                    _roundRect(ctx, bx, by, bw, bh, Math.min(12, r));
+                    ctx.stroke();
+                    for (const [rxDot, ryDot] of [[bx + 9, by + 9], [bx + bw - 9, by + 9], [bx + 9, by + bh - 9], [bx + bw - 9, by + bh - 9]]) {
+                        ctx.fillStyle = '#F59E0B';
+                        ctx.strokeStyle = '#451A03';
+                        ctx.lineWidth = 1.1;
+                        ctx.beginPath();
+                        ctx.arc(rxDot, ryDot, 3.2, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                } else if (styleId === 'bbq_glaze_pill') {
+                    // 🍯 波本甜辣烤肉酱琥珀红棕油亮胶囊
+                    const pillR = Math.min(26, bh * 0.46, bw * 0.5);
+                    const glGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+                    glGrad.addColorStop(0, '#9A2B15');
+                    glGrad.addColorStop(0.48, '#6E1909');
+                    glGrad.addColorStop(1, '#3D0B04');
+                    ctx.fillStyle = glGrad;
+                    _roundRect(ctx, bx, by, bw, bh, pillR);
+                    ctx.fill();
+                    ctx.shadowColor = 'transparent';
+                    // Glossy top glaze reflection highlight
+                    const shineGrad = ctx.createLinearGradient(bx, by + 2, bx, by + bh * 0.44);
+                    shineGrad.addColorStop(0, 'rgba(255, 237, 213, 0.34)');
+                    shineGrad.addColorStop(1, 'rgba(255, 237, 213, 0.0)');
+                    ctx.fillStyle = shineGrad;
+                    _roundRect(ctx, bx + 6, by + 3, Math.max(8, bw - 12), Math.max(6, bh * 0.40), Math.max(4, pillR * 0.7));
+                    ctx.fill();
+                    ctx.strokeStyle = '#F59E0B';
+                    ctx.lineWidth = 2.0;
+                    _roundRect(ctx, bx, by, bw, bh, pillR);
+                    ctx.stroke();
+                } else if (styleId === 'bbq_gingham_check') {
+                    // 🧺 美式红白格野餐餐垫卡片 (Gingham Checkered Border + Cream Inner Core)
+                    const checkR = Math.min(14, r);
+                    ctx.fillStyle = '#FFFFFF';
+                    _roundRect(ctx, bx, by, bw, bh, checkR);
+                    ctx.fill();
+                    ctx.shadowColor = 'transparent';
+                    ctx.save();
+                    _roundRect(ctx, bx, by, bw, bh, checkR);
+                    ctx.clip();
+                    const cell = Math.max(9, Math.round(fs * 0.16));
+                    ctx.fillStyle = 'rgba(220, 38, 38, 0.48)';
+                    for (let cxG = bx; cxG < bx + bw; cxG += cell * 2) {
+                        ctx.fillRect(cxG, by, cell, bh);
+                    }
+                    for (let cyG = by; cyG < by + bh; cyG += cell * 2) {
+                        ctx.fillRect(bx, cyG, bw, cell);
+                    }
+                    ctx.restore();
+                    const rimInset = Math.max(6, Math.min(11, fs * 0.13));
+                    ctx.fillStyle = 'rgba(255, 253, 248, 0.95)';
+                    _roundRect(ctx, bx + rimInset, by + rimInset * 0.75, Math.max(8, bw - rimInset * 2), Math.max(8, bh - rimInset * 1.5), Math.max(4, checkR - 4));
+                    ctx.fill();
+                    ctx.strokeStyle = '#B91C1C';
+                    ctx.lineWidth = 1.6;
+                    _roundRect(ctx, bx + rimInset, by + rimInset * 0.75, Math.max(8, bw - rimInset * 2), Math.max(8, bh - rimInset * 1.5), Math.max(4, checkR - 4));
+                    ctx.stroke();
+                    ctx.strokeStyle = '#991B1B';
+                    ctx.lineWidth = 2.0;
+                    _roundRect(ctx, bx, by, bw, bh, checkR);
+                    ctx.stroke();
+                } else if (styleId === 'bbq_oak_brand') {
+                    // 🪵 德州西部牧场烙铁焦边橡木横牌
+                    const notch = Math.min(10, bh * 0.16);
+                    const oakGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+                    oakGrad.addColorStop(0, '#5C2D16');
+                    oakGrad.addColorStop(0.5, '#3E1E0E');
+                    oakGrad.addColorStop(1, '#241007');
+                    ctx.fillStyle = oakGrad;
+                    ctx.beginPath();
+                    ctx.moveTo(bx + notch, by);
+                    ctx.lineTo(bx + bw - notch, by);
+                    ctx.lineTo(bx + bw, by + notch);
+                    ctx.lineTo(bx + bw, by + bh - notch);
+                    ctx.lineTo(bx + bw - notch, by + bh);
+                    ctx.lineTo(bx + notch, by + bh);
+                    ctx.lineTo(bx, by + bh - notch);
+                    ctx.lineTo(bx, by + notch);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.shadowColor = 'transparent';
+                    // Wood grain lines
+                    ctx.strokeStyle = 'rgba(251, 191, 36, 0.12)';
+                    ctx.lineWidth = 1.1;
+                    for (const gyFrac of [0.26, 0.52, 0.76]) {
+                        ctx.beginPath();
+                        ctx.moveTo(bx + notch + 6, by + bh * gyFrac);
+                        ctx.bezierCurveTo(bx + bw * 0.35, by + bh * (gyFrac - 0.04), bx + bw * 0.68, by + bh * (gyFrac + 0.04), bx + bw - notch - 6, by + bh * gyFrac);
+                        ctx.stroke();
+                    }
+                    // Scorched branding iron double border
+                    ctx.strokeStyle = '#140703';
+                    ctx.lineWidth = 3.2;
+                    ctx.stroke();
+                    ctx.strokeStyle = '#D97706';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.rect(bx + notch * 0.8 + 3, by + 4, Math.max(6, bw - notch * 1.6 - 6), Math.max(6, bh - 8));
+                    ctx.stroke();
+                } else if (styleId === 'bbq_neon_sign_frame') {
+                    // 🏮 美式 66 号公路烤肉酒馆复古霓虹灯箱
+                    const signR = Math.min(16, r);
+                    const bgGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+                    bgGrad.addColorStop(0, 'rgba(32, 14, 9, 0.92)');
+                    bgGrad.addColorStop(1, 'rgba(16, 7, 4, 0.95)');
+                    ctx.fillStyle = bgGrad;
+                    _roundRect(ctx, bx, by, bw, bh, signR);
+                    ctx.fill();
+                    ctx.shadowColor = '#EA580C';
+                    ctx.shadowBlur = 14;
+                    ctx.strokeStyle = '#FB923C';
+                    ctx.lineWidth = 2.8;
+                    _roundRect(ctx, bx, by, bw, bh, signR);
+                    ctx.stroke();
+                    ctx.shadowColor = '#EF4444';
+                    ctx.shadowBlur = 8;
+                    ctx.strokeStyle = '#FCA5A5';
+                    ctx.lineWidth = 1.3;
+                    _roundRect(ctx, bx + 5, by + 5, Math.max(6, bw - 10), Math.max(6, bh - 10), Math.max(3, signR - 4));
+                    ctx.stroke();
+                    ctx.shadowColor = 'transparent';
+                } else if (styleId === 'bbq_smoke_wisp') {
+                    // 🔥 12小时果木慢熏柔焦暖炭衬带
+                    const wispR = Math.min(20, bh * 0.42);
+                    const smGrad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+                    smGrad.addColorStop(0, 'rgba(28, 15, 9, 0.68)');
+                    smGrad.addColorStop(0.5, 'rgba(41, 21, 12, 0.82)');
+                    smGrad.addColorStop(1, 'rgba(28, 15, 9, 0.68)');
+                    ctx.fillStyle = smGrad;
+                    _roundRect(ctx, bx, by, bw, bh, wispR);
+                    ctx.fill();
+                    ctx.shadowColor = 'transparent';
+                    ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+                    ctx.lineWidth = 1.3;
+                    _roundRect(ctx, bx + 2, by + 2, Math.max(6, bw - 4), Math.max(6, bh - 4), Math.max(3, wispR - 2));
+                    ctx.stroke();
                 } else {
                     // 🎄 xmas_pine_snow: 松林绿覆雪字幕带 (森林绿底 + 顶部积雪波浪边 + 冬青红果)
                     const pGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
@@ -23016,7 +24870,7 @@ function _drawIntroCountdownOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, c
     const layoutMode = ov.intro_layout || 'ring';
     // 纯音效冲击开场 (audio_only): 画面保持 100% 透明纯净，仅在开篇播放冲击音效
     if (layoutMode === 'audio_only') return;
-    const isRevealTransition = layoutMode !== 'ring' && layoutMode !== 'kinetic_stack' && layoutMode !== 'neon_bulb_digit' && layoutMode !== 'nye_kinetic_reveal';
+    const isRevealTransition = layoutMode !== 'ring' && layoutMode !== 'kinetic_stack' && layoutMode !== 'neon_bulb_digit' && layoutMode !== 'luxury_light_show' && layoutMode !== 'nye_kinetic_reveal';
     const isSnapshotPausedAtZero = !ov._exporting && !ov._previewPlaying && rawElapsed <= 0.001;
     const fadeInDur = isRevealTransition
         ? 0
@@ -23094,6 +24948,12 @@ function _drawIntroCountdownOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, c
     }
     if ((ov.intro_layout || 'ring') === 'neon_bulb_digit') {
         return _drawNeonBulbDigitIntroOverlay(
+            ctx, ov, currentTime, start, end, dur, rawElapsed,
+            isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW || 1080, canvasH || 1920
+        );
+    }
+    if ((ov.intro_layout || 'ring') === 'luxury_light_show') {
+        return _drawLuxuryLightShowIntroOverlay(
             ctx, ov, currentTime, start, end, dur, rawElapsed,
             isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW || 1080, canvasH || 1920
         );
@@ -23270,6 +25130,49 @@ function _drawIntroCountdownOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, c
             helper.drawSparkBurst(ctx, leftX + preW + sufGap + newSufW * 0.5, textCy, flipFs * 0.72, isSnapshotPausedAtZero ? 0.38 : ph.burstP, ov.intro_center_color || '#FACC15');
         }
         ctx.restore();
+    } else if (ov.intro_center_mode === 'holiday_phrase') {
+        const helper = _getIntroTransitionHelper();
+        const phrase = splitUniversalHolidayPhrase(ov.intro_center_text, ov.intro_phrase_lead, ov.intro_phrase_tail);
+        const leadTxt = phrase.lead || 'Merry';
+        const tailRaw = phrase.tail || 'Christmas';
+        const uRing = isSnapshotPausedAtZero ? 0.56 : Math.max(0, Math.min(1, rawElapsed / Math.max(0.4, dur)));
+        const tailBase = (ov.intro_tail_color && ov.intro_tail_color.startsWith('#')) ? ov.intro_tail_color : (ov.intro_color2 || '#F43F5E');
+        const shiftK = uRing < 0.38 ? 0 : (uRing < 0.58 ? (uRing - 0.38) / 0.20 : 1);
+        const tailCol = _mixHexColors(tailBase, '#FDE047', shiftK * 0.55);
+        const maxInnerW = Math.max(120, R * 1.44);
+        const strokeW = Math.max(0, (Number(ov.intro_center_stroke_width ?? 10) || 0) * unitScale * 0.65);
+        const drawRingPhraseLine = (txt, yPos, baseFsPx, fillCol, scalePop = 1) => {
+            if (!txt) return;
+            ctx.save();
+            ctx.globalAlpha = baseOpacity;
+            let fs = baseFsPx;
+            ctx.font = `900 ${fs.toFixed(1)}px "${ov.intro_center_font_family || 'Playfair Display'}", Georgia, serif`;
+            const mw = ctx.measureText?.(txt)?.width || txt.length * fs * 0.56;
+            if (mw > maxInnerW && mw > 0) {
+                fs = Math.max(22, fs * (maxInnerW / mw));
+                ctx.font = `900 ${fs.toFixed(1)}px "${ov.intro_center_font_family || 'Playfair Display'}", Georgia, serif`;
+            }
+            ctx.translate(cx, yPos);
+            if (Math.abs(scalePop - 1) > 0.002) ctx.scale(scalePop, scalePop);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.lineJoin = 'round';
+            if (strokeW > 0.2 && typeof ctx.strokeText === 'function') {
+                ctx.lineWidth = strokeW * 1.6;
+                ctx.strokeStyle = ov.intro_center_stroke_color || '#0A0A0C';
+                ctx.strokeText(txt, 0, 0);
+            }
+            ctx.fillStyle = fillCol;
+            if (typeof ctx.fillText === 'function') ctx.fillText(txt, 0, 0);
+            ctx.restore();
+        };
+        const basePFs = Math.max(34, (Number(ov.intro_center_fontsize) || 180) * unitScale * 0.44);
+        const popTail = (uRing >= 0.40 && uRing <= 0.62) ? (1 + 0.08 * Math.sin(((uRing - 0.40) / 0.22) * Math.PI)) : 1;
+        drawRingPhraseLine(leadTxt, cy - basePFs * 0.56, basePFs * 0.82, ov.intro_center_color || '#FFFBEB', 1);
+        drawRingPhraseLine(tailRaw.replace(/^.+?(?:->|→)/, ''), cy + basePFs * 0.52, basePFs * 1.05, tailCol, popTail);
+        if (ov.intro_tail_particles !== false && uRing >= 0.40 && uRing < 0.95) {
+            helper.drawSparkBurst(ctx, cx, cy + basePFs * 0.52, basePFs * 1.15, (uRing - 0.40) / 0.55, tailCol);
+        }
     } else {
     let centerDisplay = String(ov.intro_center_text ?? '37');
     if (ov.intro_center_mode === 'days_to_date') {
@@ -23704,6 +25607,58 @@ function _sampleNeonMarqueeBulbPoints(text, fontFamily, fsPx) {
     return pts;
 }
 
+function _mixHexColors(hexA, hexB, frac = 0) {
+    const [r1, g1, b1] = _parseHexRgb(hexA, [245, 158, 11]);
+    const [r2, g2, b2] = _parseHexRgb(hexB, [253, 224, 71]);
+    const k = Math.max(0, Math.min(1, Number(frac) || 0));
+    const toH = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+    return `#${toH(r1 + (r2 - r1) * k)}${toH(g1 + (g2 - g1) * k)}${toH(b1 + (b2 - b1) * k)}`;
+}
+
+/**
+ * 智能拆分任意节日/日常祝福短语为「上行前段 (lead) + 独立变色尾词 (tail)」，
+ * 让所有数字/光影/霓虹预设都能一键复用为圣诞、新年、感恩节、母亲节、生日或日常祝福文案。
+ */
+function splitUniversalHolidayPhrase(rawText, explicitLead = '', explicitTail = '') {
+    const lExp = String(explicitLead ?? '').trim();
+    const tExp = String(explicitTail ?? '').trim();
+    if (lExp || tExp) {
+        if (lExp && tExp) return { isPhrase: true, lead: lExp, tail: tExp, joined: `${lExp}|${tExp}` };
+        const solo = tExp || lExp;
+        return { isPhrase: false, lead: '', tail: solo, joined: solo };
+    }
+    const s = String(rawText ?? '').trim();
+    if (!s) return { isPhrase: false, lead: '', tail: '', joined: '' };
+    if (s.includes('|') || s.includes('\n')) {
+        const parts = s.split(/[|\r\n]+/).map(p => p.trim()).filter(Boolean);
+        if (parts.length >= 2) {
+            const lead = parts[0];
+            const tail = parts.slice(1).join(' ');
+            return { isPhrase: true, lead, tail, joined: `${lead}|${tail}` };
+        }
+    }
+    if (!/(->|→|=>|➜)/.test(s) && /\s+/.test(s)) {
+        const words = s.split(/\s+/).filter(Boolean);
+        if (words.length >= 2) {
+            let lead;
+            let tail;
+            if (words.length === 3 && /^(new|mother'?s|father'?s|4th|saint|st\.?)$/i.test(words[1])) {
+                lead = words[0];
+                tail = `${words[1]} ${words[2]}`;
+            } else {
+                lead = words.slice(0, -1).join(' ');
+                tail = words[words.length - 1];
+            }
+            return { isPhrase: true, lead, tail, joined: `${lead}|${tail}` };
+        }
+    }
+    if (/^[\u4e00-\u9fff]{4,8}$/.test(s)) {
+        const cut = Math.floor(s.length / 2);
+        return { isPhrase: true, lead: s.slice(0, cut), tail: s.slice(cut), joined: `${s.slice(0, cut)}|${s.slice(cut)}` };
+    }
+    return { isPhrase: false, lead: '', tail: s, joined: s };
+}
+
 function _getIntroTransitionHelper() {
     const ext = (typeof globalThis !== 'undefined' && globalThis._reelsDigitFlipHelper)
         || (typeof window !== 'undefined' && window._reelsDigitFlipHelper);
@@ -23741,23 +25696,31 @@ function _getIntroTransitionHelper() {
             }
             return { oldAlpha: 0, oldDy: -0.58, oldScaleY: 0.08, newAlpha: 1, newDy: 0, newScaleY: 1, burstP: u < 0.96 ? (u - 0.42) / 0.54 : 0, mix: 1 };
         },
-        drawSparkBurst(ctx, cx, cy, spanR, burstP) {
+        drawSparkBurst(ctx, cx, cy, spanR, burstP, accentHex = '#F59E0B') {
             if (!(burstP > 0 && burstP < 1)) return;
             const fade = Math.sin(Math.min(1, burstP) * Math.PI);
-            for (let i = 0; i < 12; i++) {
-                const ang = (i / 12) * Math.PI * 2;
-                const dist = spanR * (0.25 + burstP);
-                ctx.fillStyle = `rgba(254, 240, 138, ${(0.9 * fade).toFixed(3)})`;
+            ctx.save();
+            for (let i = 0; i < 16; i++) {
+                const ang = (i / 16) * Math.PI * 2 + burstP * 0.35;
+                const ringMul = (i % 2 === 0) ? 1.0 : 0.68;
+                const dist = spanR * (0.22 + burstP * 0.95) * ringMul;
+                const px = cx + Math.cos(ang) * dist;
+                const py = cy + Math.sin(ang) * dist * 0.78 + (burstP * burstP) * spanR * 0.14;
+                const rDot = Math.max(1.6, spanR * (i % 3 === 0 ? 0.045 : 0.032) * fade);
+                ctx.fillStyle = (i % 3 === 0)
+                    ? _withAlpha('#FFFFFF', Math.min(1, 0.95 * fade))
+                    : ((i % 2 === 0) ? `rgba(254, 240, 138, ${(0.92 * fade).toFixed(3)})` : _withAlpha(accentHex || '#F59E0B', 0.88 * fade));
                 ctx.beginPath();
-                ctx.arc(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, Math.max(1.5, spanR * 0.038 * fade), 0, Math.PI * 2);
+                ctx.arc(px, py, rDot, 0, Math.PI * 2);
                 ctx.fill();
             }
+            ctx.restore();
         },
     };
 }
 
 /**
- * 渲染悬浮霓虹灯泡大数字覆层 (FB Reel 4481060895451003 同款: 发光紫红/鎏金霓虹轮廓 + 暖白小灯泡点阵 + 柔和光晕 + 跨年翻牌)
+ * 渲染悬浮霓虹灯泡大数字/多节日祝福词覆层 (FB Reel 4481060895451003 第一版同款: 发光立体霓虹管 + 暖白跑马灯泡点阵 + 尾词独立变色与粒子爆发)
  */
 function _drawNeonBulbDigitIntroOverlay(ctx, ov, currentTime, start, end, dur, rawElapsed, isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW, canvasH) {
     const mode = ov.intro_center_mode || 'fixed';
@@ -23787,9 +25750,7 @@ function _drawNeonBulbDigitIntroOverlay(ctx, ov, currentTime, start, end, dur, r
     const fontFamily = ov.intro_center_font_family || 'Georgia';
 
     const glowHex = (ov.intro_color1 && ov.intro_color1.startsWith('#')) ? ov.intro_color1 : (ov.intro_center_color || '#D946EF');
-    const bulbCoreHex = (ov.intro_color2 && ov.intro_color2.startsWith('#')) ? ov.intro_color2 : '#FFFBEB';
-    const bodyDeepHex = _shiftHexColor(glowHex, 0.56);
-    const bodyHiHex = _shiftHexColor(glowHex, 1.32);
+    const bulbCoreHex = (ov.intro_color2 && ov.intro_color2.startsWith('#') && mode !== 'holiday_phrase') ? ov.intro_color2 : '#FFFBEB';
 
     const drawMarqueeSegment = (segText, segCx, segCy, scaleY, alpha, colorHex, fontSizePx, tAnim, seedOffset = 0) => {
         if (!segText || alpha <= 0.02) return;
@@ -23828,7 +25789,7 @@ function _drawNeonBulbDigitIntroOverlay(ctx, ov, currentTime, start, end, dur, r
             const pt = bulbPts[i];
             const bx = pt.dx;
             const by = pt.dy;
-            const pulse = 0.80 + 0.20 * Math.sin(tAnim * 4.8 + (i + seedOffset) * 0.85);
+            const pulse = 0.78 + 0.22 * Math.sin(tAnim * 5.2 - (i + seedOffset) * 0.75);
             if (typeof ctx.createRadialGradient === 'function') {
                 const bg = ctx.createRadialGradient(bx, by, bulbR * 0.2, bx, by, bulbR * 2.4);
                 bg.addColorStop(0, _withAlpha(bulbCoreHex, 0.96 * pulse));
@@ -23864,6 +25825,90 @@ function _drawNeonBulbDigitIntroOverlay(ctx, ov, currentTime, start, end, dur, r
     }
 
     const tAnim = isSnapshotPausedAtZero ? 0.6 : rawElapsed;
+    const phraseInfo = (mode === 'holiday_phrase' || mode === 'fixed')
+        ? splitUniversalHolidayPhrase(displayTxt, mode === 'holiday_phrase' ? ov.intro_phrase_lead : '', mode === 'holiday_phrase' ? ov.intro_phrase_tail : '')
+        : { isPhrase: false, lead: '', tail: displayTxt, joined: displayTxt };
+
+    if (mode === 'holiday_phrase' || (mode === 'fixed' && phraseInfo.isPhrase)) {
+        const helper = _getIntroTransitionHelper();
+        const leadTxt = phraseInfo.lead;
+        const tailRaw = phraseInfo.tail || displayTxt;
+        const tailFlipMatch = tailRaw.match(/^(.+?)\s*(?:->|→|=>|➜)\s*(.+)$/);
+        const tailTargetHex = (ov.intro_tail_color && ov.intro_tail_color.startsWith('#'))
+            ? ov.intro_tail_color
+            : ((ov.intro_color2 && ov.intro_color2.startsWith('#') && ov.intro_color2.toUpperCase() !== '#FFFBEB') ? ov.intro_color2 : '#EF4444');
+        const u = isSnapshotPausedAtZero ? 0.56 : Math.max(0, Math.min(1, rawElapsed / Math.max(0.4, dur)));
+        const shiftP = u < 0.36 ? 0 : Math.min(1, (u - 0.36) / 0.18);
+        const activeTailHex = glowHex.toUpperCase() === tailTargetHex.toUpperCase()
+            ? _mixHexColors(glowHex, '#FDE047', Math.sin(shiftP * Math.PI) * 0.65)
+            : _mixHexColors(glowHex, tailTargetHex, shiftP);
+        const popBounce = (u >= 0.38 && u <= 0.60) ? (1 + 0.08 * Math.sin(((u - 0.38) / 0.22) * Math.PI)) : 1;
+
+        const maxStageW = Math.max(240, (canvasW || 1080) * 0.88);
+        let leadFs = leadTxt ? fsPx * 0.66 : 0;
+        let tailFs = leadTxt ? fsPx * 0.86 : fsPx;
+        if (leadTxt) {
+            ctx.font = `900 ${leadFs.toFixed(1)}px "${fontFamily}", "Times New Roman", serif`;
+            const lw = ctx.measureText?.(leadTxt)?.width || leadTxt.length * leadFs * 0.56;
+            if (lw > maxStageW && lw > 0) leadFs = Math.max(38, leadFs * (maxStageW / lw));
+        }
+        const sampleTailForMeasure = tailFlipMatch ? (tailFlipMatch[1].length >= tailFlipMatch[2].length ? tailFlipMatch[1] : tailFlipMatch[2]) : tailRaw;
+        ctx.font = `900 ${tailFs.toFixed(1)}px "${fontFamily}", "Times New Roman", serif`;
+        const tw = ctx.measureText?.(sampleTailForMeasure)?.width || sampleTailForMeasure.length * tailFs * 0.56;
+        if (tw > maxStageW && tw > 0) tailFs = Math.max(42, tailFs * (maxStageW / tw));
+
+        const leadCy = leadTxt ? (cy - tailFs * 0.54) : cy;
+        const tailCy = leadTxt ? (cy + leadFs * 0.58) : cy;
+
+        if (shiftP > 0.05 && typeof ctx.createRadialGradient === 'function') {
+            const tg = ctx.createRadialGradient(cx, tailCy, tailFs * 0.08, cx, tailCy, tailFs * 1.35);
+            tg.addColorStop(0, _withAlpha(activeTailHex, 0.42 * shiftP));
+            tg.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = tg;
+            ctx.beginPath();
+            ctx.arc(cx, tailCy, tailFs * 1.35, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        if (leadTxt) {
+            drawMarqueeSegment(leadTxt, cx, leadCy, 1, 1, glowHex, leadFs, tAnim, 0);
+        }
+
+        if (tailFlipMatch) {
+            const [tFrom, tTo] = [tailFlipMatch[1].trim(), tailFlipMatch[2].trim()];
+            const { prefix, oldSuffix, newSuffix } = helper.splitDiff(tFrom, tTo);
+            const ph = helper.computePhases(u);
+            ctx.font = `900 ${tailFs.toFixed(1)}px "${fontFamily}", "Times New Roman", serif`;
+            const preW = prefix ? (ctx.measureText?.(prefix)?.width || prefix.length * tailFs * 0.56) : 0;
+            const oldSufW = oldSuffix ? (ctx.measureText?.(oldSuffix)?.width || oldSuffix.length * tailFs * 0.56) : 0;
+            const newSufW = newSuffix ? (ctx.measureText?.(newSuffix)?.width || newSuffix.length * tailFs * 0.56) : 0;
+            const sufGap = prefix ? Math.max(4, tailFs * 0.045) : 0;
+            const totalW = preW + sufGap + (oldSufW + (newSufW - oldSufW) * ph.mix);
+            const leftX = cx - totalW * 0.5;
+            if (prefix) drawMarqueeSegment(prefix, leftX + preW * 0.5, tailCy, 1, 1, glowHex, tailFs, tAnim, 8);
+            drawMarqueeSegment(oldSuffix, leftX + preW + sufGap + oldSufW * 0.5, tailCy + (isSnapshotPausedAtZero ? -0.74 : ph.oldDy) * tailFs * 0.9, isSnapshotPausedAtZero ? 0.65 : ph.oldScaleY, isSnapshotPausedAtZero ? 0.36 : ph.oldAlpha, glowHex, tailFs, tAnim, 14);
+            drawMarqueeSegment(newSuffix, leftX + preW + sufGap + newSufW * 0.5, tailCy + (isSnapshotPausedAtZero ? 0.04 : ph.newDy) * tailFs * 0.9, isSnapshotPausedAtZero ? 1.04 : ph.newScaleY, isSnapshotPausedAtZero ? 1.0 : ph.newAlpha, activeTailHex, tailFs, tAnim, 24);
+            if (ov.intro_tail_particles !== false && (ph.burstP > 0 || isSnapshotPausedAtZero)) {
+                helper.drawSparkBurst(ctx, leftX + preW + sufGap + newSufW * 0.5, tailCy, tailFs * 0.92, isSnapshotPausedAtZero ? 0.38 : ph.burstP, activeTailHex);
+            }
+        } else {
+            drawMarqueeSegment(tailRaw, cx, tailCy, popBounce, 1, activeTailHex, tailFs, tAnim, 16);
+            const burstP = isSnapshotPausedAtZero ? 0.36 : ((u >= 0.38 && u < 0.92) ? (u - 0.38) / 0.54 : 0);
+            if (ov.intro_tail_particles !== false && burstP > 0) {
+                helper.drawSparkBurst(ctx, cx, tailCy, Math.max(tailFs * 1.05, Math.min(tw, maxStageW) * 0.48), burstP, activeTailHex);
+            }
+        }
+
+        ctx.restore();
+        const boxSpanW = Math.max(220, Math.min(maxStageW, Math.max(tw, leadFs * 2.5)) * 1.12);
+        const boxSpanH = leadTxt ? (leadFs + tailFs) * 1.25 : tailFs * 1.3;
+        ov._renderedX = cx - boxSpanW * 0.5;
+        ov._renderedY = cy - boxSpanH * 0.52;
+        ov._renderedW = boxSpanW;
+        ov._renderedH = Math.max(180, boxSpanH);
+        return;
+    }
+
     if (mode === 'transition_flip' || isDateFlip) {
         const helper = _getIntroTransitionHelper();
         const [fromStr, toStr] = isDateFlip
@@ -23936,8 +25981,2993 @@ function _drawNeonBulbDigitIntroOverlay(ctx, ov, currentTime, start, end, dur, r
     ov._renderedH = Math.max(160, fsPx * 1.2);
 }
 
+const _luxuryGlyphCloudCache = new Map();
+
+function _sampleLuxuryGlyphPointCloud(text, fontFamily, fsPx, maxPts = 196, italic = false) {
+    const textStr = String(text || '2027');
+    const hasPipe = textStr.includes('|');
+    const key = `${textStr}|${fontFamily}|${Math.round(fsPx)}|${maxPts}|${italic ? 1 : 0}`;
+    if (_luxuryGlyphCloudCache.has(key)) return _luxuryGlyphCloudCache.get(key);
+
+    let pts = [];
+    if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+        try {
+            const cH = hasPipe ? 228 : 156;
+            const c = document.createElement('canvas');
+            c.width = cH; c.height = cH;
+            const cctx = c && typeof c.getContext === 'function' ? c.getContext('2d') : null;
+            if (cctx && typeof cctx.getImageData === 'function' && typeof cctx.fillText === 'function') {
+                let probeFs = 72;
+                let cW = 240;
+                if (hasPipe) {
+                    const [rawL1, rawL2] = textStr.split('|');
+                    const l1 = (rawL1 || '').trim();
+                    const l2 = (rawL2 || '').trim();
+                    const maxLen = Math.max(l1.length, l2.length, 1);
+                    probeFs = maxLen >= 10 ? 44 : (maxLen >= 7 ? 52 : (maxLen >= 5 ? 62 : 74));
+                    const fs1 = Math.round(probeFs * 0.78);
+                    const fs2 = Math.round(probeFs * 0.94);
+                    const font1 = `${italic ? 'italic ' : ''}900 ${fs1}px "${fontFamily || 'Playfair Display'}", Georgia, serif`;
+                    const font2 = `${italic ? 'italic ' : ''}900 ${fs2}px "${fontFamily || 'Playfair Display'}", Georgia, serif`;
+                    cctx.font = font1;
+                    const w1 = l1 ? (cctx.measureText?.(l1)?.width || l1.length * fs1 * 0.58) : 0;
+                    cctx.font = font2;
+                    const w2 = l2 ? (cctx.measureText?.(l2)?.width || l2.length * fs2 * 0.58) : 0;
+                    cW = Math.max(180, Math.min(920, Math.ceil(Math.max(w1, w2) + 56)));
+                    if (c.width !== cW) c.width = cW;
+                    cctx.clearRect(0, 0, cW, cH);
+                    cctx.fillStyle = '#FFFFFF';
+                    cctx.textAlign = 'center';
+                    cctx.textBaseline = 'middle';
+                    if (l1) { cctx.font = font1; cctx.fillText(l1, cW * 0.5, cH * 0.28); }
+                    if (l2) { cctx.font = font2; cctx.fillText(l2, cW * 0.5, cH * 0.72); }
+                } else {
+                    const len = textStr.length;
+                    probeFs = len >= 9 ? 48 : (len >= 6 ? 58 : (len >= 4 ? 72 : (len >= 2 ? 92 : 112)));
+                    const fontSpec = `${italic ? 'italic ' : ''}900 ${probeFs}px "${fontFamily || 'Playfair Display'}", Georgia, serif`;
+                    cctx.font = fontSpec;
+                    const measuredW = cctx.measureText?.(textStr)?.width || len * probeFs * 0.60;
+                    cW = Math.max(160, Math.min(900, Math.ceil(measuredW + 52)));
+                    if (c.width !== cW) c.width = cW;
+                    cctx.clearRect(0, 0, cW, cH);
+                    cctx.fillStyle = '#FFFFFF';
+                    cctx.textAlign = 'center';
+                    cctx.textBaseline = 'middle';
+                    cctx.font = fontSpec;
+                    cctx.fillText(textStr, cW * 0.5, cH * 0.5);
+                }
+                const imgData = cctx.getImageData(0, 0, cW, cH);
+                const img = imgData && imgData.data;
+                if (img && img.length >= cW * cH * 4) {
+                    const numBuckets = Math.max(1, Math.min(24, Math.ceil(cW / 28)));
+                    const buckets = Array.from({ length: numBuckets }, () => []);
+                    for (let py = 2; py < cH - 2; py += 2) {
+                        for (let px = 2; px < cW - 2; px += 2) {
+                            const a = img[(py * cW + px) * 4 + 3];
+                            if (a < 150) continue;
+                            const aL = img[(py * cW + (px - 2)) * 4 + 3];
+                            const aR = img[(py * cW + (px + 2)) * 4 + 3];
+                            const aU = img[((py - 2) * cW + px) * 4 + 3];
+                            const aD = img[((py + 2) * cW + px) * 4 + 3];
+                            const isEdge = aL < 120 || aR < 120 || aU < 120 || aD < 120;
+                            const isTail = hasPipe ? (py >= cH * 0.50) : false;
+                            const bIdx = Math.min(numBuckets - 1, Math.floor((px / cW) * numBuckets));
+                            buckets[bIdx].push({ px, py, isEdge, isTail });
+                        }
+                    }
+                    const interleaved = [];
+                    buckets.forEach(arr => arr.sort((a, b) => (Number(b.isEdge) - Number(a.isEdge)) || (a.px - b.px) || (a.py - b.py)));
+                    const maxBucketLen = buckets.reduce((mx, arr) => Math.max(mx, arr.length), 0);
+                    for (let r = 0; r < maxBucketLen; r++) {
+                        for (let bi = 0; bi < numBuckets; bi++) {
+                            if (r < buckets[bi].length) interleaved.push(buckets[bi][r]);
+                        }
+                    }
+                    const minDist = maxPts >= 180 ? 3.8 : 6.2;
+                    const chosen = [];
+                    for (const h of interleaved) {
+                        if (chosen.every(p => Math.hypot(p.px - h.px, p.py - h.py) >= minDist)) {
+                            chosen.push(h);
+                            if (chosen.length >= maxPts) break;
+                        }
+                    }
+                    chosen.sort((a, b) => (Number(a.isTail) - Number(b.isTail)) || (a.px - b.px) || (a.py - b.py));
+                    const normScale = fsPx / probeFs;
+                    pts = chosen.map((p, idx) => ({
+                        dx: (p.px - cW * 0.5) * normScale,
+                        dy: (p.py - cH * 0.5) * normScale,
+                        edge: p.isEdge,
+                        isTail: Boolean(p.isTail),
+                        uOrder: chosen.length > 1 ? idx / (chosen.length - 1) : 0.5,
+                    }));
+                }
+            }
+        } catch (_) {
+            pts = [];
+        }
+    }
+
+    if (pts.length < 12) {
+        const rows = hasPipe
+            ? textStr.split('|').slice(0, 2).map((s, rIdx) => ({ str: s.trim() || (rIdx === 0 ? 'Merry' : 'Xmas'), dyOff: rIdx === 0 ? -fsPx * 0.44 : fsPx * 0.42, fsMul: rIdx === 0 ? 0.78 : 0.94, isTail: rIdx === 1 }))
+            : [{ str: textStr, dyOff: 0, fsMul: 1, isTail: false }];
+        const totalChars = Math.max(1, rows.reduce((acc, r) => acc + Math.max(1, r.str.length), 0));
+        let orderIdx = 0;
+        for (const row of rows) {
+            const slotCount = Math.max(1, row.str.length);
+            const rFs = fsPx * row.fsMul;
+            const totalW = rFs * 0.56 * slotCount;
+            const perChar = Math.max(6, Math.ceil((maxPts * (slotCount / totalChars)) / slotCount));
+            for (let i = 0; i < slotCount; i++) {
+                const ch = row.str[i];
+                if (ch === ' ') continue;
+                const cxSlot = -totalW * 0.5 + (i + 0.5) * (totalW / slotCount);
+                const tmpl = _NEON_DIGIT_FALLBACK_PTS[ch];
+                if (tmpl) {
+                    for (let j = 0; j < tmpl.length; j++) {
+                        const [nx, ny] = tmpl[j];
+                        pts.push({
+                            dx: cxSlot + (nx - 0.5) * rFs * 0.54,
+                            dy: row.dyOff + (ny - 0.5) * rFs * 0.74,
+                            edge: true,
+                            isTail: row.isTail,
+                            uOrder: 0,
+                        });
+                        orderIdx++;
+                    }
+                } else {
+                    for (let j = 0; j < perChar; j++) {
+                        const ang = (j / perChar) * Math.PI * 2 + (ch.charCodeAt(0) % 7) * 0.35;
+                        pts.push({
+                            dx: cxSlot + Math.cos(ang) * rFs * 0.21,
+                            dy: row.dyOff + Math.sin(ang) * rFs * 0.32,
+                            edge: j % 2 === 0,
+                            isTail: row.isTail,
+                            uOrder: 0,
+                        });
+                        orderIdx++;
+                    }
+                }
+            }
+        }
+        for (let idx = 0; idx < pts.length; idx++) {
+            pts[idx].uOrder = pts.length > 1 ? idx / (pts.length - 1) : 0.5;
+        }
+    }
+
+    if (_luxuryGlyphCloudCache.size > 64) {
+        const oldest = _luxuryGlyphCloudCache.keys().next().value;
+        _luxuryGlyphCloudCache.delete(oldest);
+    }
+    _luxuryGlyphCloudCache.set(key, pts);
+    return pts;
+}
+
+function _buildSacredStarTotemPoints(count, spanR) {
+    const out = [];
+    for (let i = 0; i < count; i++) {
+        const u = i / Math.max(1, count);
+        if (i < count * 0.68) {
+            const starU = i / Math.max(1, Math.floor(count * 0.68));
+            const spikes = 8;
+            const seg = starU * spikes * 2;
+            const idx = Math.floor(seg);
+            const frac = seg - idx;
+            const a0 = (idx / (spikes * 2)) * Math.PI * 2 - Math.PI * 0.5;
+            const a1 = ((idx + 1) / (spikes * 2)) * Math.PI * 2 - Math.PI * 0.5;
+            const r0 = idx % 2 === 0 ? (idx % 4 === 0 ? spanR * 1.05 : spanR * 0.72) : spanR * 0.24;
+            const r1 = (idx + 1) % 2 === 0 ? ((idx + 1) % 4 === 0 ? spanR * 1.05 : spanR * 0.72) : spanR * 0.24;
+            out.push({
+                dx: Math.cos(a0) * r0 * (1 - frac) + Math.cos(a1) * r1 * frac,
+                dy: (Math.sin(a0) * r0 * (1 - frac) + Math.sin(a1) * r1 * frac) * 0.92,
+            });
+        } else {
+            const wingIdx = i - Math.floor(count * 0.68);
+            const wingTotal = Math.max(1, count - Math.floor(count * 0.68));
+            const side = wingIdx % 2 === 0 ? -1 : 1;
+            const wFrac = Math.floor(wingIdx / 2) / Math.max(1, Math.ceil(wingTotal / 2));
+            out.push({
+                dx: side * spanR * (0.45 + wFrac * 0.95),
+                dy: -spanR * 0.12 * Math.sin(wFrac * Math.PI) + (wFrac - 0.35) * spanR * 0.26,
+                uOrder: u,
+            });
+        }
+    }
+    return out;
+}
+
+function _drawOpticalStarburst(ctx, x, y, radius, colorHex, alpha, rotRad = 0, points = 4) {
+    if (alpha <= 0.02 || radius <= 1) return;
+    ctx.save();
+    ctx.translate(x, y);
+    if (rotRad) ctx.rotate(rotRad);
+    ctx.strokeStyle = _withAlpha(colorHex, Math.min(1, alpha));
+    ctx.lineCap = 'round';
+    for (let k = 0; k < points; k++) {
+        const ang = (k / points) * Math.PI;
+        const len = k % 2 === 0 ? radius : radius * 0.62;
+        ctx.lineWidth = Math.max(1.1, radius * (k % 2 === 0 ? 0.085 : 0.055));
+        ctx.beginPath();
+        ctx.moveTo(-Math.cos(ang) * len, -Math.sin(ang) * len);
+        ctx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len);
+        ctx.stroke();
+    }
+    ctx.fillStyle = _withAlpha('#FFFFFF', Math.min(1, alpha * 1.15));
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(1.6, radius * 0.14), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+}
+
+const VIRAL_MORPH_SUBSTYLE_SET = new Set([
+    'smash_hammer_tail',
+    'split_flap_solari',
+    'golden_sand_wind',
+    'ice_shatter_rebirth',
+    'butterfly_chrysalis_bloom',
+    'phoenix_wing_rebirth',
+    'golden_wave_wash',
+    'candle_smoke_wish',
+    'matrix_gold_decode',
+    'magnetic_particle_snap',
+    'thunderbolt_strike_morph',
+    'crystal_prism_spin',
+    'eraser_handwrite_fix',
+    'helium_balloon_swap',
+    'portal_golden_doors',
+    'origami_diamond_fold',
+]);
+
+function _splitViralMorphPrefixTail(fromStr, toStr, allowTailOnly = true) {
+    const s1 = String(fromStr ?? '2026');
+    const s2 = String(toStr ?? '2027');
+    if (!allowTailOnly || s1 === s2 || s1.includes('|') || s2.includes('|')) {
+        return { prefix: '', fromTail: s1, toTail: s2 };
+    }
+    let i = 0;
+    const minLen = Math.min(s1.length, s2.length);
+    while (i < minLen && s1[i] === s2[i]) i++;
+    // Do not split inside the middle of an alphabetic word (e.g. PAIN -> PEACE should morph whole word, whereas LOVE PAIN -> LOVE PEACE keeps 'LOVE ')
+    if (i > 0 && /[A-Za-z]/.test(s1[i - 1]) && (/[A-Za-z]/.test(s1[i] || '') || /[A-Za-z]/.test(s2[i] || ''))) {
+        while (i > 0 && /[A-Za-z]/.test(s1[i - 1])) i--;
+    }
+    if (i <= 0 || i >= Math.max(s1.length, s2.length)) {
+        return { prefix: '', fromTail: s1, toTail: s2 };
+    }
+    return { prefix: s1.slice(0, i), fromTail: s1.slice(i), toTail: s2.slice(i) };
+}
+
+function _easeOutBackMorph(x) {
+    const t = Math.max(0, Math.min(1, x));
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+}
+
+function _safeMorphEllipse(ctx, x, y, rx, ry, rot = 0) {
+    if (typeof ctx.ellipse === 'function') {
+        ctx.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), rot, 0, Math.PI * 2);
+    } else {
+        ctx.arc(x, y, Math.max(0.5, (rx + ry) * 0.5), 0, Math.PI * 2);
+    }
+}
+
 /**
- * Render the 6 viral Wave-2 2026->2027 kinetic transition openers:
+ * 渲染 16 款爆款「2026→2027 / 任意词蜕变翻转」零底框核心视觉编舞 (_drawViralMorphShowEffect)
+ * 同时服务于：16 款全屏开场 (morph_open_*) 与 16 款悬浮动态贴纸/书写笔尖 (morph_*)
+ */
+function _drawViralMorphShowEffect(ctx, params) {
+    const {
+        subStyle, ov, cx, cy, cW, cH, fsPx, s, u, tAnim,
+        fromStr, toStr, isFlipMode, isPhraseMode,
+        fontFamily, c1, c2, tailActiveHex, baseOpacity,
+        drawMultiOrSingleText,
+    } = params;
+
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const tp = isFlipMode ? clamp01((u - 0.22) / 0.44) : clamp01(u / 0.48);
+    const uPx = Math.max(0.45, fsPx / 72);
+    const allowTailOnly = ov.intro_tail_only !== false;
+    const { prefix, fromTail, toTail } = _splitViralMorphPrefixTail(fromStr, toStr, allowTailOnly);
+    const fullWordStyles = (
+        subStyle === 'golden_sand_wind' ||
+        subStyle === 'golden_wave_wash' ||
+        subStyle === 'matrix_gold_decode' ||
+        subStyle === 'portal_golden_doors' ||
+        subStyle === 'origami_diamond_fold'
+    );
+    const useTailFocus = Boolean(isFlipMode && prefix && !fullWordStyles);
+
+    ctx.font = `900 ${fsPx.toFixed(1)}px "${fontFamily}", "Cinzel", "Playfair Display", Georgia, serif`;
+    const measureTxt = (str) => {
+        if (!str) return 0;
+        if (typeof ctx.measureText === 'function') {
+            const mw = Number(ctx.measureText(str)?.width);
+            if (mw > 0) return mw;
+        }
+        return str.length * fsPx * 0.58;
+    };
+
+    const refTail = (toTail.length >= fromTail.length ? toTail : fromTail);
+    const fullRef = prefix + refTail;
+    const totalW = measureTxt(fullRef.replace('|', ' '));
+    const prefixW = prefix ? measureTxt(prefix) : 0;
+    const tailGap = useTailFocus ? Math.max(2 * s, fsPx * 0.03) : 0;
+    const startX = cx - (totalW + tailGap) * 0.5;
+    const prefixCx = startX + prefixW * 0.5;
+    const tailCx = useTailFocus ? (startX + prefixW + tailGap + Math.max(fsPx * 0.45, totalW - prefixW) * 0.5) : cx;
+
+    const drawMorphGlyph = (txt, gx, gy, gFs, colTop, colBot, alphaVal = 1, glowBlur = 18, famOverride = '') => {
+        if (!txt || alphaVal <= 0.01 || typeof ctx.fillText !== 'function') return;
+        const activeFam = famOverride || fontFamily;
+        if (txt.includes('|')) {
+            drawMultiOrSingleText(
+                txt, gx, gy, gFs, 900, false, colTop,
+                'rgba(8, 12, 24, 0.85)', Math.max(2.2, gFs * 0.055),
+                colTop, glowBlur * uPx, alphaVal
+            );
+            return;
+        }
+        ctx.save();
+        ctx.globalAlpha = baseOpacity * clamp01(alphaVal);
+        ctx.font = `900 ${gFs.toFixed(1)}px "${activeFam}", "Cinzel", "Playfair Display", Georgia, serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        let fillGrad = colTop;
+        if (typeof ctx.createLinearGradient === 'function') {
+            const lg = ctx.createLinearGradient(gx, gy - gFs * 0.52, gx, gy + gFs * 0.52);
+            lg.addColorStop(0, '#FFFFFF');
+            lg.addColorStop(0.46, colTop);
+            lg.addColorStop(1, colBot);
+            fillGrad = lg;
+        }
+        ctx.shadowColor = colTop;
+        ctx.shadowBlur = glowBlur * uPx;
+        if (typeof ctx.strokeText === 'function') {
+            ctx.strokeStyle = 'rgba(8, 12, 24, 0.86)';
+            ctx.lineWidth = Math.max(2.4, gFs * 0.058);
+            ctx.strokeText(txt, gx, gy);
+        }
+        ctx.fillStyle = fillGrad;
+        ctx.fillText(txt, gx, gy);
+        ctx.restore();
+    };
+
+    // Optional top / bottom editorial captions on fullscreen openers
+    const topCaption = String(ov.intro_top_text || '').trim();
+    if (topCaption && typeof ctx.fillText === 'function') {
+        ctx.save();
+        ctx.globalAlpha = baseOpacity * 0.9;
+        const topFs = Math.max(16, fsPx * 0.19);
+        ctx.font = `700 ${topFs.toFixed(1)}px "${ov.intro_top_font_family || 'Montserrat'}", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = ov.intro_top_color || '#F8FAFC';
+        ctx.shadowColor = _withAlpha(c1, 0.55);
+        ctx.shadowBlur = 10 * s;
+        ctx.fillText(topCaption, cx, cy - fsPx * 0.78);
+        ctx.restore();
+    }
+
+    if (useTailFocus) {
+        drawMorphGlyph(prefix, prefixCx, cy, fsPx, '#F8FAFC', '#CBD5E1', 0.98, 12);
+    }
+
+    const srcTxt = isFlipMode ? (useTailFocus ? fromTail : fromStr) : toStr;
+    const dstTxt = isFlipMode ? (useTailFocus ? toTail : toStr) : toStr;
+    const tx = useTailFocus ? tailCx : cx;
+    const newMainCol = isPhraseMode ? tailActiveHex : c1;
+    const newSubCol = isPhraseMode ? _shiftHexColor(tailActiveHex, 0.78) : c2;
+
+    if (subStyle === 'smash_hammer_tail') {
+        if (tp < 0.42) {
+            const pre = isFlipMode ? (tp / 0.42) : Math.min(1, u / 0.25);
+            if (isFlipMode) {
+                drawMorphGlyph(srcTxt, tx, cy, fsPx, '#CBD5E1', '#64748B', 1, 10);
+            }
+            const hx = tx + (1 - pre) * 78 * uPx;
+            const hy = cy - (1 - pre) * 132 * uPx - Math.sin(tAnim * 4) * 3 * uPx;
+            ctx.save();
+            ctx.strokeStyle = c1;
+            ctx.lineWidth = Math.max(2.5, 4.2 * uPx);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(hx + 38 * uPx, hy - 56 * uPx);
+            ctx.lineTo(hx, hy);
+            ctx.stroke();
+            _drawOpticalStarburst(ctx, hx, hy, 18 * uPx, '#FFFBEB', 0.95, tAnim * 3.2, 4);
+            ctx.restore();
+        } else {
+            const post = clamp01((tp - 0.42) / 0.58);
+            if (post < 0.96) {
+                for (let i = 0; i < 16; i++) {
+                    const ang = (i / 16) * Math.PI * 2 + 0.28;
+                    const dist = post * (34 + (i % 4) * 24) * uPx;
+                    const sx = tx + Math.cos(ang) * dist;
+                    const sy = cy + Math.sin(ang) * dist + post * post * 20 * uPx;
+                    ctx.save();
+                    ctx.globalAlpha = baseOpacity * (1 - post);
+                    ctx.translate(sx, sy);
+                    ctx.rotate(post * 6 + i);
+                    ctx.fillStyle = i % 2 === 0 ? '#E2E8F0' : c1;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -6.5 * uPx);
+                    ctx.lineTo(5.5 * uPx, 4.2 * uPx);
+                    ctx.lineTo(-5.5 * uPx, 3.5 * uPx);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+            if (post < 0.72) {
+                ctx.save();
+                ctx.globalAlpha = baseOpacity * (1 - post / 0.72) * 0.85;
+                ctx.strokeStyle = c1;
+                ctx.lineWidth = Math.max(1.5, 3.4 * uPx * (1 - post));
+                ctx.beginPath();
+                ctx.arc(tx, cy, post * 88 * uPx, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+            const sc = _easeOutBackMorph(clamp01(post * 1.35));
+            ctx.save();
+            ctx.translate(tx, cy);
+            ctx.scale(sc, sc);
+            drawMorphGlyph(dstTxt, 0, 0, fsPx, newMainCol, '#F59E0B', 1, 24);
+            ctx.restore();
+        }
+    } else if (subStyle === 'split_flap_solari') {
+        const midPool = /^\d+$/.test(dstTxt) ? [srcTxt, '8', '9', '0', dstTxt] : [srcTxt, '✦', '★', dstTxt];
+        const stepIdx = tp <= 0 ? 0 : (tp >= 1 ? midPool.length - 1 : Math.min(midPool.length - 1, Math.floor(tp * midPool.length)));
+        const disp = tp <= 0.02 ? srcTxt : (tp >= 0.90 ? dstTxt : midPool[stepIdx]);
+        const localFlip = (tp * midPool.length) % 1;
+        const cardW = Math.max(fsPx * 0.88, measureTxt(disp.replace('|', ' ')) + 28 * uPx);
+        const cardH = disp.includes('|') ? fsPx * 1.95 : fsPx * 1.26;
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
+        ctx.strokeStyle = tp >= 0.90 ? c1 : 'rgba(148, 163, 184, 0.52)';
+        ctx.lineWidth = Math.max(1.8, 2.4 * uPx);
+        _roundRect(ctx, tx - cardW * 0.5, cy - cardH * 0.5, cardW, cardH, 11 * uPx);
+        ctx.fill();
+        ctx.stroke();
+        const foldScaleY = (tp > 0.02 && tp < 0.90) ? Math.max(0.18, Math.abs(Math.cos(localFlip * Math.PI))) : (1 + Math.sin(tAnim * 3) * 0.015);
+        ctx.save();
+        ctx.translate(tx, cy);
+        ctx.scale(1, foldScaleY);
+        drawMorphGlyph(disp, 0, 0, fsPx * 0.92, tp >= 0.90 ? newMainCol : '#F8FAFC', '#F59E0B', 1, tp >= 0.90 ? 22 : 8, 'Montserrat');
+        ctx.restore();
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(tx - cardW * 0.5, cy - 1.6 * uPx, cardW, 3.2 * uPx);
+        ctx.restore();
+    } else if (subStyle === 'golden_sand_wind') {
+        const spanW = Math.max(totalW, fsPx * 2.2);
+        if (tp < 0.54 && isFlipMode) {
+            const k = clamp01(tp / 0.54);
+            ctx.save();
+            if (typeof ctx.clip === 'function') {
+                ctx.beginPath();
+                ctx.rect(0, 0, Math.max(0, cx + spanW * 0.7 - k * spanW * 1.35), cH);
+                ctx.clip();
+            }
+            drawMorphGlyph(fromStr, cx, cy, fsPx, '#E2E8F0', '#94A3B8', 1 - k * 0.55, 10);
+            ctx.restore();
+            for (let i = 0; i < 48; i++) {
+                const seed = ((i * 37) % 100) / 100;
+                const sx = cx - spanW * 0.45 + seed * spanW + (k + 0.06 * Math.sin(tAnim * 3 + i)) * (46 + (i % 7) * 15) * uPx;
+                const sy = cy + (((i * 19) % 52) - 26) * uPx - Math.sin(k * 5 + i + tAnim * 2) * 12 * uPx;
+                ctx.save();
+                ctx.globalAlpha = baseOpacity * Math.max(0.22, Math.sin(Math.max(0.15, k) * Math.PI) * 0.95);
+                ctx.fillStyle = i % 2 === 0 ? c1 : c2;
+                ctx.beginPath();
+                ctx.arc(sx, sy, (1.8 + (i % 3) * 0.85) * uPx, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        } else {
+            const k = isFlipMode ? clamp01((tp - 0.54) / 0.46) : tp;
+            for (let i = 0; i < 42; i++) {
+                const swirl = (1 - k * 0.88);
+                const ang = swirl * 4.2 + i * 0.45 + tAnim * 0.6;
+                const r = (swirl * (78 + (i % 5) * 14) + 6) * uPx;
+                ctx.save();
+                ctx.globalAlpha = baseOpacity * Math.max(0.18, (1 - k * 0.82) * 0.9);
+                ctx.fillStyle = i % 2 === 0 ? '#FEF08A' : c1;
+                ctx.beginPath();
+                ctx.arc(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r * 0.56, 2.2 * uPx, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+            drawMorphGlyph(toStr, cx, cy, fsPx, '#FFFBEB', newMainCol, Math.max(0.15, k), 24);
+        }
+    } else if (subStyle === 'ice_shatter_rebirth') {
+        if (tp < 0.5 && isFlipMode) {
+            const k = Math.max(0.18, tp / 0.5);
+            drawMorphGlyph(srcTxt, tx, cy, fsPx, '#BAE6FD', '#0284C7', 1, 16);
+            ctx.save();
+            ctx.globalAlpha = baseOpacity * k;
+            ctx.strokeStyle = '#FDE047';
+            ctx.shadowColor = '#F59E0B';
+            ctx.shadowBlur = 12 * uPx;
+            ctx.lineWidth = Math.max(1.6, 2.4 * uPx);
+            for (let c = 0; c < 6; c++) {
+                const a = (c / 6) * Math.PI * 2 + 0.4 + Math.sin(tAnim * 2) * 0.04;
+                ctx.beginPath();
+                ctx.moveTo(tx, cy);
+                ctx.lineTo(tx + Math.cos(a) * 19 * k * uPx, cy + Math.sin(a) * 19 * k * uPx);
+                ctx.lineTo(tx + Math.cos(a + 0.26) * 40 * k * uPx, cy + Math.sin(a - 0.22) * 38 * k * uPx);
+                ctx.stroke();
+            }
+            ctx.restore();
+        } else {
+            const k = isFlipMode ? clamp01((tp - 0.5) / 0.5) : tp;
+            if (k < 0.98) {
+                for (let i = 0; i < 16; i++) {
+                    const a = (i / 16) * Math.PI * 2;
+                    const d = k * (46 + (i % 3) * 24) * uPx;
+                    ctx.save();
+                    ctx.globalAlpha = baseOpacity * (1 - k);
+                    ctx.fillStyle = i % 3 === 0 ? '#E0F2FE' : '#7DD3FC';
+                    ctx.translate(tx + Math.cos(a) * d, cy + Math.sin(a) * d);
+                    ctx.rotate(k * 5 + i);
+                    ctx.fillRect(-4 * uPx, -6.5 * uPx, 8 * uPx, 13 * uPx);
+                    ctx.restore();
+                }
+            }
+            drawMorphGlyph(dstTxt, tx, cy, fsPx, '#FEF08A', newSubCol, 1, 26);
+        }
+    } else if (subStyle === 'butterfly_chrysalis_bloom') {
+        if (tp < 0.45 && isFlipMode) {
+            drawMorphGlyph(srcTxt, tx, cy, fsPx, '#CBD5E1', '#94A3B8', Math.max(0.05, 1 - tp * 2.0), 10);
+        } else {
+            drawMorphGlyph(dstTxt, tx, cy, fsPx, '#FEF08A', newSubCol, isFlipMode ? clamp01((tp - 0.42) * 2.0) : tp, 24);
+        }
+        const wave = tp > 0.04 && tp < 0.96 ? Math.sin(tp * Math.PI) : 0.28;
+        for (let b = 0; b < 9; b++) {
+            const ang = tp * 4.8 + (b / 9) * Math.PI * 2 + tAnim * 0.65;
+            const rad = (14 + wave * (22 + (b % 3) * 24)) * uPx;
+            const bx = tx + Math.cos(ang) * rad;
+            const by = cy + Math.sin(ang) * rad * 0.72 - tp * 14 * uPx;
+            const flap = 0.25 + 0.75 * Math.abs(Math.sin(tAnim * 12 + b));
+            ctx.save();
+            ctx.globalAlpha = baseOpacity * Math.min(1, wave + 0.22);
+            ctx.translate(bx, by);
+            ctx.rotate(Math.cos(ang) * 0.42);
+            ctx.fillStyle = b % 2 === 0 ? '#FDE047' : '#F9A8D4';
+            ctx.shadowColor = '#FDE047';
+            ctx.shadowBlur = 8 * uPx;
+            ctx.beginPath();
+            _safeMorphEllipse(ctx, -5 * flap * uPx, -2 * uPx, 6.2 * flap * uPx, 8.4 * uPx, -0.3);
+            _safeMorphEllipse(ctx, 5 * flap * uPx, -2 * uPx, 6.2 * flap * uPx, 8.4 * uPx, 0.3);
+            ctx.fill();
+            ctx.restore();
+        }
+    } else if (subStyle === 'phoenix_wing_rebirth') {
+        const sweepSpan = fsPx * 2.6;
+        const sweepY = cy + sweepSpan * 0.55 - tp * sweepSpan * 1.15;
+        if (tp < 0.5 && isFlipMode) {
+            drawMorphGlyph(srcTxt, tx, cy, fsPx, '#94A3B8', '#475569', Math.max(0.08, 1 - tp * 1.65), 8);
+        } else {
+            drawMorphGlyph(dstTxt, tx, cy, fsPx, '#FEF08A', '#EA580C', isFlipMode ? clamp01((tp - 0.42) * 2.1) : tp, 26);
+        }
+        const wingAlpha = tp > 0.03 && tp < 0.95 ? Math.sin(tp * Math.PI) : 0.25;
+        ctx.save();
+        ctx.globalAlpha = baseOpacity * wingAlpha;
+        ctx.strokeStyle = '#FB923C';
+        ctx.shadowColor = '#EF4444';
+        ctx.shadowBlur = 18 * uPx;
+        ctx.lineWidth = Math.max(2.5, 5.2 * uPx);
+        ctx.lineCap = 'round';
+        for (const dir of [-1, 1]) {
+            const flapDy = Math.sin(tAnim * 7) * 8 * uPx;
+            ctx.beginPath();
+            ctx.moveTo(tx, sweepY + 18 * uPx);
+            ctx.quadraticCurveTo(tx + dir * 68 * uPx, sweepY - 36 * uPx + flapDy, tx + dir * 138 * uPx, sweepY - 58 * uPx - flapDy);
+            ctx.stroke();
+        }
+        for (let e = 0; e < 18; e++) {
+            const ex = tx + (((e * 29) % 164) - 82) * uPx + Math.sin(tAnim * 4 + e) * 4 * uPx;
+            const ey = sweepY + (((e * 13) % 42) - 21) * uPx;
+            ctx.fillStyle = e % 2 === 0 ? '#FEF08A' : '#F97316';
+            ctx.beginPath();
+            ctx.arc(ex, ey, 2.5 * uPx, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    } else if (subStyle === 'golden_wave_wash') {
+        const spanW = Math.max(totalW * 1.35, fsPx * 3.0);
+        const leftEdge = cx - spanW * 0.55;
+        const waveX = leftEdge + tp * spanW * 1.1;
+        if (isFlipMode && tp < 0.99) {
+            ctx.save();
+            if (typeof ctx.clip === 'function') {
+                ctx.beginPath();
+                ctx.rect(waveX, 0, Math.max(0, cW - waveX), cH);
+                ctx.clip();
+            }
+            drawMorphGlyph(fromStr, cx, cy, fsPx, '#94A3B8', '#64748B', 0.92, 8);
+            ctx.restore();
+        }
+        if (tp > 0.01) {
+            ctx.save();
+            if (typeof ctx.clip === 'function') {
+                ctx.beginPath();
+                ctx.rect(0, 0, Math.max(0, waveX), cH);
+                ctx.clip();
+            }
+            drawMorphGlyph(toStr, cx, cy, fsPx, '#FEF08A', '#38BDF8', 1, 24);
+            ctx.restore();
+        }
+        ctx.save();
+        ctx.globalAlpha = baseOpacity * (tp > 0.02 && tp < 0.98 ? 0.95 : 0.32);
+        ctx.strokeStyle = '#FEF08A';
+        ctx.shadowColor = '#38BDF8';
+        ctx.shadowBlur = 16 * uPx;
+        ctx.lineWidth = Math.max(3, 7.5 * uPx);
+        ctx.beginPath();
+        const yTop = cy - fsPx * 0.85;
+        const yBot = cy + fsPx * 0.85;
+        const stepY = Math.max(6, 12 * uPx);
+        let firstPt = true;
+        for (let wy = yTop; wy <= yBot; wy += stepY) {
+            const wx = waveX + Math.sin(wy * 0.06 + tAnim * 8) * 10 * uPx;
+            if (firstPt) { ctx.moveTo(wx, wy); firstPt = false; }
+            else ctx.lineTo(wx, wy);
+        }
+        ctx.stroke();
+        ctx.restore();
+    } else if (subStyle === 'candle_smoke_wish') {
+        if (tp < 0.45 && isFlipMode) {
+            drawMorphGlyph(srcTxt, tx, cy, fsPx, '#FED7AA', '#EA580C', Math.max(0.08, 1 - tp * 1.9), 12);
+            const tilt = (tp * 26 + Math.sin(tAnim * 9) * 3) * uPx;
+            ctx.save();
+            ctx.fillStyle = '#FEF08A';
+            ctx.shadowColor = '#F97316';
+            ctx.shadowBlur = 14 * uPx;
+            ctx.beginPath();
+            _safeMorphEllipse(ctx, tx + tilt, cy - fsPx * 0.62, 6.2 * uPx, Math.max(2, 13.5 * (1 - tp) * uPx), 0.28);
+            ctx.fill();
+            ctx.restore();
+        } else {
+            const k = isFlipMode ? clamp01((tp - 0.45) / 0.55) : tp;
+            ctx.save();
+            ctx.globalAlpha = baseOpacity * Math.max(0.18, 1 - k * 0.82);
+            ctx.strokeStyle = '#FDE68A';
+            ctx.lineWidth = Math.max(1.8, 2.6 * uPx);
+            ctx.beginPath();
+            ctx.moveTo(tx, cy - fsPx * 0.42);
+            ctx.bezierCurveTo(
+                tx + (34 + Math.sin(tAnim * 4) * 6) * uPx, cy - fsPx * 0.82,
+                tx - 28 * uPx, cy - fsPx * 1.12,
+                tx + 12 * uPx, cy - fsPx * 1.38
+            );
+            ctx.stroke();
+            ctx.restore();
+            drawMorphGlyph(dstTxt, tx, cy, fsPx, '#FFFBEB', newMainCol, clamp01(k * 1.55), 24);
+            _drawOpticalStarburst(ctx, tx + fsPx * 0.44, cy - fsPx * 0.44, (8 + 8 * Math.sin(k * Math.PI)) * uPx, '#FEF08A', 0.9, tAnim * 2.4, 4);
+        }
+    } else if (subStyle === 'matrix_gold_decode') {
+        if (toStr.includes('|')) {
+            if (tp < 0.45 && isFlipMode) drawMorphGlyph(fromStr, cx, cy, fsPx, '#94A3B8', '#64748B', 1 - tp * 1.8, 8, 'Montserrat');
+            else drawMorphGlyph(toStr, cx, cy, fsPx, newMainCol, '#2DD4BF', clamp01((tp - 0.35) * 1.6), 22, 'Montserrat');
+        } else {
+            const target = toStr;
+            const orig = fromStr.padEnd(target.length, ' ');
+            const glyphs = '0123456789ABCDEF777';
+            const charW = fsPx * 0.66;
+            const baseLeft = cx - ((target.length - 1) * charW) * 0.5;
+            const tick = Math.floor(tAnim * 24);
+            for (let i = 0; i < target.length; i++) {
+                const lockAt = 0.22 + (i / Math.max(1, target.length)) * 0.62;
+                const x = baseLeft + i * charW;
+                if (tp <= 0.04 && isFlipMode) {
+                    drawMorphGlyph(orig[i], x, cy, fsPx, '#94A3B8', '#64748B', 0.95, 8, 'Montserrat');
+                } else if (tp < lockAt) {
+                    for (let r = -2; r <= 2; r++) {
+                        const rndChar = glyphs[(tick + i * 7 + r + 10) % glyphs.length];
+                        drawMorphGlyph(rndChar, x, cy + r * 26 * uPx, fsPx * 0.50, '#2DD4BF', '#0D9488', 0.36, 4, 'Montserrat');
+                    }
+                    const spinChar = glyphs[(tick + i * 3) % glyphs.length];
+                    drawMorphGlyph(spinChar, x, cy, fsPx * 0.92, '#FDE047', '#2DD4BF', 0.92, 12, 'Montserrat');
+                } else {
+                    drawMorphGlyph(target[i], x, cy, fsPx, '#FEF08A', '#F59E0B', 1, 22, 'Montserrat');
+                }
+            }
+        }
+    } else if (subStyle === 'magnetic_particle_snap') {
+        if (tp <= 0.12 && isFlipMode) {
+            drawMorphGlyph(srcTxt, tx, cy, fsPx, '#CBD5E1', '#94A3B8', 1, 10, 'Montserrat');
+        } else if (tp >= 0.88) {
+            drawMorphGlyph(dstTxt, tx, cy, fsPx, '#FFFBEB', newMainCol, 1, 24, 'Montserrat');
+        } else {
+            const mid = clamp01((tp - 0.12) / 0.76);
+            const spread = Math.sin(mid * Math.PI);
+            ctx.save();
+            ctx.shadowColor = '#FBBF24';
+            ctx.shadowBlur = 8 * uPx;
+            for (let i = 0; i < 36; i++) {
+                const a = (i / 36) * Math.PI * 2 + i * 0.2 + tAnim * 0.4;
+                const rad = spread * (28 + (i % 5) * 16) * uPx;
+                const px = tx + Math.cos(a) * rad;
+                const py = cy + Math.sin(a) * rad * 0.72;
+                ctx.fillStyle = i % 2 === 0 ? '#FEF08A' : '#E2E8F0';
+                ctx.beginPath();
+                ctx.arc(px, py, 3.1 * uPx, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+            if (mid > 0.52) {
+                drawMorphGlyph(dstTxt, tx, cy, fsPx, '#FFFBEB', newMainCol, (mid - 0.52) / 0.48, 22, 'Montserrat');
+            }
+        }
+        // Subtle orbital micro-beads around settled text
+        for (let m = 0; m < 4; m++) {
+            const ma = tAnim * 2.8 + m * (Math.PI / 2);
+            ctx.save();
+            ctx.globalAlpha = baseOpacity * 0.55;
+            ctx.fillStyle = c1;
+            ctx.beginPath();
+            ctx.arc(tx + Math.cos(ma) * fsPx * 0.62, cy + Math.sin(ma) * fsPx * 0.42, 2.2 * uPx, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+    } else if (subStyle === 'thunderbolt_strike_morph') {
+        if (tp < 0.48 && isFlipMode) {
+            drawMorphGlyph(srcTxt, tx, cy, fsPx, '#94A3B8', '#64748B', 1, 8);
+        } else {
+            drawMorphGlyph(dstTxt, tx, cy, fsPx, '#FEF08A', '#C084FC', 1, 26);
+        }
+        const boltActive = (tp > 0.30 && tp < 0.88) ? (1 - Math.abs(tp - 0.52) / 0.38) : (0.22 + 0.14 * Math.sin(tAnim * 9));
+        if (boltActive > 0.05) {
+            const jag = Math.sin(tAnim * 18) * 5 * uPx;
+            ctx.save();
+            ctx.globalAlpha = baseOpacity * clamp01(boltActive);
+            ctx.strokeStyle = '#FFFBEB';
+            ctx.shadowColor = '#A855F7';
+            ctx.shadowBlur = 22 * uPx;
+            ctx.lineWidth = Math.max(2.2, 4.6 * uPx);
+            ctx.lineJoin = 'miter';
+            ctx.beginPath();
+            ctx.moveTo(tx - 14 * uPx, cy - fsPx * 1.15);
+            ctx.lineTo(tx + 15 * uPx + jag, cy - 34 * uPx);
+            ctx.lineTo(tx - 9 * uPx, cy - 8 * uPx);
+            ctx.lineTo(tx + 12 * uPx - jag, cy + 52 * uPx);
+            ctx.stroke();
+            ctx.restore();
+        }
+    } else if (subStyle === 'crystal_prism_spin') {
+        const angle = tp * Math.PI;
+        const showingNew = !isFlipMode || tp >= 0.5;
+        const scaleX = Math.max(0.10, Math.abs(Math.cos(angle)));
+        ctx.save();
+        ctx.translate(tx, cy);
+        ctx.scale(scaleX, 1);
+        drawMorphGlyph(
+            showingNew ? dstTxt : srcTxt,
+            0, 0, fsPx,
+            showingNew ? '#FEF08A' : '#BAE6FD',
+            showingNew ? '#F59E0B' : '#38BDF8',
+            1, 22
+        );
+        ctx.restore();
+        const glintAmp = (tp > 0.18 && tp < 0.86) ? Math.sin(tp * Math.PI) : (0.35 + 0.25 * Math.sin(tAnim * 4.5));
+        _drawOpticalStarburst(ctx, tx + Math.sin(tAnim * 2) * 14 * uPx, cy - fsPx * 0.36, 17 * glintAmp * uPx, '#FFFFFF', 0.85, tAnim * 3.0, 4);
+    } else if (subStyle === 'eraser_handwrite_fix') {
+        if (tp < 0.46 && isFlipMode) {
+            const eraseP = clamp01(tp / 0.46);
+            ctx.save();
+            if (typeof ctx.clip === 'function') {
+                ctx.beginPath();
+                ctx.rect(0, cy - fsPx, cW, fsPx * 2 * (1 - eraseP));
+                ctx.clip();
+            }
+            drawMorphGlyph(srcTxt, tx, cy, fsPx, '#CBD5E1', '#94A3B8', 1, 8);
+            ctx.restore();
+            const ey = cy + fsPx * 0.52 - eraseP * fsPx;
+            ctx.save();
+            ctx.fillStyle = '#FDA4AF';
+            ctx.fillRect(tx - 22 * uPx + Math.sin(tAnim * 16) * 6 * uPx, ey - 6 * uPx, 44 * uPx, 12 * uPx);
+            ctx.restore();
+        } else {
+            const writeP = isFlipMode ? clamp01((tp - 0.46) / 0.54) : tp;
+            const revealHalfW = Math.max(120 * uPx, totalW * 0.65);
+            ctx.save();
+            if (typeof ctx.clip === 'function') {
+                ctx.beginPath();
+                ctx.rect(tx - revealHalfW, 0, revealHalfW * 2 * writeP, cH);
+                ctx.clip();
+            }
+            drawMorphGlyph(dstTxt, tx, cy, fsPx * 1.05, '#FEF08A', '#F59E0B', 1, 22, 'Dancing Script');
+            ctx.restore();
+            const nibX = tx - revealHalfW * 0.45 + writeP * revealHalfW * 0.9;
+            _drawOpticalStarburst(ctx, nibX, cy - 10 * uPx, (writeP < 0.96 ? 14 : 9 + 3 * Math.sin(tAnim * 5)) * uPx, '#FFFBEB', 0.9, tAnim * 4.5, 4);
+        }
+    } else if (subStyle === 'helium_balloon_swap') {
+        if (tp < 0.76 && isFlipMode) {
+            const up = _easeOutBackMorph(clamp01(tp * 1.32));
+            const by = cy - up * 148 * uPx + Math.sin(tAnim * 3.5) * 4 * uPx;
+            ctx.save();
+            ctx.globalAlpha = baseOpacity * Math.max(0, 1 - clamp01(tp * 1.32));
+            ctx.strokeStyle = 'rgba(226, 232, 240, 0.65)';
+            ctx.lineWidth = Math.max(1.4, 2.0 * uPx);
+            ctx.beginPath();
+            ctx.moveTo(tx, by + fsPx * 0.46);
+            ctx.quadraticCurveTo(tx - 8 * uPx, by + fsPx * 0.82, tx + 4 * uPx, by + fsPx * 1.08);
+            ctx.stroke();
+            drawMorphGlyph(srcTxt, tx + Math.sin(tp * 10 + tAnim * 2) * 8 * uPx, by, fsPx, '#FCA5A5', '#EF4444', 1, 14, 'Montserrat');
+            ctx.restore();
+        }
+        if (!isFlipMode || tp > 0.22) {
+            const rise = isFlipMode ? clamp01((tp - 0.22) / 0.68) : tp;
+            const ny = cy + (1 - _easeOutBackMorph(rise)) * 134 * uPx + Math.cos(tAnim * 3.2) * 3.5 * uPx;
+            ctx.save();
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.78)';
+            ctx.lineWidth = Math.max(1.4, 2.0 * uPx);
+            ctx.beginPath();
+            ctx.moveTo(tx, ny + fsPx * 0.46);
+            ctx.quadraticCurveTo(tx + 6 * uPx, ny + fsPx * 0.80, tx - 3 * uPx, ny + fsPx * 1.08);
+            ctx.stroke();
+            drawMorphGlyph(dstTxt, tx, ny, fsPx, '#FEF08A', '#F59E0B', rise, 24, 'Montserrat');
+            ctx.restore();
+        }
+    } else if (subStyle === 'portal_golden_doors') {
+        const closeOpen = tp < 0.5 ? (tp / 0.5) : (1 - (tp - 0.5) / 0.5);
+        if (tp < 0.5 && isFlipMode) {
+            drawMorphGlyph(fromStr, cx, cy, fsPx, '#94A3B8', '#64748B', 1, 8);
+        } else {
+            drawMorphGlyph(toStr, cx, cy, fsPx, '#FFFBEB', newMainCol, 1, 26);
+        }
+        const activeClose = Math.max(closeOpen, 0.04 + 0.02 * Math.sin(tAnim * 3));
+        if (closeOpen > 0.02) {
+            const maxDoorHalf = Math.max(totalW * 0.58, fsPx * 1.35);
+            const doorW = maxDoorHalf * closeOpen;
+            const doorTop = cy - fsPx * 0.74;
+            const doorH = fsPx * 1.48;
+            ctx.save();
+            ctx.fillStyle = 'rgba(12, 16, 28, 0.94)';
+            ctx.strokeStyle = '#FBBF24';
+            ctx.lineWidth = Math.max(2.0, 2.8 * uPx);
+            ctx.fillRect(cx - doorW, doorTop, doorW, doorH);
+            ctx.beginPath(); ctx.rect(cx - doorW, doorTop, doorW, doorH); ctx.stroke();
+            ctx.fillRect(cx, doorTop, doorW, doorH);
+            ctx.beginPath(); ctx.rect(cx, doorTop, doorW, doorH); ctx.stroke();
+            if (closeOpen > 0.65) {
+                _drawOpticalStarburst(ctx, cx, cy, 26 * closeOpen * uPx, '#FEF08A', 0.95, tAnim * 2.5, 4);
+            }
+            ctx.restore();
+        } else {
+            _drawOpticalStarburst(ctx, cx, cy - fsPx * 0.56, 10 * (1 + activeClose) * uPx, '#FEF08A', 0.7, tAnim * 2.2, 4);
+        }
+    } else if (subStyle === 'origami_diamond_fold') {
+        const fold = Math.sin(tp * Math.PI);
+        if (tp < 0.5 && isFlipMode) {
+            drawMorphGlyph(fromStr, cx, cy, fsPx, '#CBD5E1', '#94A3B8', Math.max(0.05, 1 - fold), 10);
+        } else {
+            drawMorphGlyph(toStr, cx, cy, fsPx, '#FEF08A', newSubCol, Math.max(0.12, 1 - fold * 0.82), 24);
+        }
+        const facetAmp = Math.max(fold, 0.14 + 0.05 * Math.sin(tAnim * 3.5));
+        for (let i = 0; i < 12; i++) {
+            const a = (i / 12) * Math.PI * 2 + tp * 3 + tAnim * 0.55;
+            const r = (18 + facetAmp * (34 + (i % 3) * 18)) * uPx;
+            const px = cx + Math.cos(a) * r;
+            const py = cy + Math.sin(a) * r * 0.66;
+            ctx.save();
+            ctx.globalAlpha = baseOpacity * Math.min(0.94, facetAmp * 0.95);
+            ctx.translate(px, py);
+            ctx.rotate(a + tp * 5 + tAnim);
+            ctx.fillStyle = i % 2 === 0 ? '#FDE68A' : '#F9A8D4';
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = Math.max(1.0, 1.2 * uPx);
+            ctx.beginPath();
+            ctx.moveTo(0, -10 * uPx);
+            ctx.lineTo(9 * uPx, 7 * uPx);
+            ctx.lineTo(-9 * uPx, 7 * uPx);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+    }
+}
+
+/**
+ * 渲染零底框高奢光学与高定字体跨年/圣诞/全年多节日开场 (_drawLuxuryLightShowIntroOverlay)
+ * 全系 38 款子风格均支持：数字翻牌 (2026->2027) + 双层节日/日常祝福词 (前段词 + 独立变色尾词 + 烟花粒子)
+ */
+function _drawLuxuryLightShowIntroOverlay(
+    ctx,
+    ov,
+    currentTime,
+    start,
+    end,
+    dur,
+    rawElapsed,
+    isSnapshotPausedAtZero,
+    baseOpacity,
+    unitScale,
+    canvasW,
+    canvasH
+) {
+    if (!ctx) return;
+    const subStyle = String(ov.intro_curtain_style || 'drone_swarm');
+    const mode = ov.intro_center_mode || 'transition_flip';
+    const dateFmt = ov.intro_date_format || 'mmdd';
+    const isDateFlip = mode === 'today_date' && (dateFmt === 'flip_mmdd' || dateFmt === 'flip_en_mon_dd');
+    let isFlipMode = mode === 'transition_flip' || isDateFlip;
+    let isPhraseMode = mode === 'holiday_phrase';
+
+    const helper = _getIntroTransitionHelper();
+    let [fromStr, toStr] = isDateFlip
+        ? formatIntroYesterdayTodayPair(dateFmt, ov.intro_day_offset || 0, ov.intro_target_date || '')
+        : helper.resolvePair({
+            from: ov.intro_transition_from,
+            to: ov.intro_transition_to,
+            text: ov.intro_center_text,
+        });
+
+    if (mode === 'holiday_phrase') {
+        const phrase = splitUniversalHolidayPhrase(ov.intro_center_text, ov.intro_phrase_lead, ov.intro_phrase_tail);
+        const leadTxt = phrase.lead;
+        const tailTxt = phrase.tail || 'Christmas';
+        const tailFlip = tailTxt.match(/^(.+?)\s*(?:->|→|=>|➜)\s*(.+)$/);
+        if (tailFlip) {
+            fromStr = leadTxt ? `${leadTxt}|${tailFlip[1].trim()}` : tailFlip[1].trim();
+            toStr = leadTxt ? `${leadTxt}|${tailFlip[2].trim()}` : tailFlip[2].trim();
+            isFlipMode = true;
+        } else {
+            const joined = leadTxt ? `${leadTxt}|${tailTxt}` : tailTxt;
+            fromStr = joined;
+            toStr = joined;
+            isFlipMode = false;
+        }
+    } else if (!isFlipMode) {
+        let singleTxt = String(ov.intro_center_text ?? '2027').trim() || '2027';
+        if (mode === 'today_date') {
+            singleTxt = formatIntroDateDisplay(dateFmt, ov.intro_day_offset || 0, ov.intro_target_date || '');
+        } else if (!isSnapshotPausedAtZero) {
+            if (mode === 'countdown_sec') {
+                singleTxt = String(Math.max(1, Math.ceil(Math.max(0.01, dur - rawElapsed))));
+            } else if (mode === 'countup_sec') {
+                singleTxt = String(1 + Math.floor(Math.max(0, rawElapsed)));
+            } else if (mode === 'days_to_date') {
+                singleTxt = String(computeIntroDaysRemaining(ov.intro_target_date || '12-25', ov.intro_day_offset || 0));
+            }
+        } else if (mode === 'days_to_date') {
+            singleTxt = String(computeIntroDaysRemaining(ov.intro_target_date || '12-25', ov.intro_day_offset || 0));
+        }
+        const autoPhrase = mode === 'fixed' ? splitUniversalHolidayPhrase(singleTxt) : { isPhrase: false };
+        if (autoPhrase.isPhrase) {
+            isPhraseMode = true;
+            fromStr = autoPhrase.joined;
+            toStr = autoPhrase.joined;
+        } else {
+            fromStr = singleTxt;
+            toStr = singleTxt;
+        }
+    }
+
+    const cW = Number(canvasW) > 10 ? Number(canvasW) : 1080;
+    const cH = Number(canvasH) > 10 ? Number(canvasH) : 1920;
+    const s = Math.max(0.32, Number(unitScale) || (Math.min(cW, cH) / 1080));
+    const cx = cW * 0.5 + (Number(ov.intro_offset_x) || 0) * (cW / 1080);
+    const baseCy = cH * 0.46 + (Number(ov.intro_offset_y ?? -350) || 0) * (cH / 1920);
+    const tAnim = isSnapshotPausedAtZero ? (dur * 0.56) : rawElapsed;
+    const floatDy = isSnapshotPausedAtZero ? 0 : Math.sin(tAnim * 2.0) * 6 * s;
+    const cy = baseCy + floatDy;
+
+    const safeDur = Math.max(0.8, Number(dur) || 4.0);
+    const u = isSnapshotPausedAtZero ? 0.58 : Math.max(0, Math.min(1, rawElapsed / safeDur));
+    let fsPx = Math.max(52, (Number(ov.intro_center_fontsize) || 215) * s);
+    const isScriptStyle = subStyle === 'gold_cursive_script' || subStyle === 'sparkler_cursive_script';
+    const fontFamily = ov.intro_center_font_family || (isScriptStyle ? 'Dancing Script' : (subStyle === 'editorial_flare' ? 'Cinzel' : 'Playfair Display'));
+    const c1 = (ov.intro_color1 && ov.intro_color1.startsWith('#')) ? ov.intro_color1 : (ov.intro_center_color || '#F59E0B');
+    const c2 = (ov.intro_color2 && ov.intro_color2.startsWith('#')) ? ov.intro_color2 : '#FFFBEB';
+    const tailTargetHex = (ov.intro_tail_color && ov.intro_tail_color.startsWith('#'))
+        ? ov.intro_tail_color
+        : (isPhraseMode && c2.toUpperCase() === '#FFFBEB' ? '#F43F5E' : c2);
+    const tailShiftP = isPhraseMode ? (u < 0.34 ? 0 : Math.min(1, (u - 0.34) / 0.20)) : 1;
+    const tailActiveHex = !isPhraseMode
+        ? c2
+        : (c1.toUpperCase() === tailTargetHex.toUpperCase()
+            ? _mixHexColors(c1, '#FDE047', Math.sin(tailShiftP * Math.PI) * 0.68)
+            : _mixHexColors(c1, tailTargetHex, tailShiftP));
+    const tailPopScale = (isPhraseMode && u >= 0.36 && u <= 0.60) ? (1 + 0.065 * Math.sin(((u - 0.36) / 0.24) * Math.PI)) : 1;
+
+    const isItalic = subStyle === 'sparkler_pyro' || isScriptStyle;
+    const measureMultiW = (txtVal, fontPx) => {
+        if (txtVal.includes('|')) {
+            const [l1, l2] = txtVal.split('|');
+            ctx.font = `${isItalic ? 'italic ' : ''}900 ${(fontPx * 0.78).toFixed(1)}px "${fontFamily}", "Brush Script MT", Georgia, serif`;
+            const mw1 = l1 ? (ctx.measureText?.(l1)?.width || l1.length * fontPx * 0.45) : 0;
+            ctx.font = `${isItalic ? 'italic ' : ''}900 ${(fontPx * 0.94).toFixed(1)}px "${fontFamily}", "Brush Script MT", Georgia, serif`;
+            const mw2 = l2 ? (ctx.measureText?.(l2)?.width || l2.length * fontPx * 0.54) : 0;
+            return Math.max(mw1, mw2);
+        }
+        ctx.font = `${isItalic ? 'italic ' : ''}900 ${fontPx.toFixed(1)}px "${fontFamily}", Georgia, serif`;
+        return ctx.measureText?.(txtVal)?.width || txtVal.length * fontPx * 0.56;
+    };
+
+    ctx.save();
+    ctx.globalAlpha = baseOpacity;
+    const wFrom = measureMultiW(fromStr, fsPx);
+    const wTo = measureMultiW(toStr, fsPx);
+    const maxStageW = Math.max(260, cW * 0.86);
+    const peakW = Math.max(wFrom, wTo);
+    if (peakW > maxStageW && peakW > 0) {
+        fsPx = Math.max(44, fsPx * (maxStageW / peakW));
+    }
+
+    const buildTailLuxuryFill = (centerY, halfSpanPx) => {
+        if (!isPhraseMode) return null;
+        if (typeof ctx.createLinearGradient === 'function') {
+            const tg = ctx.createLinearGradient(cx - 100 * s, centerY - halfSpanPx, cx + 100 * s, centerY + halfSpanPx);
+            tg.addColorStop(0, _shiftHexColor(tailActiveHex, 1.32));
+            tg.addColorStop(0.48, tailActiveHex);
+            tg.addColorStop(1, _shiftHexColor(tailActiveHex, 0.72));
+            return tg;
+        }
+        return tailActiveHex;
+    };
+
+    const drawMultiOrSingleText = (txtVal, centerX, centerY, baseFontPx, weight, italicFlag, leadFill, strokeCol, strokeW, shadowCol, blurPx, alphaVal = 1) => {
+        if (!txtVal || alphaVal <= 0.02 || typeof ctx.fillText !== 'function') return;
+        ctx.save();
+        ctx.globalAlpha = baseOpacity * alphaVal;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        if (txtVal.includes('|')) {
+            const [rawL1, rawL2] = txtVal.split('|');
+            const l1 = (rawL1 || '').trim();
+            const l2 = (rawL2 || '').trim();
+            const fs1 = baseFontPx * 0.78;
+            const fs2 = baseFontPx * 0.94;
+            const y1 = centerY - baseFontPx * 0.44;
+            const y2 = centerY + baseFontPx * 0.44;
+            if (l1) {
+                ctx.font = `${italicFlag ? 'italic ' : ''}${weight} ${fs1.toFixed(1)}px "${fontFamily}", "Brush Script MT", "Cinzel", "Playfair Display", Georgia, serif`;
+                ctx.shadowColor = shadowCol;
+                ctx.shadowBlur = blurPx;
+                if (strokeCol && strokeW > 0 && typeof ctx.strokeText === 'function') {
+                    ctx.strokeStyle = strokeCol;
+                    ctx.lineWidth = strokeW;
+                    ctx.strokeText(l1, centerX, y1);
+                }
+                ctx.fillStyle = leadFill;
+                ctx.fillText(l1, centerX, y1);
+            }
+            if (l2) {
+                ctx.save();
+                ctx.translate(centerX, y2);
+                if (Math.abs(tailPopScale - 1) > 0.002) ctx.scale(tailPopScale, tailPopScale);
+                ctx.font = `${italicFlag ? 'italic ' : ''}${weight} ${fs2.toFixed(1)}px "${fontFamily}", "Brush Script MT", "Cinzel", "Playfair Display", Georgia, serif`;
+                ctx.shadowColor = isPhraseMode ? _withAlpha(tailActiveHex, 0.82) : shadowCol;
+                ctx.shadowBlur = blurPx;
+                if (strokeCol && strokeW > 0 && typeof ctx.strokeText === 'function') {
+                    ctx.strokeStyle = isPhraseMode ? _withAlpha(_shiftHexColor(tailActiveHex, 1.35), 0.72) : strokeCol;
+                    ctx.lineWidth = strokeW;
+                    ctx.strokeText(l2, 0, 0);
+                }
+                ctx.fillStyle = isPhraseMode ? (buildTailLuxuryFill(0, fs2 * 0.5) || tailActiveHex) : leadFill;
+                ctx.fillText(l2, 0, 0);
+                ctx.restore();
+            }
+        } else {
+            ctx.font = `${italicFlag ? 'italic ' : ''}${weight} ${baseFontPx.toFixed(1)}px "${fontFamily}", "Brush Script MT", "Cinzel", "Playfair Display", Georgia, serif`;
+            ctx.shadowColor = isPhraseMode ? _withAlpha(tailActiveHex, 0.82) : shadowCol;
+            ctx.shadowBlur = blurPx;
+            if (strokeCol && strokeW > 0 && typeof ctx.strokeText === 'function') {
+                ctx.strokeStyle = strokeCol;
+                ctx.lineWidth = strokeW;
+                ctx.strokeText(txtVal, centerX, centerY);
+            }
+            ctx.fillStyle = isPhraseMode ? (buildTailLuxuryFill(centerY, baseFontPx * 0.5) || tailActiveHex) : leadFill;
+            ctx.fillText(txtVal, centerX, centerY);
+        }
+        ctx.restore();
+    };
+
+    // Soft atmospheric night-sky glow (pure radial light, zero hard borders)
+    if (typeof ctx.createRadialGradient === 'function') {
+        const auraR = Math.max(fsPx * 1.45, Math.min(maxStageW, peakW) * 0.68);
+        const rg = ctx.createRadialGradient(cx, cy, fsPx * 0.08, cx, cy, auraR);
+        const auraHex = subStyle === 'drone_swarm' ? '#0EA5E9' : (subStyle === 'xmas_aurora_crystal' ? '#22D3EE' : c1);
+        rg.addColorStop(0, _withAlpha(auraHex, 0.34));
+        rg.addColorStop(0.48, _withAlpha(isPhraseMode ? tailActiveHex : c1, 0.16));
+        rg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(cx, cy, auraR, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    if (VIRAL_MORPH_SUBSTYLE_SET.has(subStyle)) {
+        _drawViralMorphShowEffect(ctx, {
+            subStyle, ov, cx, cy, cW, cH, fsPx, s, u, tAnim,
+            fromStr, toStr, isFlipMode, isPhraseMode,
+            fontFamily, c1, c2, tailActiveHex, baseOpacity,
+            drawMultiOrSingleText,
+        });
+    } else if (subStyle === 'drone_swarm' || subStyle === 'drone_star_totem') {
+        const droneCount = 216;
+        const ptsTo = _sampleLuxuryGlyphPointCloud(toStr, fontFamily, fsPx, droneCount, false);
+        const ptsFrom = subStyle === 'drone_star_totem'
+            ? _buildSacredStarTotemPoints(ptsTo.length, fsPx * 0.92)
+            : _sampleLuxuryGlyphPointCloud(fromStr, fontFamily, fsPx, ptsTo.length, false);
+
+        // Faint luminous ghost silhouette once locked so numerals/words read effortlessly at thumbnail size too
+        const lockReadability = u < 0.45
+            ? (subStyle === 'drone_swarm' ? Math.min(0.28, u * 1.1) : 0)
+            : Math.min(0.36, (u - 0.45) * 1.15);
+        if (lockReadability > 0.02) {
+            const ghostCol = u < 0.48 ? c1 : c2;
+            drawMultiOrSingleText(u < 0.48 ? fromStr : toStr, cx, cy, fsPx, 900, false, ghostCol, null, 0, ghostCol, Math.max(14, fsPx * 0.16), lockReadability);
+        }
+
+        const prevComp = ctx.globalCompositeOperation;
+        try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+
+        const entryP = Math.min(1, u / 0.20);
+        const entryEase = 1 - Math.pow(1 - entryP, 3);
+        const morphRaw = !isFlipMode && subStyle !== 'drone_star_totem'
+            ? 1
+            : Math.max(0, Math.min(1, (u - 0.36) / 0.32));
+        const morphEase = morphRaw < 0.5
+            ? 4 * morphRaw * morphRaw * morphRaw
+            : 1 - Math.pow(-2 * morphRaw + 2, 3) / 2;
+        const swirlAmp = Math.sin(morphRaw * Math.PI);
+
+        for (let i = 0; i < ptsTo.length; i++) {
+            const pf = ptsFrom[i % ptsFrom.length];
+            const pt = ptsTo[i];
+            const scatterAng = (i * 2.39996) % (Math.PI * 2);
+            const scatterDist = fsPx * (1.25 + (i % 7) * 0.18);
+            const sx0 = pf.dx + Math.cos(scatterAng) * scatterDist * (1 - entryEase);
+            const sy0 = pf.dy - fsPx * 0.55 * (1 - entryEase) + Math.sin(scatterAng) * scatterDist * 0.65 * (1 - entryEase);
+
+            const arcAng = scatterAng + morphRaw * 2.2;
+            const arcR = swirlAmp * fsPx * (0.14 + (i % 5) * 0.035);
+            const hoverX = Math.sin(tAnim * 3.4 + i * 0.73) * 1.8 * s;
+            const hoverY = Math.cos(tAnim * 2.9 + i * 1.11) * 1.8 * s;
+
+            const dx = sx0 + (pt.dx - sx0) * morphEase + Math.cos(arcAng) * arcR + hoverX;
+            const dy = sy0 + (pt.dy - sy0) * morphEase + Math.sin(arcAng) * arcR + hoverY;
+            const px = cx + dx;
+            const py = cy + dy;
+
+            const depthScale = 0.78 + 0.44 * ((i * 17) % 11) / 10;
+            const twinkle = 0.72 + 0.28 * Math.sin(tAnim * 6.2 + i * 0.91);
+            const droneCol = (isPhraseMode && pt.isTail && morphEase > 0.35)
+                ? (i % 4 === 0 ? '#FFFBEB' : tailActiveHex)
+                : (morphEase > 0.5
+                    ? (i % 4 === 0 ? '#38BDF8' : (i % 2 === 0 ? c2 : c1))
+                    : (i % 3 === 0 ? c2 : c1));
+            const rCore = Math.max(1.8, fsPx * 0.016 * depthScale);
+
+            // Motion flight trail during entry or mid-air morph
+            if ((entryP < 0.98 || swirlAmp > 0.08) && typeof ctx.stroke === 'function') {
+                const vx = (pt.dx - pf.dx) * 0.09 * swirlAmp - Math.sin(arcAng) * arcR * 0.35;
+                const vy = (pt.dy - pf.dy) * 0.09 * swirlAmp + Math.cos(arcAng) * arcR * 0.35;
+                ctx.strokeStyle = _withAlpha(droneCol, 0.34 * twinkle);
+                ctx.lineWidth = Math.max(1.0, rCore * 0.85);
+                ctx.beginPath();
+                ctx.moveTo(px - vx, py - vy);
+                ctx.lineTo(px, py);
+                ctx.stroke();
+            }
+
+            if (typeof ctx.createRadialGradient === 'function') {
+                const dg = ctx.createRadialGradient(px, py, rCore * 0.2, px, py, rCore * 3.4);
+                dg.addColorStop(0, _withAlpha('#FFFFFF', 0.95 * twinkle));
+                dg.addColorStop(0.35, _withAlpha(droneCol, 0.72 * twinkle));
+                dg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = dg;
+                ctx.beginPath();
+                ctx.arc(px, py, rCore * 3.4, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.fillStyle = _withAlpha(droneCol, 0.9 * twinkle);
+                ctx.beginPath();
+                ctx.arc(px, py, rCore * 1.4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = _withAlpha('#FFFFFF', Math.min(1, 0.98 * twinkle));
+            ctx.beginPath();
+            ctx.arc(px, py, rCore * 0.78, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (i % 29 === 0) {
+                _drawOpticalStarburst(ctx, px, py, rCore * 5.2, droneCol, 0.55 * twinkle, tAnim * 0.6, 4);
+            }
+        }
+
+        // Ambient escort star-drones hovering softly in night sky
+        for (let e = 0; e < 14; e++) {
+            const ang = (e / 14) * Math.PI * 2 + tAnim * 0.12;
+            const rx = Math.max(fsPx * 1.35, Math.min(maxStageW, peakW) * 0.54) * (0.82 + (e % 3) * 0.14);
+            const ry = fsPx * (0.68 + (e % 4) * 0.12);
+            const ex = cx + Math.cos(ang) * rx;
+            const ey = cy + Math.sin(ang) * ry;
+            const ep = 0.45 + 0.55 * Math.sin(tAnim * 4.1 + e * 1.7);
+            _drawOpticalStarburst(ctx, ex, ey, (6 + (e % 3) * 3) * s, e % 2 === 0 ? tailActiveHex : c1, 0.42 * ep, 0, 4);
+        }
+        try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+    } else if (subStyle === 'xmas_fairy_bokeh' || subStyle === 'xmas_aurora_crystal') {
+        const isAurora = subStyle === 'xmas_aurora_crystal';
+        const ph = isFlipMode ? helper.computePhases(u) : { oldAlpha: 0, newAlpha: 1, mix: 1, burstP: 0 };
+        const activeText = (!isFlipMode || u >= 0.46) ? toStr : fromStr;
+        const activeAlpha = !isFlipMode ? 1 : (u < 0.46 ? Math.max(0.18, ph.oldAlpha) : Math.max(0.22, ph.newAlpha));
+
+        // 1. Out-of-focus creamy lens Bokeh circles / Aurora snow dust in background
+        const prevComp = ctx.globalCompositeOperation;
+        try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+        const bokehPalette = isAurora
+            ? ['#67E8F9', '#38BDF8', '#FDE68A', '#E0F2FE']
+            : ['#F59E0B', '#FDE68A', '#FB7185', '#34D399', '#FEF3C7'];
+        const spanW = Math.max(fsPx * 1.8, Math.min(maxStageW, peakW) * 1.05);
+        for (let b = 0; b < 18; b++) {
+            const bx = cx + Math.sin(b * 4.17 + tAnim * 0.28) * (spanW * 0.52);
+            const by = cy + Math.cos(b * 3.13 + tAnim * 0.34) * (fsPx * 0.62);
+            const br = (16 + (b % 5) * 11) * s;
+            const bCol = bokehPalette[b % bokehPalette.length];
+            const bAlpha = (0.07 + 0.06 * Math.sin(tAnim * 2.1 + b)) * activeAlpha;
+            if (typeof ctx.createRadialGradient === 'function') {
+                const bg = ctx.createRadialGradient(bx, by, br * 0.1, bx, by, br);
+                bg.addColorStop(0, _withAlpha(bCol, bAlpha * 0.85));
+                bg.addColorStop(0.72, _withAlpha(bCol, bAlpha));
+                bg.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = bg;
+            } else {
+                ctx.fillStyle = _withAlpha(bCol, bAlpha);
+            }
+            ctx.beginPath();
+            ctx.arc(bx, by, br, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        if (isAurora) {
+            for (let sn = 0; sn < 26; sn++) {
+                const sx = cx + (((sn * 97) % 100) / 50 - 1) * (spanW * 0.58) + Math.sin(tAnim * 1.3 + sn) * 10 * s;
+                const sy = cy - fsPx * 0.75 + (((sn * 53 + tAnim * 28) % 140) / 140) * (fsPx * 1.5);
+                ctx.fillStyle = _withAlpha('#F8FAFC', 0.55 * (0.5 + 0.5 * Math.sin(tAnim * 3 + sn)));
+                ctx.beginPath();
+                ctx.arc(sx, sy, (1.6 + (sn % 3) * 0.9) * s, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+
+        // 2. Warm translucent glass stroke silhouette + delicate draped fairy wire
+        const bulbPts = _sampleLuxuryGlyphPointCloud(activeText, fontFamily, fsPx, 108, false);
+        drawMultiOrSingleText(
+            activeText,
+            cx,
+            cy,
+            fsPx,
+            900,
+            false,
+            _withAlpha(isAurora ? '#E0F2FE' : '#FFFBEB', 0.22),
+            _withAlpha(isAurora ? '#BAE6FD' : '#FDE68A', 0.52),
+            Math.max(3, fsPx * 0.036),
+            _withAlpha(c1, 0.72),
+            Math.max(16, fsPx * 0.18),
+            activeAlpha
+        );
+
+        ctx.save();
+        ctx.globalAlpha = baseOpacity * activeAlpha;
+        // Delicate fairy-light copper/dark wire connecting nearby bulbs along strokes
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = isAurora ? 'rgba(186, 230, 253, 0.34)' : 'rgba(146, 64, 14, 0.45)';
+        ctx.lineWidth = Math.max(1.2, 1.8 * s);
+        ctx.beginPath();
+        for (let i = 1; i < bulbPts.length; i++) {
+            const p0 = bulbPts[i - 1];
+            const p1 = bulbPts[i];
+            if (p0.isTail === p1.isTail && Math.hypot(p1.dx - p0.dx, p1.dy - p0.dy) < fsPx * 0.28) {
+                ctx.moveTo(cx + p0.dx, cy + p0.dy);
+                ctx.quadraticCurveTo(
+                    cx + (p0.dx + p1.dx) * 0.5,
+                    cy + (p0.dy + p1.dy) * 0.5 + 4.5 * s,
+                    cx + p1.dx,
+                    cy + p1.dy
+                );
+            }
+        }
+        ctx.stroke();
+
+        // 3. Chasing warm Edison / Aurora crystal fairy bulbs with diffraction starbursts
+        try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+        const litProgress = u < 0.28 ? (u / 0.28) : 1.0;
+        const bulbR = Math.max(2.6, fsPx * 0.024);
+        for (let i = 0; i < bulbPts.length; i++) {
+            const pt = bulbPts[i];
+            if (pt.uOrder > litProgress + 0.05) continue;
+            const bx = cx + pt.dx;
+            const by = cy + pt.dy;
+            const twinkle = 0.68 + 0.32 * Math.sin(tAnim * 5.4 + i * 1.37);
+            const bCol = (isPhraseMode && pt.isTail)
+                ? (i % 4 === 0 ? '#FEF08A' : tailActiveHex)
+                : (isAurora
+                    ? (i % 3 === 0 ? '#67E8F9' : (i % 3 === 1 ? '#FDE68A' : '#E0F2FE'))
+                    : (i % 5 === 0 ? '#FBBF24' : (i % 7 === 0 ? '#FB7185' : c2)));
+            if (typeof ctx.createRadialGradient === 'function') {
+                const g = ctx.createRadialGradient(bx, by, bulbR * 0.15, bx, by, bulbR * 3.6);
+                g.addColorStop(0, _withAlpha('#FFFFFF', 0.98 * twinkle));
+                g.addColorStop(0.32, _withAlpha(bCol, 0.82 * twinkle));
+                g.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(bx, by, bulbR * 3.6, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.fillStyle = _withAlpha('#FFFFFF', Math.min(1, twinkle * 1.05));
+            ctx.beginPath();
+            ctx.arc(bx, by, bulbR * 0.85, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (i % 9 === 0 && twinkle > 0.78) {
+                _drawOpticalStarburst(ctx, bx, by, bulbR * 6.4, bCol, 0.66 * twinkle, isAurora ? Math.PI / 6 : 0, isAurora ? 6 : 4);
+            }
+        }
+        ctx.restore();
+    } else if (subStyle === 'gold_cursive_script' || subStyle === 'sparkler_cursive_script' || subStyle === 'sparkler_pyro') {
+        // ✒️ / 🎇 Flowing Cursive GoldNib OR Handheld Cold-Firework Sparkler Writing (supports 1-line & 2-line Merry | Christmas)
+        const isGoldInk = subStyle === 'gold_cursive_script';
+        const isSecondAct = !isFlipMode || u >= 0.46;
+        const activeStr = isSecondAct ? toStr : fromStr;
+        const localWriteP = !isFlipMode
+            ? Math.min(1, u / 0.74)
+            : (isSecondAct ? Math.min(1, (u - 0.46) / 0.38) : Math.min(1, u / 0.36));
+        const hasTwoRows = activeStr.includes('|');
+
+        const renderScriptRow = (rowTxt, rowY, rowFs, rowProg, baseCol, isTailRow) => {
+            if (!rowTxt || rowProg <= 0.01) return;
+            ctx.save();
+            ctx.font = `italic 900 ${rowFs.toFixed(1)}px "${fontFamily}", "Dancing Script", "Brush Script MT", "Playfair Display", Georgia, cursive, serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const rw = Math.max(rowFs, ctx.measureText?.(rowTxt)?.width || rowTxt.length * rowFs * 0.56);
+            const cLeft = cx - rw * 0.64;
+            const cSpan = rw * 1.28 * Math.max(0.03, Math.min(1, rowProg));
+            ctx.beginPath();
+            ctx.rect(cLeft, rowY - rowFs * 0.90, cSpan, rowFs * 1.80);
+            if (typeof ctx.clip === 'function') ctx.clip();
+            if (isTailRow && Math.abs(tailPopScale - 1) > 0.002) {
+                ctx.translate(cx, rowY);
+                ctx.scale(tailPopScale, tailPopScale);
+                ctx.translate(-cx, -rowY);
+            }
+            ctx.shadowColor = _withAlpha(baseCol, 0.90);
+            ctx.shadowBlur = Math.max(16, rowFs * 0.20);
+            if (typeof ctx.createLinearGradient === 'function') {
+                const sg = ctx.createLinearGradient(cx - rw * 0.45, rowY - rowFs * 0.48, cx + rw * 0.45, rowY + rowFs * 0.48);
+                sg.addColorStop(0, '#FFFFFF');
+                sg.addColorStop(0.38, _shiftHexColor(baseCol, 1.28));
+                sg.addColorStop(0.75, baseCol);
+                sg.addColorStop(1, _shiftHexColor(baseCol, 0.74));
+                ctx.fillStyle = sg;
+            } else {
+                ctx.fillStyle = baseCol;
+            }
+            ctx.strokeStyle = isGoldInk ? _withAlpha('#FFFBEB', 0.86) : '#FFFFFF';
+            ctx.lineWidth = Math.max(2.0, rowFs * (isGoldInk ? 0.022 : 0.028));
+            if (typeof ctx.strokeText === 'function') ctx.strokeText(rowTxt, cx, rowY);
+            if (typeof ctx.fillText === 'function') ctx.fillText(rowTxt, cx, rowY);
+            ctx.restore();
+        };
+
+        if (hasTwoRows) {
+            const [rawL1, rawL2] = activeStr.split('|');
+            const pRow1 = Math.min(1, localWriteP / 0.46);
+            const pRow2 = Math.max(0, Math.min(1, (localWriteP - 0.44) / 0.56));
+            renderScriptRow((rawL1 || '').trim(), cy - fsPx * 0.44, fsPx * 0.78, pRow1, c1, false);
+            renderScriptRow((rawL2 || '').trim(), cy + fsPx * 0.44, fsPx * 0.94, pRow2, isPhraseMode ? tailActiveHex : c2, true);
+        } else {
+            renderScriptRow(activeStr, cy, fsPx, localWriteP, isPhraseMode ? tailActiveHex : c1, isPhraseMode);
+        }
+
+        // Nib starburst / Sparkler pyrotechnic head + golden dust or gravity embers along stroke path
+        const pathPts = _sampleLuxuryGlyphPointCloud(activeStr, fontFamily, fsPx, 128, true);
+        const headIdx = Math.min(pathPts.length - 1, Math.max(0, Math.floor(localWriteP * (pathPts.length - 1))));
+        const headPt = pathPts[headIdx] || { dx: 0, dy: 0, isTail: false };
+        const hx = cx + headPt.dx;
+        const hy = cy + headPt.dy;
+        const nibCol = (isPhraseMode && headPt.isTail) ? tailActiveHex : '#FEF08A';
+
+        const prevComp = ctx.globalCompositeOperation;
+        try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+
+        if (localWriteP < 0.99) {
+            _drawOpticalStarburst(ctx, hx, hy, fsPx * (isGoldInk ? 0.24 : 0.30), nibCol, 0.96, tAnim * (isGoldInk ? 2.4 : 3.8), isGoldInk ? 4 : 6);
+            if (!isGoldInk) {
+                for (let r = 0; r < 18; r++) {
+                    const rAng = (r / 18) * Math.PI * 2 + tAnim * 9.5;
+                    const rLen = fsPx * (0.08 + ((r * 7) % 5) * 0.042);
+                    ctx.strokeStyle = r % 2 === 0 ? 'rgba(255, 251, 235, 0.92)' : _withAlpha(nibCol, 0.88);
+                    ctx.lineWidth = Math.max(1.2, 2.0 * s);
+                    ctx.beginPath();
+                    ctx.moveTo(hx, hy);
+                    ctx.lineTo(hx + Math.cos(rAng) * rLen, hy + Math.sin(rAng) * rLen);
+                    ctx.stroke();
+                }
+            }
+        }
+
+        const emberCount = isGoldInk ? 28 : 36;
+        for (let em = 0; em < emberCount; em++) {
+            const trailFrac = Math.max(0, localWriteP - (em / emberCount) * 0.45);
+            const pIdx = Math.min(pathPts.length - 1, Math.floor(trailFrac * (pathPts.length - 1)));
+            const baseP = pathPts[pIdx] || headPt;
+            const age = ((tAnim * (isGoldInk ? 1.6 : 2.4) + em * 0.19) % 1 + 1) % 1;
+            const vx = Math.cos(em * 2.1) * (isGoldInk ? 22 : 34) * s;
+            const ex = cx + baseP.dx + vx * age;
+            const ey = cy + baseP.dy + (isGoldInk ? (-26 * age + 42 * age * age) : (-18 * age + 135 * age * age)) * s;
+            const eAlpha = Math.max(0, 1 - age) * 0.88;
+            if (eAlpha <= 0.03) continue;
+            const emCol = (isPhraseMode && baseP.isTail) ? tailActiveHex : '#FBBF24';
+            ctx.fillStyle = em % 3 === 0 ? _withAlpha('#FFFFFF', eAlpha) : _withAlpha(emCol, eAlpha);
+            ctx.beginPath();
+            ctx.arc(ex, ey, Math.max(1.4, (3.2 - age * 2.0) * s), 0, Math.PI * 2);
+            ctx.fill();
+        }
+        try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+    } else if (subStyle !== 'editorial_flare') {
+        const k = fsPx / 90;
+        const overline = String(ov.intro_top_text || '').trim();
+        const drawOverlineIfAny = (yOff = -54 * k) => {
+            if (!overline || typeof ctx.fillText !== 'function') return;
+            ctx.save();
+            const ovFs = Math.max(14, 11.5 * k);
+            ctx.font = `600 ${ovFs.toFixed(1)}px "Montserrat", "Segoe UI", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (typeof ctx.letterSpacing !== 'undefined') ctx.letterSpacing = `${Math.round(3.5 * k)}px`;
+            ctx.fillStyle = 'rgba(248, 250, 252, 0.86)';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+            ctx.shadowBlur = 8 * s;
+            ctx.fillText(overline, cx, cy + yOff + (toStr.includes('|') ? -26 * k : 0));
+            ctx.restore();
+        };
+        const drawDroneDot = (px, py, r, colHex, alphaVal) => {
+            const safeR = Math.max(1.2, r);
+            if (typeof ctx.createRadialGradient === 'function') {
+                const dg = ctx.createRadialGradient(px, py, safeR * 0.15, px, py, safeR * 3.2);
+                dg.addColorStop(0, _withAlpha('#FFFFFF', Math.min(1, alphaVal * 1.1)));
+                dg.addColorStop(0.35, _withAlpha(colHex, alphaVal * 0.78));
+                dg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = dg;
+                ctx.beginPath();
+                ctx.arc(px, py, safeR * 3.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.fillStyle = _withAlpha('#FFFFFF', Math.min(1, alphaVal));
+            ctx.beginPath();
+            ctx.arc(px, py, safeR * 0.75, 0, Math.PI * 2);
+            ctx.fill();
+        };
+        const drawLuxuryWord = (txt, yOff, fillVal, shadowHex, blurPx, alphaVal = 1, weight = 800, italicWord = false) => {
+            drawMultiOrSingleText(txt, cx, cy + yOff, fsPx, weight, italicWord, fillVal, null, 0, shadowHex, blurPx, alphaVal);
+        };
+        const activeCrossTxt = (!isFlipMode || u >= 0.45) ? toStr : fromStr;
+        const crossAlpha = !isFlipMode
+            ? Math.min(1, u / 0.18)
+            : (u >= 0.45 ? Math.min(1, (u - 0.45) / 0.18) : Math.min(1, u / 0.18) * (1 - Math.max(0, (u - 0.33) / 0.12)));
+
+        if (subStyle === 'drone_flapping_dove') {
+            // #1 🕊️ Flapping Peace Dove -> 2027 / Holiday Phrase Drone Show
+            const ptsTo = _sampleLuxuryGlyphPointCloud(toStr, fontFamily, fsPx, 220, false);
+            const morphRaw = !isFlipMode ? Math.max(0, Math.min(1, (u - 0.36) / 0.28)) : Math.max(0, Math.min(1, (u - 0.40) / 0.28));
+            const morph = morphRaw < 0.5 ? 4 * morphRaw * morphRaw * morphRaw : 1 - Math.pow(-2 * morphRaw + 2, 3) / 2;
+            const swirl = Math.sin(morphRaw * Math.PI);
+            const entry = 1 - Math.pow(1 - Math.min(1, u / 0.16), 3);
+            const flap = Math.sin(tAnim * 7.2);
+
+            if (morph > 0.55) {
+                drawLuxuryWord(toStr, 0, c1, _withAlpha(c1, 0.85), 18 * k, (morph - 0.55) * 0.55, 900, false);
+            }
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            for (let i = 0; i < ptsTo.length; i++) {
+                const du = i / Math.max(1, ptsTo.length);
+                let doveDx = 0;
+                let doveDy = 0;
+                if (du < 0.22) {
+                    const bu = du / 0.22;
+                    const spread = bu > 0.72 ? ((i % 5) - 2) * (bu - 0.72) * 34 * k : ((i % 3) - 1) * 4 * k;
+                    doveDx = (bu - 0.5) * 76 * k;
+                    doveDy = Math.sin(bu * Math.PI) * -10 * k + (bu > 0.75 ? (bu - 0.75) * 38 * k : 0) + spread * 0.45;
+                } else {
+                    const wu = (du - 0.22) / 0.78;
+                    const side = i % 2 === 0 ? -1 : 1;
+                    const span = Math.pow(wu, 0.82) * 136 * k;
+                    const featherRow = (i % 4) / 3;
+                    const arch = -Math.sin(wu * Math.PI * 0.88) * (44 + flap * 38) * k - wu * flap * 26 * k;
+                    const sweepBack = (Math.pow(wu, 1.5) * 34 + featherRow * (8 + wu * 18)) * k;
+                    doveDx = side * span * 0.92 + side * 4 * k;
+                    doveDy = arch + sweepBack - 8 * k;
+                }
+                const pt = ptsTo[i];
+                const ang = i * 2.399 + morphRaw * 2.6;
+                const sx = doveDx * entry + (1 - entry) * Math.cos(ang) * 180 * k;
+                const sy = doveDy * entry - (1 - entry) * 110 * k;
+                const px = cx + sx + (pt.dx - sx) * morph + Math.cos(ang) * swirl * 26 * k;
+                const py = cy + sy + (pt.dy - sy) * morph + Math.sin(ang) * swirl * 22 * k;
+                const col = morph > 0.5
+                    ? ((isPhraseMode && pt.isTail) ? tailActiveHex : (i % 3 === 0 ? c1 : c2))
+                    : (i % 4 === 0 ? '#BAE6FD' : '#FFFFFF');
+                const tw = 0.72 + 0.28 * Math.sin(tAnim * 6 + i);
+                if (swirl > 0.06) {
+                    ctx.strokeStyle = _withAlpha(col, 0.34);
+                    ctx.lineWidth = Math.max(1.1, 1.3 * k);
+                    ctx.beginPath();
+                    ctx.moveTo(px - Math.cos(ang) * swirl * 9 * k, py - Math.sin(ang) * swirl * 9 * k);
+                    ctx.lineTo(px, py);
+                    ctx.stroke();
+                }
+                drawDroneDot(px, py, 1.85 * k, col, tw);
+                if (i % 28 === 0) _drawOpticalStarburst(ctx, px, py, 9 * k, col, 0.55 * tw, tAnim * 0.7, 4);
+            }
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+        } else if (subStyle === 'drone_crown_meteor') {
+            // #2 👑 3D Rotating Celestial Crown + Meteor Ascent 2026 -> 2027
+            const ptsFrom = _sampleLuxuryGlyphPointCloud(fromStr, fontFamily, fsPx, 185, true);
+            const ptsTo = _sampleLuxuryGlyphPointCloud(toStr, fontFamily, fsPx, 185, true);
+            const morphRaw = !isFlipMode ? 1 : Math.max(0, Math.min(1, (u - 0.38) / 0.28));
+            const morph = morphRaw < 0.5 ? 4 * morphRaw * morphRaw * morphRaw : 1 - Math.pow(-2 * morphRaw + 2, 3) / 2;
+            const lift = Math.sin(morphRaw * Math.PI);
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            const crownY = cy - (toStr.includes('|') ? 86 : 68) * k;
+            for (let c = 0; c < 56; c++) {
+                const frac = c / 56;
+                const theta = frac * Math.PI * 2 + tAnim * 0.85;
+                const spikes = Math.pow(Math.max(0, Math.cos(frac * Math.PI * 2 * 6)), 1.6) * 20 * k;
+                const z = Math.sin(theta);
+                const depth = 0.68 + 0.32 * (z + 1) * 0.5;
+                const cxDot = cx + Math.cos(theta) * 74 * k;
+                const cyDot = crownY + z * 13 * k - spikes;
+                const cCol = c % 3 === 0 ? c2 : c1;
+                drawDroneDot(cxDot, cyDot, 1.9 * k * depth, cCol, 0.45 + 0.5 * depth);
+                if (spikes > 15 * k && z > 0) _drawOpticalStarburst(ctx, cxDot, cyDot, 9 * k, '#FFFBEB', 0.7, tAnim, 4);
+            }
+            for (let i = 0; i < ptsTo.length; i++) {
+                const pf = ptsFrom[i % ptsFrom.length];
+                const pt = ptsTo[i];
+                const meteorY = -lift * (24 + (i % 7) * 8) * k;
+                const px = cx + pf.dx + (pt.dx - pf.dx) * morph;
+                const py = cy + 14 * k + pf.dy + (pt.dy - pf.dy) * morph + meteorY;
+                const col = (isPhraseMode && pt.isTail && morph > 0.35)
+                    ? tailActiveHex
+                    : (morph > 0.5 ? (i % 4 === 0 ? c2 : '#FDE68A') : c1);
+                if (lift > 0.08) {
+                    ctx.strokeStyle = _withAlpha(col, 0.36 * lift);
+                    ctx.lineWidth = Math.max(1.1, 1.4 * k);
+                    ctx.beginPath();
+                    ctx.moveTo(px, py + lift * 18 * k);
+                    ctx.lineTo(px, py);
+                    ctx.stroke();
+                }
+                drawDroneDot(px, py, 1.85 * k, col, 0.82 + 0.18 * Math.sin(tAnim * 7 + i));
+            }
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+        } else if (subStyle === 'drone_spiral_tree') {
+            // #3 🎄 3D Conical Spiral Christmas Tree -> Star of Bethlehem -> 2027
+            const ptsTo = _sampleLuxuryGlyphPointCloud(toStr, fontFamily, fsPx, 210, true);
+            const morphRaw = Math.max(0, Math.min(1, (u - 0.46) / 0.28));
+            const morph = morphRaw < 0.5 ? 4 * morphRaw * morphRaw * morphRaw : 1 - Math.pow(-2 * morphRaw + 2, 3) / 2;
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            for (let i = 0; i < ptsTo.length; i++) {
+                const hFrac = i / Math.max(1, ptsTo.length);
+                const coneR = ((1 - hFrac) * 86 + 3) * k;
+                const theta = hFrac * Math.PI * 13 - tAnim * 2.8;
+                const tx = Math.cos(theta) * coneR;
+                const tz = Math.sin(theta);
+                const ty = (74 - hFrac * 150 + tz * 7 * (1 - hFrac)) * k;
+                const pt = ptsTo[i];
+                const px = cx + tx + (pt.dx - tx) * morph;
+                const py = cy + ty + (pt.dy - ty) * morph;
+                const depth = 0.65 + 0.35 * (tz + 1) * 0.5;
+                const isOrnament = i % 9 === 0;
+                const col = morph > 0.55
+                    ? ((isPhraseMode && pt.isTail) ? tailActiveHex : (i % 3 === 0 ? c2 : '#FFFBEB'))
+                    : (isOrnament ? '#FB7185' : (i % 2 === 0 ? c1 : c2));
+                drawDroneDot(px, py, (isOrnament ? 2.3 : 1.75) * k * (morph > 0.5 ? 1 : depth), col, 0.86);
+            }
+            const starY = cy - (82 - morph * 18) * k;
+            _drawOpticalStarburst(ctx, cx, starY, 26 * k * (1 - morph * 0.35), '#FEF08A', 0.92, 0, 4);
+            _drawOpticalStarburst(ctx, cx, starY, 15 * k * (1 - morph * 0.35), '#FFFFFF', 0.75, Math.PI / 4, 4);
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+        } else if (subStyle === 'cartier_gold_ribbon') {
+            // #4 🎀 Cartier Fifth Avenue Dual 3D Flowing Gold Ribbons
+            const sweep = Math.min(1, u / 0.78);
+            const drawRibbonPass = (frontPass) => {
+                ctx.save();
+                const prev = ctx.globalCompositeOperation;
+                try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+                for (let strand = 0; strand < 2; strand++) {
+                    const totalSegs = 88;
+                    const maxSeg = Math.floor(totalSegs * Math.min(1, sweep * 1.15));
+                    for (let seg = 1; seg < maxSeg; seg++) {
+                        const s0 = (seg - 1) / totalSegs;
+                        const s1 = seg / totalSegs;
+                        const ang0 = s0 * Math.PI * 3.4 - tAnim * 1.8 + strand * Math.PI;
+                        const ang1 = s1 * Math.PI * 3.4 - tAnim * 1.8 + strand * Math.PI;
+                        const z = Math.sin(ang1);
+                        if ((frontPass && z < 0) || (!frontPass && z >= 0)) continue;
+                        const x0 = cx + (s0 - 0.5) * 310 * k;
+                        const x1 = cx + (s1 - 0.5) * 310 * k;
+                        const y0 = cy + (Math.cos(ang0) * 42 + (strand === 0 ? -6 : 6)) * k;
+                        const y1 = cy + (Math.cos(ang1) * 42 + (strand === 0 ? -6 : 6)) * k;
+                        const rw = (1.5 + (z + 1) * 2.4) * Math.sin(s1 * Math.PI) * k;
+                        ctx.strokeStyle = _withAlpha(strand === 0 ? c1 : '#FDE68A', 0.55);
+                        ctx.lineWidth = Math.max(1.2, rw * 2.2);
+                        ctx.lineCap = 'round';
+                        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+                        ctx.strokeStyle = _withAlpha(c2, 0.85);
+                        ctx.lineWidth = Math.max(1.0, rw * 0.65);
+                        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+                        if (seg % 19 === 0 && frontPass) {
+                            _drawOpticalStarburst(ctx, x1, y1, 11 * k, '#FEF08A', 0.78, tAnim * 0.9, 4);
+                        }
+                    }
+                }
+                try { ctx.globalCompositeOperation = prev || 'source-over'; } catch (_) {}
+                ctx.restore();
+            };
+            drawRibbonPass(false);
+            drawOverlineIfAny(-56 * k);
+            let fillVal = c2;
+            if (typeof ctx.createLinearGradient === 'function') {
+                const tg = ctx.createLinearGradient(cx - 120 * k, cy - 45 * k, cx + 120 * k, cy + 45 * k);
+                tg.addColorStop(0, '#FEF3C7');
+                tg.addColorStop(0.5, '#FFFFFF');
+                tg.addColorStop(1, c1);
+                fillVal = tg;
+            }
+            drawLuxuryWord(activeCrossTxt, 0, fillVal, _withAlpha(c1, 0.75), 22 * k, crossAlpha, 900, false);
+            drawRibbonPass(true);
+        } else if (subStyle === 'sanctuary_candle_bokeh') {
+            // #5 🕯️ Sanctuary Floating Candlelight + f/1.2 Optical Ring Bokeh
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            for (let b = 0; b < 32; b++) {
+                const seed = b * 19.7;
+                const bx = cx + Math.sin(seed + tAnim * 0.35) * 155 * k;
+                const rawY = (((seed * 23 - tAnim * (18 + (b % 4) * 7)) % 240) + 240) % 240;
+                const by = cy + (115 - rawY) * k;
+                const br = (8 + (b % 5) * 7.5) * k;
+                const bCol = b % 3 === 0 ? c1 : (b % 2 === 0 ? '#FBBF24' : c2);
+                const alpha = Math.sin((rawY / 240) * Math.PI) * 0.22;
+                if (typeof ctx.createRadialGradient === 'function') {
+                    const rg = ctx.createRadialGradient(bx, by, br * 0.1, bx, by, br);
+                    rg.addColorStop(0, _withAlpha(bCol, alpha * 0.55));
+                    rg.addColorStop(0.78, _withAlpha(bCol, alpha * 0.95));
+                    rg.addColorStop(0.94, _withAlpha('#FFFBEB', Math.min(1, alpha * 1.15)));
+                    rg.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = rg;
+                } else {
+                    ctx.fillStyle = _withAlpha(bCol, alpha);
+                }
+                ctx.beginPath();
+                ctx.arc(bx, by, br, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+            drawOverlineIfAny(-58 * k);
+            const breathe = 0.85 + 0.15 * Math.sin(tAnim * 3.6);
+            let cgFill = c2;
+            if (typeof ctx.createLinearGradient === 'function') {
+                const cg = ctx.createLinearGradient(cx, cy - 45 * k, cx, cy + 45 * k);
+                cg.addColorStop(0, '#FFFDF7');
+                cg.addColorStop(0.65, '#FEF08A');
+                cg.addColorStop(1, c1);
+                cgFill = cg;
+            }
+            drawLuxuryWord(activeCrossTxt, 4 * k, cgFill, _withAlpha(c1, 0.85 * breathe), 28 * k * breathe, crossAlpha, 900, false);
+        } else if (subStyle === 'champagne_bubbles') {
+            // #6 🍾 Midnight Champagne Macro Effervescence Bubbles
+            drawOverlineIfAny(-56 * k);
+            let chFill = '#FDE68A';
+            if (typeof ctx.createLinearGradient === 'function') {
+                const g = ctx.createLinearGradient(cx - 90 * k, cy - 40 * k, cx + 90 * k, cy + 45 * k);
+                g.addColorStop(0, '#FFFDF9');
+                g.addColorStop(0.5, c1);
+                g.addColorStop(1, '#D97706');
+                chFill = g;
+            }
+            const mix = !isFlipMode ? 1 : Math.max(0, Math.min(1, (u - 0.34) / 0.24));
+            if (isFlipMode && 1 - mix > 0.02) drawLuxuryWord(fromStr, 0, chFill, 'rgba(253, 230, 138, 0.65)', 18 * k, 1 - mix, 900, false);
+            drawLuxuryWord(toStr, 0, chFill, 'rgba(253, 230, 138, 0.65)', 18 * k, mix, 900, false);
+
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            for (let i = 0; i < 68; i++) {
+                const bx = cx + (((i * 61) % 240) - 120) * k + Math.sin(tAnim * 2.8 + i) * 6 * k;
+                const cycle = (i * 37 + tAnim * (55 + (i % 5) * 14)) % 220;
+                const by = cy + (105 - cycle) * k;
+                const br = (1.4 + (i % 5) * 1.15) * k;
+                const ba = Math.sin((cycle / 220) * Math.PI) * 0.72;
+                ctx.strokeStyle = _withAlpha(c1, ba);
+                ctx.lineWidth = Math.max(1.0, 0.95 * k);
+                ctx.beginPath();
+                ctx.arc(bx, by, br, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.fillStyle = _withAlpha('#FFFFFF', Math.min(1, ba * 0.95));
+                ctx.beginPath();
+                ctx.arc(bx - br * 0.32, by - br * 0.32, Math.max(0.8, br * 0.28), 0, Math.PI * 2);
+                ctx.fill();
+            }
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+        } else if (subStyle === 'weeping_willow_pyro') {
+            // #7 🎆 Disney Weeping Willow Long-Exposure Gold Fireworks
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            if (u < 0.26) {
+                const cu = u / 0.26;
+                const sy = cy + (140 - cu * 150) * k;
+                const sx = cx + Math.sin(cu * 5) * 4 * k;
+                for (let tl = 0; tl < 14; tl++) {
+                    const ty = sy + tl * 4.5 * k;
+                    ctx.fillStyle = _withAlpha('#FDE68A', (1 - tl / 14) * 0.7);
+                    ctx.beginPath();
+                    ctx.arc(sx + Math.sin(tl * 9 + tAnim * 20) * 1.8 * k, ty, Math.max(1.0, (2.8 - tl * 0.16) * k), 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                _drawOpticalStarburst(ctx, sx, sy, 14 * k, '#FFFBEB', 0.95, tAnim * 2, 4);
+            } else {
+                const bu = (u - 0.26) / 0.74;
+                const rays = 64;
+                for (let i = 0; i < rays; i++) {
+                    const ang = (i / rays) * Math.PI * 2 + (i % 3) * 0.07;
+                    const speed = (78 + (i % 5) * 24) * k;
+                    const steps = 14;
+                    ctx.beginPath();
+                    for (let sIdx = 0; sIdx <= steps; sIdx++) {
+                        const tailT = Math.max(0, bu - (1 - sIdx / steps) * 0.26);
+                        const drag = 1 - Math.exp(-tailT * 3.1);
+                        const px = cx + Math.cos(ang) * speed * drag * 1.25;
+                        const py = (cy - 10 * k) + Math.sin(ang) * speed * drag * 0.95 + (tailT * tailT) * 108 * k;
+                        if (sIdx === 0) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                        if (sIdx === steps && bu < 0.85 && i % 4 === 0) {
+                            const strobe = 0.5 + 0.5 * Math.sin(tAnim * 24 + i * 3);
+                            _drawOpticalStarburst(ctx, px, py, 6.5 * k, '#FFFFFF', strobe * (1 - bu), 0, 4);
+                        }
+                    }
+                    ctx.strokeStyle = _withAlpha(i % 3 === 0 ? c2 : c1, Math.max(0, (1 - bu * 0.88) * 0.58));
+                    ctx.lineWidth = Math.max(1.0, (i % 3 === 0 ? 1.5 : 1.05) * k);
+                    ctx.stroke();
+                }
+            }
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+            const showTo = !isFlipMode || u >= 0.28;
+            const popScale = showTo ? (1 + Math.max(0, 0.14 * Math.exp(-Math.max(0, u - 0.28) * 12))) : 1;
+            ctx.save();
+            ctx.translate(cx, cy + 6 * k);
+            ctx.scale(popScale, popScale);
+            ctx.translate(-cx, -(cy + 6 * k));
+            drawLuxuryWord(showTo ? toStr : fromStr, 6 * k, showTo ? c2 : 'rgba(254, 243, 199, 0.78)', _withAlpha(c1, 0.85), 24 * k, 1, 900, false);
+            ctx.restore();
+        } else if (subStyle === 'eclipse_diamond_ring') {
+            // #8 🌒 Solar Eclipse Diamond Ring Anamorphic Dawn
+            const flareAngle = -Math.PI * 0.78 + u * Math.PI * 0.56;
+            const arcR = 92 * k;
+            const fx = cx + Math.cos(flareAngle) * arcR;
+            const fy = (cy + 12 * k) + Math.sin(flareAngle) * (arcR * 0.55);
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            if (typeof ctx.createRadialGradient === 'function') {
+                const cg = ctx.createRadialGradient(fx, fy, 2 * k, fx, fy, 120 * k);
+                cg.addColorStop(0, 'rgba(255,255,255,0.95)');
+                cg.addColorStop(0.22, _withAlpha(c1, 0.65));
+                cg.addColorStop(0.55, _withAlpha(c2, 0.22));
+                cg.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = cg;
+                ctx.beginPath();
+                ctx.arc(fx, fy, 120 * k, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.save();
+            ctx.translate(cx, cy + 16 * k);
+            ctx.scale(1.25, 0.52);
+            ctx.strokeStyle = _withAlpha(c1, 0.55);
+            ctx.lineWidth = Math.max(1.4, 2.4 * k);
+            ctx.beginPath();
+            ctx.arc(0, 0, arcR, Math.PI * 1.08, Math.PI * 1.92);
+            ctx.stroke();
+            ctx.restore();
+
+            if (typeof ctx.createLinearGradient === 'function') {
+                const streak = ctx.createLinearGradient(fx - 170 * k, fy, fx + 170 * k, fy);
+                streak.addColorStop(0, 'rgba(56,189,248,0)');
+                streak.addColorStop(0.42, _withAlpha(c2, 0.55));
+                streak.addColorStop(0.5, 'rgba(255,255,255,0.98)');
+                streak.addColorStop(0.58, _withAlpha(c1, 0.65));
+                streak.addColorStop(1, 'rgba(253,230,138,0)');
+                ctx.fillStyle = streak;
+                ctx.fillRect(fx - 170 * k, fy - 2.2 * k, 340 * k, 4.4 * k);
+            }
+            _drawOpticalStarburst(ctx, fx, fy, 24 * k, '#FFFBEB', 0.92, 0, 4);
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+
+            drawOverlineIfAny(-56 * k);
+            let rimFill = '#FFFFFF';
+            if (typeof ctx.createLinearGradient === 'function') {
+                const lg = ctx.createLinearGradient(fx - 110 * k, cy - 30 * k, fx + 110 * k, cy + 40 * k);
+                lg.addColorStop(0, '#94A3B8');
+                lg.addColorStop(0.45, '#FFFFFF');
+                lg.addColorStop(0.65, c1);
+                lg.addColorStop(1, '#475569');
+                rimFill = lg;
+            }
+            drawLuxuryWord((!isFlipMode || u >= 0.42) ? toStr : fromStr, 12 * k, rimFill, _withAlpha(c1, 0.55), 18 * k, 1, 800, false);
+        } else if (subStyle === 'a24_kinetic_kerning') {
+            // #9 🎞️ A24 Cinema Kinetic Kerning + Optical Halation Editorial Card
+            const isTwo = !isFlipMode || u >= 0.46;
+            const str = isTwo ? toStr : fromStr;
+            const localU = !isFlipMode ? Math.min(1, u / 0.72) : (isTwo ? Math.min(1, (u - 0.46) / 0.44) : Math.min(1, u / 0.44));
+            const ease = 1 - Math.pow(1 - localU, 3);
+            const spacing = (isTwo ? (26 * (1 - ease) + 5) : (18 * (1 - ease) + 6)) * k;
+            const flash = isFlipMode ? Math.exp(-Math.pow((u - 0.46) / 0.055, 2)) : 0;
+
+            drawOverlineIfAny(-52 * k);
+            const ruleW = 120 * k * Math.min(1, u / 0.35);
+            ctx.strokeStyle = 'rgba(248, 250, 252, 0.38)';
+            ctx.lineWidth = Math.max(1, 1.1 * s);
+            ctx.beginPath();
+            ctx.moveTo(cx - ruleW, cy - 38 * k);
+            ctx.lineTo(cx + ruleW, cy - 38 * k);
+            ctx.stroke();
+
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const rowsA24 = str.includes('|')
+                ? str.split('|').slice(0, 2).map((sRow, rIdx) => ({ txt: sRow.trim(), y: cy + (rIdx === 0 ? -fsPx * 0.42 : fsPx * 0.46), fs: fsPx * (rIdx === 0 ? 0.76 : 0.92), col: (rIdx === 1 && isPhraseMode) ? tailActiveHex : c1 }))
+                : [{ txt: str, y: cy + 10 * k, fs: fsPx, col: isPhraseMode ? tailActiveHex : c1 }];
+            for (const rItem of rowsA24) {
+                if (!rItem.txt) continue;
+                ctx.font = `400 ${rItem.fs.toFixed(1)}px "${fontFamily}", Georgia, "Times New Roman", serif`;
+                const chars = Array.from(rItem.txt);
+                const rowSpacing = spacing * (str.includes('|') ? 0.55 : 1);
+                const widths = chars.map(ch => ctx.measureText?.(ch)?.width || rItem.fs * 0.54);
+                const totalW = widths.reduce((a, b) => a + b, 0) + rowSpacing * Math.max(0, chars.length - 1);
+                let curX = cx - totalW * 0.5;
+                ctx.shadowColor = `rgba(255, 255, 255, ${(0.35 + flash * 0.65).toFixed(3)})`;
+                ctx.shadowBlur = (12 + flash * 32) * k;
+                ctx.fillStyle = rItem.col;
+                for (let idx = 0; idx < chars.length; idx++) {
+                    if (typeof ctx.fillText === 'function') {
+                        ctx.fillText(chars[idx], curX + widths[idx] * 0.5, rItem.y);
+                    }
+                    curX += widths[idx] + rowSpacing;
+                }
+            }
+            if (flash > 0.04 && typeof ctx.createRadialGradient === 'function') {
+                const prev = ctx.globalCompositeOperation;
+                try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+                const hg = ctx.createRadialGradient(cx, cy + 10 * k, 4 * k, cx, cy + 10 * k, 145 * k);
+                hg.addColorStop(0, `rgba(255,255,255,${(flash * 0.55).toFixed(3)})`);
+                hg.addColorStop(1, 'rgba(255,255,255,0)');
+                ctx.fillStyle = hg;
+                ctx.beginPath();
+                ctx.arc(cx, cy + 10 * k, 145 * k, 0, Math.PI * 2);
+                ctx.fill();
+                try { ctx.globalCompositeOperation = prev || 'source-over'; } catch (_) {}
+            }
+            ctx.restore();
+        } else if (subStyle === 'cartier_24k_hairline') {
+            // #10 ✨ Cartier 24K Gold Hairline Contour -> Razor Metallic Specular Fill
+            const traceP = Math.min(1, u / 0.42);
+            const fillP = Math.max(0, Math.min(1, (u - 0.36) / 0.34));
+            const sheenX = cx + (-170 + Math.max(0, (u - 0.34) / 0.52) * 340) * k;
+            const pts = _sampleLuxuryGlyphPointCloud(toStr, fontFamily, fsPx, 140, false);
+
+            drawOverlineIfAny(-56 * k);
+            drawMultiOrSingleText(
+                toStr,
+                cx,
+                cy + 4 * k,
+                fsPx,
+                700,
+                false,
+                'rgba(255, 251, 235, 0.01)',
+                _withAlpha(c2, Math.min(1, traceP * 1.25)),
+                Math.max(1.5, 1.85 * k),
+                _withAlpha(c1, 0.65),
+                12 * k,
+                1
+            );
+            if (traceP < 0.98 && pts.length > 0) {
+                const hp = pts[Math.min(pts.length - 1, Math.floor(traceP * pts.length))];
+                _drawOpticalStarburst(ctx, cx + hp.dx, cy + 4 * k + hp.dy, 16 * k, '#FFFBEB', 0.95, tAnim * 1.6, 4);
+            }
+            if (fillP > 0.01) {
+                let cartierFill = c1;
+                if (typeof ctx.createLinearGradient === 'function') {
+                    const mg = ctx.createLinearGradient(sheenX - 55 * k, cy - 48 * k, sheenX + 55 * k, cy + 48 * k);
+                    mg.addColorStop(0, '#B45309');
+                    mg.addColorStop(0.38, c1);
+                    mg.addColorStop(0.5, '#FFFFFF');
+                    mg.addColorStop(0.62, c2);
+                    mg.addColorStop(1, '#92400E');
+                    cartierFill = mg;
+                }
+                drawMultiOrSingleText(toStr, cx, cy + 4 * k, fsPx, 700, false, cartierFill, null, 0, _withAlpha(c1, 0.65), 14 * k, fillP);
+                if (fillP < 0.96) {
+                    _drawOpticalStarburst(ctx, Math.max(cx - 110 * k, Math.min(cx + 110 * k, sheenX)), cy - 14 * k, 15 * k, '#FFFFFF', 0.85, Math.PI / 8, 4);
+                }
+            }
+        } else if (subStyle === 'nordic_aurora_silk') {
+            // #11 🌌 Nordic Aurora Silk Curtain + Illuminated Editorial Serif
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            const pillars = 44;
+            for (let i = 0; i < pillars; i++) {
+                const frac = i / (pillars - 1);
+                const waveX = cx + ((frac - 0.5) * 350 + Math.sin(tAnim * 1.4 + frac * 5) * 14) * k;
+                const waveTop = cy + (-135 + Math.sin(frac * Math.PI * 2.5 + tAnim * 1.7) * 28) * k;
+                const curtainH = (145 + Math.sin(frac * 9 + tAnim * 2.3) * 38) * k;
+                const col = frac < 0.45 ? c1 : (frac < 0.75 ? '#22D3EE' : c2);
+                const inten = Math.sin(frac * Math.PI) * (0.14 + 0.08 * Math.sin(tAnim * 2.8 + i * 0.5));
+                if (typeof ctx.createLinearGradient === 'function') {
+                    const ag = ctx.createLinearGradient(waveX, waveTop, waveX, waveTop + curtainH);
+                    ag.addColorStop(0, 'rgba(0,0,0,0)');
+                    ag.addColorStop(0.35, _withAlpha(col, inten * 0.9));
+                    ag.addColorStop(0.75, _withAlpha('#6EE7B7', Math.min(1, inten * 1.25)));
+                    ag.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = ag;
+                } else {
+                    ctx.fillStyle = _withAlpha(col, inten);
+                }
+                ctx.fillRect(waveX - 6 * k, waveTop, 12 * k, curtainH);
+            }
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+            drawOverlineIfAny(-56 * k);
+            let auFill = '#ECFDF5';
+            if (typeof ctx.createLinearGradient === 'function') {
+                const tg = ctx.createLinearGradient(cx - 110 * k, cy - 40 * k, cx + 110 * k, cy + 45 * k);
+                tg.addColorStop(0, '#ECFDF5');
+                tg.addColorStop(0.55, '#FFFFFF');
+                tg.addColorStop(1, '#A7F3D0');
+                auFill = tg;
+            }
+            drawLuxuryWord(activeCrossTxt, 14 * k, auFill, _withAlpha(c1, 0.72), 24 * k, crossAlpha, 800, false);
+        } else if (subStyle === 'celestial_constellation') {
+            // #12 ✨ Bvlgari Celestial Constellation Star-Chart Lines
+            const activeStr = (!isFlipMode || u >= 0.44) ? toStr : fromStr;
+            const localU = !isFlipMode ? u : (u < 0.44 ? (u / 0.44) : ((u - 0.44) / 0.56));
+            const lineProg = Math.min(1, localU / 0.58);
+            const pts = _sampleLuxuryGlyphPointCloud(activeStr, fontFamily, fsPx, 58, false);
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            ctx.strokeStyle = _withAlpha(c1, 0.20);
+            ctx.lineWidth = Math.max(1, 1.05 * s);
+            ctx.setLineDash([4 * s, 6 * s]);
+            ctx.beginPath();
+            ctx.arc(cx, cy, 126 * k, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            const visCount = Math.max(2, Math.floor(pts.length * lineProg));
+            ctx.strokeStyle = _withAlpha(c2, 0.52);
+            ctx.lineWidth = Math.max(1.1, 1.2 * k);
+            ctx.beginPath();
+            for (let i = 1; i < visCount; i++) {
+                const p0 = pts[i - 1];
+                const p1 = pts[i];
+                if (Math.hypot(p1.dx - p0.dx, p1.dy - p0.dy) < 36 * k) {
+                    ctx.moveTo(cx + p0.dx, cy + p0.dy);
+                    ctx.lineTo(cx + p1.dx, cy + p1.dy);
+                }
+            }
+            ctx.stroke();
+
+            for (let i = 0; i < visCount; i++) {
+                const p = pts[i];
+                const isMajor = i % 5 === 0;
+                const tw = 0.65 + 0.35 * Math.sin(tAnim * 6 + i * 1.7);
+                const starCol = (isPhraseMode && p.isTail) ? tailActiveHex : (isMajor ? c1 : '#E0F2FE');
+                drawDroneDot(cx + p.dx, cy + p.dy, (isMajor ? 2.4 : 1.5) * k, starCol, tw);
+                if (isMajor) _drawOpticalStarburst(ctx, cx + p.dx, cy + p.dy, 10 * k, starCol, 0.72 * tw, tAnim * 0.5, 4);
+            }
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+            if (localU > 0.36) {
+                drawLuxuryWord(activeStr, 0, '#FFFBEB', _withAlpha(c2, 0.75), 18 * k, Math.min(0.48, (localU - 0.36) * 1.1), 900, false);
+            }
+        } else if (subStyle === 'diamond_prism_dispersion') {
+            // #13 💎 Tiffany Diamond Cut & Chromatic Prism Dispersion
+            const sweep = (u * 2.2) % 1;
+            const disp = (2.6 + Math.sin(tAnim * 3.2) * 1.2) * k;
+            drawOverlineIfAny(-56 * k);
+            const prev = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            drawMultiOrSingleText(activeCrossTxt, cx - disp, cy - disp * 0.3, fsPx, 900, false, 'rgba(244, 63, 94, 0.42)', null, 0, 'transparent', 0, 1);
+            drawMultiOrSingleText(activeCrossTxt, cx + disp, cy + disp * 0.3, fsPx, 900, false, 'rgba(56, 189, 248, 0.48)', null, 0, 'transparent', 0, 1);
+            drawMultiOrSingleText(activeCrossTxt, cx, cy - disp * 0.5, fsPx, 900, false, 'rgba(167, 243, 208, 0.35)', null, 0, 'transparent', 0, 1);
+            try { ctx.globalCompositeOperation = prev || 'source-over'; } catch (_) {}
+            let prismFill = '#FFFFFF';
+            if (typeof ctx.createLinearGradient === 'function') {
+                const sx = cx + (-120 + sweep * 240) * k;
+                const cg = ctx.createLinearGradient(sx - 40 * k, cy - 45 * k, sx + 40 * k, cy + 45 * k);
+                cg.addColorStop(0, '#BAE6FD');
+                cg.addColorStop(0.45, '#FFFFFF');
+                cg.addColorStop(0.55, c1);
+                cg.addColorStop(1, c2);
+                prismFill = cg;
+            }
+            drawLuxuryWord(activeCrossTxt, 0, prismFill, _withAlpha(c2, 0.65), 20 * k, 1, 900, false);
+
+            const pts = _sampleLuxuryGlyphPointCloud(activeCrossTxt, fontFamily, fsPx, 30, false);
+            for (let idx = 0; idx < pts.length; idx++) {
+                if ((idx + Math.floor(tAnim * 8)) % 7 === 0) {
+                    const p = pts[idx];
+                    const sbCol = (isPhraseMode && p.isTail) ? tailActiveHex : (idx % 2 === 0 ? '#FFFFFF' : c2);
+                    _drawOpticalStarburst(ctx, cx + p.dx, cy + p.dy, 15 * k, sbCol, 0.9, tAnim * 1.1, 4);
+                }
+            }
+        } else if (subStyle === 'sanctuary_tyndall_rays') {
+            // #14 🕊️ Sanctuary Volumetric Tyndall God-Rays + Golden Dust Motes
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            const rayOriginX = cx - 36 * k;
+            const rayOriginY = cy - 260 * k;
+            for (let r = 0; r < 5; r++) {
+                const baseAng = 0.28 + (r - 2) * 0.11 + Math.sin(tAnim * 0.8 + r) * 0.025;
+                const spread = (24 + r * 6) * k;
+                const endX = rayOriginX + Math.sin(baseAng) * 440 * k;
+                const endY = rayOriginY + Math.cos(baseAng) * 440 * k;
+                const rayA = (0.14 + 0.06 * Math.sin(tAnim * 1.9 + r * 1.3)) * Math.min(1, u / 0.25);
+                if (typeof ctx.createLinearGradient === 'function') {
+                    const rg = ctx.createLinearGradient(rayOriginX, rayOriginY, endX, endY);
+                    rg.addColorStop(0, _withAlpha('#FEF3C7', Math.min(1, rayA * 1.4)));
+                    rg.addColorStop(0.55, _withAlpha(c1, rayA));
+                    rg.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = rg;
+                } else {
+                    ctx.fillStyle = _withAlpha(c1, rayA);
+                }
+                ctx.beginPath();
+                ctx.moveTo(rayOriginX - 10 * k, rayOriginY);
+                ctx.lineTo(rayOriginX + 10 * k, rayOriginY);
+                ctx.lineTo(endX + spread, endY);
+                ctx.lineTo(endX - spread, endY);
+                ctx.closePath();
+                ctx.fill();
+            }
+            for (let m = 0; m < 36; m++) {
+                const mx = cx + (((m * 53) % 260) - 130) * k + Math.sin(tAnim * 1.2 + m) * 12 * k;
+                const my = cy + ((((m * 41) % 200) - 100) - ((tAnim * 12 + m * 7) % 60) + 30) * k;
+                const ma = 0.35 + 0.45 * Math.sin(tAnim * 3.4 + m);
+                ctx.fillStyle = _withAlpha('#FEF08A', ma);
+                ctx.beginPath();
+                ctx.arc(mx, my, (1.1 + (m % 3) * 0.65) * k, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+            drawOverlineIfAny(-54 * k);
+            drawLuxuryWord(activeCrossTxt, 6 * k, '#FFFDF7', _withAlpha(c1, 0.82), 26 * k, crossAlpha, 900, false);
+        } else if (subStyle === 'rolex_astrolabe_strike') {
+            // #15 ⌚ Rolex Haute Horlogerie Astrolabe & Midnight Second-Hand Strike
+            const strikeU = 0.44;
+            const handAngle = -Math.PI / 2 - (1 - Math.min(1, u / strikeU)) * (Math.PI * 0.42);
+            const burst = u >= strikeU ? Math.exp(-(u - strikeU) * 9) : 0;
+            ctx.save();
+            ctx.translate(cx, cy);
+            for (let tk = 0; tk < 60; tk++) {
+                const a = (tk / 60) * Math.PI * 2 - Math.PI / 2;
+                const rIn = (tk % 5 === 0 ? 104 : 110) * k;
+                const rOut = 115 * k;
+                ctx.strokeStyle = _withAlpha(c2, tk % 5 === 0 ? 0.45 : 0.18);
+                ctx.lineWidth = Math.max(1, (tk % 5 === 0 ? 1.4 : 0.8) * k);
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(a) * rIn, Math.sin(a) * rIn);
+                ctx.lineTo(Math.cos(a) * rOut, Math.sin(a) * rOut);
+                ctx.stroke();
+            }
+            if (u < 0.72) {
+                ctx.strokeStyle = _withAlpha('#FDE047', u < strikeU ? 0.85 : Math.max(0, 0.85 - (u - strikeU) * 3));
+                ctx.lineWidth = Math.max(1.2, 1.6 * k);
+                ctx.beginPath();
+                ctx.moveTo(-Math.cos(handAngle) * 18 * k, -Math.sin(handAngle) * 18 * k);
+                ctx.lineTo(Math.cos(handAngle) * 108 * k, Math.sin(handAngle) * 108 * k);
+                ctx.stroke();
+            }
+            ctx.restore();
+            if (burst > 0.02) {
+                _drawOpticalStarburst(ctx, cx, cy - 112 * k, (28 * burst + 8) * k, '#FFFBEB', burst, 0, 4);
+            }
+            let hrFill = '#FFFFFF';
+            if (typeof ctx.createLinearGradient === 'function') {
+                const hg = ctx.createLinearGradient(cx - 80 * k, cy - 36 * k, cx + 80 * k, cy + 36 * k);
+                hg.addColorStop(0, '#FEF3C7');
+                hg.addColorStop(0.5, '#FFFFFF');
+                hg.addColorStop(1, c1);
+                hrFill = hg;
+            }
+            drawLuxuryWord((!isFlipMode || u >= strikeU) ? toStr : fromStr, 4 * k, hrFill, _withAlpha(c1, 0.75), (16 + burst * 24) * k, 1, 800, false);
+        } else if (subStyle === 'liquid_platinum_mercury') {
+            // #16 🌊 Liquid Platinum Mercury Magnetic Coalescence
+            const coalesce = 1 - Math.pow(1 - Math.min(1, u / 0.36), 3);
+            const isTwo = !isFlipMode || u >= 0.48;
+            const txt = isTwo ? toStr : fromStr;
+            const sheenPos = cx + (-160 + ((tAnim * 140) % 320)) * k;
+            if (coalesce < 0.99 || (isFlipMode && Math.abs(u - 0.48) < 0.12)) {
+                const scatter = coalesce < 0.99 ? (1 - coalesce) : Math.sin(((0.12 - Math.abs(u - 0.48)) / 0.12) * Math.PI * 0.5) * 0.45;
+                const pts = _sampleLuxuryGlyphPointCloud(txt, fontFamily, fsPx, 74, false);
+                for (let idx = 0; idx < pts.length; idx++) {
+                    const p = pts[idx];
+                    const ang = idx * 1.9;
+                    const dx = p.dx + Math.cos(ang) * 140 * k * scatter;
+                    const dy = p.dy + Math.sin(ang) * 85 * k * scatter;
+                    const mr = (3.2 + (idx % 3) * 1.6) * k;
+                    if (typeof ctx.createRadialGradient === 'function') {
+                        const mg = ctx.createRadialGradient(cx + dx - mr * 0.3, cy + dy - mr * 0.3, 0.5 * k, cx + dx, cy + dy, mr);
+                        mg.addColorStop(0, '#FFFFFF');
+                        mg.addColorStop(0.55, '#CBD5E1');
+                        mg.addColorStop(1, '#475569');
+                        ctx.fillStyle = mg;
+                    } else {
+                        ctx.fillStyle = '#E2E8F0';
+                    }
+                    ctx.beginPath();
+                    ctx.arc(cx + dx, cy + dy, mr, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            if (coalesce > 0.45) {
+                let chFill = '#FFFFFF';
+                if (typeof ctx.createLinearGradient === 'function') {
+                    const chrome = ctx.createLinearGradient(sheenPos - 70 * k, cy - 46 * k, sheenPos + 70 * k, cy + 46 * k);
+                    chrome.addColorStop(0, '#64748B');
+                    chrome.addColorStop(0.35, c1);
+                    chrome.addColorStop(0.5, '#FFFFFF');
+                    chrome.addColorStop(0.65, c2);
+                    chrome.addColorStop(1, '#475569');
+                    chFill = chrome;
+                }
+                drawLuxuryWord(txt, 0, chFill, 'rgba(226, 232, 240, 0.65)', 18 * k, Math.min(1, (coalesce - 0.45) / 0.4), 900, false);
+            }
+        } else if (subStyle === 'macro_ice_fern') {
+            // #17 ❄️ Macro Six-Fold Ice Fern Crystallization
+            const activeStr = (!isFlipMode || u >= 0.46) ? toStr : fromStr;
+            const pts = _sampleLuxuryGlyphPointCloud(activeStr, fontFamily, fsPx, 48, false);
+            const grow = !isFlipMode ? Math.min(1, u / 0.45) : Math.min(1, (u < 0.46 ? u / 0.32 : (u - 0.46) / 0.30));
+            let iceFill = '#FFFFFF';
+            if (typeof ctx.createLinearGradient === 'function') {
+                const ig = ctx.createLinearGradient(cx, cy - 45 * k, cx, cy + 45 * k);
+                ig.addColorStop(0, '#FFFFFF');
+                ig.addColorStop(0.55, '#E0F2FE');
+                ig.addColorStop(1, c1);
+                iceFill = ig;
+            }
+            drawLuxuryWord(activeStr, 0, iceFill, _withAlpha(c1, 0.8), 22 * k, Math.min(1, grow * 1.2), 900, false);
+
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            for (let idx = 0; idx < pts.length; idx += 2) {
+                const p = pts[idx];
+                const localG = Math.max(0, Math.min(1, (grow - p.uOrder * 0.45) / 0.55));
+                if (localG <= 0.05) continue;
+                const r = (6 + (idx % 3) * 3.5) * k * localG;
+                ctx.save();
+                ctx.translate(cx + p.dx, cy + p.dy);
+                ctx.rotate(idx * 0.5);
+                ctx.strokeStyle = _withAlpha('#BAE6FD', 0.62 * localG);
+                ctx.lineWidth = Math.max(1.0, 0.95 * k);
+                for (let arm = 0; arm < 3; arm++) {
+                    const a = (arm / 3) * Math.PI;
+                    ctx.beginPath();
+                    ctx.moveTo(-Math.cos(a) * r, -Math.sin(a) * r);
+                    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+                    ctx.stroke();
+                }
+                ctx.restore();
+                if (idx % 6 === 0) _drawOpticalStarburst(ctx, cx + p.dx, cy + p.dy, 10 * k * localG, c2, 0.78, tAnim, 4);
+            }
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+        } else if (subStyle === 'vienna_golden_harp') {
+            // #18 🎻 Vienna Golden Harp Strings Plucked Standing-Wave Resonance
+            const pluckT = !isFlipMode ? u : (u < 0.46 ? u : (u - 0.46));
+            const amp = Math.exp(-pluckT * 5.2) * 22 * k;
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            const spanHalf = Math.min(cW * 0.44, 185 * k);
+            for (let sIdx = 0; sIdx < 7; sIdx++) {
+                const baseY = cy + (-42 + sIdx * 14) * k;
+                ctx.strokeStyle = _withAlpha(sIdx % 2 === 0 ? '#FDE68A' : c1, 0.34);
+                ctx.lineWidth = Math.max(1.0, (sIdx === 3 ? 1.5 : 0.95) * k);
+                ctx.beginPath();
+                const steps = 42;
+                for (let st = 0; st <= steps; st++) {
+                    const normX = st / steps;
+                    const x = cx - spanHalf + normX * spanHalf * 2;
+                    const env = Math.sin(normX * Math.PI);
+                    const y = baseY + Math.sin(normX * Math.PI * (2 + sIdx % 3) + tAnim * 22 + sIdx) * amp * env;
+                    if (st === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+            let vgFill = c2;
+            if (typeof ctx.createLinearGradient === 'function') {
+                const vg = ctx.createLinearGradient(cx - 100 * k, cy - 40 * k, cx + 100 * k, cy + 40 * k);
+                vg.addColorStop(0, '#FFFBEB');
+                vg.addColorStop(0.5, '#FDE047');
+                vg.addColorStop(1, c1);
+                vgFill = vg;
+            }
+            drawLuxuryWord((!isFlipMode || u >= 0.46) ? toStr : fromStr, 0, vgFill, _withAlpha(c1, 0.8), 22 * k, 1, 900, true);
+        } else if (subStyle === 'gilded_petal_breeze') {
+            // #19 🌹 Gilded Velvet Rose-Gold Petal Breeze
+            drawOverlineIfAny(-56 * k);
+            let rgFill = '#FFF1F2';
+            if (typeof ctx.createLinearGradient === 'function') {
+                const rg = ctx.createLinearGradient(cx - 100 * k, cy - 40 * k, cx + 100 * k, cy + 40 * k);
+                rg.addColorStop(0, '#FFF1F2');
+                rg.addColorStop(0.5, c2);
+                rg.addColorStop(1, c1);
+                rgFill = rg;
+            }
+            drawLuxuryWord(activeCrossTxt, 0, rgFill, _withAlpha(c1, 0.68), 24 * k, crossAlpha, 900, false);
+
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            for (let p = 0; p < 26; p++) {
+                const px = cx + ((((p * 83 + tAnim * (68 + (p % 4) * 18)) % 460) - 230) * k);
+                const py = cy + (-95 + ((p * 47 + tAnim * 32) % 190) + Math.sin(tAnim * 2.5 + p) * 10) * k;
+                const rx = (5 + (p % 4) * 3.2) * k;
+                const ry = rx * (0.48 + 0.25 * Math.sin(tAnim * 3 + p));
+                ctx.save();
+                ctx.translate(px, py);
+                ctx.rotate(tAnim * 1.4 + p);
+                ctx.scale(1, Math.max(0.25, ry / Math.max(1, rx)));
+                ctx.fillStyle = _withAlpha(p % 2 === 0 ? c1 : c2, p % 5 === 0 ? 0.26 : 0.48);
+                ctx.beginPath();
+                ctx.arc(0, 0, rx, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+        } else if (subStyle === 'ysl_razor_lightgate') {
+            // #20 ⚡ YSL Midnight Razor Slit Light-Gate & Cold Couture Monolith
+            const openP = 1 - Math.pow(1 - Math.min(1, u / 0.34), 3);
+            const gateShimmer = 0.85 + 0.15 * Math.sin(tAnim * 5.2);
+            const gateHalfW = openP * Math.max(145 * k, peakW * 0.58);
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            for (const dir of [-1, 1]) {
+                const bx = cx + dir * gateHalfW;
+                if (typeof ctx.createLinearGradient === 'function') {
+                    const lg = ctx.createLinearGradient(bx - 16 * k, cy, bx + 16 * k, cy);
+                    lg.addColorStop(0, 'rgba(255,255,255,0)');
+                    lg.addColorStop(0.5, `rgba(248,250,252,${(0.85 * (1 - openP * 0.55) * gateShimmer).toFixed(3)})`);
+                    lg.addColorStop(1, 'rgba(255,255,255,0)');
+                    ctx.fillStyle = lg;
+                    ctx.fillRect(bx - 16 * k, cy - 84 * k, 32 * k, 168 * k);
+                }
+                ctx.fillStyle = `rgba(255,255,255,${(0.9 * (1 - openP * 0.4) * gateShimmer).toFixed(3)})`;
+                ctx.fillRect(bx - 0.9 * k, cy - 78 * k, 1.8 * k, 156 * k);
+            }
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(cx - gateHalfW, cy - 88 * k, gateHalfW * 2, 176 * k);
+            if (typeof ctx.clip === 'function') ctx.clip();
+            drawOverlineIfAny(-50 * k);
+            drawLuxuryWord((!isFlipMode || u >= 0.48) ? toStr : fromStr, 8 * k, c1, 'rgba(255, 255, 255, 0.65)', 18 * k, 1, 800, false);
+            ctx.restore();
+        } else if (subStyle === 'cathedral_rose_window') {
+            // #21 🕯️ Notre-Dame Gothic Rose Window Stained-Glass Caustic Projection
+            const bloom = Math.min(1, u / 0.28);
+            const palette = [c1, c2, '#FB7185', '#A78BFA', '#FDE047', '#34D399'];
+            ctx.save();
+            const prev = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            ctx.translate(cx, cy);
+            ctx.rotate(tAnim * 0.18);
+            for (let i = 0; i < 12; i++) {
+                const ang = (i / 12) * Math.PI * 2;
+                const col = palette[i % palette.length];
+                ctx.save();
+                ctx.rotate(ang);
+                ctx.save();
+                ctx.translate(0, -62 * k * bloom);
+                ctx.scale(22 / 48, 1);
+                const pr = Math.max(4, 48 * k * bloom);
+                if (typeof ctx.createRadialGradient === 'function') {
+                    const pg = ctx.createRadialGradient(0, 0, 4 * k, 0, 0, pr);
+                    pg.addColorStop(0, _withAlpha('#FFFBEB', 0.34 * bloom));
+                    pg.addColorStop(0.45, _withAlpha(col, 0.24 * bloom));
+                    pg.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = pg;
+                } else {
+                    ctx.fillStyle = _withAlpha(col, 0.24 * bloom);
+                }
+                ctx.beginPath();
+                ctx.arc(0, 0, pr, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                ctx.strokeStyle = _withAlpha('#FDE68A', 0.24 * bloom);
+                ctx.lineWidth = Math.max(1.0, 1.05 * k);
+                ctx.beginPath();
+                ctx.arc(0, -52 * k * bloom, 16 * k, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+            try { ctx.globalCompositeOperation = prev || 'source-over'; } catch (_) {}
+            ctx.restore();
+
+            drawOverlineIfAny(-58 * k);
+            let rwFill = '#FFFFFF';
+            if (typeof ctx.createLinearGradient === 'function') {
+                const tg = ctx.createLinearGradient(cx - 95 * k, cy - 42 * k, cx + 95 * k, cy + 42 * k);
+                tg.addColorStop(0, '#FEF3C7');
+                tg.addColorStop(0.5, '#FFFFFF');
+                tg.addColorStop(1, '#BAE6FD');
+                rwFill = tg;
+            }
+            drawLuxuryWord(activeCrossTxt, 0, rwFill, _withAlpha(c1, 0.78), 24 * k, crossAlpha, 900, false);
+        } else if (subStyle === 'interstellar_gargantua') {
+            // #22 🪐 Interstellar Gargantua Gravitational Lensing & Accretion Disk
+            ctx.save();
+            const prev = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            ctx.translate(cx, cy);
+            ctx.rotate(-0.14 + Math.sin(tAnim * 0.4) * 0.02);
+            for (const sign of [-1, 1]) {
+                if (typeof ctx.createRadialGradient === 'function') {
+                    const rg = ctx.createRadialGradient(0, sign * 8 * k, 52 * k, 0, 0, 108 * k);
+                    rg.addColorStop(0, 'rgba(0,0,0,0)');
+                    rg.addColorStop(0.48, _withAlpha(c2, 0.42));
+                    rg.addColorStop(0.62, 'rgba(255, 251, 235, 0.82)');
+                    rg.addColorStop(0.78, _withAlpha(c1, 0.25));
+                    rg.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = rg;
+                } else {
+                    ctx.fillStyle = _withAlpha(c1, 0.35);
+                }
+                ctx.beginPath();
+                ctx.arc(0, 0, 102 * k, sign > 0 ? 0 : Math.PI, sign > 0 ? Math.PI : Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.save();
+            ctx.scale(1, 22 / 158);
+            if (typeof ctx.createLinearGradient === 'function') {
+                const dg = ctx.createLinearGradient(-168 * k, 0, 168 * k, 0);
+                dg.addColorStop(0, 'rgba(251,146,60,0)');
+                dg.addColorStop(0.25, _withAlpha(c1, 0.72));
+                dg.addColorStop(0.5, 'rgba(255,255,255,0.96)');
+                dg.addColorStop(0.75, _withAlpha(c2, 0.68));
+                dg.addColorStop(1, 'rgba(249,115,22,0)');
+                ctx.strokeStyle = dg;
+            } else {
+                ctx.strokeStyle = c1;
+            }
+            ctx.lineWidth = Math.max(2.5, 16 * k);
+            ctx.beginPath();
+            ctx.arc(0, 18 * k, 158 * k, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+            try { ctx.globalCompositeOperation = prev || 'source-over'; } catch (_) {}
+            ctx.restore();
+
+            const pulse = isFlipMode ? Math.exp(-Math.pow((u - 0.46) / 0.07, 2)) : 0;
+            drawLuxuryWord((!isFlipMode || u >= 0.46) ? toStr : fromStr, 0, '#FFFDF7', _withAlpha(c2, 0.9), (22 + pulse * 26) * k, 1, 900, false);
+        } else if (subStyle === 'swarovski_chandelier') {
+            // #23 💎 Swarovski Pendulum Crystal Chandelier Cascade
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            const strands = 15;
+            const dropIn = 1 - Math.pow(1 - Math.min(1, u / 0.28), 3);
+            for (let st = 0; st < strands; st++) {
+                const frac = st / (strands - 1);
+                const archLen = (68 + Math.pow(Math.abs(frac - 0.5) * 2, 1.6) * 58) * dropIn * k;
+                const sway = Math.sin(tAnim * 2.2 + st * 0.55) * 5 * k;
+                const topX = cx + (frac - 0.5) * 280 * k;
+                const topY = cy - 138 * k;
+                const botX = topX + sway;
+                const botY = topY + archLen;
+
+                ctx.strokeStyle = 'rgba(224, 242, 254, 0.28)';
+                ctx.lineWidth = Math.max(0.9, 0.9 * k);
+                ctx.beginPath();
+                ctx.moveTo(topX, topY);
+                ctx.lineTo(botX, botY);
+                ctx.stroke();
+
+                for (let b = 1; b <= 5; b++) {
+                    const bf = b / 5;
+                    const bx = topX + sway * bf;
+                    const by = topY + archLen * bf;
+                    const isTear = b === 5;
+                    const tw = 0.55 + 0.45 * Math.sin(tAnim * 6.5 + st * 1.9 + b);
+                    ctx.fillStyle = _withAlpha(isTear ? c2 : c1, 0.85 * tw);
+                    ctx.beginPath();
+                    if (isTear) {
+                        ctx.moveTo(bx, by - 4.5 * k);
+                        ctx.lineTo(bx + 3.2 * k, by + 1 * k);
+                        ctx.lineTo(bx, by + 6.5 * k);
+                        ctx.lineTo(bx - 3.2 * k, by + 1 * k);
+                        ctx.closePath();
+                    } else {
+                        ctx.arc(bx, by, 1.7 * k, 0, Math.PI * 2);
+                    }
+                    ctx.fill();
+                    if (isTear && (st + Math.floor(tAnim * 5)) % 4 === 0) {
+                        _drawOpticalStarburst(ctx, bx, by + 1 * k, 11 * k, '#FFFFFF', 0.85 * tw, tAnim * 0.6, 4);
+                    }
+                }
+            }
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+            let swFill = '#FFFFFF';
+            if (typeof ctx.createLinearGradient === 'function') {
+                const cg = ctx.createLinearGradient(cx - 90 * k, cy - 20 * k, cx + 90 * k, cy + 55 * k);
+                cg.addColorStop(0, '#FFFFFF');
+                cg.addColorStop(0.55, '#FEF3C7');
+                cg.addColorStop(1, '#BAE6FD');
+                swFill = cg;
+            }
+            drawLuxuryWord((!isFlipMode || u >= 0.46) ? toStr : fromStr, 6 * k, swFill, 'rgba(186, 230, 254, 0.75)', 22 * k, 1, 900, false);
+        } else if (subStyle === 'drone_heaven_stairway') {
+            // #24 🕊️ Drone Stairway to Heaven & Radiant Portal -> 2027
+            const ptsTo = _sampleLuxuryGlyphPointCloud(toStr, fontFamily, fsPx, 210, true);
+            const morphRaw = Math.max(0, Math.min(1, (u - 0.44) / 0.28));
+            const morph = morphRaw < 0.5 ? 4 * morphRaw * morphRaw * morphRaw : 1 - Math.pow(-2 * morphRaw + 2, 3) / 2;
+            const lift = Math.sin(morphRaw * Math.PI);
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            for (let i = 0; i < ptsTo.length; i++) {
+                const su = i / Math.max(1, ptsTo.length);
+                let stDx = 0;
+                let stDy = 0;
+                if (su < 0.65) {
+                    const stepU = su / 0.65;
+                    const stepCount = 9;
+                    const stepIdx = Math.floor(stepU * stepCount);
+                    const within = (stepU * stepCount) - stepIdx;
+                    const p = stepIdx / (stepCount - 1);
+                    const halfW = 112 * k * (1 - p * 0.68);
+                    stDx = (within * 2 - 1) * halfW;
+                    stDy = (84 - p * 142) * k + Math.sin(tAnim * 2.5 + stepIdx * 0.4) * 1.5 * k;
+                } else {
+                    const au = (su - 0.65) / 0.35;
+                    const ang = Math.PI + au * Math.PI;
+                    stDx = Math.cos(ang) * 44 * k;
+                    stDy = (-54 + Math.sin(ang) * 58) * k;
+                }
+                const pt = ptsTo[i];
+                const px = cx + stDx + (pt.dx - stDx) * morph;
+                const py = cy + stDy + (pt.dy - stDy) * morph - lift * 16 * k;
+                const col = morph > 0.5
+                    ? ((isPhraseMode && pt.isTail) ? tailActiveHex : (i % 3 === 0 ? c2 : c1))
+                    : (i % 4 === 0 ? '#7DD3FC' : '#FFFBEB');
+                drawDroneDot(px, py, 1.85 * k, col, 0.82 + 0.18 * Math.sin(tAnim * 6 + i));
+                if (i % 31 === 0) _drawOpticalStarburst(ctx, px, py, 9.5 * k, col, 0.65, tAnim * 0.5, 4);
+            }
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+        } else if (subStyle === 'chanel_gold_embroidery') {
+            // #25 🧵 Chanel Haute Couture Gold Thread Cross-Stitch Embroidery
+            const pts = _sampleLuxuryGlyphPointCloud(toStr, fontFamily, fsPx, 175, true);
+            const stitchProg = Math.min(1, u / 0.68);
+            const stitchedCount = Math.max(1, Math.floor(pts.length * stitchProg));
+            drawOverlineIfAny(-56 * k);
+            for (let i = 0; i < stitchedCount; i++) {
+                const p = pts[i];
+                const ang = i % 2 === 0 ? 0.65 : -0.65;
+                const len = 4.4 * k;
+                ctx.strokeStyle = (isPhraseMode && p.isTail)
+                    ? (i % 3 === 0 ? '#FFFBEB' : tailActiveHex)
+                    : (i % 3 === 0 ? c2 : (i % 2 === 0 ? '#FDE047' : '#D97706'));
+                ctx.lineWidth = Math.max(1.2, 1.45 * k);
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(cx + p.dx - Math.cos(ang) * len, cy + p.dy - Math.sin(ang) * len);
+                ctx.lineTo(cx + p.dx + Math.cos(ang) * len, cy + p.dy + Math.sin(ang) * len);
+                ctx.stroke();
+            }
+            if (stitchProg < 0.98 && pts[stitchedCount - 1]) {
+                const hp = pts[stitchedCount - 1];
+                const nx = cx + hp.dx;
+                const ny = cy + hp.dy;
+                const prev = ctx.globalCompositeOperation;
+                try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+                ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+                ctx.lineWidth = Math.max(1.1, 1.3 * k);
+                ctx.beginPath();
+                ctx.moveTo(nx - 48 * k, ny - 36 * k);
+                ctx.quadraticCurveTo(nx - 18 * k, ny + 18 * k, nx, ny);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.lineWidth = Math.max(1.5, 2.0 * k);
+                ctx.beginPath();
+                ctx.moveTo(nx, ny);
+                ctx.lineTo(nx + 16 * k, ny - 13 * k);
+                ctx.stroke();
+                _drawOpticalStarburst(ctx, nx, ny, 13 * k, '#FEF08A', 0.92, tAnim * 2, 4);
+                try { ctx.globalCompositeOperation = prev || 'source-over'; } catch (_) {}
+            }
+            if (stitchProg > 0.55) {
+                let egFill = c1;
+                if (typeof ctx.createLinearGradient === 'function') {
+                    const eg = ctx.createLinearGradient(cx - 95 * k, cy - 42 * k, cx + 95 * k, cy + 42 * k);
+                    eg.addColorStop(0, '#FDE68A');
+                    eg.addColorStop(0.5, '#FFFBEB');
+                    eg.addColorStop(1, '#D97706');
+                    egFill = eg;
+                }
+                drawLuxuryWord(toStr, 0, egFill, _withAlpha(c1, 0.7), 18 * k, Math.min(0.52, (stitchProg - 0.55) * 1.15), 900, false);
+            }
+        } else if (subStyle === 'kintsugi_gold_veins') {
+            // #26 🏺 Sotheby's Kintsugi Molten 24K Gold Veins Healing -> 2027
+            const veinProg = Math.min(1, u / 0.46);
+            const burst = u >= 0.44 ? Math.exp(-(u - 0.44) * 8) : 0;
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            for (let v = 0; v < 9; v++) {
+                const baseA = (v / 9) * Math.PI * 2 + 0.3;
+                const maxR = 148 * k;
+                ctx.strokeStyle = _withAlpha(v % 2 === 0 ? c2 : c1, 0.68 * Math.max(0, 1 - Math.max(0, (u - 0.55) * 1.6)));
+                ctx.lineWidth = Math.max(1.1, (v % 3 === 0 ? 2.0 : 1.2) * k);
+                ctx.beginPath();
+                const segs = 12;
+                const activeSegs = Math.floor(segs * veinProg);
+                for (let sg = 0; sg <= activeSegs; sg++) {
+                    const kf = sg / segs;
+                    const r = maxR * (1 - kf);
+                    const jag = Math.sin(sg * 2.7 + v * 4.1) * 0.14 * (1 - kf);
+                    const vx = cx + Math.cos(baseA + jag) * r;
+                    const vy = cy + Math.sin(baseA + jag) * r * 0.72;
+                    if (sg === 0) ctx.moveTo(vx, vy);
+                    else ctx.lineTo(vx, vy);
+                }
+                ctx.stroke();
+            }
+            if (burst > 0.02) {
+                _drawOpticalStarburst(ctx, cx, cy, (44 * burst + 12) * k, '#FFFBEB', burst, 0.2, 4);
+            }
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+            let kgFill = c2;
+            if (typeof ctx.createLinearGradient === 'function') {
+                const kg = ctx.createLinearGradient(cx - 95 * k, cy - 42 * k, cx + 95 * k, cy + 42 * k);
+                kg.addColorStop(0, c1);
+                kg.addColorStop(0.48, '#FFFDF7');
+                kg.addColorStop(0.62, c2);
+                kg.addColorStop(1, '#B45309');
+                kgFill = kg;
+            }
+            const isTwo = !isFlipMode || u >= 0.44;
+            drawLuxuryWord(isTwo ? toStr : fromStr, 0, kgFill, _withAlpha(c1, 0.85), (20 + burst * 28) * k, isTwo ? 1 : 0.72, 900, false);
+        } else if (subStyle === 'hermes_silk_veil') {
+            // #27 🌬️ Hermes Flowing 3D Silk Chiffon Wave Veil Reveal
+            const veilX = -120 * k + u * (cW + 240 * k);
+            const showTo = !isFlipMode || u >= 0.45;
+            let svFill = '#FFFDF9';
+            if (typeof ctx.createLinearGradient === 'function') {
+                const tg = ctx.createLinearGradient(cx - 95 * k, cy - 40 * k, cx + 95 * k, cy + 40 * k);
+                tg.addColorStop(0, '#FFFDF9');
+                tg.addColorStop(0.55, c1);
+                tg.addColorStop(1, c2);
+                svFill = tg;
+            }
+            drawOverlineIfAny(-56 * k);
+            drawLuxuryWord(showTo ? toStr : fromStr, 0, svFill, _withAlpha(c1, 0.7), 22 * k, 1, 900, false);
+
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            for (let r = 0; r < 26; r++) {
+                const rf = r / 25;
+                ctx.strokeStyle = _withAlpha(r % 2 === 0 ? c1 : '#FFFBEB', 0.22 * Math.sin(rf * Math.PI));
+                ctx.lineWidth = Math.max(1.0, 1.3 * k);
+                ctx.beginPath();
+                const steps = 38;
+                for (let st = 0; st <= steps; st++) {
+                    const x = (st / steps) * cW;
+                    const dist = (x - veilX) / (130 * k);
+                    const billow = Math.exp(-dist * dist) * 52 * k;
+                    const y = cy + (-68 + rf * 136) * k + Math.sin((x / k) * 0.022 - tAnim * 3.2 + rf * 3.6) * (12 * k + billow);
+                    if (st === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+        } else if (subStyle === 'tangled_sky_lanterns') {
+            // #28 🏮 Tangled Sky Lanterns Warm Ascension
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            for (let i = 0; i < 34; i++) {
+                const depth = ((i * 29) % 10) / 10;
+                const lx = cx + ((((i * 71) % 390) - 195) + Math.sin(tAnim * 1.4 + i) * (4 + depth * 7)) * k;
+                const rawY = (((i * 53 - tAnim * (16 + depth * 28)) % 310) + 310) % 310;
+                const ly = cy + (145 - rawY) * k;
+                const lw = (3.2 + depth * 7.5) * k;
+                const lh = lw * 1.32;
+                const la = Math.sin((rawY / 310) * Math.PI) * (0.35 + depth * 0.45);
+                if (typeof ctx.createRadialGradient === 'function') {
+                    const lg = ctx.createRadialGradient(lx, ly + lh * 0.2, 0.5 * k, lx, ly, lw * 2.6);
+                    lg.addColorStop(0, _withAlpha('#FFFBEB', la));
+                    lg.addColorStop(0.35, _withAlpha(c1, la * 0.72));
+                    lg.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = lg;
+                    ctx.beginPath();
+                    ctx.arc(lx, ly, lw * 2.6, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.fillStyle = _withAlpha('#FDE68A', la * 0.88);
+                ctx.fillRect(lx - lw * 0.5, ly - lh * 0.5, lw, lh);
+            }
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+            drawOverlineIfAny(-56 * k);
+            drawLuxuryWord(activeCrossTxt, 0, c2, _withAlpha(c1, 0.9), 26 * k, crossAlpha, 900, false);
+        } else if (subStyle === 'leica_swirl_bokeh') {
+            // #29 📸 Leica Noctilux f/0.95 Cat-Eye Swirly Bokeh + Razor-Sharp Center
+            const prevComp = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            for (let i = 0; i < 34; i++) {
+                const ang = (i / 34) * Math.PI * 2 + tAnim * 0.32 + (i % 3) * 0.2;
+                const rad = (76 + (i % 4) * 24) * k;
+                const bx = cx + Math.cos(ang) * rad * 1.12;
+                const by = cy + Math.sin(ang) * rad * 0.78;
+                const rMajor = (10 + (i % 4) * 4.5) * k;
+                const col = i % 3 === 0 ? c2 : (i % 2 === 0 ? c1 : '#FEF3C7');
+                const ba = 0.14 + 0.08 * Math.sin(tAnim * 2.8 + i);
+                ctx.save();
+                ctx.translate(bx, by);
+                ctx.rotate(ang + Math.PI * 0.5);
+                ctx.scale(1, 0.48);
+                ctx.fillStyle = _withAlpha(col, ba);
+                ctx.strokeStyle = _withAlpha('#FFFBEB', Math.min(1, ba * 1.35));
+                ctx.lineWidth = Math.max(1.0, 0.9 * k);
+                ctx.beginPath();
+                ctx.arc(0, 0, rMajor, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+            try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+            drawOverlineIfAny(-56 * k);
+            drawLuxuryWord((!isFlipMode || u >= 0.46) ? toStr : fromStr, 0, '#FFFFFF', _withAlpha(c1, 0.65), 16 * k, 1, 900, false);
+        } else {
+            // #30 🎼 symphonic_cymatics: Berlin Symphonic Cymatics Harmonic Golden Ripples
+            ctx.save();
+            const prev = ctx.globalCompositeOperation;
+            try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+            ctx.translate(cx, cy);
+            for (let ring = 0; ring < 4; ring++) {
+                const phase = (u * 2.2 + ring * 0.25) % 1;
+                const baseR = (32 + phase * 112) * k;
+                const lobes = 6 + ring * 2;
+                const alpha = Math.sin(phase * Math.PI) * 0.58;
+                ctx.strokeStyle = _withAlpha(ring % 2 === 0 ? c1 : c2, alpha);
+                ctx.lineWidth = Math.max(1.1, 1.4 * k);
+                ctx.beginPath();
+                for (let st = 0; st <= 96; st++) {
+                    const theta = (st / 96) * Math.PI * 2;
+                    const r = baseR + Math.cos(theta * lobes + tAnim * 5) * (5.5 * k * (1 - phase));
+                    const rx = Math.cos(theta) * r;
+                    const ry = Math.sin(theta) * r * 0.72;
+                    if (st === 0) ctx.moveTo(rx, ry);
+                    else ctx.lineTo(rx, ry);
+                }
+                ctx.closePath();
+                ctx.stroke();
+            }
+            try { ctx.globalCompositeOperation = prev || 'source-over'; } catch (_) {}
+            ctx.restore();
+
+            const beat = 1 + 0.06 * Math.exp(-(((u * 4) % 1) * 7));
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(beat, beat);
+            ctx.translate(-cx, -cy);
+            let symFill = '#FFFFFF';
+            if (typeof ctx.createLinearGradient === 'function') {
+                const sg = ctx.createLinearGradient(cx - 90 * k, cy - 40 * k, cx + 90 * k, cy + 40 * k);
+                sg.addColorStop(0, c1);
+                sg.addColorStop(0.5, '#FFFFFF');
+                sg.addColorStop(1, c2);
+                symFill = sg;
+            }
+            drawLuxuryWord((!isFlipMode || u >= 0.45) ? toStr : fromStr, 0, symFill, _withAlpha(c1, 0.8), 22 * k, 1, 900, false);
+            ctx.restore();
+        }
+    } else {
+        // 🥂 editorial_flare: Vogue high-fashion zero-box serif + anamorphic horizontal lens flare
+        const overline = String(ov.intro_top_text || '').trim();
+        if (overline && typeof ctx.fillText === 'function') {
+            ctx.save();
+            const ovFs = Math.max(15, 24 * s);
+            ctx.font = `600 ${ovFs.toFixed(1)}px "Montserrat", "Segoe UI", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (typeof ctx.letterSpacing !== 'undefined') ctx.letterSpacing = `${Math.round(9 * s)}px`;
+            ctx.fillStyle = 'rgba(248, 250, 252, 0.86)';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+            ctx.shadowBlur = 10 * s;
+            ctx.fillText(overline.toUpperCase(), cx, cy - fsPx * (toStr.includes('|') ? 0.92 : 0.68));
+            ctx.restore();
+        }
+
+        let totalW = Math.min(maxStageW, peakW);
+        let sufCenterX = cx;
+        if (toStr.includes('|')) {
+            const [leadRow, tailRowTo] = toStr.split('|');
+            const tailRowFrom = fromStr.includes('|') ? fromStr.split('|')[1] : tailRowTo;
+            drawMultiOrSingleText(leadRow.trim(), cx, cy - fsPx * 0.44, fsPx * 0.78, 700, false, '#FFFDF7', 'rgba(255, 255, 255, 0.65)', Math.max(1.1, fsPx * 0.011), _withAlpha(c1, 0.55), Math.max(12, fsPx * 0.12), 1);
+            if (isFlipMode && tailRowFrom !== tailRowTo) {
+                const ph = helper.computePhases(u);
+                if (ph.oldAlpha > 0.02) {
+                    drawMultiOrSingleText(tailRowFrom.trim(), cx, cy + fsPx * 0.44 + ph.oldDy * fsPx * 0.55, fsPx * 0.92, 700, false, '#E2E8F0', null, 0, _withAlpha(c1, 0.45), 12 * s, ph.oldAlpha);
+                }
+                drawMultiOrSingleText(tailRowTo.trim(), cx, cy + fsPx * 0.44 + ph.newDy * fsPx * 0.55, fsPx * 0.92, 700, false, tailActiveHex, 'rgba(255,255,255,0.65)', Math.max(1.1, fsPx * 0.011), _withAlpha(tailActiveHex, 0.65), Math.max(14, fsPx * 0.14), ph.newAlpha);
+            } else {
+                ctx.save();
+                ctx.translate(cx, cy + fsPx * 0.44);
+                if (Math.abs(tailPopScale - 1) > 0.002) ctx.scale(tailPopScale, tailPopScale);
+                ctx.font = `700 ${(fsPx * 0.94).toFixed(1)}px "${fontFamily}", "Cinzel", "Playfair Display", Georgia, serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.shadowColor = _withAlpha(tailActiveHex, 0.72);
+                ctx.shadowBlur = Math.max(14, fsPx * 0.14);
+                ctx.fillStyle = buildTailLuxuryFill(0, fsPx * 0.48) || tailActiveHex;
+                if (typeof ctx.fillText === 'function') ctx.fillText(tailRowTo.trim(), 0, 0);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+                ctx.lineWidth = Math.max(1.2, fsPx * 0.012);
+                if (typeof ctx.strokeText === 'function') ctx.strokeText(tailRowTo.trim(), 0, 0);
+                ctx.restore();
+            }
+        } else {
+            const { prefix, oldSuffix, newSuffix } = isFlipMode
+                ? helper.splitDiff(fromStr, toStr)
+                : { prefix: '', oldSuffix: '', newSuffix: toStr };
+            const ph = isFlipMode
+                ? helper.computePhases(u)
+                : { oldAlpha: 0, oldDy: 0, oldScaleY: 1, newAlpha: 1, newDy: 0, newScaleY: 1, mix: 1, burstP: 0 };
+
+            ctx.font = `700 ${fsPx.toFixed(1)}px "${fontFamily}", "Cinzel", "Playfair Display", Georgia, serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const preW = prefix ? (ctx.measureText?.(prefix)?.width || prefix.length * fsPx * 0.56) : 0;
+            const oldSufW = oldSuffix ? (ctx.measureText?.(oldSuffix)?.width || oldSuffix.length * fsPx * 0.56) : 0;
+            const newSufW = newSuffix ? (ctx.measureText?.(newSuffix)?.width || newSuffix.length * fsPx * 0.56) : 0;
+            const sufGap = prefix ? Math.max(4, fsPx * 0.04) : 0;
+            totalW = preW + sufGap + (oldSufW + (newSufW - oldSufW) * ph.mix);
+            const leftX = cx - totalW * 0.5;
+
+            const drawEditorialPiece = (txt, px, py, scaleY, alphaVal, pieceHex = null) => {
+                if (!txt || alphaVal <= 0.02) return;
+                ctx.save();
+                ctx.globalAlpha = baseOpacity * alphaVal;
+                ctx.translate(px, py);
+                if (Math.abs(scaleY - 1) > 0.001) ctx.scale(1, scaleY);
+                ctx.font = `700 ${fsPx.toFixed(1)}px "${fontFamily}", "Cinzel", "Playfair Display", Georgia, serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.shadowColor = _withAlpha(pieceHex || c1, 0.55);
+                ctx.shadowBlur = Math.max(14, fsPx * 0.14);
+                if (pieceHex) {
+                    ctx.fillStyle = pieceHex;
+                } else if (typeof ctx.createLinearGradient === 'function') {
+                    const lg = ctx.createLinearGradient(0, -fsPx * 0.48, 0, fsPx * 0.48);
+                    lg.addColorStop(0, '#FFFFFF');
+                    lg.addColorStop(0.46, '#FEF9C3');
+                    lg.addColorStop(0.54, '#D4AF37');
+                    lg.addColorStop(1, '#FFFBEB');
+                    ctx.fillStyle = lg;
+                } else {
+                    ctx.fillStyle = '#FEF9C3';
+                }
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+                ctx.lineWidth = Math.max(1.2, fsPx * 0.012);
+                if (typeof ctx.fillText === 'function') ctx.fillText(txt, 0, 0);
+                if (typeof ctx.strokeText === 'function') ctx.strokeText(txt, 0, 0);
+                ctx.restore();
+            };
+
+            if (prefix) {
+                drawEditorialPiece(prefix, leftX + preW * 0.5, cy, 1, 1);
+            }
+            sufCenterX = leftX + preW + sufGap + (oldSufW + (newSufW - oldSufW) * ph.mix) * 0.5;
+            if (isFlipMode && ph.oldAlpha > 0.02) {
+                drawEditorialPiece(oldSuffix, leftX + preW + sufGap + oldSufW * 0.5, cy + ph.oldDy * fsPx * 0.72, ph.oldScaleY, ph.oldAlpha);
+            }
+            drawEditorialPiece(newSuffix, leftX + preW + sufGap + newSufW * 0.5, cy + ph.newDy * fsPx * 0.72, ph.newScaleY, ph.newAlpha, isPhraseMode ? tailActiveHex : null);
+        }
+
+        // Cinematic horizontal anamorphic blue-champagne lens flare sweeping across numerals/words
+        const prevComp = ctx.globalCompositeOperation;
+        try { ctx.globalCompositeOperation = 'lighter'; } catch (_) {}
+        const flareY = toStr.includes('|') ? (cy + fsPx * 0.02) : (cy + fsPx * 0.08);
+        const flareSweepX = cx + (u - 0.5) * Math.max(totalW, fsPx * 2) * 0.92;
+        const flareW = Math.max(cW * 0.78, totalW * 1.55);
+        const flareH = Math.max(3.2, 6.5 * s);
+        if (typeof ctx.createLinearGradient === 'function') {
+            const fg = ctx.createLinearGradient(flareSweepX - flareW * 0.5, flareY, flareSweepX + flareW * 0.5, flareY);
+            fg.addColorStop(0, 'rgba(56, 189, 248, 0)');
+            fg.addColorStop(0.32, _withAlpha(tailActiveHex, 0.38));
+            fg.addColorStop(0.5, 'rgba(255, 255, 255, 0.92)');
+            fg.addColorStop(0.68, _withAlpha(c1, 0.42));
+            fg.addColorStop(1, 'rgba(253, 230, 138, 0)');
+            ctx.fillStyle = fg;
+            ctx.fillRect(flareSweepX - flareW * 0.5, flareY - flareH * 0.5, flareW, flareH);
+        }
+        _drawOpticalStarburst(ctx, isFlipMode && !toStr.includes('|') ? sufCenterX : flareSweepX, flareY, fsPx * 0.34, tailActiveHex, 0.68, 0, 4);
+        try { ctx.globalCompositeOperation = prevComp || 'source-over'; } catch (_) {}
+    }
+
+    // ✨ Universal first-edition 2026→2027 style Firework Spark Burst on the color-shifting tail word
+    if (isPhraseMode && ov.intro_tail_particles !== false) {
+        const burstP = isSnapshotPausedAtZero ? 0.38 : ((u >= 0.38 && u < 0.94) ? (u - 0.38) / 0.56 : 0);
+        if (burstP > 0) {
+            const burstCy = toStr.includes('|') ? (cy + fsPx * 0.44) : cy;
+            const burstSpan = Math.max(fsPx * 0.95, Math.min(maxStageW, peakW) * 0.44);
+            helper.drawSparkBurst(ctx, cx, burstCy, burstSpan, burstP, tailActiveHex);
+        }
+    }
+
+    ctx.restore();
+    const renderSpanW = Math.max(220, Math.min(maxStageW, peakW) * 1.15);
+    const renderSpanH = toStr.includes('|') ? Math.max(220, fsPx * 2.15) : Math.max(180, fsPx * 1.5);
+    ov._renderedX = cx - renderSpanW * 0.5;
+    ov._renderedY = cy - renderSpanH * 0.5;
+    ov._renderedW = renderSpanW;
+    ov._renderedH = renderSpanH;
+}
+
+/**
+ * 在『🎄 小图标』局部归一化坐标系 [-0.5..+0.5] 中渲染零底框高奢光影动态贴纸（支持全部 36 款数字光影 + 8 款英文节日光影 + 24种节日/自写双色词互通）。
+ */
+function drawLuxuryLightShowSticker(ctx, spec, opts = {}, t = 0, drawSize = 120) {
+    if (!ctx || !spec) return false;
+    const subStyle = String(spec.subStyle || 'drone_swarm');
+    const isThumb = Boolean(opts.thumbnail || (drawSize > 0 && drawSize <= 48));
+    const cycleDur = 4.0;
+    const timeVal = Math.max(0, Number(t) || 0);
+    const isShapeFirstDrone = (
+        subStyle === 'drone_flapping_dove' ||
+        subStyle === 'drone_spiral_tree' ||
+        subStyle === 'drone_heaven_stairway' ||
+        subStyle === 'drone_star_totem'
+    );
+
+    let rawElapsed;
+    if (isThumb) {
+        rawElapsed = isShapeFirstDrone
+            ? (cycleDur * 0.28)
+            : (VIRAL_MORPH_SUBSTYLE_SET.has(subStyle) ? (cycleDur * 0.54) : (cycleDur * 0.58));
+    } else if (opts.pausedPreview && timeVal <= 0.65) {
+        rawElapsed = VIRAL_MORPH_SUBSTYLE_SET.has(subStyle) ? (cycleDur * 0.54) : (cycleDur * 0.58);
+    } else {
+        rawElapsed = ((timeVal % cycleDur) + cycleDur) % cycleDur;
+    }
+
+    const customText = String(opts.text ?? '').trim();
+    const customFrom = String(opts.from ?? '').trim();
+    const customTo = String(opts.to ?? '').trim();
+    const customLead = String(opts.lead ?? '').trim();
+    const customTail = String(opts.tail ?? '').trim();
+
+    let centerMode = 'transition_flip';
+    let fromVal = customFrom || spec.from || '2026';
+    let toVal = customTo || spec.to || '2027';
+    let centerTxt = customText;
+    let phraseLead = '';
+    let phraseTail = '';
+
+    if (customLead || customTail) {
+        centerMode = 'holiday_phrase';
+        phraseLead = customLead;
+        phraseTail = customTail;
+        centerTxt = phraseLead && phraseTail ? `${phraseLead}|${phraseTail}` : (phraseTail || phraseLead);
+    } else if (customFrom || customTo) {
+        if (customFrom && customTo && customFrom === customTo) {
+            const p = splitUniversalHolidayPhrase(customTo);
+            centerMode = p.isPhrase ? 'holiday_phrase' : 'fixed';
+            phraseLead = p.lead;
+            phraseTail = p.tail;
+            centerTxt = customTo;
+        } else {
+            centerMode = 'transition_flip';
+            fromVal = customFrom || spec.from || '2026';
+            toVal = customTo || spec.to || '2027';
+        }
+    } else if (customText) {
+        if (/(->|→|=>|➜)/.test(customText) && !customText.includes('|')) {
+            centerMode = 'transition_flip';
+        } else {
+            const p = splitUniversalHolidayPhrase(customText);
+            centerMode = p.isPhrase ? 'holiday_phrase' : 'fixed';
+            phraseLead = p.lead;
+            phraseTail = p.tail;
+            fromVal = customText;
+            toVal = customText;
+        }
+    } else if (spec.lead || spec.tail) {
+        centerMode = 'holiday_phrase';
+        phraseLead = spec.lead || '';
+        phraseTail = spec.tail || '';
+        centerTxt = phraseLead && phraseTail ? `${phraseLead}|${phraseTail}` : (phraseTail || phraseLead);
+    }
+
+    const glowOverride = String(opts.glowColor || '').trim();
+    const tailGlowOverride = String(opts.tailColor || '').trim();
+    const c1 = /^#[0-9a-f]{3,8}$/i.test(glowOverride) ? glowOverride : (spec.c1 || '#F59E0B');
+    const c2 = spec.c2 || '#FFFBEB';
+    const tailColor = /^#[0-9a-f]{3,8}$/i.test(tailGlowOverride)
+        ? tailGlowOverride
+        : (spec.tailGlow || (centerMode === 'holiday_phrase' && c2.toUpperCase() !== '#FFFBEB' ? c2 : '#F43F5E'));
+
+    const V = 580;
+    ctx.save();
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.scale(1 / V, 1 / V);
+    ctx.translate(-V * 0.5, -V * 0.5);
+
+    if (isThumb) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(7, 11, 24, 0.88)';
+        ctx.strokeStyle = _withAlpha(c1, 0.45);
+        ctx.lineWidth = 10;
+        _roundRect(ctx, 22, 64, V - 44, V - 128, 108);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    const proxyOv = {
+        intro_layout: 'luxury_light_show',
+        intro_curtain_style: subStyle,
+        intro_center_mode: centerMode,
+        intro_center_text: centerTxt || `${fromVal}→${toVal}`,
+        intro_transition_from: fromVal,
+        intro_transition_to: toVal,
+        intro_tail_only: opts.tailOnly !== false,
+        intro_phrase_lead: phraseLead,
+        intro_phrase_tail: phraseTail,
+        intro_tail_color: tailColor,
+        intro_tail_particles: opts.particles !== false,
+        intro_top_text: isThumb ? '' : (spec.overline || ''),
+        intro_color1: c1,
+        intro_color2: c2,
+        intro_center_color: c1,
+        intro_center_font_family: spec.font || 'Playfair Display',
+        intro_center_fontsize: centerMode === 'holiday_phrase' ? (isThumb ? 172 : 148) : (isThumb ? 205 : 166),
+        intro_offset_x: 0,
+        intro_offset_y: 76.8,
+        _exporting: !isThumb && !opts.pausedPreview,
+        _previewPlaying: !isThumb && !opts.pausedPreview,
+    };
+
+    _drawLuxuryLightShowIntroOverlay(
+        ctx,
+        proxyOv,
+        rawElapsed,
+        0,
+        cycleDur,
+        cycleDur,
+        rawElapsed,
+        false,
+        ctx.globalAlpha || 1,
+        0.86,
+        V,
+        V
+    );
+    ctx.restore();
+    return true;
+}
+
+/**
+ * Render the 6 viral Wave-2 2026->2027 kinetic transition openers (also upgraded for universal holiday words & phrases):
  * nye_slot_reel | nye_ember_burn | nye_scratch_foil | nye_laser_outline | nye_calendar_tear | nye_polaroid_flash
  */
 function _drawIntroNyeKineticRevealOverlay(
@@ -23962,13 +28992,39 @@ function _drawIntroNyeKineticRevealOverlay(
     const cx = cW * 0.5 + (parseFloat(ov.intro_offset_x) || 0) * s;
     const cy = cH * 0.5 + (parseFloat(ov.intro_offset_y) || -260) * s;
 
-    const fromStr = String(ov.intro_transition_from || '2026').trim().slice(0, 8) || '2026';
-    const toStr = String(ov.intro_transition_to || '2027').trim().slice(0, 8) || '2027';
+    const mode = ov.intro_center_mode || 'transition_flip';
+    let fromStr = String(ov.intro_transition_from || '2026').trim().slice(0, 24) || '2026';
+    let toStr = String(ov.intro_transition_to || '2027').trim().slice(0, 24) || '2027';
+    if (mode === 'holiday_phrase') {
+        const phrase = splitUniversalHolidayPhrase(ov.intro_center_text, ov.intro_phrase_lead, ov.intro_phrase_tail);
+        fromStr = (phrase.lead || 'Merry').slice(0, 24);
+        toStr = (phrase.tail || 'Christmas').replace(/^.+?(?:->|→)/, '').trim().slice(0, 24) || 'Christmas';
+    } else if (mode === 'fixed' && ov.intro_center_text) {
+        const p = splitUniversalHolidayPhrase(ov.intro_center_text);
+        if (p.isPhrase) {
+            fromStr = p.lead.slice(0, 24);
+            toStr = p.tail.slice(0, 24);
+        } else {
+            fromStr = String(ov.intro_center_text).trim().slice(0, 24) || fromStr;
+            toStr = fromStr;
+        }
+    }
     const topTxt = String(ov.intro_top_text || '').trim();
     const botTxt = String(ov.intro_bottom_text || '').trim();
     const c1 = ov.intro_color1 || '#F59E0B';
     const c2 = ov.intro_color2 || '#FFFBEB';
-    const fontFamily = ov.intro_font_family || 'Archivo';
+    const tailCol = (ov.intro_tail_color && ov.intro_tail_color.startsWith('#')) ? ov.intro_tail_color : '#FEF08A';
+    const fontFamily = ov.intro_font_family || ov.intro_center_font_family || 'Archivo';
+
+    const fitKineticFontSpec = (txtVal, basePx, maxAvailW, famSpec) => {
+        let px = basePx;
+        ctx.font = `900 ${Math.round(px)}px ${famSpec}`;
+        const mw = ctx.measureText?.(txtVal)?.width || txtVal.length * px * 0.58;
+        if (mw > maxAvailW && mw > 0) {
+            px = Math.max(26 * s, px * (maxAvailW / mw));
+        }
+        return `900 ${Math.round(px)}px ${famSpec}`;
+    };
 
     const safeDur = Math.max(0.8, Number(dur) || 3.8);
     const liveElapsed = isSnapshotPausedAtZero ? safeDur * 0.52 : Math.max(0, Number(rawElapsed) || 0);
@@ -24031,12 +29087,11 @@ function _drawIntroNyeKineticRevealOverlay(
     }
 
     if (style === 'nye_slot_reel') {
-        // 🎰 4-drum casino slot machine chassis + pull lever + staggered lock
+        // 🎰 Casino slot machine chassis + pull lever + staggered character drums (or wide jackpot reel for long holiday words)
         const cabW = Math.min(cW * 0.80, 600 * s);
         const cabH = 216 * s;
         const cx0 = cx - cabW * 0.5;
         const cy0 = cy - cabH * 0.5;
-        // Side mechanical lever arm
         const pullPhase = u < 0.25 ? Math.sin((u / 0.25) * Math.PI) : 0;
         const lx = cx0 + cabW + 6 * s;
         const knobY = cy0 + cabH * (0.28 + pullPhase * 0.44);
@@ -24055,7 +29110,6 @@ function _drawIntroNyeKineticRevealOverlay(
         ctx.fill();
         ctx.stroke();
 
-        // Outer metallic gold housing
         const cabGrad = ctx.createLinearGradient(cx0, cy0, cx0, cy0 + cabH);
         cabGrad.addColorStop(0, '#451A03');
         cabGrad.addColorStop(0.5, '#1C100B');
@@ -24067,7 +29121,6 @@ function _drawIntroNyeKineticRevealOverlay(
         ctx.fill();
         ctx.stroke();
 
-        // Chasing marquee bulbs around housing perimeter
         const bulbStep = Math.max(18, 28 * s);
         const litMod = Math.floor(tOsc * 9) % 3;
         for (let bxi = cx0 + 24 * s, idx = 0; bxi <= cx0 + cabW - 24 * s; bxi += bulbStep, idx++) {
@@ -24080,49 +29133,79 @@ function _drawIntroNyeKineticRevealOverlay(
             }
         }
 
-        // 4 vertical spinning / staggered-locking character drums
-        const len = Math.max(4, fromStr.length, toStr.length);
-        const fChars = fromStr.padStart(len, ' ').split('');
-        const tChars = toStr.padStart(len, ' ').split('');
-        const gap = 14 * s;
+        const rawMaxLen = Math.max(fromStr.length, toStr.length);
         const innerPadX = 28 * s;
-        const drumW = (cabW - innerPadX * 2 - gap * (len - 1)) / len;
         const drumH = cabH - 58 * s;
         const dy0 = cy0 + 29 * s;
-        const drumFontPx = Math.min(drumH * 0.72, drumW * 0.86);
-
-        for (let i = 0; i < len; i++) {
-            const dx0 = cx0 + innerPadX + i * (drumW + gap);
-            const lockAt = 0.36 + i * 0.14;
-            const dGrad = ctx.createLinearGradient(dx0, dy0, dx0, dy0 + drumH);
+        if (rawMaxLen > 7) {
+            const winW = cabW - innerPadX * 2;
+            const dGrad = ctx.createLinearGradient(cx0 + innerPadX, dy0, cx0 + innerPadX, dy0 + drumH);
             dGrad.addColorStop(0, '#0F172A');
             dGrad.addColorStop(0.22, '#F8FAFC');
             dGrad.addColorStop(0.78, '#E2E8F0');
             dGrad.addColorStop(1, '#0F172A');
             ctx.save();
             ctx.fillStyle = dGrad;
-            ctx.strokeStyle = u >= lockAt ? '#F59E0B' : '#94A3B8';
-            ctx.lineWidth = u >= lockAt ? Math.max(2.5, 3.6 * s) : Math.max(1.4, 2 * s);
-            _roundRect(ctx, dx0, dy0, drumW, drumH, 14 * s);
+            ctx.strokeStyle = u >= 0.48 ? '#F59E0B' : '#94A3B8';
+            ctx.lineWidth = Math.max(2.5, 3.6 * s);
+            _roundRect(ctx, cx0 + innerPadX, dy0, winW, drumH, 14 * s);
             ctx.fill();
             ctx.stroke();
             if (typeof ctx.clip === 'function') ctx.clip();
-
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            if (u < lockAt) {
-                const spinIdx = Math.floor((tOsc * 14 + i * 2) % 10);
-                const ySpin = ((tOsc * 520 * s) % (drumH * 0.55));
-                drawTextSafe(String(spinIdx), dx0 + drumW * 0.5, dy0 + ySpin + drumH * 0.15, `900 ${Math.round(drumFontPx * 0.86)}px "${fontFamily}", Impact, sans-serif`, '#334155', null, 0);
-                drawTextSafe(fChars[i] || '•', dx0 + drumW * 0.5, dy0 + ySpin + drumH * 0.68, `900 ${Math.round(drumFontPx * 0.86)}px "${fontFamily}", Impact, sans-serif`, '#64748B', null, 0);
+            if (u < 0.48) {
+                const ySpin = ((tOsc * 420 * s) % (drumH * 0.55));
+                const fSpec = fitKineticFontSpec(fromStr, drumH * 0.58, winW - 28 * s, `"${fontFamily}", Impact, sans-serif`);
+                drawTextSafe(fromStr, cx, dy0 + ySpin + drumH * 0.22, fSpec, '#334155', null, 0);
+                drawTextSafe(toStr, cx, dy0 + ySpin + drumH * 0.78, fSpec, '#64748B', null, 0);
             } else {
-                const lockAge = Math.min(1, (u - lockAt) / 0.12);
+                const lockAge = Math.min(1, (u - 0.48) / 0.16);
                 const bounceY = Math.sin(lockAge * Math.PI) * -9 * s * (1 - lockAge);
-                drawTextSafe(tChars[i] || '•', dx0 + drumW * 0.5, dy0 + drumH * 0.52 + bounceY, `900 ${Math.round(drumFontPx)}px "${fontFamily}", Impact, sans-serif`, '#9A3412', '#FDE047', 2 * s);
+                const tSpec = fitKineticFontSpec(toStr, drumH * 0.64, winW - 28 * s, `"${fontFamily}", Impact, sans-serif`);
+                drawTextSafe(toStr, cx, dy0 + drumH * 0.52 + bounceY, tSpec, mode === 'holiday_phrase' ? tailCol : '#9A3412', '#0F172A', 2.5 * s);
             }
             ctx.restore();
+        } else {
+            const len = Math.max(4, rawMaxLen);
+            const gap = (len >= 6 ? 8 : 14) * s;
+            const fChars = fromStr.padStart(len, ' ').split('');
+            const tChars = toStr.padStart(len, ' ').split('');
+            const drumW = (cabW - innerPadX * 2 - gap * (len - 1)) / len;
+            const drumFontPx = Math.min(drumH * 0.72, drumW * 0.86);
+
+            for (let i = 0; i < len; i++) {
+                const dx0 = cx0 + innerPadX + i * (drumW + gap);
+                const lockAt = 0.34 + (i / Math.max(1, len - 1)) * 0.42;
+                const dGrad = ctx.createLinearGradient(dx0, dy0, dx0, dy0 + drumH);
+                dGrad.addColorStop(0, '#0F172A');
+                dGrad.addColorStop(0.22, '#F8FAFC');
+                dGrad.addColorStop(0.78, '#E2E8F0');
+                dGrad.addColorStop(1, '#0F172A');
+                ctx.save();
+                ctx.fillStyle = dGrad;
+                ctx.strokeStyle = u >= lockAt ? '#F59E0B' : '#94A3B8';
+                ctx.lineWidth = u >= lockAt ? Math.max(2.5, 3.6 * s) : Math.max(1.4, 2 * s);
+                _roundRect(ctx, dx0, dy0, drumW, drumH, 14 * s);
+                ctx.fill();
+                ctx.stroke();
+                if (typeof ctx.clip === 'function') ctx.clip();
+
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                if (u < lockAt) {
+                    const spinIdx = Math.floor((tOsc * 14 + i * 2) % 10);
+                    const ySpin = ((tOsc * 520 * s) % (drumH * 0.55));
+                    drawTextSafe(String(spinIdx), dx0 + drumW * 0.5, dy0 + ySpin + drumH * 0.15, `900 ${Math.round(drumFontPx * 0.86)}px "${fontFamily}", Impact, sans-serif`, '#334155', null, 0);
+                    drawTextSafe(fChars[i] || '•', dx0 + drumW * 0.5, dy0 + ySpin + drumH * 0.68, `900 ${Math.round(drumFontPx * 0.86)}px "${fontFamily}", Impact, sans-serif`, '#64748B', null, 0);
+                } else {
+                    const lockAge = Math.min(1, (u - lockAt) / 0.12);
+                    const bounceY = Math.sin(lockAge * Math.PI) * -9 * s * (1 - lockAge);
+                    drawTextSafe(tChars[i] || '•', dx0 + drumW * 0.5, dy0 + drumH * 0.52 + bounceY, `900 ${Math.round(drumFontPx)}px "${fontFamily}", Impact, sans-serif`, mode === 'holiday_phrase' ? tailCol : '#9A3412', '#FDE047', 2 * s);
+                }
+                ctx.restore();
+            }
         }
-        // Confetti sparks once final drum locks
         if (u >= 0.78) {
             const cols = ['#FDE047', '#EF4444', '#38BDF8', '#FFFFFF'];
             for (let p = 0; p < 16; p++) {
@@ -24133,37 +29216,34 @@ function _drawIntroNyeKineticRevealOverlay(
             }
         }
     } else if (style === 'nye_ember_burn') {
-        // 🔥 Advancing ember wave burning away fromStr (ash gray) to reveal glowing gold toStr
         const frameW = Math.min(cW * 0.82, 620 * s);
         const frameH = 210 * s;
         const fx0 = cx - frameW * 0.5;
         const fy0 = cy - frameH * 0.5;
         const burnX = fx0 + u * frameW;
         const txtFontPx = Math.min(168 * s, frameW * 0.34);
-        const fontSpec = `900 ${Math.round(txtFontPx)}px "Cinzel", Georgia, serif`;
+        const fontSpecFrom = fitKineticFontSpec(fromStr, txtFontPx, frameW - 36 * s, `"Cinzel", Georgia, serif`);
+        const fontSpecTo = fitKineticFontSpec(toStr, txtFontPx, frameW - 36 * s, `"Cinzel", Georgia, serif`);
 
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
-        // Ahead of burn wave: charred ash-gray old year (fromStr)
         ctx.save();
         ctx.beginPath();
         ctx.rect(burnX, fy0 - 30 * s, fx0 + frameW - burnX + 30 * s, frameH + 60 * s);
         if (typeof ctx.clip === 'function') ctx.clip();
-        drawTextSafe(fromStr, cx, cy, fontSpec, '#94A3B8', '#0F172A', 6 * s);
+        drawTextSafe(fromStr, cx, cy, fontSpecFrom, '#94A3B8', '#0F172A', 6 * s);
         ctx.restore();
 
-        // Behind burn wave: radiant molten gold new year (toStr)
         ctx.save();
         ctx.beginPath();
         ctx.rect(fx0 - 30 * s, fy0 - 30 * s, Math.max(0, burnX - fx0 + 30 * s), frameH + 60 * s);
         if (typeof ctx.clip === 'function') ctx.clip();
-        ctx.shadowColor = '#F59E0B';
+        ctx.shadowColor = tailCol;
         ctx.shadowBlur = 24 * s;
-        drawTextSafe(toStr, cx, cy, fontSpec, '#FEF08A', '#9A3412', 6 * s);
+        drawTextSafe(toStr, cx, cy, fontSpecTo, tailCol, '#9A3412', 6 * s);
         ctx.restore();
 
-        // Incandescent vertical jagged flame front + rising sparks along burnX
         if (u > 0.03 && u < 0.98) {
             const emberGrad = ctx.createRadialGradient(burnX, cy, 4 * s, burnX, cy, 86 * s);
             emberGrad.addColorStop(0, 'rgba(255, 251, 235, 0.92)');
@@ -24184,13 +29264,11 @@ function _drawIntroNyeKineticRevealOverlay(
             }
         }
     } else if (style === 'nye_scratch_foil') {
-        // 🪙 Brushed silver scratch-off ticket revealing champagne-gold 2027 along S-curve swipes
         const cardW = Math.min(cW * 0.80, 580 * s);
         const cardH = 216 * s;
         const cx0 = cx - cardW * 0.5;
         const cy0 = cy - cardH * 0.5;
 
-        // Outer metallic gold card frame
         ctx.fillStyle = '#0F172A';
         ctx.strokeStyle = '#F59E0B';
         ctx.lineWidth = 4 * s;
@@ -24198,7 +29276,6 @@ function _drawIntroNyeKineticRevealOverlay(
         ctx.fill();
         ctx.stroke();
 
-        // Brushed silver foil cover inside card (pre-scratch surface)
         const pad = 16 * s;
         const fx = cx0 + pad;
         const fy = cy0 + pad;
@@ -24213,12 +29290,10 @@ function _drawIntroNyeKineticRevealOverlay(
         _roundRect(ctx, fx, fy, fw, fh, 16 * s);
         ctx.fill();
 
-        // Faint pre-scratch "2026?" texture on silver foil
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        drawTextSafe(`SCRATCH // ${fromStr}`, cx, cy, `800 ${Math.round(34 * s)}px "${fontFamily}", sans-serif`, 'rgba(30, 41, 59, 0.35)', null, 0);
+        drawTextSafe(`SCRATCH // ${fromStr}`, cx, cy, fitKineticFontSpec(`SCRATCH // ${fromStr}`, 34 * s, fw - 24 * s, `"${fontFamily}", sans-serif`), 'rgba(30, 41, 59, 0.35)', null, 0);
 
-        // Reveal zone: clip to expanding scratch window + gold prize layer (no destination-out side effects!)
         const revealFrac = Math.max(0.08, Math.min(1, u * 1.12));
         ctx.save();
         ctx.beginPath();
@@ -24231,10 +29306,9 @@ function _drawIntroNyeKineticRevealOverlay(
         winGrad.addColorStop(1, '#451A03');
         ctx.fillStyle = winGrad;
         ctx.fillRect(fx, fy, fw, fh);
-        drawTextSafe(toStr, cx, cy, `900 ${Math.round(Math.min(148 * s, fw * 0.36))}px "${fontFamily}", Impact, sans-serif`, '#FEF08A', '#D97706', 5 * s);
+        drawTextSafe(toStr, cx, cy, fitKineticFontSpec(toStr, Math.min(148 * s, fw * 0.36), fw - 28 * s, `"${fontFamily}", Impact, sans-serif`), tailCol, '#D97706', 5 * s);
         ctx.restore();
 
-        // Leading gleaming gold scratch coin along scratch frontier
         if (revealFrac < 0.99) {
             const coinX = fx + fw * revealFrac;
             const coinY = cy + Math.sin(revealFrac * Math.PI * 4) * (fh * 0.24);
@@ -24247,13 +29321,12 @@ function _drawIntroNyeKineticRevealOverlay(
             ctx.stroke();
         }
     } else if (style === 'nye_laser_outline') {
-        // ⚡ High-energy laser vector outline morphing ice-blue 2026 -> molten gold 2027
         const txtFontPx = Math.min(182 * s, boxW * 0.34);
-        const fontSpec = `900 ${Math.round(txtFontPx)}px "Bricolage Grotesque", "${fontFamily}", sans-serif`;
+        const fontSpecFrom = fitKineticFontSpec(fromStr, txtFontPx, boxW - 64 * s, `"Bricolage Grotesque", "${fontFamily}", sans-serif`);
+        const fontSpecTo = fitKineticFontSpec(toStr, txtFontPx, boxW - 64 * s, `"Bricolage Grotesque", "${fontFamily}", sans-serif`);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
-        // Reticle crop corners
         const rx0 = bx + 20 * s;
         const ry0 = by + 12 * s;
         const rw = boxW - 40 * s;
@@ -24272,20 +29345,19 @@ function _drawIntroNyeKineticRevealOverlay(
             ctx.shadowColor = '#38BDF8';
             ctx.shadowBlur = 22 * s;
             if (typeof ctx.strokeText === 'function') {
-                ctx.font = fontSpec;
+                ctx.font = fontSpecFrom;
                 ctx.strokeStyle = '#38BDF8';
                 ctx.lineWidth = 4.2 * s;
                 ctx.strokeText(fromStr, cx, cy);
             }
-            drawTextSafe(fromStr, cx, cy, fontSpec, 'rgba(224, 242, 254, 0.22)', null, 0);
+            drawTextSafe(fromStr, cx, cy, fontSpecFrom, 'rgba(224, 242, 254, 0.22)', null, 0);
         } else {
             const fillMix = Math.min(1, (u - 0.48) / 0.36);
-            // Holographic laser sweep X transforming cyan outline -> molten gold solid
             const sweepX = cx - boxW * 0.42 + fillMix * boxW * 0.84;
             ctx.shadowColor = '#38BDF8';
             ctx.shadowBlur = 18 * s;
             if (typeof ctx.strokeText === 'function') {
-                ctx.font = fontSpec;
+                ctx.font = fontSpecTo;
                 ctx.strokeStyle = '#38BDF8';
                 ctx.lineWidth = 4.2 * s;
                 ctx.strokeText(toStr, cx, cy);
@@ -24294,11 +29366,10 @@ function _drawIntroNyeKineticRevealOverlay(
             ctx.beginPath();
             ctx.rect(bx - 30 * s, by - 30 * s, Math.max(0, sweepX - bx + 30 * s), boxH + 60 * s);
             if (typeof ctx.clip === 'function') ctx.clip();
-            ctx.shadowColor = '#F59E0B';
+            ctx.shadowColor = tailCol;
             ctx.shadowBlur = 24 * s;
-            drawTextSafe(toStr, cx, cy, fontSpec, '#FFFBEB', '#F59E0B', 4.6 * s);
+            drawTextSafe(toStr, cx, cy, fontSpecTo, '#FFFBEB', tailCol, 4.6 * s);
             ctx.restore();
-            // Vertical laser scan beam at sweepX
             if (fillMix < 0.98) {
                 const beamG = ctx.createLinearGradient(sweepX - 18 * s, cy, sweepX + 18 * s, cy);
                 beamG.addColorStop(0, 'rgba(56, 189, 248, 0)');
@@ -24308,23 +29379,20 @@ function _drawIntroNyeKineticRevealOverlay(
                 ctx.fillRect(sweepX - 18 * s, by + 18 * s, 36 * s, boxH - 36 * s);
             }
         }
-        // Orbiting laser spark node around perimeter
         const perimAng = tOsc * 5.2;
         const lx = cx + Math.cos(perimAng) * (rw * 0.46);
         const ly = cy + Math.sin(perimAng) * (rh * 0.44);
-        ctx.fillStyle = u < 0.48 ? '#38BDF8' : '#FEF08A';
+        ctx.fillStyle = u < 0.48 ? '#38BDF8' : tailCol;
         ctx.beginPath();
         ctx.arc(lx, ly, 7.5 * s, 0, Math.PI * 2);
         ctx.fill();
     } else if (style === 'nye_calendar_tear') {
-        // 📆 3D tear-away desk calendar DEC 31 (2026) flipping down to crisp JAN 1 (2027)
         const calW = Math.min(cW * 0.68, 460 * s);
         const calH = 260 * s;
         const cx0 = cx - calW * 0.5;
         const cy0 = cy - calH * 0.5;
         const headH = 58 * s;
 
-        // Back plate (new 2027 page resting cleanly underneath)
         ctx.fillStyle = '#FFFBEB';
         ctx.strokeStyle = '#D97706';
         ctx.lineWidth = 3.2 * s;
@@ -24332,7 +29400,6 @@ function _drawIntroNyeKineticRevealOverlay(
         ctx.fill();
         ctx.stroke();
 
-        // Crimson top binding bar + metallic spiral rings
         ctx.fillStyle = '#B91C1C';
         _roundRect(ctx, cx0, cy0, calW, headH, 20 * s);
         ctx.fill();
@@ -24346,12 +29413,13 @@ function _drawIntroNyeKineticRevealOverlay(
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const isFlipped = u >= 0.46;
-        drawTextSafe(isFlipped ? 'JAN 1 // NEW CHAPTER' : 'DEC 31 // YEAR END', cx, cy0 + headH * 0.54, `800 ${Math.round(22 * s)}px "${fontFamily}", sans-serif`, '#FFFFFF', null, 0);
+        const headLabel = mode === 'holiday_phrase'
+            ? (isFlipped ? 'SPECIAL BLESSING' : 'HOLIDAY GREETING')
+            : (isFlipped ? 'JAN 1 // NEW CHAPTER' : 'DEC 31 // YEAR END');
+        drawTextSafe(headLabel, cx, cy0 + headH * 0.54, `800 ${Math.round(22 * s)}px "${fontFamily}", sans-serif`, '#FFFFFF', null, 0);
 
-        // New page numeral
-        drawTextSafe(toStr, cx, cy0 + headH + (calH - headH) * 0.52, `900 ${Math.round(118 * s)}px "Cinzel", Georgia, serif`, '#9A3412', '#FDE047', 2 * s);
+        drawTextSafe(toStr, cx, cy0 + headH + (calH - headH) * 0.52, fitKineticFontSpec(toStr, 118 * s, calW - 36 * s, `"Cinzel", Georgia, serif`), mode === 'holiday_phrase' ? tailCol : '#9A3412', '#0F172A', 2 * s);
 
-        // Lifting / peeling old 2026 sheet
         if (u < 0.82) {
             const peelP = Math.max(0, (u - 0.18) / 0.64);
             ctx.save();
@@ -24364,17 +29432,14 @@ function _drawIntroNyeKineticRevealOverlay(
             _roundRect(ctx, -calW * 0.48, 2 * s, calW * 0.96, calH - headH - 8 * s, 14 * s);
             ctx.fill();
             ctx.stroke();
-            drawTextSafe(fromStr, 0, (calH - headH) * 0.50, `900 ${Math.round(112 * s)}px "Cinzel", Georgia, serif`, '#475569', null, 0);
+            drawTextSafe(fromStr, 0, (calH - headH) * 0.50, fitKineticFontSpec(fromStr, 112 * s, calW - 40 * s, `"Cinzel", Georgia, serif`), '#475569', null, 0);
             ctx.restore();
         }
     } else {
-        // 🎞️ nye_polaroid_flash: scrolling 35mm sprocket track + instant Polaroid shutter flash developing 2027
         const polW = Math.min(cW * 0.64, 410 * s);
         const polH = 218 * s;
-        const px0 = cx - polW * 0.5;
         const py0 = cy - polH * 0.5 - 24 * s;
 
-        // Scrolling 35mm sprocket track cleanly positioned below Polaroid frame and above bottom pill
         const stripY = py0 + polH + 8 * s;
         const stripW = Math.min(cW * 0.88, 720 * s);
         const stripX = cx - stripW * 0.5;
@@ -24389,7 +29454,6 @@ function _drawIntroNyeKineticRevealOverlay(
             ctx.fill();
         }
 
-        // Polaroid cream matte frame
         ctx.save();
         ctx.translate(cx, py0 + polH * 0.5);
         ctx.rotate((1 - u) * -0.06);
@@ -24400,7 +29464,6 @@ function _drawIntroNyeKineticRevealOverlay(
         ctx.fill();
         ctx.stroke();
 
-        // Inner photo exposure window
         const iw = polW - 36 * s;
         const ih = polH - 64 * s;
         const ix = -iw * 0.5;
@@ -24415,10 +29478,13 @@ function _drawIntroNyeKineticRevealOverlay(
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         if (u < 0.42) {
-            drawTextSafe(fromStr, 0, iy + ih * 0.5, `900 ${Math.round(84 * s)}px "${fontFamily}", sans-serif`, 'rgba(148, 163, 184, 0.55)', null, 0);
+            drawTextSafe(fromStr, 0, iy + ih * 0.5, fitKineticFontSpec(fromStr, 84 * s, iw - 20 * s, `"${fontFamily}", sans-serif`), 'rgba(148, 163, 184, 0.55)', null, 0);
         } else {
             const devAlpha = Math.min(1, (u - 0.42) / 0.28);
-            drawTextSafe(toStr, 0, iy + ih * 0.5, `900 ${Math.round(98 * s)}px "${fontFamily}", sans-serif`, `rgba(254, 240, 138, ${devAlpha.toFixed(3)})`, '#78350F', 4 * s);
+            ctx.save();
+            ctx.globalAlpha = (ctx.globalAlpha || 1) * devAlpha;
+            drawTextSafe(toStr, 0, iy + ih * 0.5, fitKineticFontSpec(toStr, 98 * s, iw - 20 * s, `"${fontFamily}", sans-serif`), tailCol, '#78350F', 4 * s);
+            ctx.restore();
         }
         if (flashBloom > 0.05) {
             ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.92, flashBloom).toFixed(3)})`;
@@ -24426,6 +29492,10 @@ function _drawIntroNyeKineticRevealOverlay(
         }
         drawTextSafe(`FRAME // ${toStr}`, 0, polH * 0.5 - 22 * s, `700 ${Math.round(18 * s)}px "Caveat", cursive, sans-serif`, '#334155', null, 0);
         ctx.restore();
+    }
+
+    if (ov.intro_tail_particles !== false && u >= 0.46 && u < 0.95) {
+        _getIntroTransitionHelper().drawSparkBurst(ctx, cx, cy, boxW * 0.44, (u - 0.46) / 0.49, tailCol);
     }
 
     if (topTxt) {
@@ -26928,6 +31998,9 @@ function clearRuntimeCaches() {
     if (typeof _neonBulbSampleCache !== 'undefined' && _neonBulbSampleCache) {
         _neonBulbSampleCache.clear();
     }
+    if (typeof _luxuryGlyphCloudCache !== 'undefined' && _luxuryGlyphCloudCache) {
+        _luxuryGlyphCloudCache.clear();
+    }
     if (typeof _introDoorSurfaceCache !== 'undefined' && _introDoorSurfaceCache) {
         for (const c of _introDoorSurfaceCache.values()) _releaseCanvasSurface(c);
         _introDoorSurfaceCache.clear();
@@ -26958,6 +32031,15 @@ function clearRuntimeCaches() {
             ReelsBrushEngine._tintCache = {};
         }
     }
+    pruneMediaCaches({ keepVideos: 0, keepGifs: 0, keepImages: 0 });
+}
+
+function _getMediaCacheStats() {
+    return {
+        videos: Object.keys(_videoCache).length,
+        gifs: Object.keys(_gifDecoderCache).length,
+        images: Object.keys(_imageCache).length,
+    };
 }
 
 const ReelsOverlay = {
@@ -26980,6 +32062,10 @@ const ReelsOverlay = {
     buildIntroPresetCatalog,
     resolveIntroOverlayConfig,
     createStickerOverlay,
+    drawLuxuryLightShowSticker,
+    UNIVERSAL_MORPH_PAIRS,
+    UNIVERSAL_HOLIDAY_PHRASES,
+    splitUniversalHolidayPhrase,
     computeIntroDaysRemaining,
     parseIntroDateInput,
     formatIntroDateDisplay,
@@ -27008,6 +32094,9 @@ const ReelsOverlay = {
     _computeScrollFeatherAxis,
     evaluateCloudFbmSample,
     clearRuntimeCaches,
+    pruneMediaCaches,
+    _getCachedVideo,
+    _getMediaCacheStats,
 };
 
 if (typeof window !== 'undefined') {

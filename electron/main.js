@@ -8,7 +8,7 @@ if (process.argv.includes('--headless') && !process.argv.includes('--headless-wy
     return;
 }
 
-const { app, BrowserWindow, ipcMain, MessageChannelMain, dialog, powerSaveBlocker, protocol, shell, net, screen, desktopCapturer, nativeTheme, Menu, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, MessageChannelMain, dialog, powerSaveBlocker, protocol, shell, net, screen, desktopCapturer, nativeTheme, Menu, Notification, crashReporter } = require('electron');
 if (process.platform === 'win32' && typeof app?.setAppUserModelId === 'function') {
     try { app.setAppUserModelId('com.timcode.videokit'); } catch (_) {}
 }
@@ -116,6 +116,7 @@ function startIdleCacheMaintenance() {
         getRoots:()=>[
             ...['Cache','Code Cache','GPUCache','DawnGraphiteCache','DawnWebGPUCache'].map(name=>({path:path.join(userData,name),remove:false})),
             {path:path.join(tmp,'videokit_overlay_cache'),remove:true},
+            {path:path.join(tmp,'videokit_compat_preview'),remove:true},
             {path:path.join(tmp,'reels-hdr-preview'),remove:true}
         ],
         clearHttpCache:async()=>{
@@ -147,6 +148,7 @@ function writeRendererCrashReport(details = {}) {
         return null;
     }
     try {
+        const osMod = require('os');
         const dir = path.join(app.getPath('userData'), 'diagnostics');
         fs.mkdirSync(dir, { recursive: true });
         const diagnosticFile = path.join(dir, 'renderer-crashes.jsonl');
@@ -157,6 +159,8 @@ function writeRendererCrashReport(details = {}) {
             chrome: process.versions.chrome,
             platform: process.platform,
             arch: process.arch,
+            freeMemMB: Math.round(osMod.freemem() / (1024 * 1024)),
+            totalMemMB: Math.round(osMod.totalmem() / (1024 * 1024)),
             diagnosticFile,
             ...details,
         };
@@ -824,6 +828,31 @@ app.on('second-instance', () => {
         mainWindow.show();
         mainWindow.focus();
     }
+});
+
+// 初始化本地离线 Crashpad 守护（不上传任何数据到外部服务器），修复 Windows 未连接 Crashpad 导致的 -36861 异常退出
+try {
+    if (crashReporter && typeof crashReporter.start === 'function') {
+        const crashDumpsDir = path.join(app.getPath('userData'), 'diagnostics', 'crashpad');
+        fs.mkdirSync(crashDumpsDir, { recursive: true });
+        app.setPath('crashDumps', crashDumpsDir);
+        crashReporter.start({
+            submitURL: '',
+            uploadToServer: false,
+            compress: true,
+        });
+    }
+} catch (_) {}
+
+app.on('child-process-gone', (_event, details = {}) => {
+    const reason = String(details?.reason || '');
+    if (isQuitting || app.isQuitting || reason === 'clean-exit' || reason === 'killed') return;
+    writeRendererCrashReport({
+        process: `child-${details.type || 'unknown'}`,
+        serviceName: details.serviceName || '',
+        reason: reason || 'unknown',
+        exitCode: Number.isFinite(details.exitCode) ? details.exitCode : null,
+    });
 });
 
 // 确保日志目录存在
@@ -1656,14 +1685,16 @@ async function scanFontsCatalog(options = {}) {
 
 function registerLocalMediaProtocol() {
     protocol.handle('local-media', async (request) => {
-        // 不用 standard:true → URL 不会被解析为 host/path 格式
-        // local-media:///Users/ww/file.mp4 → 直接截取 scheme 后的路径
-        const afterScheme = request.url.replace(/^local-media:\/\//, '');
-        const cleanPath = afterScheme.split('?')[0].split('#')[0];
-        let filePath = decodeURIComponent(cleanPath);
-        // On Windows, if filePath starts with "/" followed by a drive letter (e.g. "/C:"), remove the leading "/"
-        if (process.platform === 'win32' && filePath.startsWith('/') && filePath.includes(':')) {
-            filePath = filePath.substring(1);
+        const cleanUrl = request.url.split('?')[0].split('#')[0];
+        let filePath = '';
+        try {
+            filePath = require('url').fileURLToPath(cleanUrl.replace(/^local-media:/i, 'file:'));
+        } catch (_) {
+            const afterScheme = cleanUrl.replace(/^local-media:\/\//i, '');
+            filePath = decodeURIComponent(afterScheme);
+            if (process.platform === 'win32' && filePath.startsWith('/') && filePath.includes(':')) {
+                filePath = filePath.substring(1);
+            }
         }
         let resolved = sharedProfile.resolveSharedProfileFilePath(path.resolve(filePath));
 
@@ -1711,6 +1742,10 @@ function registerLocalMediaProtocol() {
             // Direct preview: legacy reelsPreview query is ignored; serve original bytes and Range.
 
             const stat = fs.statSync(resolved);
+            if (!stat.isFile()) {
+                console.error('[local-media] Path is not a file:', resolved);
+                return new Response('Not a media file', { status: 400 });
+            }
             const size = stat.size;
             const mimeTypes = {
                 '.mp4': 'video/mp4', '.webm': 'video/webm', '.mkv': 'video/x-matroska',
@@ -2677,13 +2712,32 @@ app.whenReady().then(async () => {
     handleTrusted('get-media-duration-detail', async (event, filePath) => {
         return ffmpegService.getDurationDetailed(filePath);
     });
+    handleTrusted('prepare-compatible-video-preview', async (_event, filePath) => {
+        const videoCompatProxy = require('./services/video-compat-proxy');
+        return videoCompatProxy.prepareCompatibleVideoPreview(filePath, {
+            ffmpegPath: ffmpegService.resolveCommand('ffmpeg'),
+            ffprobePath: ffmpegService.resolveCommand('ffprobe'),
+        });
+    });
 
     // IPC: 读取音频文件为 WAV Buffer（供渲染进程的 Web Audio decodeAudioData 使用）
     // 先用 FFmpeg 转成 WAV（支持 mp4/mp3 等任何格式）
     handleTrusted('read-file-buffer', async (event, filePath) => {
-        if (!filePath || !fs.existsSync(filePath)) {
+        let resolvedInput = String(filePath || '').trim();
+        if (/^(local-media|file):\/\//i.test(resolvedInput)) {
+            try {
+                resolvedInput = require('url').fileURLToPath(resolvedInput.split('?')[0].split('#')[0].replace(/^local-media:/i, 'file:'));
+            } catch (_) {}
+        }
+        if (resolvedInput) {
+            try {
+                resolvedInput = sharedProfile.resolveSharedProfileFilePath(path.resolve(resolvedInput));
+            } catch (_) {}
+        }
+        if (!resolvedInput || !fs.existsSync(resolvedInput)) {
             throw new Error(`文件不存在: ${filePath}`);
         }
+        filePath = resolvedInput;
         const allowedAudioVideoExts = new Set([
             '.wav', '.mp3', '.m4a', '.aac', '.flac', '.ogg', '.opus', '.wma', '.aiff', '.aif', '.amr',
             '.mp4', '.webm', '.mkv', '.avi', '.mov', '.flv', '.3gp', '.m4v', '.wmv', '.ts'

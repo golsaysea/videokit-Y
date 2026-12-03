@@ -4900,8 +4900,8 @@
                   style="font-size:11px;padding:4px 8px;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-weight:600;border:none;"
                   onclick="typeof window.openCloudHubDialog === 'function' ? window.openCloudHubDialog() : alert('云端中控模块加载中...')" title="Cloudflare 远程 API Key 池同步 + Google Drive 每日工程(日期贴)一键下载加载">☁️ 云端中控 · 日期贴</button>
                 <button class="btn btn-secondary" id="reels-cloud-project-manager-btn"
-                  style="font-size:11px;padding:4px 8px;background:linear-gradient(135deg,#0284c7,#0369a1);color:#fff;font-weight:600;border:none;"
-                  onclick="typeof window.openCloudProjectManager === 'function' ? window.openCloudProjectManager() : alert('云端工程管理模块加载中...')" title="按日期浏览云端工程、按需单独下载到本地文件夹并预览（未点击不占本地内存），支持重置恢复云端原版与清理缓存">☁️ 云端工程管理</button>
+                  style="font-size:11px;padding:4px 8px;background:linear-gradient(135deg,#0284c7,#0369a1);color:#fff;font-weight:600;border:none;display:inline-flex;align-items:center;gap:4px;"
+                  onclick="typeof window.openCloudProjectManager === 'function' ? window.openCloudProjectManager() : alert('云端工程管理模块加载中...')" title="按日期浏览云端工程、按需单独下载到本地文件夹并预览（未点击不占本地内存），支持每日自动检查更新通知、重置恢复云端原版与清理缓存"><span>☁️ 云端工程管理</span><span id="reels-cloud-mgr-update-badge" style="display:none;padding:0 5px;min-width:16px;height:16px;line-height:16px;text-align:center;border-radius:999px;background:#ef4444;color:#fff;font-size:10px;font-weight:800;box-shadow:0 0 8px rgba(239,68,68,0.9);">0</span></button>
                 <button class="btn btn-secondary" id="reels-project-manager-btn"
                   style="font-size:11px;padding:4px 8px;background:rgba(139,92,246,0.22);color:#ddd6fe;font-weight:600;border:1px solid rgba(167,139,250,0.45);"
                   onclick="typeof window.openBatchProjectManager === 'function' ? window.openBatchProjectManager() : alert('工程管理模块加载中...')" title="当前标签显隐管理：勾选哪些已载入标签在前台打开，不用的留在后台保存">📑 当前标签</button>
@@ -5152,14 +5152,6 @@
                       <button class="btn btn-primary" style="font-size: 11px; padding: 3px 10px; flex:0 0 auto; background: var(--accent); color: white;" onclick="window._reelsState.overlayPanel._batchImportTextCards()" title="复制Excel/表格数据来批量生成覆层任务">📋 批量表格</button>
                       <span id="reels-default-preset-indicator" style="font-size:11px;color:var(--text-secondary); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">默认模板: 未设置</span>
                     </div>
-                    <!-- 🎄 圣诞快速入口（无需折叠展开，直接可见） -->
-                    <div style="margin-top:7px; padding-top:7px; border-top:1px dashed rgba(250,204,21,0.3); display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-                      <span style="font-size:11px; font-weight:700; color:#fde68a;">🎄 圣诞/红雀快配:</span>
-                      <button type="button" class="btn btn-secondary" style="font-size:11px; padding:3px 8px; background:linear-gradient(135deg,#15803d,#dc2626); color:#fff; border:1px solid #fde68a; font-weight:700;" onclick="var btn=document.querySelector('.inspector-tab[data-tab=\'sticker\']'); if(typeof reelsInspectorSwitch==='function') reelsInspectorSwitch('sticker', btn); window.reelsAddChristmasStickerIcon && window.reelsAddChristmasStickerIcon('jingle_bell');" title="立即在画面上方居中放入圣诞/红雀小图标，并切到独立「🎄 小图标」标签页管理">+ 🎄 放画面小图标(40款)</button>
-                      <button type="button" class="btn btn-secondary" style="font-size:11px; padding:3px 8px; background:#8b2e20; color:#fef2f2; border:1px solid #fca5a5; font-weight:700;" onclick="window.reelsSetSpeechWritingTip && window.reelsSetSpeechWritingTip('cardinal_feather', true);" title="开启红雀红褐色羽毛跟读小图标（支持逐词/逐字/逐句出字）">🪶 红雀红褐羽毛+出字</button>
-                      <button type="button" class="btn btn-secondary" style="font-size:11px; padding:3px 8px; background:#129E4D; color:#fff; border:1px solid #86EFAC; font-weight:700;" onclick="window.reelsApplyChristmasComboPreset && window.reelsApplyChristmasComboPreset('xmas_combo_tree_bells')" title="在画面上方添加金色双铃铛并同步切换翡翠绿胶囊圣诞字幕（图1同款）">🔔 树顶铃铛+翡翠绿字幕</button>
-                      <button type="button" class="btn btn-secondary" style="font-size:11px; padding:3px 8px; border-color:rgba(134,239,172,0.5); color:#86efac;" onclick="var btn=document.querySelector('.inspector-tab[data-tab=\'sticker\']'); if(typeof reelsInspectorSwitch==='function') reelsInspectorSwitch('sticker', btn);">↗ 独立小图标标签页</button>
-                    </div>
                   </div>
 
                   
@@ -5188,8 +5180,8 @@
                             onchange="reelsSyncBoldToWeight(); reelsUpdatePreview()"><span>B</span></label>
                         <label class="checkbox-label" style="margin:0;"><input type="checkbox" id="reels-italic"
                             onchange="reelsRefreshSubtitleWeightOptions(); reelsUpdatePreview()"><span>I</span></label>
-                        <label class="checkbox-label" style="margin:0;" title="非破坏式全大写（不修改原字幕内容，兼容渐变/描边/阴影）"><input type="checkbox" id="reels-uppercase"
-                            onchange="reelsUpdatePreview()"><span>AA全大写</span></label>
+                        <label class="checkbox-label" style="margin:0;" title="非破坏式全大写（不修改原字幕内容，兼容渐变/描边/阴影/跟读模式）"><input type="checkbox" id="reels-uppercase"
+                            onchange="var wu=document.getElementById('reels-writing-uppercase-sync'); if(wu)wu.checked=this.checked; reelsUpdatePreview()"><span>AA全大写</span></label>
                       </div>
 
                       <label style="margin:0;">字重:</label>
@@ -5250,6 +5242,8 @@
                           style="width: 36px; height: 28px; border: none; cursor: pointer;"
                           onchange="if(!this._settingFromGradient){delete this.dataset.gradientValue;} if(typeof _syncSubtitleGradientSwatch==='function')_syncSubtitleGradientSwatch(this,document.getElementById('reels-color-high-gradient-btn')); reelsUpdatePreview()">
                         <button type="button" id="reels-color-high-gradient-btn" class="btn btn-secondary" style="font-size:11px; padding:2px 6px; height:28px; display:inline-flex; align-items:center; gap:2px;" title="高亮渐变色 (支持多节点自定义)">🌈</button>
+                        <label class="checkbox-label" style="margin:0;" title="开启后当前句内已经读过的单词继续保持高亮颜色（逐词累积变色，Walk with God同款）"><input type="checkbox" id="reels-highlight-cumulative"
+                            onchange="reelsUpdatePreview()"><span>累计高亮(已读保留)</span></label>
                         <label class="checkbox-label" style="margin:0;" title="开启后朗读到当前单词时自动放大，增强视觉冲击力"><input type="checkbox" id="reels-highlight-scale-enabled"
                             onchange="var a=document.getElementById('reels-anim-highlight-scale-enabled'); if(a)a.checked=this.checked; reelsUpdatePreview()"><span>高亮放大:</span></label>
                         <input type="range" id="reels-highlight-scale-range" min="100" max="220" step="5" value="125" style="width: 66px;"
@@ -5260,6 +5254,7 @@
                         <label class="checkbox-label" style="margin:0;" title="开启后当前朗读词放大时会自动向左右推开同行相邻词，绝不互相压字重叠（成品04同款）"><input type="checkbox" id="reels-highlight-push-apart" checked
                             onchange="reelsUpdatePreview()"><span>放大推开邻词</span></label>
                         <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:2px 8px; height:26px; background:#0b2e13; color:#08FF08; border:1px solid #08FF08; font-weight:700;" onclick="window.reelsApplySubtitlePresetByName && window.reelsApplySubtitlePresetByName('🟢 绿字放大推开_双行爆款 (成品04同款)')" title="一键套用成品04同款：白字厚黑描边 + 荧光绿当前词放大推开 + 每屏最多5词双行均衡排版">🟢 绿字放大推开(成品04同款)</button>
+                        <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:2px 8px; height:26px; background:#2b2105; color:#FFD000; border:1px solid #FFD000; font-weight:700;" onclick="window.reelsApplySubtitlePresetByName && window.reelsApplySubtitlePresetByName('🟡 白底黄字逐词累计高亮 (Walk同款)')" title="一键套用 Walk with God 参考同款：白底厚黑描边 + #FFD000 逐词累积变黄不回退 + 双行居中排版">🟡 逐词累计变黄(Walk同款)</button>
                         <label class="checkbox-label" style="margin:0;" title="开启后未读到的文字透明/半透明，读到时才显现（出字效果）"><input type="checkbox" id="reels-hide-until-spoken"
                             onchange="var h=document.getElementById('reels-anim-hide-until-spoken'); if(h)h.checked=this.checked; reelsUpdatePreview()"><span>未读字透明:</span></label>
                         <input type="range" id="reels-unread-opacity-range" min="0" max="100" step="5" value="0" style="width: 58px;"
@@ -5417,6 +5412,25 @@
                       </div>
                       <div style="grid-column:1 / -1; font-size:11px;color:var(--text-secondary);line-height:1.5;">💡 边缘透明越低，外光越自然；第2、3个颜色控制主光影，可直接改成蓝色等颜色。</div>
                       </div>
+                      <label style="margin:0; color:#fde68a; font-weight:600;" title="统一调节辉光字幕/环境光/背景黑色蒙版压暗强度，0% 为完全透明不压黑原视频">黑底蒙版:</label>
+                      <div style="display:flex; flex-direction:column; gap:5px; min-width:0;">
+                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                          <input type="range" id="reels-glow-backdrop-dim-range" min="0" max="100" step="1" value="0" style="flex:1; min-width:90px;"
+                            oninput="window.reelsOnGlowBackdropDimChange && window.reelsOnGlowBackdropDimChange(this.value)" title="0%=完全透明不压黑原视频，向右拖动增加黑色暗角/蒙版浓度">
+                          <input type="number" id="reels-glow-backdrop-dim" class="input input-small" min="0" max="100" step="1" value="0" style="width:52px;"
+                            oninput="window.reelsOnGlowBackdropDimChange && window.reelsOnGlowBackdropDimChange(this.value)">
+                          <span style="font-size:11px; color:var(--text-secondary);">%</span>
+                          <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:2px 8px;" onclick="window.reelsOnGlowBackdropDimChange && window.reelsOnGlowBackdropDimChange(0)" title="一键清除辉光/环境光/全局黑色背景蒙版，恢复原视频100%明亮画面">🚫 关闭黑底</button>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                          <label style="margin:0; font-size:11px; color:var(--text-secondary);">当前词粒子特效:</label>
+                          <select id="reels-active-word-particles" class="select" style="width:175px; height:26px; font-size:11px; padding:2px 6px;" onchange="reelsUpdatePreview()">
+                            <option value="none">无粒子</option>
+                            <option value="sparkler">🎆 跨年仙女棒金色星火</option>
+                            <option value="embers">🍖 果木炭火飞溅火星</option>
+                          </select>
+                        </div>
+                      </div>
                         </div>
                       </div>
                       </details>
@@ -5429,7 +5443,7 @@
                           <div style="font-size: 11px; color: var(--text-secondary); margin: 0 0 6px 0;">整句／整行字幕背后的底色区域；可配合下方的渐变和朗读过渡色使用。</div>
                           <div class="param-row" style="flex-wrap: wrap; gap: 10px; margin-bottom: 6px;">
                     <label class="checkbox-label"><input type="checkbox" id="reels-use-box"
-                        onchange="reelsUpdatePreview()"><span>启用字幕底框</span></label>
+                        onchange="if(!this.checked){var bw=document.getElementById('reels-box-wipe');if(bw)bw.checked=false;var ubm=document.getElementById('reels-unread-box-mode');if(ubm)ubm.value='none';}else{var ubm2=document.getElementById('reels-unread-box-mode');if(ubm2&&ubm2.value==='none')ubm2.value='static_full';} reelsUpdatePreview()"><span>启用字幕底框</span></label>
                     <div style="display: flex; align-items: center; gap: 6px;">
                       <label style="white-space: nowrap;">底衬/底条样式:</label>
                       <select id="reels-box-brush-style" class="input input-small" style="min-width: 195px;" onchange="reelsUpdatePreview()">
@@ -5524,6 +5538,18 @@
                           <option value="nye_ember_scorched_note">🔥 余烬灼烧蜕变 · 焦边火光羊皮纸底 (Ember Burn)</option>
                           <option value="nye_red_strike_rewrite">🖍️ 红笔划掉2026 · 弹跳重写2027宣言条 (Red Mark Edit)</option>
                           <option value="nye_filmstrip_sprocket_card">🎞️ 35mm电影胶片齿孔 · 跨年黄金帧底板 (Film Sprocket)</option>
+                          <option value="nye_crystal_pill">🎆 时代广场午夜冰晶霓虹胶囊牌 (Times Square Crystal)</option>
+                          <option value="nye_royal_velvet">🥂 皇家曜石黑金丝绒礼宾带 (Royal Velvet Gold)</option>
+                          <option value="nye_confetti_cream">🎉 跨年礼花彩带暖奶油庆典胶囊 (Confetti Cream)</option>
+                        </optgroup>
+                        <optgroup label="🍖 美国烧烤 BBQ · 德州烟熏 / 屠夫油纸 / 红白格底衬">
+                          <option value="bbq_butcher_paper">🍖 德州屠夫粉棕手撕油纸 (Texas Pink Butcher Paper)</option>
+                          <option value="bbq_grill_marks">🥩 铸铁烤架45°菱形焦痕木牌 (Cast Iron Grill Marks)</option>
+                          <option value="bbq_glaze_pill">🍯 波本甜辣烤肉酱琥珀油亮胶囊 (Bourbon BBQ Glaze)</option>
+                          <option value="bbq_gingham_check">🧺 美式红白格野餐餐垫卡片 (Backyard Gingham Check)</option>
+                          <option value="bbq_oak_brand">🪵 德州西部牧场烙铁橡木横牌 (Branded Smokehouse Oak)</option>
+                          <option value="bbq_neon_sign_frame">🏮 66号公路烟熏酒馆复古霓虹灯箱 (Roadhouse Neon Sign)</option>
+                          <option value="bbq_smoke_wisp">🔥 12小时果木慢熏柔焦暖炭衬带 (Slow Smoke Wisp)</option>
                         </optgroup>
                         <optgroup label="🇺🇸 美国退伍军人节限定绶带 / 铭牌系列">
                           <option value="vet_stars_stripes_ribbon">🇺🇸 美国星条旗荣耀绶带 (深蓝星区+红白条纹+金星角花)</option>
@@ -5771,86 +5797,6 @@
                             <span id="reels-sentence-faith-offset-y-val" style="min-width:34px; text-align:right; color:#fef08a;">-12</span>
                           </label>
                         </div>
-                      </div>
-
-                      <!-- 🎄 圣诞节限定：32款立体圣诞小图标 + 一键搭配圣诞字幕 -->
-                      <div style="margin-top: 9px; padding: 8px; border-radius: 8px; background: linear-gradient(135deg, rgba(22,163,74,0.12), rgba(185,28,28,0.12)); border: 1px solid rgba(250,204,21,0.34);">
-                        <div style="font-size: 11.5px; font-weight: 700; color: #fde68a; margin-bottom: 6px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
-                          <span>🎄 <b>圣诞小图标 + 圣诞字幕一键搭配</b></span>
-                          <span style="font-size:10px; color:#a7f3d0;">树顶摆小图标 + 配套圣诞字幕</span>
-                        </div>
-                        <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
-                          <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 8px; background:#129E4D; color:#fff; border:1px solid #86EFAC; font-weight:700;" onclick="window.reelsApplyChristmasComboPreset && window.reelsApplyChristmasComboPreset('xmas_combo_tree_bells')">🔔 双金铃+翡翠绿字(爆款)</button>
-                          <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 8px; background:#0369A1; color:#fff; border:1px solid #7DD3FC; font-weight:700;" onclick="window.reelsApplyChristmasComboPreset && window.reelsApplyChristmasComboPreset('xmas_combo_snow_globe')">🔮 水晶雪球+冰雪字</button>
-                          <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 8px; background:#7A111A; color:#FDE047; border:1px solid #FACC15; font-weight:700;" onclick="window.reelsApplyChristmasComboPreset && window.reelsApplyChristmasComboPreset('xmas_combo_bethlehem')">🌟 伯利恒星+红丝绒金字</button>
-                          <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 8px; background:#FFF9EC; color:#14532D; border:1px solid #86EFAC; font-weight:700;" onclick="window.reelsApplyChristmasComboPreset && window.reelsApplyChristmasComboPreset('xmas_combo_snowman')">⛄ 围巾雪人+奶油胶囊字</button>
-                          <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 8px; background:#C81E2B; color:#fff; border:1px solid #FCA5A5; font-weight:700;" onclick="window.reelsApplyChristmasComboPreset && window.reelsApplyChristmasComboPreset('xmas_combo_crimson_bell')">🎅 圣诞帽+正红胶囊字</button>
-                          <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 8px; background:#7C3F1C; color:#FFFDF5; border:1px solid #FDBA74; font-weight:700;" onclick="window.reelsApplyChristmasComboPreset && window.reelsApplyChristmasComboPreset('xmas_combo_reindeer')">🦌 驯鹿+姜饼暖心带</button>
-                          <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 8px; background:#88131B; color:#FFFDF9; border:1px dashed #FCA5A5; font-weight:700;" onclick="window.reelsApplyChristmasComboPreset && window.reelsApplyChristmasComboPreset('xmas_combo_gingerbread')">🍪 姜饼+拐杖糖带</button>
-                          <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 8px; background:#124229; color:#FEF08A; border:1px solid #FDE047; font-weight:700;" onclick="window.reelsApplyChristmasComboPreset && window.reelsApplyChristmasComboPreset('xmas_combo_angel')">👼 天使+松林覆雪金字</button>
-                        </div>
-
-                        <details id="reels-xmas-icons-accordion" open style="border-top:1px dashed rgba(255,255,255,0.15); padding-top:6px;">
-                          <summary style="cursor:pointer; font-size:11px; color:#fef08a; font-weight:700; display:flex; align-items:center; justify-content:space-between; list-style:none;">
-                            <span>✨ 全部 40 款圣诞与红雀飞羽小图标库（点击放置到画面，或设成字幕逐句/逐词跟读小图标）</span>
-                            <span style="font-size:10px; padding:1px 6px; border-radius:999px; background:rgba(250,204,21,0.18); color:#fde68a;">40款 ▾</span>
-                          </summary>
-                          <div style="margin-top:6px;">
-                            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
-                              <div style="display:flex; gap:6px; align-items:center;">
-                                <label style="font-size:10.5px; color:#cbd5e1; cursor:pointer; display:flex; align-items:center; gap:3px; margin:0;"><input type="radio" name="reels-xmas-icon-mode" value="sticker" checked><span>📍 放到视频画面 (可自由拖拽缩放)</span></label>
-                                <label style="font-size:10.5px; color:#cbd5e1; cursor:pointer; display:flex; align-items:center; gap:3px; margin:0;"><input type="radio" name="reels-xmas-icon-mode" value="cursor"><span>✍️ 设为字幕跟读小图标</span></label>
-                              </div>
-                            </div>
-                            <div id="reels-xmas-subtitle-icon-grid" style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:5px; max-height:220px; overflow-y:auto; padding:3px; background:rgba(0,0,0,0.22); border-radius:6px;"></div>
-                            <div id="reels-xmas-icon-adjust-bar" style="margin-top:7px; padding:7px 8px; border-radius:6px; background:rgba(15,23,42,0.55); border:1px solid rgba(250,204,21,0.25);">
-                              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
-                                <span id="reels-xmas-ctl-target" style="font-size:10.5px; font-weight:700; color:#fde68a;">🎛 调整当前画面小图标（上方/下方均可在下面调）</span>
-                                <button type="button" id="reels-xmas-ctl-delete" class="btn btn-secondary btn-small" style="font-size:10px; padding:1px 7px; color:#fca5a5; border-color:rgba(248,113,113,0.4);">🗑 删除当前图标</button>
-                              </div>
-                              <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:6px;">
-                                <button type="button" class="btn btn-secondary btn-small reels-xmas-ctl-pos" data-pos="tree-top" style="font-size:10px; padding:2px 6px;">🌲 树顶上方</button>
-                                <button type="button" class="btn btn-secondary btn-small reels-xmas-ctl-pos" data-pos="above-sub" style="font-size:10px; padding:2px 6px;">💬 字幕上方</button>
-                                <button type="button" class="btn btn-secondary btn-small reels-xmas-ctl-pos" data-pos="sub-below" style="font-size:10px; padding:2px 6px;">💬 字幕下方</button>
-                                <button type="button" class="btn btn-secondary btn-small reels-xmas-ctl-pos" data-pos="bottom-center" style="font-size:10px; padding:2px 6px;">⬇ 底部居中</button>
-                                <button type="button" class="btn btn-secondary btn-small reels-xmas-ctl-pos" data-pos="center" style="font-size:10px; padding:2px 6px;">🎯 画面中心</button>
-                              </div>
-                              <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px 10px; font-size:10.5px; color:#cbd5e1;">
-                                <label style="display:flex; align-items:center; gap:5px; margin:0;">
-                                  <span style="min-width:34px;">大小</span>
-                                  <input type="range" id="reels-xmas-ctl-size" min="40" max="500" step="5" value="250" style="flex:1; min-width:0;">
-                                  <span id="reels-xmas-ctl-size-val" style="min-width:38px; text-align:right; color:#fef08a;">250px</span>
-                                </label>
-                                <label style="display:flex; align-items:center; gap:5px; margin:0;">
-                                  <span style="min-width:34px;">左右X</span>
-                                  <input type="range" id="reels-xmas-ctl-x" min="-540" max="540" step="2" value="0" style="flex:1; min-width:0;">
-                                  <span id="reels-xmas-ctl-x-val" style="min-width:36px; text-align:right; color:#fef08a;">0</span>
-                                </label>
-                                <label style="display:flex; align-items:center; gap:5px; margin:0;">
-                                  <span style="min-width:34px;">上下Y</span>
-                                  <input type="range" id="reels-xmas-ctl-y" min="-960" max="960" step="2" value="-605" style="flex:1; min-width:0;">
-                                  <span id="reels-xmas-ctl-y-val" style="min-width:36px; text-align:right; color:#fef08a;">-605</span>
-                                </label>
-                                <label style="display:flex; align-items:center; gap:5px; margin:0;">
-                                  <span style="min-width:34px;">角度</span>
-                                  <input type="range" id="reels-xmas-ctl-angle" min="-180" max="180" step="1" value="0" style="flex:1; min-width:0;">
-                                  <span id="reels-xmas-ctl-angle-val" style="min-width:36px; text-align:right; color:#fef08a;">0°</span>
-                                </label>
-                              </div>
-                              <div id="reels-xmas-ctl-anim-row" style="display:flex; align-items:center; gap:6px; margin-top:6px; font-size:10.5px; color:#cbd5e1;">
-                                <span style="min-width:48px;">持续动效:</span>
-                                <select id="reels-xmas-ctl-anim" class="select" style="flex:1; font-size:10.5px; padding:2px 6px;">
-                                  <option value="sway_bell">🔔 铃铛摆动</option>
-                                  <option value="twinkle">✨ 星光闪烁</option>
-                                  <option value="float">☁️ 轻盈漂浮</option>
-                                  <option value="pulse">💓 心跳呼吸</option>
-                                  <option value="ring">📳 欢快摇铃</option>
-                                  <option value="none">⏸ 静止</option>
-                                </select>
-                              </div>
-                            </div>
-                          </div>
-                        </details>
                       </div>
                     </div>
                   </div>
@@ -6129,6 +6075,40 @@
                             启用全屏打字机（所有文案整页全屏渐入）
                           </label>
                           <div id="reels-fullpage-typewriter-options" style="display:none;">
+                            <div style="padding:8px 10px; margin-bottom:9px; border-radius:7px; background:rgba(250,204,21,0.07); border:1px solid rgba(250,204,21,0.28);">
+                              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+                                <span style="font-size:11.5px; font-weight:700; color:#fde68a;">🎛️ 跟读大小写 & 未读字背景/透明控制</span>
+                                <label style="display:flex; align-items:center; gap:5px; cursor:pointer; font-size:11.5px; color:#fef08a; font-weight:700; margin:0;">
+                                  <input type="checkbox" id="reels-writing-uppercase-sync" onchange="window.reelsOnWritingFollowControlsChange && window.reelsOnWritingFollowControlsChange({ uppercase: this.checked })">
+                                  <span>AA 英文全大写</span>
+                                </label>
+                              </div>
+                              <div style="display:grid; grid-template-columns:96px minmax(0,1fr); gap:6px 8px; align-items:center; font-size:11px;">
+                                <label style="margin:0;">未读底框模式:</label>
+                                <select id="reels-unread-box-mode" class="select" style="font-size:11px; padding:2px 6px; height:26px;" onchange="window.reelsOnWritingFollowControlsChange && window.reelsOnWritingFollowControlsChange({ unreadBoxMode: this.value })">
+                                  <option value="static_full">📌 整句底框固定显示 (可调透明度，不慢慢出)</option>
+                                  <option value="progressive">➡️ 底框随跟读慢慢长出 (读到哪出到哪)</option>
+                                  <option value="none">🚫 纯透明无底框 (彻底隐藏背景底框)</option>
+                                  <option value="auto">⚙️ 自动跟随预设默认</option>
+                                </select>
+                                <label style="margin:0;">未读底框不透明:</label>
+                                <div style="display:flex; align-items:center; gap:6px;">
+                                  <input type="range" id="reels-unread-box-opacity-range" min="0" max="100" step="5" value="100" style="flex:1;"
+                                    oninput="window.reelsOnWritingFollowControlsChange && window.reelsOnWritingFollowControlsChange({ unreadBoxOpacity: this.value })" title="0%=未读字底框全透明，100%=整句底框完整显示">
+                                  <input type="number" id="reels-unread-box-opacity" class="input input-small" min="0" max="100" step="5" value="100" style="width:48px;"
+                                    oninput="window.reelsOnWritingFollowControlsChange && window.reelsOnWritingFollowControlsChange({ unreadBoxOpacity: this.value })">
+                                  <span>%</span>
+                                </div>
+                                <label style="margin:0;">未读文字不透明:</label>
+                                <div style="display:flex; align-items:center; gap:6px;">
+                                  <input type="range" id="reels-writing-unread-text-opacity-range" min="0" max="100" step="5" value="0" style="flex:1;"
+                                    oninput="window.reelsOnWritingFollowControlsChange && window.reelsOnWritingFollowControlsChange({ unreadTextOpacity: this.value })" title="0%=未读文字隐身，30%=半透明预显底字，100%=未读字全显">
+                                  <input type="number" id="reels-writing-unread-text-opacity" class="input input-small" min="0" max="100" step="5" value="0" style="width:48px;"
+                                    oninput="window.reelsOnWritingFollowControlsChange && window.reelsOnWritingFollowControlsChange({ unreadTextOpacity: this.value })">
+                                  <span>%</span>
+                                </div>
+                              </div>
+                            </div>
                             <button type="button" class="btn btn-secondary" onclick="reelsEnableSplitWriting()" style="margin-bottom:8px;">标题 / 正文分开出字</button>
                             <label style="display:flex;gap:6px;margin-bottom:8px;"><input type="checkbox" id="reels-fullpage-typewriter-split" onchange="reelsRefreshWritingTitleEditor();reelsRefreshSpeechWritingPreview()">标题与正文独立显示</label>
                             <div id="reels-writing-split-options" style="display:none;border:1px solid var(--border-color);padding:8px;margin-bottom:10px;border-radius:6px;">
@@ -6321,7 +6301,13 @@
                               <label>图片跟随点 X % <input type="number" class="input" id="reels-fullpage-typewriter-cursor-image-anchor-x" min="0" max="100" value="50" oninput="reelsRefreshSpeechWritingPreview()"></label>
                               <label>图片跟随点 Y % <input type="number" class="input" id="reels-fullpage-typewriter-cursor-image-anchor-y" min="0" max="100" value="50" oninput="reelsRefreshSpeechWritingPreview()"></label>
                             </div>
-                            <div class="param-row" style="display:flex;gap:8px;align-items:center;margin-bottom:6px;"><label style="min-width:80px;margin:0;">笔尖大小:</label><input type="number" id="reels-fullpage-typewriter-cursor-scale" class="input" value="1" step="0.1" min="0.2" max="4" style="width:85px;" oninput="reelsRefreshSpeechWritingPreview()"></div>
+                            <div class="param-row" style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+                              <label style="min-width:80px;margin:0;color:#fde68a;font-weight:600;">跟读图标大小:</label>
+                              <input type="range" id="reels-fullpage-typewriter-cursor-scale-range" min="0.2" max="4" step="0.05" value="1" style="flex:1;min-width:80px;"
+                                oninput="window.reelsOnWritingFollowControlsChange && window.reelsOnWritingFollowControlsChange({ cursorScale: this.value })">
+                              <input type="number" id="reels-fullpage-typewriter-cursor-scale" class="input" value="1" step="0.05" min="0.2" max="4" style="width:68px;"
+                                oninput="window.reelsOnWritingFollowControlsChange && window.reelsOnWritingFollowControlsChange({ cursorScale: this.value })">
+                            </div>
                             <div class="param-row" style="display:flex;gap:8px;align-items:center;margin-bottom:6px;"><label style="min-width:80px;margin:0;">笔尖X偏移:</label><input type="number" id="reels-fullpage-typewriter-cursor-offset-x" class="input" value="0" step="1" min="-1000" max="1000" style="width:85px;" oninput="reelsRefreshSpeechWritingPreview()"></div>
                             <div class="param-row" style="display:flex;gap:8px;align-items:center;margin-bottom:6px;"><label style="min-width:80px;margin:0;">笔尖Y偏移:</label><input type="number" id="reels-fullpage-typewriter-cursor-offset-y" class="input" value="0" step="1" min="-1000" max="1000" style="width:85px;" oninput="reelsRefreshSpeechWritingPreview()"></div>
                             <div class="param-row" style="display:flex;gap:8px;align-items:center;margin-bottom:6px;"><label style="min-width:80px;margin:0;">笔尖角度:</label><input type="number" id="reels-fullpage-typewriter-cursor-angle" class="input" value="0" step="1" min="-180" max="180" style="width:85px;" oninput="reelsRefreshSpeechWritingPreview()"></div>
@@ -8745,7 +8731,7 @@
           <div class="form-section">
             <h3 class="section-title">关于</h3>
             <div class="about-info">
-              <p><strong>VideoKit</strong> <span id="app-version-display">v4.7.10</span></p>
+              <p><strong>VideoKit</strong> <span id="app-version-display">v4.7.11-beta</span></p>
               <p>视频工具包-批量：音频生成-reels视频制作-多媒体转换</p>
               <div style="margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <button id="check-update-btn" class="btn btn-secondary" onclick="checkAppUpdate()"

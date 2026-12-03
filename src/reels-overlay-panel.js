@@ -1114,6 +1114,22 @@ class ReelsOverlayPanel {
                                     <input type="checkbox" id="rop-scroll-title-fixed" checked>
                                     <span style="font-size:11px;color:var(--text-muted);">标题不参与滚动</span>
                                 </div>
+                                <label title="固定标题独立入场动画（如 GLY 参考同款：延迟0.25s后首行上落+次行上推合拢）">标题入场</label>
+                                <select id="rop-scroll-title-anim-in" class="rop-select">
+                                    <option value="none">无入场 (直接固定)</option>
+                                    <option value="split_converge">⬍ 上下双向合拢 (GLY参考同款)</option>
+                                    <option value="line_stagger_up">📑 逐行错峰上滑</option>
+                                    <option value="fade">✨ 柔和淡入</option>
+                                    <option value="pop">💥 弹跳放大 (Pop)</option>
+                                    <option value="slide_down">⬇️ 顶部下滑落位</option>
+                                    <option value="slide_up">⬆️ 底部上滑推入</option>
+                                </select>
+                                <label title="视频开始后延迟几秒标题再入场（GLY样片为 0.25 秒）">入场延迟(s)</label>
+                                <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:4px;align-items:center;">
+                                    <input type="number" id="rop-scroll-title-anim-delay" class="rop-input" min="0" max="10" step="0.05" value="0" title="标题延迟出现秒数（如 0.25）">
+                                    <span style="font-size:10px;color:var(--text-muted);">时长</span>
+                                    <input type="number" id="rop-scroll-title-anim-dur" class="rop-input" min="0.05" max="5" step="0.05" value="0.45" title="标题入场动画时长（秒）">
+                                </div>
                                 <label>独立位置</label>
                                 <div style="display:flex;align-items:center;gap:6px;">
                                     <input type="checkbox" id="rop-scroll-title-independent">
@@ -2734,6 +2750,8 @@ class ReelsOverlayPanel {
                         <label>入场/出现</label>
                         <select id="rop-anim-in" class="rop-select">
                             <option value="none">无</option>
+                            <option value="split_converge">⬍ 上下双向合拢 (GLY固定标题同款)</option>
+                            <option value="line_stagger_up">📑 逐行错峰上滑</option>
                             <option value="fade">淡入</option>
                             <option value="pop">弹跳放大 (Pop)</option>
                             <option value="ring_shake">🔔 来电震动弹出</option>
@@ -3444,6 +3462,7 @@ class ReelsOverlayPanel {
             'rop-scroll-content',
             'rop-scroll-title', 'rop-scroll-title-fontsize', 'rop-scroll-title-color',
             'rop-scroll-title-font', 'rop-scroll-title-weight', 'rop-scroll-title-gap', 'rop-scroll-title-fixed',
+            'rop-scroll-title-anim-in', 'rop-scroll-title-anim-delay', 'rop-scroll-title-anim-dur',
             'rop-scroll-title-independent', 'rop-scroll-title-x', 'rop-scroll-title-y',
             'rop-scroll-title-auto-fit', 'rop-scroll-title-maxh',
             'rop-scroll-title-uppercase', 'rop-scroll-title-letterspacing',
@@ -6078,6 +6097,7 @@ class ReelsOverlayPanel {
                 'scroll_focus_flow_enabled', 'scroll_focus_start_pct', 'scroll_focus_end_pct',
                 'scroll_title_fontsize', 'scroll_title_font_family', 'scroll_title_font_weight',
                 'scroll_title_bold', 'scroll_title_color', 'scroll_title_gradient_direction', 'scroll_title_align', 'scroll_title_gap', 'scroll_title_fixed',
+                'scroll_title_anim_in', 'scroll_title_anim_delay', 'scroll_title_anim_dur',
                 'scroll_title_independent', 'scroll_title_x', 'scroll_title_y',
                 'scroll_title_auto_fit', 'scroll_title_max_height',
                 'feather_mode',
@@ -7717,6 +7737,9 @@ class ReelsOverlayPanel {
             this._val('rop-scroll-title-textw', ov.scroll_title_text_width || ov.text_width || 900);
             this._val('rop-scroll-title-gap', ov.scroll_title_gap ?? 20);
             this._val('rop-scroll-title-fixed', ov.scroll_title_fixed !== false);
+            this._val('rop-scroll-title-anim-in', ov.scroll_title_anim_in || 'none');
+            this._val('rop-scroll-title-anim-delay', ov.scroll_title_anim_delay ?? 0);
+            this._val('rop-scroll-title-anim-dur', ov.scroll_title_anim_dur ?? 0.45);
             this._val('rop-scroll-title-independent', ov.scroll_title_independent === true);
             // 标题X/Y：始终显示当前实际位置值（不再显示空的 placeholder）
             {
@@ -8432,6 +8455,9 @@ class ReelsOverlayPanel {
             ov.scroll_title_text_width = this._get('rop-scroll-title-textw') || ov.text_width || 900;
             ov.scroll_title_gap = this._get('rop-scroll-title-gap') ?? 20;
             ov.scroll_title_fixed = this._get('rop-scroll-title-fixed');
+            ov.scroll_title_anim_in = this._get('rop-scroll-title-anim-in') || 'none';
+            ov.scroll_title_anim_delay = Math.max(0, parseFloat(this._get('rop-scroll-title-anim-delay')) || 0);
+            ov.scroll_title_anim_dur = Math.max(0.05, parseFloat(this._get('rop-scroll-title-anim-dur')) || 0.45);
             ov.scroll_title_independent = this._get('rop-scroll-title-independent');
             const titleXEl = this.container.querySelector('#rop-scroll-title-x');
             const titleYEl = this.container.querySelector('#rop-scroll-title-y');
@@ -9291,6 +9317,7 @@ class ReelsOverlayPanel {
             'scroll_title_bold', 'scroll_title_color', 'scroll_title_gradient_direction', 'scroll_title_uppercase',
             'scroll_title_letter_spacing', 'scroll_title_align', 'scroll_title_line_spacing',
             'scroll_title_text_width', 'scroll_title_gap', 'scroll_title_fixed',
+            'scroll_title_anim_in', 'scroll_title_anim_delay', 'scroll_title_anim_dur',
             'scroll_title_independent', 'scroll_title_x', 'scroll_title_y',
             'scroll_title_auto_fit', 'scroll_title_max_height',
             'scroll_title_stroke_color', 'scroll_title_stroke_width',
@@ -14723,6 +14750,7 @@ const INTRO_BADGE_BY_LAYOUT = {
     prism_reveal: '💎水晶棱镜',
     cloud_reveal: '☁️穿云而出',
     neon_bulb_digit: '💡霓虹发光数字',
+    luxury_light_show: '✨高定光影秀',
     nye_kinetic_reveal: '🎇跨年2027创意',
     audio_only: '💥纯音效无画面',
     ring: '⏱️光环倒数',
@@ -14958,17 +14986,39 @@ function _syncIntroUIOnPanel(panel, ov = undefined) {
         setIntroVal('rdp-intro-center-text', target.intro_center_text ?? '37');
         setIntroVal('rdp-intro-transition-from', target.intro_transition_from ?? '2026');
         setIntroVal('rdp-intro-transition-to', target.intro_transition_to ?? '2027');
+        setIntroVal('rdp-intro-tail-only', target.intro_tail_only !== false);
         setIntroVal('rdp-intro-transition-color', target.intro_center_color || target.intro_color1 || '#F59E0B');
         setIntroVal('rdp-intro-center-color', target.intro_center_color || '#FACC15');
+        setIntroVal('rdp-intro-phrase-lead', target.intro_phrase_lead ?? 'Merry');
+        setIntroVal('rdp-intro-phrase-tail', target.intro_phrase_tail ?? 'Christmas');
+        setIntroVal('rdp-intro-phrase-c1', target.intro_center_color || target.intro_color1 || '#FDE047');
+        setIntroVal('rdp-intro-phrase-c2', target.intro_tail_color || target.intro_color2 || '#FF2A5F');
+        setIntroVal('rdp-intro-tail-particles', target.intro_tail_particles !== false);
+        const quickSel = c.querySelector('#rdp-intro-holiday-quick');
+        if (quickSel) {
+            let matchedId = '';
+            if (centerMode === 'holiday_phrase') {
+                const phrases = window.ReelsOverlay?.UNIVERSAL_HOLIDAY_PHRASES || [];
+                const hit = phrases.find(p => p.lead === (target.intro_phrase_lead || '') && p.tail === (target.intro_phrase_tail || ''));
+                if (hit) matchedId = hit.id;
+            } else if (centerMode === 'transition_flip') {
+                const morphPairs = window.ReelsOverlay?.UNIVERSAL_MORPH_PAIRS || [];
+                const mHit = morphPairs.find(m => m.from === (target.intro_transition_from || '2026') && m.to === (target.intro_transition_to || '2027'));
+                if (mHit) matchedId = mHit.id;
+            }
+            quickSel.value = matchedId;
+        }
         setIntroVal('rdp-intro-target-date', target.intro_target_date ?? '12-25');
         setIntroVal('rdp-intro-day-offset', Number(target.intro_day_offset ?? 0) || 0);
 
         const fixedWrap = c.querySelector('#rdp-intro-fixed-wrap');
         const transWrap = c.querySelector('#rdp-intro-transition-wrap');
+        const phraseWrap = c.querySelector('#rdp-intro-phrase-wrap');
         const dateWrap = c.querySelector('#rdp-intro-date-wrap');
         const todayWrap = c.querySelector('#rdp-intro-today-date-wrap');
         if (fixedWrap) fixedWrap.style.display = centerMode === 'fixed' ? 'flex' : 'none';
         if (transWrap) transWrap.style.display = centerMode === 'transition_flip' ? 'flex' : 'none';
+        if (phraseWrap) phraseWrap.style.display = centerMode === 'holiday_phrase' ? 'flex' : 'none';
         if (dateWrap) dateWrap.style.display = centerMode === 'days_to_date' ? 'flex' : 'none';
         if (todayWrap) todayWrap.style.display = centerMode === 'today_date' ? 'flex' : 'none';
         const daysPreview = c.querySelector('#rdp-intro-days-preview');
@@ -15069,9 +15119,28 @@ function _syncIntroOverlayFromPanel(panel, options = {}) {
         ov.intro_center_mode = getVal('rdp-intro-center-mode') || 'fixed';
         const fromVal = getVal('rdp-intro-transition-from');
         const toVal = getVal('rdp-intro-transition-to');
+        const tailOnlyChk = getVal('rdp-intro-tail-only');
         ov.intro_transition_from = String(fromVal !== undefined && fromVal !== null ? fromVal : (ov.intro_transition_from ?? '2026'));
         ov.intro_transition_to = String(toVal !== undefined && toVal !== null ? toVal : (ov.intro_transition_to ?? '2027'));
-        if (ov.intro_center_mode === 'transition_flip') {
+        ov.intro_tail_only = tailOnlyChk !== undefined && tailOnlyChk !== null ? Boolean(tailOnlyChk) : (ov.intro_tail_only !== false);
+        if (ov.intro_center_mode === 'holiday_phrase') {
+            const rawLead = getVal('rdp-intro-phrase-lead');
+            const rawTail = getVal('rdp-intro-phrase-tail');
+            ov.intro_phrase_lead = String(rawLead !== undefined && rawLead !== null ? rawLead : (ov.intro_phrase_lead ?? 'Merry')).trim();
+            ov.intro_phrase_tail = String(rawTail !== undefined && rawTail !== null ? rawTail : (ov.intro_phrase_tail ?? 'Christmas')).trim();
+            ov.intro_center_text = [ov.intro_phrase_lead, ov.intro_phrase_tail].filter(Boolean).join(' ') || 'Merry Christmas';
+            ov.intro_center_color = getVal('rdp-intro-phrase-c1') || ov.intro_center_color || '#FDE047';
+            ov.intro_tail_color = getVal('rdp-intro-phrase-c2') || ov.intro_tail_color || '#FF2A5F';
+            ov.intro_color2 = ov.intro_tail_color;
+            const partChk = getVal('rdp-intro-tail-particles');
+            ov.intro_tail_particles = partChk !== undefined && partChk !== null ? Boolean(partChk) : (ov.intro_tail_particles !== false);
+            if (ov.intro_phrase_tail.includes('→') || ov.intro_phrase_tail.includes('->')) {
+                const arrowIdx = ov.intro_phrase_tail.indexOf('→') >= 0 ? ov.intro_phrase_tail.indexOf('→') : ov.intro_phrase_tail.indexOf('->');
+                const stepLen = ov.intro_phrase_tail[arrowIdx] === '→' ? 1 : 2;
+                ov.intro_transition_from = ov.intro_phrase_tail.slice(0, arrowIdx).trim() || ov.intro_transition_from;
+                ov.intro_transition_to = ov.intro_phrase_tail.slice(arrowIdx + stepLen).trim() || ov.intro_transition_to;
+            }
+        } else if (ov.intro_center_mode === 'transition_flip') {
             ov.intro_center_text = `${ov.intro_transition_from || '2026'}→${ov.intro_transition_to || '2027'}`;
             ov.intro_center_color = getVal('rdp-intro-transition-color') || getVal('rdp-intro-center-color') || '#F59E0B';
         } else if (ov.intro_center_mode === 'today_date') {
@@ -15094,7 +15163,7 @@ function _syncIntroOverlayFromPanel(panel, options = {}) {
             ov.intro_center_text = String(getVal('rdp-intro-center-text') ?? ov.intro_center_text ?? '37');
             ov.intro_center_color = getVal('rdp-intro-center-color') || '#FACC15';
         }
-        if (ov.intro_layout === 'neon_bulb_digit') {
+        if (ov.intro_layout === 'neon_bulb_digit' || ov.intro_layout === 'luxury_light_show' || ov.intro_layout === 'nye_kinetic_reveal') {
             ov.intro_color1 = ov.intro_center_color;
         }
         if (ov.intro_center_mode !== 'today_date') {
@@ -15327,8 +15396,9 @@ function _bindIntroCardEventsOnPanel(panel) {
         'rdp-intro-curtain-style', 'rdp-intro-curtain-text', 'rdp-intro-curtain-valance', 'rdp-intro-slat-count',
         'rdp-intro-top-text', 'rdp-intro-top-color',
         'rdp-intro-center-mode', 'rdp-intro-center-text', 'rdp-intro-center-color',
+        'rdp-intro-phrase-lead', 'rdp-intro-phrase-tail', 'rdp-intro-phrase-c1', 'rdp-intro-phrase-c2', 'rdp-intro-tail-particles',
         'rdp-intro-date-format', 'rdp-intro-today-custom-date', 'rdp-intro-today-offset',
-        'rdp-intro-transition-from', 'rdp-intro-transition-to', 'rdp-intro-transition-color',
+        'rdp-intro-transition-from', 'rdp-intro-transition-to', 'rdp-intro-tail-only', 'rdp-intro-transition-color',
         'rdp-intro-target-date', 'rdp-intro-day-offset',
         'rdp-intro-bottom-text', 'rdp-intro-bottom-color',
         'rdp-intro-underline-enabled', 'rdp-intro-underline-color',
@@ -15348,6 +15418,68 @@ function _bindIntroCardEventsOnPanel(panel) {
                 panel._syncToIntroOverlay({ structuralChange: structural });
             });
         }
+    });
+
+    q('#rdp-intro-holiday-quick')?.addEventListener('change', (e) => {
+        const val = e.target.value;
+        if (!val) return;
+        const ov = panel._ensureIntroCountdownOverlay();
+        if (!ov) return;
+        if (typeof panel._ensureIntroMasterEnabled === 'function') panel._ensureIntroMasterEnabled();
+        ov.disabled = false;
+        if (val === '__flip_2027__') {
+            ov.intro_center_mode = 'transition_flip';
+            ov.intro_transition_from = '2026';
+            ov.intro_transition_to = '2027';
+            ov.intro_tail_only = true;
+            ov.intro_center_text = '2026→2027';
+            ov.intro_phrase_lead = '';
+            ov.intro_phrase_tail = '';
+        } else {
+            const morphPairs = window.ReelsOverlay?.UNIVERSAL_MORPH_PAIRS || [];
+            const morphHit = morphPairs.find(m => m.id === val);
+            if (morphHit) {
+                ov.intro_center_mode = 'transition_flip';
+                ov.intro_transition_from = morphHit.from;
+                ov.intro_transition_to = morphHit.to;
+                ov.intro_tail_only = morphHit.tailOnly !== false;
+                ov.intro_center_text = `${morphHit.from}→${morphHit.to}`;
+                ov.intro_phrase_lead = '';
+                ov.intro_phrase_tail = '';
+                if (morphHit.c1) {
+                    ov.intro_center_color = morphHit.c1;
+                    ov.intro_color1 = morphHit.c1;
+                }
+                if (morphHit.c2) {
+                    ov.intro_color2 = morphHit.c2;
+                    ov.intro_tail_color = morphHit.c2;
+                }
+            } else {
+                const phrases = window.ReelsOverlay?.UNIVERSAL_HOLIDAY_PHRASES || [];
+                const hit = phrases.find(p => p.id === val);
+                if (!hit) return;
+                ov.intro_center_mode = 'holiday_phrase';
+                ov.intro_phrase_lead = hit.lead || '';
+                ov.intro_phrase_tail = hit.tail || '';
+                ov.intro_center_text = [hit.lead, hit.tail].filter(Boolean).join(' ');
+                ov.intro_center_color = hit.c1 || '#FDE047';
+                ov.intro_color1 = hit.c1 || '#FDE047';
+                ov.intro_tail_color = hit.c2 || '#FF2A5F';
+                ov.intro_color2 = hit.c2 || '#FF2A5F';
+                ov.intro_tail_particles = true;
+                if (hit.top) ov.intro_top_text = hit.top;
+                if (hit.bottom) ov.intro_bottom_text = hit.bottom;
+                if (hit.tail && (hit.tail.includes('→') || hit.tail.includes('->'))) {
+                    const arrowIdx = hit.tail.indexOf('→') >= 0 ? hit.tail.indexOf('→') : hit.tail.indexOf('->');
+                    const stepLen = hit.tail[arrowIdx] === '→' ? 1 : 2;
+                    ov.intro_transition_from = hit.tail.slice(0, arrowIdx).trim();
+                    ov.intro_transition_to = hit.tail.slice(arrowIdx + stepLen).trim();
+                }
+            }
+        }
+        panel._syncIntroUI(ov);
+        panel._syncScopeAndRender(ov, { structuralChange: false, immediate: true });
+        if (typeof panel._previewIntroCountdown === 'function') panel._previewIntroCountdown(ov);
     });
 
     const audioPresetSel = q('#rdp-intro-audio-preset');
@@ -15625,23 +15757,81 @@ function _enableIntroPresetOnPanel(panel, presetId = 'xmas_cp01') {
     return ov;
 }
 const FEATURED_NEW_INTRO_ORDER = new Map([
+    'morph_open_smash_hammer',
+    'morph_open_split_flap',
+    'morph_open_golden_sand',
+    'morph_open_ice_shatter',
+    'morph_open_butterfly_bloom',
+    'morph_open_phoenix_rebirth',
+    'morph_open_golden_wave',
+    'morph_open_candle_wish',
+    'morph_open_matrix_decode',
+    'morph_open_magnetic_snap',
+    'morph_open_thunder_strike',
+    'morph_open_crystal_prism',
+    'morph_open_eraser_write',
+    'morph_open_balloon_swap',
+    'morph_open_portal_doors',
+    'morph_open_origami_diamond',
+    'intro_en_gold_script_xmas',
+    'intro_en_sparkler_nye',
+    'intro_en_v1_bulbs_xmas',
+    'intro_en_v1_bulbs_nye',
+    'intro_en_fairy_xmas',
+    'intro_en_drone_nye',
+    'intro_en_drone_dove_xmas',
+    'intro_en_cartier_xmas',
+    'intro_en_willow_nye',
+    'intro_en_aurora_holy_night',
+    'intro_en_vogue_nye',
+    'intro_en_bless_daily',
+    'neon_year_2026_2027',
+    'nye_drone_swarm_2027',
+    'nye_drone_dove_2027',
+    'nye_drone_cathedral_crown_2027',
+    'xmas_drone_tree_star_2027',
+    'faith_drone_heaven_stairway_2027',
+    'nye_drone_star_dove_2027',
+    'xmas_cartier_ribbon_lights',
+    'xmas_warm_candle_halo_2027',
+    'nye_champagne_effervescence_2027',
+    'nye_chrysanthemum_pyro_2027',
+    'nye_eclipse_diamond_ring_2027',
+    'nye_a24_kinetic_kerning_2027',
+    'nye_liquid_24k_hairline_2027',
+    'xmas_nordic_aurora_curtain_2027',
+    'nye_celestial_constellation_2027',
+    'xmas_diamond_prism_refraction',
+    'faith_tyndall_godrays_2027',
+    'nye_horology_astrolabe_2027',
+    'nye_liquid_platinum_mercury_2027',
+    'xmas_macro_ice_fern_2027',
+    'nye_golden_harp_strings_2027',
+    'faith_gilded_petal_breeze_2027',
+    'nye_ysl_blade_monolith_2027',
+    'faith_cathedral_rose_stain_2027',
+    'nye_interstellar_halo_lens_2027',
+    'xmas_swarovski_chandelier_2027',
+    'nye_chanel_gold_embroidery_2027',
+    'nye_kintsugi_gold_veins_2027',
+    'nye_silk_chiffon_veil_2027',
+    'nye_sky_lantern_ascension_2027',
+    'nye_leica_swirl_bokeh_2027',
+    'nye_symphonic_cymatics_halo_2027',
+    'xmas_fairy_lights_2027',
+    'xmas_aurora_crystal_lights',
+    'nye_sparkler_script_2027',
+    'nye_editorial_serif_2027',
     'neon_date_mmdd',
     'neon_date_yyyy_mmdd',
     'neon_date_english',
     'neon_date_yesterday_flip',
-    'nye_slot_reel_2027',
-    'nye_ember_burn_2027',
-    'nye_scratch_foil_2027',
-    'nye_laser_outline_2027',
-    'nye_calendar_tear_2027',
-    'nye_polaroid_flash_2027',
     'black_text_fly_through',
     'black_mirror_slit',
     'black_bw_five_panels',
     'black_top_down_curtain',
     'dove_xmas_mail_reveal',
     'dove_grace_light_reveal',
-    'neon_year_2026_2027',
     'newyear_2026_2027_ring',
 ].map((id, idx) => [id, idx]));
 
@@ -15682,7 +15872,7 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
     const introCategories = [
         ['all', '✨ 全部'],
         ['featured_new', '🆕 近期上新'],
-        ['nye_2027', '🎇 跨年2027创意'],
+        ['nye_2027', '✨ 高奢光影·跨年圣诞'],
         ['black', '🖤 黑场开场'],
         ['dove', '🕊️ 白鸽信使'],
         ['neon_digit', '💡 霓虹数字'],
@@ -15771,8 +15961,30 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
         ruby_emerald: { name: '🎁 冬青红绿礼赞 (圣红→金→松绿)' },
     };
     const introThemeOptionsHtml = Object.entries(introThemes).map(([id, t]) => `<option value="${id}">${t.name}</option>`).join('');
-    const introFontOptionsHtml = ['Montserrat', 'Anton', 'Pacifico', 'Dancing Script', 'Great Vibes', 'Lora', 'Georgia', 'Arial', 'Impact']
+    const introFontOptionsHtml = ['Montserrat', 'Anton', 'Pacifico', 'Dancing Script', 'Great Vibes', 'Playfair Display', 'Cinzel', 'Lora', 'Georgia', 'Arial', 'Impact']
         .map(f => `<option value="${f}">${f}</option>`).join('');
+    const universalHolidayList = window.ReelsOverlay?.UNIVERSAL_HOLIDAY_PHRASES || [
+        { id: 'xmas_merry', label: '🎄 圣诞经典 · Merry Christmas (尾词变红)' },
+        { id: 'nye_happy', label: '🎆 新年快乐 · Happy New Year (尾词变粉金)' },
+        { id: 'nye_flip_2027', label: '🎊 跨年翻牌 · Happy 2026→2027 (尾词翻牌变金)' },
+        { id: 'thx_happy', label: '🦃 感恩节 · Happy Thanksgiving' },
+        { id: 'easter_happy', label: '🐣 复活节 · Happy Easter' },
+        { id: 'daily_bless', label: '🙏 日常祝福 · God Bless You' },
+        { id: 'bday_happy', label: '🎂 生日快乐 · Happy Birthday' },
+    ];
+    const universalMorphList = window.ReelsOverlay?.UNIVERSAL_MORPH_PAIRS || [
+        { id: 'morph_2026_2027', label: '🎆 跨年蜕变：2026 → 2027 (仅变尾字6→7)' },
+        { id: 'morph_fear_faith', label: '🕊️ 惧怕变信心：FEAR → FAITH' },
+        { id: 'morph_pain_peace', label: '✨ 伤痛变平安：PAIN → PEACE' },
+        { id: 'morph_worry_grace', label: '🙏 忧虑变恩典：WORRY → GRACE' },
+        { id: 'morph_dec_jan', label: '📅 辞旧迎新：DEC 31 → JAN 01' },
+    ];
+    const universalHolidayOptionsHtml = [
+        '<option value="">🎉 一键换爆款 A→B 蜕变词 / 24种全年节日祝福...</option>',
+        '<option value="__flip_2027__">🔢 切回跨年数字翻牌 (2026 → 2027)</option>',
+        `<optgroup label="🔄 爆款 A→B 蜕变翻转（跨年/祈祷/治愈）">${universalMorphList.map(m => `<option value="${m.id}">${m.label}</option>`).join('')}</optgroup>`,
+        `<optgroup label="🎄 24种全年节日/日常祝福词">${universalHolidayList.map(p => `<option value="${p.id}">${p.label}</option>`).join('')}</optgroup>`,
+    ].join('');
     return `
         <!-- ═══ 独立专区: 🎬 视频开场效果 (幕布/百叶窗/双门/冰雪/聚光胶片/礼物卷轴/光环倒数) ═══ -->
         <div id="rdp-intro-card" class="rdp-intro-card">
@@ -16024,21 +16236,43 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
 
                     <div id="rdp-intro-ring-section" style="display:flex;flex-direction:column;gap:7px;">
                     <div class="rdp-card-section">
+                        <div class="rop-row" id="rdp-intro-holiday-quick-row" style="padding:4px 6px;border-radius:6px;background:rgba(245,158,11,0.12);border:1px solid rgba(251,191,36,0.38);gap:5px;">
+                            <span style="font-size:10.5px;font-weight:700;color:#fde68a;white-space:nowrap;">🎄 万能节日词</span>
+                            <select id="rdp-intro-holiday-quick" class="rop-select" style="flex:1;min-width:0;font-size:11px;border-color:rgba(251,191,36,0.45);" title="把任意数字开场一键切换为圣诞节、新年快乐、感恩节、复活节、生日或日常祝福词">${universalHolidayOptionsHtml}</select>
+                        </div>
                         <div class="rop-row">
                             <label>顶部文字</label>
                             <input type="text" id="rdp-intro-top-text" class="rop-input" value="DAYS BEFORE" placeholder="DAYS BEFORE 或 12月25日" style="flex:1;min-width:0;">
                             <input type="color" id="rdp-intro-top-color" class="rop-color" value="#FFFFFF" title="顶部文字颜色">
                         </div>
                         <div class="rop-row">
-                            <label>数字模式</label>
+                            <label>文案模式</label>
                             <select id="rdp-intro-center-mode" class="rop-select" style="flex:1;min-width:0;">
-                                <option value="fixed">自定义数字 / 时间 / 文案 (如 1 或 35)</option>
+                                <option value="holiday_phrase">✨ 双色节日/英文祝福词 (前段词 + 尾词变色 + 火花粒子)</option>
+                                <option value="fixed">自定义数字 / 时间 / 文案 (如 1 或 Merry Xmas)</option>
                                 <option value="today_date">📅 当天日期霓虹 (如 1201 / 2026 1201 / December 01)</option>
-                                <option value="transition_flip">🎆 数字跨年翻牌变化 (默认 2026→2027)</option>
+                                <option value="transition_flip">🎆 数字/词组翻牌变化 (默认 2026→2027)</option>
                                 <option value="days_to_date">按目标日期自动算天数</option>
                                 <option value="countdown_sec">按开场秒数实时读秒 (3→2→1)</option>
                                 <option value="countup_sec">按开场秒数正向递增 (1→2→3)</option>
                             </select>
+                        </div>
+                        <div id="rdp-intro-phrase-wrap" style="display:none;flex-direction:column;gap:5px;padding:5px 6px;border-radius:6px;background:rgba(15,23,42,0.55);border:1px solid rgba(251,191,36,0.3);">
+                            <div class="rop-row" style="gap:4px;align-items:center;">
+                                <label style="white-space:nowrap;color:#fde68a;">双段祝福</label>
+                                <input type="text" id="rdp-intro-phrase-lead" class="rop-input" maxlength="28" value="Merry" placeholder="前段词 (如 Merry / Happy)" style="flex:1;min-width:0;">
+                                <span style="color:#fda4af;font-weight:700;font-size:10.5px;">+尾变色</span>
+                                <input type="text" id="rdp-intro-phrase-tail" class="rop-input" maxlength="28" value="Christmas" placeholder="变色尾词或 2026→2027" style="flex:1.15;min-width:0;">
+                            </div>
+                            <div class="rop-row" style="gap:5px;align-items:center;flex-wrap:wrap;">
+                                <span style="font-size:10.5px;color:var(--text-secondary);">前段主色</span>
+                                <input type="color" id="rdp-intro-phrase-c1" class="rop-color" value="#FDE047" title="前段主灯色（及尾词初始色）">
+                                <span style="font-size:10.5px;color:#fda4af;font-weight:700;">→ 尾词变色</span>
+                                <input type="color" id="rdp-intro-phrase-c2" class="rop-color" value="#FF2A5F" title="尾词后半程变色与火花高光色（参考第一版2026→2027变色）">
+                                <label style="display:flex;align-items:center;gap:4px;font-size:10.5px;color:#fef08a;cursor:pointer;margin:0 0 0 auto;">
+                                    <input type="checkbox" id="rdp-intro-tail-particles" checked style="accent-color:#f59e0b;"> ✨ 尾词火花粒子
+                                </label>
+                            </div>
                         </div>
                         <div class="rop-row" id="rdp-intro-today-date-wrap" style="display:none;flex-wrap:wrap;gap:5px;align-items:center;">
                             <label>日期格式</label>
@@ -16060,14 +16294,17 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
                         </div>
                         <div class="rop-row" id="rdp-intro-fixed-wrap">
                             <label>中心内容</label>
-                            <input type="text" id="rdp-intro-center-text" class="rop-input" value="37" placeholder="直接填 35 / 35天 / 12:00 / ✝️" style="flex:1;min-width:0;">
+                            <input type="text" id="rdp-intro-center-text" class="rop-input" value="37" placeholder="填数字或双词祝福 (如 35 / Merry Christmas)" style="flex:1;min-width:0;">
                             <input type="color" id="rdp-intro-center-color" class="rop-color" value="#FACC15" title="中心数字颜色">
                         </div>
-                        <div class="rop-row" id="rdp-intro-transition-wrap" style="display:none;gap:5px;align-items:center;">
-                            <label>变化数字</label>
-                            <input type="text" id="rdp-intro-transition-from" class="rop-input" value="2026" maxlength="10" placeholder="起始 (如 2026)" style="flex:1;min-width:0;text-align:center;">
+                        <div class="rop-row" id="rdp-intro-transition-wrap" style="display:none;gap:5px;align-items:center;flex-wrap:wrap;">
+                            <label>翻牌变化</label>
+                            <input type="text" id="rdp-intro-transition-from" class="rop-input" value="2026" maxlength="32" placeholder="起始 (如 2026 / PAIN)" style="flex:1;min-width:64px;text-align:center;">
                             <span style="color:#fde68a;font-weight:800;">→</span>
-                            <input type="text" id="rdp-intro-transition-to" class="rop-input" value="2027" maxlength="10" placeholder="变为 (如 2027)" style="flex:1;min-width:0;text-align:center;">
+                            <input type="text" id="rdp-intro-transition-to" class="rop-input" value="2027" maxlength="32" placeholder="变为 (如 2027 / PEACE)" style="flex:1;min-width:64px;text-align:center;">
+                            <label title="当前缀相同时（如 2026→2027），前三位稳稳不动，仅末位数字做重锤/翻牌/破冰特效" style="display:flex;align-items:center;gap:3px;font-size:10.5px;color:#fde68a;cursor:pointer;margin:0;white-space:nowrap;">
+                                <input type="checkbox" id="rdp-intro-tail-only" checked style="accent-color:#f59e0b;">锁前位(6→7)
+                            </label>
                             <input type="color" id="rdp-intro-transition-color" class="rop-color" value="#F59E0B" title="霓虹/跨年主色调">
                         </div>
                         <div class="rop-row" id="rdp-intro-date-wrap" style="display:none;flex-wrap:wrap;gap:5px;">
@@ -19043,12 +19280,47 @@ class ReelsStickerPanel {
         }
     }
 
-    _commitStickerChange(ov, { structuralChange = false } = {}) {
+    _startLiveStickerPreview(ov) {
+        if (!ov || typeof performance === 'undefined') return;
+        const kindStr = String(ov.sticker_kind || '');
+        const isLux = kindStr.startsWith('lux_') || kindStr.startsWith('neon_word_') || kindStr.startsWith('warn_');
+        ov._ctaAnimPreviewStart = performance.now();
+        ov._loopPreviewImmediate = true;
+        if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') return;
+        if (this._stickerPreviewRaf && typeof window.cancelAnimationFrame === 'function') {
+            window.cancelAnimationFrame(this._stickerPreviewRaf);
+            this._stickerPreviewRaf = null;
+        }
+        const maxMs = isLux ? 4080 : 2850;
+        const startPerf = ov._ctaAnimPreviewStart;
+        const tick = () => {
+            if (!ov._ctaAnimPreviewStart || (performance.now() - startPerf) > maxMs) {
+                delete ov._ctaAnimPreviewStart;
+                delete ov._loopPreviewImmediate;
+                this._stickerPreviewRaf = null;
+                if (typeof this.videoCanvas?.render === 'function') this.videoCanvas.render();
+                if (window.ReelsPreviewV2?.isOpen?.()) window.ReelsPreviewV2.render();
+                return;
+            }
+            if (!window._reelsState?.playing) {
+                if (typeof this.videoCanvas?.render === 'function') this.videoCanvas.render();
+                if (window.ReelsPreviewV2?.isOpen?.()) window.ReelsPreviewV2.render();
+            }
+            this._stickerPreviewRaf = window.requestAnimationFrame(tick);
+        };
+        this._stickerPreviewRaf = window.requestAnimationFrame(tick);
+    }
+
+    _commitStickerChange(ov, { structuralChange = false, livePreview = false } = {}) {
         if (!ov) return;
-        if (ov.cta_loop_anim && ov.cta_loop_anim !== 'none' && typeof performance !== 'undefined') {
+        const kindStr = String(ov.sticker_kind || '');
+        const isLux = kindStr.startsWith('lux_') || kindStr.startsWith('neon_word_') || kindStr.startsWith('warn_');
+        if (livePreview && typeof performance !== 'undefined') {
+            this._startLiveStickerPreview(ov);
+        } else if (!isLux && ov.cta_loop_anim && ov.cta_loop_anim !== 'none' && typeof performance !== 'undefined') {
             ov._ctaAnimPreviewStart = performance.now();
             ov._loopPreviewImmediate = true;
-        } else {
+        } else if (!isLux) {
             delete ov._ctaAnimPreviewStart;
             delete ov._loopPreviewImmediate;
         }
@@ -19087,11 +19359,17 @@ class ReelsStickerPanel {
     addOrApplySticker(kind = 'jingle_bell', { forceNew = false } = {}) {
         this._ensureStickerMasterEnabled();
         const existing = (!forceNew && this._clickMode === 'replace') ? this._getSelectedSticker() : null;
-        const isNeon = String(kind).startsWith('neon_digit_');
-        const defaultLoop = isNeon
-            ? 'pulse'
-            : ((kind === 'jingle_bell' || kind === 'santa_feather' || kind === 'xmas_velvet_bow') ? 'sway_bell' : 'float');
+        const kindStr = String(kind);
+        const isNeon = kindStr.startsWith('neon_digit_') || kindStr.startsWith('neon_word_');
+        const isLux = kindStr.startsWith('lux_') || kindStr.startsWith('morph_') || kindStr.startsWith('neon_word_') || kindStr.startsWith('warn_');
+        const defaultLoop = isLux
+            ? 'float'
+            : (isNeon
+                ? 'pulse'
+                : ((kind === 'jingle_bell' || kind === 'santa_feather' || kind === 'xmas_velvet_bow') ? 'sway_bell' : 'float'));
         if (existing) {
+            const prevKind = String(existing.sticker_kind || '');
+            const prevWasLux = prevKind.startsWith('lux_') || prevKind.startsWith('morph_') || prevKind.startsWith('neon_word_') || prevKind.startsWith('warn_');
             const meta = (typeof window !== 'undefined' && window.HOLIDAY_ICON_MAP?.[kind]) || null;
             existing.sticker_kind = kind;
             existing.sticker_media_path = '';
@@ -19099,10 +19377,32 @@ class ReelsStickerPanel {
             existing.sticker_text = '';
             existing.sticker_from = '';
             existing.sticker_to = '';
+            existing.sticker_tail_only = true;
+            existing.sticker_lead = '';
+            existing.sticker_tail = '';
             existing.sticker_color = '';
+            existing.sticker_tail_color = '';
+            existing.sticker_particles = true;
             existing.disabled = false;
             existing.name = meta ? `${meta.emoji} ${meta.label}` : `🎄 ${kind}`;
-            if (!existing.cta_loop_anim || existing.cta_loop_anim === 'none' || (isNeon && existing.cta_loop_anim === 'sway_bell')) {
+            if (isLux) {
+                existing.sticker_shadow = false;
+                if ((Number(existing.w) || 250) <= 270) {
+                    const cx = (Number(existing.x) || 410) + (Number(existing.w) || 250) / 2;
+                    existing.w = 380;
+                    existing.h = 380;
+                    existing.x = Math.round(cx - 190);
+                }
+            } else if (prevWasLux) {
+                existing.sticker_shadow = true;
+                if (Number(existing.w) === 380) {
+                    const cx = (Number(existing.x) || 350) + 190;
+                    existing.w = 250;
+                    existing.h = 250;
+                    existing.x = Math.round(cx - 125);
+                }
+            }
+            if (!existing.cta_loop_anim || existing.cta_loop_anim === 'none' || ((isNeon || isLux) && existing.cta_loop_anim === 'sway_bell')) {
                 existing.cta_loop_anim = defaultLoop;
             }
             this._selectedStickerId = existing.id;
@@ -19111,20 +19411,23 @@ class ReelsStickerPanel {
             }
             this._renderLayerList();
             this._syncFromStickerOverlay(existing);
-            this._commitStickerChange(existing, { structuralChange: true });
+            this._commitStickerChange(existing, { structuralChange: true, livePreview: true });
             return existing;
         }
         const ReelsOverlayMod = window.ReelsOverlay;
         if (!ReelsOverlayMod || typeof ReelsOverlayMod.createStickerOverlay !== 'function') return null;
         const list = this._getStickerOverlays();
         const offsetIdx = list.length;
+        const initSize = isLux ? 380 : 250;
+        const baseX = Math.round(540 - initSize / 2);
         const ov = ReelsOverlayMod.createStickerOverlay({
             sticker_kind: kind,
             cta_loop_anim: defaultLoop,
-            x: 410 + (offsetIdx % 3) * 40 - (offsetIdx > 0 ? 40 : 0),
-            y: 230 + Math.floor(offsetIdx / 3) * 60,
-            w: 250,
-            h: 250,
+            sticker_shadow: !isLux,
+            x: baseX + (offsetIdx % 3) * 40 - (offsetIdx > 0 ? 40 : 0),
+            y: (isLux ? 185 : 230) + Math.floor(offsetIdx / 3) * 60,
+            w: initSize,
+            h: initSize,
         });
         if (this.videoCanvas && typeof this.videoCanvas.addOverlay === 'function') {
             this.videoCanvas.addOverlay(ov);
@@ -19138,16 +19441,24 @@ class ReelsStickerPanel {
         if (this.linkedOverlayPanel) this.linkedOverlayPanel._refreshList();
         this._renderLayerList();
         this._syncFromStickerOverlay(ov);
-        this._commitStickerChange(ov, { structuralChange: true });
+        this._commitStickerChange(ov, { structuralChange: true, livePreview: true });
         return ov;
     }
 
     _populateCatalogGrid() {
         const grid = this.container?.querySelector('#rsp-catalog-grid');
         if (!grid) return;
-        const catalog = (typeof window !== 'undefined' && Array.isArray(window.HOLIDAY_ICON_CATALOG))
+        const rawCatalog = (typeof window !== 'undefined' && Array.isArray(window.HOLIDAY_ICON_CATALOG))
             ? window.HOLIDAY_ICON_CATALOG
             : [];
+        const visibleCatalog = rawCatalog.filter(item => item && !item.hiddenFromStickerPicker);
+        const catalog = [
+            ...visibleCatalog.filter(item => item.category === '爆款蜕变'),
+            ...visibleCatalog.filter(item => item.category === '灾难启示'),
+            ...visibleCatalog.filter(item => item.category === '节日霓虹字'),
+            ...visibleCatalog.filter(item => item.category === '高奢光影'),
+            ...visibleCatalog.filter(item => item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
+        ];
         if (!catalog.length) {
             grid.innerHTML = '<div style="grid-column:1/-1;font-size:11px;color:#94a3b8;padding:8px;">正在加载圣诞/节日小图标库...</div>';
             return;
@@ -19164,6 +19475,8 @@ class ReelsStickerPanel {
             btn.className = 'rsp-icon-card';
             btn.dataset.kind = item.id;
             btn.dataset.cat = item.category || '圣诞经典';
+            btn.dataset.alsoLux = item.alsoInLux ? '1' : '';
+            btn.dataset.alsoNye = item.alsoInNye2027 ? '1' : '';
             btn.title = `${item.emoji} ${item.label}（点击放置或替换当前选中图标）`;
             btn.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(15,23,42,0.55);color:#f8fafc;cursor:pointer;font-size:10px;line-height:1.2;transition:all 0.14s;';
 
@@ -19177,7 +19490,7 @@ class ReelsStickerPanel {
                 const c2d = cvs.getContext('2d');
                 if (c2d) {
                     try {
-                        window.drawHolidayStickerIcon(c2d, item.id, 20, 20, 32, { angleDeg: 0, timeSec: 0.35, shadow: true });
+                        window.drawHolidayStickerIcon(c2d, item.id, 20, 20, 32, { angleDeg: 0, timeSec: 0.35, shadow: !(item.isLuxuryLightIcon || item.isNeonWordIcon || item.isWarningApocalypseIcon), thumbnail: true });
                     } catch (_) {}
                 }
             }
@@ -19195,9 +19508,22 @@ class ReelsStickerPanel {
         this._repaintCatalogThumbnails(grid);
         const allChip = this.container.querySelector('.rsp-cat-chip[data-cat="all"]');
         if (allChip) allChip.textContent = `全部 (${catalog.length})`;
+        const morphCount = catalog.filter(i => i.category === '爆款蜕变').length;
+        const morphChip = this.container.querySelector('.rsp-cat-chip[data-cat="爆款蜕变"]');
+        if (morphChip && morphCount > 0) morphChip.textContent = `🔄 爆款蜕变 (${morphCount})`;
+        const warnCount = catalog.filter(i => i.category === '灾难启示').length;
+        const warnChip = this.container.querySelector('.rsp-cat-chip[data-cat="灾难启示"]');
+        if (warnChip && warnCount > 0) warnChip.textContent = `🚨 灾难/启示录 (${warnCount})`;
+        const neonWordCount = catalog.filter(i => i.category === '节日霓虹字').length;
+        const neonWordChip = this.container.querySelector('.rsp-cat-chip[data-cat="节日霓虹字"]');
+        if (neonWordChip && neonWordCount > 0) neonWordChip.textContent = `🎄 节日霓虹/英文 (${neonWordCount})`;
+        const luxOnlyCount = catalog.filter(i => i.category === '高奢光影').length;
+        const luxCount = catalog.filter(i => i.category === '高奢光影' || i.alsoInLux).length;
+        const luxChip = this.container.querySelector('.rsp-cat-chip[data-cat="高奢光影"]');
+        if (luxChip && luxCount > 0) luxChip.textContent = `✨ 高奢光影 (${luxCount})`;
         const titleEl = this.container.querySelector('#rsp-catalog-title-text');
         if (titleEl) {
-            titleEl.textContent = `🎄 ${catalog.length}款全库动画小图标 (✨高清实拍/油画/霓虹数字/红雀/白鸽/小羊/驯鹿/十字架)`;
+            titleEl.textContent = `✨ ${catalog.length}款动态小图标 (置顶${morphCount}款2026→2027爆款蜕变 + ${warnCount}款灾难/启示录 + ${neonWordCount}款节日变色霓虹字 + ${luxOnlyCount}款高奢光影)`;
         }
         this._filterCatalogGrid();
     }
@@ -19206,7 +19532,10 @@ class ReelsStickerPanel {
         const selected = this._getSelectedSticker();
         const activeKind = selected?.sticker_kind || '';
         this.container?.querySelectorAll('.rsp-icon-card').forEach(card => {
-            const matchCat = this._activeCategory === 'all' || card.dataset.cat === this._activeCategory;
+            const matchCat = this._activeCategory === 'all'
+                || card.dataset.cat === this._activeCategory
+                || (this._activeCategory === '高奢光影' && card.dataset.alsoLux === '1')
+                || (this._activeCategory === '跨年2027' && card.dataset.alsoNye === '1');
             card.style.display = matchCat ? 'flex' : 'none';
             const isSel = Boolean(activeKind && card.dataset.kind === activeKind);
             card.style.borderColor = isSel ? '#facc15' : 'rgba(255,255,255,0.12)';
@@ -19290,7 +19619,7 @@ class ReelsStickerPanel {
                     ? `🎛 当前: ${target.name || (meta ? `${meta.emoji} ${meta.label}` : '圣诞小图标')}`
                     : '🎛 尚未选中图标（点下方图标即可放置）';
             }
-            const sz = target ? Math.max(40, Math.min(500, Math.round(Number(target.w) || 250))) : 250;
+            const sz = target ? Math.max(40, Math.min(800, Math.round(Number(target.w) || 250))) : 250;
             const cx = target ? ((Number(target.x) || 0) + sz / 2) : 540;
             const cy = target ? ((Number(target.y) || 0) + (Number(target.h) || sz) / 2) : 355;
             setVal('rsp-size', sz);
@@ -19302,10 +19631,15 @@ class ReelsStickerPanel {
             setVal('rsp-shadow', target ? target.sticker_shadow !== false : true);
             setVal('rsp-sparkles', Boolean(target?.sticker_sparkles));
 
-            const isNeon = Boolean(target && String(target.sticker_kind || '').startsWith('neon_digit_'));
-            const isFlip = Boolean(target && target.sticker_kind === 'neon_digit_year_flip');
+            const kindStr = String(target?.sticker_kind || '');
+            const meta = target ? (window.HOLIDAY_ICON_MAP?.[kindStr] || null) : null;
+            const isNeon = Boolean(target && (kindStr.startsWith('neon_digit_') || kindStr.startsWith('neon_word_')));
+            const isLux = Boolean(target && (kindStr.startsWith('lux_') || kindStr.startsWith('morph_') || kindStr.startsWith('neon_word_')));
+            const hasExplicitFlip = Boolean(target && (target.sticker_from || target.sticker_to) && !target.sticker_lead && !target.sticker_tail);
+            const isPhraseMode = Boolean(target && !hasExplicitFlip && (target.sticker_lead || target.sticker_tail || meta?.isNeonWordIcon));
+            const isFlip = Boolean(target && !isPhraseMode && (kindStr === 'neon_digit_year_flip' || kindStr.startsWith('lux_') || kindStr.startsWith('morph_') || hasExplicitFlip));
             const neonRow = this.container.querySelector('#rsp-neon-custom-row');
-            if (neonRow) neonRow.style.display = isNeon ? 'flex' : 'none';
+            if (neonRow) neonRow.style.display = (isNeon || isLux) ? 'flex' : 'none';
             const customBar = this.container.querySelector('#rsp-custom-media-bar');
             const badgeEl = this.container.querySelector('#rsp-media-badge');
             const keySel = this.container.querySelector('#rsp-key-mode');
@@ -19318,21 +19652,56 @@ class ReelsStickerPanel {
             if (keySel) keySel.value = target?.sticker_key_mode || 'auto';
             const neonTextEl = this.container.querySelector('#rsp-sticker-text');
             if (neonTextEl) {
-                neonTextEl.style.display = isFlip ? 'none' : '';
+                neonTextEl.style.display = (isFlip || isPhraseMode) ? 'none' : '';
                 neonTextEl.value = target?.sticker_text || '';
             }
+            const phraseWrap = this.container.querySelector('#rsp-sticker-phrase-wrap');
+            if (phraseWrap) phraseWrap.style.display = isPhraseMode ? 'flex' : 'none';
+            const leadEl = this.container.querySelector('#rsp-sticker-lead');
+            const tailEl = this.container.querySelector('#rsp-sticker-tail');
+            const curLead = target?.sticker_lead || meta?.defaultLead || '';
+            const curTail = target?.sticker_tail || meta?.defaultTail || '';
+            if (leadEl) leadEl.value = curLead;
+            if (tailEl) tailEl.value = curTail;
             const flipWrap = this.container.querySelector('#rsp-sticker-from-to-wrap');
             if (flipWrap) flipWrap.style.display = isFlip ? 'flex' : 'none';
             const fromEl = this.container.querySelector('#rsp-sticker-from');
             const toEl = this.container.querySelector('#rsp-sticker-to');
-            if (fromEl) fromEl.value = target?.sticker_from || (isFlip ? '2026' : '');
-            if (toEl) toEl.value = target?.sticker_to || (isFlip ? '2027' : '');
+            const curFrom = target?.sticker_from || (isFlip ? '2026' : '');
+            const curTo = target?.sticker_to || (isFlip ? '2027' : '');
+            if (fromEl) fromEl.value = curFrom;
+            if (toEl) toEl.value = curTo;
+            const tailOnlyEl = this.container.querySelector('#rsp-sticker-tail-only');
+            if (tailOnlyEl) tailOnlyEl.checked = target ? (target.sticker_tail_only !== false) : true;
             const neonColorEl = this.container.querySelector('#rsp-sticker-color');
             if (neonColorEl) {
-                const defaultAccent = window.HOLIDAY_ICON_MAP?.[target?.sticker_kind]?.accent || '#f59e0b';
+                const defaultGlow = meta?.defaultGlow || meta?.accent || '#f59e0b';
                 neonColorEl.value = /^#[0-9a-f]{6}$/i.test(String(target?.sticker_color || ''))
                     ? target.sticker_color
-                    : (/^#[0-9a-f]{6}$/i.test(defaultAccent) ? defaultAccent : '#f59e0b');
+                    : (/^#[0-9a-f]{6}$/i.test(defaultGlow) ? defaultGlow : '#f59e0b');
+            }
+            const tailColorEl = this.container.querySelector('#rsp-sticker-tail-color');
+            if (tailColorEl) {
+                const defaultTailGlow = meta?.defaultTailGlow || meta?.accent || '#ff2a5f';
+                tailColorEl.value = /^#[0-9a-f]{6}$/i.test(String(target?.sticker_tail_color || ''))
+                    ? target.sticker_tail_color
+                    : (/^#[0-9a-f]{6}$/i.test(defaultTailGlow) ? defaultTailGlow : '#ff2a5f');
+            }
+            const partEl = this.container.querySelector('#rsp-sticker-particles');
+            if (partEl) partEl.checked = target ? (target.sticker_particles !== false) : true;
+            const quickSel = this.container.querySelector('#rsp-holiday-quick');
+            if (quickSel) {
+                let matchedId = '';
+                if (isPhraseMode && (curLead || curTail)) {
+                    const phrases = window.ReelsOverlay?.UNIVERSAL_HOLIDAY_PHRASES || [];
+                    const hit = phrases.find(p => p.lead === curLead && p.tail === curTail);
+                    if (hit) matchedId = hit.id;
+                } else if (isFlip && (curFrom || curTo)) {
+                    const morphPairs = window.ReelsOverlay?.UNIVERSAL_MORPH_PAIRS || [];
+                    const mHit = morphPairs.find(m => m.from === curFrom && m.to === curTo);
+                    if (mHit) matchedId = mHit.id;
+                }
+                quickSel.value = matchedId;
             }
 
             const isFull = !target || (target.scroll_end_auto !== false && Number(target.end ?? 9999) >= 9999);
@@ -19349,7 +19718,7 @@ class ReelsStickerPanel {
         }
     }
 
-    _syncToStickerOverlay(mutator, { structuralChange = false } = {}) {
+    _syncToStickerOverlay(mutator, { structuralChange = false, livePreview = false } = {}) {
         if (this._syncing) return;
         this._ensureStickerMasterEnabled();
         let ov = this._getSelectedSticker();
@@ -19360,7 +19729,7 @@ class ReelsStickerPanel {
         if (typeof mutator === 'function') mutator(ov);
         this._syncFromStickerOverlay(ov);
         this._renderLayerList();
-        this._commitStickerChange(ov, { structuralChange });
+        this._commitStickerChange(ov, { structuralChange, livePreview });
     }
 
     _renderUI() {
@@ -19372,6 +19741,29 @@ class ReelsStickerPanel {
             <button type="button" class="rop-btn rsp-combo-btn" data-combo-id="${c.id}"
                 style="padding:4px 7px;font-size:10.5px;border-radius:6px;background:rgba(15,23,42,0.55);color:#fef3c7;border:1px solid rgba(250,204,21,0.3);cursor:pointer;text-align:left;line-height:1.25;">${c.label}</button>
         `).join('');
+        const stickerHolidayList = (typeof window !== 'undefined' && window.ReelsOverlay?.UNIVERSAL_HOLIDAY_PHRASES) || [
+            { id: 'xmas_merry', label: '🎄 圣诞经典 · Merry Christmas (尾词变红)' },
+            { id: 'nye_happy', label: '🎆 新年快乐 · Happy New Year (尾词变粉金)' },
+            { id: 'nye_flip_2027', label: '🎊 跨年翻牌 · Happy 2026→2027' },
+            { id: 'thx_happy', label: '🦃 感恩节 · Happy Thanksgiving' },
+            { id: 'easter_happy', label: '🐣 复活节 · Happy Easter' },
+            { id: 'daily_bless', label: '🙏 日常祝福 · God Bless You' },
+            { id: 'bday_happy', label: '🎂 生日快乐 · Happy Birthday' },
+        ];
+        const stickerMorphList = (typeof window !== 'undefined' && window.ReelsOverlay?.UNIVERSAL_MORPH_PAIRS) || [
+            { id: 'morph_2026_2027', label: '🎆 跨年蜕变：2026 → 2027 (仅变尾字6→7)' },
+            { id: 'morph_fear_faith', label: '🕊️ 惧怕变信心：FEAR → FAITH' },
+            { id: 'morph_pain_peace', label: '✨ 伤痛变平安：PAIN → PEACE' },
+            { id: 'morph_worry_grace', label: '🙏 忧虑变恩典：WORRY → GRACE' },
+            { id: 'morph_dec_jan', label: '📅 辞旧迎新：DEC 31 → JAN 01' },
+        ];
+        const stickerHolidayOptionsHtml = [
+            '<option value="">🎉 一键换爆款 A→B 蜕变词 / 24种节日祝福...</option>',
+            '<option value="__default__">↩️ 恢复当前图标默认文案/数字</option>',
+            '<option value="__flip_2027__">🔢 跨年数字翻牌 (2026 → 2027)</option>',
+            `<optgroup label="🔄 爆款 A→B 蜕变翻转（跨年/祈祷/治愈）">${stickerMorphList.map(m => `<option value="${m.id}">${m.label}</option>`).join('')}</optgroup>`,
+            `<optgroup label="🎄 24种全年节日/日常祝福词">${stickerHolidayList.map(p => `<option value="${p.id}">${p.label}</option>`).join('')}</optgroup>`,
+        ].join('');
 
         const layerAndActionHtml = `
             <div style="display:flex;gap:4px;flex-wrap:wrap;">
@@ -19425,7 +19817,11 @@ class ReelsStickerPanel {
                     </summary>
                     <div class="rop-scroll-acc-body" style="gap:6px;">
                         <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="all" style="font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(250,204,21,0.22);border:1px solid #facc15;color:#fef08a;cursor:pointer;">全部 (110)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="all" style="font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(250,204,21,0.22);border:1px solid #facc15;color:#fef08a;cursor:pointer;">全部 (215)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="爆款蜕变" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid rgba(251,191,36,0.75);background:rgba(245,158,11,0.22);color:#fef08a;font-weight:700;cursor:pointer;">🔄 爆款蜕变 (16)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="灾难启示" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid rgba(248,113,113,0.68);background:rgba(220,38,38,0.18);color:#fecaca;font-weight:700;cursor:pointer;">🚨 灾难/启示录 (15)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="节日霓虹字" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid rgba(251,113,133,0.6);background:rgba(244,63,94,0.16);color:#fecdd3;font-weight:700;cursor:pointer;">🎄 节日霓虹/英文 (20)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="高奢光影" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid rgba(250,204,21,0.55);background:rgba(245,158,11,0.14);color:#fde68a;font-weight:600;cursor:pointer;">✨ 高奢光影 (44)</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="高清写实" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">✨ 高清实拍</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="霓虹数字" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">💡 霓虹数字</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="跨年2027" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">🎆 跨年2027</button>
@@ -19455,21 +19851,40 @@ class ReelsStickerPanel {
                             <button type="button" class="rop-btn rsp-pos-btn" data-pos="bottom-center" style="font-size:10px;padding:3px 6px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.55);color:#e2e8f0;cursor:pointer;">⬇ 底部居中</button>
                             <button type="button" class="rop-btn rsp-pos-btn" data-pos="center" style="font-size:10px;padding:3px 6px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.55);color:#e2e8f0;cursor:pointer;">🎯 画面中心</button>
                         </div>
-                        <div id="rsp-neon-custom-row" class="rop-row" style="display:none;gap:6px;align-items:center;padding:4px 6px;border-radius:6px;background:rgba(245,158,11,0.1);border:1px solid rgba(250,204,21,0.28);">
-                            <label style="white-space:nowrap;color:#fef08a;">💡 自定义数字/色</label>
-                            <input type="text" id="rsp-sticker-text" class="rop-input" maxlength="12" placeholder="留空按预设显示 (如 10 / 2026)" style="flex:1;min-width:0;font-size:11px;padding:3px 6px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.8);color:#fff;">
-                            <div id="rsp-sticker-from-to-wrap" style="display:none;flex:1;min-width:0;gap:4px;align-items:center;">
-                                <input type="text" id="rsp-sticker-from" class="rop-input" maxlength="10" value="2026" placeholder="起始 (如 2026)" style="flex:1;min-width:0;font-size:11px;padding:3px 5px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.8);color:#fff;text-align:center;">
-                                <span style="color:#fde68a;font-weight:700;">→</span>
-                                <input type="text" id="rsp-sticker-to" class="rop-input" maxlength="10" value="2027" placeholder="变为 (如 2027)" style="flex:1;min-width:0;font-size:11px;padding:3px 5px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.8);color:#fff;text-align:center;">
+                        <div id="rsp-neon-custom-row" style="display:none;flex-direction:column;gap:5px;padding:5px 7px;border-radius:6px;background:rgba(245,158,11,0.11);border:1px solid rgba(250,204,21,0.32);">
+                            <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
+                                <span style="white-space:nowrap;font-size:10.5px;font-weight:700;color:#fef08a;">🎄 节日词/改字</span>
+                                <select id="rsp-holiday-quick" class="rop-select" style="flex:1;min-width:105px;font-size:10.5px;padding:2px 5px;border-color:rgba(250,204,21,0.45);" title="一键把当前数字或光影图标变成24种全年节日/日常英文祝福">${stickerHolidayOptionsHtml}</select>
+                                <span style="font-size:10px;color:#cbd5e1;white-space:nowrap;">主色</span>
+                                <input type="color" id="rsp-sticker-color" value="#f59e0b" title="前段词/主发光色" style="width:24px;height:22px;padding:0;border:1px solid #475569;border-radius:4px;background:transparent;cursor:pointer;">
+                                <span style="font-size:10px;color:#fda4af;white-space:nowrap;">尾色</span>
+                                <input type="color" id="rsp-sticker-tail-color" value="#ff2a5f" title="尾词后半程变色与烟花粒子高光色" style="width:24px;height:22px;padding:0;border:1px solid #475569;border-radius:4px;background:transparent;cursor:pointer;">
+                                <label style="display:flex;align-items:center;gap:2px;font-size:10px;color:#fde68a;cursor:pointer;margin:0;white-space:nowrap;" title="尾词变色瞬间绽放烟花火花粒子">
+                                    <input type="checkbox" id="rsp-sticker-particles" checked style="accent-color:#f59e0b;">✨粒子
+                                </label>
+                                <button type="button" id="rsp-sticker-color-reset" class="rop-btn" title="恢复当前图标默认文案与灯色" style="font-size:10px;padding:2px 6px;border-radius:5px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">重置</button>
                             </div>
-                            <input type="color" id="rsp-sticker-color" value="#f59e0b" title="霓虹灯珠光色" style="width:28px;height:24px;padding:0;border:1px solid #475569;border-radius:5px;background:transparent;cursor:pointer;">
-                            <button type="button" id="rsp-sticker-color-reset" class="rop-btn" title="恢复默认数字与灯色" style="font-size:10px;padding:2px 6px;border-radius:5px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">重置</button>
+                            <div style="display:flex;gap:4px;align-items:center;min-width:0;">
+                                <input type="text" id="rsp-sticker-text" class="rop-input" maxlength="28" placeholder="自定义数字或双词祝福 (如 10 / Merry Xmas)" style="flex:1;min-width:0;font-size:11px;padding:3px 6px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.8);color:#fff;">
+                                <div id="rsp-sticker-phrase-wrap" style="display:none;flex:1;min-width:0;gap:4px;align-items:center;">
+                                    <input type="text" id="rsp-sticker-lead" class="rop-input" maxlength="24" placeholder="前段词 (如 Merry)" style="flex:1;min-width:0;font-size:11px;padding:3px 5px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.8);color:#fff;">
+                                    <span style="color:#fda4af;font-weight:700;font-size:10px;white-space:nowrap;">+尾变色</span>
+                                    <input type="text" id="rsp-sticker-tail" class="rop-input" maxlength="24" placeholder="尾词或 2026→2027 (如 Christmas)" style="flex:1.15;min-width:0;font-size:11px;padding:3px 5px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.8);color:#fff;">
+                                </div>
+                                <div id="rsp-sticker-from-to-wrap" style="display:none;flex:1;min-width:0;gap:4px;align-items:center;">
+                                    <input type="text" id="rsp-sticker-from" class="rop-input" maxlength="24" value="2026" placeholder="起始 (如 2026 / PAIN)" style="flex:1;min-width:0;font-size:11px;padding:3px 5px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.8);color:#fff;text-align:center;">
+                                    <span style="color:#fde68a;font-weight:700;">→</span>
+                                    <input type="text" id="rsp-sticker-to" class="rop-input" maxlength="24" value="2027" placeholder="变为 (如 2027 / PEACE)" style="flex:1;min-width:0;font-size:11px;padding:3px 5px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.8);color:#fff;text-align:center;">
+                                    <label title="当前缀相同时（如 2026→2027），前三位稳稳不动，仅末位数字做重锤/翻牌/破冰特效" style="display:flex;align-items:center;gap:2px;font-size:10px;color:#fde68a;cursor:pointer;margin:0;white-space:nowrap;">
+                                        <input type="checkbox" id="rsp-sticker-tail-only" checked style="accent-color:#f59e0b;">锁前位
+                                    </label>
+                                </div>
+                            </div>
                         </div>
                         <div class="rop-row rop-num-row">
                             <label>大小</label>
-                            <input type="range" id="rsp-size" class="rop-range" min="40" max="500" step="5" value="250">
-                            <input type="number" class="rop-num-readout rop-num-short" data-sticker-link="rsp-size" min="40" max="500" step="5" value="250">
+                            <input type="range" id="rsp-size" class="rop-range" min="40" max="800" step="5" value="250">
+                            <input type="number" class="rop-num-readout rop-num-short" data-sticker-link="rsp-size" min="40" max="800" step="5" value="250">
                             <span style="font-size:10px;color:var(--text-muted);">px</span>
                         </div>
                         <div class="rop-row rop-num-row">
@@ -19696,10 +20111,10 @@ class ReelsStickerPanel {
         });
 
         q('#rsp-loop-anim')?.addEventListener('change', (e) => {
-            this._syncToStickerOverlay((ov) => { ov.cta_loop_anim = e.target.value || 'sway_bell'; });
+            this._syncToStickerOverlay((ov) => { ov.cta_loop_anim = e.target.value || 'sway_bell'; }, { livePreview: true });
         });
         q('#rsp-anim-in')?.addEventListener('change', (e) => {
-            this._syncToStickerOverlay((ov) => { ov.anim_in_type = e.target.value || 'elastic_pop'; });
+            this._syncToStickerOverlay((ov) => { ov.anim_in_type = e.target.value || 'elastic_pop'; }, { livePreview: true });
         });
         q('#rsp-shadow')?.addEventListener('change', (e) => {
             this._syncToStickerOverlay((ov) => { ov.sticker_shadow = Boolean(e.target.checked); });
@@ -19708,16 +20123,91 @@ class ReelsStickerPanel {
             this._syncToStickerOverlay((ov) => { ov.sticker_sparkles = Boolean(e.target.checked); });
         });
         q('#rsp-sticker-text')?.addEventListener('input', (e) => {
-            this._syncToStickerOverlay((ov) => { ov.sticker_text = e.target.value; });
+            this._syncToStickerOverlay((ov) => { ov.sticker_text = e.target.value; }, { livePreview: true });
+        });
+        q('#rsp-sticker-lead')?.addEventListener('input', (e) => {
+            this._syncToStickerOverlay((ov) => {
+                const meta = window.HOLIDAY_ICON_MAP?.[ov.sticker_kind] || null;
+                ov.sticker_lead = e.target.value;
+                if (!ov.sticker_tail && meta?.defaultTail) ov.sticker_tail = meta.defaultTail;
+            }, { livePreview: true });
+        });
+        q('#rsp-sticker-tail')?.addEventListener('input', (e) => {
+            this._syncToStickerOverlay((ov) => {
+                const meta = window.HOLIDAY_ICON_MAP?.[ov.sticker_kind] || null;
+                ov.sticker_tail = e.target.value;
+                if (!ov.sticker_lead && meta?.defaultLead) ov.sticker_lead = meta.defaultLead;
+            }, { livePreview: true });
         });
         q('#rsp-sticker-from')?.addEventListener('input', (e) => {
-            this._syncToStickerOverlay((ov) => { ov.sticker_from = e.target.value; });
+            this._syncToStickerOverlay((ov) => { ov.sticker_from = e.target.value; }, { livePreview: true });
         });
         q('#rsp-sticker-to')?.addEventListener('input', (e) => {
-            this._syncToStickerOverlay((ov) => { ov.sticker_to = e.target.value; });
+            this._syncToStickerOverlay((ov) => { ov.sticker_to = e.target.value; }, { livePreview: true });
+        });
+        q('#rsp-sticker-tail-only')?.addEventListener('change', (e) => {
+            this._syncToStickerOverlay((ov) => { ov.sticker_tail_only = Boolean(e.target.checked); }, { livePreview: true });
         });
         q('#rsp-sticker-color')?.addEventListener('input', (e) => {
-            this._syncToStickerOverlay((ov) => { ov.sticker_color = e.target.value; });
+            this._syncToStickerOverlay((ov) => { ov.sticker_color = e.target.value; }, { livePreview: true });
+        });
+        q('#rsp-sticker-tail-color')?.addEventListener('input', (e) => {
+            this._syncToStickerOverlay((ov) => { ov.sticker_tail_color = e.target.value; }, { livePreview: true });
+        });
+        q('#rsp-sticker-particles')?.addEventListener('change', (e) => {
+            this._syncToStickerOverlay((ov) => { ov.sticker_particles = Boolean(e.target.checked); }, { livePreview: true });
+        });
+        q('#rsp-holiday-quick')?.addEventListener('change', (e) => {
+            const val = e.target.value;
+            if (!val) return;
+            this._syncToStickerOverlay((ov) => {
+                if (val === '__default__') {
+                    ov.sticker_text = '';
+                    ov.sticker_from = '';
+                    ov.sticker_to = '';
+                    ov.sticker_tail_only = true;
+                    ov.sticker_lead = '';
+                    ov.sticker_tail = '';
+                    ov.sticker_color = '';
+                    ov.sticker_tail_color = '';
+                    ov.sticker_particles = true;
+                } else if (val === '__flip_2027__') {
+                    ov.sticker_lead = '';
+                    ov.sticker_tail = '';
+                    ov.sticker_text = '';
+                    ov.sticker_from = '2026';
+                    ov.sticker_to = '2027';
+                    ov.sticker_tail_only = true;
+                    ov.sticker_particles = true;
+                } else {
+                    const morphPairs = window.ReelsOverlay?.UNIVERSAL_MORPH_PAIRS || [];
+                    const morphHit = morphPairs.find(m => m.id === val);
+                    if (morphHit) {
+                        ov.sticker_lead = '';
+                        ov.sticker_tail = '';
+                        ov.sticker_text = '';
+                        ov.sticker_from = morphHit.from;
+                        ov.sticker_to = morphHit.to;
+                        ov.sticker_tail_only = morphHit.tailOnly !== false;
+                        if (morphHit.c1) ov.sticker_color = morphHit.c1;
+                        if (morphHit.c2) ov.sticker_tail_color = morphHit.c2;
+                        ov.sticker_particles = true;
+                        return;
+                    }
+                    const phrases = window.ReelsOverlay?.UNIVERSAL_HOLIDAY_PHRASES || [];
+                    const hit = phrases.find(p => p.id === val);
+                    if (!hit) return;
+                    ov.sticker_from = '';
+                    ov.sticker_to = '';
+                    ov.sticker_text = '';
+                    ov.sticker_lead = hit.lead || '';
+                    ov.sticker_tail = hit.tail || '';
+                    ov.sticker_color = hit.c1 || '#f59e0b';
+                    ov.sticker_tail_color = hit.c2 || '#ff2a5f';
+                    ov.sticker_particles = true;
+                }
+            }, { livePreview: true });
+            this._syncFromStickerOverlay(this._getSelectedSticker());
         });
         q('#rsp-sticker-color-reset')?.addEventListener('click', (e) => {
             e.preventDefault();
@@ -19725,8 +20215,13 @@ class ReelsStickerPanel {
                 ov.sticker_text = '';
                 ov.sticker_from = '';
                 ov.sticker_to = '';
+                ov.sticker_tail_only = true;
+                ov.sticker_lead = '';
+                ov.sticker_tail = '';
                 ov.sticker_color = '';
-            });
+                ov.sticker_tail_color = '';
+                ov.sticker_particles = true;
+            }, { livePreview: true });
             this._syncFromStickerOverlay(this._getSelectedSticker());
         });
         q('#rsp-full-duration')?.addEventListener('change', (e) => {
@@ -19783,7 +20278,9 @@ class ReelsStickerPanel {
             if (!c2d) return;
             c2d.clearRect(0, 0, cvs.width, cvs.height);
             try {
-                window.drawHolidayStickerIcon(c2d, cvs.dataset.kind, 20, 20, 32, { angleDeg: 0, timeSec: 0.35, shadow: true, spriteFrame: 0 });
+                const kindStr = String(cvs.dataset.kind || '');
+                const isLux = kindStr.startsWith('lux_') || kindStr.startsWith('morph_') || kindStr.startsWith('neon_word_') || kindStr.startsWith('warn_');
+                window.drawHolidayStickerIcon(c2d, kindStr, 20, 20, 32, { angleDeg: 0, timeSec: 0.35, shadow: !isLux, spriteFrame: 0, thumbnail: true });
             } catch (_) {}
         });
     }

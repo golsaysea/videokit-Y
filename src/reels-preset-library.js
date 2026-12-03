@@ -44,7 +44,7 @@
                     font_family: 'Rubik', font_weight: 900, fontsize: 68, bold: true, uppercase: true,
                     color_text: '#F8FAFC', color_high: '#38BDF8', highlight_enabled: true, karaoke_highlight: true,
                     kinetic_glow_color: '#38BDF8', kinetic_glow_blur: 66,
-                    kinetic_vignette_strength: 0.94, kinetic_spotlight_opacity: 0.44,
+                    kinetic_background_dim: 0, kinetic_tint_opacity: 0, kinetic_vignette_strength: 0, kinetic_spotlight_opacity: 0.28,
                     use_stroke: true, color_outline: '#082F49', opacity_outline: 255, border_width: 5,
                     pos_x: 0.5, pos_y: 0.50, max_words_per_segment: 3, wrap_lines: 3,
                     anim_in_type: 'kinetic_glow_stack', anim_in_duration: 0.22, anim_in_easing: 'back',
@@ -522,9 +522,9 @@
         const tags = [];
         const keys = new Set();
 
-        if (anim.includes('word_pop') || s.highlight_scale_enabled || anim === 'three_word_focus_stack' || anim === 'line_focus' || anim === 'rolling_word_escalator') {
+        if (anim.includes('word_pop') || s.highlight_scale_enabled || s.highlight_cumulative || anim === 'three_word_focus_stack' || anim === 'line_focus' || anim === 'rolling_word_escalator') {
             keys.add('word_pop');
-            tags.push('🔥 逐词焦点');
+            tags.push(s.highlight_cumulative ? '🔥 累计高亮' : '🔥 逐词焦点');
         }
         if (s.holy_glow_radius > 0 || anim === 'holy_glow' || anim === 'kinetic_glow_stack' || s.ambient_glow_enabled || s.stroke_expand_enabled) {
             keys.add('glow');
@@ -919,8 +919,9 @@
                 anim_in_type: isBoxWipe ? 'box_wipe' : (isLineFocus ? 'line_focus' : (preserve ? style.anim_in_type : 'none')),
                 anim_out_type: 'none',
                 dynamic_box: false,
-                karaoke_highlight: preserve ? Boolean(style.karaoke_highlight ?? true) : false,
-                highlight_enabled: preserve ? Boolean(style.highlight_enabled ?? true) : style.highlight_enabled,
+                karaoke_highlight: (preserve || style.highlight_cumulative) ? Boolean(style.karaoke_highlight ?? true) : false,
+                highlight_enabled: (preserve || style.highlight_cumulative) ? Boolean(style.highlight_enabled ?? true) : style.highlight_enabled,
+                highlight_cumulative: Boolean(style.highlight_cumulative),
                 word_pop: false,
                 fullpage_typewriter: false,
             };

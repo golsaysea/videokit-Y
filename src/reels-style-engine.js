@@ -49,6 +49,7 @@ const DEFAULT_SUBTITLE_STYLE = {
     high_gradient_direction: 'horizontal',
     high_gradient_scope: 'word',
     highlight_enabled: true,    // 朗读高亮开关
+    highlight_cumulative: false, // 逐句内累计高亮开关（已读词保持高亮色，不退回底色）
     highlight_scale_enabled: false, // 朗读当前词放大开关
     highlight_scale: 125,       // 朗读当前词放大比例 (%)
     highlight_push_apart: true, // 当前词放大时自动推开同排相邻词（防止重叠）
@@ -309,11 +310,14 @@ const DEFAULT_SUBTITLE_STYLE = {
     kinetic_old_glow_opacity: 0.78,
     kinetic_glow_color: '#E7FF00',
     kinetic_glow_blur: 64,
-    kinetic_background_dim: 0.52,
-    kinetic_tint_opacity: 0.26,
-    kinetic_vignette_strength: 0.96,
+    kinetic_background_dim: 0,
+    kinetic_tint_opacity: 0,
+    kinetic_vignette_strength: 0,
     kinetic_vignette_radius: 0.62,
-    kinetic_spotlight_opacity: 0.42,
+    kinetic_spotlight_opacity: 0.24,
+    unread_box_mode: 'auto', // 'auto' | 'static_full' | 'progressive' | 'none'
+    unread_box_opacity: 100,
+    active_word_particles: 'none', // 'none' | 'sparkler' | 'embers'
 
     // ── Ambient optical glow (illuminates background behind text) ──
     ambient_glow_enabled: false,
@@ -5082,7 +5086,32 @@ const PRESET_CATEGORIES = {
         '🖍️ 红笔划掉2026_重书2027宣言白卡',
         '🎞️ 35mm胶片齿孔_午夜电影胶片字幕条',
     ],
+    '🎆 跨年迎新 · 烟花香槟倒数系列 (10款)': [
+        '🎆 跨年香槟流金_仙女棒星火字',
+        '🎆 时代广场午夜_冰晶霓虹倒数牌',
+        '🎆 午夜零点烟花_鎏金双行弹出字',
+        '🎆 2027鎏金翻牌_跨年机械字牌',
+        '🎆 迪斯科银钻镜面_粉紫霓虹跳字',
+        '🎆 皇家黑金丝绒_香槟碰杯跟读带',
+        '🎆 玫瑰金星尘_跨年许愿手写字',
+        '🎆 跨年礼花彩带_奶油庆典胶囊',
+        '🎆 跨年守岁祈福_圣洁金箔呼吸字',
+        '🎆 2027电光流光_极速底线扫描字',
+    ],
+    '🍖 美国烧烤 BBQ · 德州烟熏炭火系列 (10款)': [
+        '🍖 德州屠夫油纸_经典烟熏红印字',
+        '🍖 果木红炽炭火_飞溅火星炙烤字',
+        '🍖 铸铁烤架烙纹_美式牛排焦香牌',
+        '🍖 波本甜辣烤肉酱_琥珀油亮立体字',
+        '🍖 美式红白格餐垫_后院烧烤欢聚字',
+        '🍖 德州西部烙铁_烟熏橡木招牌字',
+        '🍖 孟菲斯秘制干料_黑金脆壳跳字',
+        '🍖 公路烟熏酒馆_复古暖橙霓虹字',
+        '🍖 融化切达芝士_美式汉堡厚圆字',
+        '🍖 12小时果木慢熏_美食纪录片衬线字',
+    ],
     '✨ 2026新锐趋势 · 穿云信仰': [
+        '🟡 白底黄字逐词累计高亮 (Walk同款)',
         '☁️ 穿云金句_森林绿胶囊斜体白黄(FB同款)',
         '💼 Abdaal极简知识胶囊_深墨圆角白青高亮',
         '🪙 Iman轻奢衬线流金渐变_无边框大字',

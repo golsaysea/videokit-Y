@@ -561,6 +561,8 @@
                             label = '💥 纯音效冲击开场(无画面)';
                         } else if (ov.intro_layout === 'kinetic_stack') {
                             label = '⚡ 爆款白黄斜体开场';
+                        } else if (ov.intro_layout === 'luxury_light_show') {
+                            label = `✨ 高定光影开场: ${(ov.intro_transition_from || '2026')}→${(ov.intro_transition_to || '2027')}`;
                         } else if (ov.intro_layout === 'nye_kinetic_reveal') {
                             label = `🎇 跨年创意开场: ${(ov.intro_transition_from || '2026')}→${(ov.intro_transition_to || '2027')}`;
                         } else if (ov.intro_layout === 'neon_bulb_digit') {

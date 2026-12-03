@@ -13,7 +13,7 @@ async function downloadAssetWithRetry(asset, maxAttempts = 6) {
         try {
             const response = await fetch(asset.url, {
                 headers: {
-                    'User-Agent': 'VideoKit-CI/4.7.10',
+                    'User-Agent': 'VideoKit-CI/4.7.11-beta',
                     'Accept': 'application/octet-stream',
                 },
             });

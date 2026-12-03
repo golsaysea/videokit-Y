@@ -1998,27 +1998,34 @@ async function _captureProjectThumbnailOffscreen(projectData, fallbackThumbnail 
         const mediaInfo = await _loadPreviewMediaElement(bgPath, repTime, 1200);
 
         const stageCanvas = document.createElement('canvas');
-        stageCanvas.width = 1080;
-        stageCanvas.height = 1920;
-        const ok = _renderProjectTaskFrameToCanvas(stageCanvas, task0, {
-            style: projectData?.style || {},
-            exportOpts: projectData?.exportOpts || {},
-            watermarks: projectData?.watermarks || [],
-        }, repTime, mediaInfo);
-
-        if (mediaInfo?.kind === 'video' && mediaInfo.element) {
-            try { mediaInfo.element.pause?.(); mediaInfo.element.removeAttribute?.('src'); mediaInfo.element.load?.(); } catch (_) {}
-        }
-        if (!ok || !stageCanvas.getContext) return fallbackThumbnail;
-
         const thumbCanvas = document.createElement('canvas');
-        thumbCanvas.width = 270;
-        thumbCanvas.height = 480;
-        const tCtx = thumbCanvas.getContext('2d');
-        tCtx?.drawImage?.(stageCanvas, 0, 0, 270, 480);
-        if (_isCanvasBlankSampled(thumbCanvas)) return fallbackThumbnail;
-        const url = thumbCanvas.toDataURL('image/jpeg', 0.72);
-        return url && url.length > 100 ? url : fallbackThumbnail;
+        try {
+            stageCanvas.width = 1080;
+            stageCanvas.height = 1920;
+            const ok = _renderProjectTaskFrameToCanvas(stageCanvas, task0, {
+                style: projectData?.style || {},
+                exportOpts: projectData?.exportOpts || {},
+                watermarks: projectData?.watermarks || [],
+            }, repTime, mediaInfo);
+
+            if (mediaInfo?.kind === 'video' && mediaInfo.element) {
+                try { mediaInfo.element.pause?.(); mediaInfo.element.removeAttribute?.('src'); mediaInfo.element.load?.(); } catch (_) {}
+            }
+            if (!ok || !stageCanvas.getContext) return fallbackThumbnail;
+
+            thumbCanvas.width = 270;
+            thumbCanvas.height = 480;
+            const tCtx = thumbCanvas.getContext('2d');
+            tCtx?.drawImage?.(stageCanvas, 0, 0, 270, 480);
+            if (_isCanvasBlankSampled(thumbCanvas)) return fallbackThumbnail;
+            const url = thumbCanvas.toDataURL('image/jpeg', 0.72);
+            return url && url.length > 100 ? url : fallbackThumbnail;
+        } finally {
+            stageCanvas.width = 0;
+            stageCanvas.height = 0;
+            thumbCanvas.width = 0;
+            thumbCanvas.height = 0;
+        }
     } catch (err) {
         console.warn('[Template] 离屏封面渲染失败:', err);
         return fallbackThumbnail;
@@ -2033,12 +2040,17 @@ function _captureVisibleTemplateThumbnail() {
             || document.getElementById('reels-preview-canvas');
         if (canvas) {
             const thumbCanvas = document.createElement('canvas');
-            thumbCanvas.width = 270;
-            thumbCanvas.height = 480;
-            const ctx = thumbCanvas.getContext('2d');
-            ctx.drawImage(canvas, 0, 0, 270, 480);
-            if (!_isCanvasBlankSampled(thumbCanvas)) {
-                thumbnail = thumbCanvas.toDataURL('image/jpeg', 0.65);
+            try {
+                thumbCanvas.width = 270;
+                thumbCanvas.height = 480;
+                const ctx = thumbCanvas.getContext('2d');
+                ctx.drawImage(canvas, 0, 0, 270, 480);
+                if (!_isCanvasBlankSampled(thumbCanvas)) {
+                    thumbnail = thumbCanvas.toDataURL('image/jpeg', 0.65);
+                }
+            } finally {
+                thumbCanvas.width = 0;
+                thumbCanvas.height = 0;
             }
         }
     } catch (e) {

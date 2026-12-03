@@ -33,12 +33,27 @@ const HUB_CONFIG = {
     // 'sk_你的ElevenLabsKey',
   ],
 
-  // ② 下面只填这 1 个谷歌链接！（请在 Google Drive 设为「知道链接的任何人可查看」）
-  // 支持任意一种方式：
-  //   • Google Drive「文件夹」链接：把每天可编辑的 .json / .reels-project.json 工程丢进该文件夹，软件自动全部列出
-  //   • 单个「工程 .json」分享链接：软件直接下载并加载该可编辑工程
-  //   • 谷歌文档链接：文档正文写每日工程链接或工程 JSON
-  google_drive_url: 'https://drive.google.com/drive/folders/这里替换成你的谷歌共享文件夹链接',
+  // ② 多人 / 分时段协同工程链接列表（想放几个就放几个！不同成员、不同时间段的文案可同时在线）
+  // 请在 Google Drive 将文件或文件夹设为「知道链接的任何人可查看」。
+  // 支持两种超简单写法（可任选，也可混用）：
+  //
+  //   写法 1（最省事：直接一行放 1 个谷歌链接，英文逗号隔开，软件自动读取工程里的原标签名）：
+  //     'https://drive.google.com/file/d/早场工程链接ID/view',
+  //     'https://drive.google.com/file/d/午场工程链接ID/view',
+  //     'https://drive.google.com/file/d/晚场工程链接ID/view',
+  //
+  //   写法 2（带时段 / 负责人标题备注，多人协同选稿一目了然）：
+  //     { title: '08:00 早场 · 祷告文案', note: '负责人: A', url: 'https://drive.google.com/file/d/链接1/view' },
+  //     { title: '14:00 午场 · 热点借势', note: '负责人: B', url: 'https://drive.google.com/file/d/链接2/view' },
+  //     { title: '20:00 晚场 · 恩典祝福', note: '负责人: C', url: 'https://drive.google.com/drive/folders/共享文件夹链接' },
+  google_drive_urls: [
+    'https://drive.google.com/drive/folders/这里替换成你的最新谷歌工程链接或共享文件夹链接',
+    // 'https://drive.google.com/file/d/这里可继续添加第2个协同工程链接/view',
+    // 'https://drive.google.com/file/d/这里可继续添加第3个协同工程链接/view',
+  ],
+
+  // （兼容单链接写法：如果习惯只改下面这一行也完全有效，会自动合并到上方列表中）
+  google_drive_url: '',
 };
 
 export default {

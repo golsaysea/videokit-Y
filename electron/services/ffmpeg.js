@@ -1619,17 +1619,28 @@ async function mediaConvert(filePath, mode, outDir, options = {}) {
         results.push(outputPath);
     } else if (config.type === 'video') {
         const outputPath = path.join(outDir, `${baseName}${config.outputExt}`);
+        const { buildCompatMp4TranscodeArgs } = require('./video-compat-proxy');
         let args;
         switch (mode) {
             case 'mp4':
             case 'h264':
-                args = ['-y', '-i', filePath, '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-c:a', 'aac', outputPath];
+            case 'mov':
+                args = buildCompatMp4TranscodeArgs(filePath, outputPath, {
+                    ffmpegPath: resolveCommand('ffmpeg'),
+                    ffprobePath: resolveCommand('ffprobe'),
+                    crf: 18,
+                    preset: 'medium',
+                    audioBitrate: '192k',
+                }).args;
                 break;
             case 'x264':
-                args = ['-y', '-i', filePath, '-c:v', 'libx264', '-crf', String(options.crf || 23), '-preset', options.preset || 'slow', '-c:a', 'aac', '-b:a', '192k', outputPath];
-                break;
-            case 'mov':
-                args = ['-y', '-i', filePath, '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-c:a', 'aac', outputPath];
+                args = buildCompatMp4TranscodeArgs(filePath, outputPath, {
+                    ffmpegPath: resolveCommand('ffmpeg'),
+                    ffprobePath: resolveCommand('ffprobe'),
+                    crf: String(options.crf || 23),
+                    preset: options.preset || 'slow',
+                    audioBitrate: '192k',
+                }).args;
                 break;
             case 'dnxhr':
                 args = ['-y', '-i', filePath, '-c:v', 'dnxhd', '-profile:v', 'dnxhr_hq', '-pix_fmt', 'yuv422p', '-c:a', 'pcm_s16le', outputPath];
@@ -2183,6 +2194,11 @@ function _escapeConcatListPath(filePath) {
 
 async function hasAudioTrack(filePath) {
     try {
+        const { probeDecodableAudioStream } = require('./video-compat-proxy');
+        const info = probeDecodableAudioStream(filePath, { ffprobePath: resolveCommand('ffprobe') });
+        if (info.hasDecodableAudio || info.hasUnsupportedAudio) {
+            return info.hasDecodableAudio;
+        }
         const { stdout } = await runCommand('ffprobe', [
             '-v', 'error',
             '-select_streams', 'a',
@@ -2312,7 +2328,9 @@ async function _normalizeSingleClip({
     const args = ['-y', '-reinit_filter', '0', '-i', src];
     let filterComplex;
     if (hasAudio) {
-        filterComplex = `[0:v]setpts=PTS-STARTPTS,scale=${targetWidth}:${targetHeight}:force_original_aspect_ratio=increase,crop=${targetWidth}:${targetHeight},${colorFilter},fps=${fps},settb=${settb},setsar=1${vTrim}[v];[0:a]aresample=async=1:first_pts=0,asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo${aTrim}[a]`;
+        const { getAudioStreamFilterSelector } = require('./video-compat-proxy');
+        const audioSel = getAudioStreamFilterSelector(src, 0, { ffprobePath: resolveCommand('ffprobe') });
+        filterComplex = `[0:v]setpts=PTS-STARTPTS,scale=${targetWidth}:${targetHeight}:force_original_aspect_ratio=increase,crop=${targetWidth}:${targetHeight},${colorFilter},fps=${fps},settb=${settb},setsar=1${vTrim}[v];[${audioSel}]aresample=async=1:first_pts=0,asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo${aTrim}[a]`;
     } else {
         args.push('-f', 'lavfi', '-i', 'anullsrc=cl=stereo:r=48000');
         filterComplex = `[0:v]setpts=PTS-STARTPTS,scale=${targetWidth}:${targetHeight}:force_original_aspect_ratio=increase,crop=${targetWidth}:${targetHeight},${colorFilter},fps=${fps},settb=${settb},setsar=1${vTrim}[v];[1:a]aformat=sample_rates=48000:channel_layouts=stereo${aTrim}[a]`;

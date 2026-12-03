@@ -11125,6 +11125,8 @@ test('Festival Countdown Ring Intro (cp-01 style): presets, canvas render, font 
             assert.ok(rectCalls.length >= 1, `Paused snapshot for ${presetId} must draw reveal panels/slats/doors/black/flag`);
         } else if (presetOv.intro_layout === 'audio_only') {
             assert.equal(fillCalls + rectCalls.length + arcCalls.length + drawnTexts.length, 0, `Audio-only opener ${presetId} must draw zero visual overlays`);
+        } else if (presetOv.intro_layout === 'luxury_light_show') {
+            assert.ok(fillCalls >= 1 || rectCalls.length >= 1 || arcCalls.length >= 1 || drawnTexts.length >= 1, `Paused snapshot for ${presetId} must draw luxury light show or editorial typography`);
         } else if ([
             'frost_wipe', 'iris_spotlight', 'eagle_ink_reveal', 'cardinal_reveal', 'paper_reveal',
             'glitch_reveal', 'film_burn_reveal', 'polaroid_reveal', 'prism_reveal', 'cloud_reveal', 'nye_kinetic_reveal',
@@ -11680,16 +11682,8 @@ test('Christmas sticker icons (32 shaded vector icons), draggable sticker overla
     assert.match(panelSrc, /data-pos="bottom-center"/);
     assert.match(panelSrc, /data-pos="bottom-left"/);
     assert.match(panelSrc, /data-pos="bottom-right"/);
-    assert.match(htmlSrc, /reels-xmas-subtitle-icon-grid/);
-    assert.match(htmlSrc, /reels-xmas-icon-adjust-bar/);
-    assert.match(htmlSrc, /reels-xmas-ctl-size/);
-    assert.match(htmlSrc, /reels-xmas-ctl-x/);
-    assert.match(htmlSrc, /reels-xmas-ctl-y/);
-    assert.match(htmlSrc, /reels-xmas-ctl-angle/);
-    assert.match(htmlSrc, /reels-xmas-ctl-anim/);
-    assert.match(htmlSrc, /data-pos="sub-below"/);
-    assert.match(htmlSrc, /data-pos="bottom-center"/);
-    assert.match(htmlSrc, /reelsApplyChristmasComboPreset\('xmas_combo_tree_bells'\)/);
+    assert.ok(!htmlSrc.includes('id="reels-xmas-subtitle-icon-grid"'), 'Duplicate sticker picker must be removed from T-subtitle panel in index.html');
+    assert.ok(!htmlSrc.includes('id="reels-xmas-icon-adjust-bar"'), 'Duplicate sticker adjust bar must be removed from T-subtitle panel in index.html');
     assert.match(batchSrc, /reelsSyncChristmasIconAdjustUI/);
 });
 
@@ -15419,7 +15413,7 @@ test('Unified 91 animated sticker/cursor icons, pencil + line-by-line (逐行) a
     vm.runInContext(overlaySrc, sandbox);
 
     const catalog = sandbox.window.HOLIDAY_ICON_CATALOG;
-    assert.strictEqual(catalog.length, 134, `Expected unified 134-item icon catalog (91 + 12 neon digits/flip + 7 bright cutouts + 12 3D faith icons + 8 Wave-1 NYE + 4 Wave-2 NYE), got ${catalog.length}`);
+    assert.strictEqual(catalog.length, 221, `Expected unified 221-item icon catalog (134 + 36 luxury + 20 holiday word + 15 apocalypse warning + 16 viral morph stickers), got ${catalog.length}`);
     const newAnimatedIds = [
         'us_patriotic_rose', 'us_texas_bluebonnet', 'us_sunflower_liberty', 'us_dogwood_blossom',
         'us_waving_flag', 'us_flag_heart', 'canada_maple_flag', 'us_canada_friendship_flags',
@@ -16049,7 +16043,7 @@ test('2026 Novel Viral Openers, Audio Tracks, Decor FX, T-Subtitles & Scroll Car
     const RO = sandbox.window.ReelsOverlay;
 
     const visibleIntros = Object.values(RO.INTRO_COUNTDOWN_PRESETS).filter(p => p && !p.hiddenFromIntroPicker);
-    assert.equal(visibleIntros.length, 149, 'Expected 149 visible intro presets (145 + 4 neon date presets)');
+    assert.equal(visibleIntros.length, 207, 'Expected 207 visible intro presets including 36 Luxury Light Show + 12 English/Holiday + 16 Viral Morph openers');
 
     // Enforce pure physical Foley ONLY (zero piano/music) on all door, blinds, page-turn & scroll openers
     const PURE_FOLEY_TRACKS = new Set([
@@ -18558,6 +18552,7 @@ test('NYE 2026->2027 viral suite: 4 baked ornaments (47 assets), 8 animated icon
             stroke() {},
             clip() {},
             clearRect() {},
+            strokeRect() {},
             drawImage() {},
             fillText(t, x, y) { calls.push(['fillText', t, x, y]); },
             strokeText() {},
@@ -18590,7 +18585,7 @@ test('NYE 2026->2027 viral suite: 4 baked ornaments (47 assets), 8 animated icon
 
     const { ReelsOverlay, ReelsBrushEngine, ReelsCanvasRenderer, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset, HOLIDAY_ICON_CATALOG, drawHolidayStickerIcon, drawSpeechWritingTip } = sandbox.window;
     assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 260);
-    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 134);
+    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 221);
 
     // Verify all 8 NYE 2026->2027 icons exist, render as both sticker & cursor, and animate across t=0 vs t=0.42
     const nyeIconIds = [
@@ -18812,8 +18807,8 @@ test('Wave-2 NYE 2026->2027 suite: 6 kinetic openers (145 visible), 4 animated i
     } = sandbox.window;
 
     const visibleIntros = Object.entries(ReelsOverlay.INTRO_COUNTDOWN_PRESETS).filter(([, v]) => !v.hiddenFromIntroPicker);
-    assert.strictEqual(visibleIntros.length, 149, 'Expected 149 visible intro openers including Neon Date presets');
-    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 134, 'Expected 134 animated icons in catalog');
+    assert.strictEqual(visibleIntros.length, 207, 'Expected 207 visible intro openers including 36 Luxury Light Show + 12 English/Holiday + 16 Viral Morph openers');
+    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 221, 'Expected 221 animated icons in catalog including 36 Luxury + 20 Holiday Word + 15 Apocalypse Warning + 16 Viral Morph stickers');
     assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 260, 'Expected 260 built-in scroll cards');
 
     // 1. All 6 Wave-2 openers render cleanly, animate across t=0.4 vs t=2.2, map audio & timeline label
@@ -19037,4 +19032,1857 @@ test('ReelsOverlayPanel media status helper placement, SpeechWritingTip anim sel
     assert.ok(mainSrc.includes("handleTrusted('get-update-prefs'"), 'electron/main.js must provide get-update-prefs fallback handler outside packaged autoUpdater');
     assert.ok(mainSrc.includes("handleTrusted('set-update-prefs'"), 'electron/main.js must provide set-update-prefs fallback handler outside packaged autoUpdater');
     assert.ok(mainSrc.includes('getResolvedAppVersion()'), 'electron/main.js must expose resolved package.json version in dev mode');
+});
+
+test('Luxury Light Show NYE/Xmas openers, cumulative T-subtitle highlight (sub-324), split_converge title entrance & Cloud Hub daily update checker', async () => {
+    const assets = {};
+    let saveDepth = 0;
+    const makeCtx = () => {
+        const calls = [];
+        return {
+            _calls: calls,
+            fillStyle: '#000000',
+            strokeStyle: '#000000',
+            globalAlpha: 1,
+            globalCompositeOperation: 'source-over',
+            canvas: { width: 1080, height: 1920 },
+            save() { saveDepth++; calls.push(['save']); },
+            restore() { saveDepth--; calls.push(['restore']); },
+            setTransform() {},
+            translate(x, y) { calls.push(['translate', Math.round(x), Math.round(y)]); },
+            rotate(r) { calls.push(['rotate', +r.toFixed(3)]); },
+            scale(x, y = x) { calls.push(['scale', +x.toFixed(3), +y.toFixed(3)]); },
+            beginPath() { calls.push(['beginPath']); },
+            closePath() {},
+            moveTo(x, y) { calls.push(['moveTo', Math.round(x), Math.round(y)]); },
+            lineTo(x, y) { calls.push(['lineTo', Math.round(x), Math.round(y)]); },
+            quadraticCurveTo() {},
+            bezierCurveTo() {},
+            rect(x, y, w, h) { calls.push(['rect', Math.round(x), Math.round(y), Math.round(w), Math.round(h)]); },
+            roundRect(x, y, w, h) { calls.push(['roundRect', Math.round(x), Math.round(y), Math.round(w), Math.round(h)]); },
+            arc(x, y, r) { calls.push(['arc', Math.round(x), Math.round(y), Math.round(r)]); },
+            ellipse() {},
+            fill() { calls.push(['fill', String(this.fillStyle || '')]); },
+            stroke() { calls.push(['stroke', String(this.strokeStyle || '')]); },
+            fillRect(x, y, w, h) { calls.push(['fillRect', Math.round(x), Math.round(y), Math.round(w), Math.round(h)]); },
+            clearRect() {},
+            strokeRect() {},
+            fillText(t, x, y) { calls.push(['fillText', String(t), Math.round(x), Math.round(y), String(this.fillStyle || '').toLowerCase()]); },
+            strokeText() {},
+            clip() {},
+            setLineDash() {},
+            drawImage() {},
+            measureText: (t) => ({ width: String(t || '').length * 18 }),
+            createLinearGradient: () => ({ addColorStop() {} }),
+            createRadialGradient: () => ({ addColorStop() {} }),
+            createPattern: () => null,
+        };
+    };
+    const fakeDoc = {
+        visibilityState: 'visible',
+        createElement(tag) {
+            if (tag === 'canvas') {
+                return { width: 1080, height: 1920, _ctx: null, getContext() { return this._ctx || (this._ctx = makeCtx()); } };
+            }
+            return { style: {} };
+        },
+    };
+    const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+        window: { REELS_INTRO_ASSETS: assets, addEventListener() {} },
+        document: fakeDoc,
+        Image: class { set src(v) { this._src = v; } },
+    });
+    const ReelsIntroAudio = require('../src/reels-intro-audio.js');
+    const ReelsRenderPlan = require('../src/reels-render-plan.js');
+    sandbox.ReelsIntroAudio = ReelsIntroAudio;
+    sandbox.ReelsRenderPlan = ReelsRenderPlan;
+    loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-presets-init.js', sandbox);
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+
+    const { ReelsOverlay, ReelsCanvasRenderer, resolveBuiltinPreset } = sandbox.window;
+
+    // 1. All 36 zero-box luxury optical/editorial openers visible & animated; six old flat-box openers hidden
+    const luxuryOpeners = [
+        'nye_drone_swarm_2027',
+        'nye_drone_star_dove_2027',
+        'xmas_fairy_lights_2027',
+        'xmas_aurora_crystal_lights',
+        'nye_sparkler_script_2027',
+        'nye_editorial_serif_2027',
+        'nye_drone_dove_2027',
+        'nye_drone_cathedral_crown_2027',
+        'xmas_drone_tree_star_2027',
+        'xmas_cartier_ribbon_lights',
+        'xmas_warm_candle_halo_2027',
+        'nye_champagne_effervescence_2027',
+        'nye_chrysanthemum_pyro_2027',
+        'nye_eclipse_diamond_ring_2027',
+        'nye_a24_kinetic_kerning_2027',
+        'nye_liquid_24k_hairline_2027',
+        'xmas_nordic_aurora_curtain_2027',
+        'nye_celestial_constellation_2027',
+        'xmas_diamond_prism_refraction',
+        'faith_tyndall_godrays_2027',
+        'nye_horology_astrolabe_2027',
+        'nye_liquid_platinum_mercury_2027',
+        'xmas_macro_ice_fern_2027',
+        'nye_golden_harp_strings_2027',
+        'faith_gilded_petal_breeze_2027',
+        'nye_ysl_blade_monolith_2027',
+        'faith_cathedral_rose_stain_2027',
+        'nye_interstellar_halo_lens_2027',
+        'xmas_swarovski_chandelier_2027',
+        'faith_drone_heaven_stairway_2027',
+        'nye_chanel_gold_embroidery_2027',
+        'nye_kintsugi_gold_veins_2027',
+        'nye_silk_chiffon_veil_2027',
+        'nye_sky_lantern_ascension_2027',
+        'nye_leica_swirl_bokeh_2027',
+        'nye_symphonic_cymatics_halo_2027',
+    ];
+    for (const id of luxuryOpeners) {
+        const preset = ReelsOverlay.INTRO_COUNTDOWN_PRESETS[id];
+        assert.ok(preset, `Luxury opener ${id} must exist`);
+        assert.strictEqual(preset.intro_layout, 'luxury_light_show');
+        assert.ok(!preset.hiddenFromIntroPicker, `${id} must be visible in intro picker`);
+        assert.strictEqual(preset.intro_is_new, true, `${id} must be marked intro_is_new`);
+        const mappedAudio = ReelsIntroAudio.INTRO_PRESET_AUDIO_MAP[id];
+        assert.ok(mappedAudio && ReelsIntroAudio.getIntroAudioTrackMeta(mappedAudio), `Valid audio track missing for ${id}`);
+
+        const unlabeledOv = ReelsOverlay.createIntroCountdownOverlay({ ...preset, start: 0, end: preset.duration });
+        unlabeledOv.name = '';
+        const tracks = ReelsRenderPlan.getEditorTracks({ id: `lux-${id}`, duration: 6, overlays: [unlabeledOv] }, { duration: 6 });
+        assert.ok(tracks.flatMap(tr => tr.clips || []).some(cl => cl.name && cl.name.includes('高定光影开场')), `Timeline label missing for ${id}`);
+
+        const ov = ReelsOverlay.createIntroCountdownOverlay({ ...preset, start: 0, end: preset.duration, _exporting: true });
+        saveDepth = 0;
+        const cEarly = makeCtx();
+        ReelsOverlay.drawOverlay(cEarly, ov, 0.45, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${id} t=0.45 must balance save/restore`);
+
+        saveDepth = 0;
+        const cLate = makeCtx();
+        ReelsOverlay.drawOverlay(cLate, ov, 2.35, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${id} t=2.35 must balance save/restore`);
+        assert.notDeepStrictEqual(cEarly._calls, cLate._calls, `${id} must animate between t=0.45 and t=2.35`);
+    }
+    for (const oldId of ['nye_slot_reel_2027', 'nye_ember_burn_2027', 'nye_scratch_foil_2027', 'nye_laser_outline_2027', 'nye_calendar_tear_2027', 'nye_polaroid_flash_2027']) {
+        const oldPreset = ReelsOverlay.INTRO_COUNTDOWN_PRESETS[oldId];
+        assert.ok(oldPreset && oldPreset.hiddenFromIntroPicker === true, `${oldId} should be hidden from picker while retained for legacy projects`);
+    }
+
+    // 2. Cumulative word-by-word highlight (Walk with God style: sub-324)
+    const sub324 = resolveBuiltinPreset('sub-324');
+    assert.ok(sub324 && sub324.preset && sub324.preset.highlight_cumulative === true, 'sub-324 must resolve with highlight_cumulative=true');
+    const segWords = [
+        { word: 'Walk', start: 0.0, end: 0.6 },
+        { word: 'with', start: 0.6, end: 1.2 },
+        { word: 'God', start: 1.2, end: 1.9 },
+        { word: 'today', start: 1.9, end: 2.8 },
+    ];
+    const subCtxCum = makeCtx();
+    const rendererCum = new ReelsCanvasRenderer({ width: 1080, height: 1920, getContext: () => subCtxCum });
+    saveDepth = 0;
+    rendererCum.renderSubtitle(sub324.preset, { start: 0, end: 2.8, text: 'Walk with God today', words: segWords }, 1.5, 1080, 1920, false, false);
+    assert.strictEqual(saveDepth, 0, 'sub-324 cumulative render must balance save/restore');
+    const cumFillTexts = subCtxCum._calls.filter(c => c[0] === 'fillText');
+    const findWordFill = (arr, w) => arr.filter(c => c[1].trim() === w).map(c => c[4]);
+    assert.ok(findWordFill(cumFillTexts, 'Walk').some(col => col.includes('ffd000') || col.includes('255, 208, 0') || col.includes('255,208,0')), 'Walk (already spoken) must remain highlighted yellow');
+    assert.ok(findWordFill(cumFillTexts, 'with').some(col => col.includes('ffd000') || col.includes('255, 208, 0') || col.includes('255,208,0')), 'with (already spoken) must remain highlighted yellow');
+    assert.ok(findWordFill(cumFillTexts, 'God').some(col => col.includes('ffd000') || col.includes('255, 208, 0') || col.includes('255,208,0')), 'God (active word) must be highlighted yellow');
+    assert.ok(findWordFill(cumFillTexts, 'today').every(col => !col.includes('ffd000') && !col.includes('255, 208, 0') && !col.includes('255,208,0')), 'today (not yet spoken) must remain base white');
+
+    const subCtxSingle = makeCtx();
+    const rendererSingle = new ReelsCanvasRenderer({ width: 1080, height: 1920, getContext: () => subCtxSingle });
+    rendererSingle.renderSubtitle({ ...sub324.preset, highlight_cumulative: false }, { start: 0, end: 2.8, text: 'Walk with God today', words: segWords }, 1.5, 1080, 1920, false, false);
+    const singleFillTexts = subCtxSingle._calls.filter(c => c[0] === 'fillText');
+    assert.ok(findWordFill(singleFillTexts, 'Walk').every(col => !col.includes('ffd000') && !col.includes('255, 208, 0') && !col.includes('255,208,0')), 'With highlight_cumulative=false, Walk must revert to white');
+    assert.ok(findWordFill(singleFillTexts, 'God').some(col => col.includes('ffd000') || col.includes('255, 208, 0') || col.includes('255,208,0')), 'With highlight_cumulative=false, active word God is yellow');
+
+    // 3. Fixed Title vertical split convergence (GLY 1201 reference: delay 0.25s + 0.45s split_converge) & TextCard split_converge
+    const scrollOv = ReelsOverlay.createScrollOverlay({
+        _exporting: true,
+        start: 0,
+        end: 8,
+        scroll_title_enabled: true,
+        scroll_title_fixed: true,
+        scroll_title: 'GOD IS GOOD\nALL THE TIME',
+        scroll_title_anim_in: 'split_converge',
+        scroll_title_anim_delay: 0.25,
+        scroll_title_anim_dur: 0.45,
+        content: 'Amen blessed grace.',
+        _taskSegments: [{ start: 0, end: 8, text: 'Amen blessed grace.' }],
+    });
+    saveDepth = 0;
+    const cBeforeDelay = makeCtx();
+    ReelsOverlay.drawOverlay(cBeforeDelay, scrollOv, 0.10, 1080, 1920);
+    assert.strictEqual(saveDepth, 0);
+    assert.ok(!cBeforeDelay._calls.some(c => c[0] === 'fillText' && c[1].includes('GOD IS GOOD')), 'Fixed title must stay hidden before scroll_title_anim_delay (0.10s < 0.25s)');
+
+    saveDepth = 0;
+    const cMidConverge = makeCtx();
+    ReelsOverlay.drawOverlay(cMidConverge, scrollOv, 0.38, 1080, 1920);
+    assert.strictEqual(saveDepth, 0);
+    saveDepth = 0;
+    const cSettledConverge = makeCtx();
+    ReelsOverlay.drawOverlay(cSettledConverge, scrollOv, 1.0, 1080, 1920);
+    assert.strictEqual(saveDepth, 0);
+    const getLineY = (ctxObj, txt) => {
+        const hit = ctxObj._calls.find(c => c[0] === 'fillText' && c[1].includes(txt));
+        return hit ? hit[3] : null;
+    };
+    const midY0 = getLineY(cMidConverge, 'GOD IS GOOD');
+    const midY1 = getLineY(cMidConverge, 'ALL THE TIME');
+    const setY0 = getLineY(cSettledConverge, 'GOD IS GOOD');
+    const setY1 = getLineY(cSettledConverge, 'ALL THE TIME');
+    assert.ok(midY0 !== null && midY1 !== null && setY0 !== null && setY1 !== null, 'Both fixed title lines must draw during and after split_converge');
+    assert.ok(midY0 < setY0 && midY1 > setY1, `split_converge must slide upper line down from top (${midY0} -> ${setY0}) and lower line up from bottom (${midY1} -> ${setY1})`);
+
+    const tcOv = ReelsOverlay.createTextCardOverlay({
+        _exporting: true,
+        start: 0,
+        end: 6,
+        title_enabled: true,
+        title_text: 'LINE ONE',
+        body_text: 'LINE TWO\nLINE THREE',
+        anim_in_type: 'split_converge',
+        anim_in_duration: 0.5,
+    });
+    saveDepth = 0;
+    const cTcMid = makeCtx();
+    ReelsOverlay.drawOverlay(cTcMid, tcOv, 0.18, 1080, 1920);
+    assert.strictEqual(saveDepth, 0, 'TextCard split_converge must balance save/restore');
+    const cTcEnd = makeCtx();
+    ReelsOverlay.drawOverlay(cTcEnd, tcOv, 1.2, 1080, 1920);
+    assert.notDeepStrictEqual(cTcMid._calls, cTcEnd._calls, 'TextCard split_converge must settle after entrance');
+
+    // 4. Cloud Hub recursive folder sorting, compact MMDD date parsing & update notification wiring
+    const cloudHub = require('../electron/services/cloud-hub.js');
+    const curYear = new Date().getFullYear();
+    assert.strictEqual(cloudHub.extractDateFromText('1201-1878.json'), `${curYear}-12-01`);
+    assert.strictEqual(cloudHub.extractDateFromText('1130'), `${curYear}-11-30`);
+
+    const origFetch = global.fetch;
+    try {
+        global.fetch = async (url) => {
+            const u = String(url);
+            let html = '';
+            if (u.includes('id=ROOT_MASTER_FOLDER_12345')) {
+                html = `
+                    <div class="flip-entry" id="entry-SUB_OLD_1130"><a href="https://drive.google.com/drive/folders/SUB_OLD_1130"><div class="flip-entry-title">1130</div></a><div class="flip-entry-last-modified"><div>Nov 30, 2026</div></div></div>
+                    <div class="flip-entry" id="entry-SUB_NEW_1201"><a href="https://drive.google.com/drive/folders/SUB_NEW_1201"><div class="flip-entry-title">1201</div></a><div class="flip-entry-last-modified"><div>Dec 1, 2026</div></div></div>
+                `;
+            } else if (u.includes('id=SUB_NEW_1201')) {
+                html = `
+                    <div class="flip-entry" id="entry-NESTED_DONE_1201"><a href="https://drive.google.com/drive/folders/NESTED_DONE_1201"><div class="flip-entry-title">成品工程</div></a></div>
+                `;
+            } else if (u.includes('id=NESTED_DONE_1201')) {
+                html = `
+                    <div class="flip-entry" id="entry-FILE_1201_JSON_ABCDEF"><a href="https://drive.google.com/file/d/FILE_1201_JSON_ABCDEF/view"><div class="flip-entry-title">1201-1878.json</div></a><div class="flip-entry-last-modified"><div>Dec 1, 2026 09:30</div></div></div>
+                `;
+            } else if (u.includes('id=SUB_OLD_1130')) {
+                html = `
+                    <div class="flip-entry" id="entry-FILE_1130_JSON_ABCDEF"><a href="https://drive.google.com/file/d/FILE_1130_JSON_ABCDEF/view"><div class="flip-entry-title">1130-1877.json</div></a><div class="flip-entry-last-modified"><div>Nov 30, 2026 08:00</div></div></div>
+                `;
+            }
+            return {
+                ok: true,
+                status: 200,
+                text: async () => html,
+                arrayBuffer: async () => Buffer.from(html, 'utf8'),
+            };
+        };
+        const discovered = await cloudHub.fetchGoogleDriveFolderProjects('https://drive.google.com/drive/folders/ROOT_MASTER_FOLDER_12345?usp=sharing');
+        assert.strictEqual(discovered.length, 2, 'Should discover projects up to depth 2 across daily subfolders');
+        assert.strictEqual(discovered[0].date, `${curYear}-12-01`, 'Newest date folder (1201) must be sorted first');
+        assert.strictEqual(discovered[0].remote_modified, 'Dec 1, 2026 09:30', 'remote_modified metadata must be preserved for update detection');
+        assert.strictEqual(discovered[1].date, `${curYear}-11-30`);
+    } finally {
+        global.fetch = origFetch;
+    }
+
+    const rbtSrc = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
+    const htmlSrc = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    assert.ok(htmlSrc.includes('id="reels-cloud-mgr-update-badge"'), 'Toolbar must include cloud update badge');
+    assert.ok(htmlSrc.includes('id="reels-highlight-cumulative"'), 'T-subtitle UI must include cumulative highlight checkbox');
+    assert.ok(rbtSrc.includes('window.reelsCheckCloudProjectUpdates = async function'), 'reelsCheckCloudProjectUpdates must be exposed');
+    assert.ok(rbtSrc.includes("banner.id = 'vk-cloud-update-banner'"), 'Floating cloud update notification banner must be implemented');
+    assert.ok(rbtSrc.includes('pin_direct_folder: true'), 'Quick Google Drive loader must pin direct folder URL in merge mode');
+});
+
+test('🎄 小图标 36 款高奢光影贴纸 (lux_*): 置顶目录、零底框动态渲染、缩略图、自定义年份/配色与旧款隐藏验证', () => {
+    let saveDepth = 0;
+    const makeCtx = () => {
+        const calls = [];
+        const makeGrad = () => ({ addColorStop(o, c) { calls.push(['stop', o, c]); } });
+        return {
+            _calls: calls,
+            globalAlpha: 1,
+            globalCompositeOperation: 'source-over',
+            fillStyle: '',
+            strokeStyle: '',
+            lineWidth: 1,
+            font: '',
+            textAlign: 'left',
+            textBaseline: 'alphabetic',
+            shadowColor: 'transparent',
+            shadowBlur: 0,
+            shadowOffsetX: 0,
+            shadowOffsetY: 0,
+            save() { saveDepth++; calls.push(['save']); },
+            restore() { saveDepth--; calls.push(['restore']); },
+            translate(x, y) { calls.push(['tr', Math.round(x * 10), Math.round(y * 10)]); },
+            rotate(a) { calls.push(['rot', Number(a).toFixed(3)]); },
+            scale(x, y) { calls.push(['sc', Number(x).toFixed(4), Number(y).toFixed(4)]); },
+            beginPath() { calls.push(['bp']); },
+            closePath() { calls.push(['cp']); },
+            moveTo(x, y) { calls.push(['m', Math.round(x * 10), Math.round(y * 10)]); },
+            lineTo(x, y) { calls.push(['l', Math.round(x * 10), Math.round(y * 10)]); },
+            quadraticCurveTo(cx, cy, x, y) { calls.push(['q', Math.round(cx), Math.round(cy), Math.round(x), Math.round(y)]); },
+            bezierCurveTo(a, b, c, d, x, y) { calls.push(['bz', Math.round(x), Math.round(y)]); },
+            arc(x, y, r) { calls.push(['arc', Math.round(x * 10), Math.round(y * 10), Math.round(r * 10)]); },
+            ellipse(x, y, rx, ry) { calls.push(['el', Math.round(x * 10), Math.round(y * 10), Math.round(rx * 10), Math.round(ry * 10)]); },
+            rect(x, y, w, h) { calls.push(['rect', Math.round(x), Math.round(y), Math.round(w), Math.round(h)]); },
+            fillRect(x, y, w, h) { calls.push(['fr', Math.round(x), Math.round(y), Math.round(w), Math.round(h)]); },
+            strokeRect(x, y, w, h) { calls.push(['sr', Math.round(x), Math.round(y), Math.round(w), Math.round(h)]); },
+            clearRect() {},
+            fill() { calls.push(['f', String(this.fillStyle)]); },
+            stroke() { calls.push(['s', String(this.strokeStyle)]); },
+            clip() { calls.push(['clip']); },
+            setLineDash() {},
+            fillText(t, x, y) { calls.push(['ft', String(t), Math.round(x * 10), Math.round(y * 10)]); },
+            strokeText(t, x, y) { calls.push(['st', String(t), Math.round(x * 10), Math.round(y * 10)]); },
+            measureText(t) { return { width: String(t).length * 26 }; },
+            createLinearGradient() { return makeGrad(); },
+            createRadialGradient() { return makeGrad(); },
+            drawImage() { calls.push(['img']); },
+        };
+    };
+
+    const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+        window: { REELS_INTRO_ASSETS: {}, addEventListener() {} },
+        document: { createElement() { return { width: 0, height: 0, getContext: () => null }; } },
+        Image: class { set src(v) { this._src = v; } },
+    });
+    loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+
+    const {
+        ReelsOverlay,
+        HOLIDAY_ICON_CATALOG,
+        HOLIDAY_ICON_SET,
+        HOLIDAY_ICON_MAP,
+        LUXURY_LIGHT_STICKER_SPECS,
+        drawHolidayStickerIcon,
+        drawSpeechWritingTip,
+        isImageOrVectorWritingTip,
+    } = sandbox.window;
+
+    assert.strictEqual(LUXURY_LIGHT_STICKER_SPECS.length, 44, 'Must register all 44 luxury light-show sticker specs (36 高奢光影 + 8 lux_en_* 节日霓虹字)');
+    const luxEntries = HOLIDAY_ICON_CATALOG.filter(item => item.category === '高奢光影');
+    assert.strictEqual(luxEntries.length, 36, 'HOLIDAY_ICON_CATALOG must include 36 高奢光影 entries');
+    const holidayWordEntries = HOLIDAY_ICON_CATALOG.filter(item => item.category === '节日霓虹字');
+    assert.strictEqual(holidayWordEntries.length, 20, 'HOLIDAY_ICON_CATALOG must include 20 节日霓虹字 entries (12 neon_word_* + 8 lux_en_*)');
+
+    // Cheesy legacy flat icons are hidden from UI picker while staying in catalog for backward compatibility
+    for (const cheesyId of ['nye_flip_clock_2027', 'nye_slot_reels_2027', 'nye_calendar_flip_page', 'nye_cork_balloon_pop', 'nye_film_polaroid_2027', 'nye_confetti_popper_2027']) {
+        assert.strictEqual(HOLIDAY_ICON_MAP[cheesyId]?.hiddenFromStickerPicker, true, `${cheesyId} must be hidden from sticker picker`);
+    }
+
+    // Every single one of the 36 lux_* icons renders cleanly, animates across t=0.4 vs t=2.4, supports thumbnails & writing tip
+    for (const spec of LUXURY_LIGHT_STICKER_SPECS) {
+        assert.ok(HOLIDAY_ICON_SET.has(spec.id), `${spec.id} missing from HOLIDAY_ICON_SET`);
+        assert.strictEqual(isImageOrVectorWritingTip(spec.id), true, `${spec.id} must be usable as writing tip`);
+
+        const stkOv = ReelsOverlay.createStickerOverlay({ sticker_kind: spec.id, _exporting: true });
+        assert.strictEqual(stkOv.w, 380, `${spec.id} should default to grand 380px size`);
+        assert.strictEqual(stkOv.sticker_shadow, false, `${spec.id} should default to zero muddy drop-shadow`);
+        assert.strictEqual(stkOv.cta_loop_anim, 'float');
+
+        saveDepth = 0;
+        const cEarly = makeCtx();
+        ReelsOverlay.drawOverlay(cEarly, stkOv, 0.4, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${spec.id} t=0.4 must balance save/restore`);
+
+        saveDepth = 0;
+        const cLate = makeCtx();
+        ReelsOverlay.drawOverlay(cLate, stkOv, 2.4, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${spec.id} t=2.4 must balance save/restore`);
+        assert.notDeepStrictEqual(cEarly._calls, cLate._calls, `${spec.id} sticker must animate between t=0.4 and t=2.4`);
+
+        // Thumbnail mode (32px) + cursor mode
+        saveDepth = 0;
+        assert.strictEqual(drawHolidayStickerIcon(makeCtx(), spec.id, 20, 20, 32, { thumbnail: true, timeSec: 0.35 }), true);
+        assert.strictEqual(saveDepth, 0, `${spec.id} thumbnail must balance save/restore`);
+
+        saveDepth = 0;
+        drawSpeechWritingTip(makeCtx(), spec.id, 500, 1100, 34, 0, 0.45);
+        assert.strictEqual(saveDepth, 0, `${spec.id} writing tip must balance save/restore`);
+    }
+
+    // Custom year/date pair (1130 -> 1201) & custom color override
+    const customOv = ReelsOverlay.createStickerOverlay({
+        sticker_kind: 'lux_cartier_ribbon',
+        sticker_from: '1130',
+        sticker_to: '1201',
+        sticker_color: '#38BDF8',
+        _exporting: true,
+    });
+    const cCustom = makeCtx();
+    ReelsOverlay.drawOverlay(cCustom, customOv, 2.5, 1080, 1920);
+    assert.ok(cCustom._calls.some(c => c[0] === 'ft' && c[1] === '1201'), 'Custom sticker_to text 1201 must render');
+
+    // UI panel wiring check
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    assert.ok(panelSrc.includes('data-cat="高奢光影"'), 'ReelsStickerPanel must include ✨ 高奢光影 category chip');
+    assert.ok(panelSrc.includes('!item.hiddenFromStickerPicker'), 'ReelsStickerPanel must filter hiddenFromStickerPicker items');
+});
+
+test('🎄 全版本数字开场与贴纸复用升级: 12款英文节日开场 + 20款变色粒子霓虹字图标 + 全部数字版本一键换24种全年节日/自写尾词变色验证', () => {
+    let saveDepth = 0;
+    const makeCtx = () => {
+        const calls = [];
+        const makeGrad = () => ({ addColorStop(o, c) { calls.push(['stop', o, c]); } });
+        return {
+            _calls: calls,
+            canvas: { width: 1080, height: 1920 },
+            globalAlpha: 1,
+            globalCompositeOperation: 'source-over',
+            fillStyle: '',
+            strokeStyle: '',
+            lineWidth: 1,
+            lineCap: 'butt',
+            lineJoin: 'miter',
+            font: '',
+            textAlign: 'left',
+            textBaseline: 'alphabetic',
+            shadowColor: 'transparent',
+            shadowBlur: 0,
+            shadowOffsetX: 0,
+            shadowOffsetY: 0,
+            save() { saveDepth++; calls.push(['save']); },
+            restore() { saveDepth--; calls.push(['restore']); },
+            setTransform() {},
+            translate(x, y) { calls.push(['tr', Math.round(x * 10), Math.round(y * 10)]); },
+            rotate(a) { calls.push(['rot', Number(a).toFixed(3)]); },
+            scale(x, y = x) { calls.push(['sc', Number(x).toFixed(4), Number(y).toFixed(4)]); },
+            beginPath() { calls.push(['bp']); },
+            closePath() { calls.push(['cp']); },
+            moveTo(x, y) { calls.push(['m', Math.round(x * 10), Math.round(y * 10)]); },
+            lineTo(x, y) { calls.push(['l', Math.round(x * 10), Math.round(y * 10)]); },
+            quadraticCurveTo(cx, cy, x, y) { calls.push(['q', Math.round(cx), Math.round(cy), Math.round(x), Math.round(y)]); },
+            bezierCurveTo(a, b, c, d, x, y) { calls.push(['bz', Math.round(x), Math.round(y)]); },
+            arc(x, y, r) { calls.push(['arc', Math.round(x * 10), Math.round(y * 10), Math.round(r * 10)]); },
+            ellipse(x, y, rx, ry) { calls.push(['el', Math.round(x * 10), Math.round(y * 10), Math.round(rx * 10), Math.round(ry * 10)]); },
+            rect(x, y, w, h) { calls.push(['rect', Math.round(x), Math.round(y), Math.round(w), Math.round(h)]); },
+            roundRect(x, y, w, h) { calls.push(['rr', Math.round(x), Math.round(y), Math.round(w), Math.round(h)]); },
+            fillRect(x, y, w, h) { calls.push(['fr', Math.round(x), Math.round(y), Math.round(w), Math.round(h)]); },
+            strokeRect(x, y, w, h) { calls.push(['sr', Math.round(x), Math.round(y), Math.round(w), Math.round(h)]); },
+            clearRect() {},
+            fill() { calls.push(['f', String(this.fillStyle)]); },
+            stroke() { calls.push(['s', String(this.strokeStyle)]); },
+            clip() { calls.push(['clip']); },
+            setLineDash() {},
+            fillText(t, x, y) { calls.push(['ft', String(t), Math.round(x * 10), Math.round(y * 10)]); },
+            strokeText(t, x, y) { calls.push(['st', String(t), Math.round(x * 10), Math.round(y * 10)]); },
+            measureText(t) { return { width: String(t || '').length * 24 }; },
+            createLinearGradient() { return makeGrad(); },
+            createRadialGradient() { return makeGrad(); },
+            createPattern() { return null; },
+            drawImage() { calls.push(['img']); },
+        };
+    };
+
+    const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+        window: { REELS_INTRO_ASSETS: {}, addEventListener() {} },
+        document: { createElement() { return { width: 0, height: 0, getContext: () => null }; } },
+        Image: class { set src(v) { this._src = v; } },
+    });
+    const ReelsIntroAudio = require('../src/reels-intro-audio.js');
+    sandbox.ReelsIntroAudio = ReelsIntroAudio;
+    loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+
+    const {
+        ReelsOverlay,
+        HOLIDAY_ICON_CATALOG,
+        HOLIDAY_ICON_MAP,
+        drawHolidayStickerIcon,
+        drawSpeechWritingTip,
+    } = sandbox.window;
+
+    // 1. Verify 24 universal holiday/daily phrases & smart phrase splitting
+    assert.strictEqual(ReelsOverlay.UNIVERSAL_HOLIDAY_PHRASES.length, 24, 'Must expose 24 year-round holiday & daily greeting presets');
+    const sp1 = ReelsOverlay.splitUniversalHolidayPhrase('Merry Christmas');
+    assert.strictEqual(sp1.lead, 'Merry');
+    assert.strictEqual(sp1.tail, 'Christmas');
+    const sp2 = ReelsOverlay.splitUniversalHolidayPhrase('God Bless You');
+    assert.strictEqual(sp2.lead, 'God Bless');
+    assert.strictEqual(sp2.tail, 'You');
+    const sp3 = ReelsOverlay.splitUniversalHolidayPhrase('圣诞快乐');
+    assert.strictEqual(sp3.lead, '圣诞');
+    assert.strictEqual(sp3.tail, '快乐');
+
+    // 2. Verify all 12 new English/Holiday Openers (intro_en_*) render, animate, and map audio
+    const enOpenerIds = [
+        'intro_en_gold_script_xmas',
+        'intro_en_sparkler_nye',
+        'intro_en_v1_bulbs_xmas',
+        'intro_en_v1_bulbs_nye',
+        'intro_en_fairy_xmas',
+        'intro_en_drone_nye',
+        'intro_en_drone_dove_xmas',
+        'intro_en_cartier_xmas',
+        'intro_en_willow_nye',
+        'intro_en_aurora_holy_night',
+        'intro_en_vogue_nye',
+        'intro_en_bless_daily',
+    ];
+    for (const id of enOpenerIds) {
+        const preset = ReelsOverlay.INTRO_COUNTDOWN_PRESETS[id];
+        assert.ok(preset && !preset.hiddenFromIntroPicker, `English/Holiday opener ${id} must exist and be visible`);
+        assert.strictEqual(preset.intro_center_mode, 'holiday_phrase', `${id} should default to holiday_phrase mode`);
+        assert.ok(ReelsIntroAudio.INTRO_PRESET_AUDIO_MAP[id], `Audio mapping missing for ${id}`);
+
+        const ov = ReelsOverlay.createIntroCountdownOverlay({ ...preset, start: 0, end: preset.intro_duration || 3.4, _exporting: true });
+        saveDepth = 0;
+        const cEarly = makeCtx();
+        ReelsOverlay.drawOverlay(cEarly, ov, 0.45, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${id} t=0.45 must balance save/restore`);
+
+        saveDepth = 0;
+        const cLate = makeCtx();
+        ReelsOverlay.drawOverlay(cLate, ov, 2.35, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${id} t=2.35 must balance save/restore`);
+        assert.notDeepStrictEqual(cEarly._calls, cLate._calls, `${id} must animate across t=0.45 vs t=2.35`);
+    }
+
+    // 3. Verify EVERY existing number-based opener engine converts cleanly into custom holiday phrases with tail color shift & sparks
+    const reusableNumberOpeners = [
+        'xmas_cp01',             // ring layout
+        'neon_bulb_1_day',       // neon_bulb_digit layout
+        'nye_drone_dove_2027',   // luxury_light_show layout
+        'nye_slot_reel_2027',    // nye_kinetic_reveal layout
+    ];
+    for (const baseId of reusableNumberOpeners) {
+        const basePreset = ReelsOverlay.INTRO_COUNTDOWN_PRESETS[baseId];
+        const ov = ReelsOverlay.createIntroCountdownOverlay({
+            ...basePreset,
+            intro_center_mode: 'holiday_phrase',
+            intro_phrase_lead: 'Happy',
+            intro_phrase_tail: 'Thanksgiving',
+            intro_center_color: '#FDE68A',
+            intro_tail_color: '#EA580C',
+            intro_tail_particles: true,
+            start: 0,
+            end: 3.4,
+            _exporting: true,
+        });
+        saveDepth = 0;
+        const c1 = makeCtx();
+        ReelsOverlay.drawOverlay(c1, ov, 0.5, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `Converted ${baseId} t=0.5 must balance save/restore`);
+
+        saveDepth = 0;
+        const c2 = makeCtx();
+        ReelsOverlay.drawOverlay(c2, ov, 2.4, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `Converted ${baseId} t=2.4 must balance save/restore`);
+        assert.notDeepStrictEqual(c1._calls, c2._calls, `Converted ${baseId} must animate with tail color shift & spark burst`);
+        const renderedTexts = c2._calls.filter(c => c[0] === 'ft').map(c => c[1]).join(' ');
+        assert.ok(renderedTexts.includes('Thanksgiving'), `Converted ${baseId} must render custom tail word 'Thanksgiving', got: ${renderedTexts}`);
+    }
+
+    // 4. Verify all 12 neon_word_* marquee-bulb stickers + converting existing number stickers (neon_digit_1 & lux_drone_swarm_2027)
+    const neonWordIds = [
+        'neon_word_merry_christmas',
+        'neon_word_happy_2027_flip',
+        'neon_word_merry_xmas',
+        'neon_word_holy_night',
+        'neon_word_happy_new_year',
+        'neon_word_xmas_eve_flip',
+        'neon_word_god_bless',
+        'neon_word_let_it_snow',
+        'neon_word_joy_world',
+        'neon_word_give_thanks',
+        'neon_word_peace_love',
+        'neon_word_cn_xmas',
+    ];
+    for (const id of neonWordIds) {
+        assert.strictEqual(HOLIDAY_ICON_MAP[id]?.category, '节日霓虹字', `${id} must be in 节日霓虹字 category`);
+        const stkOv = ReelsOverlay.createStickerOverlay({ sticker_kind: id, _exporting: true });
+        assert.strictEqual(stkOv.w, 380, `${id} should default to grand 380px size`);
+        assert.strictEqual(stkOv.sticker_shadow, false, `${id} should default to zero muddy drop-shadow`);
+
+        saveDepth = 0;
+        const cA = makeCtx();
+        ReelsOverlay.drawOverlay(cA, stkOv, 0.35, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${id} t=0.35 must balance save/restore`);
+
+        saveDepth = 0;
+        const cB = makeCtx();
+        ReelsOverlay.drawOverlay(cB, stkOv, 2.15, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${id} t=2.15 must balance save/restore`);
+        assert.notDeepStrictEqual(cA._calls, cB._calls, `${id} must animate marquee bulbs + tail color shift + sparks`);
+
+        saveDepth = 0;
+        assert.strictEqual(drawHolidayStickerIcon(makeCtx(), id, 20, 20, 32, { thumbnail: true, timeSec: 0.35 }), true);
+        assert.strictEqual(saveDepth, 0, `${id} thumbnail must balance save/restore`);
+
+        saveDepth = 0;
+        drawSpeechWritingTip(makeCtx(), id, 420, 980, 36, 0, 0.5);
+        assert.strictEqual(saveDepth, 0, `${id} writing tip must balance save/restore`);
+    }
+
+    for (const reusableStickerId of ['neon_digit_1', 'lux_drone_swarm_2027']) {
+        const convertedStk = ReelsOverlay.createStickerOverlay({
+            sticker_kind: reusableStickerId,
+            sticker_lead: 'Merry',
+            sticker_tail: 'Christmas',
+            sticker_color: '#FDE047',
+            sticker_tail_color: '#EF4444',
+            sticker_particles: true,
+            _exporting: true,
+        });
+        saveDepth = 0;
+        const cConv = makeCtx();
+        ReelsOverlay.drawOverlay(cConv, convertedStk, 2.2, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `Converted sticker ${reusableStickerId} must balance save/restore`);
+        const stkTexts = cConv._calls.filter(c => c[0] === 'ft').map(c => c[1]).join(' ');
+        assert.ok(stkTexts.includes('Merry') && stkTexts.includes('Christmas'), `Converted sticker ${reusableStickerId} must render 'Merry' + 'Christmas', got: ${stkTexts}`);
+    }
+
+    // 5. Verify UI panel controls for universal holiday phrase & tail color/particles
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    assert.ok(panelSrc.includes('id="rdp-intro-holiday-quick"'), 'Intro panel must expose #rdp-intro-holiday-quick');
+    assert.ok(panelSrc.includes('id="rdp-intro-phrase-wrap"'), 'Intro panel must expose #rdp-intro-phrase-wrap');
+    assert.ok(panelSrc.includes('data-cat="节日霓虹字"'), 'Sticker panel must expose 🎄 节日霓虹/英文 category chip');
+    assert.ok(panelSrc.includes('id="rsp-holiday-quick"'), 'Sticker panel must expose #rsp-holiday-quick');
+    assert.ok(panelSrc.includes('id="rsp-sticker-phrase-wrap"'), 'Sticker panel must expose #rsp-sticker-phrase-wrap');
+    assert.ok(panelSrc.includes('id="rsp-sticker-tail-color"'), 'Sticker panel must expose #rsp-sticker-tail-color');
+    assert.ok(panelSrc.includes('id="rsp-sticker-particles"'), 'Sticker panel must expose #rsp-sticker-particles');
+});
+
+test('🚨 15款「灾难警示 · 启示录审判」动态小图标 (warn_*): 飓风/龙卷/血月/警报/天使吹号/天使审判/末日四骑士全功能渲染与游标验证', () => {
+    let saveDepth = 0;
+    const makeCtx = () => {
+        const calls = [];
+        const makeGrad = () => ({ addColorStop(o, c) { calls.push(['stop', o, c]); } });
+        return {
+            _calls: calls,
+            globalAlpha: 1,
+            globalCompositeOperation: 'source-over',
+            fillStyle: '',
+            strokeStyle: '',
+            lineWidth: 1,
+            lineCap: 'butt',
+            lineJoin: 'miter',
+            shadowColor: 'transparent',
+            shadowBlur: 0,
+            save() { saveDepth++; calls.push(['save']); },
+            restore() { saveDepth--; calls.push(['restore']); },
+            translate(x, y) { calls.push(['tr', Math.round(x * 100), Math.round(y * 100)]); },
+            rotate(a) { calls.push(['rot', Number(a).toFixed(3)]); },
+            scale(x, y = x) { calls.push(['sc', Number(x).toFixed(4), Number(y).toFixed(4)]); },
+            beginPath() { calls.push(['bp']); },
+            closePath() { calls.push(['cp']); },
+            moveTo(x, y) { calls.push(['m', Math.round(x * 100), Math.round(y * 100)]); },
+            lineTo(x, y) { calls.push(['l', Math.round(x * 100), Math.round(y * 100)]); },
+            quadraticCurveTo(cx, cy, x, y) { calls.push(['q', Math.round(x * 100), Math.round(y * 100)]); },
+            bezierCurveTo(a, b, c, d, x, y) { calls.push(['bz', Math.round(x * 100), Math.round(y * 100)]); },
+            arc(x, y, r) { calls.push(['arc', Math.round(x * 100), Math.round(y * 100), Math.round(r * 100)]); },
+            ellipse(x, y, rx, ry) { calls.push(['el', Math.round(x * 100), Math.round(y * 100), Math.round(rx * 100), Math.round(ry * 100)]); },
+            rect(x, y, w, h) { calls.push(['rect', Math.round(x * 100), Math.round(y * 100)]); },
+            fillRect(x, y, w, h) { calls.push(['fr', Math.round(x), Math.round(y)]); },
+            strokeRect() {},
+            clearRect() {},
+            fill() { calls.push(['f', String(this.fillStyle)]); },
+            stroke() { calls.push(['s', String(this.strokeStyle)]); },
+            clip() {},
+            setLineDash() {},
+            fillText(t, x, y) { calls.push(['ft', String(t), Math.round(x), Math.round(y)]); },
+            strokeText() {},
+            measureText(t) { return { width: String(t || '').length * 20 }; },
+            createLinearGradient() { return makeGrad(); },
+            createRadialGradient() { return makeGrad(); },
+            drawImage() {},
+        };
+    };
+
+    const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+        window: { REELS_INTRO_ASSETS: {}, addEventListener() {} },
+        document: { createElement() { return { width: 0, height: 0, getContext: () => null }; } },
+        Image: class { set src(v) { this._src = v; } },
+    });
+    loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+
+    const {
+        ReelsOverlay,
+        HOLIDAY_ICON_CATALOG,
+        HOLIDAY_ICON_SET,
+        HOLIDAY_ICON_MAP,
+        WARNING_APOCALYPSE_STICKER_SPECS,
+        drawHolidayStickerIcon,
+        drawSpeechWritingTip,
+        isImageOrVectorWritingTip,
+    } = sandbox.window;
+
+    assert.strictEqual(WARNING_APOCALYPSE_STICKER_SPECS.length, 15, 'Must register all 15 Disaster Warning & Apocalypse icons');
+    const warnCatalogItems = HOLIDAY_ICON_CATALOG.filter(i => i.category === '灾难启示');
+    assert.strictEqual(warnCatalogItems.length, 15, 'HOLIDAY_ICON_CATALOG must include 15 灾难启示 entries');
+
+    for (const spec of WARNING_APOCALYPSE_STICKER_SPECS) {
+        assert.ok(HOLIDAY_ICON_SET.has(spec.id), `${spec.id} must be registered in HOLIDAY_ICON_SET`);
+        assert.strictEqual(HOLIDAY_ICON_MAP[spec.id]?.isWarningApocalypseIcon, true, `${spec.id} must set isWarningApocalypseIcon`);
+        assert.strictEqual(isImageOrVectorWritingTip(spec.id), true, `${spec.id} must work as T/Scroll writing cursor`);
+
+        const stkOv = ReelsOverlay.createStickerOverlay({ sticker_kind: spec.id, _exporting: true });
+        assert.strictEqual(stkOv.w, 380, `${spec.id} should default to grand 380px size`);
+        assert.strictEqual(stkOv.sticker_shadow, false, `${spec.id} should default to zero muddy drop-shadow`);
+
+        saveDepth = 0;
+        const cEarly = makeCtx();
+        ReelsOverlay.drawOverlay(cEarly, stkOv, 0.25, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${spec.id} t=0.25 must balance save/restore`);
+
+        saveDepth = 0;
+        const cLate = makeCtx();
+        ReelsOverlay.drawOverlay(cLate, stkOv, 1.85, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${spec.id} t=1.85 must balance save/restore`);
+        assert.notDeepStrictEqual(cEarly._calls, cLate._calls, `${spec.id} must animate between t=0.25 and t=1.85`);
+
+        saveDepth = 0;
+        assert.strictEqual(drawHolidayStickerIcon(makeCtx(), spec.id, 20, 20, 32, { thumbnail: true, timeSec: 0.35 }), true);
+        assert.strictEqual(saveDepth, 0, `${spec.id} thumbnail must balance save/restore`);
+
+        saveDepth = 0;
+        drawSpeechWritingTip(makeCtx(), spec.id, 460, 980, 38, 0, 0.48);
+        assert.strictEqual(saveDepth, 0, `${spec.id} writing tip must balance save/restore`);
+    }
+
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    assert.ok(panelSrc.includes('data-cat="灾难启示"'), 'ReelsStickerPanel must include 🚨 灾难/启示录 category chip');
+});
+
+test('Multi-tab export subfolder grouping, cloud silent-audio protections, glow black-mask slider, follow-reading controls, and 20 NYE + American BBQ presets (sub-325..sub-344)', async () => {
+    const os = require('node:os');
+    const vm = require('node:vm');
+
+    // 1. Cloud Hub silent-audio protections: strip non-Google auth headers, reject HTML/JSON error audio, and sanitize missing audioPath
+    const cloudHub = require('../electron/services/cloud-hub');
+    assert.equal(cloudHub.isValidBinaryMediaBuffer(Buffer.from('<!DOCTYPE html><html>Quota exceeded</html>'), '.mp3'), false);
+    assert.equal(cloudHub.isValidBinaryMediaBuffer(Buffer.from('{"error":{"code":403}}'), '.wav'), false);
+    assert.equal(cloudHub.isValidBinaryMediaBuffer(Buffer.from([0x49, 0x44, 0x33, 0x04, 0x00, 0x00]), '.mp3'), true);
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-cloud-audio-'));
+    try {
+        const validAudio = path.join(tmpDir, 'valid_voice.mp3');
+        fs.writeFileSync(validAudio, Buffer.from([0x49, 0x44, 0x33, 0x04, 0x00, 0x00, 0x01, 0x02]));
+        const corruptedHtmlAudio = path.join(tmpDir, 'bad_voice.mp3');
+        fs.writeFileSync(corruptedHtmlAudio, '<!DOCTYPE html><html>Sign in</html>');
+
+        const proj = {
+            tabs: [{
+                name: '云端测试组',
+                tasks: [
+                    { id: 't_ok', audioPath: validAudio, timeline: { clips: [{ track: 'voice', sourceId: 's1' }], sources: { s1: { path: validAudio } } } },
+                    { id: 't_corrupt', audioPath: corruptedHtmlAudio, voicePath: corruptedHtmlAudio, timeline: { clips: [{ track: 'voice', sourceId: 's2' }], sources: { s2: { path: corruptedHtmlAudio } } } },
+                    { id: 't_missing', audioPath: path.join(tmpDir, 'ghost_missing.mp3') },
+                ],
+            }],
+        };
+        const sanity = cloudHub.sanitizeProjectBrokenAudioStates(proj);
+        assert.equal(sanity.missingAudioTasks, 2, 'Both corrupted HTML audio and missing cross-machine audioPath must be sanitized');
+        assert.equal(proj.tabs[0].tasks[0].audioPath, validAudio, 'Valid binary audioPath must stay intact');
+        assert.equal(proj.tabs[0].tasks[1].audioPath, '', 'Corrupted HTML audioPath must be cleared instead of playing silence');
+        assert.equal(proj.tabs[0].tasks[1]._cloudAudioMissing, corruptedHtmlAudio);
+        assert.equal(proj.tabs[0].tasks[1].timeline.clips.length, 0, 'Broken voice clip must be pruned from timeline');
+        assert.equal(proj.tabs[0].tasks[2].audioPath, '', 'Missing sender audioPath must be cleared');
+    } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+
+    const previewV2Src = fs.readFileSync(path.join(ROOT, 'src/reels-preview-v2.js'), 'utf8');
+    assert.ok(previewV2Src.includes('function requestCompatibleAudioFallback('), 'PreviewV2 must provide FFmpeg WAV fallback on audio decode/load errors');
+
+    // 2. Multi-tab export subfolder grouping in batch-reels.js
+    const batchSandbox = {
+        console, Math, Date, JSON, Set, Map, Array, Object, String, Number, Boolean, RegExp, Error, Promise,
+        parseInt, parseFloat, isNaN, isFinite, setTimeout, clearTimeout,
+        localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+        document: {
+            getElementById: () => null,
+            querySelector: () => null,
+            querySelectorAll: () => [],
+            addEventListener() {},
+            createElement: () => ({ style: {}, addEventListener() {}, appendChild() {} }),
+        },
+        window: { addEventListener() {} },
+    };
+    batchSandbox.window = Object.assign(batchSandbox, batchSandbox.window);
+    batchSandbox.globalThis = batchSandbox;
+    vm.createContext(batchSandbox);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8'), batchSandbox);
+
+    const exportGroupingCheck = JSON.parse(vm.runInContext(`JSON.stringify((() => {
+        const t1 = { id: 'a1', baseName: 'clip1', _batchTabId: 'tab_1', _batchTabName: '早安祷告' };
+        const t2 = { id: 'a2', baseName: 'clip2', _batchTabId: 'tab_2', _batchTabName: '跨年祝福' };
+        const singleMap = _resolveExportSubfoldersByTask([t1], [t1, t2]);
+        const multiMap = _resolveExportSubfoldersByTask([t1, t2], [t1, t2]);
+        const singleOut = _buildReelsJobOutputInfo({ subDir: singleMap.get(t1) || '' }, '001_clip1', 'D:\\\\Out', '\\\\', '');
+        const multiOut1 = _buildReelsJobOutputInfo({ subDir: multiMap.get(t1) || '' }, '001_clip1', 'D:\\\\Out', '\\\\', '');
+        const multiOut2 = _buildReelsJobOutputInfo({ subDir: multiMap.get(t2) || '' }, '002_clip2', 'D:\\\\Out', '\\\\', '');
+        return {
+            singlePath: singleOut.outputPath,
+            multiPath1: multiOut1.outputPath,
+            multiPath2: multiOut2.outputPath,
+        };
+    })())`, batchSandbox));
+    assert.equal(exportGroupingCheck.singlePath, 'D:\\Out\\001_clip1.mp4', 'Single-tab export must stay directly in outputDir');
+    assert.equal(exportGroupingCheck.multiPath1, 'D:\\Out\\早安祷告\\001_clip1.mp4', 'Multi-tab export must group tab 1 into its named subfolder');
+    assert.equal(exportGroupingCheck.multiPath2, 'D:\\Out\\跨年祝福\\002_clip2.mp4', 'Multi-tab export must group tab 2 into its named subfolder');
+
+    // 3. Glow subtitle black-mask fix, follow-reading uppercase & unread_box_mode, and 20 NYE + BBQ presets
+    let saveDepth = 0;
+    const makeCtx = () => {
+        const fillRects = [];
+        const fillTexts = [];
+        return {
+            canvas: { width: 1080, height: 1920 },
+            font: '700 60px Montserrat',
+            globalAlpha: 1,
+            globalCompositeOperation: 'source-over',
+            fillStyle: '#fff',
+            strokeStyle: '#000',
+            lineWidth: 1,
+            shadowColor: 'transparent',
+            shadowBlur: 0,
+            shadowOffsetX: 0,
+            shadowOffsetY: 0,
+            _fillRects: fillRects,
+            _fillTexts: fillTexts,
+            save() { saveDepth++; },
+            restore() { saveDepth--; },
+            beginPath() {},
+            closePath() {},
+            moveTo() {},
+            lineTo() {},
+            quadraticCurveTo() {},
+            bezierCurveTo() {},
+            arc() {},
+            arcTo() {},
+            ellipse() {},
+            rect() {},
+            roundRect() {},
+            clip() {},
+            fill() {},
+            stroke() {},
+            translate() {},
+            rotate() {},
+            scale() {},
+            setLineDash() {},
+            clearRect() {},
+            strokeRect() {},
+            drawImage() {},
+            fillRect(x, y, w, h) { fillRects.push({ x, y, w, h, fillStyle: String(this.fillStyle) }); },
+            fillText(txt) { fillTexts.push(String(txt)); },
+            strokeText() {},
+            measureText: (txt) => ({ width: String(txt || '').length * 24 }),
+            createLinearGradient: () => ({ addColorStop() {} }),
+            createRadialGradient: () => ({ addColorStop() {} }),
+            createPattern: () => ({}),
+        };
+    };
+
+    const renderSandbox = loadBrowserScript('src/reels-anim-engine.js', {
+        window: {},
+        document: {
+            createElement: () => ({ width: 1080, height: 1920, getContext: () => makeCtx() }),
+        },
+        Image: class { set src(v) { this._src = v; } },
+    });
+    loadBrowserScript('src/reels-style-engine.js', renderSandbox);
+    loadBrowserScript('src/reels-presets-init.js', renderSandbox);
+    loadBrowserScript('src/reels-overlay.js', renderSandbox);
+    loadBrowserScript('src/reels-canvas-renderer.js', renderSandbox);
+
+    const { ReelsStyleEngine, ReelsCanvasRenderer, REELS_BUILTIN_PRESETS, REELS_PRESET_ID_MAP, ReelsBrushEngine } = renderSandbox.window;
+
+    // 3a. Ambient glow alone must NOT paint dark ambient lighting layer unless ambient_lighting_enabled is true
+    const glowOnlyCtx = makeCtx();
+    const glowRenderer = new ReelsCanvasRenderer({ width: 1080, height: 1920, getContext: () => glowOnlyCtx });
+    glowRenderer.renderAmbientLightingBase({ ambient_glow_enabled: true, ambient_lighting_enabled: false }, 1080, 1920);
+    assert.equal(glowOnlyCtx._fillRects.length, 0, 'ambient_glow_enabled alone must NOT paint dark background mask');
+    assert.equal(REELS_BUILTIN_PRESETS['金色霓虹环境光'].ambient_lighting_enabled, false, '金色霓虹环境光 must default to transparent non-black background');
+    assert.equal(REELS_BUILTIN_PRESETS['参考_黄绿辉光逐词叠排'].kinetic_background_dim, 0, 'kinetic_glow_stack preset must default to 0 dark mask');
+
+    // 3b. Fullpage typewriter follow-reading must apply uppercase transform and respect unread_box_mode
+    const fpCtx = makeCtx();
+    const fpRenderer = new ReelsCanvasRenderer({ width: 1080, height: 1920, getContext: () => fpCtx });
+    const fpSeg = [{ start: 0, end: 2, text: 'happy new year', words: [{ word: 'happy', start: 0, end: 0.6 }, { word: 'new', start: 0.6, end: 1.2 }, { word: 'year', start: 1.2, end: 2.0 }] }];
+    fpRenderer.setContextSegments(fpSeg);
+    fpRenderer.renderSubtitle(ReelsStyleEngine.mergeStyle({
+        fullpage_typewriter: true,
+        fullpage_typewriter_reveal_type: 'word',
+        uppercase: true,
+        text_transform: 'uppercase',
+        use_box: true,
+        box_brush_style: 'nye_royal_velvet',
+        unread_box_mode: 'static_full',
+        unread_box_opacity: 60,
+    }), fpSeg[0], 0.3, 1080, 1920);
+    assert.ok(fpCtx._fillTexts.some(t => t.includes('HAPPY')), 'Fullpage follow-reading must honor AA全大写 uppercase transform');
+
+    // 3c. Verify index.html has unified glow black-mask slider, follow-reading controls, and no duplicate sticker grid
+    const htmlSrc = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    assert.ok(htmlSrc.includes('id="reels-glow-backdrop-dim-range"'), 'index.html must expose unified glow black-mask brightness slider');
+    assert.ok(htmlSrc.includes('id="reels-unread-box-mode"'), 'index.html must expose unread_box_mode selector in follow-reading panel');
+    assert.ok(htmlSrc.includes('id="reels-unread-box-opacity-range"'), 'index.html must expose unread_box_opacity slider in follow-reading panel');
+    assert.ok(htmlSrc.includes('id="reels-fullpage-typewriter-cursor-scale-range"'), 'index.html must expose cursor scale range slider');
+    assert.ok(!htmlSrc.includes('id="reels-xmas-subtitle-icon-grid"'), 'Duplicate sticker grid must stay removed from T-subtitle panel');
+
+    // 4. All 20 new NYE (sub-325..sub-334) & American BBQ (sub-335..sub-344) presets + 10 custom backing styles + particles
+    for (const backingId of [
+        'nye_crystal_pill', 'nye_royal_velvet', 'nye_confetti_cream',
+        'bbq_butcher_paper', 'bbq_grill_marks', 'bbq_glaze_pill',
+        'bbq_gingham_check', 'bbq_oak_brand', 'bbq_neon_sign_frame', 'bbq_smoke_wisp',
+    ]) {
+        assert.equal(ReelsBrushEngine.isTextBackingStyle(backingId), true, `${backingId} must be registered in TEXT_BACKING_STYLES`);
+    }
+
+    const sampleSeg = {
+        start: 0,
+        end: 1.8,
+        text: 'Happy 2027 Smoked Brisket',
+        words: [
+            { word: 'Happy', start: 0.0, end: 0.45 },
+            { word: '2027', start: 0.45, end: 0.9 },
+            { word: 'Smoked', start: 0.9, end: 1.35 },
+            { word: 'Brisket', start: 1.35, end: 1.8 },
+        ],
+    };
+    for (let codeNum = 325; codeNum <= 344; codeNum++) {
+        const code = `sub-${codeNum}`;
+        const presetName = REELS_PRESET_ID_MAP[code];
+        assert.ok(presetName && REELS_BUILTIN_PRESETS[presetName], `${code} must exist in REELS_PRESET_ID_MAP & REELS_BUILTIN_PRESETS`);
+        const merged = ReelsStyleEngine.mergeStyle(REELS_BUILTIN_PRESETS[presetName]);
+        const pCtx = makeCtx();
+        const pRenderer = new ReelsCanvasRenderer({ width: 1080, height: 1920, getContext: () => pCtx });
+        pRenderer.setContextSegments([sampleSeg]);
+        saveDepth = 0;
+        pRenderer.renderSubtitle(merged, sampleSeg, 0.65, 1080, 1920);
+        assert.equal(saveDepth, 0, `${code} (${presetName}) must balance ctx.save/restore`);
+        assert.ok(pCtx._fillTexts.length > 0, `${code} (${presetName}) must render subtitle text`);
+    }
+});
+
+test('🔄 16款「2026→2027 / 任意词蜕变翻转」双栖爆款效果 (morph_* 贴纸 + morph_open_* 开场): 前位锁定仅变尾字(6→7)、PAIN→PEACE整词蜕变、游标与配乐全链路验证', () => {
+    let saveDepth = 0;
+    const makeCtx = () => {
+        const calls = [];
+        const makeGrad = () => ({ addColorStop(o, c) { calls.push(['stop', o, c]); } });
+        return {
+            _calls: calls,
+            canvas: { width: 1080, height: 1920 },
+            globalAlpha: 1,
+            globalCompositeOperation: 'source-over',
+            fillStyle: '',
+            strokeStyle: '',
+            lineWidth: 1,
+            lineCap: 'butt',
+            lineJoin: 'miter',
+            font: '',
+            textAlign: 'left',
+            textBaseline: 'alphabetic',
+            shadowColor: 'transparent',
+            shadowBlur: 0,
+            shadowOffsetX: 0,
+            shadowOffsetY: 0,
+            save() { saveDepth++; calls.push(['save']); },
+            restore() { saveDepth--; calls.push(['restore']); },
+            setTransform() {},
+            translate(x, y) { calls.push(['tr', Math.round(x * 10), Math.round(y * 10)]); },
+            rotate(a) { calls.push(['rot', Number(a).toFixed(3)]); },
+            scale(x, y = x) { calls.push(['sc', Number(x).toFixed(4), Number(y).toFixed(4)]); },
+            beginPath() { calls.push(['bp']); },
+            closePath() { calls.push(['cp']); },
+            moveTo(x, y) { calls.push(['m', Math.round(x * 10), Math.round(y * 10)]); },
+            lineTo(x, y) { calls.push(['l', Math.round(x * 10), Math.round(y * 10)]); },
+            quadraticCurveTo(cx, cy, x, y) { calls.push(['q', Math.round(x * 10), Math.round(y * 10)]); },
+            bezierCurveTo(a, b, c, d, x, y) { calls.push(['bz', Math.round(x * 10), Math.round(y * 10)]); },
+            arc(x, y, r) { calls.push(['arc', Math.round(x * 10), Math.round(y * 10), Math.round(r * 10)]); },
+            ellipse(x, y, rx, ry) { calls.push(['el', Math.round(x * 10), Math.round(y * 10), Math.round(rx * 10), Math.round(ry * 10)]); },
+            rect(x, y, w, h) { calls.push(['rect', Math.round(x), Math.round(y), Math.round(w), Math.round(h)]); },
+            fillRect(x, y, w, h) { calls.push(['fr', Math.round(x), Math.round(y), Math.round(w), Math.round(h)]); },
+            clearRect() {},
+            fill() { calls.push(['f', String(this.fillStyle)]); },
+            stroke() { calls.push(['s', String(this.strokeStyle)]); },
+            clip() { calls.push(['clip']); },
+            setLineDash() {},
+            fillText(t, x, y) { calls.push(['ft', String(t), Math.round(x * 10), Math.round(y * 10)]); },
+            strokeText(t, x, y) { calls.push(['st', String(t), Math.round(x * 10), Math.round(y * 10)]); },
+            measureText(t) { return { width: String(t || '').length * 24 }; },
+            createLinearGradient() { return makeGrad(); },
+            createRadialGradient() { return makeGrad(); },
+            createPattern() { return null; },
+            drawImage() {},
+        };
+    };
+
+    const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+        window: { REELS_INTRO_ASSETS: {}, addEventListener() {} },
+        document: { createElement() { return { width: 0, height: 0, getContext: () => null }; } },
+        Image: class { set src(v) { this._src = v; } },
+    });
+    const ReelsIntroAudio = require('../src/reels-intro-audio.js');
+    sandbox.ReelsIntroAudio = ReelsIntroAudio;
+    loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+
+    const {
+        ReelsOverlay,
+        HOLIDAY_ICON_CATALOG,
+        HOLIDAY_ICON_SET,
+        HOLIDAY_ICON_MAP,
+        VIRAL_MORPH_STICKER_SPECS,
+        drawHolidayStickerIcon,
+        drawSpeechWritingTip,
+        isImageOrVectorWritingTip,
+    } = sandbox.window;
+
+    // 1. Verify 16 morph_* stickers & 9 reusable A->B pairs
+    assert.strictEqual(VIRAL_MORPH_STICKER_SPECS.length, 16, 'Must register all 16 viral morph sticker specs');
+    assert.strictEqual(ReelsOverlay.UNIVERSAL_MORPH_PAIRS.length, 9, 'Must expose 9 reusable A->B morph pairs');
+    const morphCatalogEntries = HOLIDAY_ICON_CATALOG.filter(i => i.category === '爆款蜕变');
+    assert.strictEqual(morphCatalogEntries.length, 16, 'HOLIDAY_ICON_CATALOG must include 16 爆款蜕变 entries');
+
+    for (const spec of VIRAL_MORPH_STICKER_SPECS) {
+        assert.ok(HOLIDAY_ICON_SET.has(spec.id), `${spec.id} missing from HOLIDAY_ICON_SET`);
+        assert.strictEqual(HOLIDAY_ICON_MAP[spec.id]?.isViralMorphIcon, true, `${spec.id} must set isViralMorphIcon`);
+        assert.strictEqual(isImageOrVectorWritingTip(spec.id), true, `${spec.id} must work as T/Scroll writing tip`);
+
+        const stkOv = ReelsOverlay.createStickerOverlay({ sticker_kind: spec.id, _exporting: true });
+        assert.strictEqual(stkOv.w, 380, `${spec.id} should default to grand 380px size`);
+        assert.strictEqual(stkOv.sticker_shadow, false, `${spec.id} should default to zero muddy drop-shadow`);
+        assert.strictEqual(stkOv.sticker_tail_only, true, `${spec.id} should default to tail-only prefix lock`);
+
+        saveDepth = 0;
+        const cEarly = makeCtx();
+        ReelsOverlay.drawOverlay(cEarly, stkOv, 0.4, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${spec.id} t=0.4 must balance save/restore`);
+
+        saveDepth = 0;
+        const cLate = makeCtx();
+        ReelsOverlay.drawOverlay(cLate, stkOv, 2.4, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${spec.id} t=2.4 must balance save/restore`);
+        assert.notDeepStrictEqual(cEarly._calls, cLate._calls, `${spec.id} sticker must animate between t=0.4 and t=2.4`);
+
+        saveDepth = 0;
+        assert.strictEqual(drawHolidayStickerIcon(makeCtx(), spec.id, 20, 20, 32, { thumbnail: true, timeSec: 0.35 }), true);
+        assert.strictEqual(saveDepth, 0, `${spec.id} thumbnail must balance save/restore`);
+
+        saveDepth = 0;
+        drawSpeechWritingTip(makeCtx(), spec.id, 480, 1020, 36, 0, 0.5);
+        assert.strictEqual(saveDepth, 0, `${spec.id} writing tip must balance save/restore`);
+    }
+
+    // 2. Verify prefix-lock tailOnly ('202' + '7') vs full-word mode ('2027') and PAIN -> PEACE smart whole-word split
+    const hammerTailLock = ReelsOverlay.createStickerOverlay({
+        sticker_kind: 'morph_smash_hammer',
+        sticker_from: '2026',
+        sticker_to: '2027',
+        sticker_tail_only: true,
+        _exporting: true,
+    });
+    const ctxTailLock = makeCtx();
+    ReelsOverlay.drawOverlay(ctxTailLock, hammerTailLock, 2.4, 1080, 1920);
+    const tailLockTexts = ctxTailLock._calls.filter(c => c[0] === 'ft').map(c => c[1]);
+    assert.ok(tailLockTexts.includes('202') && tailLockTexts.includes('7'), `Prefix-locked 2026->2027 must render steady '202' + morphed '7', got: ${tailLockTexts.join(',')}`);
+
+    const hammerFullWord = ReelsOverlay.createStickerOverlay({
+        sticker_kind: 'morph_smash_hammer',
+        sticker_from: '2026',
+        sticker_to: '2027',
+        sticker_tail_only: false,
+        _exporting: true,
+    });
+    const ctxFullWord = makeCtx();
+    ReelsOverlay.drawOverlay(ctxFullWord, hammerFullWord, 2.4, 1080, 1920);
+    const fullWordTexts = ctxFullWord._calls.filter(c => c[0] === 'ft').map(c => c[1]);
+    assert.ok(fullWordTexts.includes('2027'), `Unlocked 2026->2027 must morph full '2027', got: ${fullWordTexts.join(',')}`);
+
+    const painPeaceOv = ReelsOverlay.createStickerOverlay({
+        sticker_kind: 'morph_butterfly_bloom',
+        sticker_from: 'PAIN',
+        sticker_to: 'PEACE',
+        sticker_tail_only: true,
+        _exporting: true,
+    });
+    const ctxPainPeace = makeCtx();
+    ReelsOverlay.drawOverlay(ctxPainPeace, painPeaceOv, 2.5, 1080, 1920);
+    const painPeaceTexts = ctxPainPeace._calls.filter(c => c[0] === 'ft').map(c => c[1]);
+    assert.ok(painPeaceTexts.includes('PEACE'), `PAIN->PEACE must never split mid-word into P|EACE, got: ${painPeaceTexts.join(',')}`);
+
+    // 3. Verify all 16 morph_open_* fullscreen openers, curated audio mappings & declarative resolution
+    const morphOpenerIds = [
+        'morph_open_smash_hammer',
+        'morph_open_split_flap',
+        'morph_open_golden_sand',
+        'morph_open_ice_shatter',
+        'morph_open_butterfly_bloom',
+        'morph_open_phoenix_rebirth',
+        'morph_open_golden_wave',
+        'morph_open_candle_wish',
+        'morph_open_matrix_decode',
+        'morph_open_magnetic_snap',
+        'morph_open_thunder_strike',
+        'morph_open_crystal_prism',
+        'morph_open_eraser_write',
+        'morph_open_balloon_swap',
+        'morph_open_portal_doors',
+        'morph_open_origami_diamond',
+    ];
+    for (const id of morphOpenerIds) {
+        const preset = ReelsOverlay.INTRO_COUNTDOWN_PRESETS[id];
+        assert.ok(preset && !preset.hiddenFromIntroPicker, `Viral morph opener ${id} must exist and be visible`);
+        assert.strictEqual(preset.intro_layout, 'luxury_light_show');
+        assert.strictEqual(preset.intro_center_mode, 'transition_flip');
+        assert.strictEqual(preset.intro_tail_only, true);
+        const mappedAudio = ReelsIntroAudio.INTRO_PRESET_AUDIO_MAP[id];
+        assert.ok(mappedAudio && ReelsIntroAudio.getIntroAudioTrackMeta(mappedAudio), `Valid audio track required for ${id}, got ${mappedAudio}`);
+
+        const ov = ReelsOverlay.resolveIntroOverlayConfig({ preset: id, transition_from: 'FEAR', transition_to: 'FAITH', tail_only: false });
+        assert.strictEqual(ov.intro_transition_from, 'FEAR');
+        assert.strictEqual(ov.intro_transition_to, 'FAITH');
+        assert.strictEqual(ov.intro_tail_only, false);
+        ov._exporting = true;
+
+        saveDepth = 0;
+        const c1 = makeCtx();
+        ReelsOverlay.drawOverlay(c1, ov, 0.4, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${id} t=0.4 must balance save/restore`);
+
+        saveDepth = 0;
+        const c2 = makeCtx();
+        ReelsOverlay.drawOverlay(c2, ov, 2.4, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${id} t=2.4 must balance save/restore`);
+        assert.notDeepStrictEqual(c1._calls, c2._calls, `${id} opener must animate between t=0.4 and t=2.4`);
+    }
+
+    // 4. Verify UI panel wiring
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    assert.ok(panelSrc.includes('data-cat="爆款蜕变"'), 'Sticker panel must expose 🔄 爆款蜕变 category chip');
+    assert.ok(panelSrc.includes('id="rsp-sticker-tail-only"'), 'Sticker panel must expose #rsp-sticker-tail-only toggle');
+    assert.ok(panelSrc.includes('id="rdp-intro-tail-only"'), 'Intro panel must expose #rdp-intro-tail-only toggle');
+    assert.ok(panelSrc.includes('UNIVERSAL_MORPH_PAIRS'), 'Both panels must integrate UNIVERSAL_MORPH_PAIRS quick selector');
+});
+
+test('Cloud project custom tab-name preservation (zero 临时云端工程) & Cloudflare single-link replacement fast polling sync', async () => {
+    const os = require('os');
+    const vm = require('vm');
+    const settingsMod = require('../electron/services/settings');
+    const origGetBackendDir = settingsMod.getBackendDir;
+    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vk_cf_fastsync_'));
+    const tempBackend = path.join(tempRoot, 'backend');
+    fs.mkdirSync(tempBackend, { recursive: true });
+    settingsMod.getBackendDir = () => tempBackend;
+
+    const origFetch = global.fetch;
+    try {
+        delete require.cache[require.resolve('../electron/services/cloud-hub')];
+        const cloudHub = require('../electron/services/cloud-hub');
+
+        // 1. Default settings check: poll_interval_sec=120, auto_prefetch_latest=false
+        const initSettings = cloudHub.loadCloudHubSettings();
+        assert.strictEqual(initSettings.poll_interval_sec, 120, 'Default Cloudflare polling interval must be 120s (2 min)');
+        assert.strictEqual(initSettings.auto_prefetch_latest, false, 'auto_prefetch_latest must default to false');
+
+        // 2. Build project snapshot with custom user tab names via reels-batch-table + reels-project
+        const liveFolders = [{ id: 'fld_cloud', name: '☁️ 云端同步工程', parentId: '' }];
+        const liveAssignments = {};
+        const liveProjects = [];
+        const domNodes = [];
+        const intervals = [];
+        const sandbox = {
+            console, Math, Date, JSON, Set, Map, Array, Object, String, Number, Boolean, RegExp, Error, Promise,
+            setTimeout, clearTimeout,
+            setInterval: (fn, ms) => { const id = { ms, fn }; intervals.push(id); return id; },
+            clearInterval: (id) => { const idx = intervals.indexOf(id); if (idx >= 0) intervals.splice(idx, 1); },
+            parseInt, parseFloat, isNaN, isFinite,
+            confirm: () => true, alert: () => {}, showToast: () => {},
+            addEventListener() {}, removeEventListener() {},
+            _reelsState: { tasks: [] },
+            API_BASE: 'http://127.0.0.1:0/api',
+            localStorage: { _m: new Map(), getItem(k) { return this._m.get(k) || null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); } },
+            document: {
+                hidden: false,
+                body: { appendChild(n) { domNodes.push(n); }, querySelector: () => null },
+                head: { appendChild() {} },
+                createElement: (tag) => ({
+                    tagName: tag.toUpperCase(), style: {}, dataset: {}, innerHTML: '', children: [],
+                    appendChild(c) { this.children.push(c); },
+                    addEventListener() {}, remove() {}, querySelectorAll: () => [], querySelector: () => null,
+                }),
+                getElementById: () => null,
+                addEventListener() {},
+            },
+            reelsSelectTask: () => {}, reelsUpdatePreview: () => {},
+            apiFetch: async (ep, init = {}) => {
+                const body = init.body ? JSON.parse(init.body) : {};
+                if (ep === 'settings/cloud-hub') {
+                    return { ok: true, json: async () => (init.method === 'POST' ? { settings: cloudHub.saveCloudHubSettings(body) } : cloudHub.loadCloudHubSettings()) };
+                }
+                if (ep === 'settings/cloud-hub/sync') {
+                    return { ok: true, json: async () => await cloudHub.syncFromCloudHub(body) };
+                }
+                if (ep === 'settings/cloud-hub/local-list') {
+                    return { ok: true, json: async () => cloudHub.loadLocalCloudProjectsRegistry(body) };
+                }
+                if (ep === 'settings/cloud-hub/local-get') {
+                    return { ok: true, json: async () => cloudHub.readLocalCloudProject(body) };
+                }
+                if (ep === 'settings/cloud-hub/download-project') {
+                    return { ok: true, json: async () => await cloudHub.downloadCloudProject(body) };
+                }
+                if (ep.endsWith('/live-projects/folders/list')) return { ok: true, json: async () => ({ folders: liveFolders, assignments: liveAssignments }) };
+                if (ep.endsWith('/live-projects/list')) return { ok: true, json: async () => liveProjects };
+                if (ep.endsWith('/live-projects/save')) {
+                    const id = body.id || `lp_${liveProjects.length + 1}`;
+                    const rec = { id, name: body.name, folderId: body.folderId || '', projectData: body.projectData };
+                    liveProjects.push(rec);
+                    if (body.folderId) liveAssignments[id] = body.folderId;
+                    return { ok: true, json: async () => ({ ok: true, id, item: rec }) };
+                }
+                return { ok: true, json: async () => ({ ok: true }) };
+            },
+        };
+        sandbox.window = sandbox;
+        sandbox.globalThis = sandbox;
+        vm.createContext(sandbox);
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-project.js'), 'utf8'), sandbox);
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8'), sandbox);
+
+        // Author creates two custom-named tabs on PC #1 and saves project via ReelsProject.collectProjectData + reelsBuildBatchTabsSnapshotForSave
+        const savedProjectJson = JSON.parse(vm.runInContext(`(() => {
+            _batchTableState.tabs = [
+                { id: 't_custom_1', name: '主日早安祷告', group: '12月特辑', materialDir: '', tasks: [{ id: 'k1', baseName: 'clip_a', ttsText: 'Amen' }] },
+                { id: 't_custom_2', name: '跨年恩典祝福', group: '12月特辑', materialDir: '', tasks: [{ id: 'k2', baseName: 'clip_b', ttsText: 'Grace' }] },
+            ];
+            _batchTableState.activeTabId = 't_custom_1';
+            const snap = window.reelsBuildBatchTabsSnapshotForSave();
+            const allTasks = snap.tabs.flatMap(tb => tb.tasks);
+            return JSON.stringify(window.ReelsProject.collectProjectData({
+                name: snap.name,
+                tabs: snap.tabs,
+                activeTabId: snap.activeTabId,
+                collapsedTabGroups: snap.collapsedTabGroups,
+                tasks: allTasks,
+            }));
+        })()`, sandbox));
+
+        assert.strictEqual(savedProjectJson.name, '主日早安祷告_跨年恩典祝福', 'Saved multi-tab project must carry joined custom tab names');
+        assert.deepStrictEqual(savedProjectJson.tabs.map(t => t.name), ['主日早安祷告', '跨年恩典祝福'], 'Saved project must serialize all custom user tab names');
+
+        // 3. Simulate Cloudflare Worker where user replaces ONLY single google_drive_url from Link A -> Link B on the SAME day
+        let currentWorkerDriveUrl = 'https://drive.google.com/file/d/1MorningDriveFileIdAAA111/view';
+        const morningPayload = {
+            version: '2.0',
+            name: '早安旧贴',
+            tabs: [{ id: 'tb_m', name: '早安旧贴', tasks: [{ id: 'm1', baseName: 'morning_1' }] }],
+        };
+        global.fetch = async (reqUrl) => {
+            const u = String(reqUrl);
+            if (u.includes('cf-hub-demo.example.workers.dev')) {
+                return {
+                    ok: true,
+                    status: 200,
+                    headers: new Map([['content-type', 'application/json']]),
+                    text: async () => JSON.stringify({
+                        groq_keys: ['gsk_test_sync_key_1'],
+                        google_drive_url: currentWorkerDriveUrl,
+                    }),
+                };
+            }
+            if (u.includes('1MorningDriveFileIdAAA111')) {
+                if (u.includes('/view')) {
+                    return { ok: true, status: 200, headers: new Map([['content-type', 'text/html']]), text: async () => '<title>早安旧贴.json - Google Drive</title>' };
+                }
+                return {
+                    ok: true,
+                    status: 200,
+                    headers: new Map([
+                        ['content-type', 'application/json'],
+                        ['content-disposition', "attachment; filename*=UTF-8''%E6%97%A9%E5%AE%89%E6%97%A7%E8%B4%B4.json"],
+                    ]),
+                    text: async () => JSON.stringify(morningPayload),
+                };
+            }
+            if (u.includes('1EveningDriveFileIdBBB222')) {
+                const todayIso = new Date().toISOString().slice(0, 10);
+                if (u.includes('/view')) {
+                    return { ok: true, status: 200, headers: new Map([['content-type', 'text/html']]), text: async () => `<title>主日早安祷告_${todayIso}.json - Google Drive</title>` };
+                }
+                return {
+                    ok: true,
+                    status: 200,
+                    headers: new Map([
+                        ['content-type', 'application/json'],
+                        ['content-disposition', `attachment; filename*=UTF-8''%E4%B8%BB%E6%97%A5%E6%97%A9%E5%AE%89%E7%A5%B7%E5%91%8A_${todayIso}.json`],
+                    ]),
+                    text: async () => JSON.stringify(savedProjectJson),
+                };
+            }
+            return { ok: false, status: 404, headers: new Map(), text: async () => 'Not Found' };
+        };
+
+        // Configure PC #2 with Cloudflare Hub URL AND an old local_pinned_drive_url to prove replacement overrides stale pin
+        cloudHub.saveCloudHubSettings({
+            hub_url: 'https://cf-hub-demo.example.workers.dev',
+            local_pinned_drive_url: 'https://drive.google.com/file/d/1MorningDriveFileIdAAA111/view',
+            poll_interval_sec: 60,
+            auto_prefetch_latest: true,
+        });
+
+        const sync1 = await cloudHub.syncFromCloudHub({ sync_mode: 'merge' });
+        assert.strictEqual(sync1.status, 'success');
+        assert.strictEqual(sync1.remote_single_changed, true);
+        assert.ok(sync1.settings.daily_projects[0].url.includes('1MorningDriveFileIdAAA111'));
+
+        // Same link polled again -> remote_single_changed & hub_changed must be false
+        const syncSame = await cloudHub.syncFromCloudHub({ sync_mode: 'merge' });
+        assert.strictEqual(syncSame.remote_single_changed, false);
+        assert.strictEqual(syncSame.hub_changed, false);
+
+        // Now user replaces ONLY google_drive_url in Cloudflare Worker with Link B on the same day!
+        currentWorkerDriveUrl = 'https://drive.google.com/file/d/1EveningDriveFileIdBBB222/view';
+
+        // Trigger PC #2 background heartbeat check (`reelsCheckCloudProjectUpdates({ reason: 'interval' })`)
+        vm.runInContext(`
+            _batchTableState.tabs = [{ id: 'tab_blank', name: '默认', group: '', materialDir: '', tasks: [] }];
+            _batchTableState.activeTabId = 'tab_blank';
+        `, sandbox);
+
+        const checkRes = await sandbox.window.reelsCheckCloudProjectUpdates({ reason: 'interval', silentToast: true });
+        assert.strictEqual(checkRes.ok, true);
+        assert.strictEqual(checkRes.remoteSingleChanged, true, 'Replacing google_drive_url in Cloudflare must flag remoteSingleChanged=true');
+        assert.strictEqual(checkRes.hubChanged, true, 'Replacing google_drive_url in Cloudflare must flag hubChanged=true');
+        assert.strictEqual(checkRes.autoDownloaded, 1, 'With auto_prefetch_latest=true, heartbeat must prefetch the newly replaced cloud project automatically');
+        assert.ok(intervals.some(it => it.ms === 60000), 'Polling scheduler must arm 60s heartbeat timer');
+
+        const latestCfgAfterReplace = cloudHub.loadCloudHubSettings();
+        assert.ok(latestCfgAfterReplace.daily_projects[0].url.includes('1EveningDriveFileIdBBB222'), 'Newly replaced Cloudflare single link must sit at #1 even on same day in merge mode');
+        assert.strictEqual(latestCfgAfterReplace.local_pinned_drive_url, '', 'Stale local_pinned_drive_url must be cleared when Cloudflare single link is replaced');
+
+        // 4. Even if downloaded with legacy generic title ('临时云端工程'), real user tab names MUST be preserved 100%!
+        const dlEvening = await cloudHub.downloadCloudProject({
+            url: 'https://drive.google.com/file/d/1EveningDriveFileIdBBB222/view',
+            title: '临时云端工程',
+            skip_media_download: true,
+        });
+        assert.strictEqual(dlEvening.resolved_title, '主日早安祷告 · 跨年恩典祝福', 'Generic 临时云端工程 input title must be discarded in favor of real user tab names');
+
+        const importedNames = JSON.parse(await vm.runInContext(`(async () => {
+            const dl = ${JSON.stringify(dlEvening)};
+            const label = _resolveCleanCloudFallbackLabel({ title: '临时云端工程', date: '2026-12-02' }, dl);
+            await _applyDownloadedCloudProjectToBatchTable(dl.project, dl.saved_path, 'append', label, {
+                cloudKey: 'gdrive:1EveningDriveFileIdBBB222',
+                cloudUrl: 'https://drive.google.com/file/d/1EveningDriveFileIdBBB222/view',
+            });
+            return JSON.stringify(_batchTableState.tabs.map(t => ({ name: t.name, group: t.group })));
+        })()`, sandbox));
+
+        assert.deepStrictEqual(
+            importedNames,
+            [
+                { name: '主日早安祷告', group: '12月特辑' },
+                { name: '跨年恩典祝福', group: '12月特辑' },
+            ],
+            'Workspace tabs must preserve exact original user tab names & groups with zero 临时云端工程 / 临时标签 pollution'
+        );
+    } finally {
+        global.fetch = origFetch;
+        settingsMod.getBackendDir = origGetBackendDir;
+        try { fs.rmSync(tempRoot, { recursive: true, force: true }); } catch (_) {}
+    }
+});
+
+test('Cloudflare multi-link collaboration (google_drive_urls) + isolated save-copy to user folder without overwriting old same-name role tabs', async () => {
+    const os = require('os');
+    const vm = require('vm');
+    const settingsMod = require('../electron/services/settings');
+    const origGetBackendDir = settingsMod.getBackendDir;
+    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vk_multilink_copy_'));
+    const tempBackend = path.join(tempRoot, 'backend');
+    fs.mkdirSync(tempBackend, { recursive: true });
+    settingsMod.getBackendDir = () => tempBackend;
+
+    const origFetch = global.fetch;
+    try {
+        delete require.cache[require.resolve('../electron/services/cloud-hub')];
+        const cloudHub = require('../electron/services/cloud-hub');
+
+        // 1. Cloudflare Worker configured with multiple collaborative links (different timeslots & authors)
+        let workerLinks = [
+            { title: '08:00 早场 · 祷告文案', author: '成员A', note: '第一波', url: 'https://drive.google.com/file/d/1SlotMorningAAA11111/view' },
+            'https://drive.google.com/file/d/1SlotNoonBBBBBB22222/view',
+        ];
+        global.fetch = async (reqUrl) => {
+            const u = String(reqUrl);
+            if (u.includes('cf-multilink.example.workers.dev')) {
+                return {
+                    ok: true,
+                    status: 200,
+                    headers: new Map([['content-type', 'application/json']]),
+                    text: async () => JSON.stringify({
+                        groq_keys: ['gsk_multi_1'],
+                        google_drive_urls: workerLinks,
+                    }),
+                };
+            }
+            if (u.includes('1SlotNoonBBBBBB22222') && u.includes('/view')) {
+                return { ok: true, status: 200, headers: new Map([['content-type', 'text/html']]), text: async () => '<title>14点午场热点文案.json - Google Drive</title>' };
+            }
+            if (u.includes('1SlotEveningCCC33333') && u.includes('/view')) {
+                return { ok: true, status: 200, headers: new Map([['content-type', 'text/html']]), text: async () => '<title>20点晚场恩典文案.json - Google Drive</title>' };
+            }
+            return { ok: true, status: 200, headers: new Map([['content-type', 'text/html']]), text: async () => '<title>早场祷告.json - Google Drive</title>' };
+        };
+
+        cloudHub.saveCloudHubSettings({ hub_url: 'https://cf-multilink.example.workers.dev' });
+        const syncInitial = await cloudHub.syncFromCloudHub({ sync_mode: 'merge' });
+        assert.strictEqual(syncInitial.status, 'success');
+        assert.strictEqual(syncInitial.remote_single_changed, true);
+        assert.strictEqual(syncInitial.settings.daily_projects.length, 2, 'Both collaborative Cloudflare links must be listed simultaneously');
+        assert.strictEqual(syncInitial.settings.daily_projects[0].title, '08:00 早场 · 祷告文案');
+        assert.ok(syncInitial.settings.daily_projects[0].note.includes('成员A'));
+        assert.strictEqual(syncInitial.settings.daily_projects[1].title, '14点午场热点文案');
+
+        // Adding a 3rd evening collaborative link in Cloudflare flags remote_single_changed=true & keeps all 3 active in order
+        workerLinks = [
+            { title: '20:00 晚场 · 恩典文案', author: '成员C', url: 'https://drive.google.com/file/d/1SlotEveningCCC33333/view' },
+            ...workerLinks,
+        ];
+        const syncAdded = await cloudHub.syncFromCloudHub({ sync_mode: 'merge' });
+        assert.strictEqual(syncAdded.remote_single_changed, true, 'Adding a new link into google_drive_urls must trigger update detection');
+        assert.strictEqual(syncAdded.settings.daily_projects.length, 3);
+        assert.strictEqual(syncAdded.settings.daily_projects[0].title, '20:00 晚场 · 恩典文案');
+
+        // 2. Verify same-name role tabs ('小孩子', '马克思') across different projects & saving independent copy to user folder
+        const liveFolders = [
+            { id: 'fld_cloud', name: '☁️ 云端同步工程', parentId: '' },
+            { id: 'fld_1201', name: '1201 日期贴', parentId: '' },
+            { id: 'fld_1202', name: '1202 日期贴', parentId: '' },
+        ];
+        const liveAssignments = { lp_old_1201_kid: 'fld_1201' };
+        const liveProjects = [
+            {
+                id: 'lp_old_1201_kid',
+                name: '小孩子',
+                folderId: 'fld_1201',
+                projectData: { tasks: [{ id: 'old1', ttsText: '1201旧文案不可被覆盖' }] },
+            },
+        ];
+
+        const sandbox = {
+            console, Math, Date, JSON, Set, Map, Array, Object, String, Number, Boolean, RegExp, Error, Promise,
+            setTimeout, clearTimeout, setInterval: () => 1, clearInterval: () => {},
+            parseInt, parseFloat, isNaN, isFinite,
+            confirm: () => true, alert: () => {}, showToast: () => {}, prompt: () => '新建测试文件夹',
+            addEventListener() {}, removeEventListener() {},
+            _reelsState: { tasks: [] },
+            API_BASE: 'http://127.0.0.1:0/api',
+            localStorage: { _m: new Map(), getItem(k) { return this._m.get(k) || null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); } },
+            document: {
+                hidden: false,
+                body: { appendChild() {}, querySelector: () => null },
+                head: { appendChild() {} },
+                createElement: (tag) => ({
+                    tagName: tag.toUpperCase(), style: {}, dataset: {}, innerHTML: '', children: [],
+                    appendChild(c) { this.children.push(c); },
+                    addEventListener() {}, remove() {}, querySelectorAll: () => [], querySelector: () => null,
+                }),
+                getElementById: () => null,
+                addEventListener() {},
+            },
+            reelsSelectTask: () => {}, reelsUpdatePreview: () => {},
+            apiFetch: async (ep, init = {}) => {
+                const body = init.body ? JSON.parse(init.body) : {};
+                if (ep === 'settings/cloud-hub') {
+                    return { ok: true, json: async () => (init.method === 'POST' ? { settings: cloudHub.saveCloudHubSettings(body) } : cloudHub.loadCloudHubSettings()) };
+                }
+                if (ep.endsWith('/live-projects/folders/list')) {
+                    return { ok: true, json: async () => ({ folders: liveFolders, assignments: liveAssignments }) };
+                }
+                if (ep.endsWith('/live-projects/folders/create')) {
+                    const f = { id: `fld_new_${liveFolders.length + 1}`, name: body.name, parentId: '' };
+                    liveFolders.push(f);
+                    return { ok: true, json: async () => ({ folder: f }) };
+                }
+                if (ep.endsWith('/live-projects/list')) {
+                    return { ok: true, json: async () => liveProjects };
+                }
+                if (ep.endsWith('/live-projects/save')) {
+                    const existingIdx = body.id ? liveProjects.findIndex(x => x.id === body.id) : -1;
+                    const id = body.id || `lp_${liveProjects.length + 1}`;
+                    const rec = { id, name: body.name, folderId: body.folderId || '', projectData: body.projectData };
+                    if (existingIdx >= 0) liveProjects[existingIdx] = rec;
+                    else liveProjects.push(rec);
+                    if (body.folderId) liveAssignments[id] = body.folderId;
+                    return { ok: true, json: async () => ({ success: true, id, item: rec }) };
+                }
+                return { ok: true, json: async () => ({ ok: true }) };
+            },
+        };
+        sandbox.window = sandbox;
+        sandbox.globalThis = sandbox;
+        vm.createContext(sandbox);
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-project.js'), 'utf8'), sandbox);
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8'), sandbox);
+
+        // Pre-populate workspace with yesterday's '小孩子' tab bound to folder '1201 日期贴'
+        vm.runInContext(`
+            _batchTableState.tabs = [{
+                id: 'tab_old_1201',
+                name: '小孩子',
+                group: '',
+                hidden: false,
+                libraryTemplateId: 'lp_old_1201_kid',
+                libraryFolderId: 'fld_1201',
+                tasks: [{ id: 'old1', ttsText: '1201旧文案不可被覆盖' }],
+            }];
+            _batchTableState.activeTabId = 'tab_old_1201';
+            window._reelsState.tasks = [{ id: 'old1', ttsText: '1201旧文案不可被覆盖' }];
+        `, sandbox);
+
+        // Apply Morning Cloud Project (cloudKey='gdrive:Morning1') with copyToFolderSpec -> 'fld_1202' ('1202 日期贴')
+        const morningCloudPayload = {
+            version: '2.0',
+            name: '早场文案',
+            tabs: [
+                { id: 'cm1', name: '小孩子', tasks: [{ id: 'm_kid', ttsText: '1202早场小孩子文案' }] },
+                { id: 'cm2', name: '马克思', tasks: [{ id: 'm_max', ttsText: '1202早场马克思文案' }] },
+            ],
+        };
+        const applyMorningRes = JSON.parse(await vm.runInContext(`(async () => {
+            const res = await _applyDownloadedCloudProjectToBatchTable(
+                ${JSON.stringify(morningCloudPayload)},
+                '',
+                'append',
+                '08:00 早场 · 祷告文案',
+                {
+                    cloudKey: 'gdrive:Morning1',
+                    cloudUrl: 'https://drive.google.com/file/d/1SlotMorningAAA11111/view',
+                    entryDate: '2026-12-02',
+                    copyToFolderSpec: { copy_to_folder_mode: 'specific', copy_target_folder_id: 'fld_1202' },
+                    duplicateStrategy: 'replace',
+                }
+            );
+            return JSON.stringify({
+                res,
+                tabs: _batchTableState.tabs.map(t => ({
+                    id: t.id, name: t.name, hidden: t.hidden,
+                    cloudKey: t.cloudKey || '', copiedFromCloudKey: t.copiedFromCloudKey || '',
+                    libraryTemplateId: t.libraryTemplateId || '', libraryFolderId: t.libraryFolderId || '',
+                    firstText: t.tasks[0]?.ttsText || '',
+                })),
+            });
+        })()`, sandbox));
+
+        assert.strictEqual(applyMorningRes.res.usedUserCopyFolder, true);
+        assert.strictEqual(applyMorningRes.res.copiedFolderName, '1202 日期贴');
+
+        // Yesterday's 1201 '小孩子' MUST remain 100% intact (hidden in workspace, untouched in liveProjects!)
+        const old1201Record = liveProjects.find(x => x.id === 'lp_old_1201_kid');
+        assert.strictEqual(old1201Record.projectData.tasks[0].ttsText, '1201旧文案不可被覆盖', '1201 folder project must NEVER be overwritten!');
+        const oldWsTab = applyMorningRes.tabs.find(t => t.id === 'tab_old_1201');
+        assert.strictEqual(oldWsTab.hidden, true, 'Previous folder same-name tab must be safely tucked into background');
+        assert.strictEqual(oldWsTab.firstText, '1201旧文案不可被覆盖');
+
+        // Today's 1202 user folder gets an independent copy with cloudKey='' so local edits never mutate cloud sync original
+        const user1202Kid = liveProjects.find(x => liveAssignments[x.id] === 'fld_1202' && x.name === '小孩子');
+        const cloudOrigKid1 = liveProjects.find(x => liveAssignments[x.id] === 'fld_cloud' && x.name === '小孩子' && x.projectData?.cloudMeta?.cloudKey === 'gdrive:Morning1');
+        assert.ok(user1202Kid, 'Independent copy of 小孩子 must be saved into user folder 1202 日期贴');
+        assert.ok(cloudOrigKid1, 'Untouched cloud original of 小孩子 must remain in ☁️ 云端同步工程');
+        assert.notStrictEqual(user1202Kid.id, cloudOrigKid1.id, 'User folder copy and cloud original must have distinct IDs');
+
+        // Now sync a SECOND cloud project (Noon, cloudKey='gdrive:Noon2') ALSO having '小孩子' into ☁️ 云端同步工程 -> must NOT overwrite Morning's cloud original!
+        const noonCloudPayload = {
+            version: '2.0',
+            name: '午场文案',
+            tabs: [{ id: 'cn1', name: '小孩子', tasks: [{ id: 'n_kid', ttsText: '1202午场小孩子文案' }] }],
+        };
+        await vm.runInContext(`_applyDownloadedCloudProjectToBatchTable(
+            ${JSON.stringify(noonCloudPayload)},
+            '',
+            'append',
+            '14:00 午场文案',
+            {
+                cloudKey: 'gdrive:Noon2',
+                cloudUrl: 'https://drive.google.com/file/d/1SlotNoonBBBBBB22222/view',
+                entryDate: '2026-12-02',
+                copyToFolderSpec: { copy_to_folder_mode: 'auto_new' },
+                duplicateStrategy: 'replace',
+            }
+        )`, sandbox);
+
+        const cloudOrigKidMorningAfter = liveProjects.find(x => x.id === cloudOrigKid1.id);
+        const cloudOrigKidNoon = liveProjects.find(x => liveAssignments[x.id] === 'fld_cloud' && x.name === '小孩子' && x.projectData?.cloudMeta?.cloudKey === 'gdrive:Noon2');
+        assert.strictEqual(cloudOrigKidMorningAfter.projectData.tasks[0].ttsText, '1202早场小孩子文案', 'Morning cloud original in ☁️ 云端同步工程 must NOT be overwritten by Noon project!');
+        assert.ok(cloudOrigKidNoon, 'Noon cloud original must coexist in ☁️ 云端同步工程 under its own cloudKey');
+        assert.ok(liveFolders.some(f => f.name.includes('14:00 午场文案')), 'auto_new mode must automatically create dedicated folder in 🗂️ 工程项目');
+    } finally {
+        global.fetch = origFetch;
+        settingsMod.getBackendDir = origGetBackendDir;
+        try { fs.rmSync(tempRoot, { recursive: true, force: true }); } catch (_) {}
+    }
+});
+
+test('☁️ v4.7.11 总目录多层智能识别 + 卡片标题美化 + 历史归档跳过 + 8角色同名音频零串音/零旧声音回归测试', async () => {
+    const cloudHub = require('../electron/services/cloud-hub.js');
+    const curYear = new Date().getFullYear();
+
+    // 1. Smart date & batch time extraction (including underscore after DD and cross-year 2027)
+    assert.strictEqual(cloudHub.extractDateFromText('2026-12-03_0509_工程包 批量工程_80个任务.json'), '2026-12-03');
+    assert.strictEqual(cloudHub.extractDateFromText('1204 日期贴/2027-01-01_0510_工程包'), '2027-01-01');
+    assert.strictEqual(cloudHub.extractDateFromText('2026-12-02_0444_工程包 批量工程_80个任务.json 1201'), '2026-12-02');
+    assert.strictEqual(cloudHub.extractDateFromText('圣诞特辑', '12月3日'), `${curYear}-12-03`);
+    assert.strictEqual(cloudHub.extractBatchTimeFromText('1203/2026-12-03_0509_工程包'), '05:09');
+
+    // 2. Smart card title beautification
+    assert.strictEqual(
+        cloudHub.formatSmartFolderProjectTitle('批量工程_80个任务.json', '1204 日期贴/2026-12-04_0510_工程包', '2026-12-04'),
+        '日期贴 · 80个任务 (05:10)'
+    );
+    assert.strictEqual(
+        cloudHub.formatSmartFolderProjectTitle('批量工程_45个任务.json', '1204 圣诞文案-小美/2026-12-04_1420_工程包', '2026-12-04'),
+        '圣诞文案-小美 · 45个任务 (14:20)'
+    );
+    assert.strictEqual(
+        cloudHub.formatSmartFolderProjectTitle('批量工程_80个任务.json', '1203/2026-12-03_0509_工程包', '2026-12-03'),
+        '1203 · 80个任务 (05:09)'
+    );
+
+    // 3. 3-4 layer master folder crawl + same-day batch_time sorting + archive skip + stop descending into role audio dirs
+    const origFetch = global.fetch;
+    const requestedFolderIds = [];
+    try {
+        global.fetch = async (url) => {
+            const u = String(url);
+            const idMatch = u.match(/id=([^&#]+)/);
+            if (idMatch) requestedFolderIds.push(decodeURIComponent(idMatch[1]));
+            let html = '';
+            if (u.includes('id=MASTER_ROOT_V4711')) {
+                html = `
+                    <div class="flip-entry" id="entry-ARCHIVE_DIR_999999"><a href="https://drive.google.com/drive/folders/ARCHIVE_DIR_999999"><div class="flip-entry-title">📦 历史归档</div></a></div>
+                    <div class="flip-entry" id="entry-MONTH_2026_12_AAAA"><a href="https://drive.google.com/drive/folders/MONTH_2026_12_AAAA"><div class="flip-entry-title">2026年12月</div></a></div>
+                    <div class="flip-entry" id="entry-DAY_1203_BBBBBBBB"><a href="https://drive.google.com/drive/folders/DAY_1203_BBBBBBBB"><div class="flip-entry-title">1203</div></a></div>
+                `;
+            } else if (u.includes('id=MONTH_2026_12_AAAA')) {
+                html = `
+                    <div class="flip-entry" id="entry-DAY_1204_MAIN_CCCC"><a href="https://drive.google.com/drive/folders/DAY_1204_MAIN_CCCC"><div class="flip-entry-title">1204 日期贴</div></a></div>
+                    <div class="flip-entry" id="entry-DAY_1204_XMAS_DDDD"><a href="https://drive.google.com/drive/folders/DAY_1204_XMAS_DDDD"><div class="flip-entry-title">1204 圣诞文案-小美</div></a></div>
+                `;
+            } else if (u.includes('id=DAY_1204_MAIN_CCCC')) {
+                html = `<div class="flip-entry" id="entry-PKG_1204_0510_EEEE"><a href="https://drive.google.com/drive/folders/PKG_1204_0510_EEEE"><div class="flip-entry-title">2026-12-04_0510_工程包</div></a></div>`;
+            } else if (u.includes('id=PKG_1204_0510_EEEE')) {
+                html = `
+                    <div class="flip-entry" id="entry-JSON_1204_0510_FFFF"><a href="https://drive.google.com/file/d/JSON_1204_0510_FFFF/view"><div class="flip-entry-title">批量工程_80个任务.json</div></a></div>
+                    <div class="flip-entry" id="entry-ROLE_BRIAN_GGGGGG"><a href="https://drive.google.com/drive/folders/ROLE_BRIAN_GGGGGG"><div class="flip-entry-title">布莱恩</div></a></div>
+                    <div class="flip-entry" id="entry-ROLE_PHONE_HHHHHH"><a href="https://drive.google.com/drive/folders/ROLE_PHONE_HHHHHH"><div class="flip-entry-title">电话音</div></a></div>
+                `;
+            } else if (u.includes('id=DAY_1204_XMAS_DDDD')) {
+                html = `<div class="flip-entry" id="entry-PKG_1204_1420_IIII"><a href="https://drive.google.com/drive/folders/PKG_1204_1420_IIII"><div class="flip-entry-title">2026-12-04_1420_工程包</div></a></div>`;
+            } else if (u.includes('id=PKG_1204_1420_IIII')) {
+                html = `<div class="flip-entry" id="entry-JSON_1204_1420_JJJJ"><a href="https://drive.google.com/file/d/JSON_1204_1420_JJJJ/view"><div class="flip-entry-title">批量工程_45个任务.json</div></a></div>`;
+            } else if (u.includes('id=DAY_1203_BBBBBBBB')) {
+                html = `<div class="flip-entry" id="entry-PKG_1203_0509_KKKK"><a href="https://drive.google.com/drive/folders/PKG_1203_0509_KKKK"><div class="flip-entry-title">2026-12-03_0509_工程包</div></a></div>`;
+            } else if (u.includes('id=PKG_1203_0509_KKKK')) {
+                html = `<div class="flip-entry" id="entry-JSON_1203_0509_LLLL"><a href="https://drive.google.com/file/d/JSON_1203_0509_LLLL/view"><div class="flip-entry-title">批量工程_80个任务.json</div></a></div>`;
+            }
+            return { ok: true, status: 200, text: async () => html };
+        };
+
+        const found = await cloudHub.fetchGoogleDriveFolderProjects('https://drive.google.com/drive/folders/MASTER_ROOT_V4711?usp=drive_link');
+        assert.strictEqual(found.length, 3, 'Should discover all 3 nested packages up to depth 3');
+        assert.strictEqual(found[0].title, '圣诞文案-小美 · 45个任务 (14:20)', 'Same-day 14:20 batch must sort above 05:10 batch');
+        assert.strictEqual(found[1].title, '日期贴 · 80个任务 (05:10)');
+        assert.strictEqual(found[1].parent_folder_url, 'https://drive.google.com/drive/folders/PKG_1204_0510_EEEE', 'parent_folder_url must lock onto exact package folder');
+        assert.strictEqual(found[2].title, '1203 · 80个任务 (05:09)');
+        assert.ok(!requestedFolderIds.includes('ARCHIVE_DIR_999999'), 'Archive folder 📦 历史归档 must be skipped');
+        assert.ok(!requestedFolderIds.includes('ROLE_BRIAN_GGGGGG'), 'Role audio folders inside 工程包 must not be crawled during project listing');
+    } finally {
+        global.fetch = origFetch;
+    }
+
+    // 4. Multi-role identical-basename MP3 strict isolation + forced timeline.sources voice overwrite
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-role-audio-test-'));
+    try {
+        const fakeMp3Buf = Buffer.concat([Buffer.from('ID3\x04\x00\x00\x00\x00\x00\x10'), Buffer.alloc(512, 0x55)]);
+        const oldYesterdayAudio = path.join(tempDir, 'old_1201', '布莱恩', '20261201-Dec1_1-工程', '人声音频', 'Stereo_0001_December 3, Dec.mp3');
+        const todayPhoneAudio = path.join(tempDir, 'pkg_1203', '电话音', '20261203-December 3_1-工程', '人声音频', 'Stereo_0001_December 3, Dec.mp3');
+        const todayBrianAudio = path.join(tempDir, 'pkg_1203', '布莱恩', '20261203-December 3_1-工程', '人声音频', 'Stereo_0001_December 3, Dec.mp3');
+
+        fs.mkdirSync(path.dirname(oldYesterdayAudio), { recursive: true });
+        fs.mkdirSync(path.dirname(todayPhoneAudio), { recursive: true });
+        fs.writeFileSync(oldYesterdayAudio, fakeMp3Buf);
+        fs.writeFileSync(todayPhoneAudio, fakeMp3Buf);
+
+        // Step A: Before 布莱恩's audio is downloaded, ONLY 电话音 and old_1201 exist on disk -> 布莱恩 MUST NOT steal 电话音 or old_1201!
+        const partialProject = {
+            tabs: [
+                {
+                    id: 'tab_brian',
+                    name: '1203布莱恩日期贴',
+                    tasks: [{
+                        audioPath: 'Z:\\ CreatorPC\\2026-12-03_0509_工程包\\布莱恩\\20261203-December 3_1-工程\\人声音频\\Stereo_0001_December 3, Dec.mp3',
+                    }],
+                },
+                {
+                    id: 'tab_phone',
+                    name: '1203电话音日期贴',
+                    tasks: [{
+                        audioPath: 'Z:\\CreatorPC\\2026-12-03_0509_工程包\\电话音\\20261203-December 3_1-工程\\人声音频\\Stereo_0001_December 3, Dec.mp3',
+                    }],
+                },
+            ],
+        };
+        const partialStats = cloudHub.relinkProjectMediaPaths(partialProject, path.join(tempDir, 'pkg_1203'), [path.join(tempDir, 'old_1201')]);
+        assert.strictEqual(partialProject.tabs[1].tasks[0].audioPath, todayPhoneAudio, '电话音 must relink to 电话音 MP3');
+        assert.ok(partialProject.tabs[0].tasks[0].audioPath.startsWith('Z:\\'), '布莱恩 must NOT steal 电话音 or 1201 MP3 when 布莱恩 file is missing');
+        assert.strictEqual(partialStats.missing, 1, '布莱恩 missing audio must be reported as missing so cloud downloader fetches it');
+
+        // Step B: Now 布莱恩's true MP3 is downloaded, AND task had stale oldYesterdayAudio in timeline.sources & audioSrcUrl!
+        fs.mkdirSync(path.dirname(todayBrianAudio), { recursive: true });
+        fs.writeFileSync(todayBrianAudio, fakeMp3Buf);
+
+        const fullProject = {
+            tabs: [
+                {
+                    id: 'tab_brian',
+                    name: '1203布莱恩日期贴',
+                    tasks: [{
+                        audioPath: 'Z:\\CreatorPC\\2026-12-03_0509_工程包\\布莱恩\\20261203-December 3_1-工程\\人声音频\\Stereo_0001_December 3, Dec.mp3',
+                        audioSrcUrl: `local-media:///${oldYesterdayAudio.replace(/\\/g, '/')}`,
+                        timeline: {
+                            sources: { src_voice_1: { id: 'src_voice_1', path: oldYesterdayAudio } },
+                            clips: [{ id: 'clip_v1', track: 'voice', sourceId: 'src_voice_1' }],
+                        },
+                    }],
+                },
+                {
+                    id: 'tab_phone',
+                    name: '1203电话音日期贴',
+                    tasks: [{
+                        audioPath: 'Z:\\CreatorPC\\2026-12-03_0509_工程包\\电话音\\20261203-December 3_1-工程\\人声音频\\Stereo_0001_December 3, Dec.mp3',
+                    }],
+                },
+            ],
+        };
+        cloudHub.relinkProjectMediaPaths(fullProject, path.join(tempDir, 'pkg_1203'));
+        const brianTask = fullProject.tabs[0].tasks[0];
+        const phoneTask = fullProject.tabs[1].tasks[0];
+        assert.strictEqual(brianTask.audioPath, todayBrianAudio, '布莱恩 must strictly bind to 布莱恩 MP3');
+        assert.strictEqual(phoneTask.audioPath, todayPhoneAudio, '电话音 must strictly bind to 电话音 MP3');
+        assert.strictEqual(brianTask.audioSrcUrl, null, 'Stale audioSrcUrl pointing to old file must be cleared');
+        assert.strictEqual(
+            brianTask.timeline.sources.src_voice_1.path,
+            todayBrianAudio,
+            'timeline.sources voice path MUST be overwritten with today Brian MP3 even when yesterday file still exists on disk'
+        );
+    } finally {
+        try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch (_) {}
+    }
+});
+
+test('🛡️ v4.7.11 渲染进程防崩溃 (ASUS OOM / -36861): 贴纸隐藏 Video LRU 淘汰、离屏 Canvas 归零与离线 Crashpad 守护验证', () => {
+    const vm = require('vm');
+    const overlaySrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay.js'), 'utf8');
+    const createdVideos = [];
+    const hostChildren = [];
+    const makeDomNode = (tag) => {
+        const node = {
+            tagName: String(tag || '').toUpperCase(),
+            style: {},
+            parentNode: null,
+            paused: false,
+            src: '',
+            attributes: {},
+            setAttribute(k, v) { this.attributes[k] = v; },
+            removeAttribute(k) { delete this.attributes[k]; if (k === 'src') this.src = ''; },
+            addEventListener() {},
+            load() {},
+            play() { this.paused = false; return Promise.resolve(); },
+            pause() { this.paused = true; },
+            appendChild(child) {
+                child.parentNode = this;
+                if (this.id === 'reels-overlay-video-decoder-host' && !hostChildren.includes(child)) {
+                    hostChildren.push(child);
+                }
+            },
+            removeChild(child) {
+                child.parentNode = null;
+                const idx = hostChildren.indexOf(child);
+                if (idx >= 0) hostChildren.splice(idx, 1);
+            },
+            remove() {
+                if (this.parentNode) this.parentNode.removeChild(this);
+            },
+            getContext() {
+                return {
+                    clearRect() {}, fillRect() {}, drawImage() {}, save() {}, restore() {},
+                    beginPath() {}, arc() {}, fill() {}, stroke() {}, measureText: () => ({ width: 10 }),
+                    createLinearGradient: () => ({ addColorStop() {} }),
+                    createRadialGradient: () => ({ addColorStop() {} }),
+                };
+            },
+        };
+        if (node.tagName === 'VIDEO') createdVideos.push(node);
+        return node;
+    };
+
+    const docMock = {
+        body: makeDomNode('body'),
+        createElement: (tag) => makeDomNode(tag),
+    };
+    const sandbox = {
+        window: null,
+        document: docMock,
+        Image: function () { this.onload = null; this.onerror = null; },
+        console,
+        Math, Date, Number, String, Boolean, Array, Object, Set, Map, RegExp, Promise,
+        parseInt, parseFloat, isNaN, isFinite,
+        setTimeout: () => 0, clearTimeout: () => {},
+        module: { exports: {} },
+        exports: {},
+    };
+    sandbox.window = sandbox;
+    vm.createContext(sandbox);
+    vm.runInContext(overlaySrc, sandbox);
+
+    const RO = sandbox.module.exports;
+    assert.strictEqual(typeof RO.pruneMediaCaches, 'function', 'ReelsOverlay.pruneMediaCaches must be exposed');
+
+    // Request 6 distinct overlay videos -> LRU cap must keep at most 4 active decoders and pause/detach the oldest 2!
+    for (let i = 1; i <= 6; i++) {
+        RO._getCachedVideo(`file:///C:/stickers/fx_${i}.webm`);
+    }
+    assert.strictEqual(RO._getMediaCacheStats().videos, 4, 'Active cached overlay <video> decoders must be capped at 4');
+    assert.strictEqual(hostChildren.length, 4, 'Hidden DOM video host must only retain 4 live <video> elements');
+    assert.strictEqual(createdVideos[0].paused, true, 'Evicted <video> #1 must be paused');
+    assert.strictEqual(createdVideos[0].parentNode, null, 'Evicted <video> #1 must be detached from DOM');
+
+    RO.pruneMediaCaches({ keepVideos: 0 });
+    assert.strictEqual(RO._getMediaCacheStats().videos, 0, 'pruneMediaCaches({ keepVideos: 0 }) must release all cached <video> decoders on tab switch');
+    assert.strictEqual(hostChildren.length, 0, 'All <video> elements must be detached after prune');
+
+    const tplSrc = fs.readFileSync(path.join(ROOT, 'src/reels-templates.js'), 'utf8');
+    const mainSrc = fs.readFileSync(path.join(ROOT, 'electron/main.js'), 'utf8');
+    assert.ok(tplSrc.includes('stageCanvas.width = 0;'), 'reels-templates.js must zero offscreen 1080x1920 stageCanvas in finally');
+    assert.ok(mainSrc.includes('uploadToServer: false'), 'electron/main.js must initialize local-only offline crashReporter');
 });

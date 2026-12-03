@@ -746,8 +746,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
         }
         return ipcRenderer.invoke('get-media-duration-detail', localMediaUrlToPath(filePath));
     },
+    prepareCompatibleVideoPreview: (filePath) => {
+        if (!filePath || typeof filePath !== 'string') {
+            return Promise.resolve({ ok: false, errorCode: 'EMPTY_PATH', reason: '视频路径为空' });
+        }
+        return ipcRenderer.invoke('prepare-compatible-video-preview', localMediaUrlToPath(filePath));
+    },
     saveRenderedAudio: (wavData) => ipcRenderer.invoke('save-rendered-audio', wavData),
-    readFileBuffer: (filePath) => ipcRenderer.invoke('read-file-buffer', filePath),
+    readFileBuffer: (filePath) => ipcRenderer.invoke('read-file-buffer', localMediaUrlToPath(filePath)),
     // 分层 PNG 序列导出
     savePngFrame: (opts) => ipcRenderer.invoke('save-png-frame', opts),
     exportAudioMp3: (opts) => ipcRenderer.invoke('export-audio-mp3', opts),

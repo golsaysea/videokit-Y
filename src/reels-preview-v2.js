@@ -73,6 +73,9 @@
         wasDocumentHidden: false,
         isFullscreenFallback: false,
         _wasIntroRestricted: null,
+        compatUrlMap: new Map(),
+        compatPending: new Map(),
+        compatFailed: new Map(),
     };
     const watermarkImageCache = new Map();
     const REVERB_PRESETS = {
@@ -496,17 +499,25 @@
                 if (state.isOpen && state.isPlaying) playMedia();
             });
             if (media.tagName === 'VIDEO') {
+                media.dataset.rpv2ManagedCompat = 'true';
                 media.addEventListener('error', () => {
-                    // 文件不存在、编码不支持时，反复重新加载同一来源不会恢复，
-                    // 只会制造三轮错误并掩盖真正的媒体路径。保留可诊断信息，
-                    // 让用户修正素材后使用 ↻ 手动重载。
+                    // 文件不存在、编码不支持时，先尝试按需生成兼容 SDR MP4 预览并自动恢复；
+                    // 仅当转码仍失败或目标本身是目录/缺失时保留诊断信息。
+                    if (!media.getAttribute('src')) return;
                     const code = media.error?.code || 0;
                     const source = media.currentSrc || media.getAttribute('src') || '(空来源)';
                     console.error(`[PreviewV2] ${media.dataset.role || 'video'} 无法读取 (code ${code}): ${source}`);
-                    const title = state.root?.querySelector('[data-role="title"]');
-                    if (title) title.textContent = `视频无法读取（${media.dataset.role || 'video'}），请检查文件后点 ↻`;
+                    requestCompatibleVideoFallback(media, code, source);
                 });
                 media.addEventListener('stalled', () => scheduleMediaRecovery(`stalled:${media.dataset.role || 'video'}`, false, 900));
+            } else if (media.tagName === 'AUDIO' && (media === state.audio || media === state.bgmAudio)) {
+                media.addEventListener('error', () => {
+                    if (!media.getAttribute('src')) return;
+                    const code = media.error?.code || 0;
+                    const source = media.currentSrc || media.getAttribute('src') || '(空来源)';
+                    console.error(`[PreviewV2] ${media.dataset.role || 'audio'} 无法解码或读取 (code ${code}): ${source}`);
+                    requestCompatibleAudioFallback(media, code, source);
+                });
             }
             media.addEventListener('ended', onMediaEnded);
         }
@@ -781,6 +792,9 @@
 
         const resumeAt = getCurrentTime();
         const wasPlaying = state.isPlaying;
+        if (reason === 'manual-refresh') {
+            state.compatFailed.clear();
+        }
         state.recoveryAttempts += 1;
         state.recoveryInProgress = true;
         const title = state.root?.querySelector('[data-role="title"]');
@@ -1368,11 +1382,13 @@
         state.bgVideo._reelsPreviewCleanup?.();
         state.bgVideo.pause();
         state.bgFadeVideo.pause();
+        delete state.bgVideo.dataset.logicalSourcePath;
+        delete state.bgFadeVideo.dataset.logicalSourcePath;
         state.bgVideo.removeAttribute('src');
         state.bgFadeVideo.removeAttribute('src');
 
         if (!bgPath) return;
-        const url = toPlayablePath(bgPath);
+        const url = toCompatOrPlayablePath(bgPath);
         if (isImagePath(bgPath)) {
             const img = new Image();
             img.onload = () => {
@@ -1382,6 +1398,11 @@
             img.onerror = () => render();
             img.src = url;
         } else {
+            if (isDirectorySourcePath(bgPath)) {
+                setPreviewTitleStatus('所选背景路径是文件夹而非视频（bg-video），请选择具体视频文件或使用多视频模式');
+                return;
+            }
+            state.bgVideo.dataset.logicalSourcePath = bgPath;
             window.reelsPrimeBackgroundVideo?.(state.bgVideo, bgPath, render);
             window.reelsLoadBackgroundPoster?.(bgPath).then(image => { if (state.bgSig === sig) { state.bgPoster = image; render(); } });
             state.bgVideo.src = url;
@@ -1396,9 +1417,11 @@
         state.audioSig = sig;
         state._wasIntroRestricted = null;
         state.audio.pause();
+        delete state.audio.dataset.logicalSourcePath;
         state.audio.removeAttribute('src');
         if (audioPath) {
-            state.audio.src = toPlayablePath(audioPath);
+            state.audio.dataset.logicalSourcePath = audioPath;
+            state.audio.src = toCompatOrPlayablePath(audioPath);
             state.audio.load();
         }
     }
@@ -1409,9 +1432,11 @@
         if (!force && sig === state.bgmSig) return;
         state.bgmSig = sig;
         state.bgmAudio.pause();
+        delete state.bgmAudio.dataset.logicalSourcePath;
         state.bgmAudio.removeAttribute('src');
         if (bgmPath) {
-            state.bgmAudio.src = toPlayablePath(bgmPath);
+            state.bgmAudio.dataset.logicalSourcePath = bgmPath;
+            state.bgmAudio.src = toCompatOrPlayablePath(bgmPath);
             state.bgmAudio.load();
         }
     }
@@ -1482,10 +1507,11 @@
         state.contentSig = sig;
         state.contentImage = null;
         state.contentVideo.pause();
+        delete state.contentVideo.dataset.logicalSourcePath;
         state.contentVideo.removeAttribute('src');
 
         if (!contentPath) return;
-        const url = toPlayablePath(contentPath);
+        const url = toCompatOrPlayablePath(contentPath);
         if (isImagePath(contentPath)) {
             const img = new Image();
             img.onload = () => {
@@ -1494,6 +1520,7 @@
             };
             img.src = url;
         } else {
+            state.contentVideo.dataset.logicalSourcePath = contentPath;
             state.contentVideo.src = url;
             state.contentVideo.load();
         }
@@ -1510,9 +1537,11 @@
         if (!force && sig === state.hookSig) return;
         state.hookSig = sig;
         state.hookVideo.pause();
+        delete state.hookVideo.dataset.logicalSourcePath;
         state.hookVideo.removeAttribute('src');
         if (hookPath) {
-            state.hookVideo.src = toPlayablePath(hookPath);
+            state.hookVideo.dataset.logicalSourcePath = hookPath;
+            state.hookVideo.src = toCompatOrPlayablePath(hookPath);
             state.hookVideo.playbackRate = Math.max(0.01, numberOr(task && task.hookSpeed, 1));
             state.hookVideo.load();
         }
@@ -1525,9 +1554,10 @@
         state.coverSig = sig;
         state.coverImage = null;
         state.coverVideo.pause();
+        delete state.coverVideo.dataset.logicalSourcePath;
         state.coverVideo.removeAttribute('src');
         if (!coverPath) return;
-        const url = toPlayablePath(coverPath);
+        const url = toCompatOrPlayablePath(coverPath);
         if (isImagePath(coverPath)) {
             const img = new Image();
             img.onload = () => {
@@ -1537,6 +1567,7 @@
             img.onerror = () => render();
             img.src = url;
         } else {
+            state.coverVideo.dataset.logicalSourcePath = coverPath;
             state.coverVideo.src = url;
             state.coverVideo.load();
         }
@@ -2176,7 +2207,11 @@
         };
 
         const assign = (video, clip, gain) => {
-            const url = toPlayablePath(clip.path);
+            const compatKey = normalizeCompatKey(clip.path);
+            if (compatKey && state.compatPending.has(compatKey) && video.dataset.multiPath === clip.path) {
+                return;
+            }
+            const url = toCompatOrPlayablePath(clip.path);
             
             const norm = (s) => {
                 if (!s) return '';
@@ -2194,6 +2229,7 @@
             if (video.dataset.multiPath !== clip.path || norm(video.src) !== norm(url)) {
                 video.pause();
                 video.dataset.multiPath = clip.path;
+                video.dataset.logicalSourcePath = clip.path;
                 window.reelsPrimeBackgroundVideo?.(video, clip.path, render);
                 window.reelsLoadBackgroundPoster?.(clip.path).then(() => { if (video.dataset.multiPath === clip.path) render(); });
                 video.src = url;
@@ -3721,6 +3757,160 @@
         }
         if (/^(file:|blob:|data:|https?:)/i.test(path)) return path;
         return path;
+    }
+
+    function normalizeCompatKey(rawPath) {
+        if (!rawPath) return '';
+        let s = String(rawPath).trim();
+        if (typeof window._normalizeLocalMediaPath === 'function' && /^(?:local-media|file):\/\//i.test(s)) {
+            s = window._normalizeLocalMediaPath(s);
+        } else if (/^(?:local-media|file):\/\//i.test(s)) {
+            s = s.replace(/^(?:local-media|file):\/\/+/i, '').split('?')[0].split('#')[0];
+            try { s = decodeURIComponent(s); } catch (_) {}
+            if (s.startsWith('/') && /^[a-zA-Z]:/.test(s.slice(1))) s = s.slice(1);
+        }
+        return s.replace(/\\/g, '/').toLowerCase();
+    }
+
+    function toCompatOrPlayablePath(rawPath) {
+        const key = normalizeCompatKey(rawPath);
+        if (key && state.compatUrlMap.has(key)) {
+            return state.compatUrlMap.get(key);
+        }
+        return toPlayablePath(rawPath);
+    }
+
+    function isDirectorySourcePath(rawPath) {
+        if (!rawPath || typeof window.electronAPI?.isDirectory !== 'function') return false;
+        const normalized = normalizeCompatKey(rawPath);
+        if (!normalized) return false;
+        try {
+            return Boolean(window.electronAPI.isDirectory(rawPath) || window.electronAPI.isDirectory(normalized));
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function setPreviewTitleStatus(text) {
+        const title = state.root?.querySelector('[data-role="title"]');
+        if (title) title.textContent = text;
+    }
+
+    async function requestCompatibleVideoFallback(media, _code, source) {
+        const role = media.dataset.role || 'video';
+        const rawPath = media.dataset.logicalSourcePath || source || '';
+        const key = normalizeCompatKey(rawPath);
+
+        if (isDirectorySourcePath(rawPath)) {
+            if (key) state.compatFailed.set(key, 'IS_DIRECTORY');
+            setPreviewTitleStatus(`所选路径是文件夹而非视频（${role}），请选择具体文件或使用多视频模式`);
+            return;
+        }
+
+        const alreadyUsingCompat = key && state.compatUrlMap.get(key) && source === state.compatUrlMap.get(key);
+        if (!key || !window.electronAPI?.prepareCompatibleVideoPreview || alreadyUsingCompat || state.compatFailed.has(key)) {
+            setPreviewTitleStatus(`视频无法读取（${role}），请检查文件后点 ↻`);
+            return;
+        }
+
+        const cachedCompat = state.compatUrlMap.get(key);
+        if (cachedCompat && source !== cachedCompat) {
+            media.src = cachedCompat;
+            media.load();
+            return;
+        }
+
+        setPreviewTitleStatus(`检测到兼容问题，正在自动转码兼容预览（${role}）…`);
+        let pending = state.compatPending.get(key);
+        if (!pending) {
+            pending = Promise.resolve()
+                .then(() => window.electronAPI.prepareCompatibleVideoPreview(rawPath))
+                .catch((err) => ({ ok: false, errorCode: 'IPC_ERROR', reason: err?.message || '转码服务异常' }))
+                .finally(() => state.compatPending.delete(key));
+            state.compatPending.set(key, pending);
+        }
+
+        const result = await pending;
+        if (!media || media.dataset.logicalSourcePath !== rawPath) return;
+
+        if (result?.ok && result.proxyPath) {
+            const compatUrl = toPlayablePath(result.proxyPath);
+            if (compatUrl) {
+                state.compatUrlMap.set(key, compatUrl);
+                media.src = compatUrl;
+                media.load();
+                if ((media === state.bgVideo || media === state.bgFadeVideo) && typeof window.reelsLoadBackgroundPoster === 'function') {
+                    window.reelsLoadBackgroundPoster(result.proxyPath).then((image) => {
+                        if (image && media === state.bgVideo && state.bgVideo.dataset.logicalSourcePath === rawPath) {
+                            state.bgPoster = image;
+                            render();
+                        }
+                    });
+                }
+                return;
+            }
+        }
+
+        state.compatFailed.set(key, result?.reason || 'TRANSCODE_FAILED');
+        if (result?.errorCode === 'IS_DIRECTORY') {
+            setPreviewTitleStatus(`所选路径是文件夹而非视频（${role}），请选择具体文件或使用多视频模式`);
+        } else {
+            setPreviewTitleStatus(`视频无法读取（${role}），请检查文件后点 ↻`);
+        }
+    }
+
+    async function requestCompatibleAudioFallback(media, _code, source) {
+        const role = media.dataset.role || 'audio';
+        const rawPath = media.dataset.logicalSourcePath || source || '';
+        const key = normalizeCompatKey(rawPath);
+        if (!rawPath || !key) return;
+
+        if (typeof window.electronAPI?.fileExists === 'function' && !/^blob:|^data:|^https?:/i.test(rawPath)) {
+            if (!window.electronAPI.fileExists(rawPath)) {
+                state.compatFailed.set(key, 'FILE_MISSING');
+                setPreviewTitleStatus(`⚠️ 音频文件本地不存在或云端未同步成功（${role}）`);
+                return;
+            }
+        }
+
+        const cachedCompat = state.compatUrlMap.get(key);
+        if (cachedCompat && source !== cachedCompat) {
+            media.src = cachedCompat;
+            media.load();
+            return;
+        }
+        if (state.compatFailed.has(key) || typeof window.electronAPI?.readFileBuffer !== 'function') {
+            setPreviewTitleStatus(`⚠️ 音频无法播放（${role}），请检查音频编码或重新同步云端素材`);
+            return;
+        }
+
+        setPreviewTitleStatus(`正在用 FFmpeg 修复音频兼容解码（${role}）…`);
+        let pending = state.compatPending.get(key);
+        if (!pending) {
+            pending = Promise.resolve()
+                .then(() => window.electronAPI.readFileBuffer(rawPath))
+                .then((buf) => ({ ok: Boolean(buf && (buf.byteLength || buf.length) > 44), buf }))
+                .catch((err) => ({ ok: false, reason: err?.message || '音频转码失败' }))
+                .finally(() => state.compatPending.delete(key));
+            state.compatPending.set(key, pending);
+        }
+
+        const result = await pending;
+        if (!media || media.dataset.logicalSourcePath !== rawPath) return;
+
+        if (result?.ok && result.buf) {
+            const bytes = result.buf instanceof Uint8Array ? result.buf : new Uint8Array(result.buf);
+            const blobUrl = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+            state.compatUrlMap.set(key, blobUrl);
+            media.src = blobUrl;
+            media.load();
+            updateTitle(getTask());
+            if (state.isOpen && state.isPlaying) playMedia();
+            return;
+        }
+
+        state.compatFailed.set(key, result?.reason || 'AUDIO_TRANSCODE_FAILED');
+        setPreviewTitleStatus(`⚠️ 音频文件损坏或无法解码（${role}），请重新同步云端素材`);
     }
 
     function isImagePath(path) {

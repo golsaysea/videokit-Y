@@ -599,6 +599,70 @@
         nye_laser_outline_2027: 'impact_riser_slam',
         nye_calendar_tear_2027: 'parchment_paper_quill',
         nye_polaroid_flash_2027: 'impact_camera_flash_shutter',
+        nye_drone_swarm_2027: 'countdown_321_tension',
+        nye_drone_star_dove_2027: 'sacred_angelic_choir',
+        xmas_fairy_lights_2027: 'xmas_wonder_glockenspiel',
+        xmas_aurora_crystal_lights: 'winter_crystal_bells',
+        nye_sparkler_script_2027: 'holiday_gift_sparkle',
+        nye_editorial_serif_2027: 'prism_glass_shimmer',
+        nye_drone_dove_2027: 'sacred_angelic_choir',
+        nye_drone_cathedral_crown_2027: 'sacred_glory_celestial_horn',
+        xmas_drone_tree_star_2027: 'xmas_festive_sleigh_orchestra',
+        xmas_cartier_ribbon_lights: 'morning_sheer_harp',
+        xmas_warm_candle_halo_2027: 'sacred_worship_strings_swell',
+        nye_champagne_effervescence_2027: 'holiday_gift_sparkle',
+        nye_chrysanthemum_pyro_2027: 'curtain_grand_fanfare',
+        nye_eclipse_diamond_ring_2027: 'impact_piano_deep_chord',
+        nye_a24_kinetic_kerning_2027: 'warm_piano_strings_atonement',
+        nye_liquid_24k_hairline_2027: 'impact_sacred_cathedral_bell',
+        xmas_nordic_aurora_curtain_2027: 'cloud_dawn_angelic_swoosh',
+        nye_celestial_constellation_2027: 'prism_glass_shimmer',
+        xmas_diamond_prism_refraction: 'winter_crystal_bells',
+        faith_tyndall_godrays_2027: 'cloud_part_heavenly_breeze',
+        nye_horology_astrolabe_2027: 'countdown_321_tension',
+        nye_liquid_platinum_mercury_2027: 'dark_cinema_pulse',
+        xmas_macro_ice_fern_2027: 'winter_crystal_bells',
+        nye_golden_harp_strings_2027: 'morning_sheer_harp',
+        faith_gilded_petal_breeze_2027: 'warm_piano_strings_atonement',
+        nye_ysl_blade_monolith_2027: 'impact_whip_whoosh',
+        faith_cathedral_rose_stain_2027: 'sacred_orthodox_sanctuary',
+        nye_interstellar_halo_lens_2027: 'cinema_dark_braam',
+        xmas_swarovski_chandelier_2027: 'xmas_wonder_glockenspiel',
+        faith_drone_heaven_stairway_2027: 'sacred_prayer_organ',
+        nye_chanel_gold_embroidery_2027: 'warm_acoustic_guitar_autumn',
+        nye_kintsugi_gold_veins_2027: 'impact_piano_deep_chord',
+        nye_silk_chiffon_veil_2027: 'morning_sheer_harp',
+        nye_sky_lantern_ascension_2027: 'sacred_worship_strings_swell',
+        nye_leica_swirl_bokeh_2027: 'film_burn_whoosh',
+        nye_symphonic_cymatics_halo_2027: 'curtain_grand_fanfare',
+        intro_en_gold_script_xmas: 'xmas_wonder_glockenspiel',
+        intro_en_sparkler_nye: 'holiday_gift_sparkle',
+        intro_en_v1_bulbs_xmas: 'xmas_festive_sleigh_orchestra',
+        intro_en_v1_bulbs_nye: 'curtain_grand_fanfare',
+        intro_en_fairy_xmas: 'xmas_wonder_glockenspiel',
+        intro_en_drone_nye: 'countdown_321_tension',
+        intro_en_drone_dove_xmas: 'sacred_angelic_choir',
+        intro_en_cartier_xmas: 'morning_sheer_harp',
+        intro_en_willow_nye: 'curtain_grand_fanfare',
+        intro_en_aurora_holy_night: 'winter_crystal_bells',
+        intro_en_vogue_nye: 'prism_glass_shimmer',
+        intro_en_bless_daily: 'sacred_worship_strings_swell',
+        morph_open_smash_hammer: 'impact_riser_slam',
+        morph_open_split_flap: 'countdown_321_tension',
+        morph_open_golden_sand: 'cloud_part_heavenly_breeze',
+        morph_open_ice_shatter: 'winter_crystal_bells',
+        morph_open_butterfly_bloom: 'morning_sheer_harp',
+        morph_open_phoenix_rebirth: 'film_burn_whoosh',
+        morph_open_golden_wave: 'cloud_dawn_angelic_swoosh',
+        morph_open_candle_wish: 'warm_piano_strings_atonement',
+        morph_open_matrix_decode: 'crt_glitch_powerup',
+        morph_open_magnetic_snap: 'cinema_dark_braam',
+        morph_open_thunder_strike: 'impact_thunder_crack',
+        morph_open_crystal_prism: 'prism_glass_shimmer',
+        morph_open_eraser_write: 'parchment_paper_quill',
+        morph_open_balloon_swap: 'xmas_wonder_glockenspiel',
+        morph_open_portal_doors: 'impact_sacred_cathedral_bell',
+        morph_open_origami_diamond: 'curtain_grand_fanfare',
     };
 
     function getIntroAudioTrackMeta(trackId) {
@@ -667,6 +731,26 @@
             return (preset.intro_center_mode === 'countdown_sec' || preset.intro_center_mode === 'transition_flip')
                 ? 'countdown_321_tension'
                 : 'warm_piano_strings_atonement';
+        }
+        if (layout === 'luxury_light_show') {
+            if (style === 'drone_star_totem') return 'sacred_angelic_choir';
+            if (style === 'xmas_fairy_bokeh' || style === 'helium_balloon_swap') return 'xmas_wonder_glockenspiel';
+            if (style === 'xmas_aurora_crystal' || style === 'ice_shatter_rebirth') return 'winter_crystal_bells';
+            if (style === 'sparkler_pyro') return 'holiday_gift_sparkle';
+            if (style === 'editorial_flare' || style === 'crystal_prism_spin') return 'prism_glass_shimmer';
+            if (style === 'smash_hammer_tail') return 'impact_riser_slam';
+            if (style === 'golden_sand_wind') return 'cloud_part_heavenly_breeze';
+            if (style === 'butterfly_chrysalis_bloom') return 'morning_sheer_harp';
+            if (style === 'phoenix_wing_rebirth') return 'film_burn_whoosh';
+            if (style === 'golden_wave_wash') return 'cloud_dawn_angelic_swoosh';
+            if (style === 'candle_smoke_wish') return 'warm_piano_strings_atonement';
+            if (style === 'matrix_gold_decode') return 'crt_glitch_powerup';
+            if (style === 'magnetic_particle_snap') return 'cinema_dark_braam';
+            if (style === 'thunderbolt_strike_morph') return 'impact_thunder_crack';
+            if (style === 'eraser_handwrite_fix') return 'parchment_paper_quill';
+            if (style === 'portal_golden_doors') return 'impact_sacred_cathedral_bell';
+            if (style === 'origami_diamond_fold') return 'curtain_grand_fanfare';
+            return 'countdown_321_tension';
         }
         if (cat === 'nye_2027' || layout === 'nye_kinetic_reveal') {
             if (style === 'nye_ember_burn') return 'impact_cinema_boom';

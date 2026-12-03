@@ -839,6 +839,7 @@ function resolveTaskEngine(task, subConfig = {}, overlays = [], cliArgs = {}, ta
         Boolean(subConfig.mixed_layout && subConfig.mixed_layout !== 'none') ||
         Boolean(subConfig.block_typography_mode && subConfig.block_typography_mode !== 'none') ||
         Boolean(subConfig.box_brush_style && subConfig.box_brush_style !== 'none' && subConfig.box_brush_style !== 'rect') ||
+        subConfig.highlight_cumulative === true ||
         subConfig.highlight_scale_enabled === true ||
         subConfig.highlight_push_apart === true ||
         subConfig.balanced_two_line_wrap === true ||
@@ -847,6 +848,7 @@ function resolveTaskEngine(task, subConfig = {}, overlays = [], cliArgs = {}, ta
         subConfig.speed_trail_enabled === true ||
         subConfig.ambient_glow_enabled === true ||
         subConfig.ambient_lighting_enabled === true ||
+        Boolean(subConfig.active_word_particles && subConfig.active_word_particles !== 'none') ||
         subConfig.bg_gradient_enabled === true ||
         hasGradientColor(subConfig.color_shadow) ||
         subConfig.use_box === true
