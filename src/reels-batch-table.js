@@ -283,6 +283,51 @@ function _areTabWatermarksSame(listA, listB) {
     return JSON.stringify(listA || []) === JSON.stringify(listB || []);
 }
 
+function _getCloudWatermarkDecision(policyOverride = '') {
+    const rawPolicy = String(
+        policyOverride
+        || (typeof window !== 'undefined' && typeof window._getCloudWatermarkPolicy === 'function'
+            ? window._getCloudWatermarkPolicy()
+            : 'follow_cloud')
+    ).trim();
+    const policy = rawPolicy === 'local_default' ? 'local_default' : 'follow_cloud';
+    const localDefaultWms = typeof window !== 'undefined' && typeof window._reelsGetLocalDefaultWatermarks === 'function'
+        ? window._reelsGetLocalDefaultWatermarks()
+        : [];
+    const hasActiveLocalDefault = Array.isArray(localDefaultWms) && localDefaultWms.some(w => w && w.enabled);
+    return {
+        policy,
+        localDefaultWms,
+        hasActiveLocalDefault,
+        preferLocal: policy === 'local_default' && hasActiveLocalDefault,
+    };
+}
+
+function _syncCloudWatermarkPolicyFromSettings(cfg) {
+    if (!cfg || typeof cfg !== 'object') return;
+    if (cfg.cloud_watermark_policy && typeof window !== 'undefined' && typeof window._setCloudWatermarkPolicy === 'function') {
+        window._setCloudWatermarkPolicy(cfg.cloud_watermark_policy);
+    }
+}
+
+function _renderCloudWatermarkPolicyControlHtml(cfg = {}, prefix = 'cpm') {
+    const policy = String(cfg?.cloud_watermark_policy || (typeof window !== 'undefined' && typeof window._getCloudWatermarkPolicy === 'function' ? window._getCloudWatermarkPolicy() : 'follow_cloud')).trim() === 'local_default'
+        ? 'local_default'
+        : 'follow_cloud';
+    const selectCss = prefix === 'ch'
+        ? 'padding:4px 8px;background:#090d16;border:1px solid #334155;border-radius:6px;color:#f8fafc;font-size:12px;'
+        : 'padding:3px 7px;background:#090d16;border:1px solid #334155;border-radius:5px;color:#f8fafc;font-size:11.5px;max-width:290px;';
+    return `
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:${prefix === 'ch' ? '12px' : '11.5px'};color:#cbd5e1;" title="控制云端同步工程的署名规则：默认保留云端工程署名（仅作该云端标签专属，不覆盖您的本机默认）；非云端标签始终自动使用本机默认署名">
+            <span>🏷️ 云端工程署名:</span>
+            <select id="${prefix}-watermark-policy" style="${selectCss}">
+                <option value="follow_cloud" ${policy === 'follow_cloud' ? 'selected' : ''}>☁️ 使用云端署名（默认 · 仅作云端标签专属，不改本机默认）</option>
+                <option value="local_default" ${policy === 'local_default' ? 'selected' : ''}>🖥️ 强制改用本机默认署名（忽略云端署名）</option>
+            </select>
+        </label>
+    `;
+}
+
 function reelsSyncActiveBatchTabFromId(tabId) {
     if (!tabId || _batchTableState.visible) {
         if (typeof window !== 'undefined' && typeof window._reelsSyncActiveWatermarksFromContext === 'function') {
@@ -2181,10 +2226,10 @@ function _buildImportedTabObjects(rawTabs, fallbackName = '导入工程', tagPre
     const topDefaultWms = Array.isArray(options.defaultWatermarks) && options.defaultWatermarks.length > 0
         ? _normalizeTabWatermarksArray(options.defaultWatermarks)
         : null;
-    const localDefaultWms = typeof window !== 'undefined' && typeof window._reelsGetLocalDefaultWatermarks === 'function'
-        ? window._reelsGetLocalDefaultWatermarks()
-        : [];
-    const preserveMatchingAsPerTab = options.loadMode === 'append';
+    const wmDecision = _getCloudWatermarkDecision(options.watermarkPolicy || '');
+    const localDefaultWms = wmDecision.localDefaultWms;
+    const preserveMatchingAsPerTab = options.loadMode === 'append'
+        || (wmDecision.policy === 'follow_cloud' && wmDecision.hasActiveLocalDefault);
     return (Array.isArray(rawTabs) ? rawTabs : []).map((t, tIdx) => {
         const id = 'tab_' + _batchTableState.nextTabId++;
         const queueIds = new Map();
@@ -2195,6 +2240,7 @@ function _buildImportedTabObjects(rawTabs, fallbackName = '导入工程', tagPre
         };
         const rawTabName = String(t?.name || '').trim();
         const isCloud = tagPrefix === 'cloud';
+        const isCloudOrCopy = isCloud || tagPrefix === 'localcopy';
         const hasExplicitGroup = Boolean(String(t?.group || '').trim());
         const shortFallback = cleanFallback.replace(/^\d{4}-\d{2}-\d{2}[_\s-]+/, '').trim() || cleanFallback;
         const usableFallback = !_isGenericCloudTabPlaceholder(shortFallback) ? shortFallback : cleanFallback;
@@ -2212,9 +2258,14 @@ function _buildImportedTabObjects(rawTabs, fallbackName = '导入工程', tagPre
             : (isCloud || (Array.isArray(rawTabs) && rawTabs.every(item => item?.hidden)));
         const explicitTabWms = Array.isArray(t?.watermarks) ? _normalizeTabWatermarksArray(t.watermarks) : null;
         const candidateWms = explicitTabWms !== null ? explicitTabWms : topDefaultWms;
-        const attachOwnWms = explicitTabWms !== null
+        let attachOwnWms = explicitTabWms !== null
             ? (preserveMatchingAsPerTab || !topDefaultWms || !_areTabWatermarksSame(explicitTabWms, topDefaultWms))
-            : (preserveMatchingAsPerTab && topDefaultWms && (!_areTabWatermarksSame(topDefaultWms, localDefaultWms) || !localDefaultWms.some(w => w && w.enabled)));
+            : (preserveMatchingAsPerTab && topDefaultWms && (!_areTabWatermarksSame(topDefaultWms, localDefaultWms) || !wmDecision.hasActiveLocalDefault));
+        if (isCloudOrCopy && wmDecision.preferLocal) {
+            attachOwnWms = false;
+        } else if (isCloudOrCopy && wmDecision.policy === 'follow_cloud' && wmDecision.hasActiveLocalDefault && candidateWms && candidateWms.length > 0) {
+            attachOwnWms = true;
+        }
         const tasksList = (Array.isArray(t?.tasks) ? t.tasks : []).map(task => {
             const imported = _stripBatchGroupMeta(task);
             delete imported.id;
@@ -2384,9 +2435,10 @@ function _applyImportedTabsToState(importedTabs, normalizedData, options = {}) {
     if (Array.isArray(normalizedData?.watermarks) && normalizedData.watermarks.length > 0
         && options._watermarksAlreadyApplied !== true && window._reelsState) {
         const wmMode = (applyGlobalMeta && loadMode !== 'append') ? 'replace' : 'append';
+        const preserveLocalDefault = Boolean(options.preserveLocalDefaultWatermarks);
         if (typeof window.reelsApplyRestoredWatermarks === 'function') {
-            window.reelsApplyRestoredWatermarks(normalizedData.watermarks, { mode: wmMode, scopeTabs: importedTabs });
-        } else {
+            window.reelsApplyRestoredWatermarks(normalizedData.watermarks, { mode: wmMode, scopeTabs: importedTabs, preserveLocalDefault });
+        } else if (!preserveLocalDefault) {
             try { window._reelsState.watermarks = _normalizeTabWatermarksArray(normalizedData.watermarks) || []; } catch (_) {}
         }
     }
@@ -3204,16 +3256,28 @@ window.reelsApplyLibraryProjects = async function(entries = [], options = {}) {
         if (!firstExportOpts && built.restored?.exportOpts) firstExportOpts = built.restored.exportOpts;
         if (!primaryWatermarks && tabWms?.length) primaryWatermarks = tabWms;
     }
-    const localDefaultWms = typeof window._reelsGetLocalDefaultWatermarks === 'function'
-        ? window._reelsGetLocalDefaultWatermarks()
-        : [];
-    const baselineWms = loadMode === 'replace' ? (primaryWatermarks || localDefaultWms) : localDefaultWms;
-    for (const entry of builtEntries) {
-        if (entry.watermarks && entry.watermarks.length > 0 && !_areTabWatermarksSame(entry.watermarks, baselineWms)) {
-            entry.tab.watermarks = entry.watermarks;
+    const wmDecision = _getCloudWatermarkDecision();
+    const localDefaultWms = wmDecision.localDefaultWms;
+    const isCloudLibraryLoad = /云端同步/i.test(targetFolderPath) || validEntries.some(e => Boolean(
+        e?.tplData?.projectData?.cloudMeta?.cloudKey
+        || e?.tplData?.projectData?.cloudMeta?.cloudUrl
+        || e?.tplData?.projectData?.copiedFromCloudMeta?.cloudKey
+        || e?.projectData?.cloudMeta?.cloudKey
+        || e?.projectData?.copiedFromCloudMeta?.cloudKey
+    ));
+    const baselineWms = wmDecision.hasActiveLocalDefault
+        ? localDefaultWms
+        : (loadMode === 'replace' ? (primaryWatermarks || localDefaultWms) : localDefaultWms);
+    if (!(isCloudLibraryLoad && wmDecision.preferLocal)) {
+        for (const entry of builtEntries) {
+            if (entry.watermarks && entry.watermarks.length > 0 && !_areTabWatermarksSame(entry.watermarks, baselineWms)) {
+                entry.tab.watermarks = entry.watermarks;
+            }
         }
     }
-    const mergedWatermarks = primaryWatermarks ? _normalizeTabWatermarksArray(primaryWatermarks) : [];
+    const mergedWatermarks = wmDecision.hasActiveLocalDefault
+        ? []
+        : (primaryWatermarks ? _normalizeTabWatermarksArray(primaryWatermarks) : []);
     if (!builtTabs.length) return false;
     _libraryFolderSyncGeneration++;
 
@@ -3234,6 +3298,7 @@ window.reelsApplyLibraryProjects = async function(entries = [], options = {}) {
         loadMode,
         applyGlobalMeta: true,
         duplicateStrategy: 'replace',
+        preserveLocalDefaultWatermarks: wmDecision.hasActiveLocalDefault,
     });
 
     if (_reelsState) {
@@ -25582,9 +25647,12 @@ async function _syncCloudTabsToProjectLibrary(tabs = [], normalizedData = null, 
         const globalStyle = normalizedData?.style || window._reelsState?.globalSubtitleStyle || {};
         const exportOpts = normalizedData?.exportOpts
             || { ...(window._reelsState?.exportOpts || {}), workMode: document.getElementById('reels-work-mode')?.value || 'srt' };
-        const fallbackWatermarks = Array.isArray(normalizedData?.watermarks)
-            ? _normalizeTabWatermarksArray(normalizedData.watermarks)
-            : (Array.isArray(window._reelsState?.watermarks) ? _normalizeTabWatermarksArray(window._reelsState.watermarks) : []);
+        const wmDecision = _getCloudWatermarkDecision();
+        const fallbackWatermarks = wmDecision.preferLocal
+            ? _normalizeTabWatermarksArray(wmDecision.localDefaultWms)
+            : (Array.isArray(normalizedData?.watermarks)
+                ? _normalizeTabWatermarksArray(normalizedData.watermarks)
+                : (Array.isArray(window._reelsState?.watermarks) ? _normalizeTabWatermarksArray(window._reelsState.watermarks) : []));
 
         let synced = 0;
         let offscreenThumbCount = 0;
@@ -25811,7 +25879,12 @@ async function _applyDownloadedCloudProjectToBatchTable(rawProject, savedPath = 
         await _syncCloudTabsToProjectLibrary(cloudMirrorTabs, data).catch(() => {});
     }
 
-    const importedTabs = _buildImportedTabObjects(data.tabs, fallbackName, useUserCopyFolder ? 'localcopy' : 'cloud', { defaultWatermarks: data.watermarks, loadMode });
+    const wmDecision = _getCloudWatermarkDecision(options.watermarkPolicy || '');
+    const importedTabs = _buildImportedTabObjects(data.tabs, fallbackName, useUserCopyFolder ? 'localcopy' : 'cloud', {
+        defaultWatermarks: data.watermarks,
+        loadMode,
+        watermarkPolicy: wmDecision.policy,
+    });
     if (useUserCopyFolder) {
         importedTabs.forEach(tab => {
             if (!tab) return;
@@ -25839,6 +25912,7 @@ async function _applyDownloadedCloudProjectToBatchTable(rawProject, savedPath = 
         targetFolderId: resolvedCopyFolder.folderId,
         hidePreviousSameNameTabs: true,
         duplicateStrategy: options.duplicateStrategy || '',
+        preserveLocalDefaultWatermarks: wmDecision.hasActiveLocalDefault,
     });
 
     if (useUserCopyFolder && resolvedCopyFolder.folderName) {
@@ -25879,7 +25953,7 @@ window.reelsBatchSyncCloudProjectsToLibrary = async function(options = {}) {
     const loadMode = options.loadMode === 'replace' ? 'replace' : 'append';
     const silent = options.silent === true;
 
-    let cfg = { hub_url: '', access_token: '', sync_mode: 'merge', local_material_root: '', daily_projects: [] };
+    let cfg = { hub_url: '', access_token: '', sync_mode: 'merge', cloud_watermark_policy: 'follow_cloud', local_material_root: '', daily_projects: [] };
     try {
         const resp = await apiFetch('settings/cloud-hub');
         if (resp?.ok) {
@@ -25901,6 +25975,7 @@ window.reelsBatchSyncCloudProjectsToLibrary = async function(options = {}) {
             }
         } catch (_) {}
     }
+    _syncCloudWatermarkPolicyFromSettings(cfg);
 
     const queue = Array.isArray(cfg.daily_projects) ? [...cfg.daily_projects] : [];
     const visitedUrls = new Set();
@@ -25995,6 +26070,7 @@ window.openCloudHubDialog = async function() {
         access_token: '',
         has_access_token: false,
         sync_mode: 'merge',
+        cloud_watermark_policy: 'follow_cloud',
         auto_sync_on_startup: true,
         auto_sync_projects_on_startup: false,
         auto_prefetch_latest: false,
@@ -26019,6 +26095,7 @@ window.openCloudHubDialog = async function() {
         ]);
         if (hubRes.status === 'fulfilled' && hubRes.value && typeof hubRes.value === 'object') {
             cfg = { ...cfg, ...hubRes.value };
+            _syncCloudWatermarkPolicyFromSettings(cfg);
         }
         if (folderCtx.status === 'fulfilled' && Array.isArray(folderCtx.value?.folders)) {
             userFolders = folderCtx.value.folders;
@@ -26159,6 +26236,7 @@ window.openCloudHubDialog = async function() {
                                 <option value="overwrite" ${cfg.sync_mode === 'overwrite' ? 'selected' : ''}>云端覆盖（完全以云端 Key 池为准，一键停用失效旧 Key）</option>
                             </select>
                         </label>
+                        ${_renderCloudWatermarkPolicyControlHtml(cfg, 'ch')}
                         <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#cbd5e1;cursor:pointer;">
                             <input type="checkbox" id="ch-auto-sync" ${cfg.auto_sync_on_startup !== false ? 'checked' : ''} style="accent-color:#0ea5e9;">
                             <span>软件启动时自动同步 Key 与日期列表</span>
@@ -26313,6 +26391,7 @@ window.openCloudHubDialog = async function() {
             hub_url: modal.querySelector('#ch-hub-url')?.value?.trim() || '',
             access_token: modal.querySelector('#ch-access-token')?.value?.trim() || '',
             sync_mode: modal.querySelector('#ch-sync-mode')?.value || 'merge',
+            cloud_watermark_policy: modal.querySelector('#ch-watermark-policy')?.value === 'local_default' ? 'local_default' : 'follow_cloud',
             auto_sync_on_startup: !!modal.querySelector('#ch-auto-sync')?.checked,
             auto_sync_projects_on_startup: !!modal.querySelector('#ch-auto-sync-projects')?.checked,
             auto_prefetch_latest: modal.querySelector('#ch-auto-prefetch-latest') ? !!modal.querySelector('#ch-auto-prefetch-latest').checked : (cfg.auto_prefetch_latest === true),
@@ -26327,6 +26406,7 @@ window.openCloudHubDialog = async function() {
 
     const saveCurrentSettings = async () => {
         const payload = readFormSettings();
+        _syncCloudWatermarkPolicyFromSettings(payload);
         const resp = await apiFetch('settings/cloud-hub', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -26335,6 +26415,7 @@ window.openCloudHubDialog = async function() {
         const resData = await resp.json();
         if (resData && resData.settings) {
             cfg = { ...cfg, ...resData.settings };
+            _syncCloudWatermarkPolicyFromSettings(cfg);
         }
         window.reelsScheduleCloudHubPolling?.(cfg.poll_interval_sec);
         return cfg;
@@ -26774,6 +26855,20 @@ window.openCloudHubDialog = async function() {
         } catch (_) {}
     });
 
+    modal.querySelector('#ch-watermark-policy')?.addEventListener('change', async (e) => {
+        const nextPolicy = e?.target?.value === 'local_default' ? 'local_default' : 'follow_cloud';
+        _syncCloudWatermarkPolicyFromSettings({ cloud_watermark_policy: nextPolicy });
+        try {
+            await saveCurrentSettings();
+            setFooterMsg(
+                nextPolicy === 'follow_cloud'
+                    ? '☁️ 已设为默认「使用云端署名」（仅挂在云端标签页上；不使用云端工程时自动使用您的本机默认署名）'
+                    : '🖥️ 已切换为「强制改用本机默认署名」（同步加载云端工程时也使用您自己的本机默认署名）',
+                '#4ade80'
+            );
+        } catch (_) {}
+    });
+
     modal.querySelector('#ch-new-copy-folder-btn')?.addEventListener('click', async () => {
         const defaultName = `${todayStr.slice(5).replace('-', '')} 日期贴`;
         const entered = typeof window.reelsShowInputDialog === 'function'
@@ -27105,6 +27200,7 @@ function _showCloudUpdateNotificationBanner({
     forceBanner = false,
 } = {}) {
     if (!newestEntry || typeof document === 'undefined' || !document.body) return false;
+    _syncCloudWatermarkPolicyFromSettings(cfg);
     const rawUrl = String(newestEntry.url || newestEntry.drive_url || '').trim();
     const openCheck = _findExistingTabsForCloudEntry({ ...newestEntry, ...(newestLoc || {}), url: rawUrl });
     const isAlreadyOpen = openCheck.matchedTabs.length > 0;
@@ -27317,6 +27413,7 @@ window.reelsAutoSyncLatestCloudProjectToLibrary = async function(cfgOverride = n
     if (!cfg || (!allowByStartup && !allowByPrefetch)) {
         return { skipped: true, reason: 'disabled' };
     }
+    _syncCloudWatermarkPolicyFromSettings(cfg);
 
     let entries = Array.isArray(cfg.daily_projects) ? [...cfg.daily_projects] : [];
     if (entries.length === 0 && cfg.single_google_drive_url) {
@@ -27447,6 +27544,7 @@ window.reelsCheckCloudProjectUpdates = async function(options = {}) {
             if (!resp?.ok) return { skipped: true, reason: 'settings_unavailable' };
             let cfg = await resp.json().catch(() => null);
             if (!cfg || typeof cfg !== 'object') return { skipped: true, reason: 'empty_settings' };
+            _syncCloudWatermarkPolicyFromSettings(cfg);
 
             const reason = String(options.reason || 'manual');
             if ((reason === 'interval' || reason === 'focus') && cfg.auto_check_updates === false && !options.force) {
@@ -27467,7 +27565,10 @@ window.reelsCheckCloudProjectUpdates = async function(options = {}) {
                 });
                 const syncData = await syncResp?.json?.().catch(() => ({}));
                 if (syncData && syncData.status === 'success') {
-                    if (syncData.settings) cfg = { ...cfg, ...syncData.settings };
+                    if (syncData.settings) {
+                        cfg = { ...cfg, ...syncData.settings };
+                        _syncCloudWatermarkPolicyFromSettings(cfg);
+                    }
                     hubChanged = Boolean(syncData.hub_changed);
                     remoteSingleChanged = Boolean(syncData.remote_single_changed);
                     const st = syncData.stats || {};
@@ -27560,6 +27661,7 @@ window.openCloudProjectManager = async function() {
         hub_url: '',
         single_google_drive_url: '',
         local_material_root: '',
+        cloud_watermark_policy: 'follow_cloud',
         auto_sync_projects_on_startup: false,
         auto_prefetch_latest: false,
         auto_check_updates: true,
@@ -27578,7 +27680,10 @@ window.openCloudProjectManager = async function() {
             apiFetch('settings/cloud-hub/local-list').then(r => (r.ok ? r.json() : null)),
             _listUserLiveProjectFolders(),
         ]);
-        if (cfgRes.status === 'fulfilled' && cfgRes.value) cfg = { ...cfg, ...cfgRes.value };
+        if (cfgRes.status === 'fulfilled' && cfgRes.value) {
+            cfg = { ...cfg, ...cfgRes.value };
+            _syncCloudWatermarkPolicyFromSettings(cfg);
+        }
         if (regRes.status === 'fulfilled' && regRes.value) localRegistry = { ...localRegistry, ...regRes.value };
         if (folderCtx.status === 'fulfilled' && Array.isArray(folderCtx.value?.folders)) userFolders = folderCtx.value.folders;
     };
@@ -27635,6 +27740,7 @@ window.openCloudProjectManager = async function() {
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
                     ${_renderCopyTargetFolderControlsHtml(userFolders, cfg, 'cpm')}
+                    ${_renderCloudWatermarkPolicyControlHtml(cfg, 'cpm')}
                     <span style="font-size:11px;color:#94a3b8;">💡 选择「我的文件夹」后，点下方「⚡ 打开编辑」会自动存一份独立副本到您的文件夹，云端原版与旧日期工程完全不变！</span>
                 </div>
             </div>
@@ -28039,6 +28145,28 @@ window.openCloudProjectManager = async function() {
             }
         } catch (err) {
             setStatus(`❌ 保存文件夹偏好失败: ${err.message}`, '#f87171');
+        }
+    });
+    modal.querySelector('#cpm-watermark-policy')?.addEventListener('change', async (e) => {
+        const nextPolicy = e?.target?.value === 'local_default' ? 'local_default' : 'follow_cloud';
+        _syncCloudWatermarkPolicyFromSettings({ cloud_watermark_policy: nextPolicy });
+        try {
+            const resp = await apiFetch('settings/cloud-hub', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ cloud_watermark_policy: nextPolicy }),
+            });
+            if (resp.ok) {
+                cfg.cloud_watermark_policy = nextPolicy;
+                setStatus(
+                    nextPolicy === 'follow_cloud'
+                        ? '☁️ 已设为默认「使用云端署名」（仅作该标签专属水印；不使用云端工程时自动用本机默认署名）'
+                        : '🖥️ 已切换为「强制改用本机默认署名」（从云端下载或打开工程将自动使用您自己的署名）',
+                    '#4ade80'
+                );
+            }
+        } catch (err) {
+            setStatus(`❌ 保存署名策略失败: ${err.message}`, '#f87171');
         }
     });
     modal.querySelector('#cpm-new-copy-folder-btn')?.addEventListener('click', async () => {

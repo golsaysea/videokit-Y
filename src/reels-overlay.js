@@ -14322,6 +14322,15 @@ const ReelsBrushEngine = {
             mode: 'bottom_strip',
             baseColor: '#FFE600',
         },
+        cream_dry_brush_swipe: {
+            label: '🖌️ 奶油干画笔手写刷条 (FB爆款同款)',
+            mode: 'dry_brush_swipe',
+            baseColor: '#F6F0E4',
+            rimColor: '#EDE4D3',
+            shadowColor: 'rgba(20, 14, 8, 0.14)',
+            shadowBlur: 6,
+            shadowOffsetY: 2,
+        },
         xmas_candy_ribbon: {
             label: '🍬 圣诞红白拐杖糖字幕带 (斜纹糖果框+冬青红果)',
             mode: 'xmas_ribbon',
@@ -21033,6 +21042,115 @@ const ReelsBrushEngine = {
             return;
         }
 
+        // ── Mode 1.2: 奶油干画笔手写刷条 (FB 1728930935473316 同款) ──
+        if (cfg.mode === 'dry_brush_swipe') {
+            const customC = (opts.colormode === 'tint' && opts.color && opts.color !== '#000000' && opts.color !== '#F3EFE6')
+                ? opts.color
+                : (cfg.baseColor || '#F6F0E4');
+            const hexToRgb = (hex) => {
+                const h = String(hex || '#F6F0E4').replace('#', '');
+                const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h.padEnd(6, 'F');
+                const n = parseInt(full.slice(0, 6), 16);
+                return Number.isFinite(n) ? [(n >> 16) & 255, (n >> 8) & 255, n & 255] : [246, 240, 228];
+            };
+            const [cr, cg, cb] = hexToRgb(customC);
+            for (let i = 0; i < activeLines.length; i++) {
+                const ln = activeLines[i];
+                const fs = ln.fontSize || 60;
+                const px = Math.max(12, padX * 0.72 + fs * 0.16);
+                const pt = Math.max(2, Math.min(7, padTop * 0.65));
+                const pb = Math.max(2, Math.min(7, padBottom * 0.65));
+                const bx = ln.x - px;
+                const by = ln.y + fs * 0.08 - pt;
+                const bw = Math.max(24, ln.w + px * 2);
+                const bh = Math.max(18, fs * 0.80 + pt + pb);
+                const seedBase = (i + 1) * 73 + Math.round(ln.w * 0.37);
+                const jit = (idx, salt) => {
+                    const h = Math.sin(idx * 91.7 + seedBase * 17.3 + salt * 41.1) * 43758.5453;
+                    return (h - Math.floor(h));
+                };
+
+                ctx.save();
+                ctx.shadowColor = cfg.shadowColor || 'rgba(20, 14, 8, 0.12)';
+                ctx.shadowBlur = cfg.shadowBlur ?? 5;
+                ctx.shadowOffsetY = cfg.shadowOffsetY ?? 2;
+
+                const tailMax = Math.max(14, Math.min(34, fs * 0.34));
+                const grad = ctx.createLinearGradient(bx - tailMax, by, bx + bw + tailMax, by + bh);
+                grad.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, 0.52)`);
+                grad.addColorStop(0.08, `rgba(${Math.min(255, cr + 5)}, ${Math.min(255, cg + 6)}, ${Math.min(255, cb + 6)}, 0.96)`);
+                grad.addColorStop(0.5, `rgba(${cr}, ${cg}, ${cb}, 0.98)`);
+                grad.addColorStop(0.92, `rgba(${Math.max(0, cr - 6)}, ${Math.max(0, cg - 6)}, ${Math.max(0, cb - 7)}, 0.96)`);
+                grad.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0.48)`);
+                ctx.fillStyle = grad;
+
+                // Unified organic paint ribbon with seamlessly feathered tapered brush ends
+                const rightPeaks = 5;
+                const leftPeaks = 5;
+                ctx.beginPath();
+                ctx.moveTo(bx - tailMax * (0.25 + jit(0, 11) * 0.45), by + (jit(0, 1) - 0.5) * 2.5);
+                for (let sIdx = 1; sIdx <= 6; sIdx++) {
+                    const u = sIdx / 6;
+                    ctx.lineTo(bx + bw * u, by + (jit(sIdx, 1) - 0.5) * 3.0);
+                }
+                for (let p = 0; p < rightPeaks; p++) {
+                    const pyTop = by + bh * (p / rightPeaks);
+                    const pyMid = by + bh * ((p + 0.48) / rightPeaks);
+                    const pyBot = by + bh * ((p + 0.95) / rightPeaks);
+                    const ext = tailMax * (0.28 + jit(p, 6) * 0.72);
+                    const indent = ext * (0.35 + jit(p, 9) * 0.35);
+                    ctx.lineTo(bx + bw + ext, pyMid);
+                    if (p < rightPeaks - 1) ctx.lineTo(bx + bw + indent * 0.25 - 2, pyBot);
+                    else ctx.lineTo(bx + bw + tailMax * 0.2, pyBot);
+                    if (p === 0) void pyTop;
+                }
+                for (let sIdx = 5; sIdx >= 0; sIdx--) {
+                    const u = sIdx / 6;
+                    ctx.lineTo(bx + bw * u, by + bh + (jit(sIdx, 4) - 0.5) * 3.0);
+                }
+                for (let p = leftPeaks - 1; p >= 0; p--) {
+                    const pyMid = by + bh * ((p + 0.52) / leftPeaks);
+                    const pyTop = by + bh * (p / leftPeaks);
+                    const ext = tailMax * (0.28 + jit(p, 5) * 0.72);
+                    const indent = ext * (0.35 + jit(p, 8) * 0.35);
+                    ctx.lineTo(bx - ext, pyMid);
+                    if (p > 0) ctx.lineTo(bx - indent * 0.25 + 2, pyTop);
+                }
+                ctx.closePath();
+                ctx.fill();
+
+                // Delicate pointed dry-brush hair wisps extending subtly from inside paint edge
+                ctx.shadowColor = 'transparent';
+                const wispCount = Math.max(4, Math.min(7, Math.round(bh / 14)));
+                for (let k = 0; k < wispCount; k++) {
+                    const fyL = by + bh * (0.12 + 0.76 * jit(k, 13));
+                    const fyR = by + bh * (0.12 + 0.76 * jit(k, 14));
+                    const thL = 1.2 + jit(k, 2) * 2.4;
+                    const thR = 1.2 + jit(k, 3) * 2.4;
+                    const lenL = tailMax * (0.45 + jit(k, 15) * 0.68);
+                    const lenR = tailMax * (0.45 + jit(k, 16) * 0.68);
+                    ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${(0.42 + jit(k, 7) * 0.36).toFixed(2)})`;
+                    ctx.beginPath();
+                    ctx.moveTo(bx + 6, fyL - thL * 0.5);
+                    ctx.lineTo(bx - lenL, fyL);
+                    ctx.lineTo(bx + 6, fyL + thL * 0.5);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${(0.40 + jit(k, 8) * 0.36).toFixed(2)})`;
+                    ctx.beginPath();
+                    ctx.moveTo(bx + bw - 6, fyR - thR * 0.5);
+                    ctx.lineTo(bx + bw + lenR, fyR);
+                    ctx.lineTo(bx + bw - 6, fyR + thR * 0.5);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+            ctx.restore();
+            return;
+        }
+
         // ── Mode 1.5: 圣诞节装饰字幕带 (Christmas Festive Ribbon Bands & Ornaments) ──
         if (cfg.mode === 'xmas_ribbon') {
             for (let i = 0; i < activeLines.length; i++) {
@@ -22430,6 +22548,16 @@ const DECOR_OVERLAY_STYLES = {
         corner_ornaments: true,
         edge_garland: true,
     },
+    xmas_garland_candy_lights: {
+        name: '🎄 圣诞松枝暖灯顶饰+拐杖糖角花',
+        category: 'xmas',
+        color1: '#DC2626',
+        color2: '#FDE047',
+        glow_stars: true,
+        snowflakes: true,
+        corner_ornaments: true,
+        edge_garland: true,
+    },
     xmas_golden_bells_reindeer: {
         name: '🔔 圣诞金铃铛与雪花金框',
         category: 'xmas',
@@ -23734,7 +23862,7 @@ function _drawXmasGoldenBellOrnament(ctx, cx, cy, scale, swayAng = 0, colorGold 
  */
 function _drawDecorOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH) {
     if (w <= 10 || h <= 10) return;
-    const styleId = ov.decor_style || 'glowing_starfield';
+    const styleId = ov.decor_style || ov.style || 'glowing_starfield';
     const preset = DECOR_OVERLAY_STYLES[styleId] || DECOR_OVERLAY_STYLES.glowing_starfield;
     const layout = ov.decor_layout || preset.layout || 'edges_and_float';
     const density = Math.max(5, Math.min(200, Number(ov.decor_density ?? preset.density ?? 55)));
@@ -24180,6 +24308,84 @@ function _drawDecorOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH) {
             ctx.restore();
         }
 
+        if (styleId === 'xmas_garland_candy_lights') {
+            // 🎄 FB 1788406768888599 同款顶部圣诞松枝波浪花环 + 垂挂暖灯串 + 顶部中央冬青红球
+            ctx.save();
+            const swagCount = Math.max(4, Math.min(8, Math.round(bw / Math.max(120, 150 * sizeMul))));
+            const swagW = bw / swagCount;
+            for (let a = 0; a < swagCount; a++) {
+                const x0 = bx + a * swagW;
+                const x1 = x0 + swagW;
+                const xm = (x0 + x1) * 0.5;
+                const sag = Math.max(22, 34 * sizeMul);
+                // Pine needle spine
+                ctx.strokeStyle = '#064E3B';
+                ctx.lineWidth = 7 * sizeMul;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(x0, y + 6 * sizeMul);
+                ctx.quadraticCurveTo(xm, y + sag, x1, y + 6 * sizeMul);
+                ctx.stroke();
+
+                // Layered spruce needles along swag
+                const steps = 11;
+                for (let b = 0; b <= steps; b++) {
+                    const u = b / steps;
+                    const px = x0 + swagW * u;
+                    const py = y + 6 * sizeMul + 4 * u * (1 - u) * (sag - 6 * sizeMul) * 0.5;
+                    ctx.strokeStyle = b % 2 === 0 ? '#15803D' : '#16A34A';
+                    ctx.lineWidth = 2.4 * sizeMul;
+                    ctx.beginPath();
+                    ctx.moveTo(px, py - 2 * sizeMul);
+                    ctx.lineTo(px - 7 * sizeMul, py + 12 * sizeMul);
+                    ctx.moveTo(px, py - 2 * sizeMul);
+                    ctx.lineTo(px + 8 * sizeMul, py + 11 * sizeMul);
+                    ctx.stroke();
+                    // Hanging warm teardrop fairy bulbs
+                    if (b % 2 === 1) {
+                        const pulse = 0.65 + 0.35 * Math.sin(t * 3.4 + a * 1.9 + b * 1.1);
+                        const bulbY = py + 14 * sizeMul;
+                        ctx.save();
+                        ctx.strokeStyle = '#042F2E';
+                        ctx.lineWidth = 1.2 * sizeMul;
+                        ctx.beginPath();
+                        ctx.moveTo(px, py + 4 * sizeMul);
+                        ctx.lineTo(px, bulbY - 3 * sizeMul);
+                        ctx.stroke();
+                        ctx.fillStyle = _withAlpha('#FDE047', 0.25 + 0.35 * pulse);
+                        ctx.beginPath();
+                        ctx.arc(px, bulbY + 4 * sizeMul, 11 * sizeMul * (0.85 + 0.25 * pulse), 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = pulse > 0.8 ? '#FFFBEB' : '#FACC15';
+                        ctx.beginPath();
+                        ctx.ellipse(px, bulbY + 4 * sizeMul, 4.2 * sizeMul, 6.2 * sizeMul, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                }
+            }
+            // Flanking top-center holly berry sprigs + glossy red ornament bauble
+            const midL = bx + bw * 0.34;
+            const midR = bx + bw * 0.66;
+            ReelsBrushEngine._drawHollyOrnament(ctx, midL, y + 48 * sizeMul, 1.05 * sizeMul, false);
+            ReelsBrushEngine._drawHollyOrnament(ctx, midR, y + 48 * sizeMul, 1.05 * sizeMul, true);
+            const bobRot = Math.sin(t * 2.1) * 0.08;
+            ctx.save();
+            ctx.translate(midR + 22 * sizeMul, y + 58 * sizeMul);
+            ctx.rotate(bobRot);
+            ctx.strokeStyle = '#FDE047';
+            ctx.lineWidth = 1.6 * sizeMul;
+            ctx.beginPath(); ctx.moveTo(0, -14 * sizeMul); ctx.lineTo(0, 0); ctx.stroke();
+            ctx.fillStyle = '#DC2626';
+            ctx.beginPath(); ctx.arc(0, 10 * sizeMul, 11 * sizeMul, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#FACC15';
+            ctx.fillRect(-3.5 * sizeMul, -2 * sizeMul, 7 * sizeMul, 4 * sizeMul);
+            ctx.fillStyle = 'rgba(255,255,255,0.48)';
+            ctx.beginPath(); ctx.arc(-3.5 * sizeMul, 6.5 * sizeMul, 3.2 * sizeMul, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+            ctx.restore();
+        }
+
         if (styleId === 'vintage_gold_filigree' || styleId === 'rose_botanical_vine') {
             ctx.save();
             const frameCol = styleId === 'rose_botanical_vine' ? color2 : color1;
@@ -24411,6 +24617,56 @@ function _drawDecorOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH) {
                 styleId === 'xmas_hanging_baubles'
             ) {
                 _drawXmasCornerBowAndPine(ctx, c.cx, c.cy, cScale, c.rot + Math.PI * 0.25, color1, color2);
+            } else if (styleId === 'xmas_garland_candy_lights') {
+                const inwardX = c.fx ? -1 : 1;
+                if (!c.fy) {
+                    // Top corners: glossy peppermint pinwheel + striped candy cane hook
+                    const pinX = c.cx + inwardX * 30 * sizeMul;
+                    const pinY = c.cy + 58 * sizeMul;
+                    const wheelR = 17 * sizeMul;
+                    ctx.save();
+                    ctx.translate(pinX, pinY);
+                    ctx.rotate(t * 0.4 * inwardX);
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.beginPath(); ctx.arc(0, 0, wheelR, 0, Math.PI * 2); ctx.fill();
+                    for (let wIdx = 0; wIdx < 6; wIdx++) {
+                        const a0 = (wIdx * Math.PI) / 3;
+                        ctx.fillStyle = wIdx % 2 === 0 ? '#DC2626' : '#FFFFFF';
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.arc(0, 0, wheelR * 0.92, a0, a0 + Math.PI / 3);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                    ctx.strokeStyle = '#991B1B';
+                    ctx.lineWidth = 1.6 * sizeMul;
+                    ctx.beginPath(); ctx.arc(0, 0, wheelR, 0, Math.PI * 2); ctx.stroke();
+                    ctx.restore();
+
+                    const caneX = pinX + inwardX * 34 * sizeMul;
+                    const caneY = pinY - 6 * sizeMul;
+                    ctx.save();
+                    ctx.translate(caneX, caneY);
+                    if (c.fx) ctx.scale(-1, 1);
+                    ctx.lineCap = 'round';
+                    ctx.strokeStyle = '#FFFFFF';
+                    ctx.lineWidth = 11 * sizeMul;
+                    ctx.beginPath();
+                    ctx.arc(-8 * sizeMul, 0, 10 * sizeMul, Math.PI, 0, false);
+                    ctx.lineTo(2 * sizeMul, 34 * sizeMul);
+                    ctx.stroke();
+                    ctx.strokeStyle = '#DC2626';
+                    ctx.lineWidth = 11 * sizeMul;
+                    ctx.setLineDash([7 * sizeMul, 7 * sizeMul]);
+                    ctx.beginPath();
+                    ctx.arc(-8 * sizeMul, 0, 10 * sizeMul, Math.PI, 0, false);
+                    ctx.lineTo(2 * sizeMul, 34 * sizeMul);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.restore();
+                } else {
+                    ReelsBrushEngine._drawHollyOrnament(ctx, c.cx + inwardX * 26 * sizeMul, c.cy - 22 * sizeMul, 1.05 * sizeMul, c.fx);
+                }
             } else if (styleId === 'xmas_golden_bells_reindeer') {
                 const bellSway = Math.sin(t * 2.1 + ci) * 0.08;
                 _drawXmasGoldenBellOrnament(

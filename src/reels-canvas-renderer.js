@@ -251,6 +251,7 @@ const HOLIDAY_ICON_CATALOG = [
     { id: 'real_cardinal_couple_heart', emoji: '💑', label: '实拍雌雄双雀依偎', category: '高清写实', alsoInCardinal: true, isRealCardinalIcon: true, accent: '#FB7185' },
     { id: 'real_cardinal_snow_lantern', emoji: '🏮', label: '实拍暖灯雪夜红雀', category: '高清写实', alsoInCardinal: true, isRealCardinalIcon: true, accent: '#F97316' },
     { id: 'real_cardinal_landing_hover', emoji: '🪽', label: '实拍张尾减速降落', category: '高清写实', alsoInCardinal: true, isRealCardinalIcon: true, accent: '#EF4444' },
+    { id: 'real_cardinal_santa_holly', emoji: '🎅', label: '实拍圣诞帽冬青飞雀', category: '高清写实', alsoInCardinal: true, isRealCardinalIcon: true, accent: '#DC2626', spriteKey: 'sticker_real_cardinal_santa_holly' },
     { id: 'xmas_mail_dove', emoji: '🕊️', label: '圣诞红帽信鸽', category: '高清写实', accent: '#DC2626', spriteKey: 'sticker_xmas_mail_dove' },
     { id: 'bright_oil_dove', emoji: '🕊️', label: '油画鎏金白鸽', category: '高清写实', accent: '#F59E0B', spriteKey: 'sticker_bright_oil_dove' },
     { id: 'bright_photo_dove', emoji: '🕊️', label: '写实圣光白鸽', category: '高清写实', accent: '#E2E8F0', spriteKey: 'sticker_bright_photo_dove' },
@@ -298,6 +299,7 @@ const _BRIGHT_SPRITE_ICON_ASSETS = {
     faith_open_bible: 'sticker_faith_open_bible',
     faith_heart_envelope: 'sticker_faith_heart_envelope',
     faith_gold_megaphone: 'sticker_faith_gold_megaphone',
+    real_cardinal_santa_holly: 'sticker_real_cardinal_santa_holly',
 };
 const _BRIGHT_SPRITE_FALLBACK_CACHE = Object.create(null);
 
@@ -917,6 +919,7 @@ const _REAL_CARDINAL_ICON_IDS = new Set([
     'real_cardinal_couple_heart',
     'real_cardinal_snow_lantern',
     'real_cardinal_landing_hover',
+    'real_cardinal_santa_holly',
 ]);
 
 const _REAL_CARDINAL_PIVOTS = {
@@ -1241,6 +1244,33 @@ function _drawPhotorealCardinalSticker(ctx, kind, t, opts, circle) {
                     const sx = dir * (0.06 + p * 0.32);
                     const sy = 0.29 - Math.sin(p * Math.PI) * 0.09;
                     circle(sx, sy, 0.024 * (1 - p * 0.5), `rgba(255,255,255,${((1 - p) * 0.78).toFixed(2)})`);
+                }
+            }
+            break;
+        }
+        case 'real_cardinal_santa_holly': {
+            const im = _resolveBrightSpriteImage('sticker_real_cardinal_santa_holly');
+            if (im && typeof ctx.drawImage === 'function') {
+                const iw = Number(im.naturalWidth || im.width || 512);
+                const ih = Number(im.naturalHeight || im.height || 512);
+                const fit = 0.96 / Math.max(iw, ih, 1);
+                const dw = iw * fit, dh = ih * fit;
+                const flutter = isThumb ? 1 : (1 + Math.sin(t * 7.8) * 0.045);
+                const hoverY = isThumb ? 0 : (Math.sin(t * 4.2) * 0.032);
+                const tilt = isThumb ? 0 : (Math.sin(t * 3.4) * 0.04);
+                ctx.save();
+                ctx.translate(0, hoverY);
+                ctx.rotate(tilt);
+                ctx.scale(flutter, 2 - flutter * 0.96);
+                ctx.drawImage(im, -dw * 0.5, -dh * 0.5, dw, dh);
+                ctx.restore();
+            } else {
+                circle(0, 0, 0.30, '#DC2626', '#16A34A', 0.03);
+            }
+            if (!isThumb) {
+                for (let i = 0; i < 6; i++) {
+                    const a = t * 1.9 + i * 1.05;
+                    circle(Math.cos(a) * 0.38, Math.sin(a * 1.2) * 0.28, 0.017, i % 2 === 0 ? 'rgba(254,240,138,0.88)' : 'rgba(255,255,255,0.88)');
                 }
             }
             break;
@@ -12451,35 +12481,70 @@ class ReelsCanvasRenderer {
             const bgRad = Math.max(0, Number(s.box_radius ?? 0));
             const rowBoxes = [];
             const rowWidths = [];
+            const backingLines = [];
             for (let rIdx = 0; rIdx < measuredRows.length; rIdx++) {
                 const rowItems = items.filter(it => it.rowIndex === rIdx);
                 if (!rowItems.length) continue;
-                const minX = Math.min(...rowItems.map(it => it.x)) - padX;
-                const maxX = Math.max(...rowItems.map(it => it.x + it.width)) + padX;
-                const minY = Math.min(...rowItems.map(it => it.y)) - padY * 0.5;
-                const maxY = Math.max(...rowItems.map(it => it.y + it.height)) + padY * 0.5;
-                const w = Math.max(1, maxX - minX);
+                const minX = Math.min(...rowItems.map(it => it.x));
+                const maxX = Math.max(...rowItems.map(it => it.x + it.width));
+                const minY = Math.min(...rowItems.map(it => it.y));
+                const maxY = Math.max(...rowItems.map(it => it.y + it.height));
+                const rawW = Math.max(1, maxX - minX);
+                const rawH = Math.max(1, maxY - minY);
+                const boxX = minX - padX;
+                const boxY = minY - padY * 0.5;
+                const w = rawW + padX * 2;
                 rowWidths.push(w);
-                rowBoxes.push({ x: minX, y: minY, w, h: Math.max(1, maxY - minY) });
+                rowBoxes.push({ x: boxX, y: boxY, w, h: rawH + padY });
+                backingLines.push({
+                    text: rowItems.map(it => it.text).join(' '),
+                    x: minX,
+                    y: minY,
+                    w: rawW,
+                    h: rawH,
+                    fontSize: Math.max(...rowItems.map(it => it.size || base)),
+                    lineIndex: rIdx,
+                });
             }
-            const wipedRowWidths = (isMixedBoxWipe && anim && typeof anim.computeBoxWipeLineWidths === 'function')
-                ? anim.computeBoxWipeLineWidths(currentTime, group.start, group.end, rowWidths)
-                : rowWidths;
-            ctx.save();
-            ctx.globalAlpha *= bgAlpha;
-            ctx.fillStyle = s.color_bg || '#000000';
-            for (let bi = 0; bi < rowBoxes.length; bi++) {
-                const rb = rowBoxes[bi];
-                const drawW = wipedRowWidths[bi] || 0;
-                if (drawW <= 0.5) continue;
-                if (bgRad > 0) {
-                    this._roundRect(ctx, rb.x, rb.y, drawW, rb.h, Math.min(bgRad, drawW / 2, rb.h / 2));
-                    ctx.fill();
-                } else {
-                    ctx.fillRect(rb.x, rb.y, drawW, rb.h);
+            const brushEngine = (typeof window !== 'undefined' && (window.ReelsBrushEngine || window.ReelsOverlay?.ReelsBrushEngine))
+                || (typeof globalThis !== 'undefined' && (globalThis.ReelsBrushEngine || globalThis.ReelsOverlay?.ReelsBrushEngine));
+            const bStyle = s.box_brush_style;
+            const isTextBacking = !isMixedBoxWipe && Boolean(brushEngine && typeof brushEngine.isTextBackingStyle === 'function' && brushEngine.isTextBackingStyle(bStyle));
+            if (isTextBacking && backingLines.length > 0) {
+                ctx.save();
+                ctx.globalAlpha *= bgAlpha;
+                brushEngine.drawTextCutoutBacking(ctx, backingLines, {
+                    style: bStyle,
+                    color: s.color_bg || '#F6F0E4',
+                    opacity: 1,
+                    colormode: s.box_brush_color_mode || 'original',
+                    padX,
+                    padY,
+                    padTop: padY,
+                    padBottom: padY,
+                    time: Number(currentTime) || 0,
+                });
+                ctx.restore();
+            } else {
+                const wipedRowWidths = (isMixedBoxWipe && anim && typeof anim.computeBoxWipeLineWidths === 'function')
+                    ? anim.computeBoxWipeLineWidths(currentTime, group.start, group.end, rowWidths)
+                    : rowWidths;
+                ctx.save();
+                ctx.globalAlpha *= bgAlpha;
+                ctx.fillStyle = s.color_bg || '#000000';
+                for (let bi = 0; bi < rowBoxes.length; bi++) {
+                    const rb = rowBoxes[bi];
+                    const drawW = wipedRowWidths[bi] || 0;
+                    if (drawW <= 0.5) continue;
+                    if (bgRad > 0) {
+                        this._roundRect(ctx, rb.x, rb.y, drawW, rb.h, Math.min(bgRad, drawW / 2, rb.h / 2));
+                        ctx.fill();
+                    } else {
+                        ctx.fillRect(rb.x, rb.y, drawW, rb.h);
+                    }
                 }
+                ctx.restore();
             }
-            ctx.restore();
         }
 
         // Resolve active spoken word index across the group (bridging inter-word silence/space gaps)

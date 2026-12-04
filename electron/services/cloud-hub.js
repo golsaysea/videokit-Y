@@ -156,6 +156,8 @@ function loadCloudHubSettings() {
     const accessToken = decryptSecret(raw);
     const rawCopyMode = String(raw.copy_to_folder_mode || 'none').trim();
     const copyToFolderMode = ['none', 'auto_new', 'specific'].includes(rawCopyMode) ? rawCopyMode : 'none';
+    const rawWmPolicy = String(raw.cloud_watermark_policy || 'follow_cloud').trim();
+    const cloudWatermarkPolicy = ['local_default', 'follow_cloud'].includes(rawWmPolicy) ? rawWmPolicy : 'follow_cloud';
     return {
         hub_url: String(raw.hub_url || '').trim(),
         access_token: accessToken,
@@ -167,6 +169,7 @@ function loadCloudHubSettings() {
         auto_check_updates: raw.auto_check_updates !== false,
         poll_interval_sec: normalizePollIntervalSec(raw.poll_interval_sec, 120),
         copy_to_folder_mode: copyToFolderMode,
+        cloud_watermark_policy: cloudWatermarkPolicy,
         copy_target_folder_id: String(raw.copy_target_folder_id || '').trim(),
         copy_custom_folder_name: String(raw.copy_custom_folder_name || '').trim(),
         local_material_root: String(raw.local_material_root || '').trim(),
@@ -204,6 +207,9 @@ function saveCloudHubSettings(input = {}) {
     const copyToFolderMode = input.copy_to_folder_mode !== undefined
         ? (['none', 'auto_new', 'specific'].includes(String(input.copy_to_folder_mode).trim()) ? String(input.copy_to_folder_mode).trim() : 'none')
         : current.copy_to_folder_mode;
+    const cloudWatermarkPolicy = input.cloud_watermark_policy !== undefined
+        ? (['local_default', 'follow_cloud'].includes(String(input.cloud_watermark_policy).trim()) ? String(input.cloud_watermark_policy).trim() : 'follow_cloud')
+        : (current.cloud_watermark_policy || 'follow_cloud');
     const copyTargetFolderId = input.copy_target_folder_id !== undefined
         ? String(input.copy_target_folder_id || '').trim()
         : current.copy_target_folder_id;
@@ -244,6 +250,7 @@ function saveCloudHubSettings(input = {}) {
         auto_check_updates: autoCheckUpdates,
         poll_interval_sec: pollIntervalSec,
         copy_to_folder_mode: copyToFolderMode,
+        cloud_watermark_policy: cloudWatermarkPolicy,
         copy_target_folder_id: copyTargetFolderId,
         copy_custom_folder_name: copyCustomFolderName,
         local_material_root: localMaterialRoot,

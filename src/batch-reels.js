@@ -4142,6 +4142,13 @@ window.reelsApplyTextBackingPreset = function(styleId) {
             color_bg: '#FACC15', opacity_bg: 245, box_padding_x: 16, box_padding_y: 8, box_radius: 8,
             box_connected: false
         },
+        cream_dry_brush_swipe: {
+            font_family: 'Kalam', bold: true, italic: false,
+            color_text: '#16110C', color_high: '#16110C', highlight_enabled: false, karaoke_highlight: false,
+            use_stroke: false, border_width: 0,
+            color_bg: '#F6F0E4', opacity_bg: 248, box_padding_x: 34, box_padding_y: 12, box_radius: 4,
+            box_connected: false
+        },
         xmas_candy_ribbon: {
             font_family: 'Playfair Display', bold: true, italic: true,
             color_text: '#FFFDF9', color_high: '#FFE066', highlight_enabled: true, karaoke_highlight: true,
@@ -6662,8 +6669,8 @@ function _reelsSyncActiveWatermarksFromContext({ task = null, tab = null, refres
     const ctxTab = tab || _reelsGetWatermarkContextTab(task);
     if (ctxTab && Array.isArray(ctxTab.watermarks)) {
         _reelsState.watermarks = _reelsCloneWatermarks(ctxTab.watermarks);
-    } else if (Array.isArray(_reelsState._localDefaultWatermarks)) {
-        _reelsState.watermarks = _reelsCloneWatermarks(_reelsState._localDefaultWatermarks);
+    } else {
+        _reelsState.watermarks = _reelsGetLocalDefaultWatermarks();
     }
     if (refreshUI && typeof _reelsRefreshWatermarkUI === 'function') {
         _reelsRefreshWatermarkUI();
@@ -6671,6 +6678,23 @@ function _reelsSyncActiveWatermarksFromContext({ task = null, tab = null, refres
     if (refreshPreview && typeof reelsUpdatePreview === 'function') {
         try { reelsUpdatePreview(); } catch (_) {}
     }
+}
+
+const REELS_CLOUD_WM_POLICY_KEY = 'vk_cloud_watermark_policy';
+
+function _getCloudWatermarkPolicy() {
+    try {
+        const val = String(localStorage.getItem(REELS_CLOUD_WM_POLICY_KEY) || '').trim();
+        return val === 'local_default' ? 'local_default' : 'follow_cloud';
+    } catch (_) {
+        return 'follow_cloud';
+    }
+}
+
+function _setCloudWatermarkPolicy(policy) {
+    const clean = String(policy || '').trim() === 'local_default' ? 'local_default' : 'follow_cloud';
+    try { localStorage.setItem(REELS_CLOUD_WM_POLICY_KEY, clean); } catch (_) {}
+    return clean;
 }
 
 function _reelsRenderWatermarkScopeBar() {
@@ -6684,6 +6708,12 @@ function _reelsRenderWatermarkScopeBar() {
     }
     bar.style.display = 'block';
     const isPerTab = Array.isArray(tab.watermarks);
+    const tabsWithOwnCount = (typeof _batchTableState !== 'undefined' && Array.isArray(_batchTableState?.tabs))
+        ? _batchTableState.tabs.filter(t => t && !t.hidden && Array.isArray(t.watermarks)).length
+        : 0;
+    const bulkResetBtn = tabsWithOwnCount > 0
+        ? `<button type="button" class="btn btn-secondary" style="font-size:10px;padding:2px 6px;" onclick="reelsResetAllTabsWatermarkToDefault()" title="清除当前工作区全部 ${tabsWithOwnCount} 个标签的专属水印（含云端带来或历史叠加的水印），统一使用本机默认署名">🧹 全标签改用本机默认(${tabsWithOwnCount})</button>`
+        : '';
     const tabLabel = typeof _escapeReelsTaskText === 'function' ? _escapeReelsTaskText(tab.name || '当前标签') : (tab.name || '当前标签');
     if (isPerTab) {
         bar.style.borderColor = 'rgba(56,189,248,0.42)';
@@ -6694,6 +6724,7 @@ function _reelsRenderWatermarkScopeBar() {
                 <div style="display:flex;gap:4px;flex-wrap:wrap;">
                     <button type="button" class="btn btn-secondary" style="font-size:10px;padding:2px 6px;" onclick="reelsPromoteTabWatermarkToDefault()" title="把当前这组水印设为本机默认，清除重复覆盖">💾 设为本机默认</button>
                     <button type="button" class="btn btn-secondary" style="font-size:10px;padding:2px 6px;" onclick="reelsResetTabWatermarkToDefault()" title="放弃专属水印，改用本机默认水印">↩️ 改用本机默认</button>
+                    ${bulkResetBtn}
                 </div>
             </div>`;
     } else {
@@ -6702,7 +6733,10 @@ function _reelsRenderWatermarkScopeBar() {
         bar.innerHTML = `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
                 <span style="color:#a7f3d0;">🖥️ 跟随<b>本机默认水印</b>（无专属水印的标签共用）</span>
-                <button type="button" class="btn btn-secondary" style="font-size:10px;padding:2px 6px;" onclick="reelsForkTabWatermarkFromDefault()" title="只为当前标签单独修改水印，不影响本机默认与其他标签">📌 仅本标签独立设置</button>
+                <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-secondary" style="font-size:10px;padding:2px 6px;" onclick="reelsForkTabWatermarkFromDefault()" title="只为当前标签单独修改水印，不影响本机默认与其他标签">📌 仅本标签独立设置</button>
+                    ${bulkResetBtn}
+                </div>
             </div>`;
     }
 }
@@ -6750,6 +6784,31 @@ window.reelsResetTabWatermarkToDefault = function() {
     _reelsRefreshWatermarkUI();
     if (typeof reelsUpdatePreview === 'function') { try { reelsUpdatePreview(); } catch (_) {} }
     return true;
+};
+
+window.reelsResetAllTabsWatermarkToDefault = function() {
+    let cleared = 0;
+    if (typeof _batchTableState !== 'undefined' && Array.isArray(_batchTableState?.tabs)) {
+        for (const tab of _batchTableState.tabs) {
+            if (!tab || !Array.isArray(tab.watermarks)) continue;
+            delete tab.watermarks;
+            tab._dirty = true;
+            if (!tab._fromSealedTemplate && (tab.libraryTemplateId || tab._isLiveProject || (tab.tasks && tab.tasks.length))) {
+                tab._libraryDirty = true;
+            }
+            cleared++;
+        }
+    }
+    _reelsState.watermarks = _reelsGetLocalDefaultWatermarks();
+    if (typeof _batchAutoSave === 'function') _batchAutoSave({ skipSync: true });
+    if (typeof window.reelsMarkLiveProjectTabDirty === 'function') window.reelsMarkLiveProjectTabDirty('all');
+    if (typeof _scheduleLibraryFolderAutoSync === 'function') _scheduleLibraryFolderAutoSync();
+    _reelsRefreshWatermarkUI();
+    if (typeof reelsUpdatePreview === 'function') { try { reelsUpdatePreview(); } catch (_) {} }
+    if (typeof showToast === 'function') {
+        showToast(cleared > 0 ? `✅ 已将 ${cleared} 个标签统一改回本机默认署名` : '✅ 当前已全部使用本机默认署名', 'success', 4000);
+    }
+    return cleared;
 };
 
 function _reelsNormalizeWatermarkImageIdentity(pathValue) {
@@ -7226,7 +7285,7 @@ function _reelsRefreshWatermarkUI() {
     });
 }
 
-function _reelsApplyRestoredWatermarks(watermarks, { mode = 'replace', persist = true, refreshUI = true, refreshPreview = true, scopeTabs = null } = {}) {
+function _reelsApplyRestoredWatermarks(watermarks, { mode = 'replace', persist = true, refreshUI = true, refreshPreview = true, scopeTabs = null, preserveLocalDefault = false } = {}) {
     if (!Array.isArray(watermarks) || watermarks.length === 0 || typeof _reelsState !== 'object' || !_reelsState) {
         return false;
     }
@@ -7236,7 +7295,9 @@ function _reelsApplyRestoredWatermarks(watermarks, { mode = 'replace', persist =
     const currentDefaults = _reelsGetLocalDefaultWatermarks();
     const hasActiveLocalDefault = currentDefaults.some(w => w && w.enabled);
 
-    if (mode === 'append') {
+    if (preserveLocalDefault && hasActiveLocalDefault) {
+        _reelsState.watermarks = _reelsCloneWatermarks(currentDefaults);
+    } else if (mode === 'append') {
         // 加载/同步网络工程或追加标签时，绝不再叠加拼接旧水印：
         // 若新工程带专属水印则仅该标签使用（本机已有启用中默认水印时保持本机默认不变）；
         // 若本机此前无启用中的默认水印（或仅出厂关闭状态），则同步只保留这份最新水印。
@@ -7281,6 +7342,8 @@ function _reelsNotifyAndSaveLocalDefault(list, persist) {
 }
 
 if (typeof window !== 'undefined') {
+    window._getCloudWatermarkPolicy = _getCloudWatermarkPolicy;
+    window._setCloudWatermarkPolicy = _setCloudWatermarkPolicy;
     window._reelsDeduplicateWatermarks = _reelsDeduplicateWatermarks;
     window._reelsGetLocalDefaultWatermarks = _reelsGetLocalDefaultWatermarks;
     window._reelsAreWatermarkListsEquivalent = _reelsAreWatermarkListsEquivalent;
@@ -16496,23 +16559,37 @@ async function reelsPackageSelectedProjects() {
             baseSnap.packageDir = batchPackageDir;
             baseSnap.tasks = packedTasks;
             baseSnap.selectedIdx = 0;
+            const localDefaultPackWms = _reelsGetLocalDefaultWatermarks();
+            const hasActiveLocalDefPack = localDefaultPackWms.some(w => w && w.enabled);
+            const fallbackActiveWms = Array.isArray(_reelsState.watermarks) && _reelsState.watermarks.length > 0
+                ? _cloneProjectDataForSave(_reelsState.watermarks)
+                : null;
             const effectiveWatermarks = firstPackedWatermarks
-                || (Array.isArray(_reelsState.watermarks) && _reelsState.watermarks.length > 0
-                    ? _cloneProjectDataForSave(_reelsState.watermarks)
-                    : null);
+                || (hasActiveLocalDefPack ? _cloneProjectDataForSave(localDefaultPackWms) : fallbackActiveWms);
             if (effectiveWatermarks) baseSnap.watermarks = effectiveWatermarks;
             const hasNamedGroups = groups.length > 1 || groups.some(g => g.isExplicit);
             if (hasNamedGroups) {
+                const allTabs = (typeof _batchTableState !== 'undefined' && Array.isArray(_batchTableState?.tabs)) ? _batchTableState.tabs : [];
                 const packedTabs = groups
                     .filter(g => g.packedTasks.length > 0)
-                    .map((g, gIdx) => ({
-                        id: g.tabId || `tab_pkg_${gIdx + 1}`,
-                        name: g.name,
-                        group: g.groupName || '',
-                        materialDir: g.materialDir || '',
-                        folderQueueId: g.folderQueueId || '',
-                        tasks: g.packedTasks,
-                    }));
+                    .map((g, gIdx) => {
+                        const srcTab = g.tabId ? allTabs.find(t => t && t.id === g.tabId) : null;
+                        const resolvedTabWms = (srcTab && Array.isArray(srcTab.watermarks))
+                            ? srcTab.watermarks
+                            : (hasActiveLocalDefPack ? localDefaultPackWms : null);
+                        const groupOwnWms = (Array.isArray(resolvedTabWms) && (!_reelsAreWatermarkListsEquivalent(resolvedTabWms, effectiveWatermarks || [])))
+                            ? _cloneProjectDataForSave(resolvedTabWms)
+                            : null;
+                        return {
+                            id: g.tabId || `tab_pkg_${gIdx + 1}`,
+                            name: g.name,
+                            group: g.groupName || '',
+                            ...(groupOwnWms ? { watermarks: groupOwnWms } : {}),
+                            materialDir: g.materialDir || '',
+                            folderQueueId: g.folderQueueId || '',
+                            tasks: g.packedTasks,
+                        };
+                    });
                 if (packedTabs.length > 0) {
                     baseSnap.version = '2.0';
                     baseSnap.tabs = packedTabs;

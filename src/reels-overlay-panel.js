@@ -942,7 +942,8 @@ class ReelsOverlayPanel {
                                 <option value="warm_sunset_bokeh">🌇 落日暖阳大光斑漂浮</option>
                                 <option value="prismatic_glass_refraction">💎 幻彩棱镜光学色散光斑 (Ins极简爆款)</option>
                             </optgroup>
-                            <optgroup label="🎄 圣诞节限定点缀 (5款)">
+                            <optgroup label="🎄 圣诞节限定点缀 (6款)">
+                                <option value="xmas_garland_candy_lights">🎄 圣诞松枝暖灯顶饰+拐杖糖角花 (FB同款)</option>
                                 <option value="xmas_holly_pine_garland">🎄 圣诞松枝冬青花环框</option>
                                 <option value="xmas_snowfall_frost">❄️ 圣诞漫天飘雪与冰晶边</option>
                                 <option value="xmas_hanging_baubles">🎅 圣诞顶部挂球与金星吊坠</option>
@@ -1798,6 +1799,7 @@ class ReelsOverlayPanel {
                                         <option value="real_cardinal_couple_heart">💑 实拍雌雄双雀依偎</option>
                                         <option value="real_cardinal_snow_lantern">🏮 实拍暖灯雪夜红雀</option>
                                         <option value="real_cardinal_landing_hover">🪽 实拍张尾减速降落红雀</option>
+                                        <option value="real_cardinal_santa_holly">🎅 实拍圣诞帽冬青飞翔红雀</option>
                                         <option value="cardinal_feather">🪶 红雀红褐色羽毛</option>
                                         <option value="northern_cardinal">🐦 红雀鸟松枝冬青</option>
                                         <option value="cardinal_quill_gold">✒️ 红雀棕羽金钢笔</option>

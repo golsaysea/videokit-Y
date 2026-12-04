@@ -2197,7 +2197,7 @@ test('Christmas writing pens, subtitle ribbon bands, ornaments, and presets are 
     assert.equal(typeof sandbox.window.ReelsOverlay.createDecorOverlay, 'function', 'ReelsOverlay.createDecorOverlay must exist');
     assert.equal(typeof sandbox.window.ReelsOverlay.applyDecorStylePreset, 'function', 'ReelsOverlay.applyDecorStylePreset must exist');
     const decorStyles = sandbox.window.ReelsOverlay.DECOR_OVERLAY_STYLES;
-    assert.equal(Object.keys(decorStyles).length, 44, 'DECOR_OVERLAY_STYLES must provide 44 built-in embellishment, cloud & grain styles');
+    assert.equal(Object.keys(decorStyles).length, 45, 'DECOR_OVERLAY_STYLES must provide 45 built-in embellishment, cloud & grain styles');
     for (const styleKey of Object.keys(decorStyles)) {
         const decorOv = sandbox.window.ReelsOverlay.createDecorOverlay({
             decor_style: styleKey,
@@ -15413,7 +15413,7 @@ test('Unified 91 animated sticker/cursor icons, pencil + line-by-line (逐行) a
     vm.runInContext(overlaySrc, sandbox);
 
     const catalog = sandbox.window.HOLIDAY_ICON_CATALOG;
-    assert.strictEqual(catalog.length, 229, `Expected unified 229-item icon catalog (221 + 8 photorealistic cardinal icons), got ${catalog.length}`);
+    assert.strictEqual(catalog.length, 230, `Expected unified 230-item icon catalog (221 + 9 photorealistic cardinal icons), got ${catalog.length}`);
     const newAnimatedIds = [
         'us_patriotic_rose', 'us_texas_bluebonnet', 'us_sunflower_liberty', 'us_dogwood_blossom',
         'us_waving_flag', 'us_flag_heart', 'canada_maple_flag', 'us_canada_friendship_flags',
@@ -18405,7 +18405,7 @@ test('Breakthrough 3D-ornamented scroll cards (sc-233..sc-240) & sculpted card s
 
 test('Winter snow scenery ornaments (47 assets), sc-241..sc-248 scroll cards & winter cursor mappings render cleanly', () => {
     const assets = require(path.join(ROOT, 'src/reels-intro-assets.js'));
-    assert.strictEqual(Object.keys(assets).length, 55, 'Expected 55 offline assets (including 4 winter snow + 4 NYE 2026->2027 ornaments + 8 photorealistic cardinal sprites)');
+    assert.strictEqual(Object.keys(assets).length, 56, 'Expected 56 offline assets (including 4 winter snow + 4 NYE 2026->2027 ornaments + 9 photorealistic cardinal sprites)');
     for (const k of [
         'ornament_winter_frosted_snowflake',
         'ornament_winter_icicle_garland',
@@ -18518,7 +18518,7 @@ test('Winter snow scenery ornaments (47 assets), sc-241..sc-248 scroll cards & w
 
 test('NYE 2026->2027 viral suite: 4 baked ornaments (47 assets), 8 animated icons (130 catalog), sub-312..sub-319 & sc-249..sc-256 render with time sync', () => {
     const assets = require(path.join(ROOT, 'src/reels-intro-assets.js'));
-    assert.strictEqual(Object.keys(assets).length, 55, 'Expected 55 offline assets including 4 NYE 2026->2027 ornaments and 8 photorealistic cardinal sprites');
+    assert.strictEqual(Object.keys(assets).length, 56, 'Expected 56 offline assets including 4 NYE 2026->2027 ornaments and 9 photorealistic cardinal sprites');
     for (const k of [
         'ornament_nye_champagne_flutes',
         'ornament_nye_midnight_clock',
@@ -18591,7 +18591,7 @@ test('NYE 2026->2027 viral suite: 4 baked ornaments (47 assets), 8 animated icon
 
     const { ReelsOverlay, ReelsBrushEngine, ReelsCanvasRenderer, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset, HOLIDAY_ICON_CATALOG, drawHolidayStickerIcon, drawSpeechWritingTip } = sandbox.window;
     assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 266);
-    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 229);
+    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 230);
 
     // Verify all 8 NYE 2026->2027 icons exist, render as both sticker & cursor, and animate across t=0 vs t=0.42
     const nyeIconIds = [
@@ -18817,7 +18817,7 @@ test('Wave-2 NYE 2026->2027 suite: 6 kinetic openers (145 visible), 4 animated i
 
     const visibleIntros = Object.entries(ReelsOverlay.INTRO_COUNTDOWN_PRESETS).filter(([, v]) => !v.hiddenFromIntroPicker);
     assert.strictEqual(visibleIntros.length, 207, 'Expected 207 visible intro openers including 36 Luxury Light Show + 12 English/Holiday + 16 Viral Morph openers');
-    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 229, 'Expected 229 animated icons in catalog including 8 photorealistic cardinal icons');
+    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 230, 'Expected 230 animated icons in catalog including 9 photorealistic cardinal icons');
     assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 266, 'Expected 266 built-in scroll cards');
 
     // 1. All 6 Wave-2 openers render cleanly, animate across t=0.4 vs t=2.2, map audio & timeline label
@@ -20910,6 +20910,7 @@ test('Photorealistic Northern Cardinal animated icons (8 sprites) + Facebook Ree
         'sticker_real_cardinal_singing_up',
         'sticker_real_cardinal_couple_branch',
         'sticker_real_cardinal_feather',
+        'sticker_real_cardinal_santa_holly',
     ];
     for (const k of spriteKeys) {
         assert.ok(String(assets[k] || '').startsWith('data:image/webp;base64,'), `Missing photorealistic cardinal WebP asset ${k}`);
@@ -21007,6 +21008,7 @@ test('Photorealistic Northern Cardinal animated icons (8 sprites) + Facebook Ree
         'real_cardinal_couple_heart',
         'real_cardinal_snow_lantern',
         'real_cardinal_landing_hover',
+        'real_cardinal_santa_holly',
     ];
     for (const id of realCardinalIds) {
         const entry = HOLIDAY_ICON_CATALOG.find(i => i.id === id);
@@ -21080,5 +21082,399 @@ test('Photorealistic Northern Cardinal animated icons (8 sprites) + Facebook Ree
             assert.strictEqual(pr, Math.round(Math.min(999, pw * 0.5, ph * 0.5)), `${scId} capsule radius must clamp cleanly to semicircular pill height/2`);
         }
         assert.ok(cScroll._calls.some(c => c[0] === 'drawImage'), `${scId} must composite top/bottom feathered capsule layer onto main canvas`);
+    }
+});
+
+test('Cloud sync watermark policy preserves active local signature by default, supports follow_cloud per-tab isolation, bulk reset, packaging, and FB Reels presets (sub-345..sub-348, xmas_garland_candy_lights)', async () => {
+    const os = require('node:os');
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-cloud-wm-policy-'));
+    // Pure-JS recursive delete avoids Node v24 Windows fs.rmSync crash (0xC0000409) on CJK directory names
+    const rmTree = (target) => {
+        if (!fs.existsSync(target)) return;
+        for (const ent of fs.readdirSync(target, { withFileTypes: true })) {
+            const full = path.join(target, ent.name);
+            if (ent.isDirectory()) rmTree(full);
+            else fs.unlinkSync(full);
+        }
+        fs.rmdirSync(target);
+    };
+    const settingsService = require(path.join(ROOT, 'electron/services/settings.js'));
+    const origGetBackendDir = settingsService.getBackendDir;
+    const cloudHubResolved = require.resolve(path.join(ROOT, 'electron/services/cloud-hub.js'));
+
+    try {
+        // 1. Backend cloud-hub settings persistence for cloud_watermark_policy
+        const backendDir = path.join(tmpRoot, 'backend');
+        const outBase = path.join(tmpRoot, 'out');
+        fs.mkdirSync(backendDir, { recursive: true });
+        fs.mkdirSync(outBase, { recursive: true });
+        settingsService.getBackendDir = () => backendDir;
+        delete require.cache[cloudHubResolved];
+        const cloudHub = require(cloudHubResolved);
+
+        const defCfg = cloudHub.loadCloudHubSettings();
+        assert.equal(defCfg.cloud_watermark_policy, 'follow_cloud', 'cloud_watermark_policy must default to follow_cloud');
+        const updatedLocal = cloudHub.saveCloudHubSettings({ cloud_watermark_policy: 'local_default' });
+        assert.equal(updatedLocal.cloud_watermark_policy, 'local_default');
+        const sanitizedInvalid = cloudHub.saveCloudHubSettings({ cloud_watermark_policy: 'unknown_mode' });
+        assert.equal(sanitizedInvalid.cloud_watermark_policy, 'follow_cloud');
+
+        // 2. Frontend cloud download, library folder switching, bulk reset & packaging
+        const bgFile = path.join(tmpRoot, 'bg.mp4');
+        const voiceFile = path.join(tmpRoot, 'v.mp3');
+        fs.writeFileSync(bgFile, 'dummy-bg');
+        fs.writeFileSync(voiceFile, 'dummy-voice');
+
+        const { packageReelsProject } = require(path.join(ROOT, 'electron/services/projectPackager.js'));
+        const storage = new Map();
+        const localStorageStub = {
+            getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+            setItem: (k, v) => storage.set(k, String(v)),
+            removeItem: (k) => storage.delete(k),
+        };
+        const savedLiveRequests = [];
+        const scopeBarEl = { style: {}, innerHTML: '' };
+        const wmListEl = { innerHTML: '', querySelectorAll: () => [], appendChild() {} };
+        const makeEl = (overrides = {}) => ({
+            value: '',
+            textContent: '',
+            innerHTML: '',
+            disabled: false,
+            style: {},
+            options: [],
+            classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+            append() {},
+            prepend() {},
+            appendChild() {},
+            removeChild() {},
+            replaceChildren() {},
+            remove() {},
+            scrollIntoView() {},
+            contains: () => false,
+            addEventListener() {},
+            setAttribute() {},
+            focus() {},
+            click() {},
+            querySelector: () => null,
+            querySelectorAll: () => [],
+            getBoundingClientRect: () => ({ width: 800, height: 600, top: 0, left: 0 }),
+            getContext: () => ({
+                font: '', globalAlpha: 1, save() {}, restore() {}, beginPath() {}, closePath() {},
+                moveTo() {}, lineTo() {}, quadraticCurveTo() {}, bezierCurveTo() {}, arc() {}, arcTo() {},
+                rect() {}, clip() {}, fill() {}, stroke() {}, fillRect() {}, strokeRect() {}, clearRect() {},
+                fillText() {}, strokeText() {}, translate() {}, rotate() {}, scale() {}, setLineDash() {},
+                createPattern: () => ({}), createLinearGradient: () => ({ addColorStop() {} }),
+                createRadialGradient: () => ({ addColorStop() {} }),
+                measureText: (txt) => ({ width: String(txt || '').length * 10 }),
+            }),
+            ...overrides,
+        });
+        const domElements = new Map([
+            ['reels-output-dir', makeEl({ value: outBase })],
+            ['reels-download-mode', makeEl({ value: 'all' })],
+            ['reels-download-range', makeEl({ value: '' })],
+            ['reels-export-naming-mode-outer', makeEl({ value: 'text' })],
+            ['reels-naming-mode', makeEl({ value: 'text' })],
+            ['reels-package-project-btn', makeEl({ textContent: '📦 仅打包工程' })],
+            ['reels-export-status', makeEl()],
+            ['reels-watermark-list', wmListEl],
+            ['reels-watermark-scope-bar', scopeBarEl],
+        ]);
+        const apiFetchStub = async (url, opts = {}) => {
+            const u = String(url || '');
+            if (u.includes('live-projects/list')) {
+                return { ok: true, json: async () => ({ items: [], folders: [], assignments: {} }) };
+            }
+            if (u.includes('live-projects/folders/save')) {
+                const body = JSON.parse(opts.body || '{}');
+                return { ok: true, json: async () => ({ success: true, folder: { id: 'fld_cloud_1', name: body.name || '☁️ 云端同步工程' } }) };
+            }
+            if (u.includes('live-projects/save')) {
+                const body = JSON.parse(opts.body || '{}');
+                savedLiveRequests.push(body);
+                return { ok: true, json: async () => ({ success: true, id: body.id || `lp_${savedLiveRequests.length}` }) };
+            }
+            return { ok: true, json: async () => ({}) };
+        };
+        const sandbox = loadBrowserScript('src/reels-project.js', {
+            window: {
+                innerWidth: 1280,
+                innerHeight: 800,
+                location: { hash: '' },
+                addEventListener() {},
+                removeEventListener() {},
+                localStorage: localStorageStub,
+                electronAPI: {
+                    toFileUrl: (p) => 'file:///' + String(p || '').replace(/\\/g, '/'),
+                    ensureDirectory: async (dir) => { fs.mkdirSync(dir, { recursive: true }); return { ok: true }; },
+                    writeFileText: async (fp, txt) => { fs.mkdirSync(path.dirname(fp), { recursive: true }); fs.writeFileSync(fp, txt, 'utf8'); return true; },
+                    copyReelsProjectPackage: async (payload) => packageReelsProject(payload),
+                    getDefaultProjectDir: () => tmpRoot,
+                    saveBatchWorkspace: () => true,
+                    readBatchWorkspace: () => '',
+                    fileExists: (p) => fs.existsSync(p),
+                },
+            },
+            localStorage: localStorageStub,
+            apiFetch: apiFetchStub,
+            API_BASE: '/api',
+            document: {
+                head: makeEl(),
+                body: makeEl(),
+                createElement: () => makeEl(),
+                getElementById: (id) => domElements.get(id) || null,
+                querySelector: () => null,
+                querySelectorAll: () => [],
+                addEventListener() {},
+                removeEventListener() {},
+            },
+            setTimeout: () => 0,
+            clearTimeout: () => {},
+            setInterval: () => 0,
+            clearInterval: () => {},
+            requestAnimationFrame: () => 0,
+            getComputedStyle: () => ({ display: 'none', height: '0px' }),
+            getWritingVisualStyle: (s) => s,
+            reelsRefreshWritingTitleEditor: () => {},
+            reelsRefreshSpeechWritingImageUI: () => {},
+            showToast: () => {},
+            alert: () => {},
+            confirm: () => true,
+        });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8'), sandbox, { filename: 'src/reels-batch-table.js' });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8'), sandbox, { filename: 'src/batch-reels.js' });
+
+        const cloudPkg = {
+            version: '2.0',
+            app: 'VideoKit',
+            watermarks: [
+                { id: 'wm_cloud_58y', type: 'text', text: 'AI-Generated (Audio & Visuals) elevenlabs.io 58Y', enabled: true, position: 'bottom-left' },
+            ],
+            tabs: [
+                {
+                    id: 'cloud_t1',
+                    name: '云端01',
+                    tasks: [{ id: 'ct1', baseName: '001_cloud', bgPath: bgFile, videoPath: bgFile, audioPath: voiceFile, _exportSelected: true }],
+                },
+                {
+                    id: 'cloud_t2',
+                    name: '云端02',
+                    watermarks: [
+                        { id: 'wm_cloud_tab2', type: 'text', text: 'CloudCustomTab2', enabled: true, position: 'bottom-right' },
+                    ],
+                    tasks: [{ id: 'ct2', baseName: '002_cloud', bgPath: bgFile, videoPath: bgFile, audioPath: voiceFile, _exportSelected: true }],
+                },
+            ],
+        };
+
+        // 2a. Default policy (follow_cloud): cloud project uses cloud watermark ONLY per-tab; non-cloud tab keeps local default
+        const defaultFollowRes = await vm.runInContext(`(async () => {
+            const myWms = [
+                { id: 'wm_58', type: 'text', text: 'AI Generated 58', enabled: true, position: 'bottom-left' },
+                { id: 'wm_11ai', type: 'text', text: 'Attribution to11.ai', enabled: true, position: 'bottom-right' },
+            ];
+            window.localStorage.setItem('reels_watermarks', JSON.stringify(myWms));
+            window._reelsState.watermarks = JSON.parse(JSON.stringify(myWms));
+            _batchTableState.tabs[0].tasks = [{ id: 'loc_1', baseName: 'local_task_1', bgPath: ${JSON.stringify(bgFile)}, audioPath: ${JSON.stringify(voiceFile)} }];
+            window._reelsState.tasks = _batchTableState.tabs[0].tasks;
+            const localTabId = _batchTableState.tabs[0].id;
+            await _applyDownloadedCloudProjectToBatchTable(${JSON.stringify(cloudPkg)}, '', 'append', '云端同步包', {
+                cloudKey: 'gdrive_default_follow',
+                cloudUrl: 'https://drive.google.com/file/d/gdrive_default_follow/view',
+            });
+            const cloudActiveWms = window._reelsState.watermarks.map(w => w.text);
+            const lsAfterCloud = JSON.parse(window.localStorage.getItem('reels_watermarks') || '[]').map(w => w.text);
+            _switchToTab(localTabId);
+            const localActiveWms = window._reelsState.watermarks.map(w => w.text);
+            return JSON.stringify({
+                cloudActiveWms,
+                lsAfterCloud,
+                localActiveWms,
+                cloudTab0Own: _batchTableState.tabs.find(t => t.name.includes('云端01'))?.watermarks?.map(w => w.text) || null,
+                localTabOwn: _batchTableState.tabs.find(t => t.id === localTabId)?.watermarks || null,
+            });
+        })()`, sandbox);
+        const parsedDefaultFollow = JSON.parse(defaultFollowRes);
+        assert.equal(parsedDefaultFollow.cloudActiveWms[0], 'AI-Generated (Audio & Visuals) elevenlabs.io 58Y');
+        assert.deepEqual(parsedDefaultFollow.lsAfterCloud, ['AI Generated 58', 'Attribution to11.ai'], 'Default follow_cloud must NEVER overwrite localStorage default watermark');
+        assert.deepEqual(parsedDefaultFollow.localActiveWms, ['AI Generated 58', 'Attribution to11.ai'], 'Non-cloud local tab must automatically use local default watermark');
+        assert.equal(parsedDefaultFollow.cloudTab0Own[0], 'AI-Generated (Audio & Visuals) elevenlabs.io 58Y');
+        assert.equal(parsedDefaultFollow.localTabOwn, null);
+        assert.ok(savedLiveRequests.length >= 2);
+        assert.equal(savedLiveRequests[0].projectData.watermarks[0].text, 'AI-Generated (Audio & Visuals) elevenlabs.io 58Y');
+
+        // 2b. Packaging cloud tabs writes cloud watermark into 批量工程_*.json, whereas bulk reset + local tab packages local default
+        await vm.runInContext(`(async () => {
+            const cloudTabs = _batchTableState.tabs.filter(t => t.name.includes('云端'));
+            cloudTabs.forEach(t => (t.tasks || []).forEach(tk => { tk._exportSelected = true; tk.bgPath = ${JSON.stringify(bgFile)}; tk.audioPath = ${JSON.stringify(voiceFile)}; }));
+            _switchToTab(cloudTabs[0].id);
+            _restoreGroupedProjectionFromTabs(cloudTabs.map(t => t.id));
+            await window.reelsPackageSelectedProjects();
+        })()`, sandbox);
+        const pkgDirCloud = fs.readdirSync(outBase).find(d => d.endsWith('_工程包'));
+        assert.ok(pkgDirCloud, 'Cloud package directory must exist');
+        const batchJsonCloudName = fs.readdirSync(path.join(outBase, pkgDirCloud)).find(f => f.startsWith('批量工程_') && f.endsWith('.json'));
+        const batchPkgCloudJson = JSON.parse(fs.readFileSync(path.join(outBase, pkgDirCloud, batchJsonCloudName), 'utf8'));
+        assert.equal(batchPkgCloudJson.watermarks[0].text, 'AI-Generated (Audio & Visuals) elevenlabs.io 58Y');
+
+        // 2c. Explicit local_default option overrides cloud downloads & folder switches, and bulk reset clears per-tab overrides cleanly
+        const localOptRes = await vm.runInContext(`(async () => {
+            const bulkBtnVisible = String(document.getElementById('reels-watermark-scope-bar').innerHTML).includes('全标签改用本机默认');
+            const resetCount = window.reelsResetAllTabsWatermarkToDefault();
+            const tabsAfterReset = _batchTableState.tabs.filter(t => Array.isArray(t.watermarks)).length;
+            const afterResetState = window._reelsState.watermarks.map(w => w.text);
+
+            window._setCloudWatermarkPolicy('local_default');
+            await _applyDownloadedCloudProjectToBatchTable(${JSON.stringify(cloudPkg)}, '', 'append', '强制本机包', {
+                cloudKey: 'gdrive_force_local',
+                cloudUrl: 'https://drive.google.com/file/d/gdrive_force_local/view',
+            });
+            await window.reelsApplyLibraryProjects([
+                {
+                    summary: { id: 'lp_cached_1', name: '旧缓存云端01' },
+                    tplData: {
+                        id: 'lp_cached_1',
+                        name: '旧缓存云端01',
+                        projectData: {
+                            version: '2.0',
+                            tasks: [{ id: 'f1', baseName: 'f1' }],
+                            watermarks: [{ id: 'wm_58y', type: 'text', text: '58Y', enabled: true }],
+                            cloudMeta: { cloudKey: 'gdrive_old', cloudUrl: 'https://drive.google.com/1' },
+                        },
+                    },
+                },
+            ], { loadMode: 'replace', folderId: 'fld_cloud_1', folderPath: '☁️ 云端同步工程', confirmSwitch: false });
+            return JSON.stringify({
+                bulkBtnVisible,
+                resetCount,
+                tabsAfterReset,
+                afterResetState,
+                folderStateWms: window._reelsState.watermarks.map(w => w.text),
+                folderLsWms: JSON.parse(window.localStorage.getItem('reels_watermarks') || '[]').map(w => w.text),
+                folderTabOwn: _batchTableState.tabs[0]?.watermarks || null,
+            });
+        })()`, sandbox);
+        const parsedLocalOpt = JSON.parse(localOptRes);
+        assert.equal(parsedLocalOpt.bulkBtnVisible, true, 'Scope bar must show bulk reset button whenever tabs carry own watermarks');
+        assert.equal(parsedLocalOpt.resetCount >= 2, true);
+        assert.equal(parsedLocalOpt.tabsAfterReset, 0);
+        assert.deepEqual(parsedLocalOpt.afterResetState, ['AI Generated 58', 'Attribution to11.ai']);
+        assert.deepEqual(parsedLocalOpt.folderStateWms, ['AI Generated 58', 'Attribution to11.ai']);
+        assert.deepEqual(parsedLocalOpt.folderLsWms, ['AI Generated 58', 'Attribution to11.ai']);
+        assert.equal(parsedLocalOpt.folderTabOwn, null);
+
+        // 2d. Batch packaging of non-cloud/reset tabs uses active local default signature in 批量工程_*.json
+        rmTree(path.join(outBase, pkgDirCloud));
+        await vm.runInContext(`(async () => {
+            window._setCloudWatermarkPolicy('follow_cloud');
+            _batchTableState.tabs.forEach(t => (t.tasks || []).forEach(tk => { tk._exportSelected = true; tk.bgPath = ${JSON.stringify(bgFile)}; tk.audioPath = ${JSON.stringify(voiceFile)}; }));
+            _switchToTab(_batchTableState.tabs[0].id);
+            _restoreGroupedProjectionFromTabs(_batchTableState.tabs.map(t => t.id));
+            await window.reelsPackageSelectedProjects();
+        })()`, sandbox);
+        const pkgDirName = fs.readdirSync(outBase).find(d => d.endsWith('_工程包'));
+        assert.ok(pkgDirName, 'Package directory must exist');
+        const batchJsonName = fs.readdirSync(path.join(outBase, pkgDirName)).find(f => f.startsWith('批量工程_') && f.endsWith('.json'));
+        assert.ok(batchJsonName, 'Batch JSON must be generated');
+        const batchPkgJson = JSON.parse(fs.readFileSync(path.join(outBase, pkgDirName, batchJsonName), 'utf8'));
+        assert.deepEqual(batchPkgJson.watermarks.map(w => w.text), ['AI Generated 58', 'Attribution to11.ai']);
+
+        // 3. Verify Paris FB serif (sub-345..sub-346), cream dry brush focus (sub-347), candy velvet strip (sub-348), & Xmas garland decor
+        let saveDepth = 0;
+        const fillTexts = [];
+        const backingCalls = [];
+        const makeRenderCtx = () => ({
+            canvas: { width: 1080, height: 1920 },
+            globalAlpha: 1, globalCompositeOperation: 'source-over',
+            fillStyle: '', strokeStyle: '', lineWidth: 1, lineCap: 'butt', lineJoin: 'miter',
+            font: '', textAlign: 'left', textBaseline: 'alphabetic',
+            shadowColor: 'transparent', shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0,
+            save() { saveDepth++; },
+            restore() { saveDepth--; },
+            setTransform() {}, beginPath() {}, closePath() {},
+            moveTo() {}, lineTo() {}, arc() {}, arcTo() {}, ellipse() {}, quadraticCurveTo() {}, bezierCurveTo() {},
+            roundRect() {}, rect() {}, clip() {},
+            fill() { backingCalls.push('fill'); },
+            stroke() { backingCalls.push('stroke'); },
+            fillRect() {}, strokeRect() {}, clearRect() {},
+            setLineDash() {}, drawImage() {},
+            fillText(t, x, y) { fillTexts.push({ t, x, y }); },
+            strokeText() {}, translate() {}, rotate() {}, scale() {},
+            createLinearGradient: () => ({ addColorStop() {} }),
+            createRadialGradient: () => ({ addColorStop() {} }),
+            createPattern: () => '#DC2626',
+            measureText: (txt) => ({ width: String(txt || '').length * 22 }),
+        });
+        const engineSandbox = loadBrowserScript('src/reels-style-engine.js', {
+            window: {},
+            document: {
+                visibilityState: 'visible',
+                createElement: () => ({ width: 512, height: 512, style: {}, getContext: () => makeRenderCtx() }),
+            },
+            localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+        });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-anim-engine.js'), 'utf8'), engineSandbox, { filename: 'src/reels-anim-engine.js' });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-overlay.js'), 'utf8'), engineSandbox, { filename: 'src/reels-overlay.js' });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-presets-init.js'), 'utf8'), engineSandbox, { filename: 'src/reels-presets-init.js' });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-canvas-renderer.js'), 'utf8'), engineSandbox, { filename: 'src/reels-canvas-renderer.js' });
+
+        const { resolveBuiltinPreset, getPresetsByCategory } = engineSandbox;
+        const REELS_BUILTIN_PRESETS = engineSandbox.window.REELS_BUILTIN_PRESETS || {};
+        const ReelsStyleEngine = engineSandbox.window.ReelsStyleEngine || engineSandbox.ReelsStyleEngine;
+        const ReelsCanvasRenderer = engineSandbox.window.ReelsCanvasRenderer || engineSandbox.ReelsCanvasRenderer;
+        const ReelsOverlay = engineSandbox.window.ReelsOverlay || engineSandbox.ReelsOverlay;
+        const ReelsBrushEngine = engineSandbox.window.ReelsBrushEngine || engineSandbox.ReelsBrushEngine;
+        const { categorized } = getPresetsByCategory();
+        const trendCat = categorized.find(c => c.category === '✨ 2026新锐趋势 · 穿云信仰');
+        assert.ok(trendCat, '✨ 2026新锐趋势 · 穿云信仰 category must exist');
+        assert.equal(ReelsBrushEngine.isTextBackingStyle('cream_dry_brush_swipe'), true, 'cream_dry_brush_swipe must register in TEXT_BACKING_STYLES');
+        assert.ok(ReelsOverlay.DECOR_OVERLAY_STYLES.xmas_garland_candy_lights, 'xmas_garland_candy_lights must register in DECOR_OVERLAY_STYLES');
+
+        for (const [subId, expectSparkler, expectFont] of [
+            ['sub-345', false, 'Playfair Display'],
+            ['sub-346', true, 'Playfair Display'],
+            ['sub-347', false, 'Kalam'],
+            ['sub-348', false, 'Playfair Display'],
+        ]) {
+            const resolved = resolveBuiltinPreset(subId);
+            assert.ok(resolved && resolved.kind === 'subtitle' && resolved.preset, `${subId} must resolve cleanly`);
+            assert.equal(resolved.preset.font_family, expectFont);
+            assert.equal(resolved.preset.active_word_particles === 'sparkler', expectSparkler);
+            assert.ok(trendCat.names.includes(resolved.name) && REELS_BUILTIN_PRESETS[resolved.name], `${subId} must appear in categorized dropdown`);
+
+            saveDepth = 0;
+            fillTexts.length = 0;
+            backingCalls.length = 0;
+            const rCtx = makeRenderCtx();
+            const seg = {
+                start: 0, end: 2.0, text: 'good morning God',
+                words: [
+                    { word: 'good', start: 0, end: 0.6 },
+                    { word: 'morning', start: 0.6, end: 1.2 },
+                    { word: 'God', start: 1.2, end: 2.0 },
+                ],
+            };
+            const renderer = new ReelsCanvasRenderer({ width: 1080, height: 1920, getContext: () => rCtx });
+            renderer.setContextSegments([seg]);
+            renderer.renderSubtitle(ReelsStyleEngine.mergeStyle(resolved.preset), seg, 1.0, 1080, 1920);
+            assert.equal(saveDepth, 0, `${subId} renderSubtitle must balance ctx.save/restore`);
+            assert.ok(fillTexts.length >= 2, `${subId} must draw caption words`);
+            if (subId === 'sub-347' || subId === 'sub-348') {
+                assert.ok(backingCalls.length > 0, `${subId} must draw custom brush/candy backing strips`);
+            }
+        }
+        saveDepth = 0;
+        const dCtx = makeRenderCtx();
+        ReelsOverlay.drawOverlay(dCtx, {
+            type: 'decor',
+            style: 'xmas_garland_candy_lights',
+            x: 0, y: 0, w: 1080, h: 1920,
+            start: 0, end: 10, opacity: 255,
+        }, 1.2, 1080, 1920);
+        assert.equal(saveDepth, 0, 'xmas_garland_candy_lights drawOverlay must balance save/restore');
+    } finally {
+        settingsService.getBackendDir = origGetBackendDir;
+        delete require.cache[cloudHubResolved];
+        rmTree(tmpRoot);
     }
 });
