@@ -1,6 +1,10 @@
-# VideoKit 4.7.15-beta (测试版)
+# VideoKit 4.7.16-beta (测试版)
 
-## 本次 4.7.15-beta 测试版核心更新（内置无缝环境氛围音 × 配乐混音 + 开发者模式纯音频识别与双语表格修复）
+## 本次 4.7.16-beta 测试版核心更新（CC0 免署名清晰标识 + 云端曲库列表修复 + 内置 12 套环境氛围音）
+
+### 1. 🟢 全面优先与显式标识「CC0 免署名」音频体验
+- **内置 12 套自然环境氛围音 & 40+ 开场音效均加挂显式 `🟢 CC0 免署名` 徽标**：在「🎵 配乐 → 🌿 环境氛围音」与「🎬 开场效果 → 🎵 开场配乐 / 音效」卡片顶部直接显示 `🟢 CC0 免署名` 绿色徽章，选择任意内置环境音或开场音效时明确提示无需在视频或简介中添加署名。
+- **修复「☁️ 联网免版权配乐库」桌面端空白/未找到音频 Bug**：修复 `src/reels-royalty-audio.js` 调用 `window.electronAPI.apiCall()` 未解包 `{ success, data }` 封装结构导致 `🌟 精选 / Incompetech / 全网搜 / 已缓存` 列表全部显示空的缺陷；同时将授权筛选默认设为 **`🟢 仅看 CC0 免署名 (推荐 · 无需署名)`**。
 
 ### 1. 🌿 内置无缝循环环境氛围音库（与「🎵 配乐」深度融合 · 可叠加混音）
 - **内置 12 套真实自然环境氛围音（Offline 无缝循环 CC0 实地录音）**：
@@ -19,8 +23,8 @@
 ---
 
 ### 安装包说明（测试通道）
-- Windows 安装版: `VideoKit-Setup-4.7.15-beta.exe`（保留全部本地设置、预设与工程数据）
-- Windows 压缩包: `VideoKit-Setup-4.7.15-beta.zip`
-- macOS Apple Silicon (M系列): `VideoKit-4.7.15-beta-macOS-arm64.dmg` / `.zip`
-- macOS Intel (x64): `VideoKit-4.7.15-beta-macOS-x64.dmg` / `.zip`
-- Linux: `VideoKit-4.7.15-beta-Linux-*.AppImage` / `.deb` / `.tar.gz`
+- Windows 安装版: `VideoKit-Setup-4.7.16-beta.exe`（保留全部本地设置、预设与工程数据）
+- Windows 压缩包: `VideoKit-Setup-4.7.16-beta.zip`
+- macOS Apple Silicon (M系列): `VideoKit-4.7.16-beta-macOS-arm64.dmg` / `.zip`
+- macOS Intel (x64): `VideoKit-4.7.16-beta-macOS-x64.dmg` / `.zip`
+- Linux: `VideoKit-4.7.16-beta-Linux-*.AppImage` / `.deb` / `.tar.gz`

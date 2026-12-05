@@ -14995,6 +14995,25 @@ function _syncIntroUIOnPanel(panel, ov = undefined) {
                 audioBadge.style.borderColor = 'rgba(52,211,153,0.45)';
             }
         }
+        const introCc0Badge = c.querySelector('#rdp-intro-audio-cc0-badge');
+        if (introCc0Badge) {
+            if (selectVal === 'custom' && target.intro_audio_attribution?.requiresAttribution) {
+                introCc0Badge.textContent = '🟠 CC-BY 需署名';
+                introCc0Badge.style.background = 'rgba(245,158,11,0.22)';
+                introCc0Badge.style.color = '#fcd34d';
+                introCc0Badge.style.borderColor = 'rgba(251,191,36,0.5)';
+            } else if (selectVal === 'custom') {
+                introCc0Badge.textContent = '📁 自备/免署名';
+                introCc0Badge.style.background = 'rgba(56,189,248,0.18)';
+                introCc0Badge.style.color = '#bae6fd';
+                introCc0Badge.style.borderColor = 'rgba(56,189,248,0.45)';
+            } else {
+                introCc0Badge.textContent = '🟢 CC0 免署名';
+                introCc0Badge.style.background = 'rgba(16,185,129,0.22)';
+                introCc0Badge.style.color = '#6ee7b7';
+                introCc0Badge.style.borderColor = 'rgba(52,211,153,0.5)';
+            }
+        }
         const customRow = c.querySelector('#rdp-intro-audio-custom-row');
         const customNameEl = c.querySelector('#rdp-intro-audio-custom-name');
         if (customRow) customRow.style.display = (selectVal === 'custom' && hasCustomAudio) ? 'flex' : 'none';
@@ -16115,8 +16134,9 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
 
                     <div id="rdp-intro-audio-section" class="rdp-card-section" style="border:1px solid rgba(251,191,36,0.32);background:rgba(245,158,11,0.08);gap:6px;">
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;">
-                            <div style="display:flex;align-items:center;gap:5px;min-width:0;">
+                            <div style="display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap;">
                                 <span style="font-weight:700;font-size:11.5px;color:#fde68a;white-space:nowrap;">🎵 开场配乐 / 音效</span>
+                                <span id="rdp-intro-audio-cc0-badge" style="font-size:9.5px;padding:1px 6px;border-radius:999px;background:rgba(16,185,129,0.22);color:#6ee7b7;border:1px solid rgba(52,211,153,0.5);font-weight:700;white-space:nowrap;" title="内置开场音效库全部采用 CC0 免署名音频，可无署名免费商用">🟢 CC0 免署名</span>
                                 <span id="rdp-intro-audio-badge" style="font-size:9.5px;padding:1px 6px;border-radius:999px;background:rgba(245,158,11,0.22);color:#fde68a;border:1px solid rgba(251,191,36,0.45);font-weight:700;white-space:nowrap;">✨ 智能适配推荐</span>
                             </div>
                             <div style="display:flex;align-items:center;gap:4px;">

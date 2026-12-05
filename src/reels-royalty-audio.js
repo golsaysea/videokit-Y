@@ -184,19 +184,25 @@
     }
 
     async function _callRoyaltyApi(endpoint, payload = {}) {
+        let resp;
         if (typeof window !== 'undefined' && window.electronAPI && typeof window.electronAPI.apiCall === 'function') {
-            return await window.electronAPI.apiCall(endpoint, payload);
-        }
-        if (typeof fetch === 'function') {
+            resp = await window.electronAPI.apiCall(endpoint, payload);
+        } else if (typeof fetch === 'function') {
             const res = await fetch(`/api/${endpoint}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),
             });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            return await res.json();
+            resp = await res.json();
+        } else {
+            throw new Error('当前环境不支持后台接口调用');
         }
-        throw new Error('当前环境不支持后台接口调用');
+        if (resp && typeof resp === 'object' && Object.prototype.hasOwnProperty.call(resp, 'success')) {
+            if (!resp.success) throw new Error(resp.error || '后台接口调用失败');
+            return resp.data !== undefined ? resp.data : resp;
+        }
+        return resp;
     }
 
     async function hydrateTaskAttributionsFromCache(tasksInput) {
@@ -250,6 +256,19 @@
             badge.textContent = `🟢 CC0 免署名: ${task.bgmAttribution.title}`;
             badge.title = 'CC0 公有领域音频，可无署名免费商用';
             if (copyBtn) copyBtn.style.display = 'none';
+        } else if (task && window.ReelsAmbientAudio?.resolveEffectiveAmbientSpec) {
+            const ambSpec = window.ReelsAmbientAudio.resolveEffectiveAmbientSpec(task);
+            if (ambSpec && ambSpec.trackId !== 'none' && ambSpec.trackId !== 'custom') {
+                bar.style.display = 'flex';
+                badge.style.color = '#6ee7b7';
+                badge.style.background = 'rgba(16,185,129,0.16)';
+                badge.style.borderColor = 'rgba(16,185,129,0.45)';
+                badge.textContent = `🟢 CC0 免署名: ${ambSpec.label}（内置环境音 · 无需署名）`;
+                badge.title = '内置环境氛围音全部采用 CC0 免署名实地录音，无需在视频或简介中添加任何署名';
+                if (copyBtn) copyBtn.style.display = 'none';
+            } else {
+                bar.style.display = 'none';
+            }
         } else {
             bar.style.display = 'none';
         }
@@ -308,7 +327,7 @@
         const state = {
             source: 'curated',
             category: 'all',
-            licenseFilter: 'all',
+            licenseFilter: 'cc0',
             kind: mode === 'intro' ? 'sfx' : (mode === 'bgm' ? 'music' : 'all'),
             search: '',
             page: 1,
@@ -359,8 +378,16 @@
                 ? 'padding:3px 7px;border-radius:5px;font-size:10.5px;cursor:pointer;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04);color:#cbd5e1;'
                 : 'padding:5px 10px;border-radius:6px;font-size:11.5px;cursor:pointer;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04);color:#cbd5e1;';
             b.onclick = () => {
+                const prevSource = state.source;
                 state.source = id;
                 state.page = 1;
+                if (id === 'incompetech') {
+                    state.licenseFilter = 'all';
+                    licSelect.value = 'all';
+                } else if (prevSource === 'incompetech') {
+                    state.licenseFilter = 'cc0';
+                    licSelect.value = 'cc0';
+                }
                 syncToolbarStyles();
                 loadCatalog();
             };
@@ -419,8 +446,8 @@
         const licSelect = document.createElement('select');
         licSelect.style.cssText = selectStyle;
         for (const [lid, lname] of [
+            ['cc0', '🟢 仅看 CC0 免署名 (推荐 · 无需署名)'],
             ['all', '授权: 全部 (CC0 + CC-BY)'],
-            ['cc0', '🟢 仅看 CC0 免署名'],
             ['by', '🟠 仅看 CC-BY 需署名'],
         ]) {
             const o = document.createElement('option');
@@ -428,6 +455,7 @@
             o.textContent = lname;
             licSelect.appendChild(o);
         }
+        licSelect.value = state.licenseFilter;
         licSelect.onchange = () => { state.licenseFilter = licSelect.value; state.page = 1; loadCatalog(); };
 
         const kindSelect = document.createElement('select');

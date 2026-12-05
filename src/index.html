@@ -7597,9 +7597,9 @@
                           <button type="button" id="reels-bgm-copy-credit-btn" class="btn btn-secondary" style="display:none; font-size:10px; padding:1px 6px; color:#fcd34d;" onclick="window.ReelsRoyaltyAudio?.copyCreditsForTasks([window._reelsState?.tasks?.[window._reelsState?.selectedIdx]])">📋 复制署名</button>
                         </div>
                         <div style="display:flex; flex-direction:column; gap:3px; padding:4px 2px 0; font-size:10.5px; color:var(--text-secondary);">
-                          <label style="display:flex; align-items:center; gap:5px; cursor:pointer; margin:0;">
+                          <label style="display:flex; align-items:center; gap:5px; cursor:pointer; margin:0;" title="仅当选用云端 CC-BY 需署名曲目时才会输出，选用 CC0 或内置音效不会生成任何署名文件">
                             <input type="checkbox" id="reels-bgm-auto-credits-cb" checked onchange="window.ReelsRoyaltyAudio?.setAutoCreditsTxtEnabled?.(this.checked)">
-                            <span>导出时自动生成 CC-BY「署名清单_credits.txt」</span>
+                            <span>仅用 CC-BY 配乐时生成「署名清单_credits.txt」</span>
                           </label>
                           <label style="display:flex; align-items:center; gap:5px; cursor:pointer; margin:0;">
                             <input type="checkbox" id="reels-bgm-corner-wm-cb" onchange="window.ReelsRoyaltyAudio?.setCornerAttributionWatermarkEnabled?.(this.checked); window.reelsUpdatePreview?.();">
@@ -7644,8 +7644,9 @@
                   <!-- 🌿 内置环境氛围音（与配乐独立叠加融合 · 无缝循环） -->
                   <div id="reels-ambient-card" style="padding: 8px; background: rgba(16, 185, 129, 0.06); border-radius: 6px; border: 1px solid rgba(52, 211, 153, 0.32); display:flex; flex-direction:column; gap:7px; margin-bottom:10px;">
                     <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
-                      <div style="display:flex; align-items:center; gap:5px; min-width:0;">
+                      <div style="display:flex; align-items:center; gap:5px; min-width:0; flex-wrap:wrap;">
                         <span style="font-size:12px; font-weight:700; color:#6ee7b7;">🌿 环境氛围音</span>
+                        <span id="reels-ambient-cc0-badge" style="font-size:9.5px; padding:1px 6px; border-radius:999px; background:rgba(16,185,129,0.24); color:#6ee7b7; border:1px solid rgba(52,211,153,0.55); font-weight:700;" title="内置 12 套自然环境音全部为 CC0 公有领域授权，商用免署名">🟢 CC0 免署名</span>
                         <span id="reels-ambient-status-pill" style="font-size:9.5px; padding:1px 6px; border-radius:999px; background:rgba(16,185,129,0.18); color:#a7f3d0; border:1px solid rgba(52,211,153,0.35); font-weight:700;">可与配乐叠加</span>
                       </div>
                       <div style="display:flex; gap:4px; align-items:center;">
@@ -7673,26 +7674,26 @@
                     <select id="reels-ambient-preset-ui" class="select" style="height:26px; font-size:11px; padding:2px 6px;" onchange="window.reelsSelectAmbientPresetUI?.(this.value)">
                       <option value="none">🔕 无环境氛围音</option>
                       <optgroup label="❄️ 风雪冬日">
-                        <option value="ambient_heavy_snow_blizzard">❄️ 暴风雪呼啸 · 漫天大雪寒风 (内置无缝循环)</option>
-                        <option value="ambient_soft_snowfall">🌨️ 静谧落雪 · 冬夜轻雪微风 (内置无缝循环)</option>
+                        <option value="ambient_heavy_snow_blizzard">❄️ 暴风雪呼啸 · 漫天大雪寒风 (CC0免署名 · 无缝循环)</option>
+                        <option value="ambient_soft_snowfall">🌨️ 静谧落雪 · 冬夜轻雪微风 (CC0免署名 · 无缝循环)</option>
                       </optgroup>
                       <optgroup label="🌧️ 雨声系列">
-                        <option value="ambient_heavy_rain">⛈️ 大雨倾盆 · 密集暴雨洗刷 (内置无缝循环)</option>
-                        <option value="ambient_light_rain">🌧️ 温柔小雨 · 细雨绵绵治愈 (内置无缝循环)</option>
-                        <option value="ambient_window_rain">🪟 窗檐听雨 · 室内雨滴轻敲玻璃 (内置无缝循环)</option>
-                        <option value="ambient_thunder_rain">🌩️ 远雷深雨 · 轻雨配遥远闷雷 (内置无缝循环)</option>
+                        <option value="ambient_heavy_rain">⛈️ 大雨倾盆 · 密集暴雨洗刷 (CC0免署名 · 无缝循环)</option>
+                        <option value="ambient_light_rain">🌧️ 温柔小雨 · 细雨绵绵治愈 (CC0免署名 · 无缝循环)</option>
+                        <option value="ambient_window_rain">🪟 窗檐听雨 · 室内雨滴轻敲玻璃 (CC0免署名 · 无缝循环)</option>
+                        <option value="ambient_thunder_rain">🌩️ 远雷深雨 · 轻雨配遥远闷雷 (CC0免署名 · 无缝循环)</option>
                       </optgroup>
                       <optgroup label="🌊 海岸 / 溪流">
-                        <option value="ambient_ocean_waves">🌊 海边浪潮 · 海岸轻浪拍岸潮汐 (内置无缝循环)</option>
-                        <option value="ambient_forest_stream">🏞️ 山间溪流 · 松林流水潺潺 (内置无缝循环)</option>
+                        <option value="ambient_ocean_waves">🌊 海边浪潮 · 海岸轻浪拍岸潮汐 (CC0免署名 · 无缝循环)</option>
+                        <option value="ambient_forest_stream">🏞️ 山间溪流 · 松林流水潺潺 (CC0免署名 · 无缝循环)</option>
                       </optgroup>
                       <optgroup label="🔥 壁炉 / 风铃">
-                        <option value="ambient_crackling_fireplace">🔥 圣诞壁炉 · 木柴炉火噼啪作响 (内置无缝循环)</option>
-                        <option value="ambient_winter_wind_chime">🎐 冬夜风铃 · 柔风轻拂清脆铃音 (内置无缝循环)</option>
+                        <option value="ambient_crackling_fireplace">🔥 圣诞壁炉 · 木柴炉火噼啪作响 (CC0免署名 · 无缝循环)</option>
+                        <option value="ambient_winter_wind_chime">🎐 冬夜风铃 · 柔风轻拂清脆铃音 (CC0免署名 · 无缝循环)</option>
                       </optgroup>
                       <optgroup label="🌲 森林 / 夜声">
-                        <option value="ambient_morning_forest_birds">🐦 清晨森林 · 松林微风雀鸣鸟叫 (内置无缝循环)</option>
-                        <option value="ambient_night_crickets">🌃 静谧夜晚 · 湖畔虫鸣宁静夜声 (内置无缝循环)</option>
+                        <option value="ambient_morning_forest_birds">🐦 清晨森林 · 松林微风雀鸣鸟叫 (CC0免署名 · 无缝循环)</option>
+                        <option value="ambient_night_crickets">🌃 静谧夜晚 · 湖畔虫鸣宁静夜声 (CC0免署名 · 无缝循环)</option>
                       </optgroup>
                       <option value="custom">📁 自定义本地环境音文件...</option>
                     </select>

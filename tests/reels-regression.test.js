@@ -22283,12 +22283,15 @@ test('Built-in Ambient Atmosphere Audio Library (12 CC0 tracks) + BGM coexistenc
 
     assert.ok(htmlSrc.includes('src="reels-ambient-audio.js"'));
     assert.ok(htmlSrc.includes('id="reels-ambient-card"'));
+    assert.ok(htmlSrc.includes('id="reels-ambient-cc0-badge"') && htmlSrc.includes('🟢 CC0 免署名'));
     assert.ok(htmlSrc.includes('id="reels-ambient-preset-ui"'));
     assert.ok(htmlSrc.includes('id="reels-ambient-audition-btn"'));
     assert.ok(htmlSrc.includes('id="reels-ambient-volume-range"'));
     for (const id of expectedIds) {
         assert.ok(htmlSrc.includes(`value="${id}"`), `index.html ambient dropdown missing ${id}`);
     }
+    const overlayPanelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    assert.ok(overlayPanelSrc.includes('id="rdp-intro-audio-cc0-badge"') && overlayPanelSrc.includes('🟢 CC0 免署名'));
     assert.ok(batchSrc.includes('_ambientAudioEl'));
     assert.ok(batchSrc.includes('window.reelsSelectAmbientPresetUI'));
     assert.ok(batchSrc.includes('ambientAudioId:'));
@@ -22298,6 +22301,85 @@ test('Built-in Ambient Atmosphere Audio Library (12 CC0 tracks) + BGM coexistenc
     assert.ok(projectSrc.includes("'ambientAudioId'"));
     assert.ok(pkgSrc.includes('"src/reels-ambient-audio.js"'));
     assert.ok(viteSrc.includes('ambient-audio'));
+
+    // 3b. Royalty audio inline browser unwraps Electron { success, data } & defaults to CC0 zero-attribution filter
+    const apiCalls = [];
+    const createdNodes = [];
+    const makeDomNode = (tag = 'div') => {
+        const node = {
+            tagName: tag.toUpperCase(),
+            style: {},
+            dataset: {},
+            children: [],
+            textContent: '',
+            value: '',
+            type: '',
+            checked: false,
+            disabled: false,
+            className: '',
+            title: '',
+            placeholder: '',
+            appendChild(ch) { this.children.push(ch); return ch; },
+            replaceChildren(...args) { this.children = [...args]; },
+            addEventListener() {},
+            setAttribute() {},
+            getAttribute() { return ''; },
+            removeAttribute() {},
+            load() {},
+            pause() {},
+            play: async () => {},
+            querySelectorAll: () => [],
+        };
+        createdNodes.push(node);
+        return node;
+    };
+    const royaltySandbox = loadBrowserScript('src/reels-royalty-audio.js', {
+        window: {
+            addEventListener() {},
+            electronAPI: {
+                apiCall: async (endpoint, data) => {
+                    apiCalls.push({ endpoint, data });
+                    if (endpoint === 'royalty-audio/catalog') {
+                        return {
+                            success: true,
+                            data: {
+                                ok: true,
+                                source: data.source,
+                                total: 1,
+                                items: [{
+                                    id: 'ov_cc0_test_bell',
+                                    title: 'Test CC0 Acoustic',
+                                    creator: 'Freesound',
+                                    license: 'cc0',
+                                    licenseVersion: '1.0',
+                                    requiresAttribution: false,
+                                    durationSec: 24,
+                                    url: 'https://cdn.freesound.org/previews/261/261006_2558531-hq.mp3',
+                                }],
+                            },
+                        };
+                    }
+                    return { success: true, data: { items: [] } };
+                },
+            },
+        },
+        document: {
+            head: makeDomNode('head'),
+            body: makeDomNode('body'),
+            createElement: (tag) => makeDomNode(tag),
+            getElementById: () => null,
+            querySelectorAll: () => [],
+        },
+        Audio: function () { return makeDomNode('audio'); },
+    });
+    const hostEl = makeDomNode('div');
+    const royaltyMod = royaltySandbox.ReelsRoyaltyAudio || royaltySandbox.window.ReelsRoyaltyAudio;
+    royaltyMod.mountInlineRoyaltyAudioBrowser(hostEl, { mode: 'bgm' });
+    await new Promise(r => setTimeout(r, 25));
+    const catCall = apiCalls.find(c => c.endpoint === 'royalty-audio/catalog');
+    assert.ok(catCall, 'mountInlineRoyaltyAudioBrowser must request royalty-audio/catalog');
+    assert.equal(catCall.data.licenseFilter, 'cc0', 'Inline royalty browser must default to CC0 zero-attribution filter');
+    assert.ok(createdNodes.some(n => String(n.textContent || '').includes('Test CC0 Acoustic')), 'Unwrapped catalog items must render in inline list instead of empty state');
 
     // 4. Real FFmpeg mix verification (voice + BGM + built-in ambient simultaneous mix & silent-video + ambient only)
     const rawvideo = require(path.join(ROOT, 'electron/services/ffmpeg-rawvideo'));

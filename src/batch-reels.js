@@ -21684,6 +21684,23 @@ function _syncAmbientAudioUI(task) {
     if (volRange && document.activeElement !== volRange) volRange.value = String(vol);
     if (volNum && document.activeElement !== volNum) volNum.value = String(vol);
 
+    const cc0Badge = document.getElementById('reels-ambient-cc0-badge');
+    if (cc0Badge) {
+        if (trackId === 'custom') {
+            cc0Badge.textContent = '📁 自备音频';
+            cc0Badge.style.background = 'rgba(56,189,248,0.18)';
+            cc0Badge.style.color = '#bae6fd';
+            cc0Badge.style.borderColor = 'rgba(56,189,248,0.45)';
+            cc0Badge.title = '用户选择的本地自定义音频';
+        } else {
+            cc0Badge.textContent = '🟢 CC0 免署名';
+            cc0Badge.style.background = 'rgba(16,185,129,0.24)';
+            cc0Badge.style.color = '#6ee7b7';
+            cc0Badge.style.borderColor = 'rgba(52,211,153,0.55)';
+            cc0Badge.title = '内置 12 套自然环境音全部为 CC0 公有领域授权，商用免署名';
+        }
+    }
+
     const pill = document.getElementById('reels-ambient-status-pill');
     if (pill) {
         if (trackId === 'none') {
@@ -21705,6 +21722,7 @@ function _syncAmbientAudioUI(task) {
         }
     }
     _updateAmbientAuditionBtnUI();
+    window.ReelsRoyaltyAudio?.refreshSelectedTaskAttributionUI?.(task);
 }
 
 function _commitTaskAmbientChange(task, { stopAudition = true } = {}) {
