@@ -1,28 +1,26 @@
-# VideoKit 4.7.14-beta (测试版)
+# VideoKit 4.7.15-beta (测试版)
 
-## 本次 4.7.14-beta 测试版核心更新（开发者填表建页 & T/滚动预设随机搭配 + 2026 圣诞季创新效果合集）
+## 本次 4.7.15-beta 测试版核心更新（内置无缝环境氛围音 × 配乐混音 + 开发者模式纯音频识别与双语表格修复）
 
-### 1. 🛠️ 开发者填表建页 & 批量 T/滚动字幕预设工作流
-- **多文件夹 + 表格自动建页 (`🛠️ 开发者填表建页`)**：支持导入多个素材文件夹与对应 `CSV` / `XLSX` 总表或分表查找文案，自动建立与文件夹同名的标签页（如 9 个文件夹一键生成 9 个同名标签页），默认写入 **滚动字幕正文** 并支持自由切换目标文案列，同时提供 **全标签一键对齐字幕**。
-- **批量 & 分页 T 字幕 / 滚动字幕预设挑选与随机分配**：
-  - 批量表格工具栏与逐行单元格支持直接选择或批量应用 **T 字幕预设** 与 **滚动字幕预设**（兼容全部内置 + 自定义预设）。
-  - 支持在批量表格与开发者填表弹窗中按预设分类随机分配（每标签页独立随机抽出不同样式，同标签内任务统一继承），支持一键重随抽签。
+### 1. 🌿 内置无缝循环环境氛围音库（与「🎵 配乐」深度融合 · 可叠加混音）
+- **内置 12 套真实自然环境氛围音（Offline 无缝循环 CC0 实地录音）**：
+  - **❄️ 风雪冬日**：`❄️ 暴风雪呼啸` (`ambient_heavy_snow_blizzard`)、`🌨️ 静谧落雪` (`ambient_soft_snowfall`)
+  - **🌧️ 雨声系列**：`⛈️ 大雨倾盆` (`ambient_heavy_rain`)、`🌧️ 温柔小雨` (`ambient_light_rain`)、`🪟 窗檐听雨` (`ambient_window_rain`)、`🌩️ 远雷深雨` (`ambient_thunder_rain`)
+  - **🌊 海岸 / 溪流**：`🌊 海边浪潮` (`ambient_ocean_waves`)、`🏞️ 山间溪流` (`ambient_forest_stream`)
+  - **🔥 壁炉 / 风铃 / 森林 / 夜声**：`🔥 圣诞壁炉` (`ambient_crackling_fireplace`)、`🎐 冬夜风铃` (`ambient_winter_wind_chime`)、`🐦 清晨森林` (`ambient_morning_forest_birds`)、`🌃 静谧夜晚` (`ambient_night_crickets`)
+- **独立混音闭环**：支持场景快选芯片、下拉选择、本地自定义音频、右侧面板独立试听 (`🔊 试听`)、`0~150%` 独立音量调节，并与人声 + BGM + 开场音效在 Preview V1/V2 实时叠加播放，最终无损混音导出至 MP4 与分层工程 (`ambient_audio.mp3`)。
 
-### 2. 🎄 2026 圣诞季创新小图标 · T 字幕 · 滚动字幕全套上新
-- **10 款 2026 圣诞新潮动态小图标（贴纸库 & 打字机光标互通）**：
-  - `xmas_vinyl_carol` 圣诞红绿黑胶颂歌、`xmas_wax_seal_holly` 圣诞火漆圣印徽、`xmas_nordic_straw_star` 北欧麦秆八芒星、`xmas_vintage_post_stamp` 北极圣诞航空邮票、`xmas_cinnamon_orange` 肉桂干橙片花环、`xmas_champagne_cranberry` 蔓越莓微醺香槟杯、`xmas_starlight_lantern` 黄铜星光平安提灯、`xmas_sugar_plum_bow` 香槟丝绒芭蕾结、`xmas_snowy_cabin` 雪顶暖灯小木屋、`xmas_nutcracker_drum` 胡桃夹子金红军鼓。
-  - 同步新增 6 枚圣诞挂饰徽章 (`na_xmas_wax_seal`、`na_xmas_straw_star`、`na_xmas_cinnamon_orange`、`na_xmas_vintage_stamp`、`na_xmas_starlight_lantern`、`na_xmas_ballet_bow`)。
-- **10 款 2026 圣诞创新 T 字幕 (`sub-349` ~ `sub-358`)**：
-  - 涵盖 Quiet Luxury 奶油衬线柔光、勃艮第丝绒金芒跟读、Apple 液态冰霜毛玻璃胶囊 (`xmas_frosted_glass_capsule`)、北极圣诞航空邮票锯齿条 (`xmas_stamp_scallop_strip`)、香槟芭蕾丝绒缎带标签 (`xmas_coquette_ribbon_tag`) 等。
-- **12 款 2026 圣诞创新滚动字幕 (`sc-267` ~ `sc-278`)**：
-  - **`sc-267` ~ `sc-270`**：逐行冰霜毛玻璃胶囊、北极航空邮票锯齿条、香槟芭蕾丝绒缎带、冷杉透绿毛玻璃胶囊。
-  - **`sc-271` ~ `sc-278`**：8 款立体外溢顶冠圣诞滚卡（液态毛玻璃镜框、`DEC · 25` 倒数日历黄金窗、肉桂干橙牛皮函、香槟芭蕾丝绒云朵笺、火漆圣印巴洛克、爵士壁炉黑胶尖拱、北极雪林木屋盾徽、翡翠金箔曼越莓椭圆卡）。
+### 2. 🛠️ 开发者填表建页 / 重复制作：纯音频文件夹识别 & 拖拽 / 表格匹配修复
+- **修复纯音频目录误判 0 素材 Bug**：修复 `_groupFolderSupportedMedia` 在纯音频（无视频、无 `.srt`）目录中 `group.srt === sharedSrt` (`null === null`) 导致全部 `.mp3` 被跳过的问题；同时修复文件列表拖拽路径读取改用 `electronAPI.consumeDroppedFilePaths()`。
+- **CSV / Excel 双语对照智能匹配增强**：
+  - 支持多列 CSV 优先识别 `音频文件名` 列（不再被前序 `序号` 列截胡），并结合前缀序数（如 `0001` ↔ `Stereo_001_...`）与英文首句重叠度精准 1:1 配对。
+  - 修复从 Excel 复制双语对照（中文列 + 英文列，英文正文中含多个英文逗号 `,`）时被误判为逗号 CSV 的问题，无表头无文件夹列也可自动选中英文列并作为公用查找表配对建页。
 
 ---
 
 ### 安装包说明（测试通道）
-- Windows 安装版: `VideoKit-Setup-4.7.14-beta.exe`（保留全部本地设置、预设与工程数据）
-- Windows 压缩包: `VideoKit-Setup-4.7.14-beta.zip`
-- macOS Apple Silicon (M系列): `VideoKit-4.7.14-beta-macOS-arm64.dmg` / `.zip`
-- macOS Intel (x64): `VideoKit-4.7.14-beta-macOS-x64.dmg` / `.zip`
-- Linux: `VideoKit-4.7.14-beta-Linux-*.AppImage` / `.deb` / `.tar.gz`
+- Windows 安装版: `VideoKit-Setup-4.7.15-beta.exe`（保留全部本地设置、预设与工程数据）
+- Windows 压缩包: `VideoKit-Setup-4.7.15-beta.zip`
+- macOS Apple Silicon (M系列): `VideoKit-4.7.15-beta-macOS-arm64.dmg` / `.zip`
+- macOS Intel (x64): `VideoKit-4.7.15-beta-macOS-x64.dmg` / `.zip`
+- Linux: `VideoKit-4.7.15-beta-Linux-*.AppImage` / `.deb` / `.tar.gz`

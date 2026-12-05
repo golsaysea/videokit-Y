@@ -470,6 +470,9 @@ async function _reelsWysiwygExportAttempt(params) {
         bgmPath = '',        // 配乐文件路径
         bgmVolume = 0.3,     // 配乐音量 (0~1)
         bgmStart = 0,        // 配乐素材起点（秒）
+        ambientAudioId = '', // 内置环境音预设 ID
+        ambientAudioPath = '', // 自定义环境音文件路径
+        ambientAudioVolume = 0.3, // 环境音音量 (0~1)
         contentVideoPath = null,
         contentVideoTrimStart = null,
         contentVideoTrimEnd = null,
@@ -1101,6 +1104,9 @@ async function _reelsWysiwygExportAttempt(params) {
         bgmPath: bgmPath || '',
         bgmVolume: bgmVolume || 0,
         bgmStart: Math.max(0, parseFloat(bgmStart) || 0),
+        ambientAudioId: ambientAudioId || '',
+        ambientAudioPath: ambientAudioPath || '',
+        ambientAudioVolume: Number.isFinite(Number(ambientAudioVolume)) ? Number(ambientAudioVolume) : 0,
         bgScale: bgScale || 100,
         bgRotation: bgRotation || 0,
         bgX: bgX || 0,

@@ -22234,3 +22234,321 @@ test('Christmas 2026 Holiday Innovations: 10 animated icons (sticker+cursor), 6 
         assert.ok(htmlSrc.includes(`value="${ic}"`), `index.html cursor selector must include ${ic}`);
     }
 });
+
+test('Built-in Ambient Atmosphere Audio Library (12 CC0 tracks) + BGM coexistence in UI, Project & real FFmpeg mix', async () => {
+    const ReelsAmbientAudio = require(path.join(ROOT, 'src/reels-ambient-audio.js'));
+    const { AMBIENT_AUDIO_TRACKS, resolveAmbientAudioFsPath, resolveEffectiveAmbientSpec, normalizeMediaFilePath } = ReelsAmbientAudio;
+
+    // 1. All 12 built-in ambient tracks must exist on disk & resolve cleanly
+    assert.strictEqual(AMBIENT_AUDIO_TRACKS.length, 12);
+    const expectedIds = [
+        'ambient_heavy_snow_blizzard',
+        'ambient_soft_snowfall',
+        'ambient_heavy_rain',
+        'ambient_light_rain',
+        'ambient_window_rain',
+        'ambient_thunder_rain',
+        'ambient_ocean_waves',
+        'ambient_forest_stream',
+        'ambient_crackling_fireplace',
+        'ambient_winter_wind_chime',
+        'ambient_morning_forest_birds',
+        'ambient_night_crickets',
+    ];
+    for (const id of expectedIds) {
+        const fsPath = resolveAmbientAudioFsPath(id);
+        assert.ok(fsPath && fs.existsSync(fsPath), `Missing built-in ambient audio MP3 for ${id}: ${fsPath}`);
+        const stat = fs.statSync(fsPath);
+        assert.ok(stat.size > 50 * 1024, `Built-in ambient audio ${id} looks too small: ${stat.size} bytes`);
+        const spec = resolveEffectiveAmbientSpec({ ambientAudioId: id, ambientAudioVolume: 42 });
+        assert.equal(spec.enabled, true);
+        assert.equal(spec.trackId, id);
+        assert.equal(spec.volumePct, 42);
+        assert.ok(Math.abs(spec.gain - 0.42) < 1e-6);
+    }
+
+    // 2. normalizeMediaFilePath handles local-media Windows paths cleanly
+    assert.strictEqual(
+        normalizeMediaFilePath('local-media:///C:/Users/Test/ambient_light_rain.mp3'),
+        'C:/Users/Test/ambient_light_rain.mp3',
+    );
+
+    // 3. UI & wiring assertions in index.html, batch-reels.js, reels-preview-v2.js, reels-project.js, package.json, vite.config.js
+    const htmlSrc = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    const batchSrc = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
+    const previewV2Src = fs.readFileSync(path.join(ROOT, 'src/reels-preview-v2.js'), 'utf8');
+    const projectSrc = fs.readFileSync(path.join(ROOT, 'src/reels-project.js'), 'utf8');
+    const pkgSrc = fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8');
+    const viteSrc = fs.readFileSync(path.join(ROOT, 'vite.config.js'), 'utf8');
+
+    assert.ok(htmlSrc.includes('src="reels-ambient-audio.js"'));
+    assert.ok(htmlSrc.includes('id="reels-ambient-card"'));
+    assert.ok(htmlSrc.includes('id="reels-ambient-preset-ui"'));
+    assert.ok(htmlSrc.includes('id="reels-ambient-audition-btn"'));
+    assert.ok(htmlSrc.includes('id="reels-ambient-volume-range"'));
+    for (const id of expectedIds) {
+        assert.ok(htmlSrc.includes(`value="${id}"`), `index.html ambient dropdown missing ${id}`);
+    }
+    assert.ok(batchSrc.includes('_ambientAudioEl'));
+    assert.ok(batchSrc.includes('window.reelsSelectAmbientPresetUI'));
+    assert.ok(batchSrc.includes('ambientAudioId:'));
+    assert.ok(batchSrc.includes('ambient_audio_id:'));
+    assert.ok(previewV2Src.includes('data-role="ambient-audio"'));
+    assert.ok(previewV2Src.includes('resolveEffectiveAmbientSpec'));
+    assert.ok(projectSrc.includes("'ambientAudioId'"));
+    assert.ok(pkgSrc.includes('"src/reels-ambient-audio.js"'));
+    assert.ok(viteSrc.includes('ambient-audio'));
+
+    // 4. Real FFmpeg mix verification (voice + BGM + built-in ambient simultaneous mix & silent-video + ambient only)
+    const rawvideo = require(path.join(ROOT, 'electron/services/ffmpeg-rawvideo'));
+    const ffmpegService = require(path.join(ROOT, 'electron/services/ffmpeg'));
+    const ffmpegBin = ffmpegService.resolveCommand('ffmpeg');
+    const { spawnSync } = require('node:child_process');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-amb-reg-'));
+    try {
+        const tempVideo = path.join(tmpDir, 'video_only.mp4');
+        const voiceWav = path.join(tmpDir, 'voice_quiet.wav');
+        const bgmWav = path.join(tmpDir, 'bgm_soft.wav');
+        const outMixed = path.join(tmpDir, 'out_voice_bgm_ambient.mp4');
+        const outNoVoiceAmb = path.join(tmpDir, 'out_ambient_only.mp4');
+
+        let r = spawnSync(ffmpegBin, ['-y', '-f', 'lavfi', '-i', 'color=c=black:s=320x180:d=1.2', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', tempVideo], { encoding: 'utf8' });
+        assert.equal(r.status, 0, r.stderr);
+        r = spawnSync(ffmpegBin, ['-y', '-f', 'lavfi', '-i', 'sine=frequency=520:duration=1.2', '-af', 'volume=0.05', '-c:a', 'pcm_s16le', voiceWav], { encoding: 'utf8' });
+        assert.equal(r.status, 0, r.stderr);
+        r = spawnSync(ffmpegBin, ['-y', '-f', 'lavfi', '-i', 'sine=frequency=220:duration=1.2', '-af', 'volume=0.05', '-c:a', 'pcm_s16le', bgmWav], { encoding: 'utf8' });
+        assert.equal(r.status, 0, r.stderr);
+
+        rawvideo.configureExportRuntime({ renderAudio: async () => null });
+
+        // 4a. Mix voice + BGM + built-in ambient_light_rain simultaneously
+        await rawvideo._test.mixAudio({
+            tempVideo,
+            outputPath: outMixed,
+            voicePath: voiceWav,
+            voiceVolume: 0.5,
+            backgroundPath: '',
+            bgVolume: 0,
+            bgHasAudio: false,
+            bgmPath: bgmWav,
+            bgmVolume: 0.25,
+            ambientAudioId: 'ambient_light_rain',
+            ambientAudioPath: '',
+            ambientAudioVolume: 0.6,
+            reverbEnabled: false,
+            stereoWidth: 100,
+            duration: 1.2,
+            outputDuration: 1.2,
+        });
+        assert.ok(fs.existsSync(outMixed) && fs.statSync(outMixed).size > 2000);
+        const det1 = spawnSync(ffmpegBin, ['-i', outMixed, '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' });
+        const mean1 = det1.stderr.match(/mean_volume:\s*(-?[0-9.]+)\s*dB/);
+        assert.ok(mean1 && parseFloat(mean1[1]) > -38, `voice+bgm+ambient output must be audible: ${det1.stderr}`);
+
+        // 4b. Mix ambient_heavy_snow_blizzard alone onto silent video (!voicePath branch)
+        await rawvideo._test.mixAudio({
+            tempVideo,
+            outputPath: outNoVoiceAmb,
+            voicePath: null,
+            voiceVolume: 1.0,
+            backgroundPath: '',
+            bgVolume: 0,
+            bgHasAudio: false,
+            bgmPath: '',
+            bgmVolume: 0,
+            ambientAudioId: 'ambient_heavy_snow_blizzard',
+            ambientAudioPath: '',
+            ambientAudioVolume: 0.75,
+            reverbEnabled: false,
+            stereoWidth: 100,
+            duration: 1.2,
+            outputDuration: 1.2,
+        });
+        assert.ok(fs.existsSync(outNoVoiceAmb) && fs.statSync(outNoVoiceAmb).size > 2000);
+        const det2 = spawnSync(ffmpegBin, ['-i', outNoVoiceAmb, '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' });
+        const mean2 = det2.stderr.match(/mean_volume:\s*(-?[0-9.]+)\s*dB/);
+        assert.ok(mean2 && parseFloat(mean2[1]) > -35, `ambient-only output on silent video must be audible: ${det2.stderr}`);
+    } finally {
+        rawvideo.configureExportRuntime({ renderAudio: null });
+        try { await require(path.join(ROOT, 'resources/export-cpu-budget.js')).close(); } catch (_) {}
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+});
+
+test('Developer Batch Builder & Folder Audio Recognition: audio-only folders, consumeDroppedFilePaths, BOM CSV & bilingual TSV matching', async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-dev-audio-reg-'));
+    const pendingTimers = new Set();
+    try {
+        // 1. Build 2 voice subfolders with 4 audio-only .mp3 files (no videos, no .srt) + 000_对照表.csv (UTF-8 BOM)
+        const voiceRoot = path.join(tmpRoot, 'AudioLibrary');
+        const folders = ['01_VoiceA', '02_VoiceB'];
+        const audioFiles = [
+            'Stereo_003_December 5, December 6, and December 7.mp3',
+            'Stereo_001_December 5, December 6, and December 7.mp3',
+            'Stereo_004_They say that on the nights of December 5.mp3',
+            'Stereo_002_December 5, December 6, and December 7.mp3',
+        ];
+        const csvBomContent = '\uFEFF' + [
+            '序号,音频文件名,分段说明,状态,完整文案',
+            '"0001","0001_December 5, Dec.mp3","原段","已完成","December 5, December 6, and December 7. Whatever happens, please do not close this video."',
+            '"0002","0002_December 5, Dec.mp3","原段","已完成","December 5, December 6, and December 7. Do not close this video, no matter what."',
+            '"0003","0003_December 5, Dec.mp3","原段","已完成","December 5, December 6, and December 7. It is said that during those nights."',
+            '"0004","0004_They say that o.mp3","原段","已完成","They say that on the nights of December 5, December 6, and December 7."',
+        ].join('\r\n');
+
+        fs.mkdirSync(voiceRoot, { recursive: true });
+        fs.writeFileSync(path.join(voiceRoot, '000_文案对照表.csv'), csvBomContent, 'utf8');
+        for (const folder of folders) {
+            const fDir = path.join(voiceRoot, folder);
+            fs.mkdirSync(fDir, { recursive: true });
+            fs.writeFileSync(path.join(fDir, '000_文案对照表.csv'), csvBomContent, 'utf8');
+            for (const af of audioFiles) {
+                fs.writeFileSync(path.join(fDir, af), Buffer.from('ID3-test-audio'));
+            }
+        }
+
+        let consumedQueue = [voiceRoot];
+        const storage = new Map();
+        const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+            window: {
+                addEventListener() {},
+                electronAPI: {
+                    consumeDroppedFilePaths: () => {
+                        const out = consumedQueue;
+                        consumedQueue = [];
+                        return out;
+                    },
+                    isDirectory: (p) => fs.existsSync(p) && fs.statSync(p).isDirectory(),
+                    fsExists: (p) => fs.existsSync(p),
+                    fsStat: (p) => {
+                        const s = fs.statSync(p);
+                        return { size: s.size, mtimeMs: s.mtimeMs, isDirectory: s.isDirectory(), isFile: s.isFile() };
+                    },
+                    fsReaddir: (p) => fs.readdirSync(p, { withFileTypes: true }).map(e => ({ name: e.name, isDirectory: e.isDirectory(), isFile: e.isFile() })),
+                    pathJoin: (...a) => path.join(...a),
+                    pathBasename: (p) => path.basename(p),
+                    scanDirectory: async (dir) => fs.readdirSync(dir, { withFileTypes: true })
+                        .filter(e => !e.name.startsWith('.'))
+                        .map(e => ({ name: e.name, path: path.join(dir, e.name), isDirectory: e.isDirectory() })),
+                    readFileBytes: async (fp) => new Uint8Array(fs.readFileSync(fp)),
+                    readFileText: async (fp) => fs.readFileSync(fp, 'utf8'),
+                },
+            },
+            localStorage: {
+                getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+                setItem: (k, v) => storage.set(k, String(v)),
+                removeItem: (k) => storage.delete(k),
+            },
+            document: {
+                head: { appendChild() {}, querySelector: () => null },
+                body: { appendChild() {} },
+                createElement: () => ({ style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, appendChild() {}, addEventListener() {}, setAttribute() {} }),
+                getElementById: () => null,
+                querySelector: () => null,
+                querySelectorAll: () => [],
+                addEventListener() {},
+                removeEventListener() {},
+            },
+            setTimeout: (fn) => { const id = setTimeout(fn, 0); pendingTimers.add(id); return id; },
+            clearTimeout: (id) => { pendingTimers.delete(id); clearTimeout(id); },
+            setInterval: () => 0,
+            clearInterval: () => {},
+            requestAnimationFrame: () => 0,
+            getComputedStyle: () => ({ display: 'none', height: '0px' }),
+            getWritingVisualStyle: (s) => s,
+            reelsRefreshWritingTitleEditor: () => {},
+            reelsRefreshSpeechWritingImageUI: () => {},
+            showToast: () => {},
+            alert: (m) => { throw new Error(`Unexpected alert: ${m}`); },
+            confirm: () => true,
+            __vkTestVoiceRoot: voiceRoot,
+        });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-overlay.js'), 'utf8'), sandbox, { filename: 'src/reels-overlay.js' });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-presets-init.js'), 'utf8'), sandbox, { filename: 'src/reels-presets-init.js' });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-project.js'), 'utf8'), sandbox, { filename: 'src/reels-project.js' });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-render-plan.js'), 'utf8'), sandbox, { filename: 'src/reels-render-plan.js' });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-task-derivation.js'), 'utf8'), sandbox, { filename: 'src/reels-task-derivation.js' });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8'), sandbox, { filename: 'src/reels-batch-table.js' });
+
+        const resultJson = await vm.runInContext(`(async () => {
+            window._reelsState = { tasks: [], selectedIdx: 0, overlays: [] };
+            const helpers = window._rbtDevBatchHelpers;
+
+            // a) consumeDroppedFilePaths extraction works even when dataTransfer.files has no .path
+            const droppedPaths = helpers.extractDroppedNativePaths({ dataTransfer: { files: [{ name: 'AudioLibrary' }] } });
+
+            // b) Scan audio-only folder package (regression check: group.srt === sharedSrt must NOT skip audio-only files!)
+            const rootDir = __vkTestVoiceRoot;
+            const folderA = rootDir + '/' + '01_VoiceA';
+            const deepAudios = _scanRepeatMakerAudioPathsDeep(rootDir, 'audio');
+            const pkgA = await helpers.scanDevFolderPackage(folderA);
+            const planA = helpers.resolveDeveloperFolderPlan(pkgA, {
+                sourceMode: 'folder_csv_auto',
+                fillCycle: true,
+                extraCopyRows: true,
+            });
+
+            // c) Also verify 2-column headerless bilingual Excel TSV (Chinese col 0 \t English col 1) without folder column
+            const tsv = [
+                '12月5日、6日和7日。不要关闭此视频，请停留七秒并说阿门。\\tDecember 5, December 6, and December 7. Whatever happens, please do not close this video.',
+                '12月5日、6日和7日。从今天开始焦虑疲惫会消失。\\tDecember 5, December 6, and December 7. Do not close this video, no matter what.',
+                '12月5日、6日和7日，天堂之门将会开启。\\tDecember 5, December 6, and December 7. It is said that during those nights.',
+                '据说12月5日、6日和7日的夜晚。\\tThey say that on the nights of December 5, December 6, and December 7.',
+            ].join('\\n');
+            const tsvRows = helpers.parseDelimitedSpreadsheet(tsv);
+            const tsvInspected = helpers.inspectDevSpreadsheet(tsvRows, ['01_VoiceA'], pkgA.mediaItems.map(m => m.baseName));
+            const sharedPlan = helpers.resolveDeveloperFolderPlan(
+                { dirPath: folderA, folderName: '01_VoiceA', mediaItems: pkgA.mediaItems, csvFiles: [] },
+                {
+                    sourceMode: 'master_table',
+                    masterInspected: tsvInspected,
+                    allowSharedFallback: true,
+                },
+            );
+
+            return JSON.stringify({
+                droppedPathsCount: droppedPaths.length,
+                deepAudiosCount: deepAudios.length,
+                mediaCountA: pkgA.mediaItems.length,
+                audioCountA: planA.audioCount,
+                csvFileCol: pkgA.csvFiles[0]?.inspected?.suggestedFileCol,
+                csvTextCol: pkgA.csvFiles[0]?.inspected?.suggestedTextCol,
+                planASource: planA.usedSource,
+                planAPairs: planA.plannedRows.map(r => ({
+                    audio: r.media?.audioFile?.name || '',
+                    snippet: r.text.slice(0, 96),
+                })),
+                tsvSuggestedTextCol: tsvInspected.suggestedTextCol,
+                sharedSource: sharedPlan.usedSource,
+                sharedPairs: sharedPlan.plannedRows.map(r => ({
+                    audio: r.media?.audioFile?.name || '',
+                    snippet: r.text.slice(0, 96),
+                })),
+            });
+        })()`, sandbox);
+        const parsed = JSON.parse(resultJson);
+        assert.equal(parsed.droppedPathsCount, 1);
+        assert.equal(parsed.deepAudiosCount, 8, 'Recursive audio scan should find all 8 MP3s across 2 voice subfolders');
+        assert.equal(parsed.mediaCountA, 4, 'Audio-only folder must recognize all 4 MP3 items (must not skip when no SRT)');
+        assert.equal(parsed.audioCountA, 4);
+        assert.equal(parsed.csvFileCol, 1, 'CSV header detector must pick 音频文件名 (col 1) over 序号 (col 0)');
+        assert.equal(parsed.csvTextCol, 4, 'CSV header detector must pick 完整文案 (col 4)');
+        assert.equal(parsed.planASource, 'folder_csv');
+        assert.equal(parsed.planAPairs.length, 4);
+        assert.ok(parsed.planAPairs[0].audio.startsWith('Stereo_001_') && parsed.planAPairs[0].snippet.includes('Whatever happens'));
+        assert.ok(parsed.planAPairs[1].audio.startsWith('Stereo_002_') && parsed.planAPairs[1].snippet.includes('no matter what'));
+        assert.ok(parsed.planAPairs[2].audio.startsWith('Stereo_003_') && parsed.planAPairs[2].snippet.includes('It is said that'));
+        assert.ok(parsed.planAPairs[3].audio.startsWith('Stereo_004_') && parsed.planAPairs[3].snippet.includes('They say that'));
+        assert.equal(parsed.tsvSuggestedTextCol, 1, 'Headerless bilingual TSV must auto-pick English col 1 matching audio filenames');
+        assert.equal(parsed.sharedSource, 'master_table_shared');
+        assert.ok(parsed.sharedPairs[0].snippet.includes('Whatever happens'));
+        assert.ok(parsed.sharedPairs[1].snippet.includes('no matter what'));
+        assert.ok(parsed.sharedPairs[2].snippet.includes('It is said that'));
+        assert.ok(parsed.sharedPairs[3].snippet.includes('They say that'));
+    } finally {
+        for (const id of pendingTimers) clearTimeout(id);
+        pendingTimers.clear();
+        delete globalThis.__vkTestVoiceRoot;
+        fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+});

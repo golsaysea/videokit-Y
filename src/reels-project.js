@@ -21,6 +21,7 @@ const REELS_TASK_EXTRA_FIELDS = [
     'bgScale', 'bgRotation', 'bgX', 'bgY', 'bgFlipH', 'bgFlipV', 'bgDurScale', 'audioDurScale',
     'bgMode', 'bgClipPool', 'bgTransition', 'bgTransDur', 'bgClipSettings', 'bgMinClipDur', 'bgMaxClipDur',
     'bgmPath', 'bgmVolume', 'bgmStart', 'bgVideoVolume',
+    'ambientAudioId', 'ambientAudioPath', 'ambientAudioVolume',
     'bgmMode', 'bgmClipPool', 'bgmClipActivePool', 'bgmClipOrder',
     'contentVideoPath', 'contentVideoTrimStart', 'contentVideoTrimEnd',
     'contentVideoScale', 'contentVideoX', 'contentVideoY', 'contentVideoVolume',

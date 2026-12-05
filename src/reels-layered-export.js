@@ -208,6 +208,9 @@ async function reelsLayeredExport(params) {
         bgmPath = '',
         bgmVolume = 0.3,
         bgmStart = 0,
+        ambientAudioId = '',
+        ambientAudioPath = '',
+        ambientAudioVolume = 0.3,
         contentVideoPath = null,
         contentVideoTrimStart = null,
         contentVideoTrimEnd = null,
@@ -800,6 +803,26 @@ async function reelsLayeredExport(params) {
             }
         }
 
+        // 导出环境氛围音 MP3
+        let layeredAmbientPath = '';
+        if (ambientAudioId || ambientAudioPath) {
+            layeredAmbientPath = (typeof window !== 'undefined' && window.ReelsAmbientAudio?.resolveAmbientAudioFsPath)
+                ? window.ReelsAmbientAudio.resolveAmbientAudioFsPath({ ambientAudioId, ambientAudioPath })
+                : (ambientAudioPath || '');
+        }
+        if (layeredAmbientPath && ambientAudioVolume > 0.001) {
+            const ambResult = await window.electronAPI.exportAudioMp3({
+                inputPath: layeredAmbientPath,
+                ambientAudioId: ambientAudioId || '',
+                outputPath: `${layersDir}/ambient_audio.mp3`,
+                volume: ambientAudioVolume,
+                startTime: 0,
+            });
+            if (ambResult.ok) {
+                log(`环境氛围音导出完成: ambient_audio.mp3`);
+            }
+        }
+
         // 导出背景音 MP3（如果背景是视频且有音轨）
         const layeredBgPath = isMultiClip ? bgAudioPath : backgroundPath;
         if (layeredBgPath && !_isLayeredImageFile(layeredBgPath) && bgVolume > 0) {
@@ -830,6 +853,7 @@ async function reelsLayeredExport(params) {
             audio: {
                 voice: voicePath ? 'audio.mp3' : null,
                 bgm: bgmPath ? 'bgm.mp3' : null,
+                ambient: (layeredAmbientPath && ambientAudioVolume > 0.001) ? 'ambient_audio.mp3' : null,
                 bgAudio: (layeredBgPath && !_isLayeredImageFile(layeredBgPath) && bgVolume > 0) ? 'bg_audio.mp3' : null,
             },
             createdAt: new Date().toISOString(),

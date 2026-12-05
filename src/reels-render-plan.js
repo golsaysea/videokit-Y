@@ -306,7 +306,7 @@
         for (const track of timeline.tracks) {
             for (const clip of track.clips || []) if (isBackground(track, clip)) oldSources.add(clip.sourceId);
         }
-        const protectedAudio = new Set([task.audioPath, task.bgmPath, task.contentVideoPath].filter(Boolean));
+        const protectedAudio = new Set([task.audioPath, task.bgmPath, task.ambientAudioPath, task.contentVideoPath].filter(Boolean));
         for (const track of timeline.tracks) {
             track.clips = (track.clips || []).filter(clip => {
                 if (isBackground(track, clip)) return false;

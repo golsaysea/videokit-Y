@@ -1293,6 +1293,9 @@ async function composeReel({
     bgmPath = '',
     bgmVolume = 0,
     bgmStart = 0,
+    ambientAudioId = '',
+    ambientAudioPath = '',
+    ambientAudioVolume = 0,
     forcePortrait = true,
     targetWidth = 1080,
     targetHeight = 1920,
@@ -1398,6 +1401,26 @@ async function composeReel({
     const hasBgm = bgmPath && fs.existsSync(bgmPath) && parseFloat(bgmVolume) > 0.001;
     const bgmGain = hasBgm ? sanitizeVolumeGain(bgmVolume, 0) : 0;
     const bgmSeek = Math.max(0, Number(bgmStart) || 0);
+    // Built-in or custom Ambient Atmosphere Audio support
+    let resolvedAmbientPath = '';
+    if (ambientAudioId || ambientAudioPath) {
+        let helper = null;
+        for (const cand of [
+            path.resolve(__dirname, '..', '..', 'src', 'reels-ambient-audio.js'),
+            path.resolve(__dirname, '..', '..', 'dist', 'reels-ambient-audio.js'),
+        ]) {
+            try { if (fs.existsSync(cand)) { helper = require(cand); break; } } catch (_) {}
+        }
+        resolvedAmbientPath = helper?.resolveAmbientAudioFsPath
+            ? helper.resolveAmbientAudioFsPath({ ambientAudioId, ambientAudioPath })
+            : String(ambientAudioPath || '');
+        if (resolvedAmbientPath && (!path.isAbsolute(resolvedAmbientPath) || !fs.existsSync(resolvedAmbientPath))) {
+            const foundAmb = _resolveMediaPath(resolvedAmbientPath);
+            if (foundAmb) resolvedAmbientPath = foundAmb;
+        }
+    }
+    const hasAmbient = resolvedAmbientPath && fs.existsSync(resolvedAmbientPath) && parseFloat(ambientAudioVolume) > 0.001;
+    const ambientGain = hasAmbient ? sanitizeVolumeGain(ambientAudioVolume, 0) : 0;
 
     let usingFadeLoop = false;
     if (fadeEnabled) {
@@ -1426,6 +1449,11 @@ async function composeReel({
                 args.push('-stream_loop', '-1', '-i', bgmPath);
                 nextIdx++;
             }
+            const ambInputIdx = hasAmbient ? nextIdx : -1;
+            if (hasAmbient) {
+                args.push('-stream_loop', '-1', '-i', resolvedAmbientPath);
+                nextIdx++;
+            }
             const audioInputIdx = nextIdx;
             args.push('-i', voicePath);
 
@@ -1450,7 +1478,7 @@ async function composeReel({
                 filterGraph.push(`[${prevLabel}]${subtitleFilter}[vout]`);
             }
 
-            // Audio mixing (voice + background + BGM)
+            // Audio mixing (voice + background + BGM + ambient)
             let audioMap = `${audioInputIdx}:a:0`;
             const audioMixLabels = [];
             if (hasBgMixAudio) {
@@ -1462,6 +1490,10 @@ async function composeReel({
             if (hasBgm) {
                 filterGraph.push(`[${bgmInputIdx}:a]volume=${bgmGain.toFixed(3)}[bgmmus]`);
                 audioMixLabels.push('[bgmmus]');
+            }
+            if (hasAmbient) {
+                filterGraph.push(`[${ambInputIdx}:a]volume=${ambientGain.toFixed(3)}[ambmus]`);
+                audioMixLabels.push('[ambmus]');
             }
             if (audioMixLabels.length >= 2) {
                 // Keep additive loudness behavior aligned with preview playback.
@@ -1489,14 +1521,20 @@ async function composeReel({
             args.push('-reinit_filter', '0', '-stream_loop', '-1', '-i', backgroundPath);
         }
         args.push('-i', voicePath);
-        // BGM input (index 2: 0=bg, 1=voice)
+        // BGM & ambient inputs (0=bg, 1=voice)
+        let nextSimpleIdx = 2;
         let bgmSimpleIdx = -1;
         if (hasBgm) {
-            bgmSimpleIdx = 2;
+            bgmSimpleIdx = nextSimpleIdx++;
             if (bgmSeek > 0) args.push('-ss', bgmSeek.toFixed(3));
             args.push('-stream_loop', '-1', '-i', bgmPath);
         }
-        const needAudioFilter = hasBgMixAudio || hasBgm || Math.abs(voiceGain - 1.0) > 0.001;
+        let ambSimpleIdx = -1;
+        if (hasAmbient) {
+            ambSimpleIdx = nextSimpleIdx++;
+            args.push('-stream_loop', '-1', '-i', resolvedAmbientPath);
+        }
+        const needAudioFilter = hasBgMixAudio || hasBgm || hasAmbient || Math.abs(voiceGain - 1.0) > 0.001;
         if (needAudioFilter) {
             const vf = forcePortrait ? `${portraitCoverFilter},${subtitleFilter}` : subtitleFilter;
             const filterGraph = [`[0:v]${vf}[vout]`];
@@ -1510,6 +1548,10 @@ async function composeReel({
             if (hasBgm && bgmSimpleIdx >= 0) {
                 filterGraph.push(`[${bgmSimpleIdx}:a]volume=${bgmGain.toFixed(3)}[bgmmus]`);
                 mixLabels.push('[bgmmus]');
+            }
+            if (hasAmbient && ambSimpleIdx >= 0) {
+                filterGraph.push(`[${ambSimpleIdx}:a]volume=${ambientGain.toFixed(3)}[ambmus]`);
+                mixLabels.push('[ambmus]');
             }
             if (mixLabels.length >= 2) {
                 // Keep additive loudness behavior aligned with preview playback.

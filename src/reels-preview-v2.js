@@ -21,6 +21,7 @@
         bgFadeVideo: null,
         audio: null,
         bgmAudio: null,
+        ambientAudio: null,
         introAudio: null,
         contentVideo: null,
         hookVideo: null,
@@ -41,6 +42,7 @@
         bgSig: '',
         audioSig: '',
         bgmSig: '',
+        ambientSig: '',
         introAudioSig: '',
         contentSig: '',
         hookSig: '',
@@ -377,6 +379,7 @@
                     <video class="rpv2-media" data-role="cover-video" playsinline preload="auto" crossorigin="anonymous" muted></video>
                     <audio class="rpv2-media" data-role="audio" preload="auto" crossorigin="anonymous"></audio>
                     <audio class="rpv2-media" data-role="bgm-audio" preload="auto" crossorigin="anonymous" loop></audio>
+                    <audio class="rpv2-media" data-role="ambient-audio" preload="auto" crossorigin="anonymous" loop></audio>
                     <audio class="rpv2-media" data-role="intro-audio" preload="auto" crossorigin="anonymous"></audio>
                 </div>
                 <div class="rpv2-controls">
@@ -408,6 +411,7 @@
         state.bgFadeVideo = root.querySelector('[data-role="bg-fade-video"]');
         state.audio = root.querySelector('[data-role="audio"]');
         state.bgmAudio = root.querySelector('[data-role="bgm-audio"]');
+        state.ambientAudio = root.querySelector('[data-role="ambient-audio"]');
         state.introAudio = root.querySelector('[data-role="intro-audio"]');
         state.contentVideo = root.querySelector('[data-role="content-video"]');
         state.hookVideo = root.querySelector('[data-role="hook-video"]');
@@ -465,7 +469,7 @@
         setupPanZoomHandlers();
         setupFitObserver();
 
-        for (const media of [state.bgVideo, state.bgFadeVideo, state.audio, state.bgmAudio, state.introAudio, state.contentVideo, state.hookVideo, state.coverVideo]) {
+        for (const media of [state.bgVideo, state.bgFadeVideo, state.audio, state.bgmAudio, state.ambientAudio, state.introAudio, state.contentVideo, state.hookVideo, state.coverVideo]) {
             media.addEventListener('loadedmetadata', () => {
                 const activeTask = getTask();
                 const rs = window._reelsState;
@@ -708,6 +712,7 @@
         loadBackground(task, force);
         loadAudio(task, force);
         loadBgm(task, force);
+        loadAmbient(task, force);
         loadIntroAudio(task, force);
         loadContent(task, force);
         loadHook(task, force);
@@ -1441,6 +1446,36 @@
         }
     }
 
+    function getAmbientUrl(task) {
+        if (!task) return '';
+        const spec = window.ReelsAmbientAudio?.resolveEffectiveAmbientSpec?.(task);
+        if (spec?.playableUrl) return spec.playableUrl;
+        const customPath = String(task.ambientAudioPath || '').trim();
+        return customPath ? toCompatOrPlayablePath(customPath) : '';
+    }
+
+    function effectiveAmbientVolume(task) {
+        if (typeof window._getEffectiveAmbientVolumePercent === 'function') {
+            return window._getEffectiveAmbientVolumePercent(task);
+        }
+        const spec = window.ReelsAmbientAudio?.resolveEffectiveAmbientSpec?.(task);
+        return spec ? spec.volumePct : 0;
+    }
+
+    function loadAmbient(task, force) {
+        if (!state.ambientAudio) return;
+        const url = getAmbientUrl(task);
+        const sig = url || '';
+        if (!force && sig === state.ambientSig) return;
+        state.ambientSig = sig;
+        state.ambientAudio.pause();
+        state.ambientAudio.removeAttribute('src');
+        if (url) {
+            state.ambientAudio.src = url;
+            state.ambientAudio.load();
+        }
+    }
+
     function isLayerEnabled(role, globalHelperName) {
         const toggleEl = state.root?.querySelector(`[data-role="${role}"]`);
         if (toggleEl) return toggleEl.checked !== false;
@@ -1613,6 +1648,7 @@
     function pauseMedia() {
         state.audio?.pause();
         state.bgmAudio?.pause();
+        state.ambientAudio?.pause();
         state.introAudio?.pause();
         state.bgVideo?.pause();
         state.bgFadeVideo?.pause();
@@ -1728,6 +1764,10 @@
             const bgmStart = Math.max(0, numberOr(task && task.bgmStart, 0));
             setMediaTime(state.bgmAudio, loopMediaTime(bgmStart + mainTime, bgmDur, atTimelineEnd), bgmDur);
         }
+        const ambDur = mediaDuration(state.ambientAudio);
+        if (state.ambientAudio?.src && ambDur > 0) {
+            setMediaTime(state.ambientAudio, loopMediaTime(mainTime, ambDur, atTimelineEnd), ambDur);
+        }
         loadIntroAudio(task, false);
         if (state.introAudio && state.introAudio.src) {
             const introSt = getIntroAudioStateForPhase(task, phase);
@@ -1807,6 +1847,10 @@
             const bgmStart = Math.max(0, numberOr(task && task.bgmStart, 0));
             setMediaTime(state.bgmAudio, positiveModulo(bgmStart + mainTime, bgmDur), bgmDur);
         }
+        const ambDur = mediaDuration(state.ambientAudio);
+        if (state.ambientAudio?.src && ambDur > 0) {
+            setMediaTime(state.ambientAudio, positiveModulo(mainTime, ambDur), ambDur);
+        }
         if (!contentIsClock && state.contentVideo.src && contentDur > 0) {
             const trimStart = parseFloat((task || {}).contentVideoTrimStart) || 0;
             const trimEnd = parseFloat((task || {}).contentVideoTrimEnd) || 0;
@@ -1843,6 +1887,7 @@
     function pauseMainMedia() {
         state.audio?.pause();
         state.bgmAudio?.pause();
+        state.ambientAudio?.pause();
         state.introAudio?.pause();
         state.bgVideo?.pause();
         state.bgFadeVideo?.pause();
@@ -1870,6 +1915,9 @@
         if (state.bgFadeVideo.src && state.bgFadeVideo.paused) state.bgFadeVideo.play().catch(() => {});
         if (state.contentVideo.src && state.contentVideo.paused) state.contentVideo.play().catch(() => {});
         if (state.bgmAudio.src && task && getBgmPath(task) && state.bgmAudio.paused) state.bgmAudio.play().catch(() => {});
+        if (state.ambientAudio?.src && task && getAmbientUrl(task) && effectiveAmbientVolume(task) > 0 && state.ambientAudio.paused) {
+            state.ambientAudio.play().catch(() => {});
+        }
     }
 
     function requestRender() {
@@ -2956,6 +3004,7 @@
         state.bgFadeVideo.loop = true;
         state.audio.loop = loop && !(introDelay > 0);
         state.bgmAudio.loop = true;
+        if (state.ambientAudio) state.ambientAudio.loop = true;
         state.contentVideo.loop = true;
         state.hookVideo.loop = false;
         state.coverVideo.loop = loop;
@@ -3464,6 +3513,7 @@
         applyVolume(state.bgVideo, bgPct, routed);
         applyVolume(state.bgFadeVideo, bgFadePct, routed);
         applyVolume(state.bgmAudio, bgmPct, routed);
+        applyVolume(state.ambientAudio, effectiveAmbientVolume(task), routed);
         applyVolume(state.contentVideo, contentPct, routed);
         if (state.introAudio) {
             loadIntroAudio(task, false);
@@ -3518,7 +3568,7 @@
         const needsFx = cfg.enabled || cfg.stereoWidth > 1.05;
         if (!needsFx && !state.audioCtx) return false;
 
-        const els = [state.audio, state.bgVideo, state.bgFadeVideo, state.contentVideo, state.bgmAudio, state.introAudio].filter(Boolean);
+        const els = [state.audio, state.bgVideo, state.bgFadeVideo, state.contentVideo, state.bgmAudio, state.ambientAudio, state.introAudio].filter(Boolean);
         if (!els.length) return false;
 
         if (!state.audioCtx) {
@@ -3559,6 +3609,7 @@
             state.bgFadeVideo.src ? 'bg2' : '',
             state.contentVideo.src ? 'content' : '',
             state.bgmAudio.src ? 'bgm' : '',
+            state.ambientAudio?.src ? 'ambient' : '',
             state.introAudio?.src ? 'intro' : '',
         ].join('|');
         if (sig === state.audioFxSig) return true;

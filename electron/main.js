@@ -2297,6 +2297,9 @@ app.whenReady().then(async () => {
             bgmPath: data.bgm_path || '',
             bgmVolume: parseFloat(data.bgm_volume ?? 0),
             bgmStart: Math.max(0, parseFloat(data.bgm_start ?? 0) || 0),
+            ambientAudioId: data.ambient_audio_id || '',
+            ambientAudioPath: data.ambient_audio_path || '',
+            ambientAudioVolume: parseFloat(data.ambient_audio_volume ?? 0),
         });
         return { success: true, data: res };
     });
@@ -2599,15 +2602,36 @@ app.whenReady().then(async () => {
     });
 
     // IPC: 导出音频为 MP3（分层 PNG 序列导出用）
-    handleTrusted('export-audio-mp3', async (event, { inputPath, outputPath: mp3Path, volume, startTime = 0 }) => {
-        if (!inputPath || !fs.existsSync(inputPath)) {
-            return { ok: false, error: `音频文件不存在或已被移动，请重新选择：${inputPath || '未选择文件'}` };
+    handleTrusted('export-audio-mp3', async (event, { inputPath, ambientAudioId = '', outputPath: mp3Path, volume, startTime = 0 }) => {
+        let resolvedInputPath = inputPath || '';
+        if ((!resolvedInputPath || !fs.existsSync(resolvedInputPath)) && (ambientAudioId || String(resolvedInputPath).includes('ambient-audio'))) {
+            for (const cand of [
+                path.join(__dirname, '..', 'src', 'reels-ambient-audio.js'),
+                path.join(__dirname, '..', 'dist', 'reels-ambient-audio.js'),
+            ]) {
+                try {
+                    if (fs.existsSync(cand)) {
+                        const helper = require(cand);
+                        const fromHelper = helper?.resolveAmbientAudioFsPath?.({
+                            ambientAudioId: ambientAudioId || '',
+                            ambientAudioPath: resolvedInputPath,
+                        });
+                        if (fromHelper && fs.existsSync(fromHelper)) {
+                            resolvedInputPath = fromHelper;
+                            break;
+                        }
+                    }
+                } catch (_) {}
+            }
+        }
+        if (!resolvedInputPath || !fs.existsSync(resolvedInputPath)) {
+            return { ok: false, error: `音频文件不存在或已被移动，请重新选择：${resolvedInputPath || inputPath || '未选择文件'}` };
         }
         const ffmpeg = ffmpegService.resolveCommand('ffmpeg');
         const { spawnSync } = require('child_process');
         const args = ['-y'];
         if (Number(startTime) > 0) args.push('-ss', Number(startTime).toFixed(3));
-        args.push('-i', inputPath);
+        args.push('-i', resolvedInputPath);
         if (volume != null && volume !== 1.0) {
             args.push('-af', `volume=${volume}`);
         }

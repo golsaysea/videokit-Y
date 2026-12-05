@@ -1708,6 +1708,7 @@ async function startSession(opts) {
         outputPath, voicePath, voiceVolume = 1.0,
         bgVolume = 0.1, backgroundPath, bgHasAudio = false,
         bgmPath = '', bgmVolume = 0, bgmStart = 0,
+        ambientAudioId = '', ambientAudioPath = '', ambientAudioVolume = 0,
         contentVideoPath = '', contentVideoVolume = 1.0,
         contentVideoTrimStart = null, contentVideoTrimEnd = null,
         bgScale = 100,
@@ -1759,6 +1760,9 @@ async function startSession(opts) {
     if (bgmPath && (!path.isAbsolute(bgmPath) || !fs.existsSync(bgmPath))) {
         const found = _resolveMissingMediaFile(bgmPath, 'WYSIWYG-BGM');
         if (found) bgmPath = found;
+    }
+    if (ambientAudioId || ambientAudioPath) {
+        ambientAudioPath = _resolveSessionAmbientAudioPath({ ambientAudioId, ambientAudioPath }, 'WYSIWYG-AMBIENT');
     }
     if (contentVideoPath && (!path.isAbsolute(contentVideoPath) || !fs.existsSync(contentVideoPath))) {
         const found = _resolveMissingMediaFile(contentVideoPath, 'WYSIWYG-CONTENT');
@@ -1971,6 +1975,9 @@ async function startSession(opts) {
         id: sessionId, proc, tempVideo, outputPath,
         voicePath, voiceVolume, bgVolume, backgroundPath, bgHasAudio,
         bgmPath, bgmVolume, bgmStart: Math.max(0, Number(bgmStart) || 0),
+        ambientAudioId: ambientAudioId || '',
+        ambientAudioPath: ambientAudioPath || '',
+        ambientAudioVolume: Number(ambientAudioVolume) || 0,
         contentVideoPath, contentVideoVolume,
         contentVideoTrimStart, contentVideoTrimEnd,
         voiceSameAsBg: Boolean(voiceSameAsBg || (voicePath && backgroundPath && path.resolve(String(voicePath)) === path.resolve(String(backgroundPath)))),
@@ -2427,6 +2434,38 @@ function _getIntroAudioHelper() {
     return null;
 }
 
+function _getAmbientAudioHelper() {
+    const candidates = [
+        path.resolve(__dirname, '..', '..', 'src', 'reels-ambient-audio.js'),
+        path.resolve(__dirname, '..', '..', 'dist', 'reels-ambient-audio.js'),
+    ];
+    if (typeof process !== 'undefined' && process.resourcesPath) {
+        candidates.push(path.join(process.resourcesPath, 'app.asar', 'src', 'reels-ambient-audio.js'));
+        candidates.push(path.join(process.resourcesPath, 'app.asar', 'dist', 'reels-ambient-audio.js'));
+    }
+    for (const p of candidates) {
+        try {
+            if (fs.existsSync(p)) return require(p);
+        } catch (_) {}
+    }
+    return null;
+}
+
+function _resolveSessionAmbientAudioPath({ ambientAudioId = '', ambientAudioPath = '' } = {}, tag = 'WYSIWYG-AMBIENT') {
+    const helper = _getAmbientAudioHelper();
+    let resolved = '';
+    if (helper?.resolveAmbientAudioFsPath) {
+        resolved = helper.resolveAmbientAudioFsPath({ ambientAudioId, ambientAudioPath });
+    } else {
+        resolved = String(ambientAudioPath || '').trim();
+    }
+    if (resolved && (!path.isAbsolute(resolved) || !fs.existsSync(resolved))) {
+        const found = _resolveMissingMediaFile(resolved, tag);
+        if (found) resolved = found;
+    }
+    return resolved;
+}
+
 function _resolveSessionInsertAudioClips(session) {
     const helper = _getIntroAudioHelper();
     const clips = Array.isArray(session?.insertAudioClips)
@@ -2474,8 +2513,12 @@ async function mixAudio(session) {
     const outDir = path.dirname(session.outputPath);
     if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
 
-    let { tempVideo, outputPath, voicePath, voiceVolume, bgVolume, backgroundPath, bgHasAudio, bgmPath, bgmVolume } = session;
+    let { tempVideo, outputPath, voicePath, voiceVolume, bgVolume, backgroundPath, bgHasAudio, bgmPath, bgmVolume, ambientAudioId = '', ambientAudioPath = '', ambientAudioVolume = 0 } = session;
     const bgmStart = Math.max(0, Number(session.bgmStart) || 0);
+    ambientAudioVolume = Number(ambientAudioVolume) || 0;
+    if ((ambientAudioId || ambientAudioPath) && ambientAudioVolume > 0.001) {
+        ambientAudioPath = _resolveSessionAmbientAudioPath({ ambientAudioId, ambientAudioPath }, 'WYSIWYG-MIX-AMBIENT');
+    }
 
     // Fail before launching FFmpeg (or the slower Web Audio effects renderer) so
     // the UI can show the actual missing asset instead of a long stderr tail.
@@ -2484,6 +2527,9 @@ async function mixAudio(session) {
     }
     if (bgmPath && bgmVolume > 0.001 && !fs.existsSync(bgmPath)) {
         throw new Error(`背景音乐文件不存在，请重新选择：${bgmPath}`);
+    }
+    if ((ambientAudioId === 'custom' || (!ambientAudioId && ambientAudioPath)) && ambientAudioPath && ambientAudioVolume > 0.001 && !fs.existsSync(ambientAudioPath)) {
+        throw new Error(`自定义环境氛围音文件不存在，请重新选择：${ambientAudioPath}`);
     }
 
     // ═══ Chromium Web Audio 离线渲染（隐藏窗口 — 与预览 100% 同引擎）═══
@@ -2541,8 +2587,9 @@ async function mixAudio(session) {
         }
     }
 
-    // 检测 BGM 是否有效
+    // 检测 BGM & 环境氛围音是否有效
     const hasBgm = bgmPath && fs.existsSync(bgmPath) && bgmVolume > 0.001;
+    const hasAmbient = ambientAudioPath && fs.existsSync(ambientAudioPath) && ambientAudioVolume > 0.001;
     // 检测覆层视频音频是否有效
     const cvPath = session.contentVideoPath;
     const cvVol = session.contentVideoVolume ?? 1.0;
@@ -2590,6 +2637,9 @@ async function mixAudio(session) {
         }
         if (hasBgm) {
             audioInputs.push({ path: bgmPath, volume: bgmVolume, loop: true, startTime: bgmStart });
+        }
+        if (hasAmbient) {
+            audioInputs.push({ path: ambientAudioPath, volume: ambientAudioVolume, loop: true });
         }
         if (hasContentVideoAudio) {
             audioInputs.push({ path: cvPath, volume: cvVol, loop: false, trimPrefix: cvTrimPrefix });
@@ -2698,6 +2748,11 @@ async function mixAudio(session) {
         if (bgmInputIdx >= 0) {
             if (bgmStart > 0) args.push('-ss', bgmStart.toFixed(3));
             args.push('-stream_loop', '-1', '-i', bgmPath);
+            nextInputIdx++;
+        }
+        const ambInputIdx = hasAmbient ? nextInputIdx : -1;
+        if (ambInputIdx >= 0) {
+            args.push('-stream_loop', '-1', '-i', ambientAudioPath);
             nextInputIdx++;
         }
         const cvInputIdx = hasContentVideoAudio ? nextInputIdx : -1;
@@ -2823,6 +2878,12 @@ async function mixAudio(session) {
         if (bgmInputIdx >= 0) {
             filterParts.push(`[${_audioFilterSel(bgmPath, bgmInputIdx)}]volume=${bgmVolume.toFixed(3)}${mainAudioGate}[bgm]`);
             mixLabels.push('[bgm]');
+        }
+
+        // 环境氛围音（内置场景或自定义氛围轨，与 BGM/人声叠加混音）
+        if (ambInputIdx >= 0) {
+            filterParts.push(`[${_audioFilterSel(ambientAudioPath, ambInputIdx)}]volume=${ambientAudioVolume.toFixed(3)}${mainAudioGate}[amb]`);
+            mixLabels.push('[amb]');
         }
 
         // 覆层视频音频
@@ -3301,6 +3362,9 @@ async function parallelExport(opts, mainWindow) {
         bgmPath: params.bgmPath || '',
         bgmVolume: params.bgmVolume ?? 0,
         bgmStart: Math.max(0, Number(params.bgmStart) || 0),
+        ambientAudioId: params.ambientAudioId || '',
+        ambientAudioPath: params.ambientAudioPath || '',
+        ambientAudioVolume: params.ambientAudioVolume ?? 0,
         bgDurScale: params.bgDurScale || 100,
         audioDurScale: params.audioDurScale || 100,
         reverbEnabled: params.reverbEnabled || false,

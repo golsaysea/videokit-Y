@@ -17511,7 +17511,7 @@ function _groupFolderSupportedMedia(files) {
 
     const items = [];
     for (const [base, group] of byBase) {
-        if (!group.visuals.length && (group.audio === sharedAudio || group.srt === sharedSrt)) continue;
+        if (!group.visuals.length && ((sharedAudio && group.audio === sharedAudio) || (sharedSrt && group.srt === sharedSrt))) continue;
         const primaries = group.visuals.length ? group.visuals : (group.audio ? [group.audio] : []);
         for (let primaryIndex = 0; primaryIndex < primaries.length; primaryIndex++) {
             const duplicateSuffix = primaries.length > 1 ? `_${primaryIndex + 1}` : '';
@@ -17781,6 +17781,39 @@ function _scanRepeatMakerSubdirs(rootDir, kind = 'bg') {
     } catch (_) {
         return [];
     }
+}
+
+function _scanRepeatMakerAudioPathsDeep(rootPath, kind = 'audio') {
+    const direct = _scanRepeatMakerDirFiles(rootPath, kind);
+    if (direct.length > 0) return direct;
+    const subDirs = _scanRepeatMakerSubdirs(rootPath, kind);
+    const out = [];
+    for (const sub of subDirs) {
+        out.push(..._scanRepeatMakerDirFiles(sub, kind));
+    }
+    return out;
+}
+
+function _extractDroppedNativePaths(dropEvent) {
+    const collected = [];
+    try {
+        const consumed = window.electronAPI?.consumeDroppedFilePaths?.();
+        if (Array.isArray(consumed) && consumed.length > 0) {
+            collected.push(...consumed);
+        }
+    } catch (_) {}
+    const files = Array.from(dropEvent?.dataTransfer?.files || []);
+    for (const f of files) {
+        let fp = '';
+        try {
+            fp = _rbtGetNativeFilePath(f) || f?.path || '';
+        } catch (_) {}
+        if (!fp && window.electronAPI?.getFilePath) {
+            try { fp = window.electronAPI.getFilePath(f) || ''; } catch (_) {}
+        }
+        if (fp) collected.push(fp);
+    }
+    return [...new Set(collected.map(p => String(p || '').trim()).filter(Boolean))];
 }
 
 function _parseRepeatMakerScripts(rawText, capturedCells = null) {
@@ -18178,8 +18211,7 @@ function _showRepeatMakerModal() {
         e.preventDefault();
         e.stopPropagation();
         bgDropzone.style.borderColor = 'rgba(251,191,36,0.45)';
-        const droppedFiles = Array.from(e.dataTransfer?.files || []);
-        const paths = droppedFiles.map(f => _rbtGetNativeFilePath(f)).filter(Boolean);
+        const paths = _extractDroppedNativePaths(e);
         if (paths.length > 0) addBgDirectories(paths);
     });
 
@@ -18233,12 +18265,11 @@ function _showRepeatMakerModal() {
         e.preventDefault();
         e.stopPropagation();
         audioDropzone.style.borderColor = 'rgba(56,189,248,0.45)';
-        const dropped = Array.from(e.dataTransfer?.files || []);
-        const paths = dropped.map(f => _rbtGetNativeFilePath(f)).filter(Boolean);
+        const paths = _extractDroppedNativePaths(e);
         if (!paths.length) return;
         const collected = [];
         for (const p of paths) {
-            const fromDir = _scanRepeatMakerDirFiles(p, 'audio');
+            const fromDir = _scanRepeatMakerAudioPathsDeep(p, 'audio');
             if (fromDir.length > 0) {
                 collected.push(...fromDir);
             } else {
@@ -18248,10 +18279,11 @@ function _showRepeatMakerModal() {
                 }
             }
         }
-        if (collected.length > 0) {
-            collected.sort((a, b) => _naturalSortByName(_getPathBaseName(a), _getPathBaseName(b)));
-            audioFiles = collected;
-            audioSourceLabel = paths.length === 1 ? _getPathBaseName(paths[0]) : `拖入 ${collected.length} 个音频`;
+        const uniqueCollected = [...new Set(collected)];
+        if (uniqueCollected.length > 0) {
+            uniqueCollected.sort((a, b) => _naturalSortByName(_getPathBaseName(a), _getPathBaseName(b)));
+            audioFiles = uniqueCollected;
+            audioSourceLabel = paths.length === 1 ? _getPathBaseName(paths[0]) : `拖入 ${uniqueCollected.length} 个音频`;
             refreshModalSummary();
         }
     });
@@ -18549,28 +18581,46 @@ function _decodeSpreadsheetBytes(bytesOrText) {
 function _detectSpreadsheetDelimiter(rawText) {
     const clean = String(rawText || '').replace(/^\uFEFF/, '');
     let inQuote = false;
-    let tabs = 0;
-    let commas = 0;
-    let semis = 0;
+    const rowStats = [];
+    let cur = { tabs: 0, commas: 0, semis: 0, hasText: false };
     for (let i = 0; i < clean.length; i++) {
         const ch = clean[i];
         if (inQuote) {
+            cur.hasText = true;
             if (ch === '"' && clean[i + 1] === '"') { i++; continue; }
             if (ch === '"') inQuote = false;
             continue;
         }
-        if (ch === '"') { inQuote = true; continue; }
+        if (ch === '"') { inQuote = true; cur.hasText = true; continue; }
         if (ch === '\n' || ch === '\r') {
-            if (tabs + commas + semis > 0) break;
+            if (ch === '\r' && clean[i + 1] === '\n') i++;
+            if (cur.hasText || cur.tabs + cur.commas + cur.semis > 0) {
+                rowStats.push(cur);
+                cur = { tabs: 0, commas: 0, semis: 0, hasText: false };
+                if (rowStats.length >= 12) break;
+            }
             continue;
         }
-        if (ch === '\t') tabs++;
-        else if (ch === ',') commas++;
-        else if (ch === ';') semis++;
+        if (ch === '\t') cur.tabs++;
+        else if (ch === ',') cur.commas++;
+        else if (ch === ';') cur.semis++;
+        else if (ch.trim()) cur.hasText = true;
     }
-    if (tabs > 0 && tabs >= commas) return '\t';
-    if (commas > 0) return ',';
-    if (semis > 0) return ';';
+    if (cur.hasText || cur.tabs + cur.commas + cur.semis > 0) rowStats.push(cur);
+    if (rowStats.length === 0) return '\t';
+
+    const totalTabs = rowStats.reduce((s, r) => s + r.tabs, 0);
+    const totalCommas = rowStats.reduce((s, r) => s + r.commas, 0);
+    const totalSemis = rowStats.reduce((s, r) => s + r.semis, 0);
+    const rowsWithTabs = rowStats.filter(r => r.tabs > 0).length;
+
+    // Excel / Google Sheets copy-paste uses TAB between columns, even when prose contains commas.
+    if (totalTabs > 0 && (rowsWithTabs === rowStats.length || (rowsWithTabs >= 2 && rowsWithTabs * 2 >= rowStats.length))) {
+        return '\t';
+    }
+    if (totalTabs > 0 && totalTabs >= totalCommas) return '\t';
+    if (totalCommas > 0) return ',';
+    if (totalSemis > 0) return ';';
     return '\t';
 }
 
@@ -18805,6 +18855,64 @@ function _normalizeDevLookupKey(val) {
     return String(val || '').trim().replace(/[\\/]+$/, '').toLowerCase();
 }
 
+function _extractMediaLeadingSequenceNum(name) {
+    const s = String(name || '').trim();
+    const m = /^(?:stereo|mono|track|clip|audio|voice|v)?[_\s-]*0*(\d{1,4})(?=[_\s.\-]|$)/i.exec(s)
+        || /^0*(\d{1,4})\b/.exec(s);
+    if (!m) return 0;
+    const n = parseInt(m[1], 10);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function _normalizeAudioMatchCompact(str, stripPrefix = false) {
+    let s = String(str || '').trim();
+    if (stripPrefix) {
+        s = s.replace(/^(?:stereo|mono|track|clip|audio|voice|v)?[_\s-]*\d{1,4}[_\s.\-]*/i, '');
+    }
+    return s
+        .toLowerCase()
+        .replace(/[\u2018\u2019'`]/g, '')
+        .replace(/[_.,:;!?"""\-/\\()\[\]]+/g, ' ')
+        .replace(/\s+/g, '')
+        .trim();
+}
+
+function _computeAudioToCopyMatchScore(mediaBaseName, copyText, copyIdx, totalCopies = 0, fileKey = '') {
+    const fileCompact = _normalizeAudioMatchCompact(mediaBaseName, true);
+    const copyCompact = _normalizeAudioMatchCompact(copyText, false);
+    const keyCompact = _normalizeAudioMatchCompact(_baseFileName(fileKey || ''), true);
+    if (!copyCompact && !keyCompact) return 0;
+
+    let score = 0;
+    if (fileCompact.length >= 6) {
+        const checkTarget = (targetCompact, bonusScale = 1000) => {
+            if (!targetCompact) return 0;
+            const probeLen = Math.min(fileCompact.length, targetCompact.length, 48);
+            const probe = fileCompact.slice(0, probeLen);
+            if (probe.length >= 6 && targetCompact.startsWith(probe)) {
+                return bonusScale + probe.length;
+            }
+            if (probe.length >= 10 && targetCompact.includes(probe.slice(0, Math.min(20, probe.length)))) {
+                return Math.round(bonusScale * 0.6) + Math.min(20, probe.length);
+            }
+            let lcp = 0;
+            while (lcp < probeLen && fileCompact[lcp] === targetCompact[lcp]) lcp++;
+            if (lcp >= 8) return 200 + lcp;
+            return 0;
+        };
+        score = Math.max(checkTarget(copyCompact, 1000), checkTarget(keyCompact, 900));
+    }
+
+    const seqNum = _extractMediaLeadingSequenceNum(mediaBaseName);
+    const keySeq = _extractMediaLeadingSequenceNum(_baseFileName(fileKey || ''));
+    if (seqNum > 0 && keySeq > 0 && seqNum === keySeq) {
+        score += 120;
+    } else if (seqNum > 0 && seqNum === copyIdx + 1) {
+        score += score > 0 ? 50 : 12;
+    }
+    return score;
+}
+
 function _inspectDevSpreadsheet(rawRows, folderNames = [], mediaBaseNames = []) {
     const rows = _normalizeSpreadsheetRows(rawRows || [], false);
     if (!rows.length) {
@@ -18829,9 +18937,10 @@ function _inspectDevSpreadsheet(rawRows, folderNames = [], mediaBaseNames = []) 
 
     const firstRow = padded[0];
     const KEY_HEADER_RE = /^(文件夹|文件夹名|目录|目录名|标签|标签名|分组|folder|folder[_\s-]*name|dir|directory|tab|tab[_\s-]*name|group|category)$/i;
-    const FILE_HEADER_RE = /^(文件名|文件|视频名|视频|音频|素材|素材名|编号|序号|file|file[_\s-]*name|filename|video|audio|media|clip|base[_\s-]*name|id)$/i;
+    const FILE_HEADER_EXPLICIT_RE = /^(文件名|视频名|音频文件名|音频名|素材名|file[_\s-]*name|filename|base[_\s-]*name)$/i;
+    const FILE_HEADER_RE = /^(文件名|文件|视频名|视频|音频文件名|音频名|音频|素材|素材名|编号|序号|file|file[_\s-]*name|filename|video|audio|media|clip|base[_\s-]*name|id)$/i;
     const TITLE_HEADER_RE = /^(标题|滚动标题|覆层标题|卡片标题|首句|title|scroll[_\s-]*title|overlay[_\s-]*title|headline)$/i;
-    const TEXT_HEADER_RE = /^(滚动字幕正文|滚动正文|滚动文案|滚动字幕|文案|正文|内容|台词|口播|配音|字幕|断行文案|scroll[_\s-]*body|scroll|body|content|text|script|caption|lyrics?|copy|tts)$/i;
+    const TEXT_HEADER_RE = /^(滚动字幕正文|滚动正文|滚动文案|滚动字幕|完整文案|文案|正文|内容|台词|口播|配音|字幕|断行文案|scroll[_\s-]*body|scroll|body|content|text|script|caption|lyrics?|copy|tts)$/i;
 
     let headerScore = 0;
     firstRow.forEach(cell => {
@@ -18854,12 +18963,15 @@ function _inspectDevSpreadsheet(rawRows, folderNames = [], mediaBaseNames = []) 
     let suggestedTextCol = -1;
 
     if (hasHeader) {
+        let fallbackFileCol = -1;
         headers.forEach((h, idx) => {
             if (suggestedKeyCol < 0 && (KEY_HEADER_RE.test(h) || /文件夹|folder|dir|tab|标签/i.test(h))) suggestedKeyCol = idx;
-            else if (suggestedFileCol < 0 && (FILE_HEADER_RE.test(h) || /文件名|file|video|audio|素材/i.test(h))) suggestedFileCol = idx;
+            else if (suggestedFileCol < 0 && (FILE_HEADER_EXPLICIT_RE.test(h) || /文件名|filename|file_name/i.test(h))) suggestedFileCol = idx;
+            else if (fallbackFileCol < 0 && (FILE_HEADER_RE.test(h) || /file|video|audio|素材/i.test(h))) fallbackFileCol = idx;
             else if (suggestedTitleCol < 0 && (TITLE_HEADER_RE.test(h) || /标题|title/i.test(h))) suggestedTitleCol = idx;
             else if (suggestedTextCol < 0 && (TEXT_HEADER_RE.test(h) || /滚动|文案|正文|内容|script|body|text|caption/i.test(h))) suggestedTextCol = idx;
         });
+        if (suggestedFileCol < 0 && fallbackFileCol >= 0) suggestedFileCol = fallbackFileCol;
     }
 
     // Content-based column detection (works for both headerless CSVs and ambiguous headers)
@@ -18905,17 +19017,32 @@ function _inspectDevSpreadsheet(rawRows, folderNames = [], mediaBaseNames = []) 
 
     if (suggestedTextCol < 0) {
         let bestCol = -1;
-        let bestAvgLen = -1;
+        let bestScore = -1;
         for (let c = 0; c < colCount; c++) {
             if (c === suggestedKeyCol || c === suggestedFileCol || c === suggestedTitleCol) continue;
             let totalLen = 0;
             let count = 0;
-            for (const r of dataRows) {
-                if (r[c]) { totalLen += r[c].length; count++; }
+            let mediaOverlapScore = 0;
+            for (let rIdx = 0; rIdx < dataRows.length; rIdx++) {
+                const cellVal = dataRows[rIdx][c];
+                if (!cellVal) continue;
+                totalLen += cellVal.length;
+                count++;
+                if (mediaBaseNames.length > 0 && rIdx < 30) {
+                    const cellCompact = _normalizeAudioMatchCompact(cellVal, false);
+                    for (let mi = 0; mi < Math.min(mediaBaseNames.length, 20); mi++) {
+                        const probe = _normalizeAudioMatchCompact(mediaBaseNames[mi], true).slice(0, 14);
+                        if (probe.length >= 6 && cellCompact.startsWith(probe)) {
+                            mediaOverlapScore += 1000;
+                            break;
+                        }
+                    }
+                }
             }
             const avgLen = count > 0 ? totalLen / count : 0;
-            if (avgLen >= bestAvgLen) {
-                bestAvgLen = avgLen;
+            const combined = mediaOverlapScore + avgLen;
+            if (combined >= bestScore) {
+                bestScore = combined;
                 bestCol = c;
             }
         }
@@ -19044,6 +19171,7 @@ function _resolveDeveloperFolderPlan(folderData, options = {}) {
     let usedSource = 'none';
     let sourceLabel = '未找到文案';
     let rawCopyEntries = [];
+    let usedSharedMasterFallback = false;
 
     const extractFromInspected = (inspected, optsCols = {}) => {
         if (!inspected || !Array.isArray(inspected.dataRows)) return [];
@@ -19092,14 +19220,24 @@ function _resolveDeveloperFolderPlan(folderData, options = {}) {
             if (!text && !title) continue;
             matched.push({ text, title, fileKey });
         }
+        if (matched.length === 0 && options.allowSharedFallback !== false && kCol < 0 && !options.masterHasAnyFolderMatch) {
+            usedSharedMasterFallback = true;
+            return extractFromInspected(masterInspected, {
+                fileCol: masterFileCol,
+                textCol: masterTextCol,
+                titleCol: masterTitleCol,
+            });
+        }
         return matched;
     };
 
     if (sourceMode === 'master_table') {
         rawCopyEntries = lookupInMasterTable();
         if (rawCopyEntries.length > 0) {
-            usedSource = 'master_table';
-            sourceLabel = `总表格命中 ${rawCopyEntries.length} 条`;
+            usedSource = usedSharedMasterFallback ? 'master_table_shared' : 'master_table';
+            sourceLabel = usedSharedMasterFallback
+                ? `公用表对照 (${rawCopyEntries.length} 条 · 智能配对)`
+                : `总表格命中 ${rawCopyEntries.length} 条`;
         } else if (folderCsvs.length > 0) {
             rawCopyEntries = folderCsvs.flatMap(cf => extractFromInspected(cf.inspected, {
                 fileCol: 'auto',
@@ -19121,13 +19259,15 @@ function _resolveDeveloperFolderPlan(folderData, options = {}) {
         } else if (masterInspected) {
             rawCopyEntries = lookupInMasterTable();
             if (rawCopyEntries.length > 0) {
-                usedSource = 'master_table_fallback';
-                sourceLabel = `总表格兜底 ${rawCopyEntries.length} 条`;
+                usedSource = usedSharedMasterFallback ? 'master_table_shared' : 'master_table_fallback';
+                sourceLabel = usedSharedMasterFallback
+                    ? `公用表兜底 (${rawCopyEntries.length} 条 · 智能配对)`
+                    : `总表格兜底 ${rawCopyEntries.length} 条`;
             }
         }
     }
 
-    // Map copy entries onto mediaItems (exact fileKey match first, then sequential pairing)
+    // Map copy entries onto mediaItems (1. exact fileKey match -> 2. audio/file opening snippet + sequence match -> 3. sequential pairing)
     const plannedRows = [];
     const usedCopyIdx = new Set();
     const assignedCopies = new Array(mediaItems.length).fill(null);
@@ -19148,6 +19288,26 @@ function _resolveDeveloperFolderPlan(folderData, options = {}) {
                 usedCopyIdx.add(eIdx);
             }
         });
+        // Pass 2: match media filenames (e.g. Stereo_008_Christmas will be your blessed day) against row text opening & sequence number
+        const candidates = [];
+        for (let mIdx = 0; mIdx < mediaItems.length; mIdx++) {
+            if (assignedCopies[mIdx]) continue;
+            const baseName = mediaItems[mIdx].baseName || '';
+            for (let eIdx = 0; eIdx < rawCopyEntries.length; eIdx++) {
+                if (usedCopyIdx.has(eIdx)) continue;
+                const entry = rawCopyEntries[eIdx];
+                const score = _computeAudioToCopyMatchScore(baseName, `${entry.title || ''} ${entry.text || ''}`, eIdx, rawCopyEntries.length, entry.fileKey || '');
+                if (score > 0) {
+                    candidates.push({ score, mIdx, eIdx });
+                }
+            }
+        }
+        candidates.sort((a, b) => b.score - a.score || a.mIdx - b.mIdx || a.eIdx - b.eIdx);
+        for (const cand of candidates) {
+            if (assignedCopies[cand.mIdx] || usedCopyIdx.has(cand.eIdx)) continue;
+            assignedCopies[cand.mIdx] = rawCopyEntries[cand.eIdx];
+            usedCopyIdx.add(cand.eIdx);
+        }
         const remainingEntries = rawCopyEntries.filter((_, idx) => !usedCopyIdx.has(idx));
         let seqPtr = 0;
         for (let mIdx = 0; mIdx < mediaItems.length; mIdx++) {
@@ -19193,10 +19353,14 @@ function _resolveDeveloperFolderPlan(folderData, options = {}) {
     }
 
     const filledCount = plannedRows.filter(r => r.text || r.title).length;
+    const visualCount = mediaItems.filter(m => Boolean(m && m.visualFile)).length;
+    const audioCount = mediaItems.filter(m => Boolean(m && m.audioFile)).length;
     return {
         dirPath: folderData?.dirPath || '',
         folderName,
         mediaCount: mediaItems.length,
+        visualCount,
+        audioCount,
         copyCount: rawCopyEntries.length,
         filledCount,
         plannedRows,
@@ -19692,9 +19856,9 @@ function _showDeveloperBatchBuilderModal() {
 
             <div style="padding:16px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;flex:1;">
                 <!-- Step 1: Folders -->
-                <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:12px 14px;">
+                <div id="rbt-dev-step1-card" style="background:rgba(255,255,255,0.03);border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:12px 14px;">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-                        <div style="font-size:13px;font-weight:700;color:#7dd3fc;">📁 第一步：添加文件夹（1 个文件夹 ＝ 1 个同名标签页，支持拖入总目录或直接拖入 9 个文件夹）</div>
+                        <div style="font-size:13px;font-weight:700;color:#7dd3fc;">📁 第一步：添加文件夹/音频文件（1 个文件夹 ＝ 1 个同名标签页，支持拖入总目录、多个子文件夹或直接拖入音频/表格文件）</div>
                         <div style="display:flex;gap:6px;flex-wrap:wrap;">
                             <button id="rbt-dev-pick-parent-btn" class="rbt-btn" style="padding:4px 10px;font-size:11px;background:rgba(14,165,233,0.25);border:1px solid rgba(56,189,248,0.55);color:#e0f2fe;font-weight:700;border-radius:6px;cursor:pointer;">📁 选总目录(自动拆出所有子文件夹)</button>
                             <button id="rbt-dev-pick-dirs-btn" class="rbt-btn" style="padding:4px 10px;font-size:11px;background:rgba(99,102,241,0.22);border:1px solid rgba(129,140,248,0.5);color:#e0e7ff;font-weight:700;border-radius:6px;cursor:pointer;">📂 多选/追加文件夹</button>
@@ -19939,13 +20103,25 @@ function _showDeveloperBatchBuilderModal() {
 
     const getCurrentPlans = () => {
         ensureFolderAssignedPresets(false);
+        const masterInsp = masterTableState?.inspected || null;
+        const folderNamesNorm = new Set(folderEntries.map(f => _normalizeDevLookupKey(f.folderName)));
+        const kColTest = masterInsp
+            ? (keyColEl.value === 'auto' || !keyColEl.value ? masterInsp.suggestedKeyCol : (keyColEl.value === 'none' ? -1 : parseInt(keyColEl.value, 10)))
+            : -1;
+        const masterHasAnyFolderMatch = Boolean(masterInsp && kColTest >= 0 && Array.isArray(masterInsp.dataRows) && masterInsp.dataRows.some(r => {
+            const c = _normalizeDevLookupKey(r[kColTest]);
+            const b = _normalizeDevLookupKey(_getPathBaseName(r[kColTest] || ''));
+            return folderNamesNorm.has(c) || folderNamesNorm.has(b);
+        }));
         const opts = {
             sourceMode: sourceModeEl.value,
-            masterInspected: masterTableState?.inspected || null,
+            masterInspected: masterInsp,
             masterKeyCol: keyColEl.value,
             masterFileCol: fileColEl.value,
             masterTextCol: textColEl.value,
             masterTitleCol: titleColEl.value,
+            masterHasAnyFolderMatch,
+            allowSharedFallback: true,
             fillCycle: cycleEl.checked,
             extraCopyRows: extraEl.checked,
         };
@@ -19997,7 +20173,13 @@ function _showDeveloperBatchBuilderModal() {
             return;
         }
 
-        folderListEl.innerHTML = folderEntries.map((f, idx) => `
+        folderListEl.innerHTML = folderEntries.map((f, idx) => {
+            const vCnt = (f.mediaItems || []).filter(m => m && m.visualFile).length;
+            const aCnt = (f.mediaItems || []).filter(m => m && m.audioFile).length;
+            const mediaBadge = vCnt > 0 && aCnt > 0
+                ? `${vCnt}🎬+${aCnt}🎵`
+                : (aCnt > 0 ? `${aCnt}🎵音频` : (vCnt > 0 ? `${vCnt}🎬视频` : `${f.mediaItems.length}素材`));
+            return `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px;border-bottom:1px solid rgba(255,255,255,0.06);">
                 <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
                     <span style="color:#38bdf8;font-weight:700;">${idx + 1}.</span>
@@ -20005,13 +20187,14 @@ function _showDeveloperBatchBuilderModal() {
                     <span style="color:#64748b;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${_escHtml(f.dirPath)}">${_escHtml(f.dirPath)}</span>
                 </div>
                 <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-                    <span style="font-size:10px;color:#94a3b8;">${f.mediaItems.length}素材 / ${f.csvFiles.length}个CSV</span>
+                    <span style="font-size:10px;color:${f.mediaItems.length > 0 ? '#86efac' : '#94a3b8'};">${mediaBadge} / ${f.csvFiles.length}个CSV</span>
                     <button data-dev-up="${idx}" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:10px;">↑</button>
                     <button data-dev-down="${idx}" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:10px;">↓</button>
                     <button data-dev-rm="${idx}" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:10px;">✕</button>
                 </div>
             </div>
-        `).join('');
+        `;
+        }).join('');
 
         const plans = getCurrentPlans();
         const totalRows = plans.reduce((s, p) => s + p.plannedRows.length, 0);
@@ -20039,11 +20222,14 @@ function _showDeveloperBatchBuilderModal() {
                     ${plans.map((p, idx) => {
                         const scrollLabel = p.scrollPreset ? (_resolveScrollStylePresetForBatch(p.scrollPreset)?.name || p.scrollPreset) : '模板默认';
                         const subLabel = p.subtitlePreset || '模板默认';
+                        const mediaLabel = p.visualCount > 0 && p.audioCount > 0
+                            ? `${p.visualCount}🎬+${p.audioCount}🎵`
+                            : (p.audioCount > 0 ? `${p.audioCount}🎵` : (p.visualCount > 0 ? `${p.visualCount}🎬` : `${p.mediaCount}`));
                         return `
                         <tr style="border-top:1px solid rgba(255,255,255,0.05);">
                             <td style="padding:5px 8px;color:#64748b;">${idx + 1}</td>
                             <td style="padding:5px 8px;color:#7dd3fc;font-weight:700;">${_escHtml(p.folderName)}</td>
-                            <td style="padding:5px 8px;">${p.mediaCount}</td>
+                            <td style="padding:5px 8px;color:${p.mediaCount > 0 ? '#a7f3d0' : '#94a3b8'};font-weight:600;">${mediaLabel}</td>
                             <td style="padding:5px 8px;color:${p.copyCount > 0 ? '#86efac' : '#fbbf24'};">${_escHtml(p.sourceLabel)}</td>
                             <td style="padding:5px 8px;font-weight:700;color:${p.filledCount > 0 ? '#a7f3d0' : '#94a3b8'};">${p.filledCount}/${p.plannedRows.length}</td>
                             <td style="padding:4px 6px;"><button type="button" data-dev-pick-sub="${idx}" style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(168,85,247,0.12);border:1px solid rgba(192,132,252,0.35);color:${p.subtitlePreset ? '#e9d5ff' : '#94a3b8'};border-radius:4px;padding:2px 6px;font-size:10.5px;cursor:pointer;" title="${_escHtml(subLabel)}">${_escHtml(subLabel)}</button></td>
@@ -20073,10 +20259,104 @@ function _showDeveloperBatchBuilderModal() {
         refreshPreview();
     };
 
-    const addDirectoriesSmart = async (dirs, allowSubdirExpand = true) => {
+    const addDirectoriesSmart = async (rawPaths, allowSubdirExpand = true) => {
         let added = 0;
         let autoLoadedMasterFromParent = null;
-        for (const rawDir of (dirs || [])) {
+        const dirCandidates = [];
+        const fileCandidates = [];
+        const csvExts = new Set(['csv', 'tsv', 'xlsx']);
+
+        for (const rawPath of (rawPaths || [])) {
+            const cleanPath = String(rawPath || '').trim();
+            if (!cleanPath) continue;
+            const entriesProbe = _isDirectoryPath(cleanPath) ? null : await _scanDevDirectoryEntries(cleanPath);
+            const isDir = _isDirectoryPath(cleanPath) || (Array.isArray(entriesProbe) && entriesProbe.length > 0);
+            if (isDir) {
+                dirCandidates.push(cleanPath);
+            } else {
+                fileCandidates.push(cleanPath);
+            }
+        }
+
+        // Handle dropped individual files (e.g., dragging .mp3 audio files or .csv/.xlsx sheets directly)
+        if (fileCandidates.length > 0) {
+            const droppedSpreadsheets = [];
+            const droppedMediaByDir = new Map();
+            for (const fp of fileCandidates) {
+                const name = _getPathBaseName(fp);
+                const ext = String(name.split('.').pop() || '').toLowerCase();
+                if (csvExts.has(ext) && dirCandidates.length === 0 && fileCandidates.every(f => csvExts.has(String(_getPathBaseName(f).split('.').pop() || '').toLowerCase()))) {
+                    droppedSpreadsheets.push(fp);
+                    continue;
+                }
+                const parentDir = fp.replace(/[\\/][^\\/]+$/, '') || fp;
+                if (!droppedMediaByDir.has(parentDir)) droppedMediaByDir.set(parentDir, []);
+                droppedMediaByDir.get(parentDir).push({
+                    name,
+                    path: fp,
+                    isDirectory: false,
+                });
+            }
+            for (const sp of droppedSpreadsheets) {
+                try {
+                    const rows = await _readDevSpreadsheetFile(sp);
+                    if (rows.length > 0) {
+                        masterPasteEl.value = '';
+                        setMasterRows(_getPathBaseName(sp), rows);
+                        if (sourceModeEl.value !== 'master_table' && folderEntries.every(f => f.csvFiles.length === 0)) {
+                            sourceModeEl.value = 'master_table';
+                        }
+                        added++;
+                    }
+                } catch (_) {}
+            }
+            for (const [parentDir, entries] of droppedMediaByDir.entries()) {
+                const folderName = _getPathBaseName(parentDir);
+                const mediaItems = _groupFolderSupportedMedia(entries);
+                const csvFiles = [];
+                for (const ent of entries) {
+                    const ext = String(ent.name || '').split('.').pop().toLowerCase();
+                    if (!csvExts.has(ext)) continue;
+                    try {
+                        const rows = await _readDevSpreadsheetFile(ent.path);
+                        if (rows.length > 0) {
+                            csvFiles.push({
+                                name: ent.name,
+                                path: ent.path,
+                                rows,
+                                inspected: _inspectDevSpreadsheet(rows, [folderName], mediaItems.map(m => m.baseName)),
+                            });
+                        }
+                    } catch (_) {}
+                }
+                if (mediaItems.length === 0 && csvFiles.length === 0) continue;
+                const existingPkg = folderEntries.find(e => e.dirPath === parentDir);
+                if (existingPkg) {
+                    const knownAudio = new Set(existingPkg.mediaItems.map(m => m.audioFile?.path || m.visualFile?.path || m.baseName));
+                    for (const mi of mediaItems) {
+                        const key = mi.audioFile?.path || mi.visualFile?.path || mi.baseName;
+                        if (!knownAudio.has(key)) {
+                            existingPkg.mediaItems.push(mi);
+                            knownAudio.add(key);
+                            added++;
+                        }
+                    }
+                    const knownCsv = new Set(existingPkg.csvFiles.map(c => c.path));
+                    for (const cf of csvFiles) {
+                        if (!knownCsv.has(cf.path)) {
+                            existingPkg.csvFiles.push(cf);
+                            knownCsv.add(cf.path);
+                            added++;
+                        }
+                    }
+                } else {
+                    folderEntries.push({ dirPath: parentDir, folderName, mediaItems, csvFiles });
+                    added++;
+                }
+            }
+        }
+
+        for (const rawDir of dirCandidates) {
             const dirPath = String(rawDir || '').trim();
             if (!dirPath) continue;
             if (folderEntries.some(e => e.dirPath === dirPath)) continue;
@@ -20122,8 +20402,8 @@ function _showDeveloperBatchBuilderModal() {
             refreshColumnDropdowns();
             refreshPreview();
         }
-        if (added === 0 && dirs?.length > 0) {
-            alert('所选目录中没有检测到可用视频/图片/音频或 CSV 文件');
+        if (added === 0 && rawPaths?.length > 0) {
+            alert('所选目录或文件中没有检测到可用视频/图片/音频或 CSV/XLSX 文件');
         }
     };
 
@@ -20180,30 +20460,28 @@ function _showDeveloperBatchBuilderModal() {
     });
 
     const dropzone = modal.querySelector('#rbt-dev-folder-dropzone');
-    dropzone?.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); dropzone.style.borderColor = '#38bdf8'; });
-    dropzone?.addEventListener('dragleave', (e) => { e.preventDefault(); e.stopPropagation(); dropzone.style.borderColor = 'rgba(56,189,248,0.45)'; });
-    dropzone?.addEventListener('drop', async (e) => {
+    const step1Card = modal.querySelector('#rbt-dev-step1-card');
+    const handleDevStep1Drop = async (e) => {
         e.preventDefault();
         e.stopPropagation();
-        dropzone.style.borderColor = 'rgba(56,189,248,0.45)';
-        const droppedPaths = [];
-        try {
-            if (window.electronAPI?.getDroppedFilePaths) {
-                const p = window.electronAPI.getDroppedFilePaths(e);
-                if (Array.isArray(p)) droppedPaths.push(...p);
-            }
-        } catch (_) {}
-        if (droppedPaths.length === 0 && e.dataTransfer?.files) {
-            for (const f of Array.from(e.dataTransfer.files)) {
-                let fp = f.path || '';
-                if (!fp && window.electronAPI?.getFilePath) {
-                    try { fp = window.electronAPI.getFilePath(f) || ''; } catch (_) {}
-                }
-                if (fp) droppedPaths.push(fp);
-            }
-        }
-        const unique = [...new Set(droppedPaths.filter(Boolean))];
+        if (dropzone) dropzone.style.borderColor = 'rgba(56,189,248,0.45)';
+        const unique = _extractDroppedNativePaths(e);
         if (unique.length > 0) await addDirectoriesSmart(unique, true);
+    };
+    [dropzone, step1Card].forEach((zone) => {
+        if (!zone) return;
+        zone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (dropzone) dropzone.style.borderColor = '#38bdf8';
+        });
+        zone.addEventListener('dragleave', (e) => {
+            if (zone === step1Card && step1Card.contains(e.relatedTarget)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (dropzone) dropzone.style.borderColor = 'rgba(56,189,248,0.45)';
+        });
+        zone.addEventListener('drop', handleDevStep1Drop);
     });
 
     const masterFileInput = modal.querySelector('#rbt-dev-master-file-input');
@@ -20428,6 +20706,8 @@ window._rbtDevBatchHelpers = {
     getScrollStyleDisplayLabelForTask: _getScrollStyleDisplayLabelForTask,
     getPresetCandidatePool: _getPresetCandidatePool,
     pickDistinctRandomPreset: _pickDistinctRandomPreset,
+    extractDroppedNativePaths: _extractDroppedNativePaths,
+    computeAudioToCopyMatchScore: _computeAudioToCopyMatchScore,
 };
 
 // ═══════════════════════════════════════════════════════

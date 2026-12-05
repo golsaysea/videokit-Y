@@ -67,6 +67,20 @@ function copyStaticFiles() {
         }
       }
 
+      // 同步复制内置无缝循环环境音 assets/ambient-audio/*.mp3 到 dist/assets/ambient-audio/
+      const ambientAudioSrcDir = resolve(__dirname, 'assets', 'ambient-audio')
+      const ambientAudioDestDir = resolve(distDir, 'assets', 'ambient-audio')
+      if (existsSync(ambientAudioSrcDir)) {
+        const ambientFiles = readdirSync(ambientAudioSrcDir).filter(f => /\.(mp3|wav|m4a|ogg)$/i.test(f))
+        if (ambientFiles.length > 0) {
+          mkdirSync(ambientAudioDestDir, { recursive: true })
+          ambientFiles.forEach(file => {
+            copyFileSync(resolve(ambientAudioSrcDir, file), resolve(ambientAudioDestDir, file))
+          })
+          console.log(`Copied ${ambientFiles.length} ambient audio tracks to dist/assets/ambient-audio/`)
+        }
+      }
+
       // 将 dist/index.html 中的静态脚本引用附加 ?v=<version>-<hash>，确保更新后 V8 Code Cache 自动失效重建
       const distHtmlPath = resolve(distDir, 'index.html')
       if (existsSync(distHtmlPath)) {

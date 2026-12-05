@@ -7563,12 +7563,12 @@
 
                 <!-- Tab: 🎵 独立配乐与联网曲库 -->
                 <div id="inspector-tab-bgm" style="display:none; flex:1; overflow-y:scroll; scrollbar-gutter: stable; padding:10px;">
-                  <h3 class="section-title" style="margin-bottom:8px;">🎵 配乐设置 &amp; 联网免版权曲库</h3>
+                  <h3 class="section-title" style="margin-bottom:8px;">🎵 配乐 &amp; 🌿 环境氛围音（双轨融合）</h3>
 
-                  <!-- 配乐队列批量快捷栏 -->
+                  <!-- 配乐+环境音队列批量快捷栏 -->
                   <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:8px;">
-                    <button type="button" class="btn btn-secondary" style="flex:1; font-size:10px; padding:3px 6px; background:rgba(59,130,246,0.14); border:1px solid rgba(59,130,246,0.35); color:#93c5fd; font-weight:600;" onclick="window.reelsApplyBgmConfigToAllTasks?.()" title="将当前配乐音量、组合方式应用到整个队列（不覆盖各任务自己的配乐文件）">📋 应用配乐参数到队列</button>
-                    <button type="button" class="btn btn-secondary" style="flex:1; font-size:10px; padding:3px 6px;" onclick="window.reelsApplyBgmMediaAndConfigToAllTasks?.()" title="将当前配乐素材/配乐池及音量参数一键复制到整个队列所有任务">🎵 同步配乐文件+参数到队列</button>
+                    <button type="button" class="btn btn-secondary" style="flex:1; font-size:10px; padding:3px 6px; background:rgba(59,130,246,0.14); border:1px solid rgba(59,130,246,0.35); color:#93c5fd; font-weight:600;" onclick="window.reelsApplyBgmConfigToAllTasks?.()" title="将当前配乐与环境音音量、组合方式应用到整个队列（不覆盖各任务自己的配乐文件）">📋 应用音量/参数到队列</button>
+                    <button type="button" class="btn btn-secondary" style="flex:1; font-size:10px; padding:3px 6px;" onclick="window.reelsApplyBgmMediaAndConfigToAllTasks?.()" title="将当前配乐素材、内置环境音与音量参数一键同步复制到整个队列所有任务">🎵 同步配乐+环境音到队列</button>
                   </div>
 
                   <div style="padding: 8px; background: var(--bg-secondary); border-radius: 6px; border: 1px solid var(--border-color); display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
@@ -7637,6 +7637,78 @@
                         <input type="range" id="reels-bgm-task-volume-range" min="0" max="100" value="30" style="flex:1; min-width:80px;" oninput="document.getElementById('reels-bgm-task-volume-num').value=this.value; reelsSaveBgConfigUI();">
                         <input type="number" id="reels-bgm-task-volume-num" class="input input-small" value="30" min="0" max="100" style="width: 54px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-bgm-task-volume-range').value=this.value; reelsSaveBgConfigUI();">
                         <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetParamUI('reels-bgm-task-volume', 30)" title="重置为全局默认">↺</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 🌿 内置环境氛围音（与配乐独立叠加融合 · 无缝循环） -->
+                  <div id="reels-ambient-card" style="padding: 8px; background: rgba(16, 185, 129, 0.06); border-radius: 6px; border: 1px solid rgba(52, 211, 153, 0.32); display:flex; flex-direction:column; gap:7px; margin-bottom:10px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+                      <div style="display:flex; align-items:center; gap:5px; min-width:0;">
+                        <span style="font-size:12px; font-weight:700; color:#6ee7b7;">🌿 环境氛围音</span>
+                        <span id="reels-ambient-status-pill" style="font-size:9.5px; padding:1px 6px; border-radius:999px; background:rgba(16,185,129,0.18); color:#a7f3d0; border:1px solid rgba(52,211,153,0.35); font-weight:700;">可与配乐叠加</span>
+                      </div>
+                      <div style="display:flex; gap:4px; align-items:center;">
+                        <button type="button" id="reels-ambient-audition-btn" class="btn btn-secondary" style="font-size:10px; padding:2px 7px; color:#a7f3d0; border-color:rgba(52,211,153,0.45);" onclick="window.reelsToggleAmbientAuditionUI?.()" title="试听当前环境氛围音（与配乐叠加效果请在中间播放器点击播放）">🔊 试听</button>
+                        <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px;" onclick="window.reelsSelectAmbientFileUI?.()" title="选择本地自定义雨雪/风声/海浪音频文件">本地</button>
+                        <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px; color:#f87171;" onclick="window.reelsClearAmbientUI?.()" title="关闭并清空当前任务环境音">清除</button>
+                      </div>
+                    </div>
+
+                    <!-- 场景快选芯片 -->
+                    <div id="reels-ambient-quick-chips" style="display:flex; gap:4px; flex-wrap:wrap;">
+                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="none" onclick="window.reelsSelectAmbientPresetUI?.('none')" style="font-size:10px; padding:2px 6px;">🔕 关闭</button>
+                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_heavy_snow_blizzard" onclick="window.reelsSelectAmbientPresetUI?.('ambient_heavy_snow_blizzard')" style="font-size:10px; padding:2px 6px;">❄️ 大雪</button>
+                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_soft_snowfall" onclick="window.reelsSelectAmbientPresetUI?.('ambient_soft_snowfall')" style="font-size:10px; padding:2px 6px;">🌨️ 静雪</button>
+                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_heavy_rain" onclick="window.reelsSelectAmbientPresetUI?.('ambient_heavy_rain')" style="font-size:10px; padding:2px 6px;">⛈️ 大雨</button>
+                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_light_rain" onclick="window.reelsSelectAmbientPresetUI?.('ambient_light_rain')" style="font-size:10px; padding:2px 6px;">🌧️ 小雨</button>
+                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_window_rain" onclick="window.reelsSelectAmbientPresetUI?.('ambient_window_rain')" style="font-size:10px; padding:2px 6px;">🪟 窗雨</button>
+                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_ocean_waves" onclick="window.reelsSelectAmbientPresetUI?.('ambient_ocean_waves')" style="font-size:10px; padding:2px 6px;">🌊 海边</button>
+                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_crackling_fireplace" onclick="window.reelsSelectAmbientPresetUI?.('ambient_crackling_fireplace')" style="font-size:10px; padding:2px 6px;">🔥 壁炉</button>
+                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_forest_stream" onclick="window.reelsSelectAmbientPresetUI?.('ambient_forest_stream')" style="font-size:10px; padding:2px 6px;">🏞️ 溪流</button>
+                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_morning_forest_birds" onclick="window.reelsSelectAmbientPresetUI?.('ambient_morning_forest_birds')" style="font-size:10px; padding:2px 6px;">🐦 森林</button>
+                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_night_crickets" onclick="window.reelsSelectAmbientPresetUI?.('ambient_night_crickets')" style="font-size:10px; padding:2px 6px;">🌃 夜虫</button>
+                    </div>
+
+                    <select id="reels-ambient-preset-ui" class="select" style="height:26px; font-size:11px; padding:2px 6px;" onchange="window.reelsSelectAmbientPresetUI?.(this.value)">
+                      <option value="none">🔕 无环境氛围音</option>
+                      <optgroup label="❄️ 风雪冬日">
+                        <option value="ambient_heavy_snow_blizzard">❄️ 暴风雪呼啸 · 漫天大雪寒风 (内置无缝循环)</option>
+                        <option value="ambient_soft_snowfall">🌨️ 静谧落雪 · 冬夜轻雪微风 (内置无缝循环)</option>
+                      </optgroup>
+                      <optgroup label="🌧️ 雨声系列">
+                        <option value="ambient_heavy_rain">⛈️ 大雨倾盆 · 密集暴雨洗刷 (内置无缝循环)</option>
+                        <option value="ambient_light_rain">🌧️ 温柔小雨 · 细雨绵绵治愈 (内置无缝循环)</option>
+                        <option value="ambient_window_rain">🪟 窗檐听雨 · 室内雨滴轻敲玻璃 (内置无缝循环)</option>
+                        <option value="ambient_thunder_rain">🌩️ 远雷深雨 · 轻雨配遥远闷雷 (内置无缝循环)</option>
+                      </optgroup>
+                      <optgroup label="🌊 海岸 / 溪流">
+                        <option value="ambient_ocean_waves">🌊 海边浪潮 · 海岸轻浪拍岸潮汐 (内置无缝循环)</option>
+                        <option value="ambient_forest_stream">🏞️ 山间溪流 · 松林流水潺潺 (内置无缝循环)</option>
+                      </optgroup>
+                      <optgroup label="🔥 壁炉 / 风铃">
+                        <option value="ambient_crackling_fireplace">🔥 圣诞壁炉 · 木柴炉火噼啪作响 (内置无缝循环)</option>
+                        <option value="ambient_winter_wind_chime">🎐 冬夜风铃 · 柔风轻拂清脆铃音 (内置无缝循环)</option>
+                      </optgroup>
+                      <optgroup label="🌲 森林 / 夜声">
+                        <option value="ambient_morning_forest_birds">🐦 清晨森林 · 松林微风雀鸣鸟叫 (内置无缝循环)</option>
+                        <option value="ambient_night_crickets">🌃 静谧夜晚 · 湖畔虫鸣宁静夜声 (内置无缝循环)</option>
+                      </optgroup>
+                      <option value="custom">📁 自定义本地环境音文件...</option>
+                    </select>
+
+                    <input type="text" id="reels-ambient-path-ui" class="input file-path" placeholder="(未启用环境音 · 选择上方内置场景即可与配乐融合)" readonly style="font-size:10px; height:22px; padding:2px 5px; display:none;">
+
+                    <!-- 环境音音量 -->
+                    <div style="display:flex; flex-direction:column; gap:3px;">
+                      <div style="display:flex; align-items:center; justify-content:space-between;">
+                        <label style="margin:0; font-size:11.5px; color:#a7f3d0;">环境音音量 (%):</label>
+                        <span style="font-size:10px; color:var(--text-secondary);">建议：配乐 20~30% + 环境音 25~40%</span>
+                      </div>
+                      <div style="display:flex; gap:8px; align-items:center; min-width:0;">
+                        <input type="range" id="reels-ambient-volume-range" min="0" max="150" value="30" style="flex:1; min-width:80px; accent-color:#34d399;" oninput="document.getElementById('reels-ambient-volume-num').value=this.value; reelsSaveBgConfigUI();">
+                        <input type="number" id="reels-ambient-volume-num" class="input input-small" value="30" min="0" max="150" style="width: 54px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-ambient-volume-range').value=this.value; reelsSaveBgConfigUI();">
+                        <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetParamUI('reels-ambient-volume', 30)" title="重置环境音量为 30%">↺</button>
                       </div>
                     </div>
                   </div>
@@ -9416,6 +9488,7 @@ THE HOLY	This is no coincidence...</div>
   <script src="reels-templates.js"></script>
   <script src="reels-intro-assets.js"></script>
   <script src="reels-intro-audio.js"></script>
+  <script src="reels-ambient-audio.js"></script>
   <script src="reels-royalty-audio.js"></script>
   <script src="reels-overlay.js"></script>
   <script src="reels-preset-thumb.js"></script>

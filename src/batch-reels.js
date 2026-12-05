@@ -568,9 +568,10 @@ function _initReelsModule() {
             if (video) video.pause();
             const fadeVideo = _reelsState.previewFadeVideo;
             if (fadeVideo) fadeVideo.pause();
-            // 同步暂停 BGM 与开场配乐
+            // 同步暂停 BGM、环境氛围音与开场配乐
             const bgmAudio = _reelsState._bgmAudioEl;
             if (bgmAudio) bgmAudio.pause();
+            if (_reelsState._ambientAudioEl) _reelsState._ambientAudioEl.pause();
             if (_reelsState._introAudioEl) _reelsState._introAudioEl.pause();
             const btn = document.getElementById('reels-preview-play');
             if (btn) btn.textContent = '▶️';
@@ -590,6 +591,7 @@ function _initReelsModule() {
             if (audio) audio.pause();
             const bgmAudio = _reelsState._bgmAudioEl;
             if (bgmAudio) bgmAudio.pause();
+            if (_reelsState._ambientAudioEl) _reelsState._ambientAudioEl.pause();
             if (_reelsState._introAudioEl) _reelsState._introAudioEl.pause();
             const btn = document.getElementById('reels-preview-play');
             if (btn) btn.textContent = '▶️';
@@ -605,6 +607,17 @@ function _initReelsModule() {
         bgmEl.loop = _isPreviewLoopEnabled();
         document.body.appendChild(bgmEl);
         _reelsState._bgmAudioEl = bgmEl;
+    }
+    // ═══ 创建环境氛围音音频元素（隐藏，永久无缝循环，可与配乐叠加） ═══
+    if (!_reelsState._ambientAudioEl) {
+        const ambEl = document.createElement('audio');
+        ambEl.id = 'reels-preview-ambient-audio';
+        ambEl.crossOrigin = 'anonymous';
+        ambEl.style.display = 'none';
+        ambEl.loop = true;
+        ambEl.preload = 'auto';
+        document.body.appendChild(ambEl);
+        _reelsState._ambientAudioEl = ambEl;
     }
     // ═══ 创建开场效果专属配乐音频元素（隐藏） ═══
     if (!_reelsState._introAudioEl) {
@@ -6089,6 +6102,7 @@ function _reelsUpdatePreviewInternal() {
             if (video) video.currentTime = 0;
             if (fadeVideo) fadeVideo.currentTime = 0;
             if (bgmAudio && _selectedTask) bgmAudio.currentTime = _getTaskBgmStart(_selectedTask);
+            if (_reelsState._ambientAudioEl) _reelsState._ambientAudioEl.currentTime = 0;
             if (_reelsState._introAudioEl) {
                 try { _reelsState._introAudioEl.pause(); _reelsState._introAudioEl.currentTime = 0; } catch (_) {}
             }
@@ -6116,6 +6130,7 @@ function _reelsUpdatePreviewInternal() {
             if (fadeVideo) fadeVideo.pause();
             if (hookVideoStop) hookVideoStop.pause();
             if (_reelsState._bgmAudioEl) _reelsState._bgmAudioEl.pause();
+            if (_reelsState._ambientAudioEl) _reelsState._ambientAudioEl.pause();
             if (_reelsState._introAudioEl) _reelsState._introAudioEl.pause();
             
             _reelsState.mockPlaying = false;
@@ -9193,6 +9208,7 @@ function _applyPreviewLoopMode() {
     if (video) video.loop = hasVideo && (enabled || hasAudio || _getPreviewDuration() > (_getVideoDuration(task) || 0) + 0.1);
     if (cvVideo) cvVideo.loop = hasCvVideo && (enabled || hasAudio || _getPreviewDuration() > (_getContentVideoDuration(task) || 0) + 0.1);
     if (bgm) bgm.loop = true;
+    if (_reelsState._ambientAudioEl) _reelsState._ambientAudioEl.loop = true;
     if (_reelsState.previewFadeVideo) _reelsState.previewFadeVideo.loop = true;
 }
 
@@ -9289,7 +9305,8 @@ function _isPreviewActuallyPlaying(master, hookVideo, bgmAudio) {
         _isPreviewMediaPlaying(video) ||
         _isPreviewMediaPlaying(fadeVideo) ||
         _isPreviewMediaPlaying(contentVideo) ||
-        _isPreviewMediaPlaying(bgmAudio)
+        _isPreviewMediaPlaying(bgmAudio) ||
+        _isPreviewMediaPlaying(_reelsState._ambientAudioEl)
     );
 }
 
@@ -9729,6 +9746,39 @@ function _getEffectiveBgmVolumePercent(task, globalBgmVolume = _getGlobalBgmVolu
     return Math.max(0, globalBgmVolume);
 }
 
+function _getEffectiveAmbientSpec(task) {
+    if (!task) return { enabled: false, trackId: 'none', fsPath: '', playableUrl: '', volumePct: 0, gain: 0, label: '关闭' };
+    if (typeof window !== 'undefined' && window.ReelsAmbientAudio?.resolveEffectiveAmbientSpec) {
+        return window.ReelsAmbientAudio.resolveEffectiveAmbientSpec(task);
+    }
+    const trackId = String(task.ambientAudioId || '').trim() || (task.ambientAudioPath ? 'custom' : 'none');
+    const fsPath = trackId === 'custom' ? String(task.ambientAudioPath || '').trim() : '';
+    const parsedVol = Number(task.ambientAudioVolume);
+    const volumePct = Number.isFinite(parsedVol) ? Math.max(0, parsedVol) : 30;
+    return {
+        enabled: trackId !== 'none' && (trackId !== 'custom' || Boolean(fsPath)) && volumePct > 0.01,
+        trackId,
+        fsPath,
+        playableUrl: fsPath,
+        volumePct: trackId === 'none' ? 0 : volumePct,
+        gain: trackId === 'none' ? 0 : (volumePct / 100),
+        label: fsPath ? fsPath.split(/[\\/]/).pop() : trackId,
+    };
+}
+
+function _getEffectiveAmbientPath(task) {
+    const spec = _getEffectiveAmbientSpec(task);
+    if (!spec || spec.trackId === 'none') return '';
+    if (spec.trackId === 'custom') return spec.fsPath || '';
+    return spec.fsPath || '';
+}
+
+function _getEffectiveAmbientVolumePercent(task) {
+    const spec = _getEffectiveAmbientSpec(task);
+    return (!spec || spec.trackId === 'none') ? 0 : spec.volumePct;
+}
+window._getEffectiveAmbientVolumePercent = _getEffectiveAmbientVolumePercent;
+
 function _applyPreviewAudioMix() {
     // ── 确保 Web Audio 拓扑建立 ──
     _setupPreviewReverb();
@@ -9824,6 +9874,33 @@ function _applyPreviewAudioMix() {
         }
     }
 
+    // ── 环境氛围音音量（独立音轨，可与 BGM/人声同时混音） ──
+    const ambAudio = _reelsState._ambientAudioEl;
+    if (ambAudio) {
+        const ambSpec = _getEffectiveAmbientSpec(task);
+        if (ambSpec && ambSpec.trackId !== 'none' && ambAudio.src && ambSpec.gain > 0.001) {
+            const ambVol = ambSpec.gain;
+            const isRouted = useWebAudio && _reelsState._mediaSources.has(ambAudio) && _reelsState._gainNodes.has(ambAudio);
+            if (isRouted) {
+                const gainNode = _reelsState._gainNodes.get(ambAudio);
+                gainNode.gain.setValueAtTime(ambVol, ctx.currentTime);
+                ambAudio.volume = 1.0;
+                ambAudio.muted = false;
+            } else {
+                ambAudio.volume = Math.max(0, Math.min(1.0, ambVol));
+                ambAudio.muted = false;
+            }
+        } else {
+            const isRouted = useWebAudio && _reelsState._mediaSources.has(ambAudio) && _reelsState._gainNodes.has(ambAudio);
+            if (isRouted) {
+                const gainNode = _reelsState._gainNodes.get(ambAudio);
+                gainNode.gain.setValueAtTime(0, ctx.currentTime);
+            }
+            ambAudio.volume = 0;
+            ambAudio.muted = true;
+        }
+    }
+
     // ── 开场配乐音量 ──
     const introEl = _reelsState._introAudioEl;
     if (introEl) {
@@ -9900,7 +9977,8 @@ function _setupPreviewReverb() {
     const video = document.getElementById('reels-preview-video');
     const contentVideoEl = document.getElementById('reels-preview-contentvideo');
     const bgm = _reelsState._bgmAudioEl;
-    if (!audio && !video && !contentVideoEl && !bgm) return;
+    const ambAudio = _reelsState._ambientAudioEl;
+    if (!audio && !video && !contentVideoEl && !bgm && !ambAudio) return;
 
     const enabled = document.getElementById('reels-reverb-enabled')?.checked || false;
     const targetFx = document.getElementById('reels-audio-fx-target')?.value || 'all';
@@ -9924,7 +10002,7 @@ function _setupPreviewReverb() {
     // Attach MediaElementSource for any new elements
     const fadeVideo = _reelsState.previewFadeVideo;
     const introAudioEl = _reelsState._introAudioEl;
-    const els = [audio, video, fadeVideo, contentVideoEl, bgm, introAudioEl].filter(Boolean);
+    const els = [audio, video, fadeVideo, contentVideoEl, bgm, ambAudio, introAudioEl].filter(Boolean);
     for (const el of els) {
         if (!_reelsState._mediaSources.has(el)) {
             try {
@@ -12870,6 +12948,11 @@ function reelsSelectTask(idx, options = {}) {
         // 切换任务时，BGM 回到该任务时间轴的起点（不是沿用上一任务的播放位置）。
         try { bgmAudio.currentTime = _getTaskBgmStart(task); } catch (e) { }
     }
+    if (_reelsState._ambientAuditionEl) {
+        try { _reelsState._ambientAuditionEl.pause(); _reelsState._ambientAuditionEl.currentTime = 0; } catch (_) {}
+        _updateAmbientAuditionBtnUI?.();
+    }
+    _loadTaskAmbientAudioElement?.(task);
     if (_reelsState._introAudioEl) {
         _reelsState._introAudioEl.pause();
         try { _reelsState._introAudioEl.currentTime = 0; } catch (_) {}
@@ -13464,6 +13547,11 @@ function reelsTogglePlay() {
         _reelsState.mockPausedTime = savedTime;
         if (hookVideo) hookVideo.pause();
         if (bgmAudio) bgmAudio.pause();
+        if (_reelsState._ambientAudioEl) _reelsState._ambientAudioEl.pause();
+        if (_reelsState._ambientAuditionEl) {
+            try { _reelsState._ambientAuditionEl.pause(); } catch (_) {}
+            _updateAmbientAuditionBtnUI?.();
+        }
         if (_reelsState._introAudioEl) _reelsState._introAudioEl.pause();
         if (btn) btn.textContent = '▶️';
         return;
@@ -13575,11 +13663,21 @@ function reelsTogglePlay() {
         }
     }
 
-    // ── 同步播放 BGM (开场 & 正片全程连播) ──
+    // ── 同步播放 BGM & 环境氛围音 (开场 & 正片全程连播) ──
+    if (_reelsState._ambientAuditionEl) {
+        try { _reelsState._ambientAuditionEl.pause(); } catch (_) {}
+        _updateAmbientAuditionBtnUI?.();
+    }
     if (!inHookPhase && bgmAudio && bgmAudio.src && task && _getEffectiveBgmPath(task, _reelsState.selectedIdx)) {
         const bgmTime = _getTaskBgmStart(task) + Math.max(0, (_getPreviewCurrentTime() || 0) - coverDur - hookDur);
         bgmAudio.currentTime = bgmAudio.duration > 0 ? bgmTime % bgmAudio.duration : bgmTime;
         bgmAudio.play().catch(() => { });
+    }
+    const ambAudio = _reelsState._ambientAudioEl;
+    if (!inHookPhase && ambAudio && ambAudio.src && task && _getEffectiveAmbientVolumePercent(task) > 0.01) {
+        const ambTime = Math.max(0, (_getPreviewCurrentTime() || 0) - coverDur - hookDur);
+        ambAudio.currentTime = ambAudio.duration > 0 ? ambTime % ambAudio.duration : ambTime;
+        ambAudio.play().catch(() => { });
     }
     _syncIntroAudioElement(task, (durT > 0 && curT >= durT - 0.05) ? 0 : curT, true);
     _clearPreviewSeekLock();
@@ -13629,6 +13727,10 @@ function _syncHookPhaseTransition() {
             }
             if (bgmAudio && bgmAudio.src && bgmAudio.paused && _getEffectiveBgmPath(task, _reelsState.selectedIdx)) {
                 bgmAudio.play().catch(() => { });
+            }
+            const ambAudioLead = _reelsState._ambientAudioEl;
+            if (ambAudioLead && ambAudioLead.src && ambAudioLead.paused && _getEffectiveAmbientVolumePercent(task) > 0.01) {
+                ambAudioLead.play().catch(() => { });
             }
         }
 
@@ -13697,11 +13799,15 @@ function _syncHookPhaseTransition() {
                 _reelsState.mockPausedTime = curT;
             }
 
-            // 启动 BGM
+            // 启动 BGM & 环境氛围音
             const bgmAudio = _reelsState._bgmAudioEl;
             if (bgmAudio && bgmAudio.src && bgmAudio.paused && task && _getEffectiveBgmPath(task, _reelsState.selectedIdx)) {
                 bgmAudio.currentTime = bgmAudio.duration > 0 ? _getTaskBgmStart(task) % bgmAudio.duration : _getTaskBgmStart(task);
                 bgmAudio.play().catch(() => { });
+            }
+            const ambAudioMain = _reelsState._ambientAudioEl;
+            if (ambAudioMain && ambAudioMain.src && ambAudioMain.paused && task && _getEffectiveAmbientVolumePercent(task) > 0.01) {
+                ambAudioMain.play().catch(() => { });
             }
         }
     }
@@ -14059,6 +14165,12 @@ function _actualSeek(e) {
     if (bgmAudio && bgmAudio.src && bgmAudio.duration > 0) {
         const bgmTarget = (_getTaskBgmStart(task) + contentTarget) % bgmAudio.duration;
         _queuePreviewMediaSeek(seekedMedia, bgmAudio, bgmTarget);
+    }
+    // ── 同步环境氛围音 seek ──
+    const ambAudio = _reelsState._ambientAudioEl;
+    if (ambAudio && ambAudio.src && ambAudio.duration > 0) {
+        const ambTarget = contentTarget % ambAudio.duration;
+        _queuePreviewMediaSeek(seekedMedia, ambAudio, ambTarget);
     }
     // ── 同步开场配乐 seek ──
     _syncIntroAudioElement(task, target);
@@ -17521,6 +17633,11 @@ async function _reelsStartExportImpl(options = {}) {
             const doMp4 = exportFormat === 'mp4' || exportFormat === 'mp4+png';
             const doFcpxml = exportFormat === 'fcpxml' || exportFormat === 'fcpxml-compound';
 
+            const taskAmbientSpec = _getEffectiveAmbientSpec(task);
+            const taskAmbientCustomPath = (taskAmbientSpec.trackId === 'custom' && taskAmbientSpec.gain > 0.001)
+                ? (taskAmbientSpec.fsPath || '')
+                : '';
+
             // Validate task audio before rendering hundreds of frames. Saved
             // projects may still contain absolute paths to files that were
             // moved or deleted after the project was created.
@@ -17528,7 +17645,7 @@ async function _reelsStartExportImpl(options = {}) {
                 const effectiveBgmPath = _getEffectiveBgmVolumePercent(task, bgmVolume) > 0
                     ? (_getEffectiveBgmPath(task, i) || '')
                     : '';
-                const pathsToCheck = [resolvedVoiceSource, effectiveBgmPath].filter(Boolean);
+                const pathsToCheck = [resolvedVoiceSource, effectiveBgmPath, taskAmbientCustomPath].filter(Boolean);
                 if (pathsToCheck.length > 0) {
                     const existsMap = await window.electronAPI.checkFilesExist(pathsToCheck);
                     if (resolvedVoiceSource && !existsMap[resolvedVoiceSource]) {
@@ -17536,6 +17653,9 @@ async function _reelsStartExportImpl(options = {}) {
                     }
                     if (effectiveBgmPath && !existsMap[effectiveBgmPath]) {
                         throw new Error(`背景音乐文件不存在，请重新选择：${effectiveBgmPath}`);
+                    }
+                    if (taskAmbientCustomPath && !existsMap[taskAmbientCustomPath]) {
+                        throw new Error(`自定义环境氛围音文件不存在，请重新选择：${taskAmbientCustomPath}`);
                     }
                 }
             }
@@ -17609,6 +17729,9 @@ async function _reelsStartExportImpl(options = {}) {
                     bgmPath: _getEffectiveBgmPath(task, i) || '',
                     bgmVolume: _getEffectiveBgmVolumePercent(task, bgmVolume) / 100,
                     bgmStart: Math.max(0, parseFloat(task.bgmStart) || 0),
+                    ambientAudioId: taskAmbientSpec.trackId !== 'none' ? taskAmbientSpec.trackId : '',
+                    ambientAudioPath: taskAmbientCustomPath,
+                    ambientAudioVolume: taskAmbientSpec.trackId !== 'none' ? taskAmbientSpec.gain : 0,
                     bgScale: task.bgScale || 100,
                     bgRotation: task.bgRotation || 0,
                     bgX: task.bgX || 0,
@@ -18013,6 +18136,9 @@ async function _reelsStartExportImpl(options = {}) {
                                 bgmPath: _getEffectiveBgmPath(task, i) || '',
                                 bgmVolume: _getEffectiveBgmVolumePercent(task, bgmVolume) / 100,
                                 bgmStart: Math.max(0, parseFloat(task.bgmStart) || 0),
+                                ambientAudioId: taskAmbientSpec.trackId !== 'none' ? taskAmbientSpec.trackId : '',
+                                ambientAudioPath: taskAmbientCustomPath,
+                                ambientAudioVolume: taskAmbientSpec.trackId !== 'none' ? taskAmbientSpec.gain : 0,
                                 bgDurScale: task.bgDurScale || 100,
                                 audioDurScale: effectiveAudioDurScale,
                                 reverbEnabled: _getReverbConfig().enabled,
@@ -18119,6 +18245,9 @@ async function _reelsStartExportImpl(options = {}) {
                     bgmPath: _getEffectiveBgmPath(task, i) || '',
                     bgmVolume: _getEffectiveBgmVolumePercent(task, bgmVolume) / 100,
                     bgmStart: Math.max(0, parseFloat(task.bgmStart) || 0),
+                    ambientAudioId: taskAmbientSpec.trackId !== 'none' ? taskAmbientSpec.trackId : '',
+                    ambientAudioPath: taskAmbientCustomPath,
+                    ambientAudioVolume: taskAmbientSpec.trackId !== 'none' ? taskAmbientSpec.gain : 0,
                     bgScale: task.bgScale || 100,
                     bgRotation: task.bgRotation || 0,
                     bgX: task.bgX || 0,
@@ -18206,6 +18335,9 @@ async function _reelsStartExportImpl(options = {}) {
                     bgm_path: _getEffectiveBgmPath(task, i) || '',
                     bgm_volume: _getEffectiveBgmVolumePercent(task, bgmVolume) / 100,
                     bgm_start: Math.max(0, parseFloat(task.bgmStart) || 0),
+                    ambient_audio_id: taskAmbientSpec.trackId !== 'none' ? taskAmbientSpec.trackId : '',
+                    ambient_audio_path: taskAmbientCustomPath,
+                    ambient_audio_volume: taskAmbientSpec.trackId !== 'none' ? taskAmbientSpec.gain : 0,
                 });
             } else if (window.electronAPI && window.electronAPI.burnSubtitles) {
                 _reelsUpdateJobFastCapabilityUI(i, 'unsupported', '当前任务使用字幕烧录稳定链路');
@@ -20634,6 +20766,13 @@ function _copyBgmParamsToTask(sourceTask, targetTask) {
     } else {
         delete targetTask.bgmVolume;
     }
+    targetTask.ambientAudioId = sourceTask.ambientAudioId || '';
+    targetTask.ambientAudioPath = sourceTask.ambientAudioPath || '';
+    if (sourceTask.ambientAudioVolume != null) {
+        targetTask.ambientAudioVolume = sourceTask.ambientAudioVolume;
+    } else {
+        delete targetTask.ambientAudioVolume;
+    }
 }
 
 function _flushBgQueueTableAndHistory(options = {}) {
@@ -20941,6 +21080,7 @@ window.reelsSyncBackgroundTabUI = function(task) {
     if (typeof window !== 'undefined' && window.ReelsRoyaltyAudio?.refreshSelectedTaskAttributionUI) {
         window.ReelsRoyaltyAudio.refreshSelectedTaskAttributionUI(task);
     }
+    _syncAmbientAudioUI(task);
 };
 
 window.reelsOnCvBlurBgChanged = function() {
@@ -21011,6 +21151,20 @@ window.reelsSaveBgConfigUI = function() {
     if (bgmClipOrderEl) {
         task.bgmClipOrder = bgmClipOrderEl.value || 'random';
     }
+
+    // 环境氛围音音量配置（保留预设或自定义轨迹，支持 0-150% 独立混合）
+    const ambVolRange = document.getElementById('reels-ambient-volume-range');
+    const ambVolNum = document.getElementById('reels-ambient-volume-num');
+    const ambVolVal = parseFloat((ambVolNum || ambVolRange || {}).value);
+    const activeAmbTrack = window.ReelsAmbientAudio?.resolveAmbientTrackId?.(task) || 'none';
+    const isEditingAmbVol = ambVolRange && ambVolNum && (document.activeElement === ambVolRange || document.activeElement === ambVolNum);
+    if ((activeAmbTrack !== 'none' || task.ambientAudioVolume != null || isEditingAmbVol) && Number.isFinite(ambVolVal)) {
+        task.ambientAudioVolume = Math.max(0, Math.min(150, ambVolVal));
+    }
+    if (_reelsState._ambientAuditionEl && !_reelsState._ambientAuditionEl.paused && Number.isFinite(ambVolVal)) {
+        _reelsState._ambientAuditionEl.volume = Math.max(0, Math.min(1, ambVolVal / 100));
+    }
+    _syncAmbientAudioUI(task);
 
     task.bgDurScale = parseInt(document.getElementById('reels-bg-dur-scale-num').value) || 100;
 
@@ -21470,6 +21624,207 @@ window.reelsClearBgmPathUI = function() {
     if (typeof window.reelsSaveHistory === 'function') window.reelsSaveHistory();
 };
 
+function _loadTaskAmbientAudioElement(task) {
+    const ambAudio = _reelsState._ambientAudioEl;
+    if (!ambAudio) return;
+    const wasPaused = ambAudio.paused;
+    ambAudio.pause();
+    const ambUrl = (task && window.ReelsAmbientAudio?.resolveAmbientAudioPlayableUrl)
+        ? window.ReelsAmbientAudio.resolveAmbientAudioPlayableUrl(task)
+        : '';
+    if (ambUrl) {
+        if (ambAudio.src !== ambUrl) ambAudio.src = ambUrl;
+        ambAudio.loop = true;
+    } else {
+        ambAudio.removeAttribute('src');
+    }
+    try { ambAudio.currentTime = 0; } catch (_) {}
+    if (!wasPaused && ambUrl && _getEffectiveAmbientVolumePercent(task) > 0.01 && _isPreviewActuallyPlaying(_getPreviewMasterElement(), document.getElementById('reels-preview-hook-video'), _reelsState._bgmAudioEl)) {
+        ambAudio.play().catch(() => {});
+    }
+}
+
+function _updateAmbientAuditionBtnUI() {
+    const btn = document.getElementById('reels-ambient-audition-btn');
+    if (!btn) return;
+    const el = _reelsState._ambientAuditionEl;
+    const playing = !!(el && !el.paused && el.src);
+    btn.textContent = playing ? '⏹️ 停止' : '🔊 试听';
+    btn.style.background = playing ? 'rgba(16, 185, 129, 0.25)' : '';
+    btn.style.borderColor = playing ? '#34d399' : 'rgba(52,211,153,0.45)';
+}
+
+function _syncAmbientAudioUI(task) {
+    if (!task) return;
+    const trackId = window.ReelsAmbientAudio?.resolveAmbientTrackId?.(task) || 'none';
+    const meta = window.ReelsAmbientAudio?.getAmbientAudioTrackMeta?.(trackId) || null;
+    const presetSel = document.getElementById('reels-ambient-preset-ui');
+    if (presetSel) presetSel.value = trackId;
+
+    const chips = document.querySelectorAll('#reels-ambient-quick-chips .reels-ambient-chip');
+    chips.forEach((chip) => {
+        const isActive = chip.dataset.ambientId === trackId;
+        chip.style.borderColor = isActive ? '#34d399' : '';
+        chip.style.background = isActive ? 'rgba(16, 185, 129, 0.28)' : '';
+        chip.style.color = isActive ? '#ecfdf5' : '';
+        chip.style.fontWeight = isActive ? '700' : '';
+    });
+
+    const pathInput = document.getElementById('reels-ambient-path-ui');
+    if (pathInput) {
+        pathInput.style.display = trackId === 'custom' ? 'block' : 'none';
+        pathInput.value = task.ambientAudioPath || '';
+    }
+
+    const defaultVol = meta?.defaultVolume ?? 30;
+    const parsedVol = task.ambientAudioVolume != null ? Number(task.ambientAudioVolume) : NaN;
+    const vol = Number.isFinite(parsedVol) ? Math.max(0, Math.min(150, parsedVol)) : defaultVol;
+    const volRange = document.getElementById('reels-ambient-volume-range');
+    const volNum = document.getElementById('reels-ambient-volume-num');
+    if (volRange && document.activeElement !== volRange) volRange.value = String(vol);
+    if (volNum && document.activeElement !== volNum) volNum.value = String(vol);
+
+    const pill = document.getElementById('reels-ambient-status-pill');
+    if (pill) {
+        if (trackId === 'none') {
+            pill.textContent = '可与配乐叠加';
+            pill.style.background = 'rgba(16,185,129,0.18)';
+            pill.style.color = '#a7f3d0';
+            pill.style.borderColor = 'rgba(52,211,153,0.35)';
+        } else if (trackId === 'custom') {
+            const base = String(task.ambientAudioPath || '').split(/[\\/]/).pop() || '自定义环境音';
+            pill.textContent = `📁 ${base} (${Math.round(vol)}%)`;
+            pill.style.background = 'rgba(16,185,129,0.3)';
+            pill.style.color = '#ecfdf5';
+            pill.style.borderColor = '#34d399';
+        } else {
+            pill.textContent = `${meta?.icon || '🌿'} ${meta?.shortLabel || trackId} · ${Math.round(vol)}%`;
+            pill.style.background = 'rgba(16,185,129,0.3)';
+            pill.style.color = '#ecfdf5';
+            pill.style.borderColor = '#34d399';
+        }
+    }
+    _updateAmbientAuditionBtnUI();
+}
+
+function _commitTaskAmbientChange(task, { stopAudition = true } = {}) {
+    if (!task) return;
+    if (stopAudition && _reelsState._ambientAuditionEl) {
+        try { _reelsState._ambientAuditionEl.pause(); _reelsState._ambientAuditionEl.currentTime = 0; } catch (_) {}
+    }
+    if (_isBgQueueSyncEnabled()) {
+        const targets = _getBgQueueTargetTasks();
+        for (const t of targets) {
+            if (t && t !== task) {
+                t.ambientAudioId = task.ambientAudioId || '';
+                t.ambientAudioPath = task.ambientAudioPath || '';
+                if (task.ambientAudioVolume != null) t.ambientAudioVolume = task.ambientAudioVolume;
+                else delete t.ambientAudioVolume;
+            }
+        }
+        _refreshBgQueueSyncBadge();
+    }
+    _syncAmbientAudioUI(task);
+    _loadTaskAmbientAudioElement(task);
+    _applyPreviewAudioMix();
+    if (typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
+    _flushBgQueueTableAndHistory({ immediate: true });
+}
+
+window.reelsSelectAmbientPresetUI = async function(presetId) {
+    const idx = _reelsState.selectedIdx;
+    const task = (idx >= 0 && _reelsState.tasks[idx]) ? _reelsState.tasks[idx] : null;
+    if (!task) {
+        if (typeof showToast === 'function') showToast('请先在队列中选择一个任务', 'warning');
+        return;
+    }
+    const cleanId = String(presetId || '').trim();
+    if (cleanId === 'custom') {
+        await window.reelsSelectAmbientFileUI();
+        return;
+    }
+    if (!cleanId || cleanId === 'none') {
+        task.ambientAudioId = '';
+        task.ambientAudioPath = '';
+    } else {
+        const meta = window.ReelsAmbientAudio?.getAmbientAudioTrackMeta?.(cleanId);
+        task.ambientAudioId = cleanId;
+        task.ambientAudioPath = '';
+        if (task.ambientAudioVolume == null) {
+            task.ambientAudioVolume = meta?.defaultVolume ?? 32;
+        }
+    }
+    _commitTaskAmbientChange(task);
+};
+
+window.reelsSelectAmbientFileUI = async function() {
+    const idx = _reelsState.selectedIdx;
+    const task = (idx >= 0 && _reelsState.tasks[idx]) ? _reelsState.tasks[idx] : null;
+    if (!task) {
+        if (typeof showToast === 'function') showToast('请先在队列中选择一个任务', 'warning');
+        return;
+    }
+    const picked = await _pickSingleFile('选择自定义环境氛围音 (风雪/雨声/海浪等音频)', ['mp3', 'wav', 'aac', 'm4a', 'flac', 'ogg', 'wma']);
+    if (!picked) {
+        _syncAmbientAudioUI(task);
+        return;
+    }
+    task.ambientAudioId = 'custom';
+    task.ambientAudioPath = picked;
+    if (task.ambientAudioVolume == null) task.ambientAudioVolume = 35;
+    _commitTaskAmbientChange(task);
+};
+
+window.reelsClearAmbientUI = function() {
+    const idx = _reelsState.selectedIdx;
+    const task = (idx >= 0 && _reelsState.tasks[idx]) ? _reelsState.tasks[idx] : null;
+    if (!task) return;
+    task.ambientAudioId = '';
+    task.ambientAudioPath = '';
+    delete task.ambientAudioVolume;
+    _commitTaskAmbientChange(task);
+};
+
+window.reelsToggleAmbientAuditionUI = function() {
+    const idx = _reelsState.selectedIdx;
+    const task = (idx >= 0 && _reelsState.tasks[idx]) ? _reelsState.tasks[idx] : null;
+    if (!task) {
+        if (typeof showToast === 'function') showToast('请先在队列中选择一个任务', 'warning');
+        return;
+    }
+    let auditionEl = _reelsState._ambientAuditionEl;
+    if (auditionEl && !auditionEl.paused) {
+        auditionEl.pause();
+        auditionEl.currentTime = 0;
+        _updateAmbientAuditionBtnUI();
+        return;
+    }
+    const spec = _getEffectiveAmbientSpec(task);
+    if (!spec || spec.trackId === 'none' || !spec.playableUrl) {
+        if (typeof showToast === 'function') showToast('请先选择一个环境氛围音场景或本地音频', 'warning');
+        return;
+    }
+    if (!auditionEl) {
+        auditionEl = document.createElement('audio');
+        auditionEl.id = 'reels-ambient-audition-player';
+        auditionEl.loop = true;
+        auditionEl.style.display = 'none';
+        document.body.appendChild(auditionEl);
+        _reelsState._ambientAuditionEl = auditionEl;
+    }
+    if (auditionEl.src !== spec.playableUrl) auditionEl.src = spec.playableUrl;
+    auditionEl.volume = Math.max(0, Math.min(1, spec.gain));
+    auditionEl.currentTime = 0;
+    auditionEl.play().then(() => {
+        _updateAmbientAuditionBtnUI();
+    }).catch((err) => {
+        console.warn('[AmbientAudition] play failed:', err);
+        _updateAmbientAuditionBtnUI();
+        if (typeof showToast === 'function') showToast('环境音试听加载失败，请检查文件', 'error');
+    });
+    _updateAmbientAuditionBtnUI();
+};
+
 window.reelsManageBgmPoolUI = function() {
     const idx = _reelsState.selectedIdx;
     if (idx < 0) return;
@@ -21721,12 +22076,20 @@ window.reelsCopyBgToCvUI = function() {
 window.reelsResetParamUI = function(idPrefix, defaultValue) {
     const el = document.getElementById(idPrefix + '-num');
     const elRange = document.getElementById(idPrefix + '-range');
+    let nextDefault = defaultValue;
+    if (idPrefix === 'reels-ambient-volume') {
+        const idx = _reelsState.selectedIdx;
+        const task = (idx >= 0 && _reelsState.tasks[idx]) ? _reelsState.tasks[idx] : null;
+        const trackId = task ? (window.ReelsAmbientAudio?.resolveAmbientTrackId?.(task) || 'none') : 'none';
+        const meta = window.ReelsAmbientAudio?.getAmbientAudioTrackMeta?.(trackId);
+        if (meta && Number.isFinite(meta.defaultVolume)) nextDefault = meta.defaultVolume;
+    }
     if (el) {
-        el.value = defaultValue;
+        el.value = nextDefault;
         if (idPrefix === 'reels-bg-volume' || idPrefix === 'reels-bgm-task-volume') el.dataset.isCustom = 'false';
     }
     if (elRange) {
-        elRange.value = defaultValue;
+        elRange.value = nextDefault;
         if (idPrefix === 'reels-bg-volume' || idPrefix === 'reels-bgm-task-volume') elRange.dataset.isCustom = 'false';
     }
     window.reelsSaveBgConfigUI();
