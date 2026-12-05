@@ -1196,6 +1196,9 @@ class ReelsOverlayPanel {
                                         <option value="xmas_pine_snow">🎄 圣诞松林绿覆雪字幕带</option>
                                         <option value="xmas_gingerbread_tag">🍪 圣诞姜饼屋糖霜礼物签</option>
                                         <option value="xmas_frost_ice">❄️ 圣诞冰雪极光半高底条</option>
+                                        <option value="xmas_frosted_glass_capsule">🧊 2026圣诞磨砂玻璃苹果风胶囊</option>
+                                        <option value="xmas_stamp_scallop_strip">📮 2026北极圣诞邮票锯齿贴条</option>
+                                        <option value="xmas_coquette_ribbon_tag">🎀 2026香槟芭蕾丝绒礼签缎带</option>
                                     </optgroup>
                                     <optgroup label="🤍 美式极简与圣诞微边框系列">
                                         <option value="us_minimal_oat_hairline">🤍 美式燕麦奶油细金框</option>
@@ -1320,6 +1323,9 @@ class ReelsOverlayPanel {
                                         <option value="xmas_velvet_gold">🎅 圣诞红丝绒烫金挂旗带 (金线缝边+伯利恒金星)</option>
                                         <option value="xmas_pine_snow">🎄 圣诞松林绿覆雪字幕带 (积雪顶边+冬青彩球)</option>
                                         <option value="xmas_gingerbread_tag">🍪 圣诞姜饼屋糖霜礼物签 (白糖霜花边+冬青果)</option>
+                                        <option value="xmas_frosted_glass_capsule">🧊 2026圣诞磨砂玻璃苹果风胶囊 (Apple霜感+流金细边)</option>
+                                        <option value="xmas_stamp_scallop_strip">📮 2026北极圣诞邮票锯齿贴条 (邮票齿孔边+红绿航空线)</option>
+                                        <option value="xmas_coquette_ribbon_tag">🎀 2026香槟芭蕾丝绒礼签缎带 (粉金丝绒双折+珍珠结)</option>
                                     </optgroup>
                                     <optgroup label="🤍 美式极简与圣诞微边框系列">
                                         <option value="us_minimal_oat_hairline">🤍 美式燕麦奶油细金框 (Minimal Oat Brass)</option>
@@ -1399,6 +1405,16 @@ class ReelsOverlayPanel {
                                         <option value="nye_ember_parchment_scroll">🔥 余烬灼烧·2026燃烬蜕变2027焦边手账卷 (余烬手账)</option>
                                         <option value="nye_red_mark_editorial_scroll">🖍️ 红笔划掉2026·鎏金手写2027编辑部宣言纸 (红笔重书)</option>
                                         <option value="nye_filmstrip_memories_arch">🎞️ 35mm记忆胶片齿孔拱门·暖光漏光2027长卷 (胶片拱门)</option>
+                                    </optgroup>
+                                    <optgroup label="🎄 2026圣诞创新 · 静奢/毛玻璃/日历窗立体底板 (8款)">
+                                        <option value="xmas_liquid_frost_glass">🪟 圣诞液态毛玻璃镜框·静奢冰晶流光卡 (Apple玻璃光泽)</option>
+                                        <option value="xmas_advent_calendar_25">📅 12·25 圣诞倒数日历黄金窗·拱门仪式祷告卡</option>
+                                        <option value="xmas_cinnamon_bakery_kraft">🍊 肉桂干橙手账棉纸函·Cottagecore圣诞暖信</option>
+                                        <option value="xmas_coquette_ballet_cloud">🎀 香槟芭蕾丝绒云朵笺·Coquette粉金圣诞祝祷卡</option>
+                                        <option value="xmas_wax_burgundy_baroque">💮 火漆圣印勃艮第巴洛克·酒红静奢羊皮圣诞卡</option>
+                                        <option value="xmas_vinyl_hearth_arch">💿 圣诞爵士壁炉黑胶尖拱·暖琥珀炉火祈祷卷</option>
+                                        <option value="xmas_nordic_cabin_shield">🏔️ 北极光雪林木屋盾徽·冬夜暖灯圣诞守望牌</option>
+                                        <option value="xmas_emerald_foil_oval">🥂 翡翠金箔曼越莓盛宴·24K流金椭圆圣诞长卷</option>
                                     </optgroup>
                                 </select>
                                 <label>背景模式</label>
@@ -1843,6 +1859,16 @@ class ReelsOverlayPanel {
                                         <option value="nye_calendar_flip_page">📆 12.31→01.01 撕页日历</option>
                                         <option value="nye_cork_balloon_pop">🍾 香槟开瓶飞塞金气球</option>
                                         <option value="nye_film_polaroid_2027">🎞️ 35mm胶片拍立得 2027</option>
+                                        <option value="xmas_vinyl_carol">💿 圣诞红绿黑胶颂歌</option>
+                                        <option value="xmas_wax_seal_holly">💮 圣诞火漆圣印徽</option>
+                                        <option value="xmas_nordic_straw_star">✨ 北欧麦秆八芒星</option>
+                                        <option value="xmas_vintage_post_stamp">📮 北极圣诞航空邮票</option>
+                                        <option value="xmas_cinnamon_orange">🍊 肉桂干橙片花环</option>
+                                        <option value="xmas_champagne_cranberry">🥂 蔓越莓微醺香槟杯</option>
+                                        <option value="xmas_starlight_lantern">🏮 黄铜星光平安提灯</option>
+                                        <option value="xmas_sugar_plum_bow">🎀 香槟丝绒芭蕾结</option>
+                                        <option value="xmas_snowy_cabin">🏔️ 雪顶暖灯小木屋</option>
+                                        <option value="xmas_nutcracker_drum">🥁 胡桃夹子金红军鼓</option>
                                         <option value="image">🖼 自定义图片 (PNG/WebP/GIF)</option>
                                         <option value="char">| 文本光标</option>
                                     </select>
@@ -1930,6 +1956,16 @@ class ReelsOverlayPanel {
                                                 <button type="button" class="rop-scroll-tw-icon-chip" data-kind="nye_calendar_flip_page" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(220,38,38,0.55);background:rgba(127,29,29,0.45);color:#fef2f2;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="nye_calendar_flip_page" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>手撕台历</span></button>
                                                 <button type="button" class="rop-scroll-tw-icon-chip" data-kind="nye_cork_balloon_pop" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(251,191,36,0.55);background:rgba(84,14,29,0.45);color:#fde68a;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="nye_cork_balloon_pop" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>飞塞气球</span></button>
                                                 <button type="button" class="rop-scroll-tw-icon-chip" data-kind="nye_film_polaroid_2027" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(245,158,11,0.55);background:rgba(12,14,20,0.55);color:#fde68a;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="nye_film_polaroid_2027" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>胶片拍立得</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="xmas_vinyl_carol" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(220,38,38,0.55);background:rgba(20,83,45,0.42);color:#fef3c7;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="xmas_vinyl_carol" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>圣诞黑胶</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="xmas_wax_seal_holly" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(185,28,28,0.6);background:rgba(127,29,29,0.42);color:#fde68a;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="xmas_wax_seal_holly" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>火漆圣印</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="xmas_nordic_straw_star" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(234,179,8,0.55);background:rgba(120,53,15,0.35);color:#fef08a;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="xmas_nordic_straw_star" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>麦秆八芒</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="xmas_vintage_post_stamp" data-angle="-4" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(220,38,38,0.55);background:rgba(30,41,59,0.45);color:#fef2f2;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="xmas_vintage_post_stamp" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>圣诞邮票</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="xmas_cinnamon_orange" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(234,88,12,0.55);background:rgba(124,45,18,0.4);color:#fed7aa;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="xmas_cinnamon_orange" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>肉桂橙片</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="xmas_champagne_cranberry" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(225,29,72,0.55);background:rgba(136,19,55,0.38);color:#ffe4e6;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="xmas_champagne_cranberry" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>蔓越莓杯</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="xmas_starlight_lantern" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(245,158,11,0.55);background:rgba(69,26,3,0.45);color:#fef08a;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="xmas_starlight_lantern" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>星光提灯</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="xmas_sugar_plum_bow" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(251,113,133,0.55);background:rgba(136,19,55,0.38);color:#ffe4e6;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="xmas_sugar_plum_bow" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>丝绒芭蕾结</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="xmas_snowy_cabin" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(249,115,22,0.55);background:rgba(30,41,59,0.45);color:#ffedd5;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="xmas_snowy_cabin" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>雪顶木屋</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="xmas_nutcracker_drum" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(220,38,38,0.55);background:rgba(127,29,29,0.4);color:#fef3c7;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="xmas_nutcracker_drum" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>胡桃军鼓</span></button>
                                             </div>
                                         </div>
                                     </details>
@@ -2238,6 +2274,16 @@ class ReelsOverlayPanel {
                                         <option value="nye_red_mark_editorial_scroll">🖍️ 红笔划掉2026·鎏金手写2027编辑部宣言纸 (红笔重书)</option>
                                         <option value="nye_filmstrip_memories_arch">🎞️ 35mm记忆胶片齿孔拱门·暖光漏光2027长卷 (胶片拱门)</option>
                                     </optgroup>
+                                    <optgroup label="🎄 2026圣诞创新 · 静奢/毛玻璃/日历窗立体底板 (8款)">
+                                        <option value="xmas_liquid_frost_glass">🪟 圣诞液态毛玻璃镜框·静奢冰晶流光卡 (Apple玻璃光泽)</option>
+                                        <option value="xmas_advent_calendar_25">📅 12·25 圣诞倒数日历黄金窗·拱门仪式祷告卡</option>
+                                        <option value="xmas_cinnamon_bakery_kraft">🍊 肉桂干橙手账棉纸函·Cottagecore圣诞暖信</option>
+                                        <option value="xmas_coquette_ballet_cloud">🎀 香槟芭蕾丝绒云朵笺·Coquette粉金圣诞祝祷卡</option>
+                                        <option value="xmas_wax_burgundy_baroque">💮 火漆圣印勃艮第巴洛克·酒红静奢羊皮圣诞卡</option>
+                                        <option value="xmas_vinyl_hearth_arch">💿 圣诞爵士壁炉黑胶尖拱·暖琥珀炉火祈祷卷</option>
+                                        <option value="xmas_nordic_cabin_shield">🏔️ 北极光雪林木屋盾徽·冬夜暖灯圣诞守望牌</option>
+                                        <option value="xmas_emerald_foil_oval">🥂 翡翠金箔曼越莓盛宴·24K流金椭圆圣诞长卷</option>
+                                    </optgroup>
                                 </select>
                                 <label>轮廓形状</label>
                                 <select id="rop-scroll-bg-shape" class="rop-select">
@@ -2472,6 +2518,9 @@ class ReelsOverlayPanel {
                                     <option value="xmas_velvet_gold">🎅 圣诞红丝绒烫金挂旗带</option>
                                     <option value="xmas_pine_snow">🎄 圣诞松林绿覆雪字幕带</option>
                                     <option value="xmas_gingerbread_tag">🍪 圣诞姜饼屋糖霜礼物签</option>
+                                    <option value="xmas_frosted_glass_capsule">🧊 2026圣诞磨砂玻璃苹果风胶囊</option>
+                                    <option value="xmas_stamp_scallop_strip">📮 2026北极圣诞邮票锯齿贴条</option>
+                                    <option value="xmas_coquette_ribbon_tag">🎀 2026香槟芭蕾丝绒礼签缎带</option>
                                 </optgroup>
                                 <optgroup label="🇺🇸 美国退伍军人节限定绶带 / 铭牌">
                                     <option value="vet_stars_stripes_ribbon">🇺🇸 美国星条旗荣耀绶带</option>
@@ -2637,6 +2686,9 @@ class ReelsOverlayPanel {
                                     <option value="xmas_velvet_gold">🎅 圣诞红丝绒烫金挂旗带</option>
                                     <option value="xmas_pine_snow">🎄 圣诞松林绿覆雪字幕带</option>
                                     <option value="xmas_gingerbread_tag">🍪 圣诞姜饼屋糖霜礼物签</option>
+                                    <option value="xmas_frosted_glass_capsule">🧊 2026圣诞磨砂玻璃苹果风胶囊</option>
+                                    <option value="xmas_stamp_scallop_strip">📮 2026北极圣诞邮票锯齿贴条</option>
+                                    <option value="xmas_coquette_ribbon_tag">🎀 2026香槟芭蕾丝绒礼签缎带</option>
                                 </optgroup>
                                 <optgroup label="🇺🇸 美国退伍军人节限定绶带 / 铭牌">
                                     <option value="vet_stars_stripes_ribbon">🇺🇸 美国星条旗荣耀绶带</option>
@@ -4035,6 +4087,10 @@ class ReelsOverlayPanel {
                     winter_crimson_plaid_snow_board: { body: '#182920', stroke: '#FFFDF7', sw: 0, title: '#991B1B', ts: '#FFFDF7', shape: 'rect' },
                     nye_ember_parchment_scroll: { body: '#29150A', stroke: '#FAF3E4', sw: 0, title: '#C2410C', ts: '#FAF3E4', shape: 'irregular_paper' },
                     nye_red_mark_editorial_scroll: { body: '#0F172A', stroke: '#FFFDF9', sw: 0, title: '#DC2626', ts: '#FFFDF9', shape: 'rect' },
+                    xmas_liquid_frost_glass: { body: '#0F253E', stroke: '#E8F3FC', sw: 0, title: '#1D4ED8', ts: '#E8F3FC', shape: 'rect' },
+                    xmas_cinnamon_bakery_kraft: { body: '#2B180C', stroke: '#EFE0C4', sw: 0, title: '#9A3412', ts: '#EFE0C4', shape: 'irregular_paper' },
+                    xmas_coquette_ballet_cloud: { body: '#3B0A18', stroke: '#FFF5F7', sw: 0, title: '#9F1239', ts: '#FFF5F7', shape: 'scallop_cloud' },
+                    xmas_wax_burgundy_baroque: { body: '#2B1510', stroke: '#FDF7EC', sw: 0, title: '#991B1B', ts: '#FDF7EC', shape: 'baroque_cartouche' },
                 };
                 const darkBoards = {
                     kraft_clipboard: { body: '#FFFDF9', stroke: '#3E2723', sw: 2.5, title: '#FFE082', ts: '#3E2723' },
@@ -4074,6 +4130,10 @@ class ReelsOverlayPanel {
                     nye_confetti_velvet_arch: { body: '#FFFBEB', stroke: '#2C040E', sw: 0, title: '#FDE047', ts: '#2C040E', shape: 'arch' },
                     nye_progress_countdown_board: { body: '#F8FAFC', stroke: '#070B16', sw: 0, title: '#FDE047', ts: '#070B16', shape: 'rect' },
                     nye_filmstrip_memories_arch: { body: '#FFFBEB', stroke: '#080A10', sw: 0, title: '#F59E0B', ts: '#080A10', shape: 'arch' },
+                    xmas_advent_calendar_25: { body: '#FFFDF7', stroke: '#0B2016', sw: 0, title: '#FDE68A', ts: '#0B2016', shape: 'arch' },
+                    xmas_vinyl_hearth_arch: { body: '#FFF8EC', stroke: '#170904', sw: 0, title: '#FDE047', ts: '#170904', shape: 'cathedral_pointed' },
+                    xmas_nordic_cabin_shield: { body: '#F8FAFC', stroke: '#091529', sw: 0, title: '#BAE6FD', ts: '#091529', shape: 'herald_shield' },
+                    xmas_emerald_foil_oval: { body: '#FFFBEB', stroke: '#082417', sw: 0, title: '#FDE047', ts: '#082417', shape: 'oval' },
                 };
                 const palette = lightBoards[preset] || darkBoards[preset];
                 if (palette) {

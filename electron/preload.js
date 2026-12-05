@@ -819,6 +819,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
     },
 
     // 统一工程目录（优先指向安装版 %APPDATA%/videokit/projects，绿色版/开发版共享同一目录）
+    readFileBytes: (filePath) => {
+        try {
+            const resolved = sharedProfile.resolveSharedProfileFilePath(filePath);
+            return new Uint8Array(fs.readFileSync(resolved));
+        } catch {
+            return null;
+        }
+    },
+
     getDefaultProjectDir: () => _getDefaultProjectDir(),
     getCandidateProjectDirs: () => sharedProfile.getCandidateProjectDirs(),
     listSharedProjectFiles: (customDir = '') => {

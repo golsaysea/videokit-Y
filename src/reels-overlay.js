@@ -7650,6 +7650,12 @@ const NA_PRAYER_EMBLEM_META = Object.freeze({
     na_xmas_nativity_manger: { emoji: '⛪', label: '🌟 圣婴马槽剪影', group: '圣诞贺卡', accent: '#D97706' },
     na_xmas_gingerbread_man: { emoji: '🍪', label: '🍪 姜饼人甜心', group: '圣诞贺卡', accent: '#B45309' },
     na_xmas_robin_holly:  { emoji: '🐦', label: '🐦 冬季红胸知更鸟', group: '圣诞贺卡', accent: '#DC2626' },
+    na_xmas_wax_seal:     { emoji: '💮', label: '💮 圣诞火漆圣印', group: '圣诞贺卡', accent: '#991B1B' },
+    na_xmas_straw_star:   { emoji: '✨', label: '✨ 北欧麦秆八芒星', group: '圣诞贺卡', accent: '#EAB308' },
+    na_xmas_cinnamon_orange: { emoji: '🍊', label: '🍊 肉桂干橙花环', group: '圣诞贺卡', accent: '#EA580C' },
+    na_xmas_vintage_stamp: { emoji: '📮', label: '📮 北极圣诞邮票', group: '圣诞贺卡', accent: '#B91C1C' },
+    na_xmas_starlight_lantern: { emoji: '🏮', label: '🏮 黄铜星光提灯', group: '圣诞贺卡', accent: '#F59E0B' },
+    na_xmas_ballet_bow:   { emoji: '🎀', label: '🎀 丝绒香槟蝴蝶结', group: '圣诞贺卡', accent: '#FB7185' },
     na_thx_maple:         { emoji: '🍁', label: '🍁 极简赤陶秋枫', group: '感恩节与秋日', accent: '#A65238' },
     na_thx_wheat:         { emoji: '🌾', label: '🌾 感恩金麦穗', group: '感恩节与秋日', accent: '#C68B59' },
     na_thx_acorn:         { emoji: '🌰', label: '🌰 森系胡桃橡果', group: '感恩节与秋日', accent: '#7C5338' },
@@ -8555,6 +8561,72 @@ function _drawNaEmblemArtwork(ctx, rawId, cx, cy, r = 24, opts = {}) {
                 ctx.beginPath(); ctx.ellipse(0, 0, 2.2, 4.0, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
                 ctx.restore();
             }
+            break;
+        }
+        case 'na_xmas_wax_seal': {
+            ctx.fillStyle = '#991B1B'; ctx.strokeStyle = '#450A0A'; ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            for (let k = 0; k < 16; k++) {
+                const a = (k / 16) * Math.PI * 2;
+                const rad = 13.5 + (k % 2 === 0 ? 1.8 : -1.1);
+                const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
+                if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(0, 0, 9.2, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#FEF08A';
+            ctx.fillRect(-1.4, -6, 2.8, 12); ctx.fillRect(-4.6, -2.5, 9.2, 2.6);
+            break;
+        }
+        case 'na_xmas_straw_star': {
+            for (let k = 0; k < 8; k++) {
+                ctx.save(); ctx.rotate((k * Math.PI) / 4);
+                ctx.fillStyle = k % 2 === 0 ? '#EAB308' : '#FDE047';
+                ctx.strokeStyle = '#92400E'; ctx.lineWidth = 0.8;
+                const len = k % 2 === 0 ? 15.5 : 11.5;
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-2.1, -len * 0.65); ctx.lineTo(0, -len); ctx.lineTo(2.1, -len * 0.65); ctx.closePath();
+                ctx.fill(); ctx.stroke(); ctx.restore();
+            }
+            ctx.strokeStyle = '#DC2626'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(0, 0, 4.2, 0, Math.PI * 2); ctx.stroke();
+            break;
+        }
+        case 'na_xmas_cinnamon_orange': {
+            ctx.fillStyle = '#EA580C'; ctx.strokeStyle = '#FED7AA'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(0, 0, 12.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255, 247, 237, 0.7)'; ctx.lineWidth = 1.0;
+            for (let k = 0; k < 6; k++) {
+                const a = (k * Math.PI) / 3;
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 10.5, Math.sin(a) * 10.5); ctx.stroke();
+            }
+            ctx.fillStyle = '#78350F'; ctx.save(); ctx.translate(6, 7); ctx.rotate(0.5); _roundRect(ctx, -7, -2, 14, 4, 1.5); ctx.fill(); ctx.restore();
+            break;
+        }
+        case 'na_xmas_vintage_stamp': {
+            ctx.fillStyle = '#FFFDF7'; ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 1.2;
+            _roundRect(ctx, -12, -14, 24, 28, 2); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = '#DC2626'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+            ctx.beginPath(); ctx.rect(-9.5, -11.5, 19, 23); ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle = '#15803D'; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(-6.5, 5); ctx.lineTo(6.5, 5); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#F59E0B'; ctx.beginPath(); ctx.arc(0, -9, 2, 0, Math.PI * 2); ctx.fill();
+            break;
+        }
+        case 'na_xmas_starlight_lantern': {
+            ctx.fillStyle = '#D97706'; ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(9, -6); ctx.lineTo(-9, -6); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#FEF08A'; ctx.strokeStyle = '#92400E'; ctx.lineWidth = 1.5;
+            _roundRect(ctx, -8, -6, 16, 17, 1.5); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#EA580C'; ctx.beginPath(); ctx.arc(0, 3, 3.2, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#78350F'; _roundRect(ctx, -10, 11, 20, 4, 1); ctx.fill();
+            break;
+        }
+        case 'na_xmas_ballet_bow': {
+            ctx.fillStyle = '#FB7185'; ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 1.1;
+            ctx.beginPath(); ctx.ellipse(-7, -2, 7.5, 4.8, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(7, -2, 7.5, 4.8, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(-2, 1); ctx.lineTo(-8, 13); ctx.lineTo(-3, 13); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(2, 1); ctx.lineTo(8, 13); ctx.lineTo(3, 13); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#FFF1F2'; ctx.beginPath(); ctx.arc(0, -1, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             break;
         }
     }
@@ -14517,6 +14589,36 @@ const ReelsBrushEngine = {
             shadowBlur: 14,
             shadowOffsetY: 4,
         },
+        xmas_frosted_glass_capsule: {
+            label: '❄️ 圣诞磨砂玻璃苹果风胶囊 (Apple液态霜感+顶部流金高光)',
+            mode: 'xmas_ribbon',
+            baseColor: '#E2F1FF',
+            rimColor: '#FDE68A',
+            rimWidth: 1.5,
+            shadowColor: 'rgba(12, 25, 48, 0.28)',
+            shadowBlur: 14,
+            shadowOffsetY: 4,
+        },
+        xmas_stamp_scallop_strip: {
+            label: '📮 北极圣诞邮票锯齿贴条 (邮票齿孔边+红绿航空斜线)',
+            mode: 'xmas_ribbon',
+            baseColor: '#FCF8EE',
+            rimColor: '#B91C1C',
+            rimWidth: 2.0,
+            shadowColor: 'rgba(20, 12, 8, 0.26)',
+            shadowBlur: 10,
+            shadowOffsetY: 3,
+        },
+        xmas_coquette_ribbon_tag: {
+            label: '🎀 丝绒香槟芭蕾礼签带 (丝绒粉金双折+香槟金线框)',
+            mode: 'xmas_ribbon',
+            baseColor: '#881337',
+            rimColor: '#FDE68A',
+            rimWidth: 1.8,
+            shadowColor: 'rgba(42, 6, 18, 0.36)',
+            shadowBlur: 12,
+            shadowOffsetY: 4,
+        },
         ..._buildMinimalTextBackingStyles(),
         ..._buildNovelTextBackingStyles(),
     },
@@ -15153,6 +15255,71 @@ const ReelsBrushEngine = {
             cardShape: 'arch',
             breakthroughSpec: { mode: 'nye_filmstrip_memories', innerTop: '#171C28', innerBot: '#080A10', rim: '#F59E0B', outerOrnaments: 'nye_filmstrip_polaroid_crown' },
         },
+        // 2026 Christmas Innovations · Quiet Luxury / Frosted Glass / Advent / Coquette / Cottagecore / Hearth (8 sculpted boards)
+        xmas_liquid_frost_glass: {
+            label: '🪟 圣诞液态毛玻璃镜框·静奢冰晶流光卡 (Apple玻璃光泽)',
+            baseColor: '#E8F3FC',
+            rimColor: '#BAE6FD',
+            tornEdge: false,
+            cardShape: 'rect',
+            breakthroughSpec: { mode: 'xmas_2026_frost_glass', innerTop: 'rgba(244,250,255,0.78)', innerBot: 'rgba(219,236,251,0.68)', rim: '#FDE68A', outerOrnaments: 'xmas_2026_frost_crystals' },
+        },
+        xmas_advent_calendar_25: {
+            label: '📅 12·25 圣诞倒数日历黄金窗·拱门仪式祷告卡 (倒数窗扇)',
+            baseColor: '#133123',
+            rimColor: '#F5D061',
+            tornEdge: false,
+            cardShape: 'arch',
+            breakthroughSpec: { mode: 'xmas_2026_advent_25', innerTop: '#17402D', innerBot: '#0B2016', rim: '#FDE68A', outerOrnaments: 'xmas_2026_advent_25_seal' },
+        },
+        xmas_cinnamon_bakery_kraft: {
+            label: '🍊 肉桂干橙手账棉纸函·Cottagecore圣诞暖信 (肉桂冬青)',
+            baseColor: '#EFE0C4',
+            rimColor: '#9A3412',
+            tornEdge: true,
+            cardShape: 'irregular_paper',
+            breakthroughSpec: { mode: 'xmas_2026_cinnamon_kraft', innerTop: '#FCF6EA', innerBot: '#E8D2AE', rim: '#B45309', outerOrnaments: 'xmas_2026_cinnamon_botanical' },
+        },
+        xmas_coquette_ballet_cloud: {
+            label: '🎀 香槟芭蕾丝绒云朵笺·Coquette粉金圣诞祝祷卡 (丝绒云框)',
+            baseColor: '#FFF5F7',
+            rimColor: '#FB7185',
+            tornEdge: false,
+            cardShape: 'scallop_cloud',
+            breakthroughSpec: { mode: 'xmas_2026_coquette_cloud', outerFrame: '#881337', innerTop: '#FFF9FA', innerBot: '#FFE4E8', rim: '#D4AF37', outerOrnaments: 'xmas_2026_coquette_bow' },
+        },
+        xmas_wax_burgundy_baroque: {
+            label: '💮 火漆圣印勃艮第巴洛克·酒红静奢羊皮圣诞卡 (蜡封巴洛克)',
+            baseColor: '#FDF7EC',
+            rimColor: '#991B1B',
+            tornEdge: false,
+            cardShape: 'baroque_cartouche',
+            breakthroughSpec: { mode: 'xmas_2026_wax_baroque', innerTop: '#FFFDF8', innerBot: '#F2E2C4', rim: '#B45309', outerOrnaments: 'xmas_2026_wax_seal_holly' },
+        },
+        xmas_vinyl_hearth_arch: {
+            label: '💿 圣诞爵士壁炉黑胶尖拱·暖琥珀炉火祈祷卷 (爵士黑胶)',
+            baseColor: '#2B160D',
+            rimColor: '#F59E0B',
+            tornEdge: false,
+            cardShape: 'cathedral_pointed',
+            breakthroughSpec: { mode: 'xmas_2026_vinyl_hearth', frameTop: '#451E10', frameBot: '#1A0A04', innerTop: '#3B1B0F', innerBot: '#170904', rim: '#FBBF24', outerOrnaments: 'xmas_2026_vinyl_lounge' },
+        },
+        xmas_nordic_cabin_shield: {
+            label: '🏔️ 北极光雪林木屋盾徽·冬夜暖灯圣诞守望牌 (雪屋盾冠)',
+            baseColor: '#0E243F',
+            rimColor: '#7DD3FC',
+            tornEdge: false,
+            cardShape: 'herald_shield',
+            breakthroughSpec: { mode: 'xmas_2026_cabin_shield', innerTop: '#16355B', innerBot: '#091529', rim: '#BAE6FD', outerOrnaments: 'xmas_2026_cabin_snow_crown' },
+        },
+        xmas_emerald_foil_oval: {
+            label: '🥂 翡翠金箔曼越莓盛宴·24K流金椭圆圣诞长卷 (鎏金椭圆)',
+            baseColor: '#0E3826',
+            rimColor: '#FDE047',
+            tornEdge: false,
+            cardShape: 'oval',
+            breakthroughSpec: { mode: 'xmas_2026_emerald_oval', innerTop: '#164E35', innerBot: '#082417', rim: '#FDE047', outerOrnaments: 'xmas_2026_champagne_emerald' },
+        },
         ..._buildMinimalCardBackgroundStyles(),
     },
 
@@ -15456,6 +15623,9 @@ const ReelsBrushEngine = {
             vet_honor_medal_banner: 'vet_honor_medal_board',
             vet_dogtag_steel: 'vet_dogtag_steel_board',
             vet_poppy_parchment: 'vet_poppy_memorial_board',
+            xmas_frosted_glass_capsule: 'xmas_liquid_frost_glass',
+            xmas_stamp_scallop_strip: 'xmas_cinnamon_bakery_kraft',
+            xmas_coquette_ribbon_tag: 'xmas_coquette_ballet_cloud',
         };
         return map[style] || 'newspaper_page';
     },
@@ -17642,6 +17812,111 @@ const ReelsBrushEngine = {
             return;
         }
 
+        if (mode && mode.startsWith('xmas_2026_')) {
+            const liveT = Number(currentTime) || 0;
+            const ins = Math.max(12, 16 * scale);
+            if (mode === 'xmas_2026_frost_glass') {
+                const fg = ctx.createLinearGradient(eff.x, eff.y, eff.x + eff.w, eff.y + eff.h);
+                fg.addColorStop(0, 'rgba(255, 255, 255, 0.86)');
+                fg.addColorStop(0.5, 'rgba(232, 244, 254, 0.78)');
+                fg.addColorStop(1, 'rgba(210, 232, 250, 0.82)');
+                ctx.fillStyle = fg;
+                ctx.fillRect(rx, ry, rw, rh);
+                // Specular diagonal glass refraction sheen
+                const gl = ctx.createLinearGradient(eff.x, eff.y, eff.x + rw * 0.7, eff.y + rh * 0.5);
+                gl.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
+                gl.addColorStop(0.45, 'rgba(255, 255, 255, 0.08)');
+                gl.addColorStop(1, 'rgba(186, 230, 253, 0)');
+                ctx.fillStyle = gl;
+                ctx.fillRect(rx, ry, rw, rh);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+                ctx.lineWidth = Math.max(2, 2.4 * scale);
+                traceInner(ins * 0.7);
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(212, 175, 55, 0.65)';
+                ctx.lineWidth = Math.max(1.2, 1.4 * scale);
+                traceInner(ins * 0.7 + 5 * scale);
+                ctx.stroke();
+            } else if (mode === 'xmas_2026_cinnamon_kraft' || mode === 'xmas_2026_wax_baroque') {
+                const kg = ctx.createRadialGradient(eff.cx, eff.cy, rw * 0.06, eff.cx, eff.cy, Math.max(rw, rh) * 0.76);
+                kg.addColorStop(0, bs.innerTop || '#FCF6EA');
+                kg.addColorStop(1, bs.innerBot || '#E8D2AE');
+                ctx.fillStyle = kg;
+                ctx.fillRect(rx, ry, rw, rh);
+                if (mode === 'xmas_2026_wax_baroque') {
+                    ctx.strokeStyle = 'rgba(153, 27, 27, 0.22)';
+                    ctx.lineWidth = Math.max(10, 14 * scale);
+                    traceInner(Math.max(4, 5 * scale));
+                    ctx.stroke();
+                }
+                ctx.strokeStyle = bs.rim || '#B45309';
+                ctx.lineWidth = Math.max(2, 2.3 * scale);
+                traceInner(ins);
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(153, 27, 27, 0.36)';
+                ctx.lineWidth = 1.1;
+                traceInner(ins + 6 * scale);
+                ctx.stroke();
+            } else if (mode === 'xmas_2026_coquette_cloud') {
+                const bgOuter = ctx.createLinearGradient(rx, ry, rx, ry + rh);
+                bgOuter.addColorStop(0, '#9F1239');
+                bgOuter.addColorStop(1, '#580D22');
+                ctx.fillStyle = bgOuter;
+                ctx.fillRect(rx, ry, rw, rh);
+                const matG = ctx.createRadialGradient(eff.cx, eff.cy, rw * 0.08, eff.cx, eff.cy, Math.max(rw, rh) * 0.72);
+                matG.addColorStop(0, bs.innerTop || '#FFF9FA');
+                matG.addColorStop(1, bs.innerBot || '#FFE4E8');
+                ctx.fillStyle = matG;
+                traceInner(ins * 0.9);
+                ctx.fill();
+                ctx.strokeStyle = '#D4AF37';
+                ctx.lineWidth = Math.max(2, 2.3 * scale);
+                traceInner(ins * 0.9);
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+                ctx.lineWidth = 1.1;
+                traceInner(ins * 0.9 + 5 * scale);
+                ctx.stroke();
+            } else {
+                // xmas_2026_advent_25, xmas_2026_vinyl_hearth, xmas_2026_cabin_shield, xmas_2026_emerald_oval
+                const dg = ctx.createRadialGradient(eff.cx, eff.cy * 0.95, Math.min(rw, rh) * 0.08, eff.cx, eff.cy, Math.max(rw, rh) * 0.78);
+                dg.addColorStop(0, bs.innerTop || '#17402D');
+                dg.addColorStop(1, bs.innerBot || '#081811');
+                ctx.fillStyle = dg;
+                ctx.fillRect(rx, ry, rw, rh);
+                if (mode === 'xmas_2026_advent_25') {
+                    // Subtle brass window pane grid along card edge
+                    ctx.strokeStyle = 'rgba(253, 230, 138, 0.12)';
+                    ctx.lineWidth = Math.max(1, 1.3 * scale);
+                    ctx.beginPath();
+                    ctx.moveTo(eff.cx, eff.y + 40 * scale);
+                    ctx.lineTo(eff.cx, eff.y + eff.h - 24 * scale);
+                    ctx.stroke();
+                } else {
+                    const spanH = Math.max(24, Math.floor(rh - 24));
+                    for (let i = 0; i < 20; i++) {
+                        const px = rx + ((i * 97 + 17) % Math.max(24, Math.floor(rw - 24))) + 12;
+                        const py = ry + ((((i * 139 + 43) % spanH) + (mode === 'xmas_2026_cabin_shield' ? liveT * 24 : -liveT * 20) + rawScrollY) % spanH + spanH) % spanH + 12;
+                        ctx.fillStyle = mode === 'xmas_2026_cabin_shield'
+                            ? `rgba(224, 242, 254, ${(0.22 + (i % 3) * 0.09).toFixed(2)})`
+                            : `rgba(253, 224, 71, ${(0.18 + (i % 3) * 0.08).toFixed(2)})`;
+                        ctx.beginPath();
+                        ctx.arc(px, py, (1.5 + (i % 2) * 1.1) * scale, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+                ctx.strokeStyle = bs.rim || '#FDE68A';
+                ctx.lineWidth = Math.max(2.2, 2.6 * scale);
+                traceInner(ins);
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(253, 230, 138, 0.44)';
+                ctx.lineWidth = 1.1;
+                traceInner(ins + 6 * scale);
+                ctx.stroke();
+            }
+            return;
+        }
+
         if (mode && mode.startsWith('nye_')) {
             const liveT = Number(currentTime) || 0;
             const drawSparkMotes = (count, colorA, colorB, rising = true) => {
@@ -18344,6 +18619,66 @@ const ReelsBrushEngine = {
                     }
                     ctx.restore();
                     this._drawOrnamentSprite(ctx, 'ornament_nye_gold_firework_burst', eff.x + eff.w - fwS * 0.72, eff.y - fwS * 0.30, fwS * 0.84, fwS * 0.84, { shadowBlur: 10 * scale });
+                }
+            } else if (kind && kind.startsWith('xmas_2026_')) {
+                const iconSz = 82 * scale;
+                const drawTrendBadge = (iconKey, bx, by, sc = 1.0) => {
+                    if (typeof window !== 'undefined' && typeof window.drawHolidayStickerIcon === 'function') {
+                        window.drawHolidayStickerIcon(ctx, iconKey, bx, by, iconSz * sc, { time: t });
+                    } else {
+                        this._drawStar8(ctx, bx, by, 18 * scale * sc, '#FDE047');
+                    }
+                };
+                if (kind === 'xmas_2026_frost_crystals') {
+                    drawCrownGlow(eff.cx, eff.y - 2 * scale, 70 * scale, '186, 230, 253');
+                    drawTrendBadge('xmas_nordic_straw_star', eff.cx, eff.y + 4 * scale, 1.10);
+                    drawTrendBadge('snowflake_wand', eff.x + 18 * scale, eff.y + 18 * scale, 0.72);
+                    drawTrendBadge('snowflake_wand', eff.x + eff.w - 18 * scale, eff.y + eff.h - 18 * scale, 0.72);
+                } else if (kind === 'xmas_2026_advent_25_seal') {
+                    drawCrownGlow(eff.cx, eff.y - 4 * scale, 74 * scale, '253, 224, 71');
+                    // Brass "DEC 25" Advent Calendar clasp badge at top apex
+                    const bw = 136 * scale, bh = 38 * scale;
+                    ctx.save();
+                    ctx.fillStyle = '#0B2016';
+                    ctx.strokeStyle = '#FDE68A';
+                    ctx.lineWidth = Math.max(2, 2.2 * scale);
+                    _roundRect(ctx, eff.cx - bw * 0.5, eff.y - bh * 0.45, bw, bh, 10 * scale);
+                    ctx.fill(); ctx.stroke();
+                    if (typeof ctx.fillText === 'function') {
+                        ctx.font = `900 ${Math.round(16 * scale)}px "Cinzel", Georgia, serif`;
+                        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                        ctx.fillStyle = '#FDE68A';
+                        ctx.fillText('DEC · 25', eff.cx, eff.y + 0.5);
+                    }
+                    ctx.restore();
+                    drawTrendBadge('xmas_starlight_lantern', eff.x + eff.w - 22 * scale, eff.y + eff.h - 24 * scale, 0.90);
+                } else if (kind === 'xmas_2026_cinnamon_botanical') {
+                    drawCrownGlow(eff.x + 24 * scale, eff.y + 14 * scale, 62 * scale, '234, 88, 12');
+                    drawTrendBadge('xmas_cinnamon_orange', eff.x + 26 * scale, eff.y + 18 * scale, 1.05);
+                    drawTrendBadge('xmas_vintage_post_stamp', eff.x + eff.w - 28 * scale, eff.y + 24 * scale, 0.88);
+                } else if (kind === 'xmas_2026_coquette_bow') {
+                    drawCrownGlow(eff.cx, eff.y - 2 * scale, 68 * scale, '251, 113, 133');
+                    drawTrendBadge('xmas_sugar_plum_bow', eff.cx, eff.y + 4 * scale, 1.15);
+                    this._drawStar8(ctx, eff.x + 18 * scale, eff.y + eff.h - 20 * scale, 14 * scale, '#FDE68A');
+                    this._drawStar8(ctx, eff.x + eff.w - 18 * scale, eff.y + eff.h - 20 * scale, 14 * scale, '#FDA4AF');
+                } else if (kind === 'xmas_2026_wax_seal_holly') {
+                    drawCrownGlow(eff.cx, eff.y - 2 * scale, 68 * scale, '185, 28, 28');
+                    drawTrendBadge('xmas_wax_seal_holly', eff.x + eff.w - 26 * scale, eff.y + eff.h * 0.45, 1.08);
+                    drawTrendBadge('xmas_nordic_straw_star', eff.x + 22 * scale, eff.y + 20 * scale, 0.80);
+                } else if (kind === 'xmas_2026_vinyl_lounge') {
+                    drawCrownGlow(eff.cx, eff.y - 4 * scale, 70 * scale, '245, 158, 11');
+                    drawTrendBadge('xmas_vinyl_carol', eff.cx, eff.y + 4 * scale, 1.10);
+                    drawTrendBadge('xmas_starlight_lantern', eff.x + 22 * scale, eff.y + eff.h - 24 * scale, 0.86);
+                } else if (kind === 'xmas_2026_cabin_snow_crown') {
+                    drawCrownGlow(eff.cx, eff.y - 4 * scale, 72 * scale, '125, 211, 252');
+                    drawTrendBadge('xmas_snowy_cabin', eff.cx, eff.y + 6 * scale, 1.12);
+                    this._drawSnowflake(ctx, eff.x + 24 * scale, eff.y + 28 * scale, 15 * scale, '#BAE6FD');
+                    this._drawSnowflake(ctx, eff.x + eff.w - 24 * scale, eff.y + 28 * scale, 15 * scale, '#BAE6FD');
+                } else if (kind === 'xmas_2026_champagne_emerald') {
+                    drawCrownGlow(eff.cx, eff.y - 4 * scale, 70 * scale, '253, 224, 71');
+                    drawTrendBadge('xmas_champagne_cranberry', eff.cx, eff.y + 6 * scale, 1.12);
+                    this._drawStar8(ctx, eff.x + 26 * scale, eff.y + eff.h - 24 * scale, 15 * scale, '#FDE047');
+                    this._drawStar8(ctx, eff.x + eff.w - 26 * scale, eff.y + eff.h - 24 * scale, 15 * scale, '#FDE047');
                 }
             }
         } finally {
@@ -21651,6 +21986,104 @@ const ReelsBrushEngine = {
                     ctx.lineWidth = 1.3;
                     _roundRect(ctx, bx + 2, by + 2, Math.max(6, bw - 4), Math.max(6, bh - 4), Math.max(3, wispR - 2));
                     ctx.stroke();
+                } else if (styleId === 'xmas_frosted_glass_capsule') {
+                    // ❄️ 圣诞苹果风液态磨砂玻璃胶囊 (半透冰霜光泽 + 顶部高光流带 + 细腻金银双边)
+                    const pillR = Math.min(bh * 0.5, bw * 0.5, 999);
+                    const customFrost = (opts.colormode === 'tint' && opts.color && opts.color !== '#000000' && opts.color !== '#F3EFE6')
+                        ? opts.color
+                        : '#DCE8F5';
+                    const [fr, fg, fb] = _parseHexOrRgbColor(customFrost, [220, 232, 245]);
+                    const glGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
+                    glGrad.addColorStop(0, `rgba(${Math.min(255, fr + 22)}, ${Math.min(255, fg + 20)}, ${Math.min(255, fb + 18)}, 0.42)`);
+                    glGrad.addColorStop(0.55, `rgba(${fr}, ${fg}, ${fb}, 0.28)`);
+                    glGrad.addColorStop(1, `rgba(${Math.max(0, fr - 18)}, ${Math.max(0, fg - 14)}, ${Math.max(0, fb - 10)}, 0.36)`);
+                    ctx.fillStyle = glGrad;
+                    _roundRect(ctx, bx, by, bw, bh, pillR);
+                    ctx.fill();
+                    ctx.shadowColor = 'transparent';
+                    // Top bright glass specular reflection band
+                    const topShine = ctx.createLinearGradient(bx, by, bx, by + bh * 0.52);
+                    topShine.addColorStop(0, 'rgba(255, 255, 255, 0.48)');
+                    topShine.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                    ctx.fillStyle = topShine;
+                    _roundRect(ctx, bx + 2, by + 1.5, Math.max(4, bw - 4), Math.max(4, bh * 0.48), Math.max(2, pillR - 2));
+                    ctx.fill();
+                    // Iridescent champagne + frost hairline rim
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+                    ctx.lineWidth = 1.6;
+                    _roundRect(ctx, bx, by, bw, bh, pillR);
+                    ctx.stroke();
+                    ctx.strokeStyle = 'rgba(253, 230, 138, 0.48)';
+                    ctx.lineWidth = 1.0;
+                    _roundRect(ctx, bx + 2.5, by + 2.5, Math.max(4, bw - 5), Math.max(4, bh - 5), Math.max(2, pillR - 2.5));
+                    ctx.stroke();
+                    this._drawGoldStarOrnament(ctx, bx + 12, by + bh * 0.5, Math.max(5, Math.min(9, fs * 0.12)), '#E0F2FE');
+                    this._drawGoldStarOrnament(ctx, bx + bw - 12, by + bh * 0.5, Math.max(5, Math.min(9, fs * 0.12)), '#FDE68A');
+                } else if (styleId === 'xmas_stamp_scallop_strip') {
+                    // 📮 北极圣诞邮票锯齿贴条 (象牙棉纸+四周邮票半圆齿孔+红绿航空斜纹边界)
+                    const toothR = Math.max(4.5, Math.min(7.5, bh * 0.11));
+                    const step = toothR * 2.4;
+                    ctx.fillStyle = '#FCF8EE';
+                    ctx.beginPath();
+                    ctx.moveTo(bx, by);
+                    for (let sx = bx + step * 0.6; sx < bx + bw - step * 0.4; sx += step) {
+                        ctx.lineTo(sx - toothR, by);
+                        ctx.arc(sx, by, toothR, Math.PI, 0, true);
+                    }
+                    ctx.lineTo(bx + bw, by);
+                    ctx.lineTo(bx + bw, by + bh);
+                    for (let sx = bx + bw - step * 0.6; sx > bx + step * 0.4; sx -= step) {
+                        ctx.lineTo(sx + toothR, by + bh);
+                        ctx.arc(sx, by + bh, toothR, 0, Math.PI, true);
+                    }
+                    ctx.lineTo(bx, by + bh);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.shadowColor = 'transparent';
+                    ctx.strokeStyle = '#CBD5E1';
+                    ctx.lineWidth = 1.2;
+                    ctx.stroke();
+                    // Alternating crimson / emerald airmail dash border
+                    ctx.save();
+                    ctx.setLineDash([8, 6]);
+                    ctx.strokeStyle = '#B91C1C';
+                    ctx.lineWidth = 2.0;
+                    ctx.beginPath();
+                    ctx.rect(bx + 5, by + 5, Math.max(8, bw - 10), Math.max(8, bh - 10));
+                    ctx.stroke();
+                    ctx.lineDashOffset = 7;
+                    ctx.strokeStyle = '#15803D';
+                    ctx.beginPath();
+                    ctx.rect(bx + 5, by + 5, Math.max(8, bw - 10), Math.max(8, bh - 10));
+                    ctx.stroke();
+                    ctx.restore();
+                } else if (styleId === 'xmas_coquette_ribbon_tag') {
+                    // 🎀 香槟粉丝绒芭蕾双折缎带礼签 (绯红玫瑰渐变 + 香槟金双针缝线 + 珍珠结饰)
+                    const tagR = Math.min(18, bh * 0.36, bw * 0.5);
+                    const rqGrad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+                    rqGrad.addColorStop(0, '#9F1239');
+                    rqGrad.addColorStop(0.5, '#BE185D');
+                    rqGrad.addColorStop(1, '#881337');
+                    ctx.fillStyle = rqGrad;
+                    _roundRect(ctx, bx, by, bw, bh, tagR);
+                    ctx.fill();
+                    ctx.shadowColor = 'transparent';
+                    ctx.strokeStyle = '#FDE68A';
+                    ctx.lineWidth = 2.0;
+                    _roundRect(ctx, bx, by, bw, bh, tagR);
+                    ctx.stroke();
+                    ctx.save();
+                    ctx.setLineDash([5, 4]);
+                    ctx.strokeStyle = 'rgba(255, 228, 230, 0.85)';
+                    ctx.lineWidth = 1.2;
+                    _roundRect(ctx, bx + 4, by + 4, Math.max(6, bw - 8), Math.max(6, bh - 8), Math.max(3, tagR - 4));
+                    ctx.stroke();
+                    ctx.restore();
+                    ctx.fillStyle = '#FFF1F2';
+                    ctx.strokeStyle = '#FDE68A';
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath(); ctx.arc(bx + 11, by + bh * 0.5, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(bx + bw - 11, by + bh * 0.5, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
                 } else {
                     // 🎄 xmas_pine_snow: 松林绿覆雪字幕带 (森林绿底 + 顶部积雪波浪边 + 冬青红果)
                     const pGrad = ctx.createLinearGradient(bx, by, bx, by + bh);

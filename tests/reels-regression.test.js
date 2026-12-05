@@ -4940,7 +4940,7 @@ test('Scroll subtitle inspector organizes controls into clean collapsibles while
     assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-corner-badge-quick/g) || []).length, 13);
     assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-body-bg-preset/g) || []).length, 19);
     assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-tw-style-preset/g) || []).length, 14);
-    assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-tw-icon-chip/g) || []).length, 76);
+    assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-tw-icon-chip/g) || []).length, 86);
     assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-feather-preset/g) || []).length, 5);
 
     // Critical DOM element IDs remain identically addressable
@@ -7852,8 +7852,8 @@ test('All 256 scroll presets (sc-01..sc-256) + all boards & 78 emblems render cl
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, REELS_SCROLL_PRESET_ID_MAP, resolveBuiltinPreset } = sandbox.window;
 
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 266, 'Expected all 266 built-in scroll style presets');
-    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 532, 'Expected all 532 scroll preset ID mappings (sc-01..266 & scroll-01..266)');
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 278, 'Expected all 278 built-in scroll style presets');
+    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 556, 'Expected all 556 scroll preset ID mappings (sc-01..278 & scroll-01..278)');
 
     const newBoardIds = [
         'kraft_torn_note', 'kraft_stamped_letter', 'kraft_espresso_prayer',
@@ -7868,13 +7868,13 @@ test('All 256 scroll presets (sc-01..sc-256) + all boards & 78 emblems render cl
         'xmas_winter_sage_wreath', 'xmas_candlelit_hearth', 'xmas_frosted_ice_silver',
         'xmas_advent_violet_gold', 'xmas_evergreen_crimson_plaid', 'xmas_silent_night_hymnal',
     ];
-    for (const bid of [...newBoardIds, ...newXmasBoardIds]) {
+    for (const bid of [...newBoardIds, ...newXmasBoardIds, 'xmas_liquid_frost_glass', 'xmas_advent_calendar_25', 'xmas_cinnamon_bakery_kraft', 'xmas_coquette_ballet_cloud', 'xmas_wax_burgundy_baroque', 'xmas_vinyl_hearth_arch', 'xmas_nordic_cabin_shield', 'xmas_emerald_foil_oval']) {
         assert.ok(ReelsBrushEngine.CARD_BACKGROUND_STYLES[bid], `CARD_BACKGROUND_STYLES must define ${bid}`);
     }
 
     const emblemMeta = ReelsOverlay.NA_PRAYER_EMBLEM_META;
     const emblemKeys = Object.keys(emblemMeta || {});
-    assert.strictEqual(emblemKeys.length, 78, 'Expected 78 North American, Catholic, Christmas & Thanksgiving emblems in NA_PRAYER_EMBLEM_META');
+    assert.strictEqual(emblemKeys.length, 84, 'Expected 84 North American, Catholic, Christmas & Thanksgiving emblems in NA_PRAYER_EMBLEM_META');
     for (const thxKey of ['na_thx_maple', 'na_thx_wheat', 'na_thx_acorn', 'na_thx_heirloom_pumpkin', 'na_thx_autumn_mug', 'na_thx_olive_wreath']) {
         assert.ok(emblemMeta[thxKey], `Expected Thanksgiving emblem "${thxKey}" in NA_PRAYER_EMBLEM_META`);
     }
@@ -7925,7 +7925,7 @@ test('All 256 scroll presets (sc-01..sc-256) + all boards & 78 emblems render cl
     const seenCardBoardsInNaSpecs = new Set();
     const seenCategories = new Set();
     const seenXmasEmblems = new Set();
-    for (let num = 1; num <= 266; num++) {
+    for (let num = 1; num <= 278; num++) {
         const pad = num < 10 ? `0${num}` : `${num}`;
         const scId = `sc-${pad}`;
         const aliasId = `scroll-${pad}`;
@@ -7941,21 +7941,21 @@ test('All 256 scroll presets (sc-01..sc-256) + all boards & 78 emblems render cl
         if (style.bg_enabled && style.bg_style) {
             assert.ok(ReelsBrushEngine.CARD_BACKGROUND_STYLES[style.bg_style], `${scId} bg_style ${style.bg_style} must exist`);
         }
-        if (num >= 49 && num <= 260) {
+        if ((num >= 49 && num <= 260) || (num >= 271 && num <= 278)) {
             seenCardBoardsInNaSpecs.add(style.bg_style);
             assert.strictEqual(style.bg_width, 0, `${scId} card width must auto-follow subtitle clip box (bg_width === 0)`);
             assert.strictEqual(style.bg_height, 0, `${scId} card height must auto-follow subtitle clip box (bg_height === 0)`);
             assert.strictEqual(style.bg_scroll_follow, true, `${scId} must enable bg_scroll_follow`);
             assert.strictEqual(style.feather_mode, 'clip', `${scId} must use clip feathering so card and text fade/expand together`);
         }
-        if (num >= 149 && num <= 198) {
+        if ((num >= 149 && num <= 198) || (num >= 271 && num <= 278)) {
             if (style.bg_bookmark_style) seenXmasEmblems.add(style.bg_bookmark_style);
             if (style.bg_top_mascot && style.bg_top_mascot !== 'none') seenXmasEmblems.add(style.bg_top_mascot);
         }
 
         const ov = ReelsOverlay.createScrollOverlay({
             ...resolved.style,
-            scroll_title: num >= 149 && num <= 198 ? 'CHRISTMAS BLESSING' : 'MORNING PRAYER',
+            scroll_title: ((num >= 149 && num <= 198) || (num >= 267 && num <= 278)) ? 'CHRISTMAS BLESSING' : 'MORNING PRAYER',
             content: 'Heavenly Father, thank You for grace.\nGuide our steps in peace today.\nAmen.',
             x: 40,
             y: 440,
@@ -7974,17 +7974,18 @@ test('All 256 scroll presets (sc-01..sc-256) + all boards & 78 emblems render cl
 
     assert.ok(seenCategories.size >= 16, `Expected full scroll preset categories, got ${seenCategories.size}`);
     assert.ok(drawCalls.fillText > 200, 'Expected fillText calls when rendering all 214 presets');
-    for (const bid of [...newBoardIds, ...newXmasBoardIds]) {
+    for (const bid of [...newBoardIds, ...newXmasBoardIds, 'xmas_liquid_frost_glass', 'xmas_advent_calendar_25', 'xmas_cinnamon_bakery_kraft', 'xmas_coquette_ballet_cloud', 'xmas_wax_burgundy_baroque', 'xmas_vinyl_hearth_arch', 'xmas_nordic_cabin_shield', 'xmas_emerald_foil_oval']) {
         assert.ok(seenCardBoardsInNaSpecs.has(bid), `At least one sc-49..sc-198 preset must showcase board ${bid}`);
     }
     const expectedXmasEmblems = emblemKeys.filter(k => k.startsWith('na_xmas_'));
-    assert.strictEqual(expectedXmasEmblems.length, 12, 'Expected 12 na_xmas_* emblems');
-    for (const eid of expectedXmasEmblems) {
+    assert.strictEqual(expectedXmasEmblems.length, 18, 'Expected 18 na_xmas_* emblems');
+    const new2026XmasEmblems = new Set(['na_xmas_wax_seal', 'na_xmas_straw_star', 'na_xmas_cinnamon_orange', 'na_xmas_vintage_stamp', 'na_xmas_starlight_lantern', 'na_xmas_ballet_bow']);
+    for (const eid of expectedXmasEmblems.filter(k => !new2026XmasEmblems.has(k))) {
         assert.ok(seenXmasEmblems.has(eid), `Christmas presets sc-149..sc-198 must feature emblem ${eid}`);
     }
 
     // Verify every single board definition in newBoardIds + newXmasBoardIds still draws cleanly via createScrollOverlay
-    for (const bid of [...newBoardIds, ...newXmasBoardIds]) {
+    for (const bid of [...newBoardIds, ...newXmasBoardIds, 'xmas_liquid_frost_glass', 'xmas_advent_calendar_25', 'xmas_cinnamon_bakery_kraft', 'xmas_coquette_ballet_cloud', 'xmas_wax_burgundy_baroque', 'xmas_vinyl_hearth_arch', 'xmas_nordic_cabin_shield', 'xmas_emerald_foil_oval']) {
         const ovBoard = ReelsOverlay.createScrollOverlay({
             scroll_title: 'BLESSING',
             content: 'Grace and peace to your home.',
@@ -8244,7 +8245,7 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     const modal = appendedById['rop-scroll-style-picker-popover'];
     assert.ok(modal && modal.classList.contains('rsl-backdrop'), 'Modal #rop-scroll-style-picker-popover must use rsl-backdrop class');
     assert.ok(modal.innerHTML.includes('rsl-dialog'), 'Modal must render centered .rsl-dialog');
-    assert.strictEqual(modal.querySelectorAll('.rsl-card').length, 266, 'All 266 scroll cards must render inside studio grid');
+    assert.strictEqual(modal.querySelectorAll('.rsl-card').length, 278, 'All 278 scroll cards must render inside studio grid');
     assert.ok(modal.querySelectorAll('.rsl-chip').length >= 12, 'Expected full material/element filter chips including life and christmas');
     assert.ok(rafQueue.length > 0, 'Lazy canvas thumbnail & stage RAF loops must be scheduled');
 
@@ -8258,8 +8259,8 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     assert.ok(oldPhotoChip, 'Expected 老照片 filter chip');
     oldPhotoChip.dispatchEvent({ type: 'click' });
     const visibleAfterChip = modal.querySelectorAll('.rsl-card').filter(c => c.style.display !== 'none');
-    assert.ok(visibleAfterChip.length > 0 && visibleAfterChip.length < 266, 'Selecting oldphoto chip should filter cards');
-    assert.ok(modal.querySelector('.rsl-count-readout').textContent.includes(`显示 ${visibleAfterChip.length} / 266`));
+    assert.ok(visibleAfterChip.length > 0 && visibleAfterChip.length < 278, 'Selecting oldphoto chip should filter cards');
+    assert.ok(modal.querySelector('.rsl-count-readout').textContent.includes(`显示 ${visibleAfterChip.length} / 278`));
 
     // Verify Christmas chip shows all 50 Christmas cards sc-149..sc-198 (and does NOT include sc-199..sc-214 Thanksgiving cards)
     oldPhotoChip.dispatchEvent({ type: 'click' });
@@ -8267,7 +8268,7 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     assert.ok(xmasChip, 'Expected 🎄 圣诞贺卡 filter chip');
     xmasChip.dispatchEvent({ type: 'click' });
     const xmasCards = modal.querySelectorAll('.rsl-card').filter(c => c.style.display !== 'none');
-    assert.ok(xmasCards.length >= 50 && xmasCards.length < 266, `Expected >= 50 Christmas scroll cards without overflowing into sc-199..214, got ${xmasCards.length}`);
+    assert.ok(xmasCards.length >= 50 && xmasCards.length < 278, `Expected >= 50 Christmas scroll cards without overflowing into sc-199..214, got ${xmasCards.length}`);
 
     // Verify Thanksgiving chip shows all 16 Thanksgiving cards sc-199..sc-214 minimalist autumn/prayer cards
     xmasChip.dispatchEvent({ type: 'click' });
@@ -8275,7 +8276,7 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     assert.ok(thxChip, 'Expected 🍂 感恩节极简 filter chip');
     thxChip.dispatchEvent({ type: 'click' });
     const thxCards = modal.querySelectorAll('.rsl-card').filter(c => c.style.display !== 'none');
-    assert.ok(thxCards.length >= 16 && thxCards.length < 266, `Expected >= 16 Thanksgiving scroll cards without leaking Christmas deck, got ${thxCards.length}`);
+    assert.ok(thxCards.length >= 16 && thxCards.length < 278, `Expected >= 16 Thanksgiving scroll cards without leaking Christmas deck, got ${thxCards.length}`);
 
     // Clear chip & search for 白头鹰
     thxChip.dispatchEvent({ type: 'click' });
@@ -14025,7 +14026,7 @@ test('Cloud Drive media auto-downloader resolves missing mp3/mp4/srt/png assets,
                     if (body.folderId) liveAssignments[id] = body.folderId;
                     return { ok: true, json: async () => ({ success: true, id }) };
                 }
-                return { ok: true, json: async () => ({}) };
+            return { ok: true, json: async () => ({}) };
             },
             window: {
                 addEventListener() {},
@@ -14208,7 +14209,7 @@ test('Cloud project manager isolated cache, opt-in startup newest-date sync, cle
                     if (idx >= 0) liveProjects.splice(idx, 1);
                     return { ok: true, json: async () => ({ success: true }) };
                 }
-                return { ok: true, json: async () => ({}) };
+            return { ok: true, json: async () => ({}) };
             },
             window: {
                 addEventListener() {}, location: { hash: '' },
@@ -15413,7 +15414,7 @@ test('Unified 91 animated sticker/cursor icons, pencil + line-by-line (逐行) a
     vm.runInContext(overlaySrc, sandbox);
 
     const catalog = sandbox.window.HOLIDAY_ICON_CATALOG;
-    assert.strictEqual(catalog.length, 230, `Expected unified 230-item icon catalog (221 + 9 photorealistic cardinal icons), got ${catalog.length}`);
+    assert.strictEqual(catalog.length, 240, `Expected unified 240-item icon catalog (230 + 10 Christmas 2026 trend icons), got ${catalog.length}`);
     const newAnimatedIds = [
         'us_patriotic_rose', 'us_texas_bluebonnet', 'us_sunflower_liberty', 'us_dogwood_blossom',
         'us_waving_flag', 'us_flag_heart', 'canada_maple_flag', 'us_canada_friendship_flags',
@@ -18347,7 +18348,7 @@ test('Breakthrough 3D-ornamented scroll cards (sc-233..sc-240) & sculpted card s
     loadBrowserScript('src/reels-presets-init.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 266);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 278);
 
     const newShapes = ['cathedral_pointed', 'baroque_cartouche', 'herald_shield', 'scallop_cloud'];
     const ctx = makeCtx();
@@ -18485,7 +18486,7 @@ test('Winter snow scenery ornaments (47 assets), sc-241..sc-248 scroll cards & w
     loadBrowserScript('src/reels-presets-init.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 266);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 278);
 
     const ctx = makeCtx();
     for (let n = 241; n <= 248; n++) {
@@ -18590,8 +18591,8 @@ test('NYE 2026->2027 viral suite: 4 baked ornaments (47 assets), 8 animated icon
     loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, ReelsCanvasRenderer, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset, HOLIDAY_ICON_CATALOG, drawHolidayStickerIcon, drawSpeechWritingTip } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 266);
-    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 230);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 278);
+    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 240);
 
     // Verify all 8 NYE 2026->2027 icons exist, render as both sticker & cursor, and animate across t=0 vs t=0.42
     const nyeIconIds = [
@@ -18817,8 +18818,8 @@ test('Wave-2 NYE 2026->2027 suite: 6 kinetic openers (145 visible), 4 animated i
 
     const visibleIntros = Object.entries(ReelsOverlay.INTRO_COUNTDOWN_PRESETS).filter(([, v]) => !v.hiddenFromIntroPicker);
     assert.strictEqual(visibleIntros.length, 207, 'Expected 207 visible intro openers including 36 Luxury Light Show + 12 English/Holiday + 16 Viral Morph openers');
-    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 230, 'Expected 230 animated icons in catalog including 9 photorealistic cardinal icons');
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 266, 'Expected 266 built-in scroll cards');
+    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 240, 'Expected 240 animated icons in catalog including 9 photorealistic cardinal icons and 10 Christmas 2026 trend icons');
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 278, 'Expected 278 built-in scroll cards');
 
     // 1. All 6 Wave-2 openers render cleanly, animate across t=0.4 vs t=2.2, map audio & timeline label
     const wave2Openers = [
@@ -21476,5 +21477,760 @@ test('Cloud sync watermark policy preserves active local signature by default, s
         settingsService.getBackendDir = origGetBackendDir;
         delete require.cache[cloudHubResolved];
         rmTree(tmpRoot);
+    }
+});
+
+test('Developer Batch Table Builder: 9 folders + per-folder CSV / master lookup table -> 9 same-name tabs, default scroll_body, switchable target col, XLSX & cross-tab alignment', async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-dev-batch-builder-'));
+    const pendingTimers = new Set();
+    const rmTree = (target) => {
+        if (!fs.existsSync(target)) return;
+        for (const ent of fs.readdirSync(target, { withFileTypes: true })) {
+            const full = path.join(target, ent.name);
+            if (ent.isDirectory()) rmTree(full);
+            else fs.unlinkSync(full);
+        }
+        fs.rmdirSync(target);
+    };
+
+    try {
+        const storage = new Map();
+        const localStorageStub = {
+            getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+            setItem: (k, v) => storage.set(k, String(v)),
+            removeItem: (k) => storage.delete(k),
+        };
+        const domElements = new Map();
+        const makeEl = (tag = 'div', overrides = {}) => {
+            const listeners = new Map();
+            const children = [];
+            const el = {
+                tagName: String(tag || 'div').toUpperCase(),
+                id: '',
+                value: '',
+                textContent: '',
+                innerHTML: '',
+                checked: false,
+                disabled: false,
+                style: {},
+                dataset: {},
+                options: [],
+                selectedIndex: 0,
+                parentNode: null,
+                classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+                addEventListener(type, fn) {
+                    if (!listeners.has(type)) listeners.set(type, []);
+                    listeners.get(type).push(fn);
+                },
+                dispatchEvent(ev) {
+                    for (const fn of listeners.get(ev?.type) || []) fn(ev);
+                },
+                click() { this.dispatchEvent({ type: 'click', preventDefault() {}, stopPropagation() {} }); },
+                appendChild(ch) {
+                    if (ch && typeof ch === 'object') ch.parentNode = el;
+                    children.push(ch);
+                    if (ch?.id) domElements.set(ch.id, ch);
+                    return ch;
+                },
+                removeChild(ch) {
+                    const idx = children.indexOf(ch);
+                    if (idx >= 0) children.splice(idx, 1);
+                    if (ch) ch.parentNode = null;
+                },
+                remove() { if (el.parentNode?.removeChild) el.parentNode.removeChild(el); },
+                closest: () => null,
+                querySelector(sel) {
+                    if (sel && sel.startsWith('#')) return domElements.get(sel.slice(1)) || null;
+                    return makeEl('div');
+                },
+                querySelectorAll: () => [],
+                getBoundingClientRect: () => ({ width: 800, height: 600, top: 0, left: 0 }),
+                getContext: () => ({
+                    font: '', globalAlpha: 1, save() {}, restore() {}, beginPath() {}, closePath() {},
+                    moveTo() {}, lineTo() {}, fill() {}, stroke() {}, fillRect() {}, strokeRect() {},
+                    clearRect() {}, fillText() {}, strokeText() {}, measureText: (t) => ({ width: String(t || '').length * 10 }),
+                }),
+                ...overrides,
+            };
+            if (el.id) domElements.set(el.id, el);
+            return el;
+        };
+
+        const alignColEl = makeEl('select', {
+            id: 'rbt-align-txt-col',
+            value: 'txtContent',
+            options: [
+                { value: 'txtContent' }, { value: 'ttsText' }, { value: 'aiScript' },
+                { value: 'overlay_title' }, { value: 'overlay_body' },
+                { value: 'scroll_body' }, { value: 'scroll_title' },
+            ],
+        });
+        const alignSourceEl = makeEl('select', {
+            id: 'rbt-align-source',
+            value: 'video',
+            options: [{ value: 'video' }, { value: 'audio' }],
+        });
+        const alignLangEl = makeEl('input', { id: 'rbt-align-lang', value: '英语' });
+        const alignProgressEl = makeEl('div', { id: 'rbt-align-progress' });
+        const bodyEl = makeEl('body');
+        domElements.set('rbt-align-txt-col', alignColEl);
+        domElements.set('rbt-align-source', alignSourceEl);
+        domElements.set('rbt-align-lang', alignLangEl);
+        domElements.set('rbt-align-progress', alignProgressEl);
+
+        const srtFilesWritten = [];
+        const subtitleGenerateCalls = [];
+        const apiFetchStub = async (url, opts = {}) => {
+            const u = String(url || '');
+            if (u.includes('settings/transcription-providers')) {
+                return { ok: true, json: async () => ({ primary: 'deepgram', concurrency: 1 }) };
+            }
+            if (u.includes('settings/gemini-keys')) {
+                return { ok: true, json: async () => ({ lbMaxChars: 16 }) };
+            }
+            if (u.includes('subtitle/generate')) {
+                const body = JSON.parse(opts.body || '{}');
+                subtitleGenerateCalls.push(body);
+                const outSrt = path.join(body.output_dir || tmpRoot, `${path.basename(body.audio_path || 'audio')}.srt`);
+                const text = String(body.source_text || 'Blessed morning').split(/\r?\n/)[0];
+                fs.writeFileSync(outSrt, `1\n00:00:00,000 --> 00:00:01,800\n${text}\n`, 'utf8');
+                srtFilesWritten.push(outSrt);
+                return {
+                    ok: true,
+                    json: async () => ({
+                        srt_path: outSrt,
+                        files: [outSrt],
+                        recognized_text: text,
+                        transcription_source: 'mock_aligner',
+                        segments: [{ start: 0, end: 1.8, text, words: [{ word: text, start: 0, end: 1.8 }] }],
+                    }),
+                };
+            }
+            if (u.includes('live-projects/save')) {
+                return { ok: true, json: async () => ({ success: true, id: 'lp_dev_test' }) };
+            }
+            return { ok: true, json: async () => ({}) };
+        };
+
+        const sandbox = loadBrowserScript('src/reels-style-engine.js', {
+            window: {
+                innerWidth: 1280,
+                innerHeight: 800,
+                location: { hash: '' },
+                addEventListener() {},
+                removeEventListener() {},
+                localStorage: localStorageStub,
+                electronAPI: {
+                    toFileUrl: (p) => 'file:///' + String(p || '').replace(/\\/g, '/'),
+                    scanDirectory: async (dir) => fs.readdirSync(dir, { withFileTypes: true })
+                        .filter(e => !e.name.startsWith('.'))
+                        .map(e => ({ name: e.name, path: path.join(dir, e.name), isDirectory: e.isDirectory() })),
+                    readFileBytes: (fp) => new Uint8Array(fs.readFileSync(fp)),
+                    readFileText: (fp) => fs.readFileSync(fp, 'utf8'),
+                    writeFileText: async (fp, txt) => { fs.writeFileSync(fp, txt, 'utf8'); return true; },
+                    fileExists: (fp) => fs.existsSync(fp),
+                    fsReaddir: (dir) => fs.readdirSync(dir, { withFileTypes: true }).map(e => ({
+                        name: e.name, isDirectory: e.isDirectory(), isFile: e.isFile(),
+                    })),
+                    pathJoin: (...args) => path.join(...args),
+                    pathBasename: (p) => path.basename(p),
+                    pathDirname: (p) => path.dirname(p),
+                    getDefaultProjectDir: () => tmpRoot,
+                    saveBatchWorkspace: () => true,
+                    readBatchWorkspace: () => '',
+                },
+            },
+            localStorage: localStorageStub,
+            apiFetch: apiFetchStub,
+            API_BASE: '/api',
+            document: {
+                head: makeEl('head'),
+                body: bodyEl,
+                createElement: (tag) => makeEl(tag),
+                getElementById: (id) => domElements.get(id) || null,
+                querySelector: (sel) => (sel?.startsWith('#') ? domElements.get(sel.slice(1)) || null : null),
+                querySelectorAll: () => [],
+                addEventListener() {},
+                removeEventListener() {},
+            },
+            setTimeout: (fn, ms) => {
+                const id = setTimeout(() => { pendingTimers.delete(id); fn(); }, ms);
+                pendingTimers.add(id);
+                return id;
+            },
+            clearTimeout: (id) => { pendingTimers.delete(id); clearTimeout(id); },
+            setInterval: () => 0,
+            clearInterval: () => {},
+            requestAnimationFrame: () => 0,
+            getComputedStyle: () => ({ display: 'none', height: '0px' }),
+            getWritingVisualStyle: (s) => s,
+            reelsRefreshWritingTitleEditor: () => {},
+            reelsRefreshSpeechWritingImageUI: () => {},
+            showToast: () => {},
+            alert: (m) => { throw new Error(`Unexpected alert during automated test: ${m}`); },
+            confirm: () => true,
+        });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-overlay.js'), 'utf8'), sandbox, { filename: 'src/reels-overlay.js' });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-presets-init.js'), 'utf8'), sandbox, { filename: 'src/reels-presets-init.js' });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-project.js'), 'utf8'), sandbox, { filename: 'src/reels-project.js' });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-render-plan.js'), 'utf8'), sandbox, { filename: 'src/reels-render-plan.js' });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-task-derivation.js'), 'utf8'), sandbox, { filename: 'src/reels-task-derivation.js' });
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8'), sandbox, { filename: 'src/reels-batch-table.js' });
+
+        // 1. Seed a customized template scroll overlay on initial empty tab so template inheritance works across all 9 tabs
+        await vm.runInContext(`(() => {
+            window._reelsState = window._reelsState || { tasks: [], selectedIdx: 0, overlays: [] };
+            window._reelsState.tasks = [{
+                id: 'tpl_empty_1',
+                baseName: 'card_1',
+                bgPath: null,
+                audioPath: null,
+                overlays: [
+                    window.ReelsOverlay.createScrollOverlay({
+                        scroll_title: '',
+                        content: '滚动文字内容\\n第二行文字\\n第三行文字\\n第四行文字\\n第五行文字',
+                        font_family: 'Kalam',
+                        font_size: 46,
+                        color_text: '#111827',
+                        start: 0,
+                        end: 9999,
+                    }),
+                ],
+            }];
+            window._reelsState.selectedIdx = 0;
+            _batchTableState.tabs = [{ id: 'tab_1', name: '标签1', tasks: window._reelsState.tasks }];
+            _batchTableState.activeTabId = 'tab_1';
+        })()`, sandbox);
+
+        // 2. Build 9 real subfolders each containing video files + CSV (including UTF-8 BOM, quoted commas & multiline cells)
+        const nineNames = [
+            '01_晨祷恩典', '02_每日箴言', '03_平安喜乐',
+            '04_感恩祈福', '05_家庭守望', '06_力量信心',
+            '07_宽恕释怀', '08_希望之光', '09_夜晚安息',
+        ];
+        const parentDir = path.join(tmpRoot, '9_folders');
+        fs.mkdirSync(parentDir, { recursive: true });
+        for (let i = 0; i < nineNames.length; i++) {
+            const fDir = path.join(parentDir, nineNames[i]);
+            fs.mkdirSync(fDir, { recursive: true });
+            fs.writeFileSync(path.join(fDir, 'v1.mp4'), 'video1');
+            fs.writeFileSync(path.join(fDir, 'v2.mp4'), 'video2');
+            // Use UTF-8 BOM, quoted commas, and multiline cell in CSV
+            const csvBody = '\uFEFF文件名,滚动字幕正文\r\n'
+                + `v1,"Line 1 for ${nineNames[i]}, grace"\r\n`
+                + `v2,"Multi-line\nSecond line for ${nineNames[i]}"\r\n`;
+            fs.writeFileSync(path.join(fDir, '文案.csv'), csvBody, 'utf8');
+        }
+
+        const folderTestRes = await vm.runInContext(`(async () => {
+            const helpers = window._rbtDevBatchHelpers;
+            const folderDirs = ${JSON.stringify(nineNames)}.map(n => ${JSON.stringify(parentDir)} + '/' + n);
+            const packages = [];
+            for (const d of folderDirs) packages.push(await helpers.scanDevFolderPackage(d));
+            const plans = packages.map(pkg => helpers.resolveDeveloperFolderPlan(pkg, { sourceMode: 'folder_csv_auto', fillCycle: true }));
+            const execRes = await helpers.executeDeveloperBatchBuilder(plans, {
+                targetCol: 'scroll_body',
+                collisionPolicy: 'replace',
+                removeEmptyTabs: true,
+                inheritTemplate: true,
+                syncAlignCol: true,
+            });
+            const alignRes = await window.reelsAlignAllTabs(execRes.createdTabIds, {
+                alignSourceMode: 'smart',
+                textColumn: 'scroll_body',
+                forceParallel: true,
+                silent: true,
+            });
+            return JSON.stringify({
+                tabCount: _batchTableState.tabs.length,
+                tabNames: _batchTableState.tabs.map(t => t.name),
+                firstTabScrolls: _batchTableState.tabs[0].tasks.map(tk => {
+                    const ov = (tk.overlays || []).find(o => o && o.type === 'scroll');
+                    return { baseName: tk.baseName, font: ov?.font_family, text: ov?.content, aligned: !!tk.aligned, segLen: (tk.segments || []).length };
+                }),
+                ninthTabScroll0: (_batchTableState.tabs[8].tasks[0].overlays || []).find(o => o && o.type === 'scroll')?.content || '',
+                alignColVal: document.getElementById('rbt-align-txt-col').value,
+                allTabsAligned: _batchTableState.tabs.every(t => t.tasks.every(tk => tk.aligned === true && tk.srtPath)),
+                alignResSummary: { processedTabs: alignRes.processedTabs, ok: alignRes.ok, fail: alignRes.fail },
+            });
+        })()`, sandbox);
+        const parsedFolderRes = JSON.parse(folderTestRes);
+        assert.equal(parsedFolderRes.tabCount, 9, 'Must create exact 9 tabs after cleaning empty 标签1');
+        assert.deepEqual(parsedFolderRes.tabNames, nineNames, 'All 9 tab names must match the 9 folder names identically');
+        assert.equal(parsedFolderRes.firstTabScrolls[0].text, 'Line 1 for 01_晨祷恩典, grace');
+        assert.equal(parsedFolderRes.firstTabScrolls[1].text, 'Multi-line\nSecond line for 01_晨祷恩典');
+        assert.equal(parsedFolderRes.firstTabScrolls[0].font, 'Kalam', 'Must inherit template scroll font style');
+        assert.equal(parsedFolderRes.ninthTabScroll0, 'Line 1 for 09_夜晚安息, grace');
+        assert.equal(parsedFolderRes.alignColVal, 'scroll_body', 'Align target column must default & sync to scroll_body');
+        assert.equal(parsedFolderRes.allTabsAligned, true, 'All 18 tasks across 9 tabs must be aligned with SRT + segments');
+        assert.equal(parsedFolderRes.alignResSummary.processedTabs, 9);
+        assert.equal(parsedFolderRes.alignResSummary.ok, 18);
+        assert.equal(parsedFolderRes.alignResSummary.fail, 0);
+        assert.equal(subtitleGenerateCalls.length, 18);
+
+        // 3. Verify Master Lookup Table mode + filename lookup + cycle fill + selectable target column (txtContent / overlay_body)
+        //    plus UTF-16LE BOM decoding & stored-ZIP XLSX parsing
+        const lookupParent = path.join(tmpRoot, 'lookup_dirs');
+        fs.mkdirSync(path.join(lookupParent, 'FolderAlpha'), { recursive: true });
+        fs.mkdirSync(path.join(lookupParent, 'FolderBeta'), { recursive: true });
+        fs.writeFileSync(path.join(lookupParent, 'FolderAlpha', 'a.mp4'), 'a');
+        fs.writeFileSync(path.join(lookupParent, 'FolderAlpha', 'b.mp4'), 'b');
+        fs.writeFileSync(path.join(lookupParent, 'FolderBeta', 'c.mp4'), 'c');
+
+        const buildStoredZip = (files) => {
+            const localChunks = [];
+            const centralChunks = [];
+            let offset = 0;
+            for (const { name, content } of files) {
+                const nameBuf = Buffer.from(name, 'utf8');
+                const dataBuf = Buffer.from(content, 'utf8');
+                const lh = Buffer.alloc(30);
+                lh.writeUInt32LE(0x04034b50, 0);
+                lh.writeUInt16LE(20, 4);
+                lh.writeUInt16LE(0, 8); // method 0 stored
+                lh.writeUInt32LE(dataBuf.length, 18);
+                lh.writeUInt32LE(dataBuf.length, 22);
+                lh.writeUInt16LE(nameBuf.length, 26);
+                localChunks.push(lh, nameBuf, dataBuf);
+
+                const cd = Buffer.alloc(46);
+                cd.writeUInt32LE(0x02014b50, 0);
+                cd.writeUInt16LE(20, 4);
+                cd.writeUInt16LE(20, 6);
+                cd.writeUInt16LE(0, 10);
+                cd.writeUInt32LE(dataBuf.length, 20);
+                cd.writeUInt32LE(dataBuf.length, 24);
+                cd.writeUInt16LE(nameBuf.length, 28);
+                cd.writeUInt32LE(offset, 42);
+                centralChunks.push(cd, nameBuf);
+                offset += 30 + nameBuf.length + dataBuf.length;
+            }
+            const cdSize = centralChunks.reduce((s, b) => s + b.length, 0);
+            const eocd = Buffer.alloc(22);
+            eocd.writeUInt32LE(0x06054b50, 0);
+            eocd.writeUInt16LE(files.length, 8);
+            eocd.writeUInt16LE(files.length, 10);
+            eocd.writeUInt32LE(cdSize, 12);
+            eocd.writeUInt32LE(offset, 16);
+            return new Uint8Array(Buffer.concat([...localChunks, ...centralChunks, eocd]));
+        };
+        const sampleXlsxBytes = buildStoredZip([
+            {
+                name: 'xl/sharedStrings.xml',
+                content: '<?xml version="1.0"?><sst><si><t>FolderAlpha</t></si><si><t>Alpha Script</t></si></sst>',
+            },
+            {
+                name: 'xl/worksheets/sheet1.xml',
+                content: '<?xml version="1.0"?><worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row></sheetData></worksheet>',
+            },
+        ]);
+        globalThis.__vkSampleXlsxBytes = sampleXlsxBytes;
+
+        const lookupRes = await vm.runInContext(`(async () => {
+            const helpers = window._rbtDevBatchHelpers;
+            // Test BOM decoding (UTF-16LE BOM) & stored XLSX parsing
+            const bomTxt = helpers.decodeSpreadsheetBytes(new Uint8Array([0xFF, 0xFE, 0x41, 0x00, 0x09, 0x00, 0x42, 0x00]));
+            const xlsxRows = await helpers.parseXlsxSpreadsheetBuffer(new Uint8Array(${JSON.stringify(Array.from(sampleXlsxBytes))}));
+
+            const masterCsv = [
+                '文件夹,文案',
+                'FolderBeta,"Beta Prayer Line"',
+                'FolderAlpha,"Alpha Only One Line"',
+            ].join('\\n');
+            const parsedMaster = helpers.parseDelimitedSpreadsheet(masterCsv);
+            const pkgA = await helpers.scanDevFolderPackage(${JSON.stringify(path.join(lookupParent, 'FolderAlpha'))});
+            const pkgB = await helpers.scanDevFolderPackage(${JSON.stringify(path.join(lookupParent, 'FolderBeta'))});
+            const inspected = helpers.inspectDevSpreadsheet(parsedMaster, [pkgA.folderName, pkgB.folderName], ['a', 'b', 'c']);
+            const plans = [pkgA, pkgB].map(p => helpers.resolveDeveloperFolderPlan(p, {
+                sourceMode: 'master_table',
+                masterInspected: inspected,
+                fillCycle: true,
+            }));
+            const execLookup = await helpers.executeDeveloperBatchBuilder(plans, {
+                targetCol: 'txtContent',
+                collisionPolicy: 'replace',
+                removeEmptyTabs: false,
+                inheritTemplate: false,
+                syncAlignCol: true,
+            });
+            const tabA = _batchTableState.tabs.find(t => t.name === 'FolderAlpha');
+            const tabB = _batchTableState.tabs.find(t => t.name === 'FolderBeta');
+            return JSON.stringify({
+                bomTxt,
+                xlsxRows,
+                alphaTexts: tabA.tasks.map(t => t.txtContent),
+                betaText: tabB.tasks[0].txtContent,
+                syncedAlignCol: document.getElementById('rbt-align-txt-col').value,
+                createdCount: execLookup.createdTabIds.length,
+            });
+        })()`, sandbox);
+        const parsedLookup = JSON.parse(lookupRes);
+        assert.equal(parsedLookup.bomTxt, 'A\tB');
+        assert.deepEqual(parsedLookup.xlsxRows, [['FolderAlpha', 'Alpha Script']]);
+        assert.deepEqual(parsedLookup.alphaTexts, ['Alpha Only One Line', 'Alpha Only One Line'], 'Cycle fill should repeat copy across extra folder videos');
+        assert.equal(parsedLookup.betaText, 'Beta Prayer Line');
+        assert.equal(parsedLookup.syncedAlignCol, 'txtContent');
+        assert.equal(parsedLookup.createdCount, 2);
+
+        // 4. Verify Batch Table & Developer Mode T-subtitle + Scroll-subtitle preset selection & per-tab randomization
+        const presetTestRes = await vm.runInContext(`(async () => {
+            const helpers = window._rbtDevBatchHelpers;
+            // Seed a custom scroll style preset into localStorage
+            localStorage.setItem('reels_scroll_style_presets', JSON.stringify({
+                custom_test_scroll: {
+                    font_family: 'Georgia',
+                    font_size: 48,
+                    color_text: '#fde68a',
+                    scroll_bg_enabled: true,
+                    scroll_bg_color: '#1e1b4b',
+                },
+            }));
+
+            const scrollCatalog = helpers.listAllScrollPresets();
+            const resolvedCustomById = helpers.resolveScrollStylePresetForBatch('custom:custom_test_scroll');
+            const resolvedBuiltinFirst = scrollCatalog.allItems.find(it => !it.isCustom);
+            const resolvedBuiltinByName = resolvedBuiltinFirst ? helpers.resolveScrollStylePresetForBatch(resolvedBuiltinFirst.name) : null;
+
+            // Verify applying scroll preset preserves existing scroll text & title
+            const sampleTask = {
+                id: 't_scroll_keep',
+                baseName: 'sample',
+                overlays: [window.ReelsOverlay.createScrollOverlay({ scroll_title: 'Keep Title', content: 'Keep Scroll Body\\nLine 2' })],
+            };
+            helpers.applyScrollStylePresetToTask(sampleTask, 'custom:custom_test_scroll');
+            const sampleScrollOv = sampleTask.overlays.find(o => o && o.type === 'scroll');
+            const sampleDisplayLabel = helpers.getScrollStyleDisplayLabelForTask(sampleTask);
+
+            // Verify random pools & per-tab distinct randomization across all 9 folders
+            const subPoolAll = helpers.getPresetCandidatePool('subtitle', 'ALL');
+            const scrollPoolAll = helpers.getPresetCandidatePool('scroll', 'ALL');
+            const scrollPoolCustom = helpers.getPresetCandidatePool('scroll', '__custom__');
+            const firstScrollCat = (scrollCatalog.categorized.find(g => !g.category.startsWith('💾')) || {}).category || 'ALL';
+            const scrollPoolCat = helpers.getPresetCandidatePool('scroll', firstScrollCat);
+
+            const folderDirs = ${JSON.stringify(nineNames)}.map(n => ${JSON.stringify(parentDir)} + '/' + n);
+            const packages = [];
+            for (const d of folderDirs) packages.push(await helpers.scanDevFolderPackage(d));
+            const plans = packages.map(pkg => helpers.resolveDeveloperFolderPlan(pkg, { sourceMode: 'folder_csv_auto', fillCycle: true }));
+
+            const execRand = await helpers.executeDeveloperBatchBuilder(plans, {
+                targetCol: 'scroll_body',
+                collisionPolicy: 'replace',
+                removeEmptyTabs: false,
+                inheritTemplate: true,
+                syncAlignCol: true,
+                subtitleAssign: { mode: 'random_per_tab', category: 'ALL' },
+                scrollAssign: { mode: 'random_per_tab', category: 'ALL' },
+            });
+
+            const createdTabs = execRand.createdTabIds.map(id => _batchTableState.tabs.find(t => t.id === id));
+            const perTabSubPresets = createdTabs.map(t => t.tasks[0]._subtitlePreset || '');
+            const perTabScrollIds = createdTabs.map(t => (t.tasks[0].overlays || []).find(o => o && o.type === 'scroll')?.scroll_style_preset_id || '');
+            const perTabScrollLabels = createdTabs.map(t => helpers.getScrollStyleDisplayLabelForTask(t.tasks[0]));
+            const samePresetWithinEachTab = createdTabs.every(t => {
+                const sub0 = t.tasks[0]._subtitlePreset;
+                const sc0 = (t.tasks[0].overlays || []).find(o => o && o.type === 'scroll')?.scroll_style_preset_id;
+                return t.tasks.every(tk => tk._subtitlePreset === sub0 && ((tk.overlays || []).find(o => o && o.type === 'scroll')?.scroll_style_preset_id === sc0));
+            });
+            const preservedScrollTexts = createdTabs.map(t => (t.tasks[0].overlays || []).find(o => o && o.type === 'scroll')?.content || '');
+
+            // Fixed scroll + category-filtered random T-subtitle test
+            const catData = window.ReelsStyleEngine.getPresetsByCategory();
+            const firstSubCat = catData.categorized[0]?.category || 'ALL';
+            const execFixed = await helpers.executeDeveloperBatchBuilder(plans.slice(0, 2), {
+                targetCol: 'scroll_body',
+                collisionPolicy: 'replace',
+                removeEmptyTabs: false,
+                inheritTemplate: true,
+                subtitleAssign: { mode: 'random_per_tab', category: firstSubCat },
+                scrollAssign: { mode: 'fixed', preset: resolvedBuiltinFirst?.key || '' },
+            });
+            const fixedTabs = execFixed.createdTabIds.map(id => _batchTableState.tabs.find(t => t.id === id));
+            const fixedScrollIds = fixedTabs.map(t => (t.tasks[0].overlays || []).find(o => o && o.type === 'scroll')?.scroll_style_preset_id || '');
+
+            return JSON.stringify({
+                builtinScrollCount: scrollCatalog.allItems.filter(it => !it.isCustom).length,
+                customScrollResolvedId: resolvedCustomById?.id || '',
+                builtinResolvedByNameId: resolvedBuiltinByName?.id || '',
+                samplePreservedTitle: sampleScrollOv?.scroll_title || '',
+                samplePreservedContent: sampleScrollOv?.content || '',
+                sampleAppliedFont: sampleScrollOv?.font_family || '',
+                sampleAppliedBgColor: sampleScrollOv?.scroll_bg_color || '',
+                sampleDisplayLabel,
+                subPoolCount: subPoolAll.length,
+                scrollPoolCount: scrollPoolAll.length,
+                scrollCustomCount: scrollPoolCustom.length,
+                scrollCatCount: scrollPoolCat.length,
+                perTabSubPresets,
+                distinctSubCount: new Set(perTabSubPresets.filter(Boolean)).size,
+                allSubValid: perTabSubPresets.every(k => Boolean(window.REELS_BUILTIN_PRESETS[k])),
+                perTabScrollIds,
+                distinctScrollCount: new Set(perTabScrollIds.filter(Boolean)).size,
+                allScrollLabelsNonEmpty: perTabScrollLabels.every(Boolean),
+                samePresetWithinEachTab,
+                preservedFirstText: preservedScrollTexts[0] || '',
+                preservedNinthText: preservedScrollTexts[8] || '',
+                fixedScrollExpectedId: resolvedBuiltinFirst?.id || '',
+                fixedScrollIds,
+            });
+        })()`, sandbox);
+        const parsedPresetRes = JSON.parse(presetTestRes);
+        assert.ok(parsedPresetRes.builtinScrollCount >= 200, 'Built-in scroll preset catalog must load from reels-presets-init.js');
+        assert.equal(parsedPresetRes.customScrollResolvedId, 'custom:custom_test_scroll');
+        assert.ok(parsedPresetRes.builtinResolvedByNameId, 'Should resolve scroll preset by display name');
+        assert.equal(parsedPresetRes.samplePreservedTitle, 'Keep Title');
+        assert.equal(parsedPresetRes.samplePreservedContent, 'Keep Scroll Body\nLine 2');
+        assert.equal(parsedPresetRes.sampleAppliedFont, 'Georgia');
+        assert.equal(parsedPresetRes.sampleAppliedBgColor, '#1e1b4b');
+        assert.ok(parsedPresetRes.sampleDisplayLabel.includes('custom_test_scroll'));
+        assert.ok(parsedPresetRes.subPoolCount >= 20, 'T-subtitle preset pool should load built-ins');
+        assert.ok(parsedPresetRes.scrollPoolCount > parsedPresetRes.builtinScrollCount, 'Scroll pool should include built-in + custom');
+        assert.equal(parsedPresetRes.scrollCustomCount, 1);
+        assert.ok(parsedPresetRes.scrollCatCount >= 1);
+        assert.equal(parsedPresetRes.distinctSubCount, 9, 'All 9 created folder tabs should get 9 distinct random T-subtitle presets');
+        assert.equal(parsedPresetRes.allSubValid, true, 'All randomly assigned T-subtitle presets must exist in REELS_BUILTIN_PRESETS');
+        assert.equal(parsedPresetRes.distinctScrollCount, 9, 'All 9 created folder tabs should get 9 distinct random Scroll presets');
+        assert.equal(parsedPresetRes.allScrollLabelsNonEmpty, true);
+        assert.equal(parsedPresetRes.samePresetWithinEachTab, true, 'Tasks inside the same tab should inherit that tab preset');
+        assert.equal(parsedPresetRes.preservedFirstText, 'Line 1 for 01_晨祷恩典, grace');
+        assert.equal(parsedPresetRes.preservedNinthText, 'Line 1 for 09_夜晚安息, grace');
+        assert.deepEqual(
+            parsedPresetRes.fixedScrollIds,
+            [parsedPresetRes.fixedScrollExpectedId, parsedPresetRes.fixedScrollExpectedId],
+            'Fixed scroll mode must apply identical scroll preset across created tabs',
+        );
+
+        // 5. Verify UI buttons & modal controls for Batch + Developer T/Scroll presets
+        const batchSrc = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
+        assert.ok(batchSrc.includes('id="rbt-dev-batch-btn"'), 'Batch table toolbar must expose Developer Batch Builder button');
+        assert.ok(batchSrc.includes('id="rbt-align-all-tabs-btn"'), 'Batch table toolbar must expose Align All Tabs button');
+        assert.ok(batchSrc.includes('option value="scroll_body"'), 'Developer Batch Builder modal must default target column to scroll_body');
+        assert.ok(batchSrc.includes('id="rbt-scroll-tpl-trigger"'), 'Batch toolbar must expose Scroll subtitle preset picker button');
+        assert.ok(batchSrc.includes('id="rbt-apply-batch-scroll"'), 'Batch toolbar must expose Apply Scroll preset button');
+        assert.ok(batchSrc.includes('id="rbt-random-batch-sub"'), 'Batch toolbar must expose Random T-subtitle preset button');
+        assert.ok(batchSrc.includes('id="rbt-random-batch-scroll"'), 'Batch toolbar must expose Random Scroll preset button');
+        assert.ok(batchSrc.includes('class="rbt-scroll-tpl-trigger'), 'Batch table rows must expose per-row Scroll preset picker');
+        assert.ok(batchSrc.includes('id="rbt-dev-sub-mode"'), 'Developer modal must expose T-subtitle assignment mode selector');
+        assert.ok(batchSrc.includes('id="rbt-dev-scroll-mode"'), 'Developer modal must expose Scroll assignment mode selector');
+        assert.ok(batchSrc.includes('id="rbt-dev-reroll-presets-btn"'), 'Developer modal must expose reroll presets button');
+    } finally {
+        for (const id of pendingTimers) clearTimeout(id);
+        pendingTimers.clear();
+        delete globalThis.__vkSampleXlsxBytes;
+        rmTree(tmpRoot);
+    }
+});
+
+test('Christmas 2026 Holiday Innovations: 10 animated icons (sticker+cursor), 6 NA emblems, 3 text backings, 10 T-subtitles (sub-349..358) & 12 scroll cards (sc-267..278) render cleanly', () => {
+    let saveDepth = 0;
+    const makeCtx = () => {
+        const calls = [];
+        const ctx = {
+            _calls: calls,
+            canvas: { width: 1080, height: 1920 },
+            font: '700 44px Playfair Display',
+            fillStyle: '#FFFFFF',
+            strokeStyle: '#000000',
+            lineWidth: 1,
+            lineCap: 'round',
+            lineJoin: 'round',
+            shadowColor: 'transparent',
+            shadowBlur: 0,
+            shadowOffsetX: 0,
+            shadowOffsetY: 0,
+            globalAlpha: 1,
+            globalCompositeOperation: 'source-over',
+            textAlign: 'center',
+            textBaseline: 'middle',
+            save() { saveDepth++; calls.push('save'); },
+            restore() { saveDepth--; assert.ok(saveDepth >= 0, `Unmatched restore(): depth=${saveDepth}`); calls.push('restore'); },
+            beginPath() { calls.push('bp'); },
+            closePath() {},
+            moveTo(x, y) { calls.push(`m:${Math.round(x * 100)},${Math.round(y * 100)}`); },
+            lineTo(x, y) { calls.push(`l:${Math.round(x * 100)},${Math.round(y * 100)}`); },
+            quadraticCurveTo() {},
+            bezierCurveTo() {},
+            arc(x, y, r) { calls.push(`a:${Math.round(x * 100)},${Math.round(y * 100)},${Math.round(r * 100)}`); },
+            ellipse() {},
+            rect() {},
+            clip() {},
+            translate(x, y) { calls.push(`tr:${Math.round(x * 100)},${Math.round(y * 100)}`); },
+            rotate(a) { calls.push(`rot:${a.toFixed(3)}`); },
+            scale(x, y) { calls.push(`sc:${x.toFixed(3)},${y.toFixed(3)}`); },
+            setLineDash() {},
+            fill() { calls.push('fill'); },
+            stroke() { calls.push('stroke'); },
+            fillRect(x, y, w, h) { calls.push(`fr:${Math.round(x)},${Math.round(y)},${Math.round(w)},${Math.round(h)}`); },
+            strokeRect() {},
+            clearRect() {},
+            drawImage() {},
+            fillText(t, x, y) { calls.push(`ft:${t}@${Math.round(x)},${Math.round(y)}`); },
+            strokeText() {},
+            measureText(t) { return { width: String(t || '').length * 22 }; },
+            createLinearGradient() { return { addColorStop() {} }; },
+            createRadialGradient() { return { addColorStop() {} }; },
+            createPattern() { return null; },
+        };
+        return ctx;
+    };
+
+    const assets = require(path.join(ROOT, 'src/reels-intro-assets.js'));
+    const fakeDoc = {
+        visibilityState: 'visible',
+        createElement(tag) {
+            if (tag === 'canvas') {
+                return { width: 1080, height: 1920, _ctx: null, getContext() { return this._ctx || (this._ctx = makeCtx()); } };
+            }
+            return { style: {} };
+        },
+    };
+    const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+        window: { REELS_INTRO_ASSETS: assets, addEventListener() {} },
+        document: fakeDoc,
+        Image: class { set src(v) { this._src = v; } },
+    });
+    loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-anim-engine.js', sandbox);
+    sandbox.ReelsAnimEngine = sandbox.window.ReelsAnimEngine;
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-presets-init.js', sandbox);
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+
+    const {
+        ReelsOverlay,
+        ReelsBrushEngine,
+        ReelsCanvasRenderer,
+        REELS_BUILTIN_SCROLL_STYLE_PRESETS,
+        resolveBuiltinPreset,
+        HOLIDAY_ICON_CATALOG,
+        drawHolidayStickerIcon,
+        drawSpeechWritingTip,
+    } = sandbox.window;
+
+    // 1. 10 new 2026 Christmas icons work in catalog, animated sticker, AND typewriter cursor
+    const newXmasIcons = [
+        'xmas_vinyl_carol',
+        'xmas_wax_seal_holly',
+        'xmas_nordic_straw_star',
+        'xmas_vintage_post_stamp',
+        'xmas_cinnamon_orange',
+        'xmas_champagne_cranberry',
+        'xmas_starlight_lantern',
+        'xmas_sugar_plum_bow',
+        'xmas_snowy_cabin',
+        'xmas_nutcracker_drum',
+    ];
+    for (const id of newXmasIcons) {
+        const entry = HOLIDAY_ICON_CATALOG.find(it => it && it.id === id);
+        assert.ok(entry && !entry.hiddenFromStickerPicker, `Icon ${id} must be visible in HOLIDAY_ICON_CATALOG`);
+        assert.equal(sandbox.window.isImageOrVectorWritingTip(id), true, `Icon ${id} must register as writing cursor`);
+        const cA = makeCtx();
+        const cB = makeCtx();
+        saveDepth = 0;
+        assert.strictEqual(drawHolidayStickerIcon(cA, id, 200, 200, 120, { time: 0 }), true);
+        assert.strictEqual(drawHolidayStickerIcon(cB, id, 200, 200, 120, { time: 0.45 }), true);
+        assert.strictEqual(saveDepth, 0, `${id} sticker must balance save/restore`);
+        assert.notDeepStrictEqual(cA._calls, cB._calls, `${id} must animate between t=0 and t=0.45`);
+
+        const tA = makeCtx();
+        saveDepth = 0;
+        drawSpeechWritingTip(tA, id, 300, 500, 42, -6, 0.25);
+        assert.strictEqual(saveDepth, 0, `${id} cursor must balance save/restore`);
+    }
+
+    // 2. 6 new NA Christmas emblems (78 -> 84) & 3 new text backings render cleanly
+    const newNaEmblems = [
+        'na_xmas_wax_seal',
+        'na_xmas_straw_star',
+        'na_xmas_cinnamon_orange',
+        'na_xmas_vintage_stamp',
+        'na_xmas_starlight_lantern',
+        'na_xmas_ballet_bow',
+    ];
+    assert.strictEqual(Object.keys(ReelsOverlay.NA_PRAYER_EMBLEM_META).length, 84);
+    for (const em of newNaEmblems) {
+        assert.ok(ReelsOverlay.NA_PRAYER_EMBLEM_META[em], `Missing emblem ${em}`);
+    }
+    const newBackings = ['xmas_frosted_glass_capsule', 'xmas_stamp_scallop_strip', 'xmas_coquette_ribbon_tag'];
+    const backingCtx = makeCtx();
+    for (const bk of newBackings) {
+        assert.equal(ReelsBrushEngine.isTextBackingStyle(bk), true, `${bk} must register in TEXT_BACKING_STYLES`);
+        saveDepth = 0;
+        ReelsBrushEngine.drawTextCutoutBacking(backingCtx, [{
+            text: 'Silent Night, Holy Night',
+            x: 160,
+            y: 900,
+            w: 480,
+            h: 64,
+            fontSize: 52,
+        }], { style: bk, color: '#DCE8F5', opacity: 0.92, padX: 24, padTop: 8, padBottom: 8 });
+        assert.strictEqual(saveDepth, 0, `${bk} drawTextCutoutBacking must balance save/restore`);
+    }
+
+    // 3. All 10 new Christmas T-subtitle presets sub-349..sub-358 resolve and render cleanly
+    const mockCanvas = { width: 1080, height: 1920, getContext: () => makeCtx() };
+    const subRenderer = new ReelsCanvasRenderer(mockCanvas);
+    const sampleSeg = {
+        start: 0,
+        end: 3.6,
+        text: 'Peace on earth this Christmas night',
+        words: [
+            { word: 'Peace', start: 0, end: 0.6 },
+            { word: 'on', start: 0.6, end: 1.0 },
+            { word: 'earth', start: 1.0, end: 1.6 },
+            { word: 'this', start: 1.6, end: 2.1 },
+            { word: 'Christmas', start: 2.1, end: 2.9 },
+            { word: 'night', start: 2.9, end: 3.6 },
+        ],
+    };
+    for (let s = 349; s <= 358; s++) {
+        const subId = `sub-${s}`;
+        const resolved = resolveBuiltinPreset(subId);
+        assert.ok(resolved && resolved.kind === 'subtitle' && resolved.preset, `${subId} must resolve cleanly`);
+        saveDepth = 0;
+        subRenderer.renderSubtitle(resolved.preset, sampleSeg, 2.2, 1080, 1920, false, false);
+        assert.strictEqual(saveDepth, 0, `${subId} renderSubtitle must balance save/restore`);
+    }
+
+    // 4. All 12 new Christmas 2026 scroll presets sc-267..sc-278 & aliases scroll-267..scroll-278 render cleanly
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 278);
+    const scCtx = makeCtx();
+    for (let n = 267; n <= 278; n++) {
+        const scId = `sc-${n}`;
+        const resolved = resolveBuiltinPreset(scId);
+        const alias = resolveBuiltinPreset(`scroll-${n}`);
+        assert.ok(resolved && resolved.kind === 'scroll_style' && resolved.id === scId, `${scId} must resolve`);
+        assert.ok(alias && alias.name === resolved.name, `scroll-${n} must alias ${scId}`);
+        const st = resolved.style;
+        if (n >= 271) {
+            assert.ok(ReelsBrushEngine.CARD_BACKGROUND_STYLES[st.bg_style]?.breakthroughSpec, `${scId} board ${st.bg_style} must define breakthroughSpec`);
+        } else {
+            assert.equal(st.scroll_body_bg_mode, 'inline', `${scId} should use floating per-line capsule mode`);
+        }
+        saveDepth = 0;
+        const ov = ReelsOverlay.createScrollOverlay({
+            ...st,
+            scroll_title: 'CHRISTMAS GRACE 2026',
+            content: 'Glory to the newborn King,\nPeace and mercy softly sing.\nAmen.',
+            start: 0,
+            end: 8,
+            _taskSegments: [
+                { start: 0, end: 3.5, text: 'Glory to the newborn King,' },
+                { start: 3.5, end: 6.5, text: 'Peace and mercy softly sing.' },
+                { start: 6.5, end: 8.0, text: 'Amen.' },
+            ],
+        });
+        ReelsOverlay.drawOverlay(scCtx, ov, 2.1, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${scId} drawOverlay must balance save/restore`);
+    }
+
+    // 5. Verify UI controls expose new icons & backings
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    const htmlSrc = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    for (const key of [...newBackings, 'xmas_liquid_frost_glass', 'xmas_emerald_foil_oval', 'xmas_vinyl_carol', 'xmas_sugar_plum_bow']) {
+        assert.ok(panelSrc.includes(key), `Overlay panel UI must expose ${key}`);
+    }
+    for (const ic of newXmasIcons) {
+        assert.ok(htmlSrc.includes(`value="${ic}"`), `index.html cursor selector must include ${ic}`);
     }
 });

@@ -4595,6 +4595,7 @@ function _renderBatchTable() {
                         <button class="rbt-btn" id="rbt-repeat-maker-btn" style="padding:2px 9px;font-size:11px;background:linear-gradient(135deg,rgba(245,158,11,0.25),rgba(234,88,12,0.25));border:1px solid rgba(251,191,36,0.55);color:#fde68a;font-weight:700;" title="多文件夹分组循环添加背景素材（如5个文件夹各24个=120个）+ 人声/文案 1~24 循环铺满">🔁 重复制作</button>
                         <button class="rbt-btn" id="rbt-bulk-create-btn" style="padding:2px 8px;font-size:11px;background:rgba(124,92,255,0.15);border:1px solid rgba(124,92,255,0.3);color:#b8a0ff;font-weight:600;" title="类似Canva大量制作：表格数据 × 覆层模板 = 批量任务">🧩 大量制作</button>
                         <button class="rbt-btn" id="rbt-import-material-groups-btn" style="padding:2px 8px;font-size:11px;background:rgba(76,158,255,0.12);border:1px solid rgba(76,158,255,0.3);color:#8fc7ff;" title="选择总文件夹；一级子文件夹各生成一行：音频 + 多视频拼接循环">📦 导入素材组</button>
+                        <button class="rbt-btn" id="rbt-dev-batch-btn" style="padding:2px 9px;font-size:11px;background:linear-gradient(135deg,rgba(14,165,233,0.28),rgba(99,102,241,0.28));border:1px solid rgba(56,189,248,0.6);color:#bae6fd;font-weight:700;" title="选多文件夹/总目录 + 读取文件夹内 CSV 或总查找表格：按文件夹名一键建多标签页、填入指定列(默认滚动字幕正文)并一键对齐全部标签字幕">🛠️ 开发者填表建页</button>
                         <button class="rbt-btn" id="rbt-insert-folder-btn" style="padding:2px 8px;font-size:11px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35);color:#86efac;" title="给勾选任务设置同一个插入素材文件夹">📁 插入素材文件夹</button>
                         <span style="font-size:11px;color:#fde68a;">插入时长</span>
                         <select id="rbt-insert-duration-mode" style="height:22px;font-size:10px;">
@@ -4781,6 +4782,7 @@ function _renderBatchTable() {
                         </div>
                         <button class="rbt-btn" id="rbt-align-all-btn" style="padding:2px 8px;font-size:11px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#ccc;">一键对齐字幕</button>
                         <button class="rbt-btn" id="rbt-align-multikey-btn" style="padding:2px 8px;font-size:11px;background:rgba(34,197,94,0.12);border:1px solid rgba(74,222,128,0.35);color:#86efac;" title="按云端转录设置的并发数并行对齐（Deepgram 支持 20~50 并发）">⚡ 并发对齐字幕</button>
+                        <button class="rbt-btn" id="rbt-align-all-tabs-btn" style="padding:2px 8px;font-size:11px;background:rgba(14,165,233,0.16);border:1px solid rgba(56,189,248,0.45);color:#bae6fd;font-weight:600;" title="按当前所选「选列 / 对齐模型 / 语种」遍历并一键对齐全部标签页的字幕">🌐 全部标签对齐</button>
                         <button class="rbt-btn" id="rbt-view-records-btn" style="padding:2px 8px;font-size:11px;background:rgba(59,130,246,0.15);border:1px solid rgba(96,165,250,0.35);color:#93c5fd;" title="查看每个片段发送给 Deepgram/Groq 的请求时间、响应耗时及详细记录">📜 片段发送记录</button>
                         <button class="rbt-btn" id="rbt-clear-all-cache-btn" style="padding:2px 8px;font-size:11px;background:rgba(255,100,100,0.1);border:1px solid rgba(255,100,100,0.3);color:#f88;" title="清除当前表格所有媒体文件的音频识别缓存">全局清缓存</button>
                         <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#999;cursor:pointer;" title="即使已有 SRT/已对齐，也重新从候选文案里查找匹配并重新生成 SRT；会复用已有语音识别缓存"><input type="checkbox" id="rbt-force-realign" style="margin:0;transform:scale(0.8);"> 强制重新查找/对齐</label>
@@ -4803,11 +4805,18 @@ function _renderBatchTable() {
                         <button class="rbt-btn" id="rbt-ai-preset-btn" style="padding:2px 8px;font-size:11px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#ccc;" title="一键覆盖选中行参数">任务预设设置</button>
                         <button class="rbt-btn" id="rbt-import-task-preset-btn" style="padding:2px 6px;font-size:10px;background:rgba(100,100,255,0.1);border:1px solid rgba(100,100,255,0.2);color:#8b8bfa;" title="导入任务组合预设 JSON 文件">📥</button>
                         <span style="color:rgba(255,255,255,0.2);margin:0 2px;">|</span>
-                        <select id="rbt-batch-sub-tpl" style="display:none;"><option value="">动态字幕模版...</option>${batchSubOpts}</select>
-                        <div id="rbt-sub-tpl-trigger" class="rbt-select rbt-select-trigger" style="width:130px;height:24px;font-size:11px;padding:0 8px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);color:#ccc;display:flex;align-items:center;">
-                            <span id="rbt-sub-tpl-label" style="flex:1;">动态字幕模版...</span><span style="font-size:8px;">▼</span>
+                        <select id="rbt-batch-sub-tpl" style="display:none;"><option value="">T字幕效果...</option>${batchSubOpts}</select>
+                        <div id="rbt-sub-tpl-trigger" class="rbt-select rbt-select-trigger" style="width:126px;height:24px;font-size:11px;padding:0 8px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);color:#ccc;display:flex;align-items:center;" title="点击搜索并选择 T字幕样式效果">
+                            <span id="rbt-sub-tpl-label" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">T字幕效果...</span><span style="font-size:8px;">▼</span>
                         </div>
-                        <button class="rbt-btn" id="rbt-apply-batch-sub" style="padding:2px 8px;font-size:11px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#ccc;">应用</button>
+                        <button class="rbt-btn" id="rbt-apply-batch-sub" style="padding:2px 8px;font-size:11px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#ccc;" title="将所选 T字幕效果应用到勾选行">应用T</button>
+                        <button class="rbt-btn" id="rbt-random-batch-sub" style="padding:2px 7px;font-size:11px;background:rgba(168,85,247,0.15);border:1px solid rgba(192,132,252,0.4);color:#e9d5ff;" title="为勾选行随机分配不同的 T字幕效果预设">🎲随机T</button>
+                        <input type="hidden" id="rbt-batch-scroll-tpl" value="">
+                        <div id="rbt-scroll-tpl-trigger" class="rbt-select rbt-select-trigger" style="width:132px;height:24px;font-size:11px;padding:0 8px;background:rgba(14,165,233,0.12);border:1px solid rgba(56,189,248,0.35);color:#bae6fd;display:flex;align-items:center;" title="点击搜索并选择滚动字幕样式效果（sc-01 ~ sc-266 / 我的样式，保留每行文案不覆盖）">
+                            <span id="rbt-scroll-tpl-label" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">滚动字幕效果...</span><span style="font-size:8px;">▼</span>
+                        </div>
+                        <button class="rbt-btn" id="rbt-apply-batch-scroll" style="padding:2px 8px;font-size:11px;background:rgba(14,165,233,0.18);border:1px solid rgba(56,189,248,0.4);color:#e0f2fe;" title="将所选滚动字幕效果应用到勾选行（保留各自滚动正文）">应用滚动</button>
+                        <button class="rbt-btn" id="rbt-random-batch-scroll" style="padding:2px 7px;font-size:11px;background:rgba(14,165,233,0.16);border:1px solid rgba(56,189,248,0.42);color:#bae6fd;" title="为勾选行随机分配不同的滚动字幕效果预设（保留各自滚动正文）">🎲随机滚动</button>
                         <button class="rbt-btn" id="rbt-apply-first-subtitle-style" style="padding:2px 8px;font-size:11px;background:rgba(255,193,7,0.12);border:1px solid rgba(255,193,7,0.28);color:#ffd166;" title="把当前字幕模板只应用到每行第一个动态字幕，作为标题样式">首句标题</button>
                         <label style="display:flex;align-items:center;gap:3px;font-size:10px;color:#999;" title="首句标题 X 位置百分比，留空则使用预设/全局位置">X
                             <input type="number" id="rbt-first-sub-x" min="0" max="100" step="1" placeholder="%" style="width:42px;height:22px;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.1);color:#ccc;padding:0 3px;font-size:10px;">
@@ -4859,7 +4868,8 @@ function _renderBatchTable() {
                             <!-- 元数据与配置列 -->
                             <th class="rbt-col-act rbt-grp-base">操作</th>
                             <th class="rbt-col-insert rbt-grp-base">🎬 插入素材</th>
-                            <th class="rbt-col-tpl rbt-grp-base">动态字幕模版</th>
+                            <th class="rbt-col-tpl rbt-grp-base">T字幕效果</th>
+                            <th class="rbt-col-tpl rbt-grp-base">滚动字幕效果</th>
                             <th class="rbt-col-tpl rbt-grp-base">覆层预设</th>
                             <th class="rbt-col-dur rbt-grp-base">时长(s)</th>
                             <th class="rbt-col-exportname rbt-grp-base"><div class="rbt-th-wrap"><span>导出命名</span><button class="rbt-th-paste" data-paste-col="exportName" title="从剪贴板粘贴到该列">📋</button><button class="rbt-th-clear" data-clear-col="exportName" title="清空该列">清</button></div></th>
@@ -5924,6 +5934,7 @@ function _renderBatchRow(task, idx, subtitlePresets, cardTemplates, textcards, s
         pipContent = `<span class="rbt-file-name" style="width:100%;" title="">${pipContent}</span>`;
     }
 
+    const scrollStyleLabel = _getScrollStyleDisplayLabelForTask(task);
     const subTplOptions = _renderSubtitlePresetOptions(subtitlePresets, task._subtitlePreset || '');
     const cardTplOptions = _renderOverlayPresetOptions(cardTemplates, task._overlayPresetName || '');
 
@@ -5975,8 +5986,14 @@ function _renderBatchRow(task, idx, subtitlePresets, cardTemplates, textcards, s
                 </div>
             </td>
             <td class="rbt-col-tpl rbt-grp-base">
-                <div class="rbt-sub-tpl-trigger rbt-select" data-idx="${idx}" style="cursor:pointer;font-size:10px;padding:0 4px;height:22px;display:flex;align-items:center;justify-content:space-between;user-select:none;" title="点击选择字幕模板（含样式预览）">
+                <div class="rbt-sub-tpl-trigger rbt-select" data-idx="${idx}" style="cursor:pointer;font-size:10px;padding:0 4px;height:22px;display:flex;align-items:center;justify-content:space-between;user-select:none;" title="点击选择 T字幕效果预设（含样式预览）">
                     <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${task._subtitlePreset ? _escHtml(task._subtitlePreset) : '默认'}</span>
+                    <span style="font-size:8px;margin-left:2px;flex-shrink:0;">▼</span>
+                </div>
+            </td>
+            <td class="rbt-col-tpl rbt-grp-base">
+                <div class="rbt-scroll-tpl-trigger rbt-select" data-idx="${idx}" style="cursor:pointer;font-size:10px;padding:0 4px;height:22px;display:flex;align-items:center;justify-content:space-between;user-select:none;" title="点击选择滚动字幕效果预设（保留本行滚动正文）">
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${scrollStyleLabel ? '#bae6fd' : ''};">${scrollStyleLabel ? _escHtml(scrollStyleLabel) : '默认'}</span>
                     <span style="font-size:8px;margin-left:2px;flex-shrink:0;">▼</span>
                 </div>
             </td>
@@ -6358,7 +6375,7 @@ function _renderBatchRow(task, idx, subtitlePresets, cardTemplates, textcards, s
     `;
   } catch (renderErr) {
     console.error(`[BatchTable] _renderBatchRow(${idx}) error:`, renderErr);
-    return `<tr data-idx="${idx}"><td colspan="30" style="color:#f66;padding:8px;">⚠️ 行 ${idx+1} 渲染错误: ${renderErr.message}</td></tr>`;
+    return `<tr data-idx="${idx}"><td colspan="31" style="color:#f66;padding:8px;">⚠️ 行 ${idx+1} 渲染错误: ${renderErr.message}</td></tr>`;
   }
 }
 
@@ -7110,15 +7127,39 @@ function _bindBatchTableEvents() {
     // ══ Batch template apply ══
     container.querySelector('#rbt-apply-batch-sub')?.addEventListener('click', () => {
         const val = container.querySelector('#rbt-batch-sub-tpl')?.value;
-        if (!val) { alert('请先选择字幕模板'); return; }
+        if (!val) { alert('请先选择 T字幕效果'); return; }
         const indices = _getSelectedIndices();
         if (indices.length === 0) { alert('请先勾选需要批量设置的行'); return; }
         for (const idx of indices) {
             const task = window._reelsState.tasks[idx];
             if (task) task._subtitlePreset = val;
         }
+        _syncTasksToActiveTab();
         _renderBatchTable();
-        alert(`✅ 已将字幕模板「${val}」应用到 ${indices.length} 行`);
+        if (typeof _batchAutoSave === 'function') _batchAutoSave();
+        alert(`✅ 已将 T字幕效果「${val}」应用到 ${indices.length} 行`);
+    });
+
+    container.querySelector('#rbt-random-batch-sub')?.addEventListener('click', () => {
+        const indices = _getSelectedIndices();
+        if (indices.length === 0) { alert('请先勾选需要随机分配 T字幕效果的行'); return; }
+        const pool = _getPresetCandidatePool('subtitle', 'ALL');
+        if (pool.length === 0) { alert('暂无可用 T字幕效果预设'); return; }
+        const used = new Set();
+        for (const idx of indices) {
+            const task = window._reelsState.tasks[idx];
+            if (!task) continue;
+            const picked = _pickDistinctRandomPreset(pool, used);
+            if (picked) task._subtitlePreset = picked.key;
+        }
+        _syncTasksToActiveTab();
+        _skipNextApply = true;
+        _renderBatchTable();
+        if (window._reelsState?.selectedIdx >= 0 && typeof reelsSelectTask === 'function') {
+            reelsSelectTask(window._reelsState.selectedIdx);
+        }
+        if (typeof _batchAutoSave === 'function') _batchAutoSave();
+        if (typeof showToast === 'function') showToast(`🎲 已为 ${indices.length} 行随机分配不同的 T字幕效果`, 'success');
     });
 
     container.querySelector('#rbt-apply-first-subtitle-style')?.addEventListener('click', () => {
@@ -7162,12 +7203,79 @@ function _bindBatchTableEvents() {
             _openStyledPresetPicker(subTplTrigger, currentVal, (val) => {
                 if (subTplSelect) subTplSelect.value = val;
                 if (subTplLabel) {
-                    subTplLabel.textContent = val || '动态字幕模版...';
+                    subTplLabel.textContent = val || 'T字幕效果...';
                     subTplLabel.style.color = val ? '#fff' : '';
                 }
             });
         });
     }
+
+    const scrollTplTrigger = container.querySelector('#rbt-scroll-tpl-trigger');
+    const scrollTplInput = container.querySelector('#rbt-batch-scroll-tpl');
+    const scrollTplLabel = container.querySelector('#rbt-scroll-tpl-label');
+    if (scrollTplTrigger) {
+        scrollTplTrigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const currentVal = scrollTplInput?.value || '';
+            _openScrollStylePicker(scrollTplTrigger, currentVal, (val, displayName) => {
+                if (scrollTplInput) scrollTplInput.value = val;
+                if (scrollTplLabel) {
+                    scrollTplLabel.textContent = displayName || val || '滚动字幕效果...';
+                    scrollTplLabel.style.color = val ? '#fff' : '#bae6fd';
+                }
+            });
+        });
+    }
+    container.querySelector('#rbt-apply-batch-scroll')?.addEventListener('click', () => {
+        const val = container.querySelector('#rbt-batch-scroll-tpl')?.value;
+        if (!val) { alert('请先点击「滚动字幕效果...」选择样式'); return; }
+        const indices = _getSelectedIndices();
+        if (indices.length === 0) { alert('请先勾选需要批量设置滚动效果的行'); return; }
+        let appliedLabel = val;
+        for (const idx of indices) {
+            const task = window._reelsState.tasks[idx];
+            if (!task) continue;
+            const res = _applyScrollStylePresetToTask(task, val, { createIfMissing: true });
+            if (res?.name) appliedLabel = res.name;
+        }
+        _syncTasksToActiveTab();
+        _skipNextApply = true;
+        _renderBatchTable();
+        if (window._reelsState?.selectedIdx >= 0 && typeof reelsSelectTask === 'function') {
+            const curTask = window._reelsState.tasks[window._reelsState.selectedIdx];
+            if (curTask && window._reelsState.overlayProxy?.overlayMgr) {
+                window._reelsState.overlayProxy.overlayMgr.overlays = curTask.overlays ? [...curTask.overlays] : [];
+            }
+            reelsSelectTask(window._reelsState.selectedIdx);
+        }
+        if (typeof _batchAutoSave === 'function') _batchAutoSave();
+        alert(`✅ 已将滚动字幕效果「${appliedLabel}」应用到 ${indices.length} 行（各自滚动正文均已保留）`);
+    });
+    container.querySelector('#rbt-random-batch-scroll')?.addEventListener('click', () => {
+        const indices = _getSelectedIndices();
+        if (indices.length === 0) { alert('请先勾选需要随机分配滚动效果的行'); return; }
+        const pool = _getPresetCandidatePool('scroll', 'ALL');
+        if (pool.length === 0) { alert('暂无可用滚动字幕效果预设'); return; }
+        const used = new Set();
+        for (const idx of indices) {
+            const task = window._reelsState.tasks[idx];
+            if (!task) continue;
+            const picked = _pickDistinctRandomPreset(pool, used);
+            if (picked) _applyScrollStylePresetToTask(task, picked.key, { createIfMissing: true });
+        }
+        _syncTasksToActiveTab();
+        _skipNextApply = true;
+        _renderBatchTable();
+        if (window._reelsState?.selectedIdx >= 0 && typeof reelsSelectTask === 'function') {
+            const curTask = window._reelsState.tasks[window._reelsState.selectedIdx];
+            if (curTask && window._reelsState.overlayProxy?.overlayMgr) {
+                window._reelsState.overlayProxy.overlayMgr.overlays = curTask.overlays ? [...curTask.overlays] : [];
+            }
+            reelsSelectTask(window._reelsState.selectedIdx);
+        }
+        if (typeof _batchAutoSave === 'function') _batchAutoSave();
+        if (typeof showToast === 'function') showToast(`🎲 已为 ${indices.length} 行随机分配不同的滚动字幕效果`, 'success');
+    });
     container.querySelector('#rbt-apply-batch-card')?.addEventListener('click', () => {
         const val = container.querySelector('#rbt-batch-card-tpl')?.value;
         if (!val) { alert('请先选择覆层预设'); return; }
@@ -8043,6 +8151,14 @@ function _bindBatchTableEvents() {
         _showBulkCreateModal();
     });
 
+    // 🛠️ 开发者填表建页（多文件夹 + CSV/表格查找 + 建同名标签页 + 一键对齐）
+    container.querySelector('#rbt-dev-batch-btn')?.addEventListener('click', (e) => {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        if (typeof _showDeveloperBatchBuilderModal === 'function') {
+            _showDeveloperBatchBuilderModal();
+        }
+    });
+
     // 🔁 重复制作（多文件夹各N个循环添加 + 人声/文案 1~N 循环铺满）
     const openRepeatMaker = (e) => {
         if (e) { e.preventDefault(); e.stopPropagation(); }
@@ -8221,6 +8337,9 @@ function _bindBatchTableEvents() {
     });
     container.querySelector('#rbt-align-multikey-btn')?.addEventListener('click', () => {
         _batchAlignWithMultipleKeys({ forceParallel: true });
+    });
+    container.querySelector('#rbt-align-all-tabs-btn')?.addEventListener('click', () => {
+        _batchAlignAcrossTabs();
     });
     container.querySelector('#rbt-view-records-btn')?.addEventListener('click', () => {
         if (typeof window.showTranscriptionRecordsModal === 'function') {
@@ -9971,7 +10090,7 @@ function _bindBatchTableEvents() {
                 if (typeof _batchAutoSave === 'function') _batchAutoSave();
                 return;
             }
-            // 模板选择器触发
+            // T字幕模板选择器触发
             const subTplBtn = e.target.closest('.rbt-sub-tpl-trigger');
             if (subTplBtn) {
                 e.stopPropagation();
@@ -9982,7 +10101,33 @@ function _bindBatchTableEvents() {
                     task._subtitlePreset = val;
                     const span = subTplBtn.querySelector('span');
                     if (span) span.textContent = val || '默认';
-                    // 不必全表重新渲染，只做数据记录
+                    _syncTasksToActiveTab();
+                    if (typeof _batchAutoSave === 'function') _batchAutoSave();
+                });
+                return;
+            }
+            // 滚动字幕效果选择器触发
+            const scrollTplBtn = e.target.closest('.rbt-scroll-tpl-trigger');
+            if (scrollTplBtn) {
+                e.stopPropagation();
+                const idx = parseInt(scrollTplBtn.dataset.idx);
+                const task = window._reelsState.tasks[idx];
+                const currentVal = _findBatchScrollOverlay(task)?.scroll_style_preset_id || '';
+                _openScrollStylePicker(scrollTplBtn, currentVal, (val, displayName) => {
+                    _applyScrollStylePresetToTask(task, val, { createIfMissing: true });
+                    const span = scrollTplBtn.querySelector('span');
+                    if (span) {
+                        span.textContent = displayName || val || '默认';
+                        span.style.color = val ? '#bae6fd' : '';
+                    }
+                    if (window._reelsState?.selectedIdx === idx && typeof reelsSelectTask === 'function') {
+                        if (window._reelsState.overlayProxy?.overlayMgr) {
+                            window._reelsState.overlayProxy.overlayMgr.overlays = task.overlays ? [...task.overlays] : [];
+                        }
+                        reelsSelectTask(idx);
+                    }
+                    _syncTasksToActiveTab();
+                    if (typeof _batchAutoSave === 'function') _batchAutoSave();
                 });
                 return;
             }
@@ -15141,6 +15286,337 @@ function _renderTaskPresetOptions(taskPresetNames, selectedValue = '') {
     return `<optgroup label="我的预设">` + taskPresetNames.map(n => `<option value="${_escHtml(n)}" ${selectedValue === n ? 'selected' : ''}>${_escHtml(n)}</option>`).join('') + `</optgroup>`;
 }
 
+function _getCustomScrollStylePresetsMap() {
+    try {
+        const raw = localStorage.getItem('reels_scroll_style_presets');
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) {
+        return {};
+    }
+}
+
+function _listAllScrollPresets() {
+    const builtins = window.REELS_BUILTIN_SCROLL_STYLE_PRESETS || {};
+    const customMap = _getCustomScrollStylePresetsMap();
+    const groupsMap = new Map();
+    const allItems = [];
+
+    for (const [name, style] of Object.entries(builtins)) {
+        if (!style || typeof style !== 'object') continue;
+        const cat = style.category || '经典描边滚动';
+        const id = style.preset_id || name;
+        const item = { key: name, id, name, category: cat, style, isCustom: false };
+        if (!groupsMap.has(cat)) groupsMap.set(cat, []);
+        groupsMap.get(cat).push(item);
+        allItems.push(item);
+    }
+
+    const customNames = Object.keys(customMap);
+    if (customNames.length > 0) {
+        const customCat = '⭐ 我的自定义滚动样式';
+        const cItems = [];
+        for (const cName of customNames) {
+            const st = customMap[cName];
+            if (!st || typeof st !== 'object') continue;
+            const item = { key: `custom:${cName}`, id: `custom:${cName}`, name: cName, category: customCat, style: st, isCustom: true };
+            cItems.push(item);
+            allItems.push(item);
+        }
+        if (cItems.length > 0) groupsMap.set(customCat, cItems);
+    }
+
+    const categorized = Array.from(groupsMap.entries()).map(([category, items]) => ({ category, items }));
+    return { allItems, categorized, customMap, builtins };
+}
+
+function _resolveScrollStylePresetForBatch(keyOrName) {
+    const k = String(keyOrName || '').trim();
+    if (!k) return null;
+    const customMap = _getCustomScrollStylePresetsMap();
+    if (k.startsWith('custom:')) {
+        const cName = k.slice('custom:'.length);
+        if (customMap[cName]) return { id: k, name: cName, category: '⭐ 我的自定义滚动样式', style: customMap[cName], isCustom: true };
+    }
+    if (typeof window.resolveBuiltinPreset === 'function') {
+        const resolved = window.resolveBuiltinPreset(k);
+        if (resolved && resolved.kind === 'scroll_style' && resolved.style) {
+            return {
+                id: resolved.id || resolved.style.preset_id || k,
+                name: resolved.name || k,
+                category: resolved.category || resolved.style.category || '经典描边滚动',
+                style: resolved.style,
+                isCustom: false,
+            };
+        }
+    }
+    const builtins = window.REELS_BUILTIN_SCROLL_STYLE_PRESETS || {};
+    if (builtins[k]) {
+        const sc = builtins[k];
+        return { id: sc.preset_id || k, name: k, category: sc.category || '经典描边滚动', style: sc, isCustom: false };
+    }
+    const idMap = window.REELS_SCROLL_PRESET_ID_MAP || {};
+    const mappedName = idMap[k] || idMap[k.toLowerCase()];
+    if (mappedName && builtins[mappedName]) {
+        const sc = builtins[mappedName];
+        return { id: sc.preset_id || k.toLowerCase(), name: mappedName, category: sc.category || '经典描边滚动', style: sc, isCustom: false };
+    }
+    if (customMap[k]) {
+        return { id: `custom:${k}`, name: k, category: '⭐ 我的自定义滚动样式', style: customMap[k], isCustom: true };
+    }
+    return null;
+}
+
+function _getScrollStyleDisplayLabelForTask(task) {
+    const ov = _findBatchScrollOverlay(task);
+    const pid = ov?.scroll_style_preset_id || ov?.preset_style_id || '';
+    if (!pid) return '';
+    return _resolveScrollStylePresetForBatch(pid)?.name || pid;
+}
+
+function _applyScrollStylePresetToTask(task, keyOrName, opts = {}) {
+    if (!task) return null;
+    if (!task.overlays) task.overlays = [];
+    _normalizeTaskScrollOverlays(task);
+    const k = String(keyOrName || '').trim();
+    if (!k) {
+        const existingOv = _findBatchScrollOverlay(task);
+        if (existingOv) delete existingOv.scroll_style_preset_id;
+        return null;
+    }
+
+    const resolved = _resolveScrollStylePresetForBatch(k);
+    if (!resolved || !resolved.style) return null;
+
+    let ov = _findBatchScrollOverlay(task);
+    if (!ov) {
+        if (opts.createIfMissing === false) return null;
+        const tplList = Array.isArray(opts.templateOverlays)
+            ? opts.templateOverlays.filter(o => _isBatchWritableOverlay(o) && o.type === 'scroll')
+            : _getTemplateOverlaysForType(window._reelsState, 'scroll');
+        const tplOv = tplList[0] || null;
+        if (tplOv) {
+            ov = _cloneDerivedOverlay(tplOv);
+            ov.scroll_title = '';
+            ov.content = '';
+            ov.fixed_text = false;
+        } else if (window.ReelsOverlay?.createScrollOverlay) {
+            ov = window.ReelsOverlay.createScrollOverlay({ start: 0, end: 9999 });
+            ov.scroll_title = '';
+            ov.content = '';
+            ov.fixed_text = false;
+        } else {
+            ov = { type: 'scroll', scroll_title: '', content: '', fixed_text: false, start: 0, end: 9999 };
+        }
+        task.overlays.push(ov);
+        window.ReelsTaskDerivation?.resolveOverlayBindings?.(task);
+    }
+
+    const preserved = {
+        id: ov.id,
+        type: 'scroll',
+        content: ov.content,
+        scroll_title: ov.scroll_title,
+        scroll_styled_ranges: ov.scroll_styled_ranges,
+        scroll_title_styled_ranges: ov.scroll_title_styled_ranges,
+        start: ov.start,
+        end: ov.end,
+        scroll_end_auto: ov.scroll_end_auto,
+        _taskSegments: ov._taskSegments,
+    };
+
+    const styleCopy = JSON.parse(JSON.stringify(resolved.style));
+    delete styleCopy.id;
+    delete styleCopy.preset_id;
+    delete styleCopy.category;
+    delete styleCopy.content;
+    delete styleCopy.scroll_title;
+    delete styleCopy.scroll_styled_ranges;
+    delete styleCopy.scroll_title_styled_ranges;
+    delete styleCopy.start;
+    delete styleCopy.end;
+    delete styleCopy.scroll_end_auto;
+
+    Object.assign(ov, styleCopy, preserved);
+    ov.scroll_style_preset_id = resolved.id;
+
+    if (ov.scroll_end_y_auto && window.ReelsOverlay?.measureScrollMotion) {
+        try {
+            const motion = window.ReelsOverlay.measureScrollMotion(ov);
+            if (motion && Number.isFinite(motion.endY)) {
+                ov.scroll_to_y = Math.round(motion.endY * 10) / 10;
+            }
+        } catch (_) {}
+    }
+    return resolved;
+}
+
+function _getPresetCandidatePool(kind, categoryFilter = 'ALL') {
+    const filterVal = String(categoryFilter || 'ALL').trim() || 'ALL';
+    if (kind === 'scroll') {
+        const { allItems, categorized } = _listAllScrollPresets();
+        if (filterVal === 'ALL') return allItems.map(it => ({ key: it.key, label: it.name, id: it.id, category: it.category }));
+        if (filterVal === '__custom__') {
+            return allItems.filter(it => it.isCustom).map(it => ({ key: it.key, label: it.name, id: it.id, category: it.category }));
+        }
+        const matched = categorized.find(g => g.category === filterVal);
+        return (matched ? matched.items : allItems).map(it => ({ key: it.key, label: it.name, id: it.id, category: it.category }));
+    }
+
+    // kind === 'subtitle' (T字幕)
+    let categorized = [];
+    let allNames = [];
+    try {
+        if (window.ReelsStyleEngine?.getPresetsByCategory) {
+            const data = ReelsStyleEngine.getPresetsByCategory();
+            categorized = data.categorized || [];
+            allNames = Object.keys(data.presetsMap || {});
+        } else {
+            allNames = _getSubtitlePresetList();
+        }
+    } catch (_) {
+        allNames = _getSubtitlePresetList();
+    }
+    if (filterVal === '__custom__') {
+        const builtins = window.REELS_BUILTIN_PRESETS || {};
+        const customGroup = categorized.find(g => String(g.category || '').startsWith('💾'));
+        const names = customGroup ? customGroup.names : allNames.filter(n => !builtins[n]);
+        return names.map(n => ({ key: n, label: n, category: '💾 我的预设' }));
+    }
+    if (filterVal !== 'ALL') {
+        const grp = categorized.find(g => g.category === filterVal);
+        if (grp && Array.isArray(grp.names) && grp.names.length > 0) {
+            return grp.names.map(n => ({ key: n, label: n, category: grp.category }));
+        }
+    }
+    if (categorized.length > 0) {
+        return categorized.flatMap(g => (g.names || []).map(n => ({ key: n, label: n, category: g.category })));
+    }
+    return allNames.map(n => ({ key: n, label: n, category: '' }));
+}
+
+function _pickDistinctRandomPreset(pool, usedKeys, randomFn = Math.random) {
+    if (!Array.isArray(pool) || pool.length === 0) return null;
+    const avail = usedKeys ? pool.filter(it => !usedKeys.has(it.key)) : pool;
+    const source = avail.length > 0 ? avail : pool;
+    const r = typeof randomFn === 'function' ? Number(randomFn()) : Math.random();
+    const norm = Number.isFinite(r) ? Math.max(0, Math.min(0.9999999, r)) : 0;
+    const picked = source[Math.floor(norm * source.length)] || source[0];
+    if (usedKeys && picked) usedKeys.add(picked.key);
+    return picked;
+}
+
+function _openScrollStylePicker(anchorEl, currentVal, onSelect) {
+    const existing = document.getElementById('rbt-scroll-preset-picker');
+    if (existing) { existing.remove(); return; }
+
+    const { allItems, categorized } = _listAllScrollPresets();
+    if (allItems.length === 0) {
+        alert('暂无滚动字幕预设，请先加载预设库或保存自定义滚动样式。');
+        return;
+    }
+
+    const popup = document.createElement('div');
+    popup.id = 'rbt-scroll-preset-picker';
+    const rect = anchorEl.getBoundingClientRect();
+    const panelW = 350;
+    const panelMaxH = Math.min(500, (window.innerHeight || 800) - 60);
+    const left = Math.max(8, Math.min(rect.left, (window.innerWidth || 1280) - panelW - 10));
+    let top = rect.bottom + 4;
+    if (top + panelMaxH > (window.innerHeight || 800)) {
+        top = Math.max(10, rect.top - panelMaxH - 4);
+    }
+
+    Object.assign(popup.style, {
+        position: 'fixed',
+        left: left + 'px',
+        top: top + 'px',
+        width: panelW + 'px',
+        maxHeight: panelMaxH + 'px',
+        overflowY: 'auto',
+        zIndex: '1000005',
+        background: '#13192a',
+        border: '1px solid rgba(56,189,248,0.45)',
+        borderRadius: '10px',
+        boxShadow: '0 12px 36px rgba(0,0,0,0.78)',
+        padding: '0',
+    });
+
+    const curResolved = currentVal ? _resolveScrollStylePresetForBatch(currentVal) : null;
+    const activeKey = curResolved?.name || curResolved?.id || String(currentVal || '');
+
+    const catHtml = categorized.map(group => `
+        <details class="rbt-scrp-category" open style="margin:0;">
+            <summary style="cursor:pointer;padding:7px 12px;font-size:12px;font-weight:700;color:#7dd3fc;background:rgba(14,165,233,0.08);border-bottom:1px solid rgba(255,255,255,0.06);user-select:none;position:sticky;top:44px;z-index:4;">
+                ${_escHtml(group.category)} <span style="font-size:10px;color:#64748b;font-weight:400;">(${group.items.length})</span>
+            </summary>
+            <div>
+                ${group.items.map(it => {
+                    const isSel = activeKey === it.name || activeKey === it.id || activeKey === it.key;
+                    const textC = it.style?.color_text || '#ffffff';
+                    const bgC = it.style?.scroll_bg_color || it.style?.color_bg || '#1e293b';
+                    return `
+                        <div class="rbt-scrp-item" data-val="${_escHtml(it.key)}" data-id="${_escHtml(it.id)}" data-name="${_escHtml(it.name)}"
+                             style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,0.04);${isSel ? 'background:rgba(56,189,248,0.18);border-left:3px solid #38bdf8;' : ''}">
+                            <div style="display:flex;align-items:center;gap:7px;min-width:0;flex:1;">
+                                <span style="width:14px;height:14px;border-radius:4px;flex-shrink:0;border:1px solid rgba(255,255,255,0.28);background:${_escHtml(bgC)};display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:${_escHtml(textC)};">A</span>
+                                <span style="font-size:11.5px;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_escHtml(it.name)}</span>
+                            </div>
+                            <span style="font-size:10px;color:#64748b;flex-shrink:0;">${_escHtml(it.id)}</span>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        </details>
+    `).join('');
+
+    popup.innerHTML = `
+        <div style="padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.08);background:#0f172a;position:sticky;top:0;z-index:10;">
+            <input type="text" id="rbt-scrp-search" placeholder="搜索滚动效果名称或编号 (如 sc-261 / 胶囊 / 奶油 / 圣诞)..." style="width:100%;box-sizing:border-box;background:#020617;border:1px solid rgba(56,189,248,0.4);border-radius:5px;color:#f1f5f9;font-size:12px;padding:6px 8px;outline:none;" autocomplete="off">
+        </div>
+        <div class="rbt-scrp-item" data-val="" data-name="" style="margin:6px 10px;padding:6px 10px;font-size:11.5px;color:#94a3b8;border:1px dashed rgba(255,255,255,0.18);border-radius:6px;cursor:pointer;text-align:center;">
+            -- 不使用/恢复默认 --
+        </div>
+        <div id="rbt-scrp-list" style="padding-bottom:8px;">${catHtml}</div>
+    `;
+
+    document.body.appendChild(popup);
+    const searchInput = popup.querySelector('#rbt-scrp-search');
+    const listEl = popup.querySelector('#rbt-scrp-list');
+    setTimeout(() => searchInput?.focus(), 30);
+
+    searchInput?.addEventListener('input', () => {
+        const q = searchInput.value.trim().toLowerCase();
+        listEl.querySelectorAll('.rbt-scrp-item').forEach(el => {
+            const hay = `${el.dataset.name || ''} ${el.dataset.id || ''} ${el.dataset.val || ''}`.toLowerCase();
+            el.style.display = (!q || hay.includes(q)) ? 'flex' : 'none';
+        });
+        listEl.querySelectorAll('.rbt-scrp-category').forEach(d => {
+            const vis = Array.from(d.querySelectorAll('.rbt-scrp-item')).some(el => el.style.display !== 'none');
+            d.style.display = vis ? 'block' : 'none';
+            if (q && vis) d.open = true;
+        });
+    });
+
+    const onDocClick = (e) => {
+        if (!popup.contains(e.target) && e.target !== anchorEl && !anchorEl.contains(e.target)) {
+            if (popup.parentNode) popup.parentNode.removeChild(popup);
+            document.removeEventListener('click', onDocClick);
+        }
+    };
+    setTimeout(() => document.addEventListener('click', onDocClick), 10);
+
+    popup.querySelectorAll('.rbt-scrp-item').forEach(item => {
+        item.addEventListener('click', () => {
+            const val = item.dataset.val || '';
+            const name = item.dataset.name || '';
+            if (popup.parentNode) popup.parentNode.removeChild(popup);
+            document.removeEventListener('click', onDocClick);
+            if (onSelect) onSelect(val, name);
+        });
+    });
+}
+
 function _getSubtitlePresetList() {
     try {
         if (window.ReelsStyleEngine && typeof ReelsStyleEngine.loadSubtitlePresets === 'function') {
@@ -16996,6 +17472,63 @@ function _importFoldersAsIndependentQueues(dirs) {
  * 同名音频/SRT/TXT 作为伴随文件挂到视频/图片任务，避免重复任务；
  * 没有同名画面的音频仍独立生成任务。素材组按钮继续使用旧导入器。
  */
+function _groupFolderSupportedMedia(files) {
+    const sorted = (files || [])
+        .filter(f => f && !f.isDirectory && f.path)
+        .slice()
+        .sort(_naturalSortByName);
+    const supported = sorted.filter(f => {
+        const ext = String(f.name || '').split('.').pop().toLowerCase();
+        return _MAT_BG_EXTS.has(ext) || _MAT_AUDIO_EXTS.has(ext)
+            || _MAT_SRT_EXTS.has(ext) || _MAT_TXT_EXTS.has(ext);
+    });
+    if (supported.length === 0) return [];
+
+    const byBase = new Map();
+    for (const f of supported) {
+        const base = _baseFileName(f.name || '');
+        if (!byBase.has(base)) byBase.set(base, { visuals: [], audio: null, srt: null, txt: null });
+        const group = byBase.get(base);
+        const ext = String(f.name || '').split('.').pop().toLowerCase();
+        if (_MAT_AUDIO_EXTS.has(ext)) group.audio ||= f;
+        else if (_MAT_SRT_EXTS.has(ext)) group.srt ||= f;
+        else if (_MAT_TXT_EXTS.has(ext)) group.txt ||= f;
+        else if (_MAT_BG_EXTS.has(ext)) group.visuals.push(f);
+    }
+
+    const groups = [...byBase.values()];
+    const visualGroups = groups.filter(group => group.visuals.length > 0);
+    const unmatchedAudioGroups = groups.filter(group => group.audio && group.visuals.length === 0);
+    const unmatchedSrtGroups = groups.filter(group => group.srt && group.visuals.length === 0);
+    const sharedAudio = visualGroups.length > 0 && !visualGroups.some(group => group.audio)
+        && unmatchedAudioGroups.length === 1
+        ? unmatchedAudioGroups[0].audio
+        : null;
+    const sharedSrt = visualGroups.length > 0 && !visualGroups.some(group => group.srt)
+        && unmatchedSrtGroups.length === 1
+        ? unmatchedSrtGroups[0].srt
+        : null;
+
+    const items = [];
+    for (const [base, group] of byBase) {
+        if (!group.visuals.length && (group.audio === sharedAudio || group.srt === sharedSrt)) continue;
+        const primaries = group.visuals.length ? group.visuals : (group.audio ? [group.audio] : []);
+        for (let primaryIndex = 0; primaryIndex < primaries.length; primaryIndex++) {
+            const duplicateSuffix = primaries.length > 1 ? `_${primaryIndex + 1}` : '';
+            const baseName = `${base}${duplicateSuffix}`;
+            items.push({
+                baseName,
+                fileName: `${baseName}.mp4`,
+                visualFile: group.visuals.length ? primaries[primaryIndex] : null,
+                audioFile: group.visuals.length ? (group.audio || sharedAudio) : primaries[primaryIndex],
+                srtFile: group.srt || sharedSrt,
+                txtFile: group.txt || null,
+            });
+        }
+    }
+    return items;
+}
+
 async function _importFoldersAsFileTaskTabs(dirs) {
     const validDirs = [...new Set((dirs || []).filter(Boolean))];
     if (validDirs.length === 0) return { tabCount: 0, taskCount: 0, skippedCount: 0 };
@@ -17010,85 +17543,39 @@ async function _importFoldersAsFileTaskTabs(dirs) {
     let skippedCount = 0;
 
     for (const dir of validDirs) {
-        const files = (await window.electronAPI.scanDirectory(dir) || [])
-            .filter(f => f && !f.isDirectory && f.path)
-            .sort(_naturalSortByName);
-        const supported = files.filter(f => {
-            const ext = String(f.name || '').split('.').pop().toLowerCase();
-            return _MAT_BG_EXTS.has(ext) || _MAT_AUDIO_EXTS.has(ext)
-                || _MAT_SRT_EXTS.has(ext) || _MAT_TXT_EXTS.has(ext);
-        });
-        if (supported.length === 0) {
+        const files = await window.electronAPI.scanDirectory(dir) || [];
+        const pairedItems = _groupFolderSupportedMedia(files);
+        if (pairedItems.length === 0) {
             skippedCount++;
             continue;
         }
 
-        const byBase = new Map();
-        for (const f of supported) {
-            const base = _baseFileName(f.name || '');
-            if (!byBase.has(base)) byBase.set(base, { visuals: [], audio: null, srt: null, txt: null });
-            const group = byBase.get(base);
-            const ext = String(f.name || '').split('.').pop().toLowerCase();
-            if (_MAT_AUDIO_EXTS.has(ext)) group.audio ||= f;
-            else if (_MAT_SRT_EXTS.has(ext)) group.srt ||= f;
-            else if (_MAT_TXT_EXTS.has(ext)) group.txt ||= f;
-            else if (_MAT_BG_EXTS.has(ext)) group.visuals.push(f);
-        }
-
-        // A common folder layout is one voice-over/SRT named after the folder,
-        // plus several differently-named background clips.  Exact filename
-        // matching cannot pair those companions with the clips, so when there
-        // is exactly one *unmatched* audio or SRT, use it for every visual task
-        // in this folder.  A companion that already matches a visual keeps the
-        // normal per-file pairing behaviour.
-        const groups = [...byBase.values()];
-        const visualGroups = groups.filter(group => group.visuals.length > 0);
-        const unmatchedAudioGroups = groups.filter(group => group.audio && group.visuals.length === 0);
-        const unmatchedSrtGroups = groups.filter(group => group.srt && group.visuals.length === 0);
-        const sharedAudio = visualGroups.length > 0 && !visualGroups.some(group => group.audio)
-            && unmatchedAudioGroups.length === 1
-            ? unmatchedAudioGroups[0].audio
-            : null;
-        const sharedSrt = visualGroups.length > 0 && !visualGroups.some(group => group.srt)
-            && unmatchedSrtGroups.length === 1
-            ? unmatchedSrtGroups[0].srt
-            : null;
-
         const tasks = [];
-        for (const [base, group] of byBase) {
-            // Do not create a separate audio-only/SRT-only row for a companion
-            // file that was promoted to the folder's shared media.
-            if (!group.visuals.length && (group.audio === sharedAudio || group.srt === sharedSrt)) continue;
-            const primaries = group.visuals.length ? group.visuals : (group.audio ? [group.audio] : []);
-            for (let primaryIndex = 0; primaryIndex < primaries.length; primaryIndex++) {
-                const primary = primaries[primaryIndex];
-                const task = _createEmptyTask();
-                const duplicateSuffix = primaries.length > 1 ? `_${primaryIndex + 1}` : '';
-                task.baseName = `${base}${duplicateSuffix}`;
-                task.fileName = `${task.baseName}.mp4`;
-                if (group.visuals.length) {
-                    _setTaskSingleBackground(task, primary.path, { clearBgSrcUrl: true, detectImage: true });
-                    if (group.audio || sharedAudio) window.ReelsRenderPlan.setVoice(task, (group.audio || sharedAudio).path);
-                } else {
-                    window.ReelsRenderPlan.setVoice(task, primary.path);
-                }
-                const subtitleFile = group.srt || sharedSrt;
-                if (subtitleFile) {
-                    task.srtPath = subtitleFile.path;
-                    _readSrtViaElectronAPI(task, subtitleFile.path);
-                }
-                if (group.txt) {
-                    task.txtPath = group.txt.path;
-                    try {
-                        task.txtContent = await window.electronAPI.readFileText(group.txt.path) || '';
-                        task.aligned = false;
-                    } catch (e) {
-                        console.warn('[FolderTaskTabs] TXT read failed:', group.txt.path, e);
-                    }
-                }
-                _ensureTaskId(task);
-                tasks.push(task);
+        for (const item of pairedItems) {
+            const task = _createEmptyTask();
+            task.baseName = item.baseName;
+            task.fileName = item.fileName;
+            if (item.visualFile) {
+                _setTaskSingleBackground(task, item.visualFile.path, { clearBgSrcUrl: true, detectImage: true });
+                if (item.audioFile) window.ReelsRenderPlan.setVoice(task, item.audioFile.path);
+            } else if (item.audioFile) {
+                window.ReelsRenderPlan.setVoice(task, item.audioFile.path);
             }
+            if (item.srtFile) {
+                task.srtPath = item.srtFile.path;
+                _readSrtViaElectronAPI(task, item.srtFile.path);
+            }
+            if (item.txtFile) {
+                task.txtPath = item.txtFile.path;
+                try {
+                    task.txtContent = await window.electronAPI.readFileText(item.txtFile.path) || '';
+                    task.aligned = false;
+                } catch (e) {
+                    console.warn('[FolderTaskTabs] TXT read failed:', item.txtFile.path, e);
+                }
+            }
+            _ensureTaskId(task);
+            tasks.push(task);
         }
         if (tasks.length === 0) {
             skippedCount++;
@@ -17990,6 +18477,1958 @@ function _showRepeatMakerModal() {
     refreshModalSummary();
 }
 window.reelsShowRepeatMakerModal = _showRepeatMakerModal;
+
+// ═══════════════════════════════════════════════════════
+// 9a-3. 🛠️ 开发者填表建页（多文件夹 + CSV/总表格查找 + 一键建标签页 + 一键对齐字幕）
+// ═══════════════════════════════════════════════════════
+
+function _toUint8Array(bytesLike) {
+    if (!bytesLike || typeof bytesLike === 'string') return null;
+    if (bytesLike instanceof Uint8Array) return bytesLike;
+    if (ArrayBuffer.isView(bytesLike)) return new Uint8Array(bytesLike.buffer, bytesLike.byteOffset, bytesLike.byteLength);
+    if (bytesLike instanceof ArrayBuffer || (typeof bytesLike.byteLength === 'number' && typeof bytesLike.slice === 'function')) {
+        return new Uint8Array(bytesLike);
+    }
+    if (typeof bytesLike.length === 'number') return Uint8Array.from(bytesLike);
+    return null;
+}
+
+function _utf8BytesToString(view) {
+    if (!view || view.length === 0) return '';
+    if (typeof TextDecoder === 'function') {
+        try { return new TextDecoder('utf-8', { fatal: false }).decode(view); } catch (_) {}
+    }
+    if (typeof Buffer === 'function') {
+        try { return Buffer.from(view.buffer, view.byteOffset, view.byteLength).toString('utf8'); } catch (_) {}
+    }
+    let hex = '';
+    for (let i = 0; i < view.length; i++) hex += '%' + view[i].toString(16).padStart(2, '0');
+    try {
+        return decodeURIComponent(hex);
+    } catch (_) {
+        let out = '';
+        for (let i = 0; i < view.length; i++) out += String.fromCharCode(view[i]);
+        return out;
+    }
+}
+
+function _decodeSpreadsheetBytes(bytesOrText) {
+    if (bytesOrText == null) return '';
+    if (typeof bytesOrText === 'string') return bytesOrText.replace(/^\uFEFF/, '');
+    const u8 = _toUint8Array(bytesOrText);
+    if (!u8 || u8.length === 0) return '';
+
+    if (u8.length >= 2 && u8[0] === 0xFF && u8[1] === 0xFE) {
+        if (typeof TextDecoder === 'function') {
+            try { return new TextDecoder('utf-16le').decode(u8.subarray(2)).replace(/^\uFEFF/, ''); } catch (_) {}
+        }
+        let s = '';
+        for (let i = 2; i + 1 < u8.length; i += 2) s += String.fromCharCode(u8[i] | (u8[i + 1] << 8));
+        return s.replace(/^\uFEFF/, '');
+    }
+    if (u8.length >= 2 && u8[0] === 0xFE && u8[1] === 0xFF) {
+        if (typeof TextDecoder === 'function') {
+            try { return new TextDecoder('utf-16be').decode(u8.subarray(2)).replace(/^\uFEFF/, ''); } catch (_) {}
+        }
+        let s = '';
+        for (let i = 2; i + 1 < u8.length; i += 2) s += String.fromCharCode((u8[i] << 8) | u8[i + 1]);
+        return s.replace(/^\uFEFF/, '');
+    }
+    const offset = (u8.length >= 3 && u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) ? 3 : 0;
+    const view = offset ? u8.subarray(offset) : u8;
+    const utf8Text = _utf8BytesToString(view);
+    if (offset === 0 && utf8Text.includes('\uFFFD') && typeof TextDecoder === 'function') {
+        try {
+            const gbkText = new TextDecoder('gb18030', { fatal: false }).decode(view);
+            if (!gbkText.includes('\uFFFD')) return gbkText.replace(/^\uFEFF/, '');
+        } catch (_) {}
+    }
+    return utf8Text.replace(/^\uFEFF/, '');
+}
+
+function _detectSpreadsheetDelimiter(rawText) {
+    const clean = String(rawText || '').replace(/^\uFEFF/, '');
+    let inQuote = false;
+    let tabs = 0;
+    let commas = 0;
+    let semis = 0;
+    for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        if (inQuote) {
+            if (ch === '"' && clean[i + 1] === '"') { i++; continue; }
+            if (ch === '"') inQuote = false;
+            continue;
+        }
+        if (ch === '"') { inQuote = true; continue; }
+        if (ch === '\n' || ch === '\r') {
+            if (tabs + commas + semis > 0) break;
+            continue;
+        }
+        if (ch === '\t') tabs++;
+        else if (ch === ',') commas++;
+        else if (ch === ';') semis++;
+    }
+    if (tabs > 0 && tabs >= commas) return '\t';
+    if (commas > 0) return ',';
+    if (semis > 0) return ';';
+    return '\t';
+}
+
+function _parseDelimitedSpreadsheet(rawText, forcedDelimiter = null) {
+    const raw = _decodeSpreadsheetBytes(rawText);
+    if (!raw || !raw.trim()) return [];
+    const sep = forcedDelimiter || _detectSpreadsheetDelimiter(raw);
+    if (sep === '\t') {
+        return _parseBatchTSV(raw, false);
+    }
+
+    const rows = [];
+    let i = 0;
+    const len = raw.length;
+    while (i < len) {
+        const cells = [];
+        while (i < len) {
+            let cell = '';
+            if (raw[i] === '"') {
+                i++;
+                while (i < len) {
+                    if (raw[i] === '"' && raw[i + 1] === '"') {
+                        cell += '"';
+                        i += 2;
+                    } else if (raw[i] === '"') {
+                        i++;
+                        break;
+                    } else {
+                        cell += raw[i++];
+                    }
+                }
+                while (i < len && raw[i] !== sep && raw[i] !== '\n' && raw[i] !== '\r') {
+                    cell += raw[i++];
+                }
+            } else {
+                while (i < len && raw[i] !== sep && raw[i] !== '\n' && raw[i] !== '\r') {
+                    cell += raw[i++];
+                }
+            }
+            cells.push(cell.replace(/\r\n/g, '\n').replace(/\r/g, '\n'));
+            if (i < len && raw[i] === sep) {
+                i++;
+                if (i === len) cells.push('');
+                continue;
+            }
+            if (i < len && (raw[i] === '\n' || raw[i] === '\r')) {
+                if (raw[i] === '\r' && i + 1 < len && raw[i + 1] === '\n') i++;
+                i++;
+                break;
+            }
+        }
+        while (cells.length > 1 && !String(cells[cells.length - 1] || '').trim()) {
+            cells.pop();
+        }
+        if (cells.length > 0 && cells.some(c => String(c || '').trim())) {
+            rows.push(cells);
+        }
+    }
+    return rows;
+}
+
+async function _inflateZipDeflateRaw(u8Slice) {
+    try {
+        if (typeof window !== 'undefined' && window.require) {
+            const zlib = window.require('zlib');
+            if (zlib?.inflateRawSync) return new Uint8Array(zlib.inflateRawSync(u8Slice));
+        }
+    } catch (_) {}
+    if (typeof DecompressionStream === 'function') {
+        const ds = new DecompressionStream('deflate-raw');
+        const writer = ds.writable.getWriter();
+        writer.write(u8Slice);
+        writer.close();
+        const reader = ds.readable.getReader();
+        const chunks = [];
+        let total = 0;
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (value) { chunks.push(value); total += value.length; }
+        }
+        const merged = new Uint8Array(total);
+        let offset = 0;
+        for (const c of chunks) {
+            merged.set(c, offset);
+            offset += c.length;
+        }
+        return merged;
+    }
+    throw new Error('当前环境缺少 XLSX 解压支持，请将表格另存为 CSV 后导入');
+}
+
+function _readZipCentralEntries(u8) {
+    const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    let eocdOffset = -1;
+    const minSearch = Math.max(0, u8.length - 65558);
+    for (let pos = u8.length - 22; pos >= minSearch; pos--) {
+        if (view.getUint32(pos, true) === 0x06054b50) {
+            eocdOffset = pos;
+            break;
+        }
+    }
+    if (eocdOffset < 0) throw new Error('无效的 XLSX / ZIP 文件结构');
+    const cdSize = view.getUint32(eocdOffset + 12, true);
+    const cdOffset = view.getUint32(eocdOffset + 16, true);
+    const entryMap = new Map();
+    let ptr = cdOffset;
+    const cdEnd = cdOffset + cdSize;
+    while (ptr + 46 <= cdEnd && ptr + 46 <= u8.length) {
+        if (view.getUint32(ptr, true) !== 0x02014b50) break;
+        const method = view.getUint16(ptr + 10, true);
+        const compSize = view.getUint32(ptr + 20, true);
+        const nameLen = view.getUint16(ptr + 28, true);
+        const extraLen = view.getUint16(ptr + 30, true);
+        const commentLen = view.getUint16(ptr + 32, true);
+        const localHeaderOffset = view.getUint32(ptr + 42, true);
+        const fileName = _utf8BytesToString(u8.subarray(ptr + 46, ptr + 46 + nameLen));
+        entryMap.set(fileName, { fileName, method, compSize, localHeaderOffset });
+        ptr += 46 + nameLen + extraLen + commentLen;
+    }
+    return entryMap;
+}
+
+async function _readZipEntryText(u8, entry) {
+    if (!entry) return '';
+    const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    const lh = entry.localHeaderOffset;
+    if (lh + 30 > u8.length || view.getUint32(lh, true) !== 0x04034b50) return '';
+    const nameLen = view.getUint16(lh + 26, true);
+    const extraLen = view.getUint16(lh + 28, true);
+    const dataStart = lh + 30 + nameLen + extraLen;
+    const compressed = u8.subarray(dataStart, dataStart + entry.compSize);
+    let plainBytes = compressed;
+    if (entry.method === 8) plainBytes = await _inflateZipDeflateRaw(compressed);
+    else if (entry.method !== 0) throw new Error(`不支持的 XLSX 压缩方式 (${entry.method})`);
+    return _utf8BytesToString(plainBytes);
+}
+
+function _xlsxColRefToIndex(ref) {
+    const match = /^([A-Z]+)/i.exec(String(ref || '').trim());
+    if (!match) return -1;
+    let col = 0;
+    const letters = match[1].toUpperCase();
+    for (let i = 0; i < letters.length; i++) {
+        col = col * 26 + (letters.charCodeAt(i) - 64);
+    }
+    return col - 1;
+}
+
+function _decodeXmlEntities(s) {
+    return String(s || '')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&apos;/g, "'")
+        .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(parseInt(d, 10) || 0))
+        .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16) || 0))
+        .replace(/&amp;/g, '&');
+}
+
+async function _parseXlsxSpreadsheetBuffer(bytes) {
+    const u8 = _toUint8Array(bytes);
+    if (!u8 || u8.length < 22) return [];
+
+    const entries = _readZipCentralEntries(u8);
+    const sharedStrings = [];
+    if (entries.has('xl/sharedStrings.xml')) {
+        const ssXml = await _readZipEntryText(u8, entries.get('xl/sharedStrings.xml'));
+        const siMatches = ssXml.match(/<si\b[^>]*>[\s\S]*?<\/si>/g) || [];
+        for (const si of siMatches) {
+            const parts = [];
+            const tRe = /<t\b[^>]*>([\s\S]*?)<\/t>/g;
+            let tm;
+            while ((tm = tRe.exec(si)) !== null) {
+                parts.push(_decodeXmlEntities(tm[1]));
+            }
+            sharedStrings.push(parts.join(''));
+        }
+    }
+
+    const sheetKey = entries.has('xl/worksheets/sheet1.xml')
+        ? 'xl/worksheets/sheet1.xml'
+        : [...entries.keys()].filter(k => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k)).sort(_naturalSortByName)[0];
+    if (!sheetKey) return [];
+
+    const sheetXml = await _readZipEntryText(u8, entries.get(sheetKey));
+    const rows = [];
+    const rowRe = /<row\b[^>]*>([\s\S]*?)<\/row>/g;
+    let rm;
+    while ((rm = rowRe.exec(sheetXml)) !== null) {
+        const rowBody = rm[1];
+        const rowCells = [];
+        const cellRe = /<c\b([^>]*)(?:\/>|>([\s\S]*?)<\/c>)/g;
+        let cm;
+        while ((cm = cellRe.exec(rowBody)) !== null) {
+            const attrs = cm[1] || '';
+            const inner = cm[2] || '';
+            const rMatch = /\br="([^"]+)"/.exec(attrs);
+            const tMatch = /\bt="([^"]+)"/.exec(attrs);
+            const colIdx = rMatch ? _xlsxColRefToIndex(rMatch[1]) : rowCells.length;
+            const cType = tMatch ? tMatch[1] : '';
+            let val = '';
+            if (cType === 'inlineStr') {
+                const tParts = [];
+                const tRe = /<t\b[^>]*>([\s\S]*?)<\/t>/g;
+                let tm;
+                while ((tm = tRe.exec(inner)) !== null) tParts.push(_decodeXmlEntities(tm[1]));
+                val = tParts.join('');
+            } else {
+                const vMatch = /<v\b[^>]*>([\s\S]*?)<\/v>/.exec(inner);
+                const rawVal = vMatch ? _decodeXmlEntities(vMatch[1]) : '';
+                if (cType === 's') {
+                    const ssIdx = parseInt(rawVal, 10);
+                    val = Number.isFinite(ssIdx) && ssIdx >= 0 && ssIdx < sharedStrings.length ? sharedStrings[ssIdx] : '';
+                } else {
+                    val = rawVal;
+                }
+            }
+            if (colIdx >= 0) rowCells[colIdx] = String(val || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        }
+        while (rowCells.length > 0 && !String(rowCells[rowCells.length - 1] || '').trim()) {
+            rowCells.pop();
+        }
+        if (rowCells.some(c => String(c || '').trim())) {
+            rows.push(rowCells.map(c => c || ''));
+        }
+    }
+    return rows;
+}
+
+function _normalizeDevLookupKey(val) {
+    return String(val || '').trim().replace(/[\\/]+$/, '').toLowerCase();
+}
+
+function _inspectDevSpreadsheet(rawRows, folderNames = [], mediaBaseNames = []) {
+    const rows = _normalizeSpreadsheetRows(rawRows || [], false);
+    if (!rows.length) {
+        return {
+            hasHeader: false,
+            headers: [],
+            dataRows: [],
+            colCount: 0,
+            suggestedKeyCol: -1,
+            suggestedFileCol: -1,
+            suggestedTextCol: 0,
+            suggestedTitleCol: -1,
+        };
+    }
+
+    const colCount = rows.reduce((m, r) => Math.max(m, r.length), 0);
+    const padded = rows.map(r => {
+        const out = [];
+        for (let c = 0; c < colCount; c++) out.push(String(r[c] || '').trim());
+        return out;
+    });
+
+    const firstRow = padded[0];
+    const KEY_HEADER_RE = /^(文件夹|文件夹名|目录|目录名|标签|标签名|分组|folder|folder[_\s-]*name|dir|directory|tab|tab[_\s-]*name|group|category)$/i;
+    const FILE_HEADER_RE = /^(文件名|文件|视频名|视频|音频|素材|素材名|编号|序号|file|file[_\s-]*name|filename|video|audio|media|clip|base[_\s-]*name|id)$/i;
+    const TITLE_HEADER_RE = /^(标题|滚动标题|覆层标题|卡片标题|首句|title|scroll[_\s-]*title|overlay[_\s-]*title|headline)$/i;
+    const TEXT_HEADER_RE = /^(滚动字幕正文|滚动正文|滚动文案|滚动字幕|文案|正文|内容|台词|口播|配音|字幕|断行文案|scroll[_\s-]*body|scroll|body|content|text|script|caption|lyrics?|copy|tts)$/i;
+
+    let headerScore = 0;
+    firstRow.forEach(cell => {
+        if (KEY_HEADER_RE.test(cell) || FILE_HEADER_RE.test(cell) || TITLE_HEADER_RE.test(cell) || TEXT_HEADER_RE.test(cell)) {
+            headerScore++;
+        } else if (/(文件夹|folder|文案|正文|scroll|caption|filename|文件名|内容|script)/i.test(cell) && cell.length <= 24) {
+            headerScore++;
+        }
+    });
+
+    const hasHeader = padded.length >= 2 && headerScore >= 1 && firstRow.every(c => c.length <= 36 && !c.includes('\n'));
+    const headers = hasHeader
+        ? firstRow.map((h, idx) => h || `第${idx + 1}列`)
+        : Array.from({ length: colCount }, (_, idx) => `第${idx + 1}列`);
+    const dataRows = hasHeader ? padded.slice(1) : padded;
+
+    let suggestedKeyCol = -1;
+    let suggestedFileCol = -1;
+    let suggestedTitleCol = -1;
+    let suggestedTextCol = -1;
+
+    if (hasHeader) {
+        headers.forEach((h, idx) => {
+            if (suggestedKeyCol < 0 && (KEY_HEADER_RE.test(h) || /文件夹|folder|dir|tab|标签/i.test(h))) suggestedKeyCol = idx;
+            else if (suggestedFileCol < 0 && (FILE_HEADER_RE.test(h) || /文件名|file|video|audio|素材/i.test(h))) suggestedFileCol = idx;
+            else if (suggestedTitleCol < 0 && (TITLE_HEADER_RE.test(h) || /标题|title/i.test(h))) suggestedTitleCol = idx;
+            else if (suggestedTextCol < 0 && (TEXT_HEADER_RE.test(h) || /滚动|文案|正文|内容|script|body|text|caption/i.test(h))) suggestedTextCol = idx;
+        });
+    }
+
+    // Content-based column detection (works for both headerless CSVs and ambiguous headers)
+    const normFolderSet = new Set((folderNames || []).map(_normalizeDevLookupKey).filter(Boolean));
+    const normMediaSet = new Set((mediaBaseNames || []).flatMap(n => {
+        const clean = _normalizeDevLookupKey(n);
+        const noExt = _normalizeDevLookupKey(_baseFileName(n || ''));
+        return [clean, noExt].filter(Boolean);
+    }));
+
+    if (suggestedKeyCol < 0 && normFolderSet.size > 0 && dataRows.length > 0) {
+        let bestHits = 0;
+        for (let c = 0; c < colCount; c++) {
+            let hits = 0;
+            for (const r of dataRows) {
+                const rawCell = _normalizeDevLookupKey(r[c]);
+                const baseCell = _normalizeDevLookupKey(_getPathBaseName(r[c] || ''));
+                if (normFolderSet.has(rawCell) || normFolderSet.has(baseCell)) hits++;
+            }
+            if (hits > bestHits) {
+                bestHits = hits;
+                suggestedKeyCol = c;
+            }
+        }
+    }
+
+    if (suggestedFileCol < 0 && normMediaSet.size > 0 && dataRows.length > 0 && colCount >= 2) {
+        let bestHits = 0;
+        for (let c = 0; c < colCount; c++) {
+            if (c === suggestedKeyCol) continue;
+            let hits = 0;
+            for (const r of dataRows) {
+                const cell = _normalizeDevLookupKey(r[c]);
+                const noExt = _normalizeDevLookupKey(_baseFileName(r[c] || ''));
+                if (normMediaSet.has(cell) || normMediaSet.has(noExt)) hits++;
+            }
+            if (hits > bestHits) {
+                bestHits = hits;
+                suggestedFileCol = c;
+            }
+        }
+    }
+
+    if (suggestedTextCol < 0) {
+        let bestCol = -1;
+        let bestAvgLen = -1;
+        for (let c = 0; c < colCount; c++) {
+            if (c === suggestedKeyCol || c === suggestedFileCol || c === suggestedTitleCol) continue;
+            let totalLen = 0;
+            let count = 0;
+            for (const r of dataRows) {
+                if (r[c]) { totalLen += r[c].length; count++; }
+            }
+            const avgLen = count > 0 ? totalLen / count : 0;
+            if (avgLen >= bestAvgLen) {
+                bestAvgLen = avgLen;
+                bestCol = c;
+            }
+        }
+        suggestedTextCol = bestCol >= 0 ? bestCol : Math.max(0, colCount - 1);
+    }
+
+    return {
+        hasHeader,
+        headers,
+        dataRows,
+        colCount,
+        suggestedKeyCol,
+        suggestedFileCol,
+        suggestedTextCol,
+        suggestedTitleCol,
+    };
+}
+
+async function _scanDevDirectoryEntries(dirPath) {
+    if (!dirPath) return [];
+    if (window.electronAPI && typeof window.electronAPI.scanDirectory === 'function') {
+        try {
+            const list = await window.electronAPI.scanDirectory(dirPath);
+            if (Array.isArray(list)) return list;
+        } catch (_) {}
+    }
+    const { fs, pathMod } = _getRepeatMakerFsAdapter();
+    if (fs && pathMod) {
+        try {
+            return fs.readdirSync(dirPath, { withFileTypes: true })
+                .filter(e => !String(e.name || '').startsWith('.'))
+                .map(e => ({
+                    name: e.name,
+                    path: pathMod.join(dirPath, e.name),
+                    isDirectory: e.isDirectory(),
+                }));
+        } catch (_) {}
+    }
+    return [];
+}
+
+async function _readDevSpreadsheetFile(filePath) {
+    if (!filePath) return [];
+    const ext = String(filePath).split('.').pop().toLowerCase();
+    let bytes = null;
+    if (window.electronAPI && typeof window.electronAPI.readFileBytes === 'function') {
+        try { bytes = await window.electronAPI.readFileBytes(filePath); } catch (_) { bytes = null; }
+    }
+    if (!bytes && window.require) {
+        try {
+            const fs = window.require('fs');
+            bytes = new Uint8Array(fs.readFileSync(filePath));
+        } catch (_) { bytes = null; }
+    }
+
+    if (ext === 'xlsx') {
+        if (!bytes) throw new Error('无法读取 XLSX 字节流，请在桌面端读取或改用 CSV');
+        return _parseXlsxSpreadsheetBuffer(bytes);
+    }
+    if (bytes) {
+        return _parseDelimitedSpreadsheet(_decodeSpreadsheetBytes(bytes));
+    }
+    if (window.electronAPI && typeof window.electronAPI.readFileText === 'function') {
+        const text = await window.electronAPI.readFileText(filePath);
+        return _parseDelimitedSpreadsheet(text);
+    }
+    return [];
+}
+
+async function _scanDevFolderPackage(dirPath) {
+    const entries = await _scanDevDirectoryEntries(dirPath);
+    const folderName = _getPathBaseName(dirPath);
+    const mediaItems = _groupFolderSupportedMedia(entries);
+    const csvExts = new Set(['csv', 'tsv', 'xlsx']);
+    const normFolder = _normalizeDevLookupKey(folderName);
+    const csvFiles = entries
+        .filter(e => e && !e.isDirectory && e.path && csvExts.has(String(e.name || '').split('.').pop().toLowerCase()))
+        .sort((a, b) => {
+            const aMatch = _normalizeDevLookupKey(_baseFileName(a.name)) === normFolder ? 0 : 1;
+            const bMatch = _normalizeDevLookupKey(_baseFileName(b.name)) === normFolder ? 0 : 1;
+            if (aMatch !== bMatch) return aMatch - bMatch;
+            return _naturalSortByName(a.name, b.name);
+        });
+    const parsedCsvFiles = [];
+    for (const cf of csvFiles) {
+        try {
+            const rows = await _readDevSpreadsheetFile(cf.path);
+            if (rows.length > 0) {
+                parsedCsvFiles.push({
+                    name: cf.name,
+                    path: cf.path,
+                    rows,
+                    inspected: _inspectDevSpreadsheet(rows, [folderName], mediaItems.map(m => m.baseName)),
+                });
+            }
+        } catch (err) {
+            console.warn('[DevBatchBuilder] 解析文件夹 CSV 失败:', cf.path, err);
+        }
+    }
+    return { dirPath, folderName, mediaItems, csvFiles: parsedCsvFiles };
+}
+
+function _resolveDeveloperFolderPlan(folderData, options = {}) {
+    const {
+        sourceMode = 'folder_csv_auto', // 'folder_csv_auto' | 'master_table'
+        masterInspected = null,
+        masterKeyCol = 'auto',
+        masterFileCol = 'auto',
+        masterTextCol = 'auto',
+        masterTitleCol = 'none',
+        fillCycle = true,
+        extraCopyRows = true,
+    } = options || {};
+
+    const folderName = String(folderData?.folderName || _getPathBaseName(folderData?.dirPath || '')).trim();
+    const mediaItems = Array.isArray(folderData?.mediaItems) ? folderData.mediaItems : [];
+    const folderCsvs = Array.isArray(folderData?.csvFiles) ? folderData.csvFiles : [];
+
+    const resolveColIndex = (selVal, fallbackIdx) => {
+        if (selVal === 'none' || selVal === -1 || selVal === '-1') return -1;
+        if (selVal === 'auto' || selVal == null || selVal === '') return fallbackIdx;
+        const n = parseInt(selVal, 10);
+        return Number.isFinite(n) && n >= 0 ? n : fallbackIdx;
+    };
+
+    let usedSource = 'none';
+    let sourceLabel = '未找到文案';
+    let rawCopyEntries = [];
+
+    const extractFromInspected = (inspected, optsCols = {}) => {
+        if (!inspected || !Array.isArray(inspected.dataRows)) return [];
+        const fCol = resolveColIndex(optsCols.fileCol, inspected.suggestedFileCol);
+        const tCol = resolveColIndex(optsCols.textCol, inspected.suggestedTextCol);
+        const hCol = resolveColIndex(optsCols.titleCol, inspected.suggestedTitleCol);
+        const out = [];
+        for (const r of inspected.dataRows) {
+            const text = String((tCol >= 0 ? r[tCol] : r[0]) || '').trim();
+            const title = hCol >= 0 ? String(r[hCol] || '').trim() : '';
+            const fileKey = fCol >= 0 ? String(r[fCol] || '').trim() : '';
+            if (!text && !title) continue;
+            out.push({ text, title, fileKey });
+        }
+        return out;
+    };
+
+    const lookupInMasterTable = () => {
+        if (!masterInspected || !Array.isArray(masterInspected.dataRows) || masterInspected.dataRows.length === 0) return [];
+        const normTarget = _normalizeDevLookupKey(folderName);
+        let kCol = resolveColIndex(masterKeyCol, masterInspected.suggestedKeyCol);
+        const fCol = resolveColIndex(masterFileCol, masterInspected.suggestedFileCol);
+        const tCol = resolveColIndex(masterTextCol, masterInspected.suggestedTextCol);
+        const hCol = resolveColIndex(masterTitleCol, masterInspected.suggestedTitleCol);
+        const matched = [];
+        for (const r of masterInspected.dataRows) {
+            let isMatch = false;
+            if (kCol >= 0) {
+                const cellRaw = _normalizeDevLookupKey(r[kCol]);
+                const cellBase = _normalizeDevLookupKey(_getPathBaseName(r[kCol] || ''));
+                isMatch = cellRaw === normTarget || cellBase === normTarget;
+            } else {
+                // Auto scan all non-text columns if key column unknown
+                isMatch = r.some((cell, ci) => {
+                    if (ci === tCol && r.length > 1) return false;
+                    const n1 = _normalizeDevLookupKey(cell);
+                    const n2 = _normalizeDevLookupKey(_getPathBaseName(cell || ''));
+                    return n1 === normTarget || n2 === normTarget;
+                });
+            }
+            if (!isMatch) continue;
+            const effectiveTCol = (tCol >= 0 && tCol !== kCol) ? tCol : Math.max(0, r.length - 1);
+            const text = String(r[effectiveTCol] || '').trim();
+            const title = (hCol >= 0 && hCol !== kCol) ? String(r[hCol] || '').trim() : '';
+            const fileKey = (fCol >= 0 && fCol !== kCol) ? String(r[fCol] || '').trim() : '';
+            if (!text && !title) continue;
+            matched.push({ text, title, fileKey });
+        }
+        return matched;
+    };
+
+    if (sourceMode === 'master_table') {
+        rawCopyEntries = lookupInMasterTable();
+        if (rawCopyEntries.length > 0) {
+            usedSource = 'master_table';
+            sourceLabel = `总表格命中 ${rawCopyEntries.length} 条`;
+        } else if (folderCsvs.length > 0) {
+            rawCopyEntries = folderCsvs.flatMap(cf => extractFromInspected(cf.inspected, {
+                fileCol: 'auto',
+                textCol: masterTextCol === 'auto' ? 'auto' : masterTextCol,
+                titleCol: masterTitleCol,
+            }));
+            usedSource = 'folder_csv_fallback';
+            sourceLabel = `${folderCsvs[0].name} (兜底 ${rawCopyEntries.length} 条)`;
+        }
+    } else {
+        if (folderCsvs.length > 0) {
+            // 文件夹内有多个 CSV 时：若有与文件夹同名的优先用同名文件，否则合并文件夹内 CSV 行
+            const normF = _normalizeDevLookupKey(folderName);
+            const exactCsv = folderCsvs.find(cf => _normalizeDevLookupKey(_baseFileName(cf.name)) === normF);
+            const chosenList = exactCsv ? [exactCsv] : folderCsvs;
+            rawCopyEntries = chosenList.flatMap(cf => extractFromInspected(cf.inspected));
+            usedSource = 'folder_csv';
+            sourceLabel = `${chosenList[0].name}${chosenList.length > 1 ? ` 等${chosenList.length}表` : ''} (${rawCopyEntries.length} 条)`;
+        } else if (masterInspected) {
+            rawCopyEntries = lookupInMasterTable();
+            if (rawCopyEntries.length > 0) {
+                usedSource = 'master_table_fallback';
+                sourceLabel = `总表格兜底 ${rawCopyEntries.length} 条`;
+            }
+        }
+    }
+
+    // Map copy entries onto mediaItems (exact fileKey match first, then sequential pairing)
+    const plannedRows = [];
+    const usedCopyIdx = new Set();
+    const assignedCopies = new Array(mediaItems.length).fill(null);
+
+    if (rawCopyEntries.length > 0 && mediaItems.length > 0) {
+        rawCopyEntries.forEach((entry, eIdx) => {
+            if (!entry.fileKey) return;
+            const normKey = _normalizeDevLookupKey(entry.fileKey);
+            const normKeyNoExt = _normalizeDevLookupKey(_baseFileName(entry.fileKey));
+            const mIdx = mediaItems.findIndex((m, idx) => {
+                if (assignedCopies[idx]) return false;
+                const b = _normalizeDevLookupKey(m.baseName);
+                const f = _normalizeDevLookupKey(m.fileName);
+                return b === normKey || f === normKey || b === normKeyNoExt;
+            });
+            if (mIdx >= 0) {
+                assignedCopies[mIdx] = entry;
+                usedCopyIdx.add(eIdx);
+            }
+        });
+        const remainingEntries = rawCopyEntries.filter((_, idx) => !usedCopyIdx.has(idx));
+        let seqPtr = 0;
+        for (let mIdx = 0; mIdx < mediaItems.length; mIdx++) {
+            if (assignedCopies[mIdx]) continue;
+            if (seqPtr < remainingEntries.length) {
+                assignedCopies[mIdx] = remainingEntries[seqPtr++];
+            } else if (fillCycle && rawCopyEntries.length > 0) {
+                const cyclePool = remainingEntries.length > 0 ? remainingEntries : rawCopyEntries;
+                assignedCopies[mIdx] = cyclePool[(seqPtr++) % cyclePool.length];
+            }
+        }
+        for (let mIdx = 0; mIdx < mediaItems.length; mIdx++) {
+            const c = assignedCopies[mIdx];
+            plannedRows.push({
+                media: mediaItems[mIdx],
+                text: c ? c.text : '',
+                title: c ? c.title : '',
+            });
+        }
+        if (extraCopyRows) {
+            for (let k = seqPtr; k < remainingEntries.length; k++) {
+                plannedRows.push({
+                    media: null,
+                    text: remainingEntries[k].text,
+                    title: remainingEntries[k].title,
+                    suggestedName: remainingEntries[k].fileKey || `${folderName}_${mediaItems.length + k + 1}`,
+                });
+            }
+        }
+    } else if (mediaItems.length > 0) {
+        for (const m of mediaItems) {
+            plannedRows.push({ media: m, text: '', title: '' });
+        }
+    } else if (rawCopyEntries.length > 0) {
+        rawCopyEntries.forEach((c, idx) => {
+            plannedRows.push({
+                media: null,
+                text: c.text,
+                title: c.title,
+                suggestedName: c.fileKey || `${folderName}_${idx + 1}`,
+            });
+        });
+    }
+
+    const filledCount = plannedRows.filter(r => r.text || r.title).length;
+    return {
+        dirPath: folderData?.dirPath || '',
+        folderName,
+        mediaCount: mediaItems.length,
+        copyCount: rawCopyEntries.length,
+        filledCount,
+        plannedRows,
+        usedSource,
+        sourceLabel,
+        firstSnippet: (plannedRows.find(r => r.text)?.text || '').replace(/\s+/g, ' ').slice(0, 48),
+    };
+}
+
+function _applyDeveloperCopyToTask(task, targetCol, textVal, titleVal = '', ReelsOverlay = window.ReelsOverlay, opts = {}) {
+    if (!task) return;
+    if (!task.overlays) task.overlays = [];
+    const str = String(textVal || '');
+    const titleStr = String(titleVal || '');
+    const tplOverlays = Array.isArray(opts.templateOverlays) ? opts.templateOverlays : [];
+
+    const ensureOverlayFromTemplate = (type) => {
+        const matchFn = (o) => _isBatchWritableOverlay(o) && (type === 'scroll' ? o.type === 'scroll' : (o.type === 'textcard' || !o.type || o.type === ''));
+        let existing = task.overlays.find(matchFn);
+        if (existing) return existing;
+        const tplOv = tplOverlays.find(matchFn);
+        if (tplOv) {
+            const cloned = _cloneDerivedOverlay(tplOv);
+            if (type === 'scroll') {
+                cloned.scroll_title = '';
+                cloned.content = '';
+            } else {
+                cloned.title_text = '';
+                cloned.body_text = '';
+                cloned.footer_text = '';
+            }
+            cloned.fixed_text = false;
+            task.overlays.push(cloned);
+            window.ReelsTaskDerivation?.resolveOverlayBindings?.(task);
+            return cloned;
+        }
+        return null;
+    };
+
+    if (targetCol === 'scroll_body' || targetCol === 'scroll_title') {
+        _normalizeTaskScrollOverlays(task);
+        const seeded = ensureOverlayFromTemplate('scroll');
+        const currentTitle = seeded ? (seeded.scroll_title || '') : (_findBatchScrollOverlay(task)?.scroll_title || '');
+        const currentBody = seeded ? (seeded.content || '') : (_findBatchScrollOverlay(task)?.content || '');
+        const nextTitle = targetCol === 'scroll_title' ? str : (titleStr || currentTitle);
+        const nextBody = targetCol === 'scroll_body' ? str : currentBody;
+        if (seeded || ReelsOverlay) {
+            _setTaskScrollText(task, nextTitle, nextBody, ReelsOverlay);
+        } else {
+            task.overlays.push({ type: 'scroll', scroll_title: nextTitle, content: nextBody, fixed_text: false, start: 0, end: 9999 });
+        }
+        if (opts.mirrorToTxtContent && targetCol === 'scroll_body' && str) {
+            task.txtContent = str;
+            task.aligned = false;
+        }
+    } else if (targetCol === 'overlay_body' || targetCol === 'overlay_title') {
+        const seeded = ensureOverlayFromTemplate('textcard');
+        const currentTitle = seeded ? (seeded.title_text || '') : (_findBatchTextCardOverlay(task)?.title_text || '');
+        const currentBody = seeded ? (seeded.body_text || '') : (_findBatchTextCardOverlay(task)?.body_text || '');
+        const nextTitle = targetCol === 'overlay_title' ? str : (titleStr || currentTitle);
+        const nextBody = targetCol === 'overlay_body' ? str : currentBody;
+        if (seeded || ReelsOverlay) {
+            _setTaskText(task, nextTitle, nextBody, ReelsOverlay);
+        } else {
+            task.overlays.push({ type: 'textcard', title_text: nextTitle, body_text: nextBody, fixed_text: false, start: 0, end: 9999 });
+        }
+        if (opts.mirrorToTxtContent && targetCol === 'overlay_body' && str) {
+            task.txtContent = str;
+            task.aligned = false;
+        }
+    } else if (targetCol === 'ttsText') {
+        task.ttsText = str;
+        if (opts.mirrorToTxtContent && str) {
+            task.txtContent = str;
+            task.aligned = false;
+        }
+    } else if (targetCol === 'aiScript') {
+        task.aiScript = str;
+    } else {
+        task.txtContent = str;
+        task.aligned = false;
+    }
+}
+
+function _isUntouchedDevPlaceholderTab(tab) {
+    if (_isBatchTabEmpty(tab)) return true;
+    if (!tab || !Array.isArray(tab.tasks) || tab.tasks.length === 0) return true;
+    const isPlaceholderScroll = (val) => {
+        const s = String(val || '').trim();
+        return !s || s === '滚动文字内容\n第二行文字\n第三行文字\n第四行文字\n第五行文字' || s === '滚动文字内容';
+    };
+    return tab.tasks.every(t => {
+        if (!t) return true;
+        if (t.bgPath || t.videoPath || t.audioPath || t.voicePath || t.srtPath || t.bgmPath) return false;
+        if (Array.isArray(t.bgClipPool) && t.bgClipPool.some(Boolean)) return false;
+        if (String(t.txtContent || '').trim() || String(t.ttsText || '').trim() || String(t.aiScript || '').trim()) return false;
+        const overlays = Array.isArray(t.overlays) ? t.overlays : [];
+        return overlays.every(ov => {
+            if (!ov || ov.disabled) return true;
+            if (ov.type === 'scroll') return isPlaceholderScroll(ov.content) && !String(ov.scroll_title || '').trim();
+            if (ov.type === 'textcard' || !ov.type) {
+                return !String(ov.title_text || '').trim() && !String(ov.body_text || '').trim() && !String(ov.footer_text || '').trim();
+            }
+            return true;
+        });
+    });
+}
+
+function _resolveDeveloperPresetsForPlans(folderPlans, options = {}) {
+    const subCfg = options.subtitleAssign || {};
+    const scrollCfg = options.scrollAssign || {};
+    const subMode = subCfg.mode || 'keep'; // 'keep' | 'random_per_tab' | 'fixed'
+    const scrollMode = scrollCfg.mode || 'keep'; // 'keep' | 'random_per_tab' | 'fixed'
+
+    const subPool = subMode === 'random_per_tab' ? _getPresetCandidatePool('subtitle', subCfg.category || 'ALL') : [];
+    const scrollPool = scrollMode === 'random_per_tab' ? _getPresetCandidatePool('scroll', scrollCfg.category || 'ALL') : [];
+    const usedSub = new Set();
+    const usedScroll = new Set();
+
+    // Seed already-pinned per-plan presets first so subsequent random picks avoid duplicating them
+    for (const plan of folderPlans || []) {
+        if (plan?.subtitlePreset) usedSub.add(plan.subtitlePreset);
+        if (plan?.scrollPreset) usedScroll.add(plan.scrollPreset);
+    }
+
+    return (folderPlans || []).map(plan => {
+        let subPreset = plan?.subtitlePreset || '';
+        if (!subPreset) {
+            if (subMode === 'fixed') subPreset = String(subCfg.preset || '').trim();
+            else if (subMode === 'random_per_tab') subPreset = _pickDistinctRandomPreset(subPool, usedSub, subCfg.randomFn)?.key || '';
+        }
+        let scrollPreset = plan?.scrollPreset || '';
+        if (!scrollPreset) {
+            if (scrollMode === 'fixed') scrollPreset = String(scrollCfg.preset || '').trim();
+            else if (scrollMode === 'random_per_tab') scrollPreset = _pickDistinctRandomPreset(scrollPool, usedScroll, scrollCfg.randomFn)?.key || '';
+        }
+        return {
+            ...plan,
+            _resolvedSubtitlePreset: subPreset,
+            _resolvedScrollPreset: scrollPreset,
+        };
+    });
+}
+
+async function _executeDeveloperBatchBuilder(folderPlans, options = {}) {
+    const state = window._reelsState;
+    if (!state || !Array.isArray(folderPlans) || folderPlans.length === 0) {
+        return { createdTabIds: [], createdTabs: [], totalTasks: 0, skippedTabs: 0 };
+    }
+
+    const {
+        targetCol = 'scroll_body',
+        collisionPolicy = 'replace', // 'replace' | 'rename' | 'skip'
+        removeEmptyTabs = true,
+        inheritTemplate = true,
+        mirrorToTxtContent = false,
+        syncAlignCol = true,
+    } = options;
+
+    try { _applyBatchTableChanges(); } catch (_) {}
+    _syncTasksToActiveTab();
+
+    const resolvedPlans = _resolveDeveloperPresetsForPlans(folderPlans, options);
+    const templateSnapshot = inheritTemplate ? (state.tasks?.[state.selectedIdx] || state.tasks?.[0] || null) : null;
+    const templateOverlays = templateSnapshot ? _cloneBatchTasks([templateSnapshot])[0]?.overlays || [] : [];
+
+    const buildTaskFromPlannedRow = (row, rowIdx, folderName, plan) => {
+        let task;
+        const baseLabel = row.media ? row.media.baseName : (row.suggestedName || `${folderName}_${rowIdx + 1}`);
+        if (templateSnapshot) {
+            task = _cloneBatchTasks([templateSnapshot])[0];
+            const derivation = window.ReelsTaskDerivation;
+            if (derivation?.prepareDerivedTask) {
+                derivation.prepareDerivedTask(task, { overlays: false });
+            }
+            task.baseName = baseLabel;
+            task.fileName = row.media ? row.media.fileName : `${baseLabel}.mp4`;
+            task.bgPath = null;
+            task.bgSrcUrl = null;
+            window.ReelsRenderPlan?.setVoice?.(task, null);
+            task.srtPath = null;
+            task.segments = [];
+            task.videoPath = null;
+            task.srcUrl = null;
+            task.txtContent = '';
+            task.ttsText = '';
+            task.aiScript = '';
+            task.aligned = false;
+            if (Array.isArray(task.overlays)) {
+                task.overlays = task.overlays.filter(ov => {
+                    if (!ov) return false;
+                    if (ov.fixed_text || ov.is_phone_cta || ov.name === '📞 邀约电话') return true;
+                    if (ov.type === 'sticker' || ov.type === 'decor' || ov.type === 'intro_countdown' || ov.is_intro_countdown) return true;
+                    if (ov.type === 'image' || ov.type === 'video' || ov.type === 'pip') return true;
+                    return false;
+                });
+            }
+        } else {
+            task = _createEmptyTask();
+            task.baseName = baseLabel;
+            task.fileName = row.media ? row.media.fileName : `${baseLabel}.mp4`;
+        }
+
+        if (row.media) {
+            const m = row.media;
+            if (m.visualFile) {
+                _setTaskSingleBackground(task, m.visualFile.path, { clearBgSrcUrl: true, detectImage: true });
+                if (m.audioFile) window.ReelsRenderPlan?.setVoice?.(task, m.audioFile.path);
+            } else if (m.audioFile) {
+                window.ReelsRenderPlan?.setVoice?.(task, m.audioFile.path);
+            }
+            if (m.srtFile) {
+                task.srtPath = m.srtFile.path;
+                _readSrtViaElectronAPI(task, m.srtFile.path);
+            }
+            if (m.txtFile && targetCol !== 'txtContent') {
+                task.txtPath = m.txtFile.path;
+                try {
+                    const txtVal = window.electronAPI?.readFileText?.(m.txtFile.path);
+                    if (typeof txtVal === 'string') {
+                        task.txtContent = txtVal;
+                        task.aligned = false;
+                    }
+                } catch (_) {}
+            }
+        }
+
+        if (row.text || row.title) {
+            _applyDeveloperCopyToTask(task, targetCol, row.text, row.title, window.ReelsOverlay, {
+                templateOverlays,
+                mirrorToTxtContent,
+            });
+        }
+        if (plan?._resolvedSubtitlePreset) {
+            task._subtitlePreset = plan._resolvedSubtitlePreset;
+        }
+        if (plan?._resolvedScrollPreset) {
+            _applyScrollStylePresetToTask(task, plan._resolvedScrollPreset, {
+                createIfMissing: targetCol === 'scroll_body' || targetCol === 'scroll_title' || Boolean(row.text || row.title || plan._resolvedScrollPreset),
+                templateOverlays,
+            });
+        }
+        _ensureTaskId(task);
+        _finalizeDerivedTaskInstances(task);
+        return task;
+    };
+
+    if (removeEmptyTabs && Array.isArray(_batchTableState.tabs) && _batchTableState.tabs.length > 0) {
+        const nonEmpty = _batchTableState.tabs.filter(t => !_isUntouchedDevPlaceholderTab(t));
+        if (nonEmpty.length > 0 || resolvedPlans.some(p => p.plannedRows.length > 0)) {
+            _batchTableState.tabs = nonEmpty;
+        }
+    }
+
+    const createdTabIds = [];
+    const createdTabs = [];
+    let totalTasks = 0;
+    let skippedTabs = 0;
+    const isTemplateWin = typeof window !== 'undefined' && window.location?.hash?.startsWith('#template=');
+    const isLive = !isTemplateWin;
+    const folderId = String(_batchTableState.activeLibraryFolderId || '').trim();
+
+    for (const plan of resolvedPlans) {
+        const desiredName = String(plan.folderName || '').trim() || `标签${(_batchTableState.tabs?.length || 0) + 1}`;
+        const builtTasks = (plan.plannedRows || []).map((row, rIdx) => buildTaskFromPlannedRow(row, rIdx, desiredName, plan));
+        if (builtTasks.length === 0) {
+            builtTasks.push(buildTaskFromPlannedRow({ media: null, text: '', title: '', suggestedName: `${desiredName}_1` }, 0, desiredName, plan));
+        }
+
+        const existingTab = (_batchTableState.tabs || []).find(t => t && String(t.name || '').trim() === desiredName);
+        if (existingTab && collisionPolicy === 'skip') {
+            skippedTabs++;
+            continue;
+        }
+        if (existingTab && collisionPolicy === 'replace') {
+            existingTab.materialDir = plan.dirPath || existingTab.materialDir || '';
+            existingTab.tasks = builtTasks;
+            existingTab._libraryDirty = isLive;
+            existingTab.lastRefreshTime = new Date().toLocaleTimeString();
+            if (plan._resolvedSubtitlePreset) existingTab._subtitlePreset = plan._resolvedSubtitlePreset;
+            if (plan._resolvedScrollPreset) existingTab._scrollStylePreset = plan._resolvedScrollPreset;
+            createdTabIds.push(existingTab.id);
+            createdTabs.push(existingTab);
+            totalTasks += builtTasks.length;
+            continue;
+        }
+
+        let finalName = desiredName;
+        const usedNames = new Set((_batchTableState.tabs || []).map(t => String(t?.name || '').trim()));
+        let suffix = 2;
+        while (usedNames.has(finalName)) finalName = `${desiredName} (${suffix++})`;
+
+        const newTab = {
+            id: 'tab_' + _batchTableState.nextTabId++,
+            name: finalName,
+            group: '',
+            ...(folderId ? { libraryFolderId: folderId } : {}),
+            _isLiveProject: isLive,
+            _libraryDirty: isLive,
+            materialDir: plan.dirPath || '',
+            ...(plan._resolvedSubtitlePreset ? { _subtitlePreset: plan._resolvedSubtitlePreset } : {}),
+            ...(plan._resolvedScrollPreset ? { _scrollStylePreset: plan._resolvedScrollPreset } : {}),
+            lastRefreshTime: new Date().toLocaleTimeString(),
+            tasks: builtTasks,
+        };
+        _batchTableState.tabs.push(newTab);
+        createdTabIds.push(newTab.id);
+        createdTabs.push(newTab);
+        totalTasks += builtTasks.length;
+    }
+
+    if (createdTabIds.length > 0) {
+        _normalizeBatchTabState();
+        _switchToTab(createdTabIds[0], { skipSave: true, forceLoad: true });
+    }
+
+    if (syncAlignCol) {
+        const alignColSel = document.getElementById('rbt-align-txt-col');
+        if (alignColSel && Array.from(alignColSel.options || []).some(o => o.value === targetCol)) {
+            alignColSel.value = targetCol;
+        }
+    }
+
+    _resolveDuplicateTaskNames(window._reelsState.tasks || []);
+    _skipNextApply = true;
+    _renderBatchTable();
+    if (typeof _renderTaskList === 'function') _renderTaskList();
+    if (typeof _batchAutoSave === 'function') _batchAutoSave();
+
+    return { createdTabIds, createdTabs, totalTasks, skippedTabs };
+}
+
+async function _batchAlignAcrossTabs(targetTabIds = null, opts = {}) {
+    if (!_batchTableState.tabs || _batchTableState.tabs.length === 0) return null;
+    try { _applyBatchTableChanges(); } catch (_) {}
+    _syncTasksToActiveTab();
+
+    const originalTabId = _batchTableState.activeTabId;
+    const alignSourceEl = document.getElementById('rbt-align-source');
+    const origAlignSourceVal = alignSourceEl?.value || 'video';
+    const alignColEl = document.getElementById('rbt-align-txt-col');
+    const origAlignColVal = alignColEl?.value || 'txtContent';
+    if (opts.textColumn && alignColEl && Array.from(alignColEl.options || []).some(o => o.value === opts.textColumn)) {
+        alignColEl.value = opts.textColumn;
+    }
+
+    const tabIdList = (Array.isArray(targetTabIds) && targetTabIds.length > 0)
+        ? targetTabIds
+        : _batchTableState.tabs.map(t => t.id);
+    const alignSourceMode = opts.alignSourceMode || 'follow'; // 'follow' | 'smart' | 'video' | 'audio'
+    const allTabsBtn = document.getElementById('rbt-align-all-tabs-btn');
+    const progressEl = document.getElementById('rbt-align-progress');
+    if (allTabsBtn) { allTabsBtn.disabled = true; allTabsBtn.textContent = '⏳ 全部标签对齐中...'; }
+
+    let totalOk = 0;
+    let totalFail = 0;
+    let processedTabs = 0;
+    const allRows = [];
+    const allFailDetails = [];
+
+    try {
+        for (let i = 0; i < tabIdList.length; i++) {
+            const tabId = tabIdList[i];
+            const tab = _batchTableState.tabs.find(t => t && t.id === tabId);
+            if (!tab) continue;
+            _switchToTab(tabId, { skipSave: true, noRender: true });
+            const tasks = window._reelsState?.tasks || [];
+            if (tasks.length === 0) continue;
+
+            let tabAlignSource = origAlignSourceVal;
+            if (alignSourceMode === 'video' || alignSourceMode === 'audio') {
+                tabAlignSource = alignSourceMode;
+            } else if (alignSourceMode === 'smart') {
+                tabAlignSource = tasks.some(t => !!t.audioPath) ? 'audio' : 'video';
+            }
+            if (alignSourceEl) alignSourceEl.value = tabAlignSource;
+
+            if (progressEl) {
+                progressEl.textContent = `🌐 跨标签对齐 [${i + 1}/${tabIdList.length}] ${tab.name}（${tabAlignSource === 'audio' ? '人声文件' : '背景视频'}）...`;
+            }
+
+            const res = await _batchAlignWithMultipleKeys({
+                forceParallel: opts.forceParallel !== false,
+                silent: true,
+                quietNoTasks: true,
+                alignSource: tabAlignSource,
+                alignModel: opts.alignModel,
+                textColumn: opts.textColumn || alignColEl?.value || origAlignColVal,
+            });
+            processedTabs++;
+            totalOk += res?.ok || 0;
+            totalFail += res?.fail || 0;
+            if (Array.isArray(res?.rows)) {
+                res.rows.forEach(r => allRows.push({ ...r, taskName: `[${tab.name}] ${r.taskName || ''}`.trim() }));
+            }
+            if (Array.isArray(res?.failDetails)) {
+                res.failDetails.forEach(f => allFailDetails.push(`[${tab.name}] ${f}`));
+            }
+            _syncTasksToActiveTab();
+        }
+    } finally {
+        if (alignSourceEl) alignSourceEl.value = origAlignSourceVal;
+        if (alignColEl && !opts.textColumn) alignColEl.value = origAlignColVal;
+        if (allTabsBtn) { allTabsBtn.disabled = false; allTabsBtn.textContent = '🌐 全部标签对齐'; }
+        if (_batchTableState.tabs.some(t => t && t.id === originalTabId)) {
+            _switchToTab(originalTabId, { skipSave: true });
+        } else {
+            _skipNextApply = true;
+            _renderBatchTable();
+        }
+        if (typeof _renderTaskList === 'function') _renderTaskList();
+        if (typeof _batchAutoSave === 'function') _batchAutoSave();
+    }
+
+    if (progressEl) {
+        progressEl.textContent = totalFail > 0
+            ? `⚠️ 全部标签对齐完成 ${totalOk} 成功，${totalFail} 失败`
+            : `✅ 全部 ${processedTabs} 个标签页对齐完成（共 ${totalOk} 行）`;
+        setTimeout(() => { if (progressEl) progressEl.textContent = ''; }, 9000);
+    }
+
+    if (!opts.silent) {
+        if (allRows.length > 0 || totalFail > 0) {
+            await _showBatchAlignResultModal({
+                title: totalFail > 0
+                    ? `全部标签对齐完成：成功 ${totalOk}，失败 ${totalFail}`
+                    : `🎉 全部 ${processedTabs} 个标签页字幕对齐完成（共 ${totalOk} 行）`,
+                sourceInfo: `已跨 ${processedTabs} 个标签页自动对齐，SRT 与时间轴已分别写回对应标签任务`,
+                rows: allRows,
+                failDetails: allFailDetails,
+                footer: '可在顶部切换不同标签页查看已对齐完成的字幕与时间轴',
+            });
+        } else if (typeof showToast === 'function') {
+            showToast('ℹ️ 全部标签页中暂无需要对齐的新任务（可能已对齐或缺少音视频文件）', 'info', 5000);
+        }
+    }
+
+    return { processedTabs, ok: totalOk, fail: totalFail, rows: allRows, failDetails: allFailDetails };
+}
+window.reelsAlignAllTabs = _batchAlignAcrossTabs;
+
+function _showDeveloperBatchBuilderModal() {
+    _applyBatchTableChanges();
+    const existing = document.getElementById('rbt-dev-batch-modal');
+    if (existing) existing.remove();
+
+    const savedTargetCol = localStorage.getItem('rbt_dev_target_col') || 'scroll_body';
+    const savedSourceMode = localStorage.getItem('rbt_dev_source_mode') || 'folder_csv_auto';
+    const savedCycle = localStorage.getItem('rbt_dev_cycle_fill') !== '0';
+    const savedExtra = localStorage.getItem('rbt_dev_extra_rows') !== '0';
+    const savedCleanEmpty = localStorage.getItem('rbt_dev_clean_empty') !== '0';
+    const savedCollision = localStorage.getItem('rbt_dev_collision') || 'replace';
+    const savedAlignSrc = localStorage.getItem('rbt_dev_align_src') || 'smart';
+    const savedSubMode = localStorage.getItem('rbt_dev_sub_mode') || 'keep';
+    const savedScrollMode = localStorage.getItem('rbt_dev_scroll_mode') || 'keep';
+    const savedSubCat = localStorage.getItem('rbt_dev_sub_cat') || 'ALL';
+    const savedScrollCat = localStorage.getItem('rbt_dev_scroll_cat') || 'ALL';
+    const savedSubFixed = localStorage.getItem('rbt_dev_sub_fixed') || '';
+    const savedScrollFixed = localStorage.getItem('rbt_dev_scroll_fixed') || '';
+
+    const subCategories = (() => {
+        try {
+            const cat = window.ReelsStyleEngine?.getPresetsByCategory?.().categorized || [];
+            return cat.map(g => g.category).filter(Boolean);
+        } catch (_) { return []; }
+    })();
+    const scrollCategories = (() => {
+        try {
+            return _listAllScrollPresets().categorized.map(g => g.category).filter(Boolean);
+        } catch (_) { return []; }
+    })();
+
+    const folderEntries = []; // Scanned folder packages
+    let masterTableState = null; // { name, rows, inspected }
+    const assignedPresetsByDir = new Map(); // dirPath -> { subtitlePreset, scrollPreset }
+
+    const modal = document.createElement('div');
+    modal.id = 'rbt-dev-batch-modal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.8);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;';
+
+    modal.innerHTML = `
+        <div style="width:min(1060px,96vw);max-height:92vh;background:#131722;color:#f1f5f9;border:1px solid rgba(56,189,248,0.45);border-radius:14px;box-shadow:0 24px 80px rgba(0,0,0,0.8);display:flex;flex-direction:column;overflow:hidden;">
+            <div style="padding:14px 20px;background:linear-gradient(90deg,rgba(14,165,233,0.18),rgba(99,102,241,0.14));border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <span style="font-size:20px;">🛠️</span>
+                    <div>
+                        <div style="font-size:15px;font-weight:800;color:#bae6fd;">开发者填表建页（多文件夹 + CSV/总表格查找 → 同名标签页 + 一键对齐字幕）</div>
+                        <div style="font-size:11px;color:#94a3b8;">放入 9 个或任意多个子文件夹，自动按文件夹名字建同名标签页；读取文件夹内 CSV 或总查找表格填入指定列（默认滚动字幕正文），一键完成建表与全标签对齐。</div>
+                    </div>
+                </div>
+                <button id="rbt-dev-close-btn" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.16);color:#cbd5e1;width:30px;height:30px;border-radius:8px;font-size:15px;cursor:pointer;">✕</button>
+            </div>
+
+            <div style="padding:16px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;flex:1;">
+                <!-- Step 1: Folders -->
+                <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:12px 14px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                        <div style="font-size:13px;font-weight:700;color:#7dd3fc;">📁 第一步：添加文件夹（1 个文件夹 ＝ 1 个同名标签页，支持拖入总目录或直接拖入 9 个文件夹）</div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <button id="rbt-dev-pick-parent-btn" class="rbt-btn" style="padding:4px 10px;font-size:11px;background:rgba(14,165,233,0.25);border:1px solid rgba(56,189,248,0.55);color:#e0f2fe;font-weight:700;border-radius:6px;cursor:pointer;">📁 选总目录(自动拆出所有子文件夹)</button>
+                            <button id="rbt-dev-pick-dirs-btn" class="rbt-btn" style="padding:4px 10px;font-size:11px;background:rgba(99,102,241,0.22);border:1px solid rgba(129,140,248,0.5);color:#e0e7ff;font-weight:700;border-radius:6px;cursor:pointer;">📂 多选/追加文件夹</button>
+                            <button id="rbt-dev-clear-dirs-btn" class="rbt-btn" style="padding:4px 9px;font-size:11px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;border-radius:6px;cursor:pointer;">清空</button>
+                        </div>
+                    </div>
+                    <div id="rbt-dev-folder-dropzone" style="border:1.5px dashed rgba(56,189,248,0.45);border-radius:8px;padding:8px 10px;min-height:66px;max-height:175px;overflow-y:auto;background:rgba(0,0,0,0.25);">
+                        <div id="rbt-dev-folder-list" style="font-size:12px;color:#94a3b8;">尚未添加文件夹。可点击上方按钮选总目录/多选文件夹，或把桌面上的 9 个文件夹直接拖进来。</div>
+                    </div>
+                </div>
+
+                <!-- Step 2 & Step 3 Grid -->
+                <div style="display:grid;grid-template-columns:1.15fr 0.85fr;gap:14px;">
+                    <!-- Step 2: CSV / Master Lookup Table -->
+                    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(168,85,247,0.28);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                            <div style="font-size:13px;font-weight:700;color:#d8b4fe;">📊 第二步：文案 CSV / 查找表格来源</div>
+                            <select id="rbt-dev-source-mode" style="height:26px;font-size:11px;background:#0f172a;border:1px solid rgba(168,85,247,0.45);color:#f3e8ff;border-radius:6px;padding:0 8px;">
+                                <option value="folder_csv_auto" ${savedSourceMode !== 'master_table' ? 'selected' : ''}>优先读取各文件夹内 CSV/TSV（无则兜底查总表）</option>
+                                <option value="master_table" ${savedSourceMode === 'master_table' ? 'selected' : ''}>统一使用总查找表格按「文件夹名」查找</option>
+                            </select>
+                        </div>
+
+                        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                            <button id="rbt-dev-pick-master-btn" class="rbt-btn" style="padding:4px 10px;font-size:11px;background:rgba(168,85,247,0.22);border:1px solid rgba(192,132,252,0.5);color:#f3e8ff;font-weight:700;border-radius:6px;cursor:pointer;">📄 导入总表格 (.csv/.tsv/.xlsx)</button>
+                            <input type="file" id="rbt-dev-master-file-input" accept=".csv,.tsv,.xlsx,.txt" style="display:none;">
+                            <button id="rbt-dev-clear-master-btn" class="rbt-btn" style="padding:4px 8px;font-size:11px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);color:#cbd5e1;border-radius:6px;cursor:pointer;">清除总表</button>
+                            <span id="rbt-dev-master-status" style="font-size:11px;color:#94a3b8;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">未加载总查找表格（仅使用文件夹内 CSV 时可不填）</span>
+                        </div>
+
+                        <textarea id="rbt-dev-master-paste" rows="3" placeholder="也可直接从 Excel / Google 表格复制整张表粘贴到这里（支持带表头：如『文件夹 | 文案』或『文件夹 | 文件名 | 滚动字幕正文』，也支持直接贴 CSV 文本）" style="width:100%;box-sizing:border-box;background:#0b0f19;border:1px solid rgba(255,255,255,0.12);color:#e2e8f0;border-radius:6px;padding:7px 9px;font-size:11px;resize:vertical;font-family:monospace;"></textarea>
+
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px;">
+                            <label style="display:flex;flex-direction:column;gap:2px;color:#cbd5e1;">
+                                <span>总表查找键列（匹配文件夹名）</span>
+                                <select id="rbt-dev-col-key" style="height:24px;background:#0f172a;border:1px solid rgba(255,255,255,0.16);color:#f1f5f9;border-radius:5px;padding:0 6px;"><option value="auto">🤖 自动识别各列</option></select>
+                            </label>
+                            <label style="display:flex;flex-direction:column;gap:2px;color:#cbd5e1;">
+                                <span>文案内容列（填入所选位置）</span>
+                                <select id="rbt-dev-col-text" style="height:24px;background:#0f172a;border:1px solid rgba(255,255,255,0.16);color:#f1f5f9;border-radius:5px;padding:0 6px;"><option value="auto">🤖 自动识别文案列</option></select>
+                            </label>
+                            <label style="display:flex;flex-direction:column;gap:2px;color:#cbd5e1;">
+                                <span>文件名精确匹配列（可选）</span>
+                                <select id="rbt-dev-col-file" style="height:24px;background:#0f172a;border:1px solid rgba(255,255,255,0.16);color:#f1f5f9;border-radius:5px;padding:0 6px;"><option value="auto">🤖 自动按文件名或顺序对应</option></select>
+                            </label>
+                            <label style="display:flex;flex-direction:column;gap:2px;color:#cbd5e1;">
+                                <span>标题列（可选 · 仅带标题字段用）</span>
+                                <select id="rbt-dev-col-title" style="height:24px;background:#0f172a;border:1px solid rgba(255,255,255,0.16);color:#f1f5f9;border-radius:5px;padding:0 6px;"><option value="none">不单独填标题列</option></select>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Target Column & Tab Rules & Alignment -->
+                    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(34,197,94,0.28);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+                        <div style="font-size:13px;font-weight:700;color:#86efac;">🎯 第三步：文案填写位置与建页/对齐选项</div>
+
+                        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#e2e8f0;">
+                            <span style="font-weight:700;color:#a7f3d0;">文案填写到批量表格哪一列：</span>
+                            <select id="rbt-dev-target-col" style="height:30px;background:#0f172a;border:1px solid rgba(74,222,128,0.5);color:#fff;border-radius:6px;padding:0 8px;font-size:12px;font-weight:600;">
+                                <option value="scroll_body" ${savedTargetCol === 'scroll_body' ? 'selected' : ''}>滚动字幕正文（默认 · 自动套用当前滚动模板样式）</option>
+                                <option value="txtContent" ${savedTargetCol === 'txtContent' ? 'selected' : ''}>人声-断行文案（用于配音对齐断句）</option>
+                                <option value="ttsText" ${savedTargetCol === 'ttsText' ? 'selected' : ''}>人声-配音文案（用于 AI 配音合成）</option>
+                                <option value="aiScript" ${savedTargetCol === 'aiScript' ? 'selected' : ''}>人声-原文案（供 Gemini 改写源稿）</option>
+                                <option value="overlay_body" ${savedTargetCol === 'overlay_body' ? 'selected' : ''}>覆层卡片内容（弹窗文案卡正文）</option>
+                                <option value="overlay_title" ${savedTargetCol === 'overlay_title' ? 'selected' : ''}>覆层卡片标题</option>
+                                <option value="scroll_title" ${savedTargetCol === 'scroll_title' ? 'selected' : ''}>滚动字幕标题</option>
+                            </select>
+                        </label>
+
+                        <div style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:#cbd5e1;margin-top:2px;">
+                            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="rbt-dev-cycle-fill" ${savedCycle ? 'checked' : ''}> 文案行数少于文件夹素材数时循环铺满</label>
+                            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="rbt-dev-extra-rows" ${savedExtra ? 'checked' : ''}> 文案行数多于素材数（或纯 CSV 目录）时继续追加行</label>
+                            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="rbt-dev-clean-empty" ${savedCleanEmpty ? 'checked' : ''}> 自动移除未使用的空白初始标签（保证只保留建出的标签）</label>
+                            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="rbt-dev-inherit-tpl" checked> 继承当前选中行模板（保留滚动/字幕/滤镜/贴纸样式）</label>
+                            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="rbt-dev-mirror-txt"> 同时抄送一份到「人声-断行文案」列</label>
+                        </div>
+
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:11px;margin-top:2px;">
+                            <label style="display:flex;flex-direction:column;gap:2px;color:#cbd5e1;">
+                                <span>已存在同名标签时：</span>
+                                <select id="rbt-dev-collision" style="height:26px;background:#0f172a;border:1px solid rgba(255,255,255,0.16);color:#f1f5f9;border-radius:5px;padding:0 6px;">
+                                    <option value="replace" ${savedCollision === 'replace' ? 'selected' : ''}>覆盖同名旧标签(保持完全同名)</option>
+                                    <option value="rename" ${savedCollision === 'rename' ? 'selected' : ''}>新建副本(自动加序号)</option>
+                                    <option value="skip" ${savedCollision === 'skip' ? 'selected' : ''}>保留旧标签并跳过</option>
+                                </select>
+                            </label>
+                            <label style="display:flex;flex-direction:column;gap:2px;color:#cbd5e1;">
+                                <span>一键对齐音频源：</span>
+                                <select id="rbt-dev-align-src" style="height:26px;background:#0f172a;border:1px solid rgba(255,255,255,0.16);color:#f1f5f9;border-radius:5px;padding:0 6px;">
+                                    <option value="smart" ${savedAlignSrc === 'smart' ? 'selected' : ''}>智能(有人声用人声，无则用背景视频)</option>
+                                    <option value="video" ${savedAlignSrc === 'video' ? 'selected' : ''}>强制用背景视频对齐</option>
+                                    <option value="audio" ${savedAlignSrc === 'audio' ? 'selected' : ''}>强制用人声-音频文件对齐</option>
+                                </select>
+                            </label>
+                        </div>
+
+                        <div style="margin-top:4px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.1);display:flex;flex-direction:column;gap:6px;font-size:11px;">
+                            <div style="font-weight:700;color:#fcd34d;">🎨 每个标签页自动随机 / 指定预设（T字幕效果 + 滚动字幕效果）：</div>
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <span style="min-width:58px;color:#e9d5ff;font-weight:600;">T字幕预设:</span>
+                                <select id="rbt-dev-sub-mode" style="height:25px;background:#0f172a;border:1px solid rgba(192,132,252,0.45);color:#f3e8ff;border-radius:5px;padding:0 6px;flex:1;min-width:150px;">
+                                    <option value="keep" ${savedSubMode === 'keep' ? 'selected' : ''}>跟随当前模板默认</option>
+                                    <option value="random_per_tab" ${savedSubMode === 'random_per_tab' ? 'selected' : ''}>🎲 每个标签页自动随机不同预设</option>
+                                    <option value="fixed" ${savedSubMode === 'fixed' ? 'selected' : ''}>全部标签统一指定一个预设</option>
+                                </select>
+                                <select id="rbt-dev-sub-cat" style="display:${savedSubMode === 'random_per_tab' ? 'block' : 'none'};height:25px;max-width:160px;background:#0f172a;border:1px solid rgba(255,255,255,0.16);color:#cbd5e1;border-radius:5px;padding:0 5px;">
+                                    <option value="ALL" ${savedSubCat === 'ALL' ? 'selected' : ''}>全部分类</option>
+                                    <option value="__custom__" ${savedSubCat === '__custom__' ? 'selected' : ''}>仅我的自定义预设</option>
+                                    ${subCategories.map(c => `<option value="${_escHtml(c)}" ${savedSubCat === c ? 'selected' : ''}>${_escHtml(c)}</option>`).join('')}
+                                </select>
+                                <button id="rbt-dev-sub-fixed-btn" type="button" style="display:${savedSubMode === 'fixed' ? 'inline-flex' : 'none'};height:25px;max-width:165px;align-items:center;gap:4px;background:#0f172a;border:1px solid rgba(192,132,252,0.45);color:#f3e8ff;border-radius:5px;padding:0 8px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_escHtml(savedSubFixed || '点击选T字幕预设...')}</button>
+                                <input type="hidden" id="rbt-dev-sub-fixed-val" value="${_escHtml(savedSubFixed)}">
+                            </div>
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <span style="min-width:58px;color:#bae6fd;font-weight:600;">滚动预设:</span>
+                                <select id="rbt-dev-scroll-mode" style="height:25px;background:#0f172a;border:1px solid rgba(56,189,248,0.45);color:#e0f2fe;border-radius:5px;padding:0 6px;flex:1;min-width:150px;">
+                                    <option value="keep" ${savedScrollMode === 'keep' ? 'selected' : ''}>跟随当前模板默认</option>
+                                    <option value="random_per_tab" ${savedScrollMode === 'random_per_tab' ? 'selected' : ''}>🎲 每个标签页自动随机不同预设</option>
+                                    <option value="fixed" ${savedScrollMode === 'fixed' ? 'selected' : ''}>全部标签统一指定一个预设</option>
+                                </select>
+                                <select id="rbt-dev-scroll-cat" style="display:${savedScrollMode === 'random_per_tab' ? 'block' : 'none'};height:25px;max-width:160px;background:#0f172a;border:1px solid rgba(255,255,255,0.16);color:#cbd5e1;border-radius:5px;padding:0 5px;">
+                                    <option value="ALL" ${savedScrollCat === 'ALL' ? 'selected' : ''}>全部分类</option>
+                                    <option value="__custom__" ${savedScrollCat === '__custom__' ? 'selected' : ''}>仅我的自定义样式</option>
+                                    ${scrollCategories.map(c => `<option value="${_escHtml(c)}" ${savedScrollCat === c ? 'selected' : ''}>${_escHtml(c)}</option>`).join('')}
+                                </select>
+                                <button id="rbt-dev-scroll-fixed-btn" type="button" style="display:${savedScrollMode === 'fixed' ? 'inline-flex' : 'none'};height:25px;max-width:165px;align-items:center;gap:4px;background:#0f172a;border:1px solid rgba(56,189,248,0.45);color:#e0f2fe;border-radius:5px;padding:0 8px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_escHtml(_resolveScrollStylePresetForBatch(savedScrollFixed)?.name || savedScrollFixed || '点击选滚动预设...')}</button>
+                                <input type="hidden" id="rbt-dev-scroll-fixed-val" value="${_escHtml(savedScrollFixed)}">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Plan Preview Table -->
+                <div style="background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:10px 12px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                        <div id="rbt-dev-preview-summary" style="font-size:12px;font-weight:700;color:#bae6fd;">📋 建页预演清单（添加文件夹后自动匹配展示）</div>
+                        <button id="rbt-dev-reroll-presets-btn" type="button" style="padding:3px 10px;font-size:11px;border-radius:5px;border:1px solid rgba(251,191,36,0.45);background:rgba(245,158,11,0.16);color:#fde68a;font-weight:700;cursor:pointer;" title="重新为全部文件夹随机抽取一批不重复的 T字幕 与 滚动字幕 预设">🎲 重新随机一批预设</button>
+                    </div>
+                    <div id="rbt-dev-preview-table" style="max-height:190px;overflow-y:auto;font-size:11px;color:#cbd5e1;"></div>
+                </div>
+            </div>
+
+            <div style="padding:12px 20px;background:rgba(15,23,42,0.92);border-top:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <span id="rbt-dev-footer-note" style="font-size:11px;color:#94a3b8;">💡 提示：创建完成后会同步把对齐目标列切到你选的文案列。</span>
+                <div style="display:flex;gap:10px;align-items:center;">
+                    <button id="rbt-dev-cancel-btn" style="padding:7px 14px;border-radius:7px;border:1px solid rgba(255,255,255,0.16);background:transparent;color:#cbd5e1;font-size:12px;cursor:pointer;">取消</button>
+                    <button id="rbt-dev-create-only-btn" style="padding:7px 16px;border-radius:7px;border:1px solid rgba(56,189,248,0.65);background:rgba(14,165,233,0.22);color:#e0f2fe;font-weight:700;font-size:12px;cursor:pointer;">✅ 一键创建标签页并填表</button>
+                    <button id="rbt-dev-create-align-btn" style="padding:7px 18px;border-radius:7px;border:1px solid rgba(74,222,128,0.8);background:linear-gradient(135deg,#059669,#0284c7);color:#fff;font-weight:800;font-size:12px;cursor:pointer;box-shadow:0 4px 14px rgba(5,150,105,0.4);">⚡ 一键创建 + 全部对齐字幕</button>
+                </div>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const folderListEl = modal.querySelector('#rbt-dev-folder-list');
+    const previewSummaryEl = modal.querySelector('#rbt-dev-preview-summary');
+    const previewTableEl = modal.querySelector('#rbt-dev-preview-table');
+    const masterStatusEl = modal.querySelector('#rbt-dev-master-status');
+    const masterPasteEl = modal.querySelector('#rbt-dev-master-paste');
+    const sourceModeEl = modal.querySelector('#rbt-dev-source-mode');
+    const keyColEl = modal.querySelector('#rbt-dev-col-key');
+    const textColEl = modal.querySelector('#rbt-dev-col-text');
+    const fileColEl = modal.querySelector('#rbt-dev-col-file');
+    const titleColEl = modal.querySelector('#rbt-dev-col-title');
+    const targetColEl = modal.querySelector('#rbt-dev-target-col');
+    const cycleEl = modal.querySelector('#rbt-dev-cycle-fill');
+    const extraEl = modal.querySelector('#rbt-dev-extra-rows');
+    const cleanEmptyEl = modal.querySelector('#rbt-dev-clean-empty');
+    const inheritTplEl = modal.querySelector('#rbt-dev-inherit-tpl');
+    const mirrorTxtEl = modal.querySelector('#rbt-dev-mirror-txt');
+    const collisionEl = modal.querySelector('#rbt-dev-collision');
+    const alignSrcEl = modal.querySelector('#rbt-dev-align-src');
+    const subModeEl = modal.querySelector('#rbt-dev-sub-mode');
+    const subCatEl = modal.querySelector('#rbt-dev-sub-cat');
+    const subFixedBtn = modal.querySelector('#rbt-dev-sub-fixed-btn');
+    const subFixedValEl = modal.querySelector('#rbt-dev-sub-fixed-val');
+    const scrollModeEl = modal.querySelector('#rbt-dev-scroll-mode');
+    const scrollCatEl = modal.querySelector('#rbt-dev-scroll-cat');
+    const scrollFixedBtn = modal.querySelector('#rbt-dev-scroll-fixed-btn');
+    const scrollFixedValEl = modal.querySelector('#rbt-dev-scroll-fixed-val');
+    const rerollBtn = modal.querySelector('#rbt-dev-reroll-presets-btn');
+    const createOnlyBtn = modal.querySelector('#rbt-dev-create-only-btn');
+    const createAlignBtn = modal.querySelector('#rbt-dev-create-align-btn');
+
+    const closeModal = () => {
+        if (modal.parentNode) modal.parentNode.removeChild(modal);
+    };
+
+    const syncPresetControlVisibility = () => {
+        if (subCatEl) subCatEl.style.display = subModeEl?.value === 'random_per_tab' ? 'block' : 'none';
+        if (subFixedBtn) subFixedBtn.style.display = subModeEl?.value === 'fixed' ? 'inline-flex' : 'none';
+        if (scrollCatEl) scrollCatEl.style.display = scrollModeEl?.value === 'random_per_tab' ? 'block' : 'none';
+        if (scrollFixedBtn) scrollFixedBtn.style.display = scrollModeEl?.value === 'fixed' ? 'inline-flex' : 'none';
+        if (rerollBtn) {
+            const showReroll = subModeEl?.value === 'random_per_tab' || scrollModeEl?.value === 'random_per_tab';
+            rerollBtn.style.display = showReroll ? 'inline-block' : 'none';
+        }
+    };
+
+    const ensureFolderAssignedPresets = (forceReroll = false) => {
+        const subMode = subModeEl?.value || 'keep';
+        const scrollMode = scrollModeEl?.value || 'keep';
+        const subPool = subMode === 'random_per_tab' ? _getPresetCandidatePool('subtitle', subCatEl?.value || 'ALL') : [];
+        const scrollPool = scrollMode === 'random_per_tab' ? _getPresetCandidatePool('scroll', scrollCatEl?.value || 'ALL') : [];
+        const usedSub = new Set();
+        const usedScroll = new Set();
+        for (const f of folderEntries) {
+            const rec = assignedPresetsByDir.get(f.dirPath);
+            if (!rec) continue;
+            if (!(forceReroll && subMode === 'random_per_tab') && rec.subtitlePreset) usedSub.add(rec.subtitlePreset);
+            if (!(forceReroll && scrollMode === 'random_per_tab') && rec.scrollPreset) usedScroll.add(rec.scrollPreset);
+        }
+        for (const f of folderEntries) {
+            const saved = assignedPresetsByDir.get(f.dirPath) || {};
+            const keepCustomSub = Boolean(saved.subCustomEdited && !(forceReroll && subMode === 'random_per_tab'));
+            let nextSub = '';
+            if (keepCustomSub) nextSub = saved.subtitlePreset || '';
+            else if (subMode === 'fixed') nextSub = subFixedValEl?.value || '';
+            else if (subMode === 'random_per_tab') {
+                nextSub = (!forceReroll && saved.subtitlePreset)
+                    ? saved.subtitlePreset
+                    : (_pickDistinctRandomPreset(subPool, usedSub)?.key || '');
+            }
+            const keepCustomScroll = Boolean(saved.scrollCustomEdited && !(forceReroll && scrollMode === 'random_per_tab'));
+            let nextScroll = '';
+            if (keepCustomScroll) nextScroll = saved.scrollPreset || '';
+            else if (scrollMode === 'fixed') nextScroll = scrollFixedValEl?.value || '';
+            else if (scrollMode === 'random_per_tab') {
+                nextScroll = (!forceReroll && saved.scrollPreset)
+                    ? saved.scrollPreset
+                    : (_pickDistinctRandomPreset(scrollPool, usedScroll)?.key || '');
+            }
+            assignedPresetsByDir.set(f.dirPath, {
+                subtitlePreset: nextSub,
+                scrollPreset: nextScroll,
+                subCustomEdited: keepCustomSub,
+                scrollCustomEdited: keepCustomScroll,
+            });
+        }
+    };
+
+    const getCurrentPlans = () => {
+        ensureFolderAssignedPresets(false);
+        const opts = {
+            sourceMode: sourceModeEl.value,
+            masterInspected: masterTableState?.inspected || null,
+            masterKeyCol: keyColEl.value,
+            masterFileCol: fileColEl.value,
+            masterTextCol: textColEl.value,
+            masterTitleCol: titleColEl.value,
+            fillCycle: cycleEl.checked,
+            extraCopyRows: extraEl.checked,
+        };
+        return folderEntries.map(f => {
+            const plan = _resolveDeveloperFolderPlan(f, opts);
+            const assigned = assignedPresetsByDir.get(f.dirPath) || {};
+            plan.subtitlePreset = assigned.subtitlePreset || '';
+            plan.scrollPreset = assigned.scrollPreset || '';
+            return plan;
+        });
+    };
+
+    const refreshColumnDropdowns = () => {
+        if (!masterTableState?.inspected || masterTableState.inspected.colCount === 0) {
+            keyColEl.innerHTML = '<option value="auto">🤖 自动识别各列</option>';
+            textColEl.innerHTML = '<option value="auto">🤖 自动识别文案列</option>';
+            fileColEl.innerHTML = '<option value="auto">🤖 自动按文件名或顺序对应</option>';
+            titleColEl.innerHTML = '<option value="none">不单独填标题列</option>';
+            return;
+        }
+        const folderNames = folderEntries.map(f => f.folderName);
+        const mediaBases = folderEntries.flatMap(f => f.mediaItems.map(m => m.baseName));
+        const inspected = _inspectDevSpreadsheet(masterTableState.rows, folderNames, mediaBases);
+        masterTableState.inspected = inspected;
+
+        const buildOpts = (selectedIdx, autoLabel, includeNone = false, noneLabel = '不使用') => {
+            const items = [];
+            if (includeNone) items.push(`<option value="none" ${selectedIdx < 0 ? 'selected' : ''}>${_escHtml(noneLabel)}</option>`);
+            items.push(`<option value="auto" ${!includeNone && selectedIdx < 0 ? 'selected' : ''}>${_escHtml(autoLabel)}</option>`);
+            inspected.headers.forEach((h, i) => {
+                items.push(`<option value="${i}" ${selectedIdx === i ? 'selected' : ''}>${_escHtml(h)} (第${i + 1}列)</option>`);
+            });
+            return items.join('');
+        };
+
+        keyColEl.innerHTML = buildOpts(inspected.suggestedKeyCol, '🤖 自动按文件夹名查找');
+        textColEl.innerHTML = buildOpts(inspected.suggestedTextCol, '🤖 自动选择文案列');
+        fileColEl.innerHTML = buildOpts(inspected.suggestedFileCol, '🤖 自动按文件名/顺序匹配');
+        titleColEl.innerHTML = buildOpts(inspected.suggestedTitleCol, '🤖 自动匹配标题列', true, '不单独填标题列');
+    };
+
+    const refreshPreview = () => {
+        if (folderEntries.length === 0) {
+            folderListEl.innerHTML = '尚未添加文件夹。可点击上方按钮选总目录/多选文件夹，或把桌面上的 9 个文件夹直接拖进来。';
+            previewSummaryEl.textContent = '📋 建页预演清单（添加文件夹后自动匹配展示）';
+            previewTableEl.innerHTML = '';
+            createOnlyBtn.textContent = '✅ 一键创建标签页并填表';
+            createAlignBtn.textContent = '⚡ 一键创建 + 全部对齐字幕';
+            return;
+        }
+
+        folderListEl.innerHTML = folderEntries.map((f, idx) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px;border-bottom:1px solid rgba(255,255,255,0.06);">
+                <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                    <span style="color:#38bdf8;font-weight:700;">${idx + 1}.</span>
+                    <span style="color:#f8fafc;font-weight:700;white-space:nowrap;">${_escHtml(f.folderName)}</span>
+                    <span style="color:#64748b;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${_escHtml(f.dirPath)}">${_escHtml(f.dirPath)}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                    <span style="font-size:10px;color:#94a3b8;">${f.mediaItems.length}素材 / ${f.csvFiles.length}个CSV</span>
+                    <button data-dev-up="${idx}" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:10px;">↑</button>
+                    <button data-dev-down="${idx}" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:10px;">↓</button>
+                    <button data-dev-rm="${idx}" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:10px;">✕</button>
+                </div>
+            </div>
+        `).join('');
+
+        const plans = getCurrentPlans();
+        const totalRows = plans.reduce((s, p) => s + p.plannedRows.length, 0);
+        const totalFilled = plans.reduce((s, p) => s + p.filledCount, 0);
+        const targetLabel = targetColEl.options[targetColEl.selectedIndex]?.textContent?.split('（')[0] || targetColEl.value;
+        previewSummaryEl.textContent = `📋 预演结果：将建立 ${plans.length} 个同名标签页 · 共 ${totalRows} 条任务（已匹配填入「${targetLabel}」 ${totalFilled} 行）`;
+        createOnlyBtn.textContent = `✅ 一键创建 ${plans.length} 个标签页并填表`;
+        createAlignBtn.textContent = `⚡ 一键创建 ${plans.length} 个标签页 + 全部对齐字幕`;
+
+        previewTableEl.innerHTML = `
+            <table style="width:100%;border-collapse:collapse;">
+                <thead>
+                    <tr style="background:rgba(255,255,255,0.06);color:#94a3b8;text-align:left;">
+                        <th style="padding:5px 8px;">#</th>
+                        <th style="padding:5px 8px;">新建标签页名（＝文件夹名）</th>
+                        <th style="padding:5px 8px;">媒体</th>
+                        <th style="padding:5px 8px;">文案源</th>
+                        <th style="padding:5px 8px;">「${_escHtml(targetLabel)}」</th>
+                        <th style="padding:5px 8px;">T字幕预设 (可点改)</th>
+                        <th style="padding:5px 8px;">滚动预设 (可点改)</th>
+                        <th style="padding:5px 8px;">首行文案预览</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${plans.map((p, idx) => {
+                        const scrollLabel = p.scrollPreset ? (_resolveScrollStylePresetForBatch(p.scrollPreset)?.name || p.scrollPreset) : '模板默认';
+                        const subLabel = p.subtitlePreset || '模板默认';
+                        return `
+                        <tr style="border-top:1px solid rgba(255,255,255,0.05);">
+                            <td style="padding:5px 8px;color:#64748b;">${idx + 1}</td>
+                            <td style="padding:5px 8px;color:#7dd3fc;font-weight:700;">${_escHtml(p.folderName)}</td>
+                            <td style="padding:5px 8px;">${p.mediaCount}</td>
+                            <td style="padding:5px 8px;color:${p.copyCount > 0 ? '#86efac' : '#fbbf24'};">${_escHtml(p.sourceLabel)}</td>
+                            <td style="padding:5px 8px;font-weight:700;color:${p.filledCount > 0 ? '#a7f3d0' : '#94a3b8'};">${p.filledCount}/${p.plannedRows.length}</td>
+                            <td style="padding:4px 6px;"><button type="button" data-dev-pick-sub="${idx}" style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(168,85,247,0.12);border:1px solid rgba(192,132,252,0.35);color:${p.subtitlePreset ? '#e9d5ff' : '#94a3b8'};border-radius:4px;padding:2px 6px;font-size:10.5px;cursor:pointer;" title="${_escHtml(subLabel)}">${_escHtml(subLabel)}</button></td>
+                            <td style="padding:4px 6px;"><button type="button" data-dev-pick-scroll="${idx}" style="max-width:135px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(14,165,233,0.12);border:1px solid rgba(56,189,248,0.35);color:${p.scrollPreset ? '#bae6fd' : '#94a3b8'};border-radius:4px;padding:2px 6px;font-size:10.5px;cursor:pointer;" title="${_escHtml(scrollLabel)}">${_escHtml(scrollLabel)}</button></td>
+                            <td style="padding:5px 8px;color:#94a3b8;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_escHtml(p.firstSnippet || '—')}</td>
+                        </tr>`;
+                    }).join('')}
+                </tbody>
+            </table>
+        `;
+    };
+
+    const setMasterRows = (name, rows) => {
+        if (!rows || rows.length === 0) {
+            masterTableState = null;
+            masterStatusEl.textContent = '未检测到有效表格行';
+            masterStatusEl.style.color = '#fbbf24';
+        } else {
+            const folderNames = folderEntries.map(f => f.folderName);
+            const mediaBases = folderEntries.flatMap(f => f.mediaItems.map(m => m.baseName));
+            const inspected = _inspectDevSpreadsheet(rows, folderNames, mediaBases);
+            masterTableState = { name, rows, inspected };
+            masterStatusEl.textContent = `✅ ${name}：共 ${inspected.dataRows.length} 行 × ${inspected.colCount} 列`;
+            masterStatusEl.style.color = '#86efac';
+        }
+        refreshColumnDropdowns();
+        refreshPreview();
+    };
+
+    const addDirectoriesSmart = async (dirs, allowSubdirExpand = true) => {
+        let added = 0;
+        let autoLoadedMasterFromParent = null;
+        for (const rawDir of (dirs || [])) {
+            const dirPath = String(rawDir || '').trim();
+            if (!dirPath) continue;
+            if (folderEntries.some(e => e.dirPath === dirPath)) continue;
+
+            const entries = await _scanDevDirectoryEntries(dirPath);
+            const subEntries = entries
+                .filter(e => e && e.isDirectory && e.path)
+                .sort((a, b) => _naturalSortByName(a.name, b.name));
+            const pkg = await _scanDevFolderPackage(dirPath);
+
+            // 若拖入/选中的是“总目录”（本身无视频/音频素材，下面包含多个带素材或 CSV 的子文件夹），
+            // 自动展开子文件夹分别建页；总目录根下的表格文件（如汇总.csv）自动载入为总查找表。
+            if (allowSubdirExpand && pkg.mediaItems.length === 0 && subEntries.length > 0) {
+                let subAdded = 0;
+                for (const sub of subEntries) {
+                    if (folderEntries.some(e => e.dirPath === sub.path)) continue;
+                    const subPkg = await _scanDevFolderPackage(sub.path);
+                    if (subPkg.mediaItems.length > 0 || subPkg.csvFiles.length > 0) {
+                        folderEntries.push(subPkg);
+                        subAdded++;
+                        added++;
+                    }
+                }
+                if (subAdded > 0) {
+                    if (!masterTableState && pkg.csvFiles.length > 0) {
+                        autoLoadedMasterFromParent = pkg.csvFiles[0];
+                    }
+                    continue;
+                }
+            }
+
+            if (pkg.mediaItems.length > 0 || pkg.csvFiles.length > 0) {
+                folderEntries.push(pkg);
+                added++;
+            }
+        }
+        if (autoLoadedMasterFromParent && !masterTableState) {
+            setMasterRows(autoLoadedMasterFromParent.name, autoLoadedMasterFromParent.rows);
+            if (folderEntries.every(f => f.csvFiles.length === 0)) {
+                sourceModeEl.value = 'master_table';
+            }
+        } else {
+            refreshColumnDropdowns();
+            refreshPreview();
+        }
+        if (added === 0 && dirs?.length > 0) {
+            alert('所选目录中没有检测到可用视频/图片/音频或 CSV 文件');
+        }
+    };
+
+    folderListEl.addEventListener('click', (e) => {
+        const up = e.target.closest('[data-dev-up]');
+        if (up) {
+            const idx = parseInt(up.dataset.devUp, 10);
+            if (idx > 0) {
+                [folderEntries[idx - 1], folderEntries[idx]] = [folderEntries[idx], folderEntries[idx - 1]];
+                refreshPreview();
+            }
+            return;
+        }
+        const down = e.target.closest('[data-dev-down]');
+        if (down) {
+            const idx = parseInt(down.dataset.devDown, 10);
+            if (idx >= 0 && idx < folderEntries.length - 1) {
+                [folderEntries[idx + 1], folderEntries[idx]] = [folderEntries[idx], folderEntries[idx + 1]];
+                refreshPreview();
+            }
+            return;
+        }
+        const rm = e.target.closest('[data-dev-rm]');
+        if (rm) {
+            const idx = parseInt(rm.dataset.devRm, 10);
+            if (idx >= 0 && idx < folderEntries.length) {
+                folderEntries.splice(idx, 1);
+                refreshColumnDropdowns();
+                refreshPreview();
+            }
+        }
+    });
+
+    modal.querySelector('#rbt-dev-pick-parent-btn')?.addEventListener('click', async () => {
+        const parentDir = await window.electronAPI?.selectDirectory?.();
+        if (!parentDir) return;
+        await addDirectoriesSmart([parentDir], true);
+    });
+
+    modal.querySelector('#rbt-dev-pick-dirs-btn')?.addEventListener('click', async () => {
+        if (window.electronAPI?.selectDirectories) {
+            const dirs = await window.electronAPI.selectDirectories();
+            if (Array.isArray(dirs) && dirs.length > 0) await addDirectoriesSmart(dirs, true);
+        } else if (window.electronAPI?.selectDirectory) {
+            const dir = await window.electronAPI.selectDirectory();
+            if (dir) await addDirectoriesSmart([dir], true);
+        }
+    });
+
+    modal.querySelector('#rbt-dev-clear-dirs-btn')?.addEventListener('click', () => {
+        folderEntries.length = 0;
+        refreshColumnDropdowns();
+        refreshPreview();
+    });
+
+    const dropzone = modal.querySelector('#rbt-dev-folder-dropzone');
+    dropzone?.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); dropzone.style.borderColor = '#38bdf8'; });
+    dropzone?.addEventListener('dragleave', (e) => { e.preventDefault(); e.stopPropagation(); dropzone.style.borderColor = 'rgba(56,189,248,0.45)'; });
+    dropzone?.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.style.borderColor = 'rgba(56,189,248,0.45)';
+        const droppedPaths = [];
+        try {
+            if (window.electronAPI?.getDroppedFilePaths) {
+                const p = window.electronAPI.getDroppedFilePaths(e);
+                if (Array.isArray(p)) droppedPaths.push(...p);
+            }
+        } catch (_) {}
+        if (droppedPaths.length === 0 && e.dataTransfer?.files) {
+            for (const f of Array.from(e.dataTransfer.files)) {
+                let fp = f.path || '';
+                if (!fp && window.electronAPI?.getFilePath) {
+                    try { fp = window.electronAPI.getFilePath(f) || ''; } catch (_) {}
+                }
+                if (fp) droppedPaths.push(fp);
+            }
+        }
+        const unique = [...new Set(droppedPaths.filter(Boolean))];
+        if (unique.length > 0) await addDirectoriesSmart(unique, true);
+    });
+
+    const masterFileInput = modal.querySelector('#rbt-dev-master-file-input');
+    modal.querySelector('#rbt-dev-pick-master-btn')?.addEventListener('click', async () => {
+        if (window.electronAPI?.selectFiles) {
+            const paths = await window.electronAPI.selectFiles({
+                title: '选择总查找表格 (.csv / .tsv / .xlsx)',
+                multiple: false,
+                filters: [{ name: '表格文件', extensions: ['csv', 'tsv', 'xlsx', 'txt'] }],
+            });
+            if (Array.isArray(paths) && paths[0]) {
+                try {
+                    const rows = await _readDevSpreadsheetFile(paths[0]);
+                    masterPasteEl.value = '';
+                    setMasterRows(_getPathBaseName(paths[0]), rows);
+                    if (sourceModeEl.value !== 'master_table' && folderEntries.every(f => f.csvFiles.length === 0)) {
+                        sourceModeEl.value = 'master_table';
+                    }
+                    refreshPreview();
+                } catch (err) {
+                    alert('读取表格失败: ' + (err.message || err));
+                }
+                return;
+            }
+        }
+        masterFileInput?.click();
+    });
+
+    masterFileInput?.addEventListener('change', async (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        try {
+            const ext = String(f.name || '').split('.').pop().toLowerCase();
+            const buf = await f.arrayBuffer();
+            const rows = ext === 'xlsx'
+                ? await _parseXlsxSpreadsheetBuffer(new Uint8Array(buf))
+                : _parseDelimitedSpreadsheet(_decodeSpreadsheetBytes(new Uint8Array(buf)));
+            setMasterRows(f.name, rows);
+        } catch (err) {
+            alert('读取表格失败: ' + (err.message || err));
+        }
+    });
+
+    modal.querySelector('#rbt-dev-clear-master-btn')?.addEventListener('click', () => {
+        masterPasteEl.value = '';
+        masterTableState = null;
+        masterStatusEl.textContent = '已清除总查找表格';
+        masterStatusEl.style.color = '#94a3b8';
+        refreshColumnDropdowns();
+        refreshPreview();
+    });
+
+    masterPasteEl?.addEventListener('input', () => {
+        const val = masterPasteEl.value;
+        if (!val.trim()) {
+            masterTableState = null;
+            masterStatusEl.textContent = '未加载总查找表格';
+            masterStatusEl.style.color = '#94a3b8';
+            refreshColumnDropdowns();
+            refreshPreview();
+            return;
+        }
+        const rows = _parseDelimitedSpreadsheet(val);
+        setMasterRows('粘贴表格数据', rows);
+    });
+
+    for (const el of [sourceModeEl, keyColEl, textColEl, fileColEl, titleColEl, targetColEl, cycleEl, extraEl]) {
+        el?.addEventListener('change', () => {
+            localStorage.setItem('rbt_dev_source_mode', sourceModeEl.value);
+            localStorage.setItem('rbt_dev_target_col', targetColEl.value);
+            localStorage.setItem('rbt_dev_cycle_fill', cycleEl.checked ? '1' : '0');
+            localStorage.setItem('rbt_dev_extra_rows', extraEl.checked ? '1' : '0');
+            refreshPreview();
+        });
+    }
+    cleanEmptyEl?.addEventListener('change', () => localStorage.setItem('rbt_dev_clean_empty', cleanEmptyEl.checked ? '1' : '0'));
+    collisionEl?.addEventListener('change', () => localStorage.setItem('rbt_dev_collision', collisionEl.value));
+    alignSrcEl?.addEventListener('change', () => localStorage.setItem('rbt_dev_align_src', alignSrcEl.value));
+
+    const resetAssignedPresets = (clearSub, clearScroll) => {
+        for (const [dirKey, rec] of assignedPresetsByDir.entries()) {
+            assignedPresetsByDir.set(dirKey, {
+                ...rec,
+                ...(clearSub ? { subtitlePreset: '', subCustomEdited: false } : {}),
+                ...(clearScroll ? { scrollPreset: '', scrollCustomEdited: false } : {}),
+            });
+        }
+        syncPresetControlVisibility();
+        refreshPreview();
+    };
+
+    subModeEl?.addEventListener('change', () => {
+        localStorage.setItem('rbt_dev_sub_mode', subModeEl.value);
+        resetAssignedPresets(true, false);
+    });
+    subCatEl?.addEventListener('change', () => {
+        localStorage.setItem('rbt_dev_sub_cat', subCatEl.value);
+        resetAssignedPresets(true, false);
+    });
+    subFixedBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        _openStyledPresetPicker(subFixedBtn, subFixedValEl.value || '', (val) => {
+            subFixedValEl.value = val || '';
+            subFixedBtn.textContent = val || '点击选T字幕预设...';
+            localStorage.setItem('rbt_dev_sub_fixed', val || '');
+            resetAssignedPresets(true, false);
+        });
+    });
+
+    scrollModeEl?.addEventListener('change', () => {
+        localStorage.setItem('rbt_dev_scroll_mode', scrollModeEl.value);
+        resetAssignedPresets(false, true);
+    });
+    scrollCatEl?.addEventListener('change', () => {
+        localStorage.setItem('rbt_dev_scroll_cat', scrollCatEl.value);
+        resetAssignedPresets(false, true);
+    });
+    scrollFixedBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        _openScrollStylePicker(scrollFixedBtn, scrollFixedValEl.value || '', (val, displayName) => {
+            scrollFixedValEl.value = val || '';
+            scrollFixedBtn.textContent = displayName || val || '点击选滚动预设...';
+            localStorage.setItem('rbt_dev_scroll_fixed', val || '');
+            resetAssignedPresets(false, true);
+        });
+    });
+
+    rerollBtn?.addEventListener('click', () => {
+        ensureFolderAssignedPresets(true);
+        refreshPreview();
+    });
+
+    previewTableEl?.addEventListener('click', (e) => {
+        const subPickBtn = e.target.closest('[data-dev-pick-sub]');
+        if (subPickBtn) {
+            e.stopPropagation();
+            const idx = parseInt(subPickBtn.dataset.devPickSub, 10);
+            const f = folderEntries[idx];
+            if (!f) return;
+            const prev = assignedPresetsByDir.get(f.dirPath) || {};
+            _openStyledPresetPicker(subPickBtn, prev.subtitlePreset || '', (val) => {
+                assignedPresetsByDir.set(f.dirPath, { ...prev, subtitlePreset: val || '', subCustomEdited: true });
+                refreshPreview();
+            });
+            return;
+        }
+        const scrollPickBtn = e.target.closest('[data-dev-pick-scroll]');
+        if (scrollPickBtn) {
+            e.stopPropagation();
+            const idx = parseInt(scrollPickBtn.dataset.devPickScroll, 10);
+            const f = folderEntries[idx];
+            if (!f) return;
+            const prev = assignedPresetsByDir.get(f.dirPath) || {};
+            _openScrollStylePicker(scrollPickBtn, prev.scrollPreset || '', (val) => {
+                assignedPresetsByDir.set(f.dirPath, { ...prev, scrollPreset: val || '', scrollCustomEdited: true });
+                refreshPreview();
+            });
+        }
+    });
+
+    syncPresetControlVisibility();
+
+    const runCreate = async (withAlign = false) => {
+        if (folderEntries.length === 0) {
+            alert('请先添加至少 1 个文件夹（可直接点击「选总目录」或拖入文件夹）');
+            return;
+        }
+        const plans = getCurrentPlans();
+        createOnlyBtn.disabled = true;
+        createAlignBtn.disabled = true;
+        try {
+            const res = await _executeDeveloperBatchBuilder(plans, {
+                targetCol: targetColEl.value,
+                collisionPolicy: collisionEl.value,
+                removeEmptyTabs: cleanEmptyEl.checked,
+                inheritTemplate: inheritTplEl.checked,
+                mirrorToTxtContent: mirrorTxtEl.checked,
+                syncAlignCol: true,
+            });
+            closeModal();
+            if (withAlign && res.createdTabIds.length > 0) {
+                await _batchAlignAcrossTabs(res.createdTabIds, {
+                    alignSourceMode: alignSrcEl.value,
+                    textColumn: targetColEl.value,
+                    forceParallel: true,
+                });
+            } else if (typeof showToast === 'function') {
+                showToast(`🎉 已按文件夹名创建 ${res.createdTabIds.length} 个标签页，共填入 ${res.totalTasks} 行任务！`, 'success', 6000);
+            }
+        } catch (err) {
+            console.error('[DevBatchBuilder] Execute error:', err);
+            alert('批量建页失败: ' + (err.message || err));
+            createOnlyBtn.disabled = false;
+            createAlignBtn.disabled = false;
+        }
+    };
+
+    createOnlyBtn?.addEventListener('click', () => runCreate(false));
+    createAlignBtn?.addEventListener('click', () => runCreate(true));
+    modal.querySelector('#rbt-dev-close-btn')?.addEventListener('click', closeModal);
+    modal.querySelector('#rbt-dev-cancel-btn')?.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+    refreshPreview();
+}
+window.reelsOpenDevBatchSheetModal = _showDeveloperBatchBuilderModal;
+window._rbtDevBatchHelpers = {
+    decodeSpreadsheetBytes: _decodeSpreadsheetBytes,
+    parseDelimitedSpreadsheet: _parseDelimitedSpreadsheet,
+    parseXlsxSpreadsheetBuffer: _parseXlsxSpreadsheetBuffer,
+    inspectDevSpreadsheet: _inspectDevSpreadsheet,
+    scanDevFolderPackage: _scanDevFolderPackage,
+    resolveDeveloperFolderPlan: _resolveDeveloperFolderPlan,
+    resolveDeveloperPresetsForPlans: _resolveDeveloperPresetsForPlans,
+    executeDeveloperBatchBuilder: _executeDeveloperBatchBuilder,
+    applyDeveloperCopyToTask: _applyDeveloperCopyToTask,
+    batchAlignAcrossTabs: _batchAlignAcrossTabs,
+    groupFolderSupportedMedia: _groupFolderSupportedMedia,
+    listAllScrollPresets: _listAllScrollPresets,
+    resolveScrollStylePresetForBatch: _resolveScrollStylePresetForBatch,
+    applyScrollStylePresetToTask: _applyScrollStylePresetToTask,
+    getScrollStyleDisplayLabelForTask: _getScrollStyleDisplayLabelForTask,
+    getPresetCandidatePool: _getPresetCandidatePool,
+    pickDistinctRandomPreset: _pickDistinctRandomPreset,
+};
 
 // ═══════════════════════════════════════════════════════
 // 9b. File assignment helpers
@@ -19670,7 +22109,7 @@ async function _batchAlignAllTasks(overrideForce = false) {
     const alignOptions = (overrideForce && typeof overrideForce === 'object') ? overrideForce : {};
     const silent = !!alignOptions.silent;
     const targetIndexSet = Array.isArray(alignOptions.targetIndices) ? new Set(alignOptions.targetIndices) : null;
-    const singleTaskMode = !!targetIndexSet;
+    const singleTaskMode = alignOptions.singleTaskRedo === true || (!!targetIndexSet && !silent);
     const legacyForce = overrideForce === true || alignOptions.force === true;
     // 先同步表格输入到 task
     _applyBatchTableChanges();
@@ -19767,10 +22206,18 @@ async function _batchAlignAllTasks(overrideForce = false) {
         const names = tasksWithTextButNoAudio.slice(0, 10).map(x => `  第${x.idx + 1}行: ${x.name}`).join('\n');
         const more = tasksWithTextButNoAudio.length > 10 ? `\n  ... 等共 ${tasksWithTextButNoAudio.length} 个` : '';
         const sourceLabel = alignSource === 'video' ? '背景视频' : '人声-音频文件(MP3)';
-        alert(`⚠️ 以下 ${tasksWithTextButNoAudio.length} 个任务有文案但缺少${sourceLabel}，无法对齐：\n\n${names}${more}\n\n请先添加${sourceLabel}文件，或切换「识别源」设置。`);
+        if (!silent) {
+            alert(`⚠️ 以下 ${tasksWithTextButNoAudio.length} 个任务有文案但缺少${sourceLabel}，无法对齐：\n\n${names}${more}\n\n请先添加${sourceLabel}文件，或切换「识别源」设置。`);
+        }
         if (tasksWithTextButNoAudio.length === state.tasks.length ||
             (targetIndexSet && tasksWithTextButNoAudio.length === targetIndexSet.size)) {
-            return; // 全部都缺音频，直接返回
+            return {
+                ok: 0,
+                fail: tasksWithTextButNoAudio.length,
+                total: tasksWithTextButNoAudio.length,
+                failDetails: tasksWithTextButNoAudio.map(x => `${x.name}: 缺少${sourceLabel}`),
+                rows: [],
+            }; // 全部都缺音频，直接返回
         }
     }
 
@@ -19790,6 +22237,9 @@ async function _batchAlignAllTasks(overrideForce = false) {
             const text = getSourceText(t);
             return (text && text.trim() && t.aligned) || !!t.srtPath;
         }).length;
+        if (silent || alignOptions.quietNoTasks) {
+            return { ok: 0, fail: 0, alreadyAligned, total: 0, failDetails: [], rows: [] };
+        }
         if (alreadyAligned > 0 && !forceRealign && !forceTranscribe && !singleTaskMode) {
             const candidateCount = _buildBatchAlignSourceTextCandidates(state.tasks || [], 16).length;
             const runAgain = confirm(
@@ -19807,7 +22257,7 @@ async function _batchAlignAllTasks(overrideForce = false) {
         } else {
             alert('没有需要对齐的任务。\n请确认：\n1. 所选文案列有文案（或开启无文本听译/选择滚动字幕正文听译）\n2. 有人声-音频文件或背景视频文件\n3. 尚未对齐');
         }
-        return;
+        return { ok: 0, fail: 0, alreadyAligned, total: 0, failDetails: [], rows: [] };
     }
 
     let lbMaxChars = 16;
@@ -20108,9 +22558,11 @@ async function _batchAlignAllTasks(overrideForce = false) {
                                     continue;
                                 }
                             }
-                            // 使用差异对比弹窗（如果有候选池）或旧的简易弹窗
+                            // 使用差异对比弹窗（如果有候选池）或旧的简易弹窗（silent 跨标签模式不阻塞弹窗）
                             let autoMatchChoice;
-                            if (sourceTextCandidates.length > 0) {
+                            if (silent) {
+                                autoMatchChoice = getSourceText(task) ? 'FORCE' : 'USE_RECOGNIZED';
+                            } else if (sourceTextCandidates.length > 0) {
                                 const diffResult = await _showCandidateDiffDialog(
                                     `${taskName}（候选池 ${sourceTextCandidates.length} 条，未找到完全匹配文案）`,
                                     mismatchData.recognized_text || '', sourceTextCandidates, getSourceText(task)
@@ -20306,10 +22758,12 @@ async function _batchAlignAllTasks(overrideForce = false) {
                 const userSourceText = getSourceText(task) || sourceText;
                 console.warn(`[BatchAlign] 重找未匹配，弹出对比弹窗: ${taskName}`);
 
-                // 使用差异对比弹窗（如果有候选池）或旧的简易弹窗
+                // 使用差异对比弹窗（如果有候选池）或旧的简易弹窗（silent 模式直接沿用本行文案或跳过）
                 let refindChoice;
                 let refindHandled = false;
-                if (sourceTextCandidates.length > 0) {
+                if (silent) {
+                    refindChoice = userSourceText ? 'FORCE' : 'USE_RECOGNIZED';
+                } else if (sourceTextCandidates.length > 0) {
                     const diffResult = await _showCandidateDiffDialog(
                         `${taskName}（候选池 ${sourceTextCandidates.length} 条，未自动匹配到）`,
                         recognizedText || mismatchData.recognized_text || '', sourceTextCandidates, userSourceText
@@ -20487,7 +22941,7 @@ async function _batchAlignAllTasks(overrideForce = false) {
                         tripleReportRows.push(triple);
                         console.log(`[BatchAlign] 三列完整核对\n${triple.full}`);
                         if (!_normalizeStrictSubtitleMatch(triple.matchedText) || _normalizeStrictSubtitleMatch(triple.matchedText) !== _normalizeStrictSubtitleMatch(triple.srtText)) {
-                            const keepSrt = window.confirm(
+                            const keepSrt = silent ? true : window.confirm(
                                 `${taskName}：原文与最终 SRT 文案不一致。\n\n` +
                                 `说明：这可能是断行、字符归一化或实际文案差异导致。SRT 已保留，请对照音频检查字幕内容和时间轴。\n\n` +
                                 `点击“确定”：确认没问题，保留并继续。\n` +
@@ -20693,10 +23147,11 @@ window.showAlignModelGuideModal = function showAlignModelGuideModal() {
 /** 使用配置的云端转录并发数（如 Deepgram 20 并发，或多 Key）并行处理对齐任务 */
 async function _batchAlignWithMultipleKeys(opts = {}) {
     _applyBatchTableChanges();
+    const silent = !!opts?.silent;
     const state = window._reelsState;
-    if (!state?.tasks?.length) return;
+    if (!state?.tasks?.length) return { ok: 0, fail: 0, total: 0, failDetails: [], rows: [] };
 
-    const selectedModel = document.getElementById('rbt-align-model')?.value || localStorage.getItem('rbt_align_model') || 'auto';
+    const selectedModel = opts?.alignModel || document.getElementById('rbt-align-model')?.value || localStorage.getItem('rbt_align_model') || 'auto';
     let concurrency = 1;
     let providerName = selectedModel === 'music_mv' ? 'groq' : (selectedModel === 'auto' ? 'deepgram' : selectedModel);
     try {
@@ -20717,11 +23172,11 @@ async function _batchAlignWithMultipleKeys(opts = {}) {
         console.warn('[BatchAlign] Failed to load transcription config for parallel alignment:', error);
     }
 
-    const alignSource = document.getElementById('rbt-align-source')?.value || 'video';
-    const textColumn = document.getElementById('rbt-align-txt-col')?.value || 'txtContent';
+    const alignSource = opts?.alignSource || document.getElementById('rbt-align-source')?.value || 'video';
+    const textColumn = opts?.textColumn || document.getElementById('rbt-align-txt-col')?.value || 'txtContent';
     const allowBlind = !!document.getElementById('rbt-allow-blind')?.checked || textColumn === 'scroll_body' || textColumn === 'scroll_title';
-    const forceRealign = !!document.getElementById('rbt-force-realign')?.checked;
-    const forceTranscribe = !!document.getElementById('rbt-force-transcribe')?.checked;
+    const forceRealign = opts?.forceRealign ?? !!document.getElementById('rbt-force-realign')?.checked;
+    const forceTranscribe = opts?.forceTranscribe ?? !!document.getElementById('rbt-force-transcribe')?.checked;
     const textFor = task => {
         if (textColumn === 'ttsText') return task.ttsText;
         if (textColumn === 'overlay_title') return _findBatchTextCardOverlay(task)?.title_text;
@@ -20741,10 +23196,10 @@ async function _batchAlignWithMultipleKeys(opts = {}) {
         .filter(({ task }) => hasAudio(task) && (allowBlind || String(textFor(task) || '').trim()) &&
             (forceRealign || forceTranscribe || !task.aligned && !task.srtPath))
         .map(({ index }) => index);
-    if (!targetIndices.length) return _batchAlignAllTasks();
+    if (!targetIndices.length) return _batchAlignAllTasks({ silent, quietNoTasks: !!opts?.quietNoTasks, alignSource, alignModel: selectedModel, forceRealign, forceTranscribe });
 
     if (concurrency < 2) {
-        return _batchAlignAllTasks();
+        return _batchAlignAllTasks({ silent, quietNoTasks: !!opts?.quietNoTasks, alignSource, alignModel: selectedModel, forceRealign, forceTranscribe });
     }
 
     // ⚡ 重复制作并发去重优化：相同「音频路径 + 文案」只派发第 1 条去云端并发识别，其余重复行在首条完成后直接毫秒级克隆复用
@@ -20800,6 +23255,10 @@ async function _batchAlignWithMultipleKeys(opts = {}) {
                 const result = await _batchAlignAllTasks({
                     targetIndices: [taskIndex],
                     silent: true,
+                    alignSource,
+                    alignModel: selectedModel,
+                    forceRealign,
+                    forceTranscribe,
                 });
                 ok += result?.ok || 0;
                 fail += result?.fail || 0;
@@ -20860,6 +23319,9 @@ async function _batchAlignWithMultipleKeys(opts = {}) {
             : `✅ 并发对齐完成（${ok} 个）`;
         setTimeout(() => { if (progressEl) progressEl.textContent = ''; }, 8000);
     }
+    if (silent) {
+        return { ok, fail, total: targetIndices.length, failDetails: failures, rows: reportRows };
+    }
     const lingeringVoTasks = alignSource === 'video'
         ? targetIndices.map(idx => state.tasks[idx]).filter(t => t && t.aligned && t.audioPath)
         : [];
@@ -20870,6 +23332,7 @@ async function _batchAlignWithMultipleKeys(opts = {}) {
         footer: 'SRT 文件已自动保存到音频文件所在目录',
         lingeringVoTasks,
     });
+    return { ok, fail, total: targetIndices.length, failDetails: failures, rows: reportRows };
 }
 
 async function _batchAlignSingleTask(idx, forceTranscribe = false) {

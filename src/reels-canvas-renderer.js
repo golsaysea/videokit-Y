@@ -689,6 +689,23 @@ for (const spec of _WARNING_APOCALYPSE_STICKER_SPECS) {
 }
 const _WARNING_APOCALYPSE_SPEC_MAP = Object.fromEntries(_WARNING_APOCALYPSE_STICKER_SPECS.map((s) => [s.id, s]));
 
+// ── 🎄 2026圣诞新潮 · 手账邮票/火漆/北欧麦秆/热饮/音乐/微缩木屋小图标 (10款 · 贴纸+光标全互通) ──
+const _XMAS_2026_TREND_ICONS = [
+    { id: 'xmas_vinyl_carol', emoji: '💿', label: '圣诞红绿黑胶颂歌', category: '圣诞经典', accent: '#DC2626' },
+    { id: 'xmas_wax_seal_holly', emoji: '💮', label: '圣诞火漆圣印徽', category: '圣夜信仰', accent: '#991B1B' },
+    { id: 'xmas_nordic_straw_star', emoji: '✨', label: '北欧麦秆八芒星', category: '圣夜信仰', accent: '#EAB308' },
+    { id: 'xmas_vintage_post_stamp', emoji: '📮', label: '北极圣诞航空邮票', category: '圣诞经典', accent: '#B91C1C' },
+    { id: 'xmas_cinnamon_orange', emoji: '🍊', label: '肉桂干橙片花环', category: '冬日美食', accent: '#EA580C' },
+    { id: 'xmas_champagne_cranberry', emoji: '🥂', label: '蔓越莓微醺香槟杯', category: '冬日美食', accent: '#E11D48' },
+    { id: 'xmas_starlight_lantern', emoji: '🏮', label: '黄铜星光平安提灯', category: '圣夜信仰', accent: '#F59E0B' },
+    { id: 'xmas_sugar_plum_bow', emoji: '🎀', label: '香槟丝绒芭蕾结', category: '圣诞经典', accent: '#FB7185' },
+    { id: 'xmas_snowy_cabin', emoji: '🏔️', label: '雪顶暖灯小木屋', category: '萌物人物', accent: '#F97316' },
+    { id: 'xmas_nutcracker_drum', emoji: '🥁', label: '胡桃夹子金红军鼓', category: '圣诞经典', accent: '#B91C1C' },
+];
+for (const xItem of _XMAS_2026_TREND_ICONS) {
+    HOLIDAY_ICON_CATALOG.push(xItem);
+}
+
 const HOLIDAY_ICON_SET = new Set(HOLIDAY_ICON_CATALOG.map((item) => item.id));
 const HOLIDAY_ICON_MAP = Object.fromEntries(HOLIDAY_ICON_CATALOG.map((item) => [item.id, item]));
 
@@ -3653,6 +3670,345 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
             if (typeof ctx.fillText === 'function') ctx.fillText('2027', 0, -0.06);
             ctx.restore();
             circle(0.32, -0.30, 0.038 + Math.abs(Math.sin(t * 6)) * 0.025, '#FEF9C3');
+            break;
+        }
+        case 'xmas_vinyl_carol': {
+            // 💿 圣诞红绿黑胶唱片颂歌 + 旋转唱片纹理 + 金属唱臂 + 浮金音符
+            const spin = t * 2.2;
+            ctx.save();
+            ctx.translate(-0.04, 0.03);
+            ctx.rotate(spin);
+            circle(0, 0, 0.35, _holidayRadGrad(ctx, -0.06, -0.08, 0.04, 0, 0, 0.35, [
+                [0, '#1e293b'], [0.65, '#0f172a'], [1, '#020617'],
+            ], '#0f172a'), '#334155', 0.015);
+            // Concentric vinyl grooves
+            for (const gr of [0.29, 0.24, 0.19]) {
+                ctx.strokeStyle = 'rgba(248, 250, 252, 0.18)';
+                ctx.lineWidth = 0.008;
+                ctx.beginPath();
+                ctx.arc(0, 0, gr, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            // Diagonal emerald/crimson festive label sheen
+            circle(0, 0, 0.135, _holidayLinGrad(ctx, -0.12, -0.12, 0.12, 0.12, [
+                [0, '#dc2626'], [0.5, '#991b1b'], [1, '#14532d'],
+            ], '#991b1b'), '#facc15', 0.015);
+            circle(0, 0, 0.032, '#fffdf5', '#d97706', 0.008);
+            ctx.restore();
+            // Brass tonearm + holly tip
+            ctx.strokeStyle = '#fde68a';
+            ctx.lineWidth = 0.026;
+            ctx.beginPath();
+            ctx.moveTo(0.31, -0.26);
+            ctx.lineTo(0.24, 0.05);
+            ctx.lineTo(0.11, 0.14);
+            ctx.stroke();
+            circle(0.31, -0.26, 0.055, '#d4af37', '#78350f', 0.012);
+            _holidayHollyLeaf(ctx, 0.22, -0.32, 0.5, 0.45, true);
+            _holidayGlossyBerry(ctx, 0.26, -0.31, 0.03);
+            break;
+        }
+        case 'xmas_wax_seal_holly': {
+            // 💮 圣诞勃艮第立体压纹火漆封缄 + 烫金八芒十字徽 + 冬青红果
+            const beat = 1 + Math.sin(t * 2.8) * 0.025;
+            ctx.save();
+            ctx.scale(beat, beat);
+            _holidayPineSprig(ctx, -0.18, 0.18, -0.9, 0.30);
+            _holidayPineSprig(ctx, 0.18, 0.18, 0.9, 0.30);
+            // Wavy outer wax rim
+            ctx.fillStyle = _holidayRadGrad(ctx, -0.10, -0.10, 0.04, 0, 0, 0.36, [
+                [0, '#ef4444'], [0.45, '#b91c1c'], [0.88, '#7f1d1d'], [1, '#450a0a'],
+            ], '#991b1b');
+            ctx.beginPath();
+            for (let k = 0; k < 24; k++) {
+                const a = (k / 24) * Math.PI * 2;
+                const wr = 0.31 + Math.sin(k * 3.1) * 0.03 + Math.cos(k * 5) * 0.014;
+                const px = Math.cos(a) * wr;
+                const py = Math.sin(a) * wr;
+                if (k === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+            circle(0, 0, 0.23, 'rgba(127, 29, 29, 0.72)', '#f59e0b', 0.022);
+            // Crisp embossed gold cross/star center
+            ctx.fillStyle = '#fde68a';
+            roundBox(-0.025, -0.14, 0.05, 0.28, 0.01, '#fde68a');
+            roundBox(-0.10, -0.05, 0.20, 0.05, 0.01, '#fde68a');
+            circle(0, -0.025, 0.04, '#fffbeb');
+            _holidayGlossyBerry(ctx, -0.22, 0.22, 0.042);
+            _holidayGlossyBerry(ctx, -0.15, 0.27, 0.036);
+            ctx.restore();
+            break;
+        }
+        case 'xmas_nordic_straw_star': {
+            // ✨ 斯堪的纳维亚 Quiet Luxury 麦秆八芒星挂饰
+            const sway = Math.sin(t * 2.4) * 0.07;
+            ctx.save();
+            ctx.rotate(sway);
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 0.015;
+            ctx.beginPath(); ctx.moveTo(0, -0.42); ctx.lineTo(0, -0.32); ctx.stroke();
+            for (let i = 0; i < 8; i++) {
+                ctx.save();
+                ctx.rotate((i * Math.PI) / 4);
+                const len = i % 2 === 0 ? 0.36 : 0.26;
+                ctx.fillStyle = _holidayLinGrad(ctx, -0.05, 0, 0.05, -len, [
+                    [0, '#b45309'], [0.45, '#fde68a'], [1, '#eab308'],
+                ], '#eab308');
+                ctx.strokeStyle = '#78350f';
+                ctx.lineWidth = 0.011;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(-0.045, -len * 0.65);
+                ctx.lineTo(0, -len);
+                ctx.lineTo(0.045, -len * 0.65);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+            // Crimson woven thread ring around core
+            circle(0, 0, 0.095, null, '#dc2626', 0.024);
+            circle(0, 0, 0.05, '#fef3c7', '#b45309', 0.012);
+            ctx.restore();
+            break;
+        }
+        case 'xmas_vintage_post_stamp': {
+            // 📮 北极圣诞航空邮票贴纸 (白齿孔+红绿条纹边框+圣诞松+12.25邮戳)
+            ctx.save();
+            ctx.rotate(-0.06 + Math.sin(t * 2.2) * 0.025);
+            const sw = 0.68, sh = 0.78;
+            roundBox(-sw / 2, -sh / 2, sw, sh, 0.03, '#fffcf5', '#e2e8f0', 0.015);
+            // Dashed candy airmail inner border
+            ctx.save();
+            ctx.setLineDash([0.05, 0.05]);
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 0.024;
+            ctx.beginPath();
+            ctx.rect(-0.29, -0.34, 0.58, 0.68);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+            // Winter stamp inner vignette
+            const sg = _holidayLinGrad(ctx, 0, -0.28, 0, 0.22, [
+                [0, '#0f2942'], [0.65, '#1e4d6b'], [1, '#7f1d1d'],
+            ], '#1e3a5f');
+            roundBox(-0.24, -0.28, 0.48, 0.50, 0.02, sg);
+            // Tiny golden pine + star inside stamp
+            ctx.fillStyle = '#15803d';
+            ctx.beginPath(); ctx.moveTo(-0.04, -0.14); ctx.lineTo(-0.17, 0.16); ctx.lineTo(0.09, 0.16); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#fde047';
+            _holidayStarPolygon(ctx, -0.04, -0.17, 4, 0.055, 0.02, -Math.PI / 2);
+            ctx.fill();
+            // Postmark stamp circle + lines
+            circle(0.13, -0.06, 0.11, 'rgba(255,255,255,0.10)', 'rgba(253, 224, 71, 0.85)', 0.014);
+            if (typeof ctx.fillText === 'function') {
+                ctx.fillStyle = '#991b1b';
+                ctx.font = '900 0.09px Georgia, serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('DEC 25', 0, 0.29);
+            }
+            ctx.restore();
+            break;
+        }
+        case 'xmas_cinnamon_orange': {
+            // 🍊 2026 Cottagecore 肉桂干橙片松枝花环 + 八角麻绳
+            _holidayPineSprig(ctx, -0.18, 0.18, -0.75, 0.34);
+            _holidayPineSprig(ctx, 0.18, -0.18, 2.35, 0.32);
+            // Dried amber orange slice
+            circle(0, 0, 0.29, _holidayRadGrad(ctx, -0.05, -0.05, 0.03, 0, 0, 0.29, [
+                [0, '#fb923c'], [0.7, '#ea580c'], [1, '#9a3412'],
+            ], '#ea580c'), '#fed7aa', 0.026);
+            circle(0, 0, 0.24, null, '#fff7ed', 0.014);
+            for (let s = 0; s < 8; s++) {
+                ctx.save();
+                ctx.rotate((s * Math.PI) / 4);
+                ctx.fillStyle = 'rgba(255, 237, 213, 0.55)';
+                ctx.beginPath();
+                ctx.moveTo(0.02, 0.01);
+                ctx.lineTo(0.20, 0.04);
+                ctx.lineTo(0.20, -0.04);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+            // Crossed cinnamon sticks
+            for (const ang of [0.5, -0.45]) {
+                ctx.save();
+                ctx.translate(0.14, 0.16);
+                ctx.rotate(ang + Math.sin(t * 2) * 0.02);
+                roundBox(-0.18, -0.038, 0.36, 0.076, 0.02, '#78350f', '#451a03', 0.012);
+                ctx.restore();
+            }
+            _holidayGlossyBerry(ctx, 0.16, 0.16, 0.042);
+            break;
+        }
+        case 'xmas_champagne_cranberry': {
+            // 🥂 蔓越莓冬日香槟高脚杯 + 气泡上升 + 迷迭香叶
+            const tilt = Math.sin(t * 2.5) * 0.04;
+            ctx.save();
+            ctx.rotate(tilt);
+            // Foot & Stem
+            roundBox(-0.15, 0.33, 0.30, 0.04, 0.02, '#e2e8f0', '#94a3b8', 0.01);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 0.032;
+            ctx.beginPath(); ctx.moveTo(0, 0.08); ctx.lineTo(0, 0.33); ctx.stroke();
+            // Flute bowl + rosé champagne
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.35)';
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 0.02;
+            ctx.beginPath();
+            ctx.moveTo(-0.22, -0.26);
+            ctx.lineTo(0.22, -0.26);
+            ctx.quadraticCurveTo(0.20, 0.09, 0, 0.10);
+            ctx.quadraticCurveTo(-0.20, 0.09, -0.22, -0.26);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = _holidayLinGrad(ctx, 0, -0.18, 0, 0.09, [
+                [0, '#fda4af'], [0.45, '#fde68a'], [1, '#f59e0b'],
+            ], '#fde68a');
+            ctx.beginPath();
+            ctx.moveTo(-0.18, -0.14);
+            ctx.lineTo(0.18, -0.14);
+            ctx.quadraticCurveTo(0.16, 0.07, 0, 0.08);
+            ctx.quadraticCurveTo(-0.16, 0.07, -0.18, -0.14);
+            ctx.closePath();
+            ctx.fill();
+            // Floating ruby cranberries & fizz bubbles
+            _holidayGlossyBerry(ctx, -0.06, -0.10, 0.042);
+            _holidayGlossyBerry(ctx, 0.06, -0.13, 0.038);
+            const bubOff = (t * 0.35) % 0.18;
+            circle(0, -0.02 - bubOff * 0.5, 0.018, '#ffffff');
+            circle(-0.08, -0.18 - bubOff * 0.8, 0.016, '#fef9c3');
+            _holidayPineSprig(ctx, 0.11, -0.12, 0.55, 0.24);
+            ctx.restore();
+            break;
+        }
+        case 'xmas_starlight_lantern': {
+            // 🏮 黄铜六角星光提灯 + 温暖闪烁烛焰
+            const flicker = 0.92 + Math.sin(t * 7.8) * 0.08 + Math.cos(t * 13.1) * 0.04;
+            circle(0, -0.34, 0.065, null, '#d97706', 0.022);
+            // Peaked brass cap
+            ctx.fillStyle = _holidayLinGrad(ctx, -0.22, -0.30, 0.22, -0.14, [
+                [0, '#78350f'], [0.5, '#f59e0b'], [1, '#451a03'],
+            ], '#b45309');
+            ctx.beginPath();
+            ctx.moveTo(0, -0.32);
+            ctx.lineTo(0.24, -0.14);
+            ctx.lineTo(-0.24, -0.14);
+            ctx.closePath();
+            ctx.fill();
+            // Glass glow chamber
+            roundBox(-0.19, -0.14, 0.38, 0.42, 0.02, _holidayRadGrad(ctx, 0, 0.04, 0.02, 0, 0.06, 0.28, [
+                [0, '#fef08a'], [0.45, '#f59e0b'], [1, '#7c2d12'],
+            ], '#f59e0b'), '#d97706', 0.024);
+            // Warm flickering flame inside
+            ctx.save();
+            ctx.translate(0, 0.08);
+            ctx.scale(flicker, flicker);
+            ctx.fillStyle = '#fffbeb';
+            ctx.beginPath();
+            ctx.moveTo(0, -0.14);
+            ctx.quadraticCurveTo(0.08, -0.02, 0, 0.05);
+            ctx.quadraticCurveTo(-0.08, -0.02, 0, -0.14);
+            ctx.fill();
+            ctx.restore();
+            // Lantern mullions & pedestal
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 0.018;
+            ctx.beginPath(); ctx.moveTo(-0.06, -0.14); ctx.lineTo(-0.06, 0.28); ctx.moveTo(0.06, -0.14); ctx.lineTo(0.06, 0.28); ctx.stroke();
+            roundBox(-0.24, 0.28, 0.48, 0.09, 0.025, '#92400e', '#451a03', 0.015);
+            break;
+        }
+        case 'xmas_sugar_plum_bow': {
+            // 🎀 Coquette 2026 香槟粉丝绒双层大蝴蝶结 + 金边珍珠结心
+            const sway = Math.sin(t * 2.6) * 0.04;
+            ctx.save();
+            ctx.rotate(sway);
+            for (const dir of [-1, 1]) {
+                ctx.fillStyle = _holidayLinGrad(ctx, 0, -0.04, dir * 0.24, 0.38, [
+                    [0, '#be123c'], [0.5, '#fb7185'], [1, '#fecdd3'],
+                ], '#f43f5e');
+                ctx.beginPath();
+                ctx.moveTo(dir * 0.03, 0.02);
+                ctx.quadraticCurveTo(dir * 0.16, 0.18, dir * 0.24, 0.36);
+                ctx.lineTo(dir * 0.12, 0.38);
+                ctx.quadraticCurveTo(dir * 0.08, 0.20, dir * 0.01, 0.04);
+                ctx.closePath();
+                ctx.fill();
+                // Double layered puffy loops with champagne gold rim
+                ctx.fillStyle = _holidayLinGrad(ctx, 0, -0.26, dir * 0.34, 0.14, [
+                    [0, '#ffe4e6'], [0.45, '#f43f5e'], [1, '#9f1239'],
+                ], '#fb7185');
+                ctx.strokeStyle = '#fde68a';
+                ctx.lineWidth = 0.018;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.bezierCurveTo(dir * 0.14, -0.30, dir * 0.38, -0.22, dir * 0.34, 0.04);
+                ctx.bezierCurveTo(dir * 0.28, 0.16, dir * 0.10, 0.10, 0, 0.02);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+            // Pearl center clasp
+            circle(0, 0.01, 0.072, _holidayRadGrad(ctx, -0.02, -0.02, 0.01, 0, 0, 0.07, [
+                [0, '#ffffff'], [0.65, '#ffe4e6'], [1, '#fda4af'],
+            ], '#fff1f2'), '#f59e0b', 0.016);
+            ctx.restore();
+            break;
+        }
+        case 'xmas_snowy_cabin': {
+            // 🏔️ 雪顶暖灯圣诞小木屋 + 袅袅上升白烟 + 门上冬青花环
+            const puff = (t * 0.38) % 0.22;
+            // Chimney + drifting warm smoke puffs
+            roundBox(0.12, -0.34, 0.09, 0.18, 0.01, '#7f1d1d', '#450a0a', 0.01);
+            circle(0.17 + Math.sin(t * 2.5) * 0.03, -0.38 - puff * 0.45, 0.045, 'rgba(255,255,255,0.72)');
+            circle(0.22 + Math.cos(t * 2.1) * 0.04, -0.45 - puff * 0.65, 0.034, 'rgba(255,255,255,0.52)');
+            // Timber walls
+            roundBox(-0.26, -0.02, 0.52, 0.34, 0.02, '#78350f', '#451a03', 0.015);
+            // Warm glowing amber window & oak door
+            roundBox(-0.19, 0.06, 0.16, 0.14, 0.015, '#fde047', '#451a03', 0.014);
+            roundBox(0.05, 0.08, 0.13, 0.24, [0.06, 0.06, 0, 0], '#451a03', '#d97706', 0.012);
+            circle(0.115, 0.16, 0.042, '#15803d', '#dc2626', 0.014);
+            // Pitched snowy roof
+            ctx.fillStyle = '#991b1b';
+            ctx.beginPath(); ctx.moveTo(0, -0.34); ctx.lineTo(-0.34, 0.02); ctx.lineTo(0.34, 0.02); ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 0.065;
+            ctx.beginPath(); ctx.moveTo(-0.33, 0.01); ctx.lineTo(0, -0.34); ctx.lineTo(0.33, 0.01); ctx.stroke();
+            break;
+        }
+        case 'xmas_nutcracker_drum': {
+            // 🥁 圣诞胡桃夹子红金军鼓 + 交叉金鼓槌
+            const tap = Math.sin(t * 6.5) * 0.05;
+            // Crossed golden drumsticks
+            for (const dir of [-1, 1]) {
+                ctx.save();
+                ctx.translate(0, -0.18 + (dir < 0 ? tap : -tap));
+                ctx.rotate(dir * 0.42);
+                ctx.strokeStyle = '#fde68a';
+                ctx.lineWidth = 0.028;
+                ctx.beginPath(); ctx.moveTo(-0.22, -0.14); ctx.lineTo(0.18, 0.04); ctx.stroke();
+                circle(-0.22, -0.14, 0.042, '#fffdf5', '#b45309', 0.012);
+                ctx.restore();
+            }
+            // Drum shell
+            roundBox(-0.26, -0.10, 0.52, 0.36, 0.04, _holidayLinGrad(ctx, -0.26, 0, 0.26, 0, [
+                [0, '#991b1b'], [0.45, '#dc2626'], [1, '#7f1d1d'],
+            ], '#dc2626'), '#d4af37', 0.02);
+            // Gold zig-zag tension cords
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 0.02;
+            ctx.beginPath();
+            ctx.moveTo(-0.22, -0.08); ctx.lineTo(-0.11, 0.24); ctx.lineTo(0, -0.08);
+            ctx.lineTo(0.11, 0.24); ctx.lineTo(0.22, -0.08);
+            ctx.stroke();
+            // Cream top & bottom rims
+            roundBox(-0.28, -0.13, 0.56, 0.06, 0.025, '#fffdf7', '#d97706', 0.014);
+            roundBox(-0.28, 0.22, 0.56, 0.06, 0.025, '#fffdf7', '#d97706', 0.014);
             break;
         }
         default: {

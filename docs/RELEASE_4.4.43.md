@@ -1,27 +1,28 @@
-# VideoKit 4.7.13 (正式版)
+# VideoKit 4.7.14-beta (测试版)
 
-## 本次 4.7.13 正式版核心更新（云端默认署名随工程 + Facebook 爆款字幕/节日装饰 + 红雀与兼容播放加固）
+## 本次 4.7.14-beta 测试版核心更新（开发者填表建页 & T/滚动预设随机搭配 + 2026 圣诞季创新效果合集）
 
-### 1. 🏷️ 云端署名策略升级（默认随云端，非云端自动回归本机默认）
-- **默认跟随云端署名 (`follow_cloud`)**：下载或同步云端工程时，云端署名仅作用于对应云端标签页本身，**不再覆写本机全局默认署名**。
-- **切回本地无缝恢复**：切换回本地新建工程、非云端标签页或点击 **🧹 全标签改用本机默认** 后，自动使用当前电脑默认署名；并在 **☁️ 云端中控** 与 **☁️ 云端工程管理** 保留一键切换为强制本机默认的选项。
+### 1. 🛠️ 开发者填表建页 & 批量 T/滚动字幕预设工作流
+- **多文件夹 + 表格自动建页 (`🛠️ 开发者填表建页`)**：支持导入多个素材文件夹与对应 `CSV` / `XLSX` 总表或分表查找文案，自动建立与文件夹同名的标签页（如 9 个文件夹一键生成 9 个同名标签页），默认写入 **滚动字幕正文** 并支持自由切换目标文案列，同时提供 **全标签一键对齐字幕**。
+- **批量 & 分页 T 字幕 / 滚动字幕预设挑选与随机分配**：
+  - 批量表格工具栏与逐行单元格支持直接选择或批量应用 **T 字幕预设** 与 **滚动字幕预设**（兼容全部内置 + 自定义预设）。
+  - 支持在批量表格与开发者填表弹窗中按预设分类随机分配（每标签页独立随机抽出不同样式，同标签内任务统一继承），支持一键重随抽签。
 
-### 2. 🎨 Facebook Reel 爆款 T 字幕与点缀装饰合集（`sub-345` ~ `sub-348`）
-- **巴黎圣诞衬线斜体流光 (`sub-345` / `sub-346`)**：`Playfair Display` 粗斜体珍珠白配柔化投影，提供纯白微浮流光版与 `sparkler` 星辉粒子跟读版。
-- **奶油干画笔手写焦点大小字 (`sub-347`)**：新增 `cream_dry_brush_swipe` 奶油干画笔横刷底条与 `Kalam` 上小下大手写排版，每行独立干画笔羽化边、行间自然留白。
-- **圣诞红雀糖果丝绒框 (`sub-348`) & 节日顶饰 (`xmas_garland_candy_lights`)**：新增 `🎄 圣诞松枝暖灯顶饰+拐杖糖角花` 点缀图层，搭配红白糖果斜体丝绒条纹框字幕。
-- **🎅 实拍圣诞帽冬青飞雀 (`real_cardinal_santa_holly`)**：在 `✨ 高清实拍` 与 `🪶 红雀羽毛` 贴纸/游标目录新增圣诞帽叼冬青实拍飞翔红雀。
-
-### 3. 🎞️ 视频兼容读取增强 & 承接 4.7.11 ~ 4.7.12 测试版全部优化
-- **特殊音轨兼容播放与转码修复**：针对含 `apple_apac` 等非常规音轨/宽色域包装的素材，自动挑选可解码音频流并回退转码为 8-bit BT.709 SDR 兼容预览，消除 `bg-video` 读取失败报错。
-- **8 款实拍级动态红雀图标 + 6 款 FB 逐行磨砂胶囊条滚动字幕（`sc-261` ~ `sc-266`）**。
-- **谷歌网盘总目录 4 层并发秒扫、历史归档跳过、多角色同名音频零串音** 及渲染进程解码器 LRU 内存防崩溃守护。
+### 2. 🎄 2026 圣诞季创新小图标 · T 字幕 · 滚动字幕全套上新
+- **10 款 2026 圣诞新潮动态小图标（贴纸库 & 打字机光标互通）**：
+  - `xmas_vinyl_carol` 圣诞红绿黑胶颂歌、`xmas_wax_seal_holly` 圣诞火漆圣印徽、`xmas_nordic_straw_star` 北欧麦秆八芒星、`xmas_vintage_post_stamp` 北极圣诞航空邮票、`xmas_cinnamon_orange` 肉桂干橙片花环、`xmas_champagne_cranberry` 蔓越莓微醺香槟杯、`xmas_starlight_lantern` 黄铜星光平安提灯、`xmas_sugar_plum_bow` 香槟丝绒芭蕾结、`xmas_snowy_cabin` 雪顶暖灯小木屋、`xmas_nutcracker_drum` 胡桃夹子金红军鼓。
+  - 同步新增 6 枚圣诞挂饰徽章 (`na_xmas_wax_seal`、`na_xmas_straw_star`、`na_xmas_cinnamon_orange`、`na_xmas_vintage_stamp`、`na_xmas_starlight_lantern`、`na_xmas_ballet_bow`)。
+- **10 款 2026 圣诞创新 T 字幕 (`sub-349` ~ `sub-358`)**：
+  - 涵盖 Quiet Luxury 奶油衬线柔光、勃艮第丝绒金芒跟读、Apple 液态冰霜毛玻璃胶囊 (`xmas_frosted_glass_capsule`)、北极圣诞航空邮票锯齿条 (`xmas_stamp_scallop_strip`)、香槟芭蕾丝绒缎带标签 (`xmas_coquette_ribbon_tag`) 等。
+- **12 款 2026 圣诞创新滚动字幕 (`sc-267` ~ `sc-278`)**：
+  - **`sc-267` ~ `sc-270`**：逐行冰霜毛玻璃胶囊、北极航空邮票锯齿条、香槟芭蕾丝绒缎带、冷杉透绿毛玻璃胶囊。
+  - **`sc-271` ~ `sc-278`**：8 款立体外溢顶冠圣诞滚卡（液态毛玻璃镜框、`DEC · 25` 倒数日历黄金窗、肉桂干橙牛皮函、香槟芭蕾丝绒云朵笺、火漆圣印巴洛克、爵士壁炉黑胶尖拱、北极雪林木屋盾徽、翡翠金箔曼越莓椭圆卡）。
 
 ---
 
-### 安装包说明
-- Windows 安装版: `VideoKit-Setup-4.7.13.exe`（自动检测覆盖升级并保留全部本地设置与工程数据）
-- Windows 压缩包: `VideoKit-Setup-4.7.13.zip`
-- macOS Apple Silicon (M系列): `VideoKit-4.7.13-macOS-arm64.dmg` / `.zip`
-- macOS Intel (x64): `VideoKit-4.7.13-macOS-x64.dmg` / `.zip`
-- Linux: `VideoKit-4.7.13-Linux-*.AppImage` / `.deb` / `.tar.gz`
+### 安装包说明（测试通道）
+- Windows 安装版: `VideoKit-Setup-4.7.14-beta.exe`（保留全部本地设置、预设与工程数据）
+- Windows 压缩包: `VideoKit-Setup-4.7.14-beta.zip`
+- macOS Apple Silicon (M系列): `VideoKit-4.7.14-beta-macOS-arm64.dmg` / `.zip`
+- macOS Intel (x64): `VideoKit-4.7.14-beta-macOS-x64.dmg` / `.zip`
+- Linux: `VideoKit-4.7.14-beta-Linux-*.AppImage` / `.deb` / `.tar.gz`
