@@ -5093,6 +5093,7 @@
                   <p class="hint" style="margin:0;font-size:11px;">可直接拖入背景视频、配音、SRT 或任务文件夹</p>
                 </div>
               </div>
+              <div id="reels-nle-media-pool-panel"></div>
               <div class="reels-resize-handle reels-resize-handle-1" data-left="reels-col-tasks" data-right="reels-col-preview"></div>
 
               <!-- 左栏：Inspector (Tab 切换: 字幕/覆层/水印) -->
@@ -5172,9 +5173,9 @@
 
                       <label style="margin:0;">字号:</label>
                       <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; min-width:0;">
-                        <input type="range" id="reels-fontsize-range" min="16" max="120" value="74" style="flex:1; min-width:80px;"
+                        <input type="range" id="reels-fontsize-range" min="16" max="120" value="70" style="flex:1; min-width:80px;"
                           oninput="document.getElementById('reels-fontsize').value=this.value; reelsUpdatePreview();">
-                        <input type="number" id="reels-fontsize" class="input input-small" value="74" style="width: 60px;"
+                        <input type="number" id="reels-fontsize" class="input input-small" value="70" style="width: 60px;"
                           oninput="document.getElementById('reels-fontsize-range').value=this.value; reelsUpdatePreview();">
                         <label class="checkbox-label" style="margin:0;"><input type="checkbox" id="reels-bold" checked
                             onchange="reelsSyncBoldToWeight(); reelsUpdatePreview()"><span>B</span></label>
@@ -5244,6 +5245,10 @@
                         <button type="button" id="reels-color-high-gradient-btn" class="btn btn-secondary" style="font-size:11px; padding:2px 6px; height:28px; display:inline-flex; align-items:center; gap:2px;" title="高亮渐变色 (支持多节点自定义)">🌈</button>
                         <label class="checkbox-label" style="margin:0;" title="开启后当前句内已经读过的单词继续保持高亮颜色（逐词累积变色，Walk with God同款）"><input type="checkbox" id="reels-highlight-cumulative"
                             onchange="reelsUpdatePreview()"><span>累计高亮(已读保留)</span></label>
+                        <label class="checkbox-label" style="margin:0;" title="开启后未读词先显示暗灰色，读到时柔和渐亮成纯白且已读保持白色 (FB 2614781205703005同款)"><input type="checkbox" id="reels-dim-to-white-karaoke"
+                            onchange="reelsUpdatePreview()"><span>灰→白渐亮跟读</span></label>
+                        <label class="checkbox-label" style="margin:0;" title="根据当前字幕词义在黑框/字幕正上方自动搭配1-2个微倾彩色大Emoji (如🎥🚀 / 👍 / 🏦💼)"><input type="checkbox" id="reels-subtitle-phrase-emoji"
+                            onchange="reelsUpdatePreview()"><span>句意大Emoji</span></label>
                         <label class="checkbox-label" style="margin:0;" title="开启后朗读到当前单词时自动放大，增强视觉冲击力"><input type="checkbox" id="reels-highlight-scale-enabled"
                             onchange="var a=document.getElementById('reels-anim-highlight-scale-enabled'); if(a)a.checked=this.checked; reelsUpdatePreview()"><span>高亮放大:</span></label>
                         <input type="range" id="reels-highlight-scale-range" min="100" max="220" step="5" value="125" style="width: 66px;"
@@ -5255,6 +5260,10 @@
                             onchange="reelsUpdatePreview()"><span>放大推开邻词</span></label>
                         <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:2px 8px; height:26px; background:#0b2e13; color:#08FF08; border:1px solid #08FF08; font-weight:700;" onclick="window.reelsApplySubtitlePresetByName && window.reelsApplySubtitlePresetByName('🟢 绿字放大推开_双行爆款 (成品04同款)')" title="一键套用成品04同款：白字厚黑描边 + 荧光绿当前词放大推开 + 每屏最多5词双行均衡排版">🟢 绿字放大推开(成品04同款)</button>
                         <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:2px 8px; height:26px; background:#2b2105; color:#FFD000; border:1px solid #FFD000; font-weight:700;" onclick="window.reelsApplySubtitlePresetByName && window.reelsApplySubtitlePresetByName('🟡 白底黄字逐词累计高亮 (Walk同款)')" title="一键套用 Walk with God 参考同款：白底厚黑描边 + #FFD000 逐词累积变黄不回退 + 双行居中排版">🟡 逐词累计变黄(Walk同款)</button>
+                        <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:2px 8px; height:26px; background:#141414; color:#FFFFFF; border:1px solid #D3C9C5; font-weight:700;" onclick="window.reelsApplySubtitlePresetByName && window.reelsApplySubtitlePresetByName('📣 显化黑卡_暗灰渐亮纯白全大写+句意Emoji (FB 2614781205703005同款)')" title="一键套用 FB 2614781205703005 同款：纯黑大圆角卡片 + 暗灰渐亮纯白大字 + 句意大Emoji">📣 黑卡灰白渐亮(FB同款)</button>
+                        <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:2px 8px; height:26px; background:#091426; color:#E0F2FE; border:1px solid rgba(56,189,248,0.65); font-weight:700;" onclick="window.reelsApplySubtitlePresetByName && window.reelsApplySubtitlePresetByName('🌌 极光错落三层动能_纯净白雾滑入 (FB 2543766116116867同款)')" title="一键套用 FB 2543766116116867 同款：纯净无边框错落三层大写（小顶词 + 巨中词横滑模糊 + 雾透底词）">🌌 极光白雾动能(FB同款)</button>
+                        <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:2px 8px; height:26px; background:#7A0D1C; color:#FDE047; border:1px solid #F6D98E; font-weight:700;" onclick="window.reelsApplySubtitlePresetByName && window.reelsApplySubtitlePresetByName('🎅 红丝带金白双框_圣诞帽逐字金高亮 (FB 1341539294764375同款)')" title="一键套用 FB 1341539294764375 同款：深红丝带金白双框 + 独立圣诞帽游标逐字金高亮">🎅 红丝带圣诞帽(FB同款)</button>
+                        <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:2px 8px; height:26px; background:#0B1320; color:#3CDFFF; border:1px solid #3CDFFF; font-weight:700;" onclick="window.reelsApplySubtitlePresetByName && window.reelsApplySubtitlePresetByName('💎 粗体黑边青蓝高亮_随机雾散出字 (FB 2227207584869393同款)')" title="一键套用 FB 2227207584869393 同款：粗黑边白字 + #3CDFFF 青蓝高亮 + 逐字随机雾散淡入淡出">💎 雾散青蓝出字(FB同款)</button>
                         <label class="checkbox-label" style="margin:0;" title="开启后未读到的文字透明/半透明，读到时才显现（出字效果）"><input type="checkbox" id="reels-hide-until-spoken"
                             onchange="var h=document.getElementById('reels-anim-hide-until-spoken'); if(h)h.checked=this.checked; reelsUpdatePreview()"><span>未读字透明:</span></label>
                         <input type="range" id="reels-unread-opacity-range" min="0" max="100" step="5" value="0" style="width: 58px;"
@@ -5471,6 +5480,7 @@
                         <optgroup label="🎄 圣诞节限定字幕带 / 装饰系列">
                           <option value="xmas_candy_ribbon">🍬 圣诞红白拐杖糖字幕带 (斜纹糖果框+冬青红果)</option>
                           <option value="xmas_velvet_gold">🎅 圣诞红丝绒烫金挂旗带 (金线缝边+伯利恒金星)</option>
+<option value="xmas_crimson_gold_white_ribbon">🎅 深红金白双框圣诞丝带 (FB 13415392同款)</option>
                           <option value="xmas_pine_snow">🎄 圣诞松林绿覆雪字幕带 (积雪顶边+冬青彩球)</option>
                           <option value="xmas_gingerbread_tag">🍪 圣诞姜饼屋糖霜礼物签 (白糖霜花边+冬青果)</option>
                         </optgroup>
@@ -5646,6 +5656,7 @@
                       <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 8px; background:#FFF9EC; color:#14532D; border:1px solid #FACC15; font-weight:700;" onclick="window.reelsApplyTextBackingPreset && window.reelsApplyTextBackingPreset('xmas_snow_cream_pill')">⛄ 圣诞奶油胶囊</button>
                       <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 8px; background:#88131B; color:#FFFDF9; border:2px dashed #FCA5A5; font-weight:700;" onclick="window.reelsApplyTextBackingPreset && window.reelsApplyTextBackingPreset('xmas_candy_ribbon')">🍬 圣诞拐杖糖带</button>
                       <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 8px; background:#7A111A; color:#FDE047; border:1px solid #FACC15; font-weight:700;" onclick="window.reelsApplyTextBackingPreset && window.reelsApplyTextBackingPreset('xmas_velvet_gold')">🎅 圣诞红丝绒烫金带</button>
+<button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 8px; background:#7A0D1C; color:#FFFFFF; border:1px solid #F6D98E; font-weight:700;" onclick="window.reelsApplyTextBackingPreset && window.reelsApplyTextBackingPreset('xmas_crimson_gold_white_ribbon')">🎅 红丝带金白双框</button>
                       <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 8px; background:#124229; color:#FFFFFF; border:1px solid #F8FAFC; font-weight:700;" onclick="window.reelsApplyTextBackingPreset && window.reelsApplyTextBackingPreset('xmas_pine_snow')">🎄 圣诞松林覆雪带</button>
                       <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 8px; background:#7C3F1C; color:#FFFDF9; border:1px solid #FFFDF9; font-weight:700;" onclick="window.reelsApplyTextBackingPreset && window.reelsApplyTextBackingPreset('xmas_gingerbread_tag')">🍪 圣诞姜饼糖霜签</button>
                       <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 8px; background:linear-gradient(180deg, #0F172A 45%, #0EA5E9 45%); color:#FFFFFF; border:1px solid #BAE6FD; font-weight:700;" onclick="window.reelsApplyTextBackingPreset && window.reelsApplyTextBackingPreset('xmas_frost_ice')">❄️ 圣诞冰雪底条</button>
@@ -6174,6 +6185,7 @@
                               <button type="button" class="btn btn-secondary" style="padding:3px 7px;font-size:11px;border-color:#15803d;" onclick="reelsSetSpeechWritingTip('holly_berry')">🍒 冬青红果</button>
                               <button type="button" class="btn btn-secondary" style="padding:3px 7px;font-size:11px;border-color:#0284c7;" onclick="reelsSetSpeechWritingTip('snowflake_wand')">❄️ 冰雪魔杖</button>
                               <button type="button" class="btn btn-secondary" style="padding:3px 7px;font-size:11px;border-color:#b91c1c;" onclick="reelsSetSpeechWritingTip('santa_feather')">🎅 圣诞绒笔</button>
+<button type="button" class="btn btn-secondary" style="padding:3px 7px;font-size:11px;border-color:#e11d48;" onclick="reelsSetSpeechWritingTip('santa_hat')">🎅 圣诞帽</button>
                               <button type="button" class="btn btn-secondary" style="padding:3px 7px;font-size:11px;border-color:#eab308;" onclick="reelsSetSpeechWritingTip('jingle_bell')">🔔 圣诞铃铛</button>
                               <button type="button" class="btn btn-secondary" style="padding:3px 7px;font-size:11px;border-color:#fbbf24;background:rgba(30,58,138,0.28);color:#fde68a;" onclick="reelsSetSpeechWritingTip('us_flag_shield')">🇺🇸 星条盾</button>
                               <button type="button" class="btn btn-secondary" style="padding:3px 7px;font-size:11px;border-color:#c084fc;background:rgba(88,28,135,0.25);color:#f3e8ff;" onclick="reelsSetSpeechWritingTip('purple_heart_medal')">🎖️ 紫心勋章</button>
@@ -6236,6 +6248,7 @@
                                 <option value="holly_berry">🍒 圣诞冬青红果叶</option>
                                 <option value="snowflake_wand">❄️ 晶莹冰雪魔杖</option>
                                 <option value="santa_feather">🎅 圣诞红金绒毛笔</option>
+<option value="santa_hat">🎅 绒边圣诞帽游标 (独立红帽)</option>
                                 <option value="jingle_bell">🔔 圣诞金铃铛</option>
                                 <option value="us_flag_shield">🇺🇸 美国星条旗荣耀盾徽</option>
                                 <option value="purple_heart_medal">🎖️ 紫心英勇勋章笔</option>
@@ -6301,6 +6314,12 @@
                                 <option value="xmas_sugar_plum_bow">🎀 香槟丝绒芭蕾结</option>
                                 <option value="xmas_snowy_cabin">🏔️ 雪顶暖灯小木屋</option>
                                 <option value="xmas_nutcracker_drum">🥁 胡桃夹子金红军鼓</option>
+                                <option value="morph_xmas_holly_mist">🎄 圣诞冬青红球2026→2027金雾</option>
+                                <option value="morph_xmas_fairy_lights">💡 圣诞彩灯松枝2026→2027点亮</option>
+                                <option value="morph_xmas_snowglobe_frost">❄️ 圣诞冰雪晶体2026→2027融霜</option>
+                                <option value="morph_xmas_sleigh_bell">🔔 圣诞红缎金铃2026→2027震响</option>
+                                <option value="morph_xmas_candy_ribbon">🍬 圣诞拐杖糖丝带2026→2027解绑</option>
+                                <option value="morph_xmas_candle_advent">🕯️ 圣诞圣夜烛光2026→2027熔铸</option>
                                 <option value="image">🖼 上传的图片</option>
                               </select>
                             </div>
@@ -6526,6 +6545,7 @@
                             <option value="char_drop_bounce">逐字落下回弹</option>
                             <option value="char_squash_bounce">逐字挤压弹跳</option>
                             <option value="char_center_spread">中心扩散</option>
+<option value="char_mist_blur_dissolve">雾散模糊渐显/消散 (FB同款)</option>
                             <option value="word_pop_random">逐词弹出(随机)</option>
                             <option value="word_pop_random_pulse">逐词弹出(回弹)</option>
                             <option value="kinetic_glow_stack">黄绿辉光逐词叠排</option>
@@ -6630,7 +6650,7 @@
                         </div>
 
                         <!-- 3b. 扩展逐字动画参数 (上浮/弹性放大/波浪/落下回弹/挤压弹跳/中心扩散) -->
-                        <div class="reels-anim-group-box" data-anim-types="char_float_up,char_pop_elastic,char_wave,char_drop_bounce,char_squash_bounce,char_center_spread" style="display: none; padding: 6px 8px; background: rgba(0,0,0,0.18); border-radius: 5px;">
+                        <div class="reels-anim-group-box" data-anim-types="char_float_up,char_pop_elastic,char_wave,char_drop_bounce,char_squash_bounce,char_center_spread,char_mist_blur_dissolve" style="display: none; padding: 6px 8px; background: rgba(0,0,0,0.18); border-radius: 5px;">
                           <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 5px; font-weight: 500;">逐字动画参数</div>
                           <div style="display: flex; flex-direction: column; gap: 5px;">
                             <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; width: 100%;">
@@ -7735,6 +7755,12 @@
                     <div
                       style="display:flex; align-items:center; gap:6px; padding: 4px 8px; background:var(--bg-secondary); border-bottom: 1px solid var(--border-color);">
                       <span style="font-size: 13px; font-weight: 600; color: var(--text-color);">► 预览窗口</span>
+                      <button id="reels-nle-edit-btn" type="button" class="btn btn-secondary"
+                        style="padding:2px 8px;font-size:10px;background:rgba(34,211,238,0.12);border:1px solid rgba(34,211,238,0.35);color:#a5f3fc;border-radius:4px;cursor:pointer;"
+                        onclick="window.ReelsNLEEditor&&window.ReelsNLEEditor.toggleEditMode()" title="切换视频编辑模式（展开素材预览池与时间线剪辑工具）">✂️ 编辑模式</button>
+                      <button id="reels-nle-pool-toggle-btn" type="button" class="btn btn-secondary"
+                        style="padding:2px 8px;font-size:10px;background:rgba(148,163,184,0.12);border:1px solid rgba(148,163,184,0.28);color:#cbd5e1;border-radius:4px;cursor:pointer;"
+                        onclick="window.ReelsNLEEditor&&window.ReelsNLEEditor.toggleMediaPool()" title="打开/收起素材预览池（可拖入文件夹预览并拖拽至时间线）">🎞️ 素材池</button>
                       <span style="flex:1;"></span>
                       <button class="btn btn-secondary"
                         style="padding:2px 6px;font-size:10px; background:transparent; border:none;"
@@ -7923,7 +7949,12 @@
                 <span onclick="event.stopPropagation()" style="display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:10px;color:var(--text-muted);font-weight:normal;">
                   <button type="button" onclick="event.stopPropagation();if(window._reelsState&&window._reelsState.timelineEditor&&window._reelsState.timelineEditor.onFillGap){window._reelsState.timelineEditor.onFillGap();}" title="自动补充背景循环画面直到完全覆盖全部音频/字幕时长" style="font-size:10px;padding:2px 7px;background:rgba(99,102,241,0.2);border:1px solid rgba(99,102,241,0.4);color:#a5b4fc;border-radius:4px;cursor:pointer;margin-right:4px;">🔄 补齐循环</button>
                   <button id="reels-timeline-trim-excess-btn" type="button" onclick="event.stopPropagation();window.reelsClearTaskExcessDuration&&window.reelsClearTaskExcessDuration({fromButton:true});" title="当原视频/字幕只有约30秒，但片长被多余的VO音频或自定义时长拉成1分钟以上时，一键清掉残留VO/定长恢复原片时长" style="font-size:10px;padding:2px 7px;background:rgba(245,158,11,0.18);border:1px solid rgba(251,191,36,0.45);color:#fde68a;border-radius:4px;cursor:pointer;margin-right:6px;">✂️ 清VO/按原片定长</button>
-                  <button id="reels-timeline-blade" type="button" onclick="event.stopPropagation();reelsSplitTimelineAtPlayhead();" title="切刀工具：点亮后直接单击片段想切的位置；Esc 退出" style="font-size:10px;padding:2px 7px;background:rgba(239,68,68,.18);border:1px solid rgba(248,113,113,.52);color:#fecaca;border-radius:4px;cursor:pointer;margin-right:6px;">✂️ 切刀</button>
+                  <button id="reels-timeline-blade" type="button" onclick="event.stopPropagation();reelsSplitTimelineAtPlayhead();" title="切刀工具：点亮后直接单击片段想切的位置；按 S 快速切分播放头，Esc 退出" style="font-size:10px;padding:2px 7px;background:rgba(239,68,68,.18);border:1px solid rgba(248,113,113,.52);color:#fecaca;border-radius:4px;cursor:pointer;margin-right:4px;">✂️ 切刀</button>
+                  <button id="reels-timeline-delete-btn" type="button" onclick="event.stopPropagation();window.ReelsNLEEditor&&window.ReelsNLEEditor.deleteSelectedClipsFromToolbar();" title="删除时间线上选中的片段（或按 Delete / Shift+Delete 波纹删除）" style="font-size:10px;padding:2px 7px;background:rgba(239,68,68,.12);border:1px solid rgba(248,113,113,.35);color:#fca5a5;border-radius:4px;cursor:pointer;margin-right:4px;">🗑️ 删选中</button>
+                  <select id="reels-tl-drop-mode" onchange="window.ReelsNLEEditor&&window.ReelsNLEEditor.setDropMode(this.value)" title="从素材预览池拖动视频/图片落到时间线空白轨或非背景轨时的默认模式" style="font-size:10px;padding:2px 5px;background:rgba(15,23,42,.85);color:#a5f3fc;border:1px solid rgba(34,211,238,.38);border-radius:4px;margin-right:6px;">
+                    <option value="insert" selected>拖入模式: 上层插片剪辑</option>
+                    <option value="bg_seq">拖入模式: 主背景顺序拼接</option>
+                  </select>
                   <span style="display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:4px;background:rgba(255,255,255,0.03);border:1px dashed rgba(255,255,255,0.14);margin-right:6px;" title="仅在需要往视频中插入B-Roll/表情包等画面素材片段时使用；普通字幕、卡片或常规视频效果无需操作此组功能">
                     <span style="color:#f59e0b;font-size:10px;white-space:nowrap;" title="仅在需要往视频中插入B-Roll/表情包等画面素材片段时使用；普通字幕、卡片或常规视频效果无需操作此组功能">💡 B-Roll插片 (非必用):</span>
                     <button type="button" onclick="event.stopPropagation();reelsChooseInsertMediaFolder();" title="【B-Roll插片】选择自有插入素材文件夹；当前任务可在播放头插入其中的素材（普通字幕效果无需使用）" style="font-size:10px;padding:2px 6px;background:rgba(16,185,129,.16);border:1px solid rgba(16,185,129,.42);color:#86efac;border-radius:3px;cursor:pointer;">📁 素材库</button>
@@ -8816,7 +8847,7 @@
           <div class="form-section">
             <h3 class="section-title">关于</h3>
             <div class="about-info">
-              <p><strong>VideoKit</strong> <span id="app-version-display">v4.7.13</span></p>
+              <p><strong>VideoKit</strong> <span id="app-version-display">v4.7.17</span></p>
               <p>视频工具包-批量：音频生成-reels视频制作-多媒体转换</p>
               <div style="margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <button id="check-update-btn" class="btn btn-secondary" onclick="checkAppUpdate()"
@@ -9499,6 +9530,7 @@ THE HOLY	This is no coincidence...</div>
   <script src="reels-rich-text.js"></script>
   <script src="reels-richtext-editor.js"></script>
   <script src="reels-timeline-editor.js"></script>
+  <script src="reels-nle-editor.js"></script>
   <script src="reels-overlay-panel.js?v=20260911-preset-gallery-4"></script>
   <script src="reels-task-derivation.js"></script>
   <script src="reels-bulk-create.js"></script>

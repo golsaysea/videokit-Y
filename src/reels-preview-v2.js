@@ -1262,8 +1262,8 @@
                 }
                 const rs = window._reelsState;
                 if (ov.type === 'sticker') {
-                    if (rs?.stickerPanel && typeof rs.stickerPanel._syncPropsFromSticker === 'function') {
-                        rs.stickerPanel._syncPropsFromSticker(ov);
+                    if (rs?.stickerPanel && typeof rs.stickerPanel._syncFromStickerOverlay === 'function') {
+                        rs.stickerPanel._syncFromStickerOverlay(ov);
                     }
                     if (typeof window.reelsSyncChristmasIconAdjustUI === 'function') {
                         window.reelsSyncChristmasIconAdjustUI(ov);

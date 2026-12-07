@@ -18,7 +18,7 @@ const DEFAULT_SUBTITLE_STYLE = {
     // ── Font ──
     font_family: 'Arimo',
     font_weight: 700,
-    fontsize: 74,
+    fontsize: 70,
     bold: true,
     italic: false,
     letter_spacing: 0,
@@ -294,8 +294,13 @@ const DEFAULT_SUBTITLE_STYLE = {
     // Active line focus (2-line active/inactive scale switching)
     active_line_focus_enabled: false,
     inactive_line_scale: 0.62,
-    // 3-word vertical hero focus stack (top small, middle hero large, bottom small)
+    // 3-word vertical hero focus stack (top small, middle hero large, bottom small/mist)
     three_word_hero_scale: 1.92,
+    three_word_bottom_scale: 1.0,
+    three_word_bottom_opacity: 1.0,
+    three_word_stagger_offset: 0,
+    three_word_slide_blur: false,
+    three_word_single_hero: false,
     // Blur → Sharp
     blur_sharp_max: 20,
     blur_sharp_clear_frac: 0.4,
@@ -318,6 +323,8 @@ const DEFAULT_SUBTITLE_STYLE = {
     unread_box_mode: 'auto', // 'auto' | 'static_full' | 'progressive' | 'none'
     unread_box_opacity: 100,
     active_word_particles: 'none', // 'none' | 'sparkler' | 'embers'
+    dim_to_white_karaoke: false, // 暗灰→纯白渐亮累计跟读 (FB 2614781205703005同款)
+    subtitle_phrase_emoji_mode: 'none', // 'none' | 'auto' (字幕上方随语义切换微倾大Emoji)
 
     // ── Ambient optical glow (illuminates background behind text) ──
     ambient_glow_enabled: false,

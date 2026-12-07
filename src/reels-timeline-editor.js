@@ -118,6 +118,7 @@ class ReelsTimelineEditor {
         this._drag = null;            // {type: 'move'|'trim_start'|'trim_end'|'cut_in'|'cut_out'|'playhead', ...}
         this._bladeTool = false;      // 达芬奇式切刀：点片段的任意位置即可切分
         this._bladeHoverX = null;
+        this._externalDropIndicator = null; // 外部/素材池拖放预览线 { trackIdx, timeSec, x, trackY, label }
 
         // 回调
         this.onSeek = null;           // (timeSec) => {}
@@ -127,7 +128,8 @@ class ReelsTimelineEditor {
         // 可由业务层为不同类型片段追加右键操作；返回菜单项数组。
         this.onClipContextMenu = null; // (trackIdx, clipIdx, clip) => [{icon,text,action,danger?}]
         this.onClipSplit = null;       // (trackIdx, clipIdx, clip, timeSec) => boolean（业务自行处理）
-        this.onClipDelete = null;      // (trackIdx, clipIdx, clip) => boolean（业务自行处理）
+        this.onClipDelete = null;      // (trackIdx, clipIdx, clip, options) => boolean（业务自行处理）
+        this.onExternalDrop = null;    // ({ trackIdx, track, trackType, trackRole, timeSec, event }) => boolean
         this.onTrackOrderChange = null; // (trackIdx, direction, track) => {}
         // 一个鼠标拖动是一笔编辑事务，而不是数百条 mousemove 历史。
         this.onEditStart = null;      // ({ type, trackIdx, clipIdx, clip }) => {}
@@ -205,6 +207,10 @@ class ReelsTimelineEditor {
             this._onContextMenu(e);
         });
 
+        this.canvas.addEventListener('dragover', (e) => this._onExternalDragOver(e));
+        this.canvas.addEventListener('dragleave', (e) => this._onExternalDragLeave(e));
+        this.canvas.addEventListener('drop', (e) => this._onExternalDropEvent(e));
+
         // 点击画布其他区域时关闭编辑器
         this._boundDocMouseDown = (e) => {
             if (this._rtEditor && this._rtEditor.popup && !this._rtEditor.popup.contains(e.target) && e.target !== this.canvas) {
@@ -215,7 +221,14 @@ class ReelsTimelineEditor {
 
         // 尺寸
         this._resize();
-        this._ro = new ResizeObserver(() => this._resize());
+        this._roRaf = 0;
+        this._ro = new ResizeObserver(() => {
+            if (this._roRaf || this._destroyed) return;
+            this._roRaf = requestAnimationFrame(() => {
+                this._roRaf = 0;
+                if (!this._destroyed) this._resize();
+            });
+        });
         this._ro.observe(this.container);
 
         this._renderLoop();
@@ -226,6 +239,10 @@ class ReelsTimelineEditor {
         if (this._rafId) {
             cancelAnimationFrame(this._rafId);
             this._rafId = null;
+        }
+        if (this._roRaf) {
+            cancelAnimationFrame(this._roRaf);
+            this._roRaf = 0;
         }
         if (this._boundMouseMove) window.removeEventListener('mousemove', this._boundMouseMove);
         if (this._boundMouseUp) window.removeEventListener('mouseup', this._boundMouseUp);
@@ -246,13 +263,21 @@ class ReelsTimelineEditor {
 
     _resize() {
         const rect = this.container.getBoundingClientRect();
+        const nextW = Math.floor(rect.width);
+        const nextH = Math.floor(rect.height);
+        if (nextW <= 0 || nextH <= 0) return;
         const dpr = window.devicePixelRatio || 1;
-        this.canvas.width = Math.floor(rect.width) * dpr;
-        this.canvas.height = Math.floor(rect.height) * dpr;
+        if (nextW === this._canvasW && nextH === this._canvasH && dpr === this._lastDpr) {
+            return;
+        }
+        this._lastDpr = dpr;
+        this.canvas.width = nextW * dpr;
+        this.canvas.height = nextH * dpr;
         this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        this._canvasW = Math.floor(rect.width);
-        this._canvasH = Math.floor(rect.height);
+        this._canvasW = nextW;
+        this._canvasH = nextH;
         if (this._autoFitDuration) this._fitDurationToViewport();
+        this.requestRender();
     }
 
     // ═══════════════════════════════════════════════
@@ -272,6 +297,7 @@ class ReelsTimelineEditor {
         } else if (this._autoFitDuration && !this._hasManualTimelineView) {
             this._fitDurationToViewport();
         }
+        this.requestRender();
     }
 
     setFrameRate(fps) {
@@ -474,10 +500,17 @@ class ReelsTimelineEditor {
     // 渲染
     // ═══════════════════════════════════════════════
 
+    requestRender() {
+        if (this._destroyed || this._rafId) return;
+        this._rafId = requestAnimationFrame(() => {
+            this._rafId = null;
+            if (!this._destroyed) this._render();
+        });
+    }
+
     _renderLoop() {
-        if (this._destroyed) return;
-        this._render();
-        this._rafId = requestAnimationFrame(() => this._renderLoop());
+        // 按需重绘，避免隐藏或静止时每帧 60fps 空跑占用 CPU/GPU 导致界面卡顿。
+        this.requestRender();
     }
 
     _render() {
@@ -510,6 +543,9 @@ class ReelsTimelineEditor {
 
         // 框选区域
         this._drawMarquee(ctx);
+
+        // 素材池/外部拖放插入指示线
+        this._drawExternalDropIndicator(ctx, W, H);
     }
 
     _drawRuler(ctx, W) {
@@ -618,9 +654,12 @@ class ReelsTimelineEditor {
             ctx.fillStyle = ti % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.1)';
             ctx.fillRect(TL_HEADER_W, y, W - TL_HEADER_W, TL_TRACK_HEIGHT);
 
-            // 网格线 (对齐刻度)
-            const step = this._calcRulerStep();
-            for (let t = 0; t <= this._duration; t += step) {
+            // 网格线 (对齐刻度，只绘制可视时间窗避免长视频循环过多)
+            const step = Math.max(0.1, this._calcRulerStep());
+            const visStartT = Math.max(0, Math.floor(this._scrollX / this._pxPerSec / step) * step);
+            const visEndT = Math.min(this._duration, (this._scrollX + W - TL_HEADER_W) / this._pxPerSec + step);
+            let gridIter = 0;
+            for (let t = visStartT; t <= visEndT && gridIter < 500; t += step, gridIter++) {
                 const gx = TL_HEADER_W + t * this._pxPerSec - this._scrollX;
                 if (gx < TL_HEADER_W || gx > W) continue;
                 ctx.strokeStyle = TL_COLORS.gridMinor;
@@ -1466,6 +1505,7 @@ class ReelsTimelineEditor {
                 moved: false, baseSelection,
             };
         }
+        this.requestRender();
     }
 
     _onMouseMove(e) {
@@ -1761,6 +1801,7 @@ class ReelsTimelineEditor {
         if (marquee && !marquee.moved) {
             this._seekToX(marquee.mx0, 'mousedown');
         }
+        this.requestRender();
     }
 
     zoom(factor, centerTimeSec = null) {
@@ -1856,7 +1897,12 @@ class ReelsTimelineEditor {
     }
 
     _onKeyDown(e) {
-        if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'a') {
+        const activeTag = document.activeElement?.tagName;
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+            return;
+        }
+        const keyLower = String(e.key || '').toLowerCase();
+        if ((e.ctrlKey || e.metaKey) && keyLower === 'a') {
             e.preventDefault();
             const preferredTrack = this._selectedClip?.trackIdx
                 ?? this._hoveredClip?.trackIdx
@@ -1871,10 +1917,22 @@ class ReelsTimelineEditor {
             }
             this._selectedClip = this._firstSelectedClip();
             if (this._selectedClip) this._selectionAnchor = { ...this._selectedClip };
+        } else if (e.key === 'Delete' || e.key === 'Backspace') {
+            if (this._selectedClips.size > 0) {
+                e.preventDefault();
+                this._deleteSelectedClips({ ripple: Boolean(e.shiftKey) });
+            }
+        } else if (!e.ctrlKey && !e.metaKey && !e.altKey && keyLower === 's') {
+            e.preventDefault();
+            this._splitClipAtPlayhead();
+        } else if (!e.ctrlKey && !e.metaKey && !e.altKey && keyLower === 'b') {
+            e.preventDefault();
+            this.setBladeTool(!this._bladeTool);
         } else if (e.key === 'Escape') {
             if (this._bladeTool) this.setBladeTool(false);
             this._clearClipSelection();
         }
+        this.requestRender();
     }
 
     // ═══════════════════════════════════════════════
@@ -2165,18 +2223,147 @@ class ReelsTimelineEditor {
         this._render();
     }
 
+    _trackTopY(trackIdx) {
+        let y = TL_RULER_H - this._scrollY;
+        const limit = Math.max(0, Math.min(trackIdx, this._tracks.length));
+        for (let index = 0; index < limit; index++) {
+            y += TL_TRACK_HEIGHT + 1;
+            if (index < this._tracks.length - 1 && (this._tracks[index].domain || 'visual') === 'visual' && (this._tracks[index + 1]?.domain || 'visual') === 'audio') {
+                y += 4;
+            }
+        }
+        return y;
+    }
+
+    _resolveDropTargetAtEvent(e) {
+        if (!this.canvas || !e) return null;
+        const rect = this.canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        if (mx < TL_HEADER_W || my < 0 || mx > rect.width || my > rect.height) return null;
+        const rawTrackIdx = my >= TL_RULER_H ? this._trackIndexAtY(my) : -1;
+        let trackIdx = rawTrackIdx;
+        if (trackIdx < 0 && this._tracks.length > 0) {
+            const preferred = this._tracks.findIndex(t => t && (t.role === 'insert_video' || t.role === 'background' || t.type === 'video'));
+            trackIdx = preferred >= 0 ? preferred : 0;
+        }
+        const track = trackIdx >= 0 ? this._tracks[trackIdx] : null;
+        const rawTime = Math.max(0, (mx - TL_HEADER_W + this._scrollX) / Math.max(1, this._pxPerSec));
+        const timeSec = this._snapToFrame(rawTime);
+        return {
+            trackIdx,
+            track,
+            trackType: track?.type || '',
+            trackRole: track?.role || '',
+            timeSec,
+            x: TL_HEADER_W + timeSec * this._pxPerSec - this._scrollX,
+            trackY: trackIdx >= 0 ? this._trackTopY(trackIdx) : TL_RULER_H,
+        };
+    }
+
+    _onExternalDragOver(e) {
+        const dt = e.dataTransfer;
+        if (!dt) return;
+        const types = Array.from(dt.types || []);
+        const isTimelineAsset = types.includes('application/x-reels-nle-asset') || types.includes('Files');
+        if (!isTimelineAsset || typeof this.onExternalDrop !== 'function') return;
+        const target = this._resolveDropTargetAtEvent(e);
+        if (!target) {
+            if (this._externalDropIndicator) {
+                this._externalDropIndicator = null;
+                this._render();
+            }
+            return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        if (dt.dropEffect !== undefined) dt.dropEffect = 'copy';
+        this._externalDropIndicator = target;
+        this._render();
+    }
+
+    _onExternalDragLeave(e) {
+        if (!this._externalDropIndicator) return;
+        const rect = this.canvas?.getBoundingClientRect?.();
+        if (rect && e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+            return;
+        }
+        this._externalDropIndicator = null;
+        this._render();
+    }
+
+    _onExternalDropEvent(e) {
+        const target = this._resolveDropTargetAtEvent(e);
+        this._externalDropIndicator = null;
+        this._render();
+        if (!target || typeof this.onExternalDrop !== 'function') return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.onExternalDrop({
+            ...target,
+            event: e,
+        });
+    }
+
+    _drawExternalDropIndicator(ctx, W, H) {
+        const ind = this._externalDropIndicator;
+        if (!ind) return;
+        ctx.save();
+        if (ind.trackIdx >= 0 && Number.isFinite(ind.trackY)) {
+            ctx.fillStyle = 'rgba(34, 211, 238, 0.14)';
+            ctx.fillRect(TL_HEADER_W, ind.trackY, W - TL_HEADER_W, TL_TRACK_HEIGHT);
+            ctx.strokeStyle = 'rgba(34, 211, 238, 0.65)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(TL_HEADER_W + 1, ind.trackY + 1, W - TL_HEADER_W - 2, TL_TRACK_HEIGHT - 2);
+        }
+        const x = Math.max(TL_HEADER_W, Math.min(W - 2, ind.x));
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(x, TL_RULER_H);
+        ctx.lineTo(x, H);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const label = `+ ${this._formatTime(ind.timeSec)}`;
+        ctx.font = 'bold 10px monospace';
+        const tw = ctx.measureText(label).width + 10;
+        const bx = Math.min(W - tw - 4, Math.max(TL_HEADER_W + 4, x - tw / 2));
+        ctx.fillStyle = '#0891b2';
+        ctx.fillRect(bx, 3, tw, 16);
+        ctx.fillStyle = '#ecfeff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, bx + tw / 2, 11);
+        ctx.restore();
+    }
+
     _splitClipAtPlayhead() {
-        const selected = this._selectedClipRefs();
-        if (!selected.length) return;
+        const playhead = Number.isFinite(this._playheadPos) ? this._playheadPos : 0;
+        let selected = this._selectedClipRefs();
+        if (!selected.length) {
+            // 未显式选中片段时，自动查找播放头下方可剪辑视频/插片片段
+            const priorityTracks = this._tracks
+                .map((track, ti) => ({ track, ti }))
+                .filter(({ track }) => track && !track.locked && (track.role === 'insert_video' || track.role === 'background' || track.type === 'video'));
+            for (const { track, ti } of priorityTracks) {
+                const ci = (track.clips || []).findIndex(c => c && playhead > c.start + 0.05 && playhead < c.end - 0.05);
+                if (ci >= 0) {
+                    selected = [{ trackIdx: ti, clipIdx: ci, clip: track.clips[ci] }];
+                    break;
+                }
+            }
+        }
+        if (!selected.length) return false;
         const first = selected[0];
-        this._splitClipAt(first.trackIdx, first.clipIdx, this._currentTime);
+        return this._splitClipAt(first.trackIdx, first.clipIdx, playhead);
     }
 
     _splitClipAt(trackIdx, clipIdx, t) {
         const first = { trackIdx, clipIdx, clip: this._tracks[trackIdx]?.clips?.[clipIdx] };
         const clip = first.clip;
-        if (!clip) return;
-        if (this.onClipSplit && this.onClipSplit(first.trackIdx, first.clipIdx, clip, t)) return;
+        if (!clip) return false;
+        if (this.onClipSplit && this.onClipSplit(first.trackIdx, first.clipIdx, clip, t)) return true;
         if (t > clip.start + 0.05 && t < clip.end - 0.05) {
             const oldEnd = clip.end;
             clip.end = t;
@@ -2191,18 +2378,20 @@ class ReelsTimelineEditor {
                 track.clips.splice(first.clipIdx + 1, 0, newClip);
                 if (this.onClipChange) this.onClipChange(first.trackIdx, first.clipIdx, clip, { editMode: 'trim_end' });
                 if (this.onEditEnd) this.onEditEnd();
+                return true;
             }
         }
+        return false;
     }
 
-    _deleteSelectedClips() {
+    _deleteSelectedClips(options = {}) {
         const selected = this._selectedClipRefs();
         if (!selected.length) return;
         selected.sort((a, b) => b.clipIdx - a.clipIdx);
         for (const item of selected) {
             const track = this._tracks[item.trackIdx];
             if (track && !track.locked) {
-                if (this.onClipDelete && this.onClipDelete(item.trackIdx, item.clipIdx, item.clip)) continue;
+                if (this.onClipDelete && this.onClipDelete(item.trackIdx, item.clipIdx, item.clip, options)) continue;
                 track.clips.splice(item.clipIdx, 1);
             }
         }
@@ -2298,6 +2487,7 @@ class ReelsTimelineEditor {
     _seekToX(mx, type) {
         const t = (mx - TL_HEADER_W + this._scrollX) / this._pxPerSec;
         this._playheadPos = Math.max(0, Math.min(this._duration, this._snapToFrame(t)));
+        this.requestRender();
         if (this.onSeek) this.onSeek(this._playheadPos, type);
     }
 

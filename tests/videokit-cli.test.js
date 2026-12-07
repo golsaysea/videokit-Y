@@ -551,15 +551,15 @@ test('A20: All 114 preset IDs (se-*, sub-*, scroll-*, ov-*), Canvas style routin
     const subIds = Object.keys(REELS_PRESET_ID_MAP);
     const ovIds = Object.keys(REELS_OVERLAY_PRESET_ID_MAP);
     const scIds = Object.keys(REELS_SCROLL_PRESET_ID_MAP);
-    assert.equal(subIds.length, 391, 'Expected 391 subtitle/scroll preset IDs (including sub-325..sub-344 NYE & BBQ, sub-345..sub-348 FB reels, and sub-349..sub-358 Xmas 2026)');
-    assert.equal(ovIds.length, 40, 'Expected 40 overlay preset IDs (including ov-37..ov-40)');
-    assert.equal(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 278, 'Expected all 278 builtin scroll style presets');
-    assert.equal(scIds.length, 556, 'Expected all 556 scroll style ID mappings (sc-01..sc-278 & scroll-01..scroll-278)');
+    assert.equal(subIds.length, 401, 'Expected 401 subtitle/scroll preset IDs (including sub-325..sub-368)');
+    assert.equal(ovIds.length, 45, 'Expected 45 overlay preset IDs (including ov-37..ov-45)');
+    assert.equal(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 284, 'Expected all 284 builtin scroll style presets');
+    assert.equal(scIds.length, 568, 'Expected all 568 scroll style ID mappings (sc-01..sc-284 & scroll-01..scroll-284)');
     for (const id of [...subIds, ...ovIds, ...scIds]) {
         const resolved = resolveBuiltinPreset(id);
         assert.ok(resolved, `Preset ID ${id} must resolve`);
     }
-    for (let n = 1; n <= 278; n++) {
+    for (let n = 1; n <= 284; n++) {
         const pad = n < 10 ? `0${n}` : `${n}`;
         assert.ok(resolveBuiltinPreset(`sc-${pad}`), `Legacy preset ID sc-${pad} must still resolve`);
         assert.ok(resolveBuiltinPreset(`scroll-${pad}`), `Legacy preset alias scroll-${pad} must still resolve`);
@@ -830,9 +830,9 @@ test('A25: Canva bridge SSRF protection, preset catalog, async job queue, tokeni
 
     // 3. Preset catalog reflects restored 248 scroll styles + 311 subtitles + Cardinal feather cursor + sentence reveal
     const catalog = buildCanvaPresetCatalog();
-    assert.equal(catalog.scrolls.length, 278, 'Canva catalog must expose all 278 sc-* presets');
-    assert.equal(catalog.subtitles.length, 358, 'Canva catalog must expose all 358 sub-* presets');
-    assert.equal(catalog.overlays.length, 40, 'Canva catalog must expose all 40 ov-* presets');
+    assert.equal(catalog.scrolls.length, 284, 'Canva catalog must expose all 284 sc-* presets');
+    assert.equal(catalog.subtitles.length, 368, 'Canva catalog must expose all 368 sub-* presets');
+    assert.equal(catalog.overlays.length, 45, 'Canva catalog must expose all 45 ov-* presets');
     assert.ok(catalog.cursorIcons.some(c => c.id === 'cardinal_feather'), 'Canva catalog must include cardinal_feather');
     assert.ok(catalog.cursorIcons.some(c => c.id === 'real_cardinal_flying'), 'Canva catalog must include photorealistic real_cardinal_flying');
     assert.ok(catalog.revealTypes.some(r => r.id === 'sentence'), 'Canva catalog must include sentence reveal option');
@@ -884,7 +884,7 @@ test('A25: Canva bridge SSRF protection, preset catalog, async job queue, tokeni
         });
         assert.equal(presetsRes.status, 200);
         const presetsBody = await presetsRes.json();
-        assert.equal(presetsBody.scrolls.length, 278);
+        assert.equal(presetsBody.scrolls.length, 284);
 
         // Submit Canva render job with Cardinal feather & sentence reveal behind forwarded HTTPS proxy headers
         const renderRes = await fetch(`${base}/api/canva/render`, {
@@ -972,8 +972,8 @@ test('A26: Cloud CLI & HTTP servers recognize all 149 openers, auto-route to wys
     const presetsRes = runCliProcess(['presets']);
     assert.equal(presetsRes.status, 0, `presets failed: ${presetsRes.stderr}`);
     const presetsJson = JSON.parse(presetsRes.stdout.trim());
-    assert.equal(presetsJson.intro_count, 207);
-    assert.equal(Object.keys(presetsJson.intro_presets).length, 207);
+    assert.equal(presetsJson.intro_count, 213);
+    assert.equal(Object.keys(presetsJson.intro_presets).length, 213);
     for (const id of [
         'curtain_red_reveal', 'doors_rustic_barn_cedar', 'black_slit_fb',
         'black_text_fly_through', 'black_mirror_slit', 'black_bw_five_panels', 'black_top_down_curtain',
@@ -1101,7 +1101,7 @@ test('A26: Cloud CLI & HTTP servers recognize all 149 openers, auto-route to wys
 
         // 3. HTTP /api/presets + /api/canva/presets + /api/canva/render intro forwarding
         const canvaCatalog = buildCanvaPresetCatalog();
-        assert.equal(canvaCatalog.intros.length, 207);
+        assert.equal(canvaCatalog.intros.length, 213);
         assert.ok(Object.keys(canvaCatalog.introThemes).length >= 33);
 
         const recorded = [];
@@ -1138,7 +1138,7 @@ test('A26: Cloud CLI & HTTP servers recognize all 149 openers, auto-route to wys
         });
         assert.equal(webPresetsRes.status, 200);
         const webPresetsJson = await webPresetsRes.json();
-        assert.equal(webPresetsJson.intro_count, 207);
+        assert.equal(webPresetsJson.intro_count, 213);
         assert.ok(webPresetsJson.intro_presets.intro_en_gold_script_xmas);
         assert.ok(webPresetsJson.intro_presets.intro_en_v1_bulbs_xmas);
         assert.ok(webPresetsJson.intro_presets.black_text_fly_through);

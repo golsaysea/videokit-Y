@@ -663,6 +663,12 @@
         morph_open_balloon_swap: 'xmas_wonder_glockenspiel',
         morph_open_portal_doors: 'impact_sacred_cathedral_bell',
         morph_open_origami_diamond: 'curtain_grand_fanfare',
+        morph_open_xmas_holly_mist: 'xmas_wonder_glockenspiel',
+        morph_open_xmas_fairy_lights: 'xmas_festive_sleigh_orchestra',
+        morph_open_xmas_snowglobe_frost: 'winter_crystal_bells',
+        morph_open_xmas_sleigh_bell: 'holiday_gift_sparkle',
+        morph_open_xmas_candy_ribbon: 'morning_sheer_harp',
+        morph_open_xmas_candle_advent: 'warm_piano_strings_atonement',
     };
 
     function getIntroAudioTrackMeta(trackId) {

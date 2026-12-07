@@ -2197,7 +2197,7 @@ test('Christmas writing pens, subtitle ribbon bands, ornaments, and presets are 
     assert.equal(typeof sandbox.window.ReelsOverlay.createDecorOverlay, 'function', 'ReelsOverlay.createDecorOverlay must exist');
     assert.equal(typeof sandbox.window.ReelsOverlay.applyDecorStylePreset, 'function', 'ReelsOverlay.applyDecorStylePreset must exist');
     const decorStyles = sandbox.window.ReelsOverlay.DECOR_OVERLAY_STYLES;
-    assert.equal(Object.keys(decorStyles).length, 45, 'DECOR_OVERLAY_STYLES must provide 45 built-in embellishment, cloud & grain styles');
+    assert.equal(Object.keys(decorStyles).length, 47, 'DECOR_OVERLAY_STYLES must provide 47 built-in embellishment, cloud & grain styles');
     for (const styleKey of Object.keys(decorStyles)) {
         const decorOv = sandbox.window.ReelsOverlay.createDecorOverlay({
             decor_style: styleKey,
@@ -4940,7 +4940,7 @@ test('Scroll subtitle inspector organizes controls into clean collapsibles while
     assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-corner-badge-quick/g) || []).length, 13);
     assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-body-bg-preset/g) || []).length, 19);
     assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-tw-style-preset/g) || []).length, 14);
-    assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-tw-icon-chip/g) || []).length, 86);
+    assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-tw-icon-chip/g) || []).length, 92);
     assert.strictEqual((scrollBlock.match(/class="[^"]*rop-scroll-feather-preset/g) || []).length, 5);
 
     // Critical DOM element IDs remain identically addressable
@@ -7852,8 +7852,8 @@ test('All 256 scroll presets (sc-01..sc-256) + all boards & 78 emblems render cl
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, REELS_SCROLL_PRESET_ID_MAP, resolveBuiltinPreset } = sandbox.window;
 
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 278, 'Expected all 278 built-in scroll style presets');
-    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 556, 'Expected all 556 scroll preset ID mappings (sc-01..278 & scroll-01..278)');
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 284, 'Expected all 284 built-in scroll style presets');
+    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 568, 'Expected all 568 scroll preset ID mappings (sc-01..284 & scroll-01..284)');
 
     const newBoardIds = [
         'kraft_torn_note', 'kraft_stamped_letter', 'kraft_espresso_prayer',
@@ -7925,7 +7925,7 @@ test('All 256 scroll presets (sc-01..sc-256) + all boards & 78 emblems render cl
     const seenCardBoardsInNaSpecs = new Set();
     const seenCategories = new Set();
     const seenXmasEmblems = new Set();
-    for (let num = 1; num <= 278; num++) {
+    for (let num = 1; num <= 284; num++) {
         const pad = num < 10 ? `0${num}` : `${num}`;
         const scId = `sc-${pad}`;
         const aliasId = `scroll-${pad}`;
@@ -7941,21 +7941,21 @@ test('All 256 scroll presets (sc-01..sc-256) + all boards & 78 emblems render cl
         if (style.bg_enabled && style.bg_style) {
             assert.ok(ReelsBrushEngine.CARD_BACKGROUND_STYLES[style.bg_style], `${scId} bg_style ${style.bg_style} must exist`);
         }
-        if ((num >= 49 && num <= 260) || (num >= 271 && num <= 278)) {
+        if ((num >= 49 && num <= 260) || (num >= 271 && num <= 283)) {
             seenCardBoardsInNaSpecs.add(style.bg_style);
             assert.strictEqual(style.bg_width, 0, `${scId} card width must auto-follow subtitle clip box (bg_width === 0)`);
             assert.strictEqual(style.bg_height, 0, `${scId} card height must auto-follow subtitle clip box (bg_height === 0)`);
             assert.strictEqual(style.bg_scroll_follow, true, `${scId} must enable bg_scroll_follow`);
             assert.strictEqual(style.feather_mode, 'clip', `${scId} must use clip feathering so card and text fade/expand together`);
         }
-        if ((num >= 149 && num <= 198) || (num >= 271 && num <= 278)) {
+        if ((num >= 149 && num <= 198) || (num >= 271 && num <= 282)) {
             if (style.bg_bookmark_style) seenXmasEmblems.add(style.bg_bookmark_style);
             if (style.bg_top_mascot && style.bg_top_mascot !== 'none') seenXmasEmblems.add(style.bg_top_mascot);
         }
 
         const ov = ReelsOverlay.createScrollOverlay({
             ...resolved.style,
-            scroll_title: ((num >= 149 && num <= 198) || (num >= 267 && num <= 278)) ? 'CHRISTMAS BLESSING' : 'MORNING PRAYER',
+            scroll_title: ((num >= 149 && num <= 198) || (num >= 267 && num <= 282)) ? 'CHRISTMAS BLESSING' : 'MORNING PRAYER',
             content: 'Heavenly Father, thank You for grace.\nGuide our steps in peace today.\nAmen.',
             x: 40,
             y: 440,
@@ -8245,7 +8245,7 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     const modal = appendedById['rop-scroll-style-picker-popover'];
     assert.ok(modal && modal.classList.contains('rsl-backdrop'), 'Modal #rop-scroll-style-picker-popover must use rsl-backdrop class');
     assert.ok(modal.innerHTML.includes('rsl-dialog'), 'Modal must render centered .rsl-dialog');
-    assert.strictEqual(modal.querySelectorAll('.rsl-card').length, 278, 'All 278 scroll cards must render inside studio grid');
+    assert.strictEqual(modal.querySelectorAll('.rsl-card').length, 284, 'All 284 scroll cards must render inside studio grid');
     assert.ok(modal.querySelectorAll('.rsl-chip').length >= 12, 'Expected full material/element filter chips including life and christmas');
     assert.ok(rafQueue.length > 0, 'Lazy canvas thumbnail & stage RAF loops must be scheduled');
 
@@ -8259,8 +8259,8 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     assert.ok(oldPhotoChip, 'Expected 老照片 filter chip');
     oldPhotoChip.dispatchEvent({ type: 'click' });
     const visibleAfterChip = modal.querySelectorAll('.rsl-card').filter(c => c.style.display !== 'none');
-    assert.ok(visibleAfterChip.length > 0 && visibleAfterChip.length < 278, 'Selecting oldphoto chip should filter cards');
-    assert.ok(modal.querySelector('.rsl-count-readout').textContent.includes(`显示 ${visibleAfterChip.length} / 278`));
+    assert.ok(visibleAfterChip.length > 0 && visibleAfterChip.length < 284, 'Selecting oldphoto chip should filter cards');
+    assert.ok(modal.querySelector('.rsl-count-readout').textContent.includes(`显示 ${visibleAfterChip.length} / 284`));
 
     // Verify Christmas chip shows all 50 Christmas cards sc-149..sc-198 (and does NOT include sc-199..sc-214 Thanksgiving cards)
     oldPhotoChip.dispatchEvent({ type: 'click' });
@@ -8268,7 +8268,7 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     assert.ok(xmasChip, 'Expected 🎄 圣诞贺卡 filter chip');
     xmasChip.dispatchEvent({ type: 'click' });
     const xmasCards = modal.querySelectorAll('.rsl-card').filter(c => c.style.display !== 'none');
-    assert.ok(xmasCards.length >= 50 && xmasCards.length < 278, `Expected >= 50 Christmas scroll cards without overflowing into sc-199..214, got ${xmasCards.length}`);
+    assert.ok(xmasCards.length >= 50 && xmasCards.length < 284, `Expected >= 50 Christmas scroll cards without overflowing into sc-199..214, got ${xmasCards.length}`);
 
     // Verify Thanksgiving chip shows all 16 Thanksgiving cards sc-199..sc-214 minimalist autumn/prayer cards
     xmasChip.dispatchEvent({ type: 'click' });
@@ -8276,7 +8276,7 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     assert.ok(thxChip, 'Expected 🍂 感恩节极简 filter chip');
     thxChip.dispatchEvent({ type: 'click' });
     const thxCards = modal.querySelectorAll('.rsl-card').filter(c => c.style.display !== 'none');
-    assert.ok(thxCards.length >= 16 && thxCards.length < 278, `Expected >= 16 Thanksgiving scroll cards without leaking Christmas deck, got ${thxCards.length}`);
+    assert.ok(thxCards.length >= 16 && thxCards.length < 284, `Expected >= 16 Thanksgiving scroll cards without leaking Christmas deck, got ${thxCards.length}`);
 
     // Clear chip & search for 白头鹰
     thxChip.dispatchEvent({ type: 'click' });
@@ -11406,7 +11406,8 @@ test('Christian devotional creative card presets (ov-16..ov-35) & Muse template 
     const { resolveFontFamily } = require('../bin/videokit-cli.cjs');
 
     const ovKeys = Object.keys(REELS_OVERLAY_PRESET_ID_MAP);
-    assert.equal(ovKeys.length, 40);
+    assert.equal(ovKeys.length, 45);
+    assert.ok(resolveBuiltinPreset('ov-41')?.overlays?.length === 1);
     const sigs = new Set();
     const newStructuralSigs = new Set();
     for (let n = 1; n <= 40; n++) {
@@ -11451,7 +11452,7 @@ test('Christian devotional creative card presets (ov-16..ov-35) & Muse template 
     roSandbox.ReelsBrushEngine = roSandbox.window.ReelsBrushEngine;
     const RO = roSandbox.window.ReelsOverlay;
 
-    for (let n = 16; n <= 40; n++) {
+    for (let n = 16; n <= 41; n++) {
         const code = `ov-${n}`;
         const layers = resolveBuiltinPreset(code).overlays;
         for (const layer of layers) {
@@ -15414,7 +15415,7 @@ test('Unified 91 animated sticker/cursor icons, pencil + line-by-line (逐行) a
     vm.runInContext(overlaySrc, sandbox);
 
     const catalog = sandbox.window.HOLIDAY_ICON_CATALOG;
-    assert.strictEqual(catalog.length, 240, `Expected unified 240-item icon catalog (230 + 10 Christmas 2026 trend icons), got ${catalog.length}`);
+    assert.strictEqual(catalog.length, 259, `Expected unified 259-item icon catalog (255 + 4 FB Xmas perimeter icons), got ${catalog.length}`);
     const newAnimatedIds = [
         'us_patriotic_rose', 'us_texas_bluebonnet', 'us_sunflower_liberty', 'us_dogwood_blossom',
         'us_waving_flag', 'us_flag_heart', 'canada_maple_flag', 'us_canada_friendship_flags',
@@ -16044,7 +16045,7 @@ test('2026 Novel Viral Openers, Audio Tracks, Decor FX, T-Subtitles & Scroll Car
     const RO = sandbox.window.ReelsOverlay;
 
     const visibleIntros = Object.values(RO.INTRO_COUNTDOWN_PRESETS).filter(p => p && !p.hiddenFromIntroPicker);
-    assert.equal(visibleIntros.length, 207, 'Expected 207 visible intro presets including 36 Luxury Light Show + 12 English/Holiday + 16 Viral Morph openers');
+    assert.equal(visibleIntros.length, 213, 'Expected 213 visible intro presets including 36 Luxury Light Show + 12 English/Holiday + 16 Viral Morph + 6 Xmas Morph openers');
 
     // Enforce pure physical Foley ONLY (zero piano/music) on all door, blinds, page-turn & scroll openers
     const PURE_FOLEY_TRACKS = new Set([
@@ -18348,7 +18349,7 @@ test('Breakthrough 3D-ornamented scroll cards (sc-233..sc-240) & sculpted card s
     loadBrowserScript('src/reels-presets-init.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 278);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 284);
 
     const newShapes = ['cathedral_pointed', 'baroque_cartouche', 'herald_shield', 'scallop_cloud'];
     const ctx = makeCtx();
@@ -18486,7 +18487,7 @@ test('Winter snow scenery ornaments (47 assets), sc-241..sc-248 scroll cards & w
     loadBrowserScript('src/reels-presets-init.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 278);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 284);
 
     const ctx = makeCtx();
     for (let n = 241; n <= 248; n++) {
@@ -18591,8 +18592,8 @@ test('NYE 2026->2027 viral suite: 4 baked ornaments (47 assets), 8 animated icon
     loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, ReelsCanvasRenderer, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset, HOLIDAY_ICON_CATALOG, drawHolidayStickerIcon, drawSpeechWritingTip } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 278);
-    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 240);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 284);
+    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 259);
 
     // Verify all 8 NYE 2026->2027 icons exist, render as both sticker & cursor, and animate across t=0 vs t=0.42
     const nyeIconIds = [
@@ -18817,9 +18818,9 @@ test('Wave-2 NYE 2026->2027 suite: 6 kinetic openers (145 visible), 4 animated i
     } = sandbox.window;
 
     const visibleIntros = Object.entries(ReelsOverlay.INTRO_COUNTDOWN_PRESETS).filter(([, v]) => !v.hiddenFromIntroPicker);
-    assert.strictEqual(visibleIntros.length, 207, 'Expected 207 visible intro openers including 36 Luxury Light Show + 12 English/Holiday + 16 Viral Morph openers');
-    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 240, 'Expected 240 animated icons in catalog including 9 photorealistic cardinal icons and 10 Christmas 2026 trend icons');
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 278, 'Expected 278 built-in scroll cards');
+    assert.strictEqual(visibleIntros.length, 213, 'Expected 213 visible intro openers including 36 Luxury Light Show + 12 English/Holiday + 16 Viral Morph + 6 Xmas Morph openers');
+    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 259, 'Expected 259 animated icons in catalog including 4 FB Xmas perimeter icons');
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 284, 'Expected 284 built-in scroll cards');
 
     // 1. All 6 Wave-2 openers render cleanly, animate across t=0.4 vs t=2.2, map audio & timeline label
     const wave2Openers = [
@@ -20069,11 +20070,11 @@ test('🔄 16款「2026→2027 / 任意词蜕变翻转」双栖爆款效果 (mor
         isImageOrVectorWritingTip,
     } = sandbox.window;
 
-    // 1. Verify 16 morph_* stickers & 9 reusable A->B pairs
-    assert.strictEqual(VIRAL_MORPH_STICKER_SPECS.length, 16, 'Must register all 16 viral morph sticker specs');
+    // 1. Verify 22 morph_* stickers & 9 reusable A->B pairs
+    assert.strictEqual(VIRAL_MORPH_STICKER_SPECS.length, 22, 'Must register all 22 viral morph sticker specs (16 classic + 6 Xmas 2026->2027)');
     assert.strictEqual(ReelsOverlay.UNIVERSAL_MORPH_PAIRS.length, 9, 'Must expose 9 reusable A->B morph pairs');
     const morphCatalogEntries = HOLIDAY_ICON_CATALOG.filter(i => i.category === '爆款蜕变');
-    assert.strictEqual(morphCatalogEntries.length, 16, 'HOLIDAY_ICON_CATALOG must include 16 爆款蜕变 entries');
+    assert.strictEqual(morphCatalogEntries.length, 22, 'HOLIDAY_ICON_CATALOG must include 22 爆款蜕变 entries');
 
     for (const spec of VIRAL_MORPH_STICKER_SPECS) {
         assert.ok(HOLIDAY_ICON_SET.has(spec.id), `${spec.id} missing from HOLIDAY_ICON_SET`);
@@ -20160,6 +20161,12 @@ test('🔄 16款「2026→2027 / 任意词蜕变翻转」双栖爆款效果 (mor
         'morph_open_balloon_swap',
         'morph_open_portal_doors',
         'morph_open_origami_diamond',
+        'morph_open_xmas_holly_mist',
+        'morph_open_xmas_fairy_lights',
+        'morph_open_xmas_snowglobe_frost',
+        'morph_open_xmas_sleigh_bell',
+        'morph_open_xmas_candy_ribbon',
+        'morph_open_xmas_candle_advent',
     ];
     for (const id of morphOpenerIds) {
         const preset = ReelsOverlay.INTRO_COUNTDOWN_PRESETS[id];
@@ -20995,9 +21002,9 @@ test('Photorealistic Northern Cardinal animated icons (8 sprites) + Facebook Ree
         drawSpeechWritingTip,
     } = sandbox.window;
 
-    // 1. Intro opener count remains strictly 207 (no unwanted new cardinal openers)
+    // 1. Intro opener count matches total (213 = 207 + 6 Christmas 2026->2027 morph openers)
     const visibleIntros = Object.entries(ReelsOverlay.INTRO_COUNTDOWN_PRESETS).filter(([, v]) => !v.hiddenFromIntroPicker);
-    assert.strictEqual(visibleIntros.length, 207, 'Visible intro opener count must remain 207');
+    assert.strictEqual(visibleIntros.length, 213, 'Visible intro opener count must match 213');
 
     // 2. All 8 photorealistic Northern Cardinal animated icons exist, animate, and work as stickers + cursors
     const realCardinalIds = [
@@ -22167,7 +22174,7 @@ test('Christmas 2026 Holiday Innovations: 10 animated icons (sticker+cursor), 6 
         assert.strictEqual(saveDepth, 0, `${bk} drawTextCutoutBacking must balance save/restore`);
     }
 
-    // 3. All 10 new Christmas T-subtitle presets sub-349..sub-358 resolve and render cleanly
+    // 3. All 14 Christmas T-subtitle presets sub-349..sub-362 resolve and render cleanly
     const mockCanvas = { width: 1080, height: 1920, getContext: () => makeCtx() };
     const subRenderer = new ReelsCanvasRenderer(mockCanvas);
     const sampleSeg = {
@@ -22183,7 +22190,7 @@ test('Christmas 2026 Holiday Innovations: 10 animated icons (sticker+cursor), 6 
             { word: 'night', start: 2.9, end: 3.6 },
         ],
     };
-    for (let s = 349; s <= 358; s++) {
+    for (let s = 349; s <= 362; s++) {
         const subId = `sub-${s}`;
         const resolved = resolveBuiltinPreset(subId);
         assert.ok(resolved && resolved.kind === 'subtitle' && resolved.preset, `${subId} must resolve cleanly`);
@@ -22192,10 +22199,10 @@ test('Christmas 2026 Holiday Innovations: 10 animated icons (sticker+cursor), 6 
         assert.strictEqual(saveDepth, 0, `${subId} renderSubtitle must balance save/restore`);
     }
 
-    // 4. All 12 new Christmas 2026 scroll presets sc-267..sc-278 & aliases scroll-267..scroll-278 render cleanly
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 278);
+    // 4. All 16 new Christmas 2026->2027 scroll presets sc-267..sc-282 & aliases scroll-267..scroll-282 render cleanly
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 284);
     const scCtx = makeCtx();
-    for (let n = 267; n <= 278; n++) {
+    for (let n = 267; n <= 282; n++) {
         const scId = `sc-${n}`;
         const resolved = resolveBuiltinPreset(scId);
         const alias = resolveBuiltinPreset(`scroll-${n}`);
@@ -22227,12 +22234,118 @@ test('Christmas 2026 Holiday Innovations: 10 animated icons (sticker+cursor), 6 
     // 5. Verify UI controls expose new icons & backings
     const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
     const htmlSrc = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
-    for (const key of [...newBackings, 'xmas_liquid_frost_glass', 'xmas_emerald_foil_oval', 'xmas_vinyl_carol', 'xmas_sugar_plum_bow']) {
+    const newXmasMorphIcons = [
+        'morph_xmas_holly_mist',
+        'morph_xmas_fairy_lights',
+        'morph_xmas_snowglobe_frost',
+        'morph_xmas_sleigh_bell',
+        'morph_xmas_candy_ribbon',
+        'morph_xmas_candle_advent',
+    ];
+    for (const key of [...newBackings, 'xmas_liquid_frost_glass', 'xmas_emerald_foil_oval', 'xmas_vinyl_carol', 'xmas_sugar_plum_bow', ...newXmasMorphIcons]) {
         assert.ok(panelSrc.includes(key), `Overlay panel UI must expose ${key}`);
     }
-    for (const ic of newXmasIcons) {
+    for (const ic of [...newXmasIcons, ...newXmasMorphIcons]) {
         assert.ok(htmlSrc.includes(`value="${ic}"`), `index.html cursor selector must include ${ic}`);
     }
+});
+
+test('Christmas 2026 -> 2027 Holly/Bauble Mist Morph Openers (intro_delay_body:false), Stickers & FB 1666409991645314 Captions', () => {
+    const ReelsOverlay = require(path.join(ROOT, 'src/reels-overlay.js'));
+    const { resolveBuiltinPreset } = require(path.join(ROOT, 'src/reels-presets-init.js'));
+
+    let saveDepth = 0;
+    const makeCtx = () => {
+        const calls = [];
+        return {
+            _calls: calls,
+            fillStyle: '',
+            strokeStyle: '',
+            lineWidth: 1,
+            lineJoin: 'round',
+            lineCap: 'round',
+            font: '',
+            textAlign: 'left',
+            textBaseline: 'alphabetic',
+            globalAlpha: 1,
+            globalCompositeOperation: 'source-over',
+            shadowColor: '',
+            shadowBlur: 0,
+            shadowOffsetX: 0,
+            shadowOffsetY: 0,
+            save() { saveDepth++; },
+            restore() { saveDepth--; },
+            translate() {},
+            rotate() {},
+            scale() {},
+            beginPath() {},
+            closePath() {},
+            moveTo() {},
+            lineTo() {},
+            quadraticCurveTo() {},
+            bezierCurveTo() {},
+            arc() {},
+            ellipse() {},
+            rect() {},
+            fill() {},
+            stroke() {},
+            clip() {},
+            setLineDash() {},
+            fillRect() {},
+            strokeRect() {},
+            measureText(str) { return { width: String(str || '').length * 46 }; },
+            createLinearGradient() { return { addColorStop() {} }; },
+            createRadialGradient() { return { addColorStop() {} }; },
+            fillText(txt, x, y) { calls.push(['ft', txt, Math.round(x), Math.round(y)]); },
+            strokeText(txt, x, y) { calls.push(['st', txt, Math.round(x), Math.round(y)]); },
+        };
+    };
+
+    const xmasOpenerIds = [
+        'morph_open_xmas_holly_mist',
+        'morph_open_xmas_fairy_lights',
+        'morph_open_xmas_snowglobe_frost',
+        'morph_open_xmas_sleigh_bell',
+        'morph_open_xmas_candy_ribbon',
+        'morph_open_xmas_candle_advent',
+    ];
+
+    for (const id of xmasOpenerIds) {
+        const preset = ReelsOverlay.INTRO_COUNTDOWN_PRESETS[id];
+        assert.ok(preset, `${id} must exist in INTRO_COUNTDOWN_PRESETS`);
+        assert.strictEqual(preset.intro_delay_body, false, `${id} must keep intro_delay_body:false for 0s body captions`);
+
+        const ov = ReelsOverlay.resolveIntroOverlayConfig({ preset: id });
+        assert.strictEqual(ov.intro_delay_body, false);
+        assert.strictEqual(ReelsOverlay.getIntroDelaySec([ov]), 0, `${id} must introduce 0s body delay`);
+        ov._exporting = true;
+
+        saveDepth = 0;
+        const cEarly = makeCtx();
+        ReelsOverlay.drawOverlay(cEarly, ov, 0.5, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${id} t=0.5 save/restore`);
+        const tEarly = cEarly._calls.filter(c => c[0] === 'ft').map(c => c[1]);
+        assert.ok(tEarly.includes('202') && tEarly.includes('6'), `${id} early must render gold '202' + red '6', got ${tEarly.join(',')}`);
+
+        saveDepth = 0;
+        const cMid = makeCtx();
+        ReelsOverlay.drawOverlay(cMid, ov, 2.5, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${id} t=2.5 mid-morph save/restore`);
+
+        saveDepth = 0;
+        const cLate = makeCtx();
+        ReelsOverlay.drawOverlay(cLate, ov, 4.5, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `${id} t=4.5 save/restore`);
+        const tLate = cLate._calls.filter(c => c[0] === 'ft').map(c => c[1]);
+        assert.ok(tLate.includes('202') && tLate.includes('7'), `${id} late must unify into '202' + '7', got ${tLate.join(',')}`);
+    }
+
+    const fbSub = resolveBuiltinPreset('sub-359');
+    assert.ok(fbSub && fbSub.preset);
+    assert.strictEqual(fbSub.preset.uppercase, true);
+    assert.strictEqual(fbSub.preset.color_text.toUpperCase(), '#FFFFFF');
+    assert.strictEqual(fbSub.preset.color_high.toUpperCase(), '#EF4444');
+    assert.ok(fbSub.preset.pos_y < 0.45, 'sub-359 should sit below top 2026->2027 ornament band');
 });
 
 test('Built-in Ambient Atmosphere Audio Library (12 CC0 tracks) + BGM coexistence in UI, Project & real FFmpeg mix', async () => {
@@ -22633,4 +22746,1755 @@ test('Developer Batch Builder & Folder Audio Recognition: audio-only folders, co
         delete globalThis.__vkTestVoiceRoot;
         fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
+});
+
+test('fb reel 2614781205703005 dim_to_white_karaoke + subtitle_phrase_emoji_mode + presets sub-363/sub-364/ov-41 render cleanly', () => {
+    const win = {};
+    const { sandbox } = loadBrowserScript('src/reels-style-engine.js', { window: win });
+    loadBrowserScript('src/reels-presets-init.js', { window: win, ...sandbox });
+    loadBrowserScript('src/reels-canvas-renderer.js', { window: win, ...sandbox });
+
+    const sub363 = win.resolveBuiltinPreset?.('sub-363')?.preset;
+    const sub364 = win.resolveBuiltinPreset?.('sub-364')?.preset;
+    assert.ok(sub363, 'sub-363 preset must exist');
+    assert.ok(sub364, 'sub-364 preset must exist');
+    assert.equal(sub363.dim_to_white_karaoke, true);
+    assert.equal(sub363.subtitle_phrase_emoji_mode, 'auto');
+    assert.equal(sub364.dim_to_white_karaoke, true);
+    assert.equal(sub364.subtitle_phrase_emoji_mode, 'none');
+    assert.equal(sub363.color_text.toUpperCase(), '#6E6E6E');
+    assert.equal(sub363.color_high.toUpperCase(), '#FFFFFF');
+    assert.equal(sub363.color_bg.toUpperCase(), '#000000');
+
+    const ov41Key = win.REELS_OVERLAY_PRESET_ID_MAP?.['ov-41'];
+    assert.ok(ov41Key, 'ov-41 mapping must exist');
+    const ov41Items = win.REELS_BUILTIN_OVERLAY_GROUP_PRESETS?.[ov41Key];
+    assert.ok(Array.isArray(ov41Items) && ov41Items.length === 1);
+    assert.equal(ov41Items[0].bg_color.toUpperCase(), '#D3C9C5');
+    assert.equal(ov41Items[0].scroll_uppercase, true);
+
+    const drawCalls = [];
+    let saveDepth = 0;
+    const mockCtx = {
+        canvas: { width: 1080, height: 1920 },
+        font: '900 60px Nunito',
+        fillStyle: '#FFFFFF',
+        strokeStyle: '#000000',
+        lineWidth: 0,
+        globalAlpha: 1,
+        textAlign: 'center',
+        textBaseline: 'middle',
+        shadowColor: 'transparent',
+        shadowBlur: 0,
+        shadowOffsetX: 0,
+        shadowOffsetY: 0,
+        save() { saveDepth += 1; },
+        restore() { saveDepth -= 1; },
+        beginPath() {},
+        closePath() {},
+        moveTo() {},
+        lineTo() {},
+        quadraticCurveTo() {},
+        bezierCurveTo() {},
+        arc() {},
+        arcTo() {},
+        ellipse() {},
+        rect() {},
+        roundRect() {},
+        fill() {},
+        stroke() {},
+        clip() {},
+        fillRect() {},
+        strokeRect() {},
+        translate() {},
+        rotate() {},
+        scale() {},
+        setLineDash() {},
+        measureText: (txt) => ({ width: String(txt || '').length * 28 }),
+        fillText(text, x, y) {
+            drawCalls.push({ text: String(text), x, y, fillStyle: String(this.fillStyle || ''), font: String(this.font || '') });
+        },
+        strokeText() {},
+    };
+
+    const renderer = new win.ReelsCanvasRenderer({ width: 1080, height: 1920, getContext: () => mockCtx });
+    const segment = {
+        start: 0,
+        end: 2.0,
+        text: 'Send this video to save',
+        words: [
+            { text: 'Send', start: 0.0, end: 0.4 },
+            { text: 'this', start: 0.4, end: 0.8 },
+            { text: 'video', start: 0.8, end: 1.2 },
+            { text: 'to', start: 1.2, end: 1.6 },
+            { text: 'save', start: 1.6, end: 2.0 },
+        ],
+    };
+
+    // Frame at t = 0.25: SEND has reached pure #FFFFFF while VIDEO/TO/SAVE stay dim #6E6E6E, plus 📽️🚀 emojis render above
+    drawCalls.length = 0;
+    renderer.renderSubtitle(sub363, segment, 0.25, 1080, 1920);
+    assert.equal(saveDepth, 0, 'Canvas save/restore depth must remain balanced at t=0.25');
+    const emojiDraws = drawCalls.filter(c => /📽|🚀/.test(c.text));
+    assert.equal(emojiDraws.length, 2, 'Semantic emojis 📽️ + 🚀 must render above black subtitle card');
+    const whiteCharsT1 = drawCalls.filter(c => c.fillStyle.toUpperCase() === '#FFFFFF').map(c => c.text).join('');
+    const dimCharsT1 = drawCalls.filter(c => c.fillStyle.toUpperCase() === '#6E6E6E').map(c => c.text).join('');
+    assert.ok(whiteCharsT1.includes('SEND'), `SEND must already be crisp white at t=0.25 (got "${whiteCharsT1}")`);
+    assert.ok(dimCharsT1.includes('SAVE'), `Unspoken SAVE must stay #6E6E6E at t=0.25 (got "${dimCharsT1}")`);
+
+    // Frame at t = 1.50: earlier word SEND stays pure #FFFFFF, VIDEO has turned #FFFFFF, future word SAVE still #6E6E6E
+    drawCalls.length = 0;
+    renderer.renderSubtitle(sub363, segment, 1.50, 1080, 1920);
+    assert.equal(saveDepth, 0, 'Canvas save/restore depth must remain balanced at t=1.50');
+    const whiteCharsT2 = drawCalls.filter(c => c.fillStyle.toUpperCase() === '#FFFFFF').map(c => c.text).join('');
+    const dimCharsT2 = drawCalls.filter(c => c.fillStyle.toUpperCase() === '#6E6E6E').map(c => c.text).join('');
+    assert.ok(whiteCharsT2.includes('SEND') && whiteCharsT2.includes('VIDEO'), `Spoken words must remain pure white (got "${whiteCharsT2}")`);
+    assert.ok(dimCharsT2.includes('SAVE'), `Future SAVE must remain #6E6E6E (got "${dimCharsT2}")`);
+
+    // Semantic emoji mapping verification for bank overflow & affirmation phrases
+    assert.deepEqual(Array.from(renderer._resolveSubtitlePhraseEmojis('Your bank account is overflowing')), ['🏦', '💼']);
+    assert.deepEqual(Array.from(renderer._resolveSubtitlePhraseEmojis('Type yes to claim it')), ['👍']);
+});
+
+test('NLE Edit Mode + Media Pool + Timeline video drop/split/delete/ripple integration works cleanly', () => {
+    const win = {};
+    const { sandbox } = loadBrowserScript('src/reels-timeline.js', { window: win });
+    loadBrowserScript('src/reels-render-plan.js', { window: win, ...sandbox });
+    loadBrowserScript('src/reels-nle-editor.js', { window: win, ...sandbox });
+    loadBrowserScript('src/reels-timeline-editor.js', { window: win, ...sandbox });
+
+    const nle = win.ReelsNLEEditor;
+    assert.ok(nle, 'ReelsNLEEditor must expose API on window');
+
+    assert.equal(nle.classifyMediaPath('C:/clips/intro.mp4'), 'video');
+    assert.equal(nle.classifyMediaPath('/media/assets/photo.WEBP'), 'image');
+    assert.equal(nle.classifyMediaPath('/media/assets/bgm.mp3'), 'audio');
+    assert.equal(nle.classifyMediaPath('/media/assets/notes.txt'), null);
+
+    const parsedPayload = nle.parseMediaDropPayload(JSON.stringify({
+        sourcePath: 'C:/media/clipA.mp4',
+        mediaType: 'video',
+        duration: 8.5,
+        inPoint: 1.0,
+        outPoint: 7.0,
+        label: 'clipA.mp4',
+    }));
+    assert.equal(parsedPayload.sourcePath, 'C:/media/clipA.mp4');
+    assert.equal(parsedPayload.inPoint, 1.0);
+    assert.equal(parsedPayload.outPoint, 7.0);
+
+    const task = {
+        id: 'task_nle_test',
+        bgPath: 'C:/media/main_bg.mp4',
+        videoPath: 'C:/media/main_bg.mp4',
+        duration: 12,
+        insertClips: [],
+    };
+
+    // 1. Insert two video clips onto insert track
+    const ins1 = nle.insertMediaToTask(task, parsedPayload, { targetMode: 'insert', timeSec: 1.0 });
+    assert.equal(ins1.mode, 'insert');
+    assert.equal(task.insertClips.length, 1);
+    assert.equal(task.insertClips[0].duration, 6.0);
+    assert.equal(task.insertClips[0].sourceTrimStart, 1.0);
+    assert.equal(task.insertClips[0].sourceTrimEnd, 7.0);
+
+    const ins2 = nle.insertMediaToTask(task, {
+        sourcePath: 'C:/media/clipB.mp4',
+        mediaType: 'video',
+        duration: 4.0,
+        inPoint: 0,
+        outPoint: 4.0,
+    }, { targetMode: 'insert', timeSec: 8.0 });
+    assert.equal(task.insertClips.length, 2);
+
+    // 2. Split clipA at timeline t = 3.5s -> [1.0..3.5] (trim 1.0..3.5) and [3.5..7.0] (trim 3.5..7.0)
+    const firstClipObj = {
+        _timelineRole: 'insert_video',
+        _extra: { insertId: task.insertClips[0].id, role: 'insert_video' },
+        start: 1.0,
+        end: 7.0,
+    };
+    const splitRes = nle.splitVideoClipInTask(task, firstClipObj, 3.5);
+    assert.ok(splitRes && splitRes.role === 'insert_video');
+    assert.equal(task.insertClips.length, 3);
+    assert.equal(task.insertClips[0].duration, 2.5);
+    assert.equal(task.insertClips[0].sourceTrimEnd, 3.5);
+    assert.equal(task.insertClips[1].timelineStart, 3.5);
+    assert.equal(task.insertClips[1].duration, 3.5);
+    assert.equal(task.insertClips[1].sourceTrimStart, 3.5);
+    assert.equal(task.insertClips[1].sourceTrimEnd, 7.0);
+
+    // 3. Speed & audio update + duplicate clip
+    nle.updateInsertClipPropsInTask(task, {
+        _timelineRole: 'insert_video',
+        _extra: { insertId: task.insertClips[0].id },
+    }, { speed: 1.5, audioMode: 'mix' });
+    assert.equal(task.insertClips[0].speed, 1.5);
+    assert.equal(task.insertClips[0].audioMode, 'mix');
+    assert.ok(Math.abs(task.insertClips[0].duration - (2.5 / 1.5)) < 0.01);
+
+    const dup = nle.duplicateInsertClipInTask(task, {
+        _timelineRole: 'insert_video',
+        _extra: { insertId: task.insertClips[0].id },
+    });
+    assert.ok(dup && task.insertClips.length === 4);
+
+    // 4. Ripple-delete the second piece (starts at 3.5, dur 3.5) -> clipB at 8.0 shifts left to 4.5
+    const clipBeforeRipple = task.insertClips.find(c => c.sourcePath === 'C:/media/clipB.mp4');
+    const delRes = nle.deleteVideoClipInTask(task, {
+        _timelineRole: 'insert_video',
+        _extra: { insertId: task.insertClips[1].id },
+        start: 3.5,
+        end: 7.0,
+    }, { ripple: true });
+    assert.equal(delRes.ripple, true);
+    assert.equal(task.insertClips.length, 3);
+    assert.equal(clipBeforeRipple.timelineStart, 4.5, 'Ripple delete must shift later clip left by deleted duration');
+
+    // 5. Append video sequentially onto main background pool
+    const bgAppend = nle.insertMediaToTask(task, {
+        sourcePath: 'C:/media/second_bg.mp4',
+        mediaType: 'video',
+        duration: 5.0,
+        inPoint: 0.5,
+        outPoint: 4.5,
+    }, { targetMode: 'bg_seq', timeSec: 12.0 });
+    assert.equal(bgAppend.mode, 'bg_seq');
+    assert.equal(task.bgMode, 'multi');
+    assert.equal(task.bgClipOrder, 'sequence');
+    assert.deepEqual(Array.from(task.bgClipPool), ['C:/media/main_bg.mp4', 'C:/media/second_bg.mp4']);
+    assert.equal(task.bgClipSettings['C:/media/second_bg.mp4'].trimStart, 0.5);
+    assert.equal(task.bgClipSettings['C:/media/second_bg.mp4'].trimEnd, 4.5);
+
+    // 6. Verify HTML / controller wiring for Edit Mode, Media Pool & Timeline Drop
+    const indexHtml = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    const batchReelsJs = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
+    const batchTableJs = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
+    assert.ok(indexHtml.includes('id="reels-nle-media-pool-panel"'));
+    assert.ok(indexHtml.includes('<script src="reels-nle-editor.js"></script>'));
+    assert.ok(indexHtml.includes('id="reels-tl-drop-mode"'));
+    assert.ok(batchReelsJs.includes('buildTimelineClipContextMenuItems'));
+    assert.ok(batchReelsJs.includes('handleTimelineExternalDrop'));
+    assert.ok(batchTableJs.includes('进入视频编辑模式'));
+
+    // 7. Verify ReelsTimelineEditor split-at-playhead uses _playheadPos (bugfix) and supports external drop
+    const editorSrc = fs.readFileSync(path.join(ROOT, 'src/reels-timeline-editor.js'), 'utf8');
+    assert.ok(!editorSrc.includes('this._currentTime'), 'ReelsTimelineEditor must use _playheadPos instead of undefined _currentTime');
+    assert.ok(editorSrc.includes('this._drawExternalDropIndicator(ctx, W, H)'));
+});
+
+test('NLE Media Pool, Timeline Editor, Batch Table Pool & Batch Cut avoid decoder storms and 60fps idle loops', () => {
+    const nleSrc = fs.readFileSync(path.join(ROOT, 'src/reels-nle-editor.js'), 'utf8');
+    const tlSrc = fs.readFileSync(path.join(ROOT, 'src/reels-timeline-editor.js'), 'utf8');
+    const btSrc = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
+    const appSrc = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+
+    // NLE Media Pool uses cached img posters + single shared hover video instead of N grid <video> decoders
+    assert.ok(!nleSrc.includes('<video src="${_escapeHtml(srcUrl)}#t=0.2"'), 'Media pool cards must never spawn concurrent grid <video> tags');
+    assert.ok(nleSrc.includes('_thumbCache') && nleSrc.includes('_pumpThumbWorker') && nleSrc.includes('_startHoverScrub'));
+    assert.ok(nleSrc.includes('PAGE_SIZE = 48'));
+
+    // Timeline Editor uses on-demand requestRender instead of unconditional 60fps busy loop
+    assert.ok(!tlSrc.includes('requestAnimationFrame(() => this._renderLoop())'), 'Timeline editor must not burn 60fps continuously when idle');
+    assert.ok(tlSrc.includes('this.requestRender()') && tlSrc.includes('gridIter < 500'));
+
+    // Batch table media pool avoids spawning concurrent <video #t=1> decoders
+    assert.ok(!btSrc.includes('<video class="rbt-thumb-previewable" src="'), 'Batch table pool must not spawn eager <video> tags');
+
+    // Batch Cut releases video src cleanly on timeout/error
+    assert.ok(appSrc.includes('cleanupVideo()') && appSrc.includes("video.removeAttribute('src')"));
+});
+
+test('fb reel 2543766116116867 aurora staggered 3-tier kinetic presets sub-365 & sub-366 render staggered mist + slide-blur cleanly', () => {
+    const win = {};
+    const { sandbox } = loadBrowserScript('src/reels-style-engine.js', { window: win });
+    loadBrowserScript('src/reels-presets-init.js', { window: win, ...sandbox });
+    loadBrowserScript('src/reels-canvas-renderer.js', { window: win, ...sandbox });
+
+    const sub365 = win.resolveBuiltinPreset?.('sub-365')?.preset;
+    const sub366 = win.resolveBuiltinPreset?.('sub-366')?.preset;
+    assert.ok(sub365 && sub366, 'sub-365 and sub-366 presets must exist');
+    assert.equal(sub365.anim_in_type, 'three_word_focus_stack');
+    assert.equal(sub365.three_word_slide_blur, true);
+    assert.equal(sub365.three_word_bottom_opacity, 0.68);
+    assert.equal(sub365.italic, false);
+    assert.equal(sub365.use_stroke, false);
+    assert.equal(sub365.pos_y, 0.50);
+    assert.equal(sub366.pos_y, 0.27);
+
+    const drawCalls = [];
+    let saveDepth = 0;
+    const alphaStack = [];
+    const mockCtx = {
+        canvas: { width: 1080, height: 1920 },
+        font: '800 46px Montserrat',
+        fillStyle: '#FFFFFF',
+        strokeStyle: '#000000',
+        lineWidth: 0,
+        globalAlpha: 1,
+        textAlign: 'left',
+        textBaseline: 'top',
+        shadowColor: 'transparent',
+        shadowBlur: 0,
+        shadowOffsetX: 0,
+        shadowOffsetY: 0,
+        save() { saveDepth += 1; alphaStack.push(this.globalAlpha); },
+        restore() { saveDepth -= 1; if (alphaStack.length) this.globalAlpha = alphaStack.pop(); },
+        beginPath() {},
+        closePath() {},
+        fill() {},
+        stroke() {},
+        translate() {},
+        scale() {},
+        measureText: (txt) => ({ width: String(txt || '').length * 24 }),
+        fillText(text, x, y) {
+            drawCalls.push({ text: String(text), x, y, globalAlpha: this.globalAlpha, font: String(this.font || '') });
+        },
+        strokeText() {},
+    };
+
+    const renderer = new win.ReelsCanvasRenderer({ width: 1080, height: 1920, getContext: () => mockCtx });
+    const segment = {
+        start: 0,
+        end: 2.0,
+        text: 'Of every praise',
+        words: [
+            { word: 'Of', start: 0.0, end: 0.4 },
+            { word: 'every', start: 0.4, end: 1.0 },
+            { word: 'praise', start: 1.0, end: 2.0 },
+        ],
+    };
+
+    // During hero entrance t=0.45s: middle word EVERY draws motion-blur trail + main word shifted left
+    drawCalls.length = 0;
+    renderer.renderSubtitle(sub365, segment, 0.45, 1080, 1920);
+    assert.equal(saveDepth, 0);
+    const blurDraws = drawCalls.filter(c => c.text === 'EVERY');
+    assert.ok(blurDraws.length >= 2, `Slide-blur entrance must emit horizontal velocity trail passes (got ${blurDraws.length})`);
+
+    // Settled 3-tier frame at t=1.5s: top OF small & left-staggered, middle EVERY huge white, bottom PRAISE medium & mist alpha ~0.68
+    drawCalls.length = 0;
+    renderer.renderSubtitle(sub365, segment, 1.5, 1080, 1920);
+    assert.equal(saveDepth, 0);
+    const drawOf = drawCalls.filter(c => c.text === 'OF').pop();
+    const drawEvery = drawCalls.filter(c => c.text === 'EVERY').pop();
+    const drawPraise = drawCalls.filter(c => c.text === 'PRAISE').pop();
+    assert.ok(drawOf && drawEvery && drawPraise, 'All 3 words must render at t=1.5s');
+    assert.ok(drawOf.y < drawEvery.y && drawEvery.y < drawPraise.y, 'Words must stack vertically top -> hero -> bottom');
+    assert.ok(Math.abs(drawPraise.globalAlpha - 0.68) < 0.05, `Bottom tier PRAISE must use mist opacity ~0.68 (got ${drawPraise.globalAlpha})`);
+    const szOf = parseFloat(drawOf.font.match(/(\d+(?:\.\d+)?)px/)?.[1] || 0);
+    const szEvery = parseFloat(drawEvery.font.match(/(\d+(?:\.\d+)?)px/)?.[1] || 0);
+    const szPraise = parseFloat(drawPraise.font.match(/(\d+(?:\.\d+)?)px/)?.[1] || 0);
+    assert.ok(szEvery > szPraise && szPraise > szOf, `Expected hero > bottom > top font sizes (got ${szEvery}, ${szPraise}, ${szOf})`);
+});
+
+test('fb reel 1350050363840120 realistic flying dove GIF assets, fly_in_top_left animation, and overlay panel wiring work cleanly', () => {
+    const expectedGifs = [
+        'white_dove_envelope_flyin_realistic.gif',
+        'white_dove_pure_flyin_realistic.gif',
+        'white_dove_envelope_hover_loop.gif',
+        'white_dove_pure_hover_loop.gif',
+    ];
+    for (const fileName of expectedGifs) {
+        const gifPath = path.join(ROOT, 'assets', 'gifs', fileName);
+        assert.ok(fs.existsSync(gifPath), `Missing builtin GIF asset: ${gifPath}`);
+        const buf = fs.readFileSync(gifPath);
+        assert.ok(buf.length > 100 * 1024, `GIF asset ${fileName} unexpectedly small (${buf.length} bytes)`);
+        assert.equal(buf.slice(0, 6).toString('ascii'), 'GIF89a', `${fileName} must be valid GIF89a`);
+    }
+
+    const sandbox = loadBrowserScript('src/reels-anim-engine.js', {
+        window: {
+            electronAPI: {
+                resolveAssetUrl: (rel) => `local-media:///mock/assets/${rel}`,
+            },
+        },
+    });
+    sandbox.ReelsAnimEngine = sandbox.window.ReelsAnimEngine;
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    const ReelsOverlay = sandbox.window.ReelsOverlay;
+
+    assert.equal(ReelsOverlay.BUILTIN_DOVE_GIF_FILES.length, 4);
+    assert.equal(
+        ReelsOverlay.resolveBuiltinDoveGifMediaUrl('dove_envelope_hover'),
+        'local-media:///mock/assets/gifs/white_dove_envelope_hover_loop.gif'
+    );
+
+    // Exercise fly_in_top_left entrance at early swoop (t=0.25s of 1.65s) vs settled hover (t=2.2s)
+    const transformsEarly = [];
+    const mockCtxEarly = {
+        globalAlpha: 1,
+        translate(dx, dy) { transformsEarly.push({ op: 'translate', dx, dy }); },
+        rotate(rad) { transformsEarly.push({ op: 'rotate', rad }); },
+        scale(sx, sy) { transformsEarly.push({ op: 'scale', sx, sy }); },
+    };
+    const ov = {
+        type: 'video',
+        start: 0,
+        end: 9999,
+        anim_in_type: 'fly_in_top_left',
+        anim_in_duration: 1.65,
+        cta_loop_anim: 'none',
+    };
+    ReelsOverlay._applyOverlayInOutAnim(mockCtxEarly, ov, 0.25, 0, 9999, 540, 380);
+    const firstMove = transformsEarly.find(t => t.op === 'translate');
+    const rotEntry = transformsEarly.find(t => t.op === 'rotate');
+    assert.ok(firstMove && firstMove.dx < -150 && firstMove.dy < -100, 'Early fly_in_top_left must enter from negative top-left quadrant');
+    assert.ok(rotEntry && rotEntry.rad > 0.1, 'Early fly_in_top_left must pitch dove down-right before flare');
+
+    const transformsSettled = [];
+    const mockCtxSettled = {
+        globalAlpha: 1,
+        translate(dx, dy) { transformsSettled.push({ op: 'translate', dx, dy }); },
+        rotate(rad) { transformsSettled.push({ op: 'rotate', rad }); },
+        scale(sx, sy) { transformsSettled.push({ op: 'scale', sx, sy }); },
+    };
+    ReelsOverlay._applyOverlayInOutAnim(mockCtxSettled, ov, 2.2, 0, 9999, 540, 380);
+    assert.equal(transformsSettled.length, 0, 'Settled dove overlay after anim_in_duration should have zero residual fly-in offset');
+
+    const dummyDrawable = { width: 480, height: 440 };
+    assert.equal(
+        ReelsOverlay._applyStickerMatteKey(dummyDrawable, { sticker_key_mode: 'none' }, 480, 440, 2),
+        dummyDrawable,
+        'Native transparent dove GIF with sticker_key_mode=none must bypass chroma keying'
+    );
+
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    const exportSrc = fs.readFileSync(path.join(ROOT, 'src/reels-wysiwyg-export.js'), 'utf8');
+    const viteSrc = fs.readFileSync(path.join(ROOT, 'vite.config.js'), 'utf8');
+    assert.ok(panelSrc.includes('fly_in_top_left') && panelSrc.includes('_addBuiltinDoveGifOverlay'));
+    assert.ok(exportSrc.includes('white_dove_envelope_flyin_realistic.gif'));
+    assert.ok(viteSrc.includes("assets', 'gifs'"));
+});
+
+test('fb reel 1341539294764375 santa hat cursor + crimson double-border ribbon (sub-367) + top pine/hats/header border (ov-42) render cleanly', () => {
+    const assets = require(path.join(ROOT, 'src/reels-intro-assets.js'));
+    let saveDepth = 0;
+    const fillColors = [];
+    const strokeColors = [];
+    const fillTextArgs = [];
+    const makeCtx = () => ({
+        canvas: { width: 1080, height: 1920 },
+        font: '700 44px Montserrat',
+        fillStyle: '#FFFFFF',
+        strokeStyle: '#000000',
+        lineWidth: 1,
+        lineCap: 'round',
+        lineJoin: 'round',
+        textAlign: 'center',
+        textBaseline: 'middle',
+        shadowColor: 'transparent',
+        shadowBlur: 0,
+        shadowOffsetX: 0,
+        shadowOffsetY: 0,
+        globalAlpha: 1,
+        globalCompositeOperation: 'source-over',
+        save() { saveDepth++; },
+        restore() { saveDepth--; assert.ok(saveDepth >= 0, `Unmatched restore(): depth=${saveDepth}`); },
+        beginPath() {},
+        closePath() {},
+        moveTo() {},
+        lineTo() {},
+        quadraticCurveTo() {},
+        bezierCurveTo() {},
+        arc() {},
+        ellipse() {},
+        rect() {},
+        roundRect() {},
+        clip() {},
+        translate() {},
+        rotate() {},
+        scale() {},
+        setLineDash() {},
+        fill() { if (typeof this.fillStyle === 'string') fillColors.push(this.fillStyle); },
+        stroke() { if (typeof this.strokeStyle === 'string') strokeColors.push(this.strokeStyle); },
+        fillRect() { if (typeof this.fillStyle === 'string') fillColors.push(this.fillStyle); },
+        strokeRect() {},
+        clearRect() {},
+        drawImage() {},
+        fillText(txt) { fillTextArgs.push(String(txt || '')); },
+        strokeText() {},
+        measureText(t) { return { width: String(t || '').length * 24 }; },
+        createLinearGradient() { return { addColorStop() {} }; },
+        createRadialGradient() { return { addColorStop() {} }; },
+        createPattern() { return null; },
+    });
+    const fakeDoc = {
+        visibilityState: 'visible',
+        createElement(tag) {
+            if (tag === 'canvas') {
+                return { width: 1080, height: 1920, _ctx: null, getContext() { return this._ctx || (this._ctx = makeCtx()); } };
+            }
+            return { style: {} };
+        },
+    };
+    const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+        window: { REELS_INTRO_ASSETS: assets, addEventListener() {} },
+        document: fakeDoc,
+        Image: class { set src(v) { this._src = v; } },
+    });
+    loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-anim-engine.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-presets-init.js', sandbox);
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+
+    const { ReelsOverlay, ReelsBrushEngine, ReelsCanvasRenderer, resolveBuiltinPreset, drawSpeechWritingTip } = sandbox.window;
+    const sub367 = resolveBuiltinPreset('sub-367')?.preset;
+    const ov42 = resolveBuiltinPreset('ov-42');
+    assert.ok(sub367, 'sub-367 preset must exist');
+    assert.equal(sub367.box_brush_style, 'xmas_crimson_gold_white_ribbon');
+    assert.equal(sub367.fullpage_typewriter_cursor_kind, 'santa_hat');
+    assert.equal(sub367.color_text, '#FFFFFF');
+    assert.equal(sub367.color_high, '#FDE047');
+
+    assert.ok(ov42 && Array.isArray(ov42.overlays) && ov42.overlays[0]?.decor_style === 'xmas_garland_santa_hats_header', 'ov-42 must map to xmas_garland_santa_hats_header');
+    assert.ok(ReelsOverlay.DECOR_OVERLAY_STYLES.xmas_garland_santa_hats_header, 'xmas_garland_santa_hats_header must be registered');
+    assert.ok(ReelsBrushEngine.TEXT_BACKING_STYLES.xmas_crimson_gold_white_ribbon, 'xmas_crimson_gold_white_ribbon must be registered');
+
+    // Render top garland + fairy lights + dual Santa hats + custom header text + gold starred divider
+    const decorCtx = makeCtx();
+    saveDepth = 0;
+    ReelsOverlay.drawOverlay(decorCtx, {
+        ...ov42.overlays[0],
+        decor_header_text: 'Merry Christmas!',
+    }, 1.25, 1080, 1920);
+    assert.strictEqual(saveDepth, 0, 'xmas_garland_santa_hats_header drawOverlay must balance save/restore');
+    assert.ok(fillTextArgs.includes('Merry Christmas!'), 'Custom top header text must be rendered');
+    assert.ok(fillColors.includes('#E11D48') && fillColors.includes('#FDE047'), 'Corner Santa hats & fairy lights must draw');
+
+    // Render double-bordered crimson pill ribbon + standalone Santa hat cursor tip
+    const backCtx = makeCtx();
+    saveDepth = 0;
+    ReelsBrushEngine.drawTextCutoutBacking(backCtx, [
+        { text: 'You deserve', x: 540, y: 1060, w: 420, h: 74 },
+        { text: 'peace tonight', x: 540, y: 1148, w: 460, h: 74 },
+    ], { style: 'xmas_crimson_gold_white_ribbon', colorBg: '#7A0D1C', opacityBg: 255, radius: 14 });
+    assert.strictEqual(saveDepth, 0, 'xmas_crimson_gold_white_ribbon must balance save/restore');
+    assert.ok(strokeColors.includes('#F6D98E') && strokeColors.includes('#FFFFFF'), 'Crimson ribbon must emit outer gold and inner white borders');
+
+    fillColors.length = 0;
+    saveDepth = 0;
+    drawSpeechWritingTip(makeCtx(), 'santa_hat', 420, 1080, 48, 0, 0.4);
+    assert.strictEqual(saveDepth, 0, 'santa_hat writing tip must balance save/restore');
+    assert.ok(fillColors.includes('#E11D48') && fillColors.includes('#FFFDF9'), 'santa_hat cursor must render crimson cone and white fur trim');
+
+    const renderer = new ReelsCanvasRenderer({ width: 1080, height: 1920, getContext: () => makeCtx() });
+    saveDepth = 0;
+    renderer.renderSubtitle(sub367, { start: 0, end: 2.5, text: 'Peace and joy to you' }, 1.1, 1080, 1920, false, false);
+    assert.strictEqual(saveDepth, 0, 'sub-367 renderSubtitle must balance save/restore');
+});
+
+test('fb reel 2227207584869393 char_mist_blur_dissolve & sub-368 crisp white + cyan active word with blur fade', () => {
+    let saveDepth = 0;
+    const filtersUsed = [];
+    const wordColors = [];
+    const makeCtx = () => ({
+        canvas: { width: 1080, height: 1920 },
+        font: '900 70px Montserrat',
+        fillStyle: '#FFFFFF',
+        strokeStyle: '#000000',
+        lineWidth: 1,
+        lineCap: 'round',
+        lineJoin: 'round',
+        shadowColor: 'transparent',
+        shadowBlur: 0,
+        shadowOffsetX: 0,
+        shadowOffsetY: 0,
+        globalAlpha: 1,
+        filter: 'none',
+        save() { saveDepth++; },
+        restore() { saveDepth--; assert.ok(saveDepth >= 0); },
+        beginPath() {},
+        closePath() {},
+        moveTo() {},
+        lineTo() {},
+        quadraticCurveTo() {},
+        bezierCurveTo() {},
+        arc() {},
+        rect() {},
+        translate() {},
+        rotate() {},
+        scale() {},
+        fill() {},
+        stroke() {},
+        fillRect() {},
+        strokeRect() {},
+        clearRect() {},
+        fillText() {
+            if (typeof this.fillStyle === 'string') wordColors.push(this.fillStyle);
+            if (this.filter && this.filter !== 'none') filtersUsed.push(this.filter);
+        },
+        strokeText() {},
+        measureText(t) { return { width: String(t || '').length * 36 }; },
+        createLinearGradient() { return { addColorStop() {} }; },
+        createRadialGradient() { return { addColorStop() {} }; },
+    });
+    const fakeDoc = { visibilityState: 'visible', createElement: () => ({ width: 1080, height: 1920, getContext: () => makeCtx(), style: {} }) };
+    const sandbox = loadBrowserScript('src/reels-style-engine.js', { window: { addEventListener() {} }, document: fakeDoc });
+    loadBrowserScript('src/reels-anim-engine.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-presets-init.js', sandbox);
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+
+    const { ReelsAnimEngine, ReelsCanvasRenderer, resolveBuiltinPreset } = sandbox.window;
+    assert.ok(ReelsAnimEngine.CHAR_ANIM_TYPES.includes('char_mist_blur_dissolve'), 'char_mist_blur_dissolve must be in CHAR_ANIM_TYPES');
+    assert.equal(ReelsAnimEngine.isCharAnimType('char_mist_blur_dissolve'), true);
+
+    // Check early scattered entrance (blurPx > 0, non-monotonic per-char opacity), crisp mid-hold, and closing dissolve
+    const alphasStart = [0, 1, 2, 3, 4].map(ci => ReelsAnimEngine.computeCharAnimTransform('char_mist_blur_dissolve', 0.09, ci, 12, 0, 2.0, {}));
+    assert.ok(alphasStart.some(r => r.blurPx > 0.5 && r.alpha < 1), 'Early mist reveal must emit blurPx > 0 and partial alpha');
+    const uniqueAlphas = new Set(alphasStart.map(r => Number(r.alpha.toFixed(3))));
+    assert.ok(uniqueAlphas.size >= 3, 'Pseudo-random stagger should scatter char reveal alphas');
+
+    const mid = ReelsAnimEngine.computeCharAnimTransform('char_mist_blur_dissolve', 0.9, 2, 12, 0, 2.0, {});
+    assert.equal(mid.alpha, 1);
+    assert.equal(mid.blurPx, 0);
+
+    const exit = ReelsAnimEngine.computeCharAnimTransform('char_mist_blur_dissolve', 1.94, 2, 12, 0, 2.0, {});
+    assert.ok(exit.alpha < 1 && exit.blurPx > 0.5, 'Closing mist dissolve near segEnd must fade and blur cleanly');
+
+    const sub368 = resolveBuiltinPreset('sub-368')?.preset;
+    assert.ok(sub368, 'sub-368 must resolve');
+    assert.equal(sub368.anim_in_type, 'char_mist_blur_dissolve');
+    assert.equal(sub368.color_high, '#3CDFFF');
+    assert.equal(sub368.color_text, '#FFFFFF');
+    assert.equal(sub368.dim_to_white_karaoke, false);
+
+    const renderer = new ReelsCanvasRenderer({ width: 1080, height: 1920, getContext: () => makeCtx() });
+    saveDepth = 0;
+    renderer.renderSubtitle(sub368, {
+        start: 0,
+        end: 2.0,
+        text: 'THEY CAN CHANGE YOUR',
+        words: [
+            { text: 'THEY', start: 0.0, end: 0.4 },
+            { text: 'CAN', start: 0.4, end: 0.8 },
+            { text: 'CHANGE', start: 0.8, end: 1.4 },
+            { text: 'YOUR', start: 1.4, end: 2.0 },
+        ],
+    }, 0.12, 1080, 1920, false, false);
+    assert.strictEqual(saveDepth, 0, 'sub-368 renderSubtitle must balance save/restore');
+    assert.ok(filtersUsed.some(f => f.includes('blur(')), 'Early sub-368 frame must apply Canvas2D blur filter');
+    wordColors.length = 0;
+    renderer.renderSubtitle(sub368, {
+        start: 0,
+        end: 2.0,
+        text: 'THEY CAN CHANGE YOUR',
+        words: [
+            { text: 'THEY', start: 0.0, end: 0.4 },
+            { text: 'CAN', start: 0.4, end: 0.8 },
+            { text: 'CHANGE', start: 0.8, end: 1.4 },
+            { text: 'YOUR', start: 1.4, end: 2.0 },
+        ],
+    }, 0.95, 1080, 1920, false, false);
+    assert.ok(wordColors.includes('#3CDFFF') && wordColors.includes('#FFFFFF'), 'Mid sub-368 frame must render active cyan word and crisp white non-active words');
+});
+
+test('fb reel 3286963804836965 blush_pink_heart_flourish card board (sc-283 & ov-43) draws radial blush + 3D hearts + flourishes', () => {
+    const assets = require(path.join(ROOT, 'src/reels-intro-assets.js'));
+    let saveDepth = 0;
+    const radStops = [];
+    const fillColors = [];
+    const makeCtx = () => ({
+        canvas: { width: 1080, height: 1920 },
+        font: 'italic 700 48px "Playfair Display"',
+        fillStyle: '#111827',
+        strokeStyle: '#000000',
+        lineWidth: 1,
+        lineCap: 'round',
+        lineJoin: 'round',
+        globalAlpha: 1,
+        save() { saveDepth++; },
+        restore() { saveDepth--; assert.ok(saveDepth >= 0); },
+        beginPath() {},
+        closePath() {},
+        moveTo() {},
+        lineTo() {},
+        quadraticCurveTo() {},
+        bezierCurveTo() {},
+        arc() {},
+        ellipse() {},
+        rect() {},
+        clip() {},
+        translate() {},
+        rotate() {},
+        scale() {},
+        setLineDash() {},
+        fill() { if (typeof this.fillStyle === 'string') fillColors.push(this.fillStyle); },
+        stroke() {},
+        fillRect() {},
+        strokeRect() {},
+        clearRect() {},
+        drawImage() {},
+        fillText() {},
+        strokeText() {},
+        measureText(t) { return { width: String(t || '').length * 20 }; },
+        createLinearGradient() { return { addColorStop() {} }; },
+        createRadialGradient() { return { addColorStop(o, c) { radStops.push([o, c]); } }; },
+        createPattern() { return null; },
+    });
+    const fakeDoc = { visibilityState: 'visible', createElement: () => ({ width: 1080, height: 1920, getContext: () => makeCtx(), style: {} }) };
+    const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+        window: { REELS_INTRO_ASSETS: assets, addEventListener() {} },
+        document: fakeDoc,
+        Image: class { set src(v) { this._src = v; } },
+    });
+    loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-presets-init.js', sandbox);
+
+    const { ReelsOverlay, ReelsBrushEngine, resolveBuiltinPreset } = sandbox.window;
+    assert.ok(ReelsBrushEngine.CARD_BACKGROUND_STYLES.blush_pink_heart_flourish, 'blush_pink_heart_flourish card art style must exist');
+
+    const sc283 = resolveBuiltinPreset('sc-283');
+    const ov43 = resolveBuiltinPreset('ov-43');
+    assert.ok(sc283 && sc283.style.bg_style === 'blush_pink_heart_flourish' && sc283.style.bg_radius === 0, 'sc-283 must configure blush_pink_heart_flourish with square corners');
+    assert.ok(ov43 && ov43.overlays?.[0]?.bg_style === 'blush_pink_heart_flourish' && ov43.overlays?.[0]?.scroll_title.includes('DAUGHTER'));
+
+    saveDepth = 0;
+    ReelsBrushEngine.drawThemedCardBackground(makeCtx(), 68, 310, 944, 1180, 0, {
+        style: 'blush_pink_heart_flourish',
+        shape: 'rect',
+        opacity: 1,
+        currentTime: 0.5,
+    });
+    assert.strictEqual(saveDepth, 0, 'blush_pink_heart_flourish background must balance save/restore');
+    assert.ok(radStops.some(([, c]) => c === '#FDF1F7' || c === '#F9DCEB'), 'Must paint pastel blush radial gradient');
+
+    saveDepth = 0;
+    ReelsOverlay.drawOverlay(makeCtx(), { ...ov43.overlays[0], start: 0, end: 12 }, 2.0, 1080, 1920);
+    assert.strictEqual(saveDepth, 0, 'ov-43 scroll card overlay draw must balance save/restore');
+});
+
+test('fb reel 968796438953559 kawaii pet cloud cards & editable comic kitty badges support custom titles & cloning', () => {
+    const assets = require(path.join(ROOT, 'src/reels-intro-assets.js'));
+    let saveDepth = 0;
+    const drawnTexts = [];
+    const strokeColors = [];
+    const makeCtx = () => ({
+        canvas: { width: 1080, height: 1920 },
+        font: '900 16px Montserrat',
+        fillStyle: '#FFFFFF',
+        strokeStyle: '#111827',
+        lineWidth: 1,
+        lineCap: 'round',
+        lineJoin: 'round',
+        textAlign: 'center',
+        textBaseline: 'middle',
+        globalAlpha: 1,
+        save() { saveDepth++; },
+        restore() { saveDepth--; assert.ok(saveDepth >= 0); },
+        beginPath() {},
+        closePath() {},
+        moveTo() {},
+        lineTo() {},
+        quadraticCurveTo() {},
+        bezierCurveTo() {},
+        arc() {},
+        ellipse() {},
+        rect() {},
+        roundRect() {},
+        clip() {},
+        translate() {},
+        rotate() {},
+        scale() {},
+        setLineDash() {},
+        fill() {},
+        stroke() { if (typeof this.strokeStyle === 'string') strokeColors.push(this.strokeStyle); },
+        fillRect() {},
+        strokeRect() {},
+        clearRect() {},
+        drawImage() {},
+        fillText(t) { drawnTexts.push(String(t || '')); },
+        strokeText() {},
+        measureText(t) { return { width: String(t || '').length * 8 }; },
+        createLinearGradient() { return { addColorStop() {} }; },
+        createRadialGradient() { return { addColorStop() {} }; },
+        createPattern() { return null; },
+    });
+    const fakeDoc = { visibilityState: 'visible', createElement: () => ({ width: 1080, height: 1920, getContext: () => makeCtx(), style: {} }) };
+    const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+        window: { REELS_INTRO_ASSETS: assets, addEventListener() {} },
+        document: fakeDoc,
+        Image: class { set src(v) { this._src = v; } },
+    });
+    loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+
+    const { HOLIDAY_ICON_CATALOG, drawHolidayStickerIcon } = sandbox.window;
+    const petIds = [
+        'pet_cloud_cat_tuxedo', 'pet_cloud_cat_orange', 'pet_cloud_cat_calico', 'pet_cloud_cat_santa',
+        'pet_badge_tuxedo_kitty', 'pet_badge_ginger_kitty', 'pet_badge_ragdoll_kitty', 'pet_badge_santa_kitten',
+    ];
+    for (const pid of petIds) {
+        const entry = HOLIDAY_ICON_CATALOG.find(item => item.id === pid);
+        assert.ok(entry && entry.category === '萌宠标题卡', `Pet card icon ${pid} must belong to 萌宠标题卡`);
+        drawnTexts.length = 0;
+        strokeColors.length = 0;
+        saveDepth = 0;
+        assert.strictEqual(
+            drawHolidayStickerIcon(makeCtx(), pid, 540, 620, 310, {
+                time: 0.45,
+                text: 'OREO|BART',
+                glowColor: '#EC4899',
+            }),
+            true
+        );
+        assert.strictEqual(saveDepth, 0, `${pid} must balance save/restore`);
+        assert.ok(drawnTexts.includes('OREO') && drawnTexts.includes('BART'), `${pid} must render custom split title lines`);
+        assert.ok(strokeColors.includes('#EC4899'), `${pid} must apply custom accent border/ring color`);
+    }
+
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    assert.ok(panelSrc.includes('rsp-clone-btn') && panelSrc.includes('cloneSelectedSticker'), 'Sticker panel must expose cloneSelectedSticker / 翻版+1 button');
+});
+
+test('fb reel 1731465578313598 xmas perimeter stickers (santa hat, gold hanging silhouettes, isometric gift boxes, curly fairy lights), xmas_corners_santa_gifts_lights & ov-44 render cleanly', () => {
+    const assets = require(path.join(ROOT, 'src/reels-intro-assets.js'));
+    let saveDepth = 0;
+    const fillColors = [];
+    const fillTextCalls = [];
+    const makeCtx = () => ({
+        canvas: { width: 1080, height: 1920 },
+        font: '700 44px Inter',
+        fillStyle: '#FFFFFF',
+        strokeStyle: '#111827',
+        lineWidth: 1,
+        lineCap: 'round',
+        lineJoin: 'round',
+        globalAlpha: 1,
+        globalCompositeOperation: 'source-over',
+        save() { saveDepth++; },
+        restore() { saveDepth--; assert.ok(saveDepth >= 0, `Unmatched restore(): depth=${saveDepth}`); },
+        beginPath() {},
+        closePath() {},
+        moveTo() {},
+        lineTo() {},
+        quadraticCurveTo() {},
+        bezierCurveTo() {},
+        arc() {},
+        ellipse() {},
+        rect() {},
+        roundRect() {},
+        clip() {},
+        translate() {},
+        rotate() {},
+        scale() {},
+        setLineDash() {},
+        fill() { if (typeof this.fillStyle === 'string') fillColors.push(this.fillStyle); },
+        stroke() {},
+        fillRect() { if (typeof this.fillStyle === 'string') fillColors.push(this.fillStyle); },
+        strokeRect() {},
+        clearRect() {},
+        drawImage() {},
+        fillText(t) { fillTextCalls.push(String(t || '')); },
+        strokeText() {},
+        measureText(t) { return { width: String(t || '').length * 22 }; },
+        createLinearGradient() { return { addColorStop() {} }; },
+        createRadialGradient() { return { addColorStop() {} }; },
+        createPattern() { return null; },
+    });
+    const fakeDoc = { visibilityState: 'visible', createElement: () => ({ width: 1080, height: 1920, getContext: () => makeCtx(), style: {} }) };
+    const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+        window: { REELS_INTRO_ASSETS: assets, addEventListener() {} },
+        document: fakeDoc,
+        Image: class { set src(v) { this._src = v; } },
+    });
+    loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-presets-init.js', sandbox);
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+
+    const { ReelsOverlay, HOLIDAY_ICON_CATALOG, drawHolidayStickerIcon, resolveBuiltinPreset } = sandbox.window;
+    const stickerIds = [
+        'xmas_comic_santa_hat',
+        'xmas_gold_hanging_silhouettes',
+        'xmas_isometric_gift_box',
+        'xmas_curly_fairy_lights',
+    ];
+    for (const sid of stickerIds) {
+        const entry = HOLIDAY_ICON_CATALOG.find(item => item.id === sid);
+        assert.ok(entry && entry.category === '圣诞经典', `Expected ${sid} in 圣诞经典 category`);
+        saveDepth = 0;
+        fillColors.length = 0;
+        assert.strictEqual(drawHolidayStickerIcon(makeCtx(), sid, 540, 960, 260, { time: 0.4, shadow: false }), true);
+        assert.strictEqual(saveDepth, 0, `${sid} must balance save/restore`);
+        assert.ok(fillColors.length >= 2, `${sid} must draw filled vector elements`);
+    }
+
+    assert.ok(ReelsOverlay.DECOR_OVERLAY_STYLES.xmas_corners_santa_gifts_lights, 'Decor style xmas_corners_santa_gifts_lights must exist');
+    const ov44 = resolveBuiltinPreset('ov-44');
+    assert.ok(ov44 && Array.isArray(ov44.overlays) && ov44.overlays.length === 3, 'ov-44 must include 1 decor + 2 white-pill scroll blocks');
+    assert.equal(ov44.overlays[0].decor_style, 'xmas_corners_santa_gifts_lights');
+
+    const ctx = makeCtx();
+    fillColors.length = 0;
+    for (const rawOv of ov44.overlays) {
+        const ov = rawOv.type === 'scroll'
+            ? ReelsOverlay.createScrollOverlay(rawOv)
+            : ReelsOverlay.createDecorOverlay(rawOv);
+        saveDepth = 0;
+        ReelsOverlay.drawOverlay(ctx, ov, 1.0, 1080, 1920);
+        assert.strictEqual(saveDepth, 0, `ov-44 layer (${rawOv.type}) must balance save/restore`);
+    }
+    assert.ok(fillColors.includes('#FACC15') && fillColors.includes('#38BDF8') && fillColors.includes('#3C7A47'), 'ov-44 must render both corner gift boxes and bottom-center curly fairy light bulbs');
+    assert.ok(fillTextCalls.some(t => t.includes('PRAYED')), 'ov-44 headline must draw PRAYED text');
+});
+
+test('cloud auto-sync & local-get self-heal missing audio, preserve pruned voice timeline clips, fallback to root Drive folder, and expand single-project folders', async () => {
+    const os = require('node:os');
+    const vm = require('node:vm');
+    const tempSuiteRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-cloud-audio-heal-'));
+    const tempBackend = path.join(tempSuiteRoot, 'backend');
+    fs.mkdirSync(tempBackend, { recursive: true });
+    const settingsMod = require('../electron/services/settings');
+    const origGetBackendDir = settingsMod.getBackendDir;
+    settingsMod.getBackendDir = () => tempBackend;
+
+    const origFetch = global.fetch;
+    try {
+        delete require.cache[require.resolve('../electron/services/cloud-hub')];
+        const cloudHub = require('../electron/services/cloud-hub');
+
+        const ROOT_FOLDER = '1RootCloudPkgFolderAAAA11';
+        const DONE_SUBFOLDER = '1DoneSubFolderBBBB22';
+        const AUDIO_SUBFOLDER = '1AudioSubFolderCCCC33';
+        const PROJ_FILE_ID = '1CloudProjJsonFileDDDD44';
+        const VOICE_FILE_ID = '1VoiceAudioMp3FileEEEE55';
+
+        let audioReadyOnDrive = false;
+        let projectDownloads = 0;
+
+        const baseProjectJson = {
+            version: '2.0',
+            name: '每日祷告配音工程',
+            tabs: [{
+                id: 'tab_prayer',
+                name: '每日祷告',
+                tasks: [{
+                    id: 'task_voice_1',
+                    baseName: 'prayer_01',
+                    audioPath: 'D:\\SenderPC\\2026-12-06_工程包\\01-工程\\人声音频\\prayer_01.mp3',
+                    voicePath: 'D:\\SenderPC\\2026-12-06_工程包\\01-工程\\人声音频\\prayer_01.mp3',
+                    timeline: {
+                        sources: {
+                            src_voice: { id: 'src_voice', path: 'D:\\SenderPC\\2026-12-06_工程包\\01-工程\\人声音频\\prayer_01.mp3', has_audio: true },
+                        },
+                        clips: [
+                            { id: 'clip_voice', track: 'voice', sourceId: 'src_voice', start: 0, duration: 12 },
+                        ],
+                    },
+                }],
+            }],
+        };
+
+        global.fetch = async (reqUrl) => {
+            const u = String(reqUrl || '');
+            if (u.includes(`embeddedfolderview?id=${ROOT_FOLDER}`)) {
+                const html = `
+                    <div class="flip-entry" id="entry-${DONE_SUBFOLDER}"><a href="https://drive.google.com/drive/folders/${DONE_SUBFOLDER}"><div class="flip-entry-title">成品工程</div></a></div>
+                    ${audioReadyOnDrive ? `<div class="flip-entry" id="entry-${AUDIO_SUBFOLDER}"><a href="https://drive.google.com/drive/folders/${AUDIO_SUBFOLDER}"><div class="flip-entry-title">人声音频</div></a></div>` : ''}
+                `;
+                return { ok: true, status: 200, headers: new Map([['content-type', 'text/html']]), text: async () => html };
+            }
+            if (u.includes(`embeddedfolderview?id=${DONE_SUBFOLDER}`)) {
+                const html = `
+                    <div class="flip-entry" id="entry-${PROJ_FILE_ID}"><a href="https://drive.google.com/file/d/${PROJ_FILE_ID}/view" title="2026-12-06_每日祷告.json"><div class="flip-entry-title">2026-12-06_每日祷告.json</div></a><div class="flip-entry-last-modified">Dec 6, 2026 09:00</div></div>
+                `;
+                return { ok: true, status: 200, headers: new Map([['content-type', 'text/html']]), text: async () => html };
+            }
+            if (u.includes(`embeddedfolderview?id=${AUDIO_SUBFOLDER}`)) {
+                const html = audioReadyOnDrive
+                    ? `<div class="flip-entry" id="entry-${VOICE_FILE_ID}"><a href="https://drive.google.com/file/d/${VOICE_FILE_ID}/view" title="prayer_01.mp3"><div class="flip-entry-title">prayer_01.mp3</div></a></div>`
+                    : '';
+                return { ok: true, status: 200, headers: new Map([['content-type', 'text/html']]), text: async () => html };
+            }
+            if (u.includes(PROJ_FILE_ID)) {
+                projectDownloads++;
+                if (u.includes('/view')) {
+                    return { ok: true, status: 200, headers: new Map([['content-type', 'text/html']]), text: async () => '<title>2026-12-06_每日祷告.json</title>' };
+                }
+                return {
+                    ok: true,
+                    status: 200,
+                    headers: new Map([['content-type', 'application/json']]),
+                    text: async () => JSON.stringify(baseProjectJson),
+                    arrayBuffer: async () => Buffer.from(JSON.stringify(baseProjectJson), 'utf8'),
+                };
+            }
+            if (u.includes(VOICE_FILE_ID)) {
+                if (!audioReadyOnDrive) {
+                    return { ok: false, status: 503, statusText: 'Service Unavailable', headers: new Map(), arrayBuffer: async () => Buffer.alloc(0) };
+                }
+                const mp3 = Buffer.from('ID3FAKE_VOICE_MP3_OK');
+                return { ok: true, status: 200, headers: new Map([['content-type', 'audio/mpeg']]), arrayBuffer: async () => mp3 };
+            }
+            return { ok: false, status: 404, statusText: 'Not Found', headers: new Map(), arrayBuffer: async () => Buffer.alloc(0) };
+        };
+
+        cloudHub.saveCloudHubSettings({
+            auto_prefetch_latest: true,
+            auto_sync_projects_on_startup: true,
+            single_google_drive_url: `https://drive.google.com/drive/folders/${ROOT_FOLDER}`,
+            daily_projects: [],
+        });
+
+        const liveFolders = [{ id: 'fld_cloud', name: '☁️ 云端同步工程', parentId: '' }];
+        const liveAssignments = {};
+        const liveProjects = [];
+        const sandbox = {
+            console, Math, Date, JSON, Set, Map, Array, Object, String, Number, Boolean, RegExp, Error, Promise,
+            setTimeout, clearTimeout, setInterval: () => 1, clearInterval: () => {},
+            parseInt, parseFloat, isNaN, isFinite,
+            confirm: () => true, alert: () => {}, showToast: () => {},
+            API_BASE: 'http://127.0.0.1:0/api',
+            localStorage: { _m: new Map(), getItem(k) { return this._m.get(k) || null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); } },
+            document: {
+                hidden: false,
+                body: { appendChild() {}, querySelector: () => null },
+                head: { appendChild() {} },
+                createElement: () => ({ style: {}, dataset: {}, innerHTML: '', children: [], appendChild() {}, addEventListener() {}, remove() {}, querySelectorAll: () => [], querySelector: () => null }),
+                getElementById: () => null,
+                addEventListener() {},
+            },
+            reelsSelectTask: () => {}, reelsUpdatePreview: () => {},
+            electronAPI: { toFileUrl: (p) => 'file:///' + String(p || '').replace(/\\/g, '/'), fileExists: (p) => fs.existsSync(p) },
+            apiFetch: async (ep, init = {}) => {
+                const body = init.body ? JSON.parse(init.body) : {};
+                if (ep === 'settings/cloud-hub') return { ok: true, json: async () => (init.method === 'POST' ? { settings: cloudHub.saveCloudHubSettings(body) } : cloudHub.loadCloudHubSettings()) };
+                if (ep === 'settings/cloud-hub/local-list') return { ok: true, json: async () => cloudHub.loadLocalCloudProjectsRegistry(body) };
+                if (ep === 'settings/cloud-hub/local-get') return { ok: true, json: async () => await cloudHub.readLocalCloudProjectAsync(body) };
+                if (ep === 'settings/cloud-hub/download-project') return { ok: true, json: async () => await cloudHub.downloadCloudProject(body) };
+                if (ep.endsWith('/live-projects/folders/list')) return { ok: true, json: async () => ({ folders: liveFolders, assignments: liveAssignments }) };
+                if (ep.endsWith('/live-projects/list')) return { ok: true, json: async () => liveProjects };
+                if (ep.endsWith('/live-projects/save')) {
+                    const id = body.id || `lp_${liveProjects.length + 1}`;
+                    const rec = { id, name: body.name, folderId: body.folderId || '', projectData: body.projectData };
+                    const idx = liveProjects.findIndex(x => x.id === id);
+                    if (idx >= 0) liveProjects[idx] = rec; else liveProjects.push(rec);
+                    if (body.folderId) liveAssignments[id] = body.folderId;
+                    return { ok: true, json: async () => ({ success: true, id }) };
+                }
+                return { ok: true, json: async () => ({ ok: true }) };
+            },
+            window: {
+                addEventListener() {},
+                removeEventListener() {},
+                location: { hash: '' },
+                _reelsState: { tasks: [], globalSubtitleStyle: {}, exportOpts: {}, watermarks: [] },
+                _reelsLibraryThumbCache: {},
+                ReelsProject: { collectProjectData: (opts) => ({ version: '2.0', tasks: opts.tasks || [] }) },
+                reelsCaptureProjectThumbnailFromData: async () => 'data:image/jpeg;base64,THUMB',
+                electronAPI: { toFileUrl: (p) => 'file:///' + String(p || '').replace(/\\/g, '/'), fileExists: (p) => fs.existsSync(p) },
+            },
+        };
+        sandbox.window.window = sandbox.window;
+        sandbox.globalThis = sandbox;
+        vm.createContext(sandbox);
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8'), sandbox);
+
+        // Pass 1: Auto-sync expands the 1-project Drive folder (list_only: true) & caches JSON BEFORE audio folder finishes uploading
+        const pass1 = await sandbox.window.reelsAutoSyncLatestCloudProjectToLibrary();
+        assert.strictEqual(pass1.downloaded, 1, 'Auto-sync must expand single-project Drive folder and cache project JSON');
+        const regAfterPass1 = cloudHub.loadLocalCloudProjectsRegistry();
+        assert.strictEqual(regAfterPass1.items.length, 1);
+        assert.ok(regAfterPass1.items[0].missing_media >= 1, 'Registry must track missing media before audio exists on Drive');
+        assert.strictEqual(regAfterPass1.items[0].missing_audio_tasks, 1, 'Registry must track missing audio task count');
+
+        // Pass 2: Audio finishes uploading to parent ROOT_FOLDER/人声音频 -> opening via local-get self-heals audio & voice timeline clip!
+        audioReadyOnDrive = true;
+        const healedOpen = await cloudHub.readLocalCloudProjectAsync({
+            key: regAfterPass1.items[0].key,
+            parent_folder_url: `https://drive.google.com/drive/folders/${DONE_SUBFOLDER}`,
+            fallback_folder_url: `https://drive.google.com/drive/folders/${ROOT_FOLDER}`,
+        });
+        const healedTask = healedOpen.projectData.tabs[0].tasks[0];
+        assert.ok(healedTask.audioPath && fs.existsSync(healedTask.audioPath), 'local-get must auto-download missing MP3 from fallback root Drive folder');
+        assert.ok(healedTask.voicePath && fs.existsSync(healedTask.voicePath), 'voicePath must also be restored');
+        assert.strictEqual(healedTask.timeline.clips.length, 1, 'Pruned voice timeline clip must be restored once audio downloads');
+        assert.strictEqual(healedTask.timeline.sources.src_voice.path, healedTask.audioPath, 'Timeline voice source must bind to downloaded MP3');
+        assert.strictEqual(healedOpen.entry.missing_media, 0, 'Registry missing_media must clear after local-get heals audio');
+        assert.strictEqual(healedOpen.entry.missing_audio_tasks, 0);
+
+        // Pass 3: Once healed (missing_media === 0), subsequent auto-sync skips without redundant re-downloads
+        const downloadsBeforeSkip = projectDownloads;
+        const pass3 = await sandbox.window.reelsAutoSyncLatestCloudProjectToLibrary({
+            auto_sync_projects_on_startup: true,
+            single_google_drive_url: `https://drive.google.com/drive/folders/${ROOT_FOLDER}`,
+            daily_projects: [{
+                date: '2026-12-06',
+                title: '每日祷告',
+                url: `https://drive.google.com/file/d/${PROJ_FILE_ID}/view`,
+                parent_folder_url: `https://drive.google.com/drive/folders/${DONE_SUBFOLDER}`,
+                remote_modified: 'Dec 6, 2026 09:00',
+            }],
+        });
+        assert.strictEqual(pass3.skipped, 1, 'Healed complete project must be skipped on subsequent auto-sync');
+        assert.strictEqual(projectDownloads, downloadsBeforeSkip);
+
+        // Pass 4: Legacy muted cache on disk (missing_audio_tasks > 0, no _cloudAudioMissing) -> local-get re-downloads full JSON+audio,
+        // and incomplete auto-sync cache retries automatically without waiting for remote timestamp changes
+        const staleJsonPath = healedOpen.entry.local_json_path;
+        fs.rmSync(healedTask.audioPath, { force: true });
+        fs.writeFileSync(staleJsonPath, JSON.stringify({
+            version: '2.0',
+            tabs: [{ id: 'tab_prayer', name: '每日祷告', tasks: [{ id: 'task_voice_1', baseName: 'prayer_01', audioPath: '' }] }],
+        }, null, 2));
+        const regPath = path.join(tempBackend, 'cloud_projects_registry.json');
+        const regRaw = JSON.parse(fs.readFileSync(regPath, 'utf8'));
+        regRaw.items[healedOpen.entry.key].missing_media = 1;
+        regRaw.items[healedOpen.entry.key].missing_audio_tasks = 1;
+        fs.writeFileSync(regPath, JSON.stringify(regRaw, null, 2));
+
+        const legacyHealed = await cloudHub.readLocalCloudProjectAsync({
+            key: healedOpen.entry.key,
+            fallback_folder_url: `https://drive.google.com/drive/folders/${ROOT_FOLDER}`,
+        });
+        assert.ok(legacyHealed.projectData.tabs[0].tasks[0].audioPath && fs.existsSync(legacyHealed.projectData.tabs[0].tasks[0].audioPath), 'Legacy stripped cache must self-heal via downloadCloudProject fallback');
+
+        // Also test incomplete entry retry in reelsAutoSyncLatestCloudProjectToLibrary
+        const regRaw2 = JSON.parse(fs.readFileSync(regPath, 'utf8'));
+        regRaw2.items[healedOpen.entry.key].missing_media = 1;
+        regRaw2.items[healedOpen.entry.key].missing_audio_tasks = 1;
+        fs.writeFileSync(regPath, JSON.stringify(regRaw2, null, 2));
+        fs.rmSync(legacyHealed.projectData.tabs[0].tasks[0].audioPath, { force: true });
+
+        const pass4 = await sandbox.window.reelsAutoSyncLatestCloudProjectToLibrary({
+            auto_sync_projects_on_startup: true,
+            single_google_drive_url: `https://drive.google.com/drive/folders/${ROOT_FOLDER}`,
+            daily_projects: [{
+                date: '2026-12-06',
+                title: '每日祷告',
+                url: `https://drive.google.com/file/d/${PROJ_FILE_ID}/view`,
+                parent_folder_url: `https://drive.google.com/drive/folders/${DONE_SUBFOLDER}`,
+                remote_modified: 'Dec 6, 2026 09:00',
+            }],
+        });
+        assert.strictEqual(pass4.downloaded, 1, 'Auto-sync must NOT skip an existing local entry that still has missing_media / missing_audio_tasks > 0');
+        const regAfterPass4 = cloudHub.loadLocalCloudProjectsRegistry();
+        assert.strictEqual(regAfterPass4.by_key[healedOpen.entry.key].missing_media, 0);
+        assert.strictEqual(regAfterPass4.by_key[healedOpen.entry.key].missing_audio_tasks, 0);
+
+        // Verify electron/apiRouter.js routes local-get to async readLocalCloudProjectAsync
+        const apiRouterSrc = fs.readFileSync(path.join(ROOT, 'electron/apiRouter.js'), 'utf8');
+        assert.ok(apiRouterSrc.includes('readLocalCloudProjectAsync'), 'apiRouter local-get route must use async readLocalCloudProjectAsync');
+    } finally {
+        global.fetch = origFetch;
+        settingsMod.getBackendDir = origGetBackendDir;
+        try { fs.rmSync(tempSuiteRoot, { recursive: true, force: true }); } catch (_) {}
+    }
+});
+
+test('FB sign prayer card template (ov-45 & sc-284) renders single-pass wine inline-joined title, gold_glow flare divider & charcoal body pills cleanly', () => {
+    const createMockCtx = (rec = null) => ({
+        canvas: { width: 1080, height: 1920 },
+        font: '40px Georgia',
+        fillStyle: '#000',
+        strokeStyle: '#000',
+        lineWidth: 1,
+        lineCap: 'round',
+        lineJoin: 'round',
+        globalAlpha: 1,
+        globalCompositeOperation: 'source-over',
+        textBaseline: 'alphabetic',
+        textAlign: 'left',
+        shadowColor: 'transparent',
+        shadowBlur: 0,
+        shadowOffsetX: 0,
+        shadowOffsetY: 0,
+        save() { if (rec) rec.saveDepth++; },
+        restore() { if (rec) rec.saveDepth--; },
+        setTransform() {},
+        beginPath() {},
+        closePath() {},
+        moveTo() {},
+        lineTo() {},
+        quadraticCurveTo(cx, cy, x, y) { if (rec) rec.quadCurves.push({ cx, cy, x, y, fillStyle: this.fillStyle }); },
+        bezierCurveTo() {},
+        arc(x, y, r) { if (rec) rec.arcs.push({ x, y, r, fillStyle: this.fillStyle }); },
+        ellipse() {},
+        rect(x, y, w, h) { if (rec) rec.bridgeRects.push({ x, y, w, h, fillStyle: this.fillStyle }); },
+        roundRect(x, y, w, h, r) { if (rec) rec.roundRects.push({ x, y, w, h, r, fillStyle: this.fillStyle }); },
+        clip() {},
+        translate() {},
+        rotate() {},
+        scale() {},
+        setLineDash() {},
+        fill() { if (rec) rec.fills.push({ fillStyle: this.fillStyle, alpha: this.globalAlpha }); },
+        stroke() {},
+        fillRect() {},
+        strokeRect() {},
+        clearRect() {},
+        drawImage() {},
+        fillText(t, x, y) { if (rec) rec.textDrawn.push({ text: String(t), x, y, fillStyle: this.fillStyle }); },
+        strokeText() {},
+        measureText(t) { return { width: String(t || '').length * 18, actualBoundingBoxAscent: 32, actualBoundingBoxDescent: 9 }; },
+        createLinearGradient(x0, y0, x1, y1) {
+            const stops = [];
+            if (rec) rec.gradients.push({ x0, y0, x1, y1, stops });
+            return { addColorStop(o, c) { stops.push([o, c]); } };
+        },
+        createRadialGradient(x0, y0, r0, x1, y1, r1) {
+            const stops = [];
+            if (rec) rec.radialHalos.push({ x0, y0, r0, x1, y1, r1, stops });
+            return { addColorStop(o, c) { stops.push([o, c]); } };
+        },
+        createPattern() { return null; },
+    });
+    let activeRec = null;
+    const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+        window: { REELS_INTRO_ASSETS: {}, addEventListener() {} },
+        document: { createElement: () => ({ width: 1080, height: 1920, getContext: () => createMockCtx(activeRec) }) },
+        Image: class { set src(v) { this._src = v; } },
+    });
+    loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-presets-init.js', sandbox);
+
+    const { ReelsOverlay, resolveBuiltinPreset } = sandbox.window;
+    const ov45 = resolveBuiltinPreset('ov-45');
+    const sc284 = resolveBuiltinPreset('sc-284');
+    const scroll284 = resolveBuiltinPreset('scroll-284');
+    assert.ok(ov45 && ov45.kind === 'overlay' && ov45.overlays?.length === 1, 'ov-45 must resolve to 1 textcard overlay');
+    assert.ok(sc284 && sc284.kind === 'scroll_style' && sc284.id === 'sc-284', 'sc-284 must resolve');
+    assert.ok(scroll284 && scroll284.name === sc284.name, 'scroll-284 must alias sc-284');
+
+    const recordRender = (drawFn) => {
+        const rec = {
+            saveDepth: 0,
+            fills: [],
+            gradients: [],
+            radialHalos: [],
+            textDrawn: [],
+            roundRects: [],
+            quadCurves: [],
+            bridgeRects: [],
+            arcs: [],
+        };
+        activeRec = rec;
+        const ctx = createMockCtx(rec);
+        try {
+            drawFn(ctx);
+        } finally {
+            activeRec = null;
+        }
+        return rec;
+    };
+
+    // 1. Render ov-45 textcard: wine header uses single unified inline-joined fill(), gold_glow divider draws linear+radial gradients + center gem, charcoal pills wrap body lines
+    const cardRes = recordRender((ctx) => {
+        ReelsOverlay.drawOverlay(ctx, Object.assign({ _exporting: true, _staticPreview: true }, ov45.overlays[0]), 1.5, 1080, 1920, null);
+    });
+    assert.strictEqual(cardRes.saveDepth, 0, 'ov-45 drawOverlay must balance save/restore');
+    const wineHeaderFills = cardRes.fills.filter(f => f.fillStyle === '#6C282A');
+    assert.strictEqual(wineHeaderFills.length, 1, 'ov-45 inline-joined wine header must execute ONE single-pass union fill (no double-alpha overlap stripes)');
+    assert.ok(cardRes.bridgeRects.some(r => r.fillStyle === '#6C282A'), 'ov-45 inline-joined wine header must bridge stepped rows inside unified path');
+    const charcoalFills = cardRes.fills.filter(f => f.fillStyle === '#231F1E');
+    assert.strictEqual(charcoalFills.length, 1, 'ov-45 inline charcoal body pills must batch into single non-zero winding fill');
+    assert.ok(cardRes.quadCurves.filter(q => q.fillStyle === '#231F1E').length >= 40, 'ov-45 charcoal body must emit rounded corners for each prayer line pill');
+    assert.ok(cardRes.gradients.length >= 1 && cardRes.radialHalos.length >= 1, 'ov-45 gold_glow divider must render metallic gradient line + radial flare');
+    assert.ok(cardRes.fills.some(f => f.fillStyle === '#FFF3B0') && cardRes.arcs.some(a => a.fillStyle === '#FFFDF5'), 'ov-45 gold_glow must render warm gold 4-point star flare and center gem');
+    assert.ok(cardRes.textDrawn.some(t => t.text.includes('God is giving you a') && t.fillStyle === '#F8DE8A'), 'ov-45 must render cream-gold headline');
+    assert.ok(cardRes.textDrawn.some(t => t.text.includes('Revelation 3:8') && t.fillStyle === '#F6F3EC'), 'ov-45 must render warm-white prayer body');
+
+    // 2. Render sc-284 scroll preset: same visual fidelity in scroll layer engine (inline-joined fixed header + gold_glow + static charcoal pills)
+    const scrollOv = ReelsOverlay.createScrollOverlay(Object.assign({}, sc284.style, {
+        content: ov45.overlays[0].body_text,
+        start: 0,
+        end: 15,
+        _exporting: true,
+        _staticPreview: true,
+    }));
+    const scrollRes = recordRender((ctx) => {
+        ReelsOverlay.drawOverlay(ctx, scrollOv, 1.5, 1080, 1920, null);
+    });
+    assert.strictEqual(scrollRes.saveDepth, 0, 'sc-284 drawOverlay must balance save/restore');
+    assert.strictEqual(scrollRes.fills.filter(f => f.fillStyle === '#6C282A').length, 1, 'sc-284 inline-joined wine header must execute ONE single-pass union fill');
+    assert.ok(scrollRes.gradients.length >= 1 && scrollRes.radialHalos.length >= 1, 'sc-284 gold_glow divider must render metallic gradient + radial flare');
+    assert.ok(scrollRes.textDrawn.some(t => t.text.includes('God is giving you a') && t.fillStyle === '#F8DE8A'), 'sc-284 must render cream-gold headline');
+    const sc284BodyJoined = scrollRes.textDrawn.filter(t => t.fillStyle === '#F6F3EC').map(t => t.text).join('');
+    assert.ok(sc284BodyJoined.includes('Revelation 3:8'), 'sc-284 must render warm-white prayer body');
+});
+
+test('adding or adjusting a sticker overlay never overwrites selected scroll bounds or hides scroll subtitles on 整体Y change', () => {
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    const batchSrc = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
+    const previewV2Src = fs.readFileSync(path.join(ROOT, 'src/reels-preview-v2.js'), 'utf8');
+
+    const scrollOv = {
+        id: 'ov_scroll_main',
+        type: 'scroll',
+        x: 68,
+        y: 340,
+        w: 944,
+        h: 1340,
+        start: 0,
+        end: 9999,
+        scroll_offset_x: 0,
+        scroll_offset_y: 0,
+        scroll_from_x: 540,
+        scroll_to_x: 540,
+        scroll_from_y: 960,
+        scroll_to_y: -200,
+    };
+    const stickerOv = {
+        id: 'ov_sticker_cat',
+        type: 'sticker',
+        sticker_kind: 'pet_cloud_cat_tuxedo',
+        x: 415,
+        y: 230,
+        w: 250,
+        h: 250,
+        start: 0,
+        end: 9999,
+    };
+
+    const mkInput = (props) => ({
+        tagName: 'INPUT',
+        dataset: {},
+        style: { setProperty() {}, removeProperty() {} },
+        classList: { add() {}, remove() {}, toggle() {} },
+        ...props,
+    });
+    const inputs = {
+        'rop-x': mkInput({ value: '68', type: 'number' }),
+        'rop-y': mkInput({ value: '340', type: 'number' }),
+        'rop-w': mkInput({ value: '944', type: 'number' }),
+        'rop-h': mkInput({ value: '1340', type: 'number' }),
+        'rop-rotation': mkInput({ value: '0', type: 'number' }),
+        'rop-opacity': mkInput({ value: '100', type: 'number' }),
+        'rop-start': mkInput({ value: '0', type: 'number' }),
+        'rop-end': mkInput({ value: '12', type: 'number' }),
+        'rop-scroll-offset-x': mkInput({ value: '0', type: 'number' }),
+        'rop-scroll-offset-y': mkInput({ value: '0', type: 'number' }),
+        'rop-scroll-from-y': mkInput({ value: '960', type: 'number' }),
+        'rop-scroll-to-y': mkInput({ value: '-200', type: 'number' }),
+        'rop-scroll-from-x': mkInput({ value: '540', type: 'number' }),
+        'rop-scroll-to-x': mkInput({ value: '540', type: 'number' }),
+        'rop-scroll-end-y-auto': mkInput({ checked: true, type: 'checkbox' }),
+        'rop-scroll-content': mkInput({ tagName: 'TEXTAREA', value: 'Prayer line one\nPrayer line two', type: 'textarea' }),
+        'rop-scroll-title': mkInput({ tagName: 'TEXTAREA', value: 'HEADER', type: 'textarea' }),
+        'rop-scroll-fontsize': mkInput({ value: '42', type: 'number' }),
+        'rop-scroll-color': mkInput({ value: '#FFFFFF', type: 'color' }),
+        'rop-scroll-title-color': mkInput({ value: '#FFFFFF', type: 'color' }),
+        'rop-scroll-title-stroke-color': mkInput({ value: '#000000', type: 'color' }),
+        'rop-scroll-title-shadow-color': mkInput({ value: '#000000', type: 'color' }),
+        'rop-scroll-title-bg-color': mkInput({ value: '#000000', type: 'color' }),
+        'rop-scroll-title-deco-color': mkInput({ value: '#FFD700', type: 'color' }),
+        'rop-scroll-title-deco-color2': mkInput({ value: '#FF6B35', type: 'color' }),
+        'rop-scroll-stroke-color': mkInput({ value: '#000000', type: 'color' }),
+        'rop-scroll-shadow-color': mkInput({ value: '#000000', type: 'color' }),
+        'rop-scroll-body-bg-color': mkInput({ value: '#000000', type: 'color' }),
+        'rop-scroll-bg-color': mkInput({ value: '#000000', type: 'color' }),
+        'rop-scroll-bg-bookmark-color': mkInput({ value: '#D9AC42', type: 'color' }),
+        'rop-scroll-bg-border-color': mkInput({ value: '#FFD700', type: 'color' }),
+        'rop-scroll-tw-active-color': mkInput({ value: '#FFD700', type: 'color' }),
+        'rop-scroll-tw-underline-color': mkInput({ value: '#E2B95B', type: 'color' }),
+        'rop-scroll-tw-cursor-color': mkInput({ value: '#FFD700', type: 'color' }),
+    };
+
+    const sandbox = loadBrowserScript('src/reels-intro-assets.js', {
+        window: { REELS_INTRO_ASSETS: {}, addEventListener() {} },
+        document: {
+            head: { appendChild() {} },
+            body: { appendChild() {} },
+            getElementById: () => null,
+            createElement: (tag) => (tag === 'canvas'
+                ? { width: 1080, height: 1920, getContext: () => ({}) }
+                : { id: '', textContent: '', style: {}, dataset: {} }),
+        },
+        Option: function (t, v) { this.text = t; this.value = v; },
+        localStorage: { getItem: () => null, setItem() {} },
+        Image: class { set src(v) { this._src = v; } },
+    });
+    loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    vm.runInContext(`${panelSrc}\nwindow.ReelsOverlayPanel = ReelsOverlayPanel;`, sandbox);
+
+    const panel = Object.create(sandbox.window.ReelsOverlayPanel.prototype);
+    panel.container = {
+        querySelector: (sel) => (sel.startsWith('#') ? (inputs[sel.slice(1)] || null) : null),
+        querySelectorAll: () => [],
+    };
+    panel.videoCanvas = {
+        getCanvasSize: () => ({ w: 1080, h: 1920, cx: 540, cy: 960 }),
+        overlayMgr: { overlays: [scrollOv, stickerOv] },
+        render() {},
+        onOverlayChange() {},
+    };
+    panel._selectedOv = scrollOv;
+    panel._syncFromOverlay(scrollOv);
+    assert.strictEqual(inputs['rop-y'].value, 340);
+    assert.strictEqual(inputs['rop-h'].value, 1340);
+
+    // 1. Guard inside _syncFromOverlay rejects unrelated sticker overlay when scrollOv is active
+    panel._syncFromOverlay(stickerOv);
+    assert.strictEqual(inputs['rop-x'].value, 68, 'Sticker sync must NOT clobber scroll rop-x');
+    assert.strictEqual(inputs['rop-y'].value, 340, 'Sticker sync must NOT clobber scroll rop-y with sticker -605');
+    assert.strictEqual(inputs['rop-w'].value, 944, 'Sticker sync must NOT clobber scroll rop-w');
+    assert.strictEqual(inputs['rop-h'].value, 1340, 'Sticker sync must NOT clobber scroll rop-h');
+
+    // 2. Simulating videoCanvas.onOverlayChange(stickerOv) wrapper from _initEvents must not call _syncFromOverlay(stickerOv)
+    assert.ok(
+        panelSrc.includes('if (this._selectedOv && this._selectedOv.id === ov.id) {\n                    this._syncFromOverlay(ov);\n                }') ||
+        panelSrc.includes('if (this._selectedOv && this._selectedOv.id === ov.id) {\r\n                    this._syncFromOverlay(ov);\r\n                }'),
+        'ReelsOverlayPanel videoCanvas.onOverlayChange must guard _syncFromOverlay by selected overlay id'
+    );
+    assert.ok(
+        batchSrc.includes("panel._selectedOv?.id === ov.id && typeof panel._syncFromOverlay === 'function'"),
+        'batch-reels.js commitAdjustedSticker must guard _syncFromOverlay by selected overlay id'
+    );
+    assert.ok(
+        previewV2Src.includes('rs.stickerPanel._syncFromStickerOverlay(ov)'),
+        'reels-preview-v2.js drag must sync via _syncFromStickerOverlay'
+    );
+
+    // 3. Changing 整体Y (#rop-scroll-offset-y) keeps scrollOv box on-screen and updates scroll_offset_y cleanly
+    inputs['rop-scroll-offset-y'].value = '-180';
+    panel._updateAnimStartRef = () => {};
+    panel._updateScrollAccordionBadges = () => {};
+    panel._syncOverlayStyleToScopeTasks = () => {};
+    panel._requestRender = () => {};
+    panel._syncToOverlay({ commit: true });
+
+    assert.strictEqual(scrollOv.x, 68);
+    assert.strictEqual(scrollOv.y, 340);
+    assert.strictEqual(scrollOv.w, 944);
+    assert.strictEqual(scrollOv.h, 1340);
+    assert.strictEqual(scrollOv.scroll_offset_y, -180);
+
+    // 4. scroll_offset_y must only be applied ONCE even when scroll_from_y / scroll_to_y are unset
+    const textYs = [];
+    const ctx = {
+        canvas: { width: 1080, height: 1920 },
+        font: '40px Arial',
+        fillStyle: '#fff',
+        strokeStyle: '#000',
+        globalAlpha: 1,
+        globalCompositeOperation: 'source-over',
+        save() {}, restore() {}, beginPath() {}, closePath() {},
+        moveTo() {}, lineTo() {}, quadraticCurveTo() {}, bezierCurveTo() {},
+        arc() {}, ellipse() {}, rect() {}, clip() {}, translate() {}, rotate() {}, scale() {},
+        setLineDash() {}, fill() {}, stroke() {}, fillRect() {}, strokeRect() {}, clearRect() {}, drawImage() {},
+        fillText(t, x, y) { textYs.push({ text: String(t), y }); },
+        strokeText() {},
+        measureText(t) { return { width: String(t || '').length * 16 }; },
+        createLinearGradient() { return { addColorStop() {} }; },
+        createRadialGradient() { return { addColorStop() {} }; },
+    };
+    const drawWithOffset = (offY) => {
+        textYs.length = 0;
+        const ovNoFrom = sandbox.window.ReelsOverlay.createScrollOverlay({
+            content: 'Line 1\nLine 2',
+            x: 68, y: 400, w: 944, h: 600,
+            start: 0, end: 10,
+            scroll_static: true,
+            scroll_offset_y: offY,
+            scroll_from_y: null,
+            scroll_to_y: null,
+            feather_top: 0, feather_bottom: 0,
+            _exporting: true, _staticPreview: true,
+        });
+        sandbox.window.ReelsOverlay.drawOverlay(ctx, ovNoFrom, 1, 1080, 1920, null);
+        return textYs.find(item => item.text === 'LINE 1')?.y;
+    };
+    const baseY = drawWithOffset(0);
+    const shiftedY = drawWithOffset(-180);
+    assert.strictEqual(Math.round(shiftedY - baseY), -180, 'scroll_offset_y must shift scroll text vertically by exact 1x delta even when scroll_from_y is unset');
+});
+
+test('default subtitle font size is 70 across StyleEngine, index.html UI, batch-reels, SubtitleProcessor, CanvasRenderer, and CLI', () => {
+    const html = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    const batchSrc = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
+    const styleSandbox = loadBrowserScript('src/reels-style-engine.js', {
+        window: { addEventListener() {} },
+        document: { getElementById: () => null },
+        localStorage: { getItem: () => null, setItem() {} },
+    });
+    assert.strictEqual(styleSandbox.window.ReelsStyleEngine.DEFAULT_SUBTITLE_STYLE.fontsize, 70);
+    assert.match(html, /id="reels-fontsize-range"[^>]*value="70"/);
+    assert.match(html, /id="reels-fontsize"[^>]*value="70"/);
+    assert.ok(batchSrc.includes("num('reels-fontsize', 70)"));
+    assert.ok(batchSrc.includes("set('reels-fontsize', style.fontsize || 70)"));
+    const { buildTaskASS } = require('../bin/videokit-cli.cjs');
+    const ass = buildTaskASS({
+        width: 1080,
+        height: 1920,
+        targetDuration: 3,
+        introDelaySec: 0,
+        subtitle: { font_family: 'Arial' },
+        fontInfo: { resolvedFamily: 'Arial' },
+        segments: [{ start: 0, end: 2, text: 'Hello' }],
+    });
+    assert.ok(ass.includes(',70,'), `CLI ASS default font size must be 70 when omitted, got: ${ass.slice(0, 320)}`);
+});
+
+test('cloud-hub reads folder 说明.txt (UTF-8/UTF-16/GB18030), skips treating txt as JSON, and renders intro card in update banner', async () => {
+    const cloudHub = require('../electron/services/cloud-hub.js');
+
+    // 1. Text encoding decoding + HTML/oversized rejection
+    assert.strictEqual(cloudHub._getCloudFolderIntroPriority('说明.txt'), 0);
+    assert.strictEqual(cloudHub._getCloudFolderIntroPriority('介绍.txt'), 1);
+    assert.strictEqual(cloudHub._getCloudFolderIntroPriority('readme.txt'), 3);
+    assert.strictEqual(cloudHub._getCloudFolderIntroPriority('说明.json'), 999);
+
+    const utf8Bom = Buffer.concat([Buffer.from([0xEF, 0xBB, 0xBF]), Buffer.from('第一行\r\n第二行', 'utf8')]);
+    assert.strictEqual(cloudHub._decodeCloudTextBuffer(utf8Bom), '第一行\n第二行');
+
+    const utf16Le = Buffer.concat([Buffer.from([0xFF, 0xFE]), Buffer.from('本期说明UTF16', 'utf16le')]);
+    assert.strictEqual(cloudHub._decodeCloudTextBuffer(utf16Le), '本期说明UTF16');
+
+    // GBK bytes for "本期说明" (B1BE C6DA CBB5 C3F7)
+    const gbkBuf = Buffer.from([0xB1, 0xBE, 0xC6, 0xDA, 0xCB, 0xB5, 0xC3, 0xF7]);
+    assert.strictEqual(cloudHub._decodeCloudTextBuffer(gbkBuf), '本期说明');
+
+    assert.strictEqual(cloudHub._decodeCloudTextBuffer(Buffer.from('<!DOCTYPE html><html>denied</html>', 'utf8')), '');
+
+    // 2. Drive folder discovery extracts 说明.txt without treating .txt as project JSON
+    const origFetch = global.fetch;
+    try {
+        global.fetch = async (url) => {
+            const u = String(url || '');
+            if (u.includes('embeddedfolderview') && u.includes('id=ROOT_INTRO_FOLDER_01')) {
+                return {
+                    ok: true,
+                    status: 200,
+                    text: async () => `
+                        <div class="flip-entry" id="entry-ROOT_INTRO_TXT_001"><a href="https://drive.google.com/file/d/ROOT_INTRO_TXT_001/view"><div class="flip-entry-title">说明.txt</div></a></div>
+                        <div class="flip-entry" id="entry-PKG_2026_1206_002"><a href="https://drive.google.com/drive/folders/PKG_2026_1206_002"><div class="flip-entry-title">2026-12-06_1918_工程包</div></a></div>
+                    `,
+                };
+            }
+            if (u.includes('embeddedfolderview') && u.includes('id=PKG_2026_1206_002')) {
+                return {
+                    ok: true,
+                    status: 200,
+                    text: async () => `
+                        <div class="flip-entry" id="entry-SUB_INTRO_TXT_003"><a href="https://drive.google.com/file/d/SUB_INTRO_TXT_003/view"><div class="flip-entry-title">介绍.txt</div></a></div>
+                        <div class="flip-entry" id="entry-PROJ_JSON_004"><a href="https://drive.google.com/file/d/PROJ_JSON_004/view"><div class="flip-entry-title">1206 - 43个任务.json</div></a></div>
+                    `,
+                };
+            }
+            if (u.includes('id=ROOT_INTRO_TXT_001')) {
+                const buf = Buffer.from('总目录说明：全天优先检查人声音量', 'utf8');
+                return { ok: true, status: 200, headers: { get: () => 'text/plain; charset=utf-8' }, arrayBuffer: async () => buf };
+            }
+            if (u.includes('id=SUB_INTRO_TXT_003')) {
+                const buf = Buffer.from('19:18批次说明：含圣诞祷告主题', 'utf8');
+                return { ok: true, status: 200, headers: { get: () => 'text/plain; charset=utf-8' }, arrayBuffer: async () => buf };
+            }
+            return { ok: false, status: 404, statusText: 'Not Found', text: async () => '' };
+        };
+
+        const found = await cloudHub.fetchGoogleDriveFolderProjects('https://drive.google.com/drive/folders/ROOT_INTRO_FOLDER_01?usp=sharing');
+        assert.strictEqual(found.length, 1, 'Only the JSON project should be returned, never the .txt files');
+        assert.ok(found[0].folder_note.includes('19:18批次说明：含圣诞祷告主题'));
+        assert.ok(found[0].folder_note.includes('总目录说明：全天优先检查人声音量'));
+        assert.strictEqual(found[0].note, found[0].folder_note);
+    } finally {
+        global.fetch = origFetch;
+    }
+
+    // 3. UI update banner renders escaped 说明.txt content and falls back cleanly to hint when absent
+    const btSrc = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
+    const escMatch = btSrc.match(/function _escHtml\([\s\S]*?\n\}/);
+    const bannerStart = btSrc.indexOf('function _showCloudUpdateNotificationBanner(');
+    const bannerEnd = btSrc.indexOf('banner.querySelector(\'#vk-cloud-banner-close\')', bannerStart);
+    assert.ok(escMatch && bannerStart > 0 && bannerEnd > bannerStart, 'Should locate _escHtml and _showCloudUpdateNotificationBanner');
+
+    let appendedBanner = null;
+    const fakeDoc = {
+        getElementById: () => null,
+        createElement: () => {
+            const el = {
+                id: '',
+                style: { cssText: '' },
+                innerHTML: '',
+                querySelector: () => null,
+                remove: () => {},
+            };
+            return el;
+        },
+        body: {
+            appendChild: (el) => { appendedBanner = el; },
+        },
+    };
+    const vm = require('vm');
+    const sandbox = {
+        document: fakeDoc,
+        localStorage: { getItem: () => null, setItem() {} },
+        _syncCloudWatermarkPolicyFromSettings: () => {},
+        _findExistingTabsForCloudEntry: () => ({ matchedTabs: [] }),
+        _isCloudEntryUpdatedRemotely: () => false,
+        _isGenericCloudTabPlaceholder: () => false,
+        console,
+    };
+    const snippet = `${escMatch[0]}\n${btSrc.slice(bannerStart, bannerEnd)}\nreturn banner;\n}\nglobalThis.__showBanner = _showCloudUpdateNotificationBanner;`;
+    vm.runInNewContext(snippet, sandbox);
+
+    const showed = sandbox.__showBanner({
+        newestEntry: {
+            id: 'dp_1206',
+            date: '2026-12-06',
+            title: '1206 - 43个任务 (19:18)',
+            url: 'https://drive.google.com/file/d/ABC/view',
+            folder_note: '今天重点：<圣诞主题>\n第2行备注',
+        },
+        unsyncedCount: 1,
+        updatedCount: 1,
+        autoCachedNow: 1,
+    });
+    assert.ok(showed && appendedBanner, 'Banner should render');
+    assert.ok(appendedBanner.innerHTML.includes('vk-cloud-banner-intro'));
+    assert.ok(appendedBanner.innerHTML.includes('📝 本期介绍（说明.txt）'));
+    assert.ok(appendedBanner.innerHTML.includes('今天重点：&lt;圣诞主题&gt;\n第2行备注'));
+
+    appendedBanner = null;
+    sandbox.__showBanner({
+        newestEntry: {
+            id: 'dp_1206_empty',
+            date: '2026-12-06',
+            title: '1206 - 无说明',
+            url: 'https://drive.google.com/file/d/DEF/view',
+            note: '来自谷歌文件夹「2026-12-06」',
+        },
+        unsyncedCount: 1,
+    });
+    assert.ok(appendedBanner.innerHTML.includes('vk-cloud-banner-intro-hint'));
+    assert.ok(!appendedBanner.innerHTML.includes('来自谷歌文件夹「2026-12-06」'));
+});
+
+test('cloud-hub skips 历史记录 & custom ignore folders, separates 日期贴/长文案/auto/custom categories by date, and renders multi-category update tabs', async () => {
+    const cloudHub = require('../electron/services/cloud-hub.js');
+
+    // 1. History & custom ignored folder checks (should not match real content topics like 历史故事)
+    assert.strictEqual(cloudHub.shouldSkipDiscoverySubfolder('历史记录'), true);
+    assert.strictEqual(cloudHub.shouldSkipDiscoverySubfolder('📦 历史记录文件夹'), true);
+    assert.strictEqual(cloudHub.shouldSkipDiscoverySubfolder('11月_历史记录'), true);
+    assert.strictEqual(cloudHub.shouldSkipDiscoverySubfolder('history'), true);
+    assert.strictEqual(cloudHub.shouldSkipDiscoverySubfolder('草稿箱', ['草稿箱', '废弃']), true);
+    assert.strictEqual(cloudHub.shouldSkipDiscoverySubfolder('历史故事文案'), false);
+
+    // 2. Crawl mixed Drive structure: 历史记录 / 日期贴/1207 / 长文案/1207 / 祈祷卡片/1207 (auto) + 草稿箱 (custom ignore)
+    const origFetch = global.fetch;
+    const fetchedIds = [];
+    try {
+        global.fetch = async (url) => {
+            const u = String(url || '');
+            const idMatch = u.match(/id=([^&#]+)/);
+            if (idMatch) fetchedIds.push(idMatch[1]);
+            if (u.includes('id=CAT_ROOT_1207')) {
+                return {
+                    ok: true,
+                    status: 200,
+                    text: async () => `
+                        <div class="flip-entry" id="entry-HIST_DIR_1"><a href="https://drive.google.com/drive/folders/HIST_DIR_1"><div class="flip-entry-title">历史记录</div></a></div>
+                        <div class="flip-entry" id="entry-DRAFT_DIR_1"><a href="https://drive.google.com/drive/folders/DRAFT_DIR_1"><div class="flip-entry-title">草稿箱</div></a></div>
+                        <div class="flip-entry" id="entry-DAILY_ROOT_1"><a href="https://drive.google.com/drive/folders/DAILY_ROOT_1"><div class="flip-entry-title">日期贴</div></a></div>
+                        <div class="flip-entry" id="entry-LONG_ROOT_1"><a href="https://drive.google.com/drive/folders/LONG_ROOT_1"><div class="flip-entry-title">长文案</div></a></div>
+                        <div class="flip-entry" id="entry-PRAYER_ROOT_1"><a href="https://drive.google.com/drive/folders/PRAYER_ROOT_1"><div class="flip-entry-title">祈祷卡片</div></a></div>
+                    `,
+                };
+            }
+            if (u.includes('id=DAILY_ROOT_1')) {
+                return { ok: true, status: 200, text: async () => `<div class="flip-entry" id="entry-DAILY_1207"><a href="https://drive.google.com/drive/folders/DAILY_1207"><div class="flip-entry-title">1207</div></a></div>` };
+            }
+            if (u.includes('id=DAILY_1207')) {
+                return { ok: true, status: 200, text: async () => `<div class="flip-entry" id="entry-JSON_D_1207"><a href="https://drive.google.com/file/d/JSON_D_1207/view"><div class="flip-entry-title">批量工程_43个任务.json</div></a></div>` };
+            }
+            if (u.includes('id=LONG_ROOT_1')) {
+                return { ok: true, status: 200, text: async () => `<div class="flip-entry" id="entry-LONG_1207_DIR"><a href="https://drive.google.com/drive/folders/LONG_1207_DIR"><div class="flip-entry-title">1207</div></a></div>` };
+            }
+            if (u.includes('id=LONG_1207_DIR')) {
+                return { ok: true, status: 200, text: async () => `<div class="flip-entry" id="entry-JSON_L_1207"><a href="https://drive.google.com/file/d/JSON_L_1207/view"><div class="flip-entry-title">批量工程_12个任务.json</div></a></div>` };
+            }
+            if (u.includes('id=PRAYER_ROOT_1')) {
+                return { ok: true, status: 200, text: async () => `<div class="flip-entry" id="entry-PRAYER_1207"><a href="https://drive.google.com/drive/folders/PRAYER_1207"><div class="flip-entry-title">1207</div></a></div>` };
+            }
+            if (u.includes('id=PRAYER_1207')) {
+                return { ok: true, status: 200, text: async () => `<div class="flip-entry" id="entry-JSON_P_1207"><a href="https://drive.google.com/file/d/JSON_P_1207/view"><div class="flip-entry-title">批量工程_8个任务.json</div></a></div>` };
+            }
+            return { ok: true, status: 200, text: async () => '' };
+        };
+
+        const curYear = new Date().getFullYear();
+        const found = await cloudHub.fetchGoogleDriveFolderProjects('https://drive.google.com/drive/folders/CAT_ROOT_1207?usp=sharing', {
+            ignoreKeywords: ['草稿箱'],
+        });
+        assert.ok(!fetchedIds.includes('HIST_DIR_1'), '历史记录 folder must never be fetched or prompted');
+        assert.ok(!fetchedIds.includes('DRAFT_DIR_1'), 'Custom ignore folder 草稿箱 must be skipped');
+        assert.strictEqual(found.length, 3, 'Should discover all 3 non-history category projects');
+
+        const daily = found.find(x => x.url.includes('JSON_D_1207'));
+        const longCopy = found.find(x => x.url.includes('JSON_L_1207'));
+        const prayer = found.find(x => x.url.includes('JSON_P_1207'));
+        assert.strictEqual(daily.category, '日期贴');
+        assert.strictEqual(daily.date, `${curYear}-12-07`);
+        assert.strictEqual(daily.title, '日期贴 · 1207 · 43个任务');
+        assert.strictEqual(longCopy.category, '长文案');
+        assert.strictEqual(longCopy.date, `${curYear}-12-07`);
+        assert.strictEqual(longCopy.title, '长文案 · 1207 · 12个任务');
+        assert.strictEqual(prayer.category, '祈祷卡片', 'Top-level folder above 1207 should auto-become a category');
+        assert.strictEqual(prayer.category_id, 'auto:祈祷卡片');
+        assert.strictEqual(prayer.title, '祈祷卡片 · 1207 · 8个任务');
+    } finally {
+        global.fetch = origFetch;
+    }
+
+    // 3. Custom categories normalization & matching priority
+    const customCats = cloudHub.normalizeCloudCategories([
+        { id: 'cat_xmas', name: '圣诞专题', icon: '🎄', keywords: ['圣诞', 'xmas'] },
+    ]);
+    assert.strictEqual(customCats.length, 3, 'Includes built-ins 日期贴 & 长文案 plus custom 圣诞专题');
+    const customHit = cloudHub.resolveCloudProjectCategory({
+        folderLabel: '2026圣诞混剪/1207',
+        title: '批量工程_10个任务',
+        categories: customCats,
+    });
+    assert.strictEqual(customHit.id, 'cat_xmas');
+    assert.strictEqual(customHit.name, '圣诞专题');
+    assert.strictEqual(customHit.icon, '🎄');
+
+    // 4. Multi-category update banner renders separate tabs for 日期贴 & 长文案
+    const btSrc = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
+    const escMatch = btSrc.match(/function _escHtml\([\s\S]*?\n\}/);
+    const catHelperStart = btSrc.indexOf('const _DEFAULT_UI_CLOUD_CATEGORIES =');
+    const catHelperEnd = btSrc.indexOf('/** Expand a single folder/doc', catHelperStart);
+    const bannerStart = btSrc.indexOf('function _showCloudUpdateNotificationBanner(');
+    const bannerEnd = btSrc.indexOf('banner.querySelector(\'#vk-cloud-banner-close\')', bannerStart);
+    assert.ok(catHelperStart > 0 && catHelperEnd > catHelperStart);
+
+    let appendedBanner = null;
+    const vm = require('vm');
+    const fakeDoc = {
+        getElementById: () => null,
+        createElement: () => ({ id: '', style: { cssText: '' }, innerHTML: '', querySelector: () => null, querySelectorAll: () => [], remove: () => {} }),
+        body: { appendChild: (el) => { appendedBanner = el; } },
+    };
+    const sandbox = {
+        document: fakeDoc,
+        localStorage: { getItem: () => null, setItem() {} },
+        _syncCloudWatermarkPolicyFromSettings: () => {},
+        _findExistingTabsForCloudEntry: () => ({ matchedTabs: [] }),
+        _isCloudEntryUpdatedRemotely: () => false,
+        _isGenericCloudTabPlaceholder: () => false,
+        console,
+    };
+    const snippet = `${escMatch[0]}\n${btSrc.slice(catHelperStart, catHelperEnd)}\n${btSrc.slice(bannerStart, bannerEnd)}\nreturn banner;\n}\nglobalThis.__showBanner = _showCloudUpdateNotificationBanner;`;
+    vm.runInNewContext(snippet, sandbox);
+
+    const eDaily = { id: 'd1', date: '2026-12-07', title: '日期贴 · 1207 · 43个任务', url: 'https://drive.google.com/file/d/D1/view', category_id: 'daily_sticker', category: '日期贴', category_icon: '📅', folder_note: '日期贴今日注意检查结尾卡片' };
+    const eLong = { id: 'l1', date: '2026-12-07', title: '长文案 · 1207 · 12个任务', url: 'https://drive.google.com/file/d/L1/view', category_id: 'long_copy', category: '长文案', category_icon: '📝', folder_note: '长文案共12篇，配音偏慢' };
+    sandbox.__showBanner({
+        newestEntry: eDaily,
+        unsyncedEntries: [eDaily, eLong],
+        unsyncedCount: 2,
+        cfg: {},
+    });
+    assert.ok(appendedBanner && appendedBanner.innerHTML.includes('vk-cloud-banner-cat-tabs'), 'Multi-category updates must render category switcher tabs');
+    assert.ok(appendedBanner.innerHTML.includes('📅 日期贴 · 1207 (1)'));
+    assert.ok(appendedBanner.innerHTML.includes('📝 长文案 · 1207 (1)'));
 });

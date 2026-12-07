@@ -621,6 +621,12 @@ const _LUXURY_LIGHT_SPEC_MAP = Object.fromEntries(_LUXURY_LIGHT_STICKER_SPECS.ma
 
 // ── 🔄 16 款零底框「2026→2027 / 任意词蜕变翻转」爆款动态小图标（重锤爆裂 / 车站翻牌 / 流金沙漏 / 破冰重生 / 金蝶破茧 / 凤凰涅槃 / 海浪涤荡 / 吹烛许愿 / 数字雨解码 / 超导强磁 / 雷霆瞬切 / 水晶三棱柱 / 橡皮手写 / 气球升空 / 圣殿金门 / 碎钻折纸） ──
 const _VIRAL_MORPH_STICKER_SPECS = [
+    { id: 'morph_xmas_holly_mist', emoji: '🎄', label: '圣诞冬青红球2026→2027金雾', subStyle: 'xmas_holly_mist_gold', c1: '#FDE047', c2: '#EF233C', font: 'Playfair Display' },
+    { id: 'morph_xmas_fairy_lights', emoji: '💡', label: '圣诞彩灯松枝2026→2027点亮', subStyle: 'xmas_fairy_lights_swap', c1: '#FACC15', c2: '#DC2626', font: 'Cinzel' },
+    { id: 'morph_xmas_snowglobe_frost', emoji: '❄️', label: '圣诞冰雪晶体2026→2027融霜', subStyle: 'xmas_snowglobe_frost', c1: '#FDE68A', c2: '#E11D48', font: 'Playfair Display' },
+    { id: 'morph_xmas_sleigh_bell', emoji: '🔔', label: '圣诞红缎金铃2026→2027震响', subStyle: 'xmas_sleigh_bell_ring', c1: '#FDE047', c2: '#DC2626', font: 'Cinzel' },
+    { id: 'morph_xmas_candy_ribbon', emoji: '🍬', label: '圣诞拐杖糖丝带2026→2027解绑', subStyle: 'xmas_candy_ribbon_unwrap', c1: '#FEF08A', c2: '#E11D48', font: 'Playfair Display' },
+    { id: 'morph_xmas_candle_advent', emoji: '🕯️', label: '圣诞圣夜烛光2026→2027熔铸', subStyle: 'xmas_candle_advent_glow', c1: '#FDE047', c2: '#B91C1C', font: 'Playfair Display' },
     { id: 'morph_smash_hammer', emoji: '🔨', label: '流星重锤砸碎6→迸金7', subStyle: 'smash_hammer_tail', c1: '#FDE047', c2: '#38BDF8', font: 'Cinzel' },
     { id: 'morph_split_flap', emoji: '🚂', label: '车站机械翻页牌连翻', subStyle: 'split_flap_solari', c1: '#FBBF24', c2: '#F8FAFC', font: 'Montserrat' },
     { id: 'morph_golden_sand', emoji: '⏳', label: '流金沙漏风化重聚', subStyle: 'golden_sand_wind', c1: '#FCD34D', c2: '#F59E0B', font: 'Cinzel' },
@@ -701,10 +707,161 @@ const _XMAS_2026_TREND_ICONS = [
     { id: 'xmas_sugar_plum_bow', emoji: '🎀', label: '香槟丝绒芭蕾结', category: '圣诞经典', accent: '#FB7185' },
     { id: 'xmas_snowy_cabin', emoji: '🏔️', label: '雪顶暖灯小木屋', category: '萌物人物', accent: '#F97316' },
     { id: 'xmas_nutcracker_drum', emoji: '🥁', label: '胡桃夹子金红军鼓', category: '圣诞经典', accent: '#B91C1C' },
+    { id: 'santa_hat', emoji: '🎅', label: '绒边圣诞帽游标', category: '萌物人物', accent: '#E11D48' },
 ];
 for (const xItem of _XMAS_2026_TREND_ICONS) {
     HOLIDAY_ICON_CATALOG.push(xItem);
 }
+
+// ── 🐱 萌宠标题卡 · 云朵耳朵标题牌 + 大眼萌猫可改标题大图标 (FB 968796438953559同款 · 可翻版多个) ──
+const _PET_TITLE_CARD_SPECS = [
+    {
+        id: 'pet_cloud_cat_tuxedo',
+        mode: 'cloud',
+        emoji: '🐱',
+        label: '奶牛猫·云朵标题卡 (可改字)',
+        category: '萌宠标题卡',
+        defaultText: 'OREO|TIME',
+        accent: '#38BDF8',
+        furMain: '#1E293B',
+        furPatch: '#FFFFFF',
+        earInner: '#FDA4AF',
+        eyeColor: '#22C55E',
+        hasSantaHat: false,
+    },
+    {
+        id: 'pet_cloud_cat_orange',
+        mode: 'cloud',
+        emoji: '🐈',
+        label: '橘猫·云朵标题卡 (可改字)',
+        category: '萌宠标题卡',
+        defaultText: 'COZY|MEOW',
+        accent: '#F59E0B',
+        furMain: '#EA580C',
+        furPatch: '#FFFBEB',
+        earInner: '#FDBA74',
+        eyeColor: '#16A34A',
+        hasSantaHat: false,
+    },
+    {
+        id: 'pet_cloud_cat_calico',
+        mode: 'cloud',
+        emoji: '🐾',
+        label: '三花甜心·云朵标题卡 (可改字)',
+        category: '萌宠标题卡',
+        defaultText: 'PURR|BLESSED',
+        accent: '#EC4899',
+        furMain: '#FFFDF7',
+        furPatch: '#EA580C',
+        earInner: '#F9A8D4',
+        eyeColor: '#D97706',
+        hasSantaHat: false,
+    },
+    {
+        id: 'pet_cloud_cat_santa',
+        mode: 'cloud',
+        emoji: '🎅',
+        label: '圣诞帽萌猫·云朵标题卡 (可改字)',
+        category: '萌宠标题卡',
+        defaultText: 'MERRY|MEOWMAS',
+        accent: '#EF4444',
+        furMain: '#334155',
+        furPatch: '#FFFFFF',
+        earInner: '#FDA4AF',
+        eyeColor: '#0EA5E9',
+        hasSantaHat: true,
+    },
+    {
+        id: 'pet_badge_tuxedo_kitty',
+        mode: 'badge',
+        emoji: '🐱',
+        label: 'Oreo奶牛猫大头像+标题 (可翻版)',
+        category: '萌宠标题卡',
+        defaultText: 'OREO|KITTY',
+        accent: '#38BDF8',
+        furMain: '#18181B',
+        furPatch: '#FFFFFF',
+        earInner: '#FDA4AF',
+        eyeColor: '#22C55E',
+        hasSantaHat: false,
+    },
+    {
+        id: 'pet_badge_ginger_kitty',
+        mode: 'badge',
+        emoji: '🧡',
+        label: '胖橘奶猫大头像+标题 (可翻版)',
+        category: '萌宠标题卡',
+        defaultText: 'GINGER|BABY',
+        accent: '#FB923C',
+        furMain: '#EA580C',
+        furPatch: '#FFF7ED',
+        earInner: '#FDBA74',
+        eyeColor: '#D97706',
+        hasSantaHat: false,
+    },
+    {
+        id: 'pet_badge_ragdoll_kitty',
+        mode: 'badge',
+        emoji: '🌸',
+        label: '布偶蓝眼猫大头像+标题 (可翻版)',
+        category: '萌宠标题卡',
+        defaultText: 'MOCHI|LOVE',
+        accent: '#A855F7',
+        furMain: '#F8FAFC',
+        furPatch: '#64748B',
+        earInner: '#FBCFE8',
+        eyeColor: '#0EA5E9',
+        hasSantaHat: false,
+    },
+    {
+        id: 'pet_badge_santa_kitten',
+        mode: 'badge',
+        emoji: '🎄',
+        label: '圣诞帽小奶猫大头像+标题 (可翻版)',
+        category: '萌宠标题卡',
+        defaultText: 'SANTA|PAWS',
+        accent: '#DC2626',
+        furMain: '#FFFDF7',
+        furPatch: '#C2410C',
+        earInner: '#FDA4AF',
+        eyeColor: '#0284C7',
+        hasSantaHat: true,
+    },
+];
+for (const pItem of _PET_TITLE_CARD_SPECS) {
+    HOLIDAY_ICON_CATALOG.push({
+        id: pItem.id,
+        emoji: pItem.emoji,
+        label: pItem.label,
+        category: pItem.category,
+        isPetTitleCard: true,
+        petMode: pItem.mode,
+        defaultText: pItem.defaultText,
+        defaultGlow: pItem.accent,
+        accent: pItem.accent,
+    });
+}
+const _PET_TITLE_CARD_SPEC_MAP = Object.fromEntries(_PET_TITLE_CARD_SPECS.map((s) => [s.id, s]));
+
+// ── 🎁 FB 1731465578313598 同款四角圣诞小图标 · 漫画圣诞帽 / 鎏金剪影挂饰 / 等轴绿礼盒 / 卷曲线串灯 ──
+const _XMAS_FB_PERIMETER_STICKER_SPECS = [
+    { id: 'xmas_comic_santa_hat', emoji: '🎅', label: '黑边左倾漫画圣诞帽 (FB同款)', category: '圣诞经典', accent: '#DC2626' },
+    { id: 'xmas_gold_hanging_silhouettes', emoji: '🌟', label: '鎏金悬垂剪影挂饰串 (树+盒+星+球)', category: '圣诞经典', accent: '#EAB308' },
+    { id: 'xmas_isometric_gift_box', emoji: '🎁', label: '松绿红结等轴圣诞礼盒 (可对称翻版)', category: '圣诞经典', accent: '#265B33' },
+    { id: 'xmas_curly_fairy_lights', emoji: '💡', label: '手绘卷曲线彩色串灯 (底部横幅)', category: '圣诞经典', accent: '#FACC15' },
+];
+for (const xfItem of _XMAS_FB_PERIMETER_STICKER_SPECS) {
+    HOLIDAY_ICON_CATALOG.push({
+        id: xfItem.id,
+        emoji: xfItem.emoji,
+        label: xfItem.label,
+        category: xfItem.category,
+        isXmasPerimeterIcon: true,
+        defaultGlow: xfItem.accent,
+        accent: xfItem.accent,
+    });
+}
+const _XMAS_FB_PERIMETER_SPEC_MAP = Object.fromEntries(_XMAS_FB_PERIMETER_STICKER_SPECS.map((s) => [s.id, s]));
 
 const HOLIDAY_ICON_SET = new Set(HOLIDAY_ICON_CATALOG.map((item) => item.id));
 const HOLIDAY_ICON_MAP = Object.fromEntries(HOLIDAY_ICON_CATALOG.map((item) => [item.id, item]));
@@ -4032,6 +4189,16 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
                 _drawNeonDigitStickerCanvas(ctx, neonSpec, opts, t, size);
                 break;
             }
+            const petSpec = _PET_TITLE_CARD_SPEC_MAP[kind];
+            if (petSpec) {
+                _drawPetTitleCardStickerCanvas(ctx, petSpec, opts, t, size);
+                break;
+            }
+            const xmasFbSpec = _XMAS_FB_PERIMETER_SPEC_MAP[kind];
+            if (xmasFbSpec) {
+                _drawXmasFbPerimeterStickerCanvas(ctx, xmasFbSpec, opts, t, size);
+                break;
+            }
             // Sync any classic T-subtitle / scroll-subtitle writing-tip ID directly into centered animated sticker
             if (typeof _drawClassicWritingTipLocal === 'function') {
                 const isTall = kind === 'quill' || kind === 'feather_gold';
@@ -4406,6 +4573,801 @@ function _drawNeonCornerGlints(ctx, timeVal, scaleMul = 1.0) {
         ctx.closePath();
         ctx.fill();
     }
+}
+
+function _splitPetCardLines(rawText, fallbackText) {
+    const src = String(rawText ?? '').trim() || String(fallbackText ?? 'OREO|TIME');
+    if (/[\n|]/.test(src)) {
+        return src.split(/[\n|]+/).map((s) => s.trim()).filter(Boolean).slice(0, 2);
+    }
+    const words = src.split(/\s+/).filter(Boolean);
+    if (words.length >= 2 && src.length > 7) {
+        const mid = Math.ceil(words.length / 2);
+        return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
+    }
+    return [src];
+}
+
+/**
+ * Draw cute cat head / ears bust (peeking mode or full kawaii portrait badge).
+ */
+function _drawKawaiiCatHead(ctx, spec, opts = {}) {
+    const cx = opts.cx ?? 0;
+    const cy = opts.cy ?? 0;
+    const scale = opts.scale ?? 1;
+    const wiggle = opts.wiggle ?? 0;
+    const peekingOnly = Boolean(opts.peekingOnly);
+    const furMain = spec.furMain || '#1E293B';
+    const furPatch = spec.furPatch || '#FFFFFF';
+    const earInner = spec.earInner || '#FDA4AF';
+    const eyeCol = spec.eyeColor || '#22C55E';
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+
+    // Left & right triangular ears with inner pink triangle
+    for (const dir of [-1, 1]) {
+        ctx.save();
+        ctx.translate(dir * 0.145, -0.095);
+        ctx.rotate(dir * (0.28 + wiggle * dir));
+        ctx.fillStyle = furMain;
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 0.022;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-0.085, 0.045);
+        ctx.quadraticCurveTo(-0.015, -0.145, 0.012, -0.145);
+        ctx.quadraticCurveTo(0.065, -0.065, 0.082, 0.055);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = earInner;
+        ctx.beginPath();
+        ctx.moveTo(-0.045, 0.030);
+        ctx.lineTo(0.006, -0.088);
+        ctx.lineTo(0.044, 0.032);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+
+    // Main round cat face / upper dome
+    ctx.fillStyle = furMain;
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 0.022;
+    ctx.beginPath();
+    if (peekingOnly) {
+        ctx.arc(0, 0.03, 0.19, Math.PI * 1.02, -Math.PI * 0.02);
+        ctx.quadraticCurveTo(0, 0.065, -0.19, 0.03);
+    } else {
+        ctx.ellipse(0, 0.015, 0.215, 0.175, 0, 0, Math.PI * 2);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Tuxedo / calico blaze patch on cheeks & nose bridge
+    ctx.fillStyle = furPatch;
+    ctx.beginPath();
+    if (peekingOnly) {
+        ctx.ellipse(0, 0.025, 0.085, 0.058, 0, Math.PI, Math.PI * 2);
+    } else {
+        ctx.moveTo(0, -0.095);
+        ctx.quadraticCurveTo(0.05, -0.015, 0.165, 0.015);
+        ctx.quadraticCurveTo(0.185, 0.145, 0, 0.168);
+        ctx.quadraticCurveTo(-0.185, 0.145, -0.165, 0.015);
+        ctx.quadraticCurveTo(-0.05, -0.015, 0, -0.095);
+    }
+    ctx.fill();
+
+    // Optional mini Santa hat on cat head
+    if (spec.hasSantaHat) {
+        ctx.save();
+        ctx.translate(0.04, -0.155);
+        ctx.rotate(0.18);
+        ctx.fillStyle = '#E11D48';
+        ctx.strokeStyle = '#450A0A';
+        ctx.lineWidth = 0.016;
+        ctx.beginPath();
+        ctx.moveTo(-0.11, 0.03);
+        ctx.quadraticCurveTo(-0.02, -0.16, 0.15, -0.14);
+        ctx.quadraticCurveTo(0.08, -0.04, 0.10, 0.03);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#FFFDF9';
+        ctx.beginPath();
+        ctx.roundRect?.(-0.125, 0.00, 0.24, 0.052, 0.024);
+        if (!ctx.roundRect) ctx.rect(-0.125, 0.00, 0.24, 0.052);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0.16, -0.135, 0.042, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // Glossy kawaii eyes + catchlights
+    const eyeY = peekingOnly ? -0.015 : 0.008;
+    const eyeSpread = peekingOnly ? 0.072 : 0.082;
+    const eyeR = peekingOnly ? 0.034 : 0.046;
+    for (const dir of [-1, 1]) {
+        const ex = dir * eyeSpread;
+        ctx.fillStyle = eyeCol;
+        ctx.beginPath();
+        ctx.ellipse(ex, eyeY, eyeR, eyeR * 1.12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0F172A';
+        ctx.beginPath();
+        ctx.ellipse(ex, eyeY, eyeR * 0.72, eyeR * 0.85, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(ex - eyeR * 0.30, eyeY - eyeR * 0.34, eyeR * 0.30, 0, Math.PI * 2);
+        ctx.arc(ex + eyeR * 0.24, eyeY + eyeR * 0.24, eyeR * 0.14, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    if (!peekingOnly) {
+        // Pink cheeks, tiny triangle nose, ":3" smile
+        ctx.fillStyle = 'rgba(244, 114, 182, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(-0.12, 0.062, 0.036, 0.020, 0, 0, Math.PI * 2);
+        ctx.ellipse(0.12, 0.062, 0.036, 0.020, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#FB7185';
+        ctx.beginPath();
+        ctx.moveTo(-0.022, 0.056);
+        ctx.lineTo(0.022, 0.056);
+        ctx.lineTo(0, 0.080);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 0.015;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 0.078);
+        ctx.lineTo(0, 0.095);
+        ctx.moveTo(-0.034, 0.098);
+        ctx.quadraticCurveTo(-0.017, 0.115, 0, 0.095);
+        ctx.quadraticCurveTo(0.017, 0.115, 0.034, 0.098);
+        ctx.stroke();
+
+        // Whiskers
+        ctx.lineWidth = 0.011;
+        for (const dir of [-1, 1]) {
+            ctx.beginPath();
+            ctx.moveTo(dir * 0.15, 0.042); ctx.lineTo(dir * 0.25, 0.026);
+            ctx.moveTo(dir * 0.15, 0.068); ctx.lineTo(dir * 0.255, 0.072);
+            ctx.stroke();
+        }
+    }
+
+    ctx.restore();
+}
+
+/**
+ * Draw compact tilted paw emblem inside pet cloud card.
+ */
+function _drawMiniPawPrint(ctx, cx, cy, scale, fillCol) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.22);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = fillCol;
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 0.11;
+    ctx.beginPath();
+    ctx.ellipse(0, 0.16, 0.30, 0.23, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    for (const [tx, ty] of [[-0.30, -0.12], [-0.10, -0.26], [0.10, -0.26], [0.30, -0.12]]) {
+        ctx.beginPath();
+        ctx.ellipse(tx, ty, 0.105, 0.135, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+/**
+ * Draw 5-point mini star helper inside normalized [-0.5, +0.5] coordinates.
+ */
+function _drawNormalizedStar(ctx, cx, cy, outerR, fillCol) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = fillCol;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+        const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+        const r = i % 2 === 0 ? outerR : outerR * 0.42;
+        const px = Math.cos(ang) * r;
+        const py = Math.sin(ang) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+}
+
+/**
+ * Draw mini 6-spoke snowflake helper inside normalized [-0.5, +0.5] coordinates.
+ */
+function _drawNormalizedSnowflake(ctx, cx, cy, r, strokeCol) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = strokeCol;
+    ctx.lineWidth = r * 0.22;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+        const ang = (i * Math.PI) / 3;
+        const dx = Math.cos(ang) * r;
+        const dy = Math.sin(ang) * r;
+        ctx.beginPath();
+        ctx.moveTo(-dx, -dy);
+        ctx.lineTo(dx, dy);
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+/**
+ * Render Facebook Reel 1731465578313598 perimeter Christmas stickers in normalized [-0.5, +0.5] coords.
+ */
+function _drawXmasFbPerimeterStickerCanvas(ctx, spec, opts = {}, t = 0, _drawSize = 120) {
+    const id = spec.id;
+    const timeVal = Math.max(0, Number(t) || 0);
+    const pulse = 0.85 + 0.15 * Math.sin(timeVal * 4.4);
+    ctx.save();
+
+    if (id === 'xmas_comic_santa_hat') {
+        // Left-leaning comic black-outlined red Santa hat with drooping lower-left pom-pom
+        ctx.save();
+        ctx.rotate(-0.18);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Red cone + folded left tip
+        ctx.fillStyle = _holidayLinGrad(ctx, -0.15, -0.35, 0.28, 0.16, [
+            [0, '#EF4444'],
+            [0.58, '#DC2626'],
+            [1, '#991B1B'],
+        ], '#DC2626');
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 0.024;
+        ctx.beginPath();
+        ctx.moveTo(-0.34, 0.16);
+        ctx.quadraticCurveTo(-0.36, -0.20, -0.02, -0.34);
+        ctx.quadraticCurveTo(0.28, -0.38, 0.36, -0.02);
+        ctx.quadraticCurveTo(0.32, 0.12, 0.26, 0.14);
+        ctx.quadraticCurveTo(0.0, 0.08, -0.34, 0.16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Drooping fold triangle reaching lower-left pom-pom
+        ctx.fillStyle = '#B91C1C';
+        ctx.beginPath();
+        ctx.moveTo(-0.32, 0.04);
+        ctx.quadraticCurveTo(-0.42, 0.16, -0.34, 0.25);
+        ctx.quadraticCurveTo(-0.22, 0.18, -0.18, 0.08);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Subtle inner crease line
+        ctx.strokeStyle = '#7F1D1D';
+        ctx.lineWidth = 0.013;
+        ctx.beginPath();
+        ctx.moveTo(-0.08, -0.22);
+        ctx.quadraticCurveTo(-0.12, -0.06, 0.04, 0.02);
+        ctx.stroke();
+
+        // Fluffy scalloped white cuff trim
+        ctx.fillStyle = _holidayLinGrad(ctx, -0.32, 0.08, 0.34, 0.28, [
+            [0, '#FFFFFF'],
+            [0.75, '#FAF8F5'],
+            [1, '#E2E8F0'],
+        ], '#FFFFFF');
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 0.024;
+        ctx.beginPath();
+        ctx.moveTo(-0.30, 0.16);
+        ctx.bezierCurveTo(-0.33, 0.04, -0.14, 0.02, -0.06, 0.06);
+        ctx.bezierCurveTo(0.06, 0.01, 0.22, 0.03, 0.32, 0.10);
+        ctx.bezierCurveTo(0.39, 0.17, 0.35, 0.28, 0.22, 0.26);
+        ctx.bezierCurveTo(0.08, 0.30, -0.06, 0.28, -0.16, 0.25);
+        ctx.bezierCurveTo(-0.27, 0.26, -0.33, 0.22, -0.30, 0.16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Puffy round white pom-pom hanging on lower-left tip
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(-0.36, 0.27, 0.092, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+    } else if (id === 'xmas_gold_hanging_silhouettes') {
+        // Translucent flat matte-gold silhouettes hanging from top edge on thin vertical strings
+        const goldCol = 'rgba(220, 166, 30, 0.90)';
+        ctx.fillStyle = goldCol;
+        ctx.strokeStyle = goldCol;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        const drawString = (sx, topY, botY) => {
+            ctx.lineWidth = 0.014;
+            ctx.beginPath();
+            ctx.moveTo(sx, topY);
+            ctx.lineTo(sx, botY);
+            ctx.stroke();
+        };
+        const drawMiniSilhouetteGift = (gx, gy, s) => {
+            ctx.fillRect(gx - s * 0.5, gy - s * 0.42, s, s * 0.24);
+            ctx.fillRect(gx - s * 0.44, gy - s * 0.12, s * 0.88, s * 0.54);
+            ctx.beginPath();
+            ctx.ellipse(gx - s * 0.18, gy - s * 0.50, s * 0.18, s * 0.10, -0.45, 0, Math.PI * 2);
+            ctx.ellipse(gx + s * 0.18, gy - s * 0.50, s * 0.18, s * 0.10, 0.45, 0, Math.PI * 2);
+            ctx.fill();
+        };
+
+        // 1) Top-left mini gift box silhouette
+        drawString(-0.34, -0.48, -0.14);
+        drawMiniSilhouetteGift(-0.34, -0.04, 0.20);
+
+        // 2) Middle-left tiered silhouette Christmas tree on long thread
+        drawString(-0.10, -0.48, -0.02);
+        ctx.beginPath();
+        ctx.moveTo(-0.10, -0.04);
+        ctx.lineTo(-0.20, 0.09); ctx.lineTo(-0.14, 0.09);
+        ctx.lineTo(-0.24, 0.21); ctx.lineTo(-0.16, 0.21);
+        ctx.lineTo(-0.27, 0.34); ctx.lineTo(0.07, 0.34);
+        ctx.lineTo(-0.04, 0.21); ctx.lineTo(0.04, 0.21);
+        ctx.lineTo(-0.06, 0.09); ctx.lineTo(0.00, 0.09);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillRect(-0.125, 0.34, 0.05, 0.07);
+
+        // 3) Center-right hanging 5-point gold star silhouette
+        drawString(0.11, -0.48, 0.12);
+        _drawNormalizedStar(ctx, 0.11, 0.24, 0.135, goldCol);
+
+        // 4) Upper staggered silhouette gift box
+        drawString(0.24, -0.48, -0.18);
+        drawMiniSilhouetteGift(0.24, -0.10, 0.16);
+
+        // 5) Rightmost round Christmas bauble silhouette
+        drawString(0.39, -0.48, -0.06);
+        ctx.fillRect(0.365, -0.07, 0.05, 0.04);
+        ctx.beginPath();
+        ctx.arc(0.39, 0.06, 0.105, 0, Math.PI * 2);
+        ctx.fill();
+    } else if (id === 'xmas_isometric_gift_box') {
+        // 2D Isometric pine-green gift box with cream-white lid, crimson ribbon cross/bow, gold stars & snowflakes
+        ctx.lineJoin = 'round';
+        // Soft ground oval shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0.42, 0.38, 0.075, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Box front-left face (medium pine green) & front-right face (darker forest green)
+        ctx.fillStyle = '#3C7A47';
+        ctx.beginPath();
+        ctx.moveTo(-0.34, -0.02);
+        ctx.lineTo(0.0, 0.12);
+        ctx.lineTo(0.0, 0.42);
+        ctx.lineTo(-0.34, 0.28);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#26532E';
+        ctx.beginPath();
+        ctx.moveTo(0.0, 0.12);
+        ctx.lineTo(0.34, -0.02);
+        ctx.lineTo(0.34, 0.28);
+        ctx.lineTo(0.0, 0.42);
+        ctx.closePath();
+        ctx.fill();
+
+        // Vertical crimson ribbon bands down both front faces
+        ctx.fillStyle = '#C92434';
+        ctx.beginPath();
+        ctx.moveTo(-0.20, 0.04); ctx.lineTo(-0.13, 0.07);
+        ctx.lineTo(-0.13, 0.365); ctx.lineTo(-0.20, 0.335);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#A31B29';
+        ctx.beginPath();
+        ctx.moveTo(0.13, 0.07); ctx.lineTo(0.20, 0.04);
+        ctx.lineTo(0.20, 0.335); ctx.lineTo(0.13, 0.365);
+        ctx.closePath();
+        ctx.fill();
+
+        // Tiny gold stars & crisp white snowflakes patterned onto box sides
+        _drawNormalizedStar(ctx, -0.265, 0.23, 0.032, '#FACC15');
+        _drawNormalizedStar(ctx, -0.065, 0.28, 0.034, '#FACC15');
+        _drawNormalizedStar(ctx, 0.07, 0.18, 0.030, '#EAB308');
+        _drawNormalizedStar(ctx, 0.27, 0.22, 0.032, '#EAB308');
+        _drawNormalizedSnowflake(ctx, -0.07, 0.16, 0.030, 'rgba(255,255,255,0.92)');
+        _drawNormalizedSnowflake(ctx, -0.27, 0.11, 0.026, 'rgba(255,255,255,0.85)');
+        _drawNormalizedSnowflake(ctx, 0.27, 0.10, 0.028, 'rgba(255,255,255,0.85)');
+        _drawNormalizedSnowflake(ctx, 0.07, 0.31, 0.026, 'rgba(255,255,255,0.85)');
+
+        // Overhanging cream-white box lid (top diamond + shaded left/right lid lips)
+        ctx.fillStyle = '#E5DFD3';
+        ctx.beginPath();
+        ctx.moveTo(-0.37, -0.09); ctx.lineTo(0, 0.06);
+        ctx.lineTo(0, 0.15); ctx.lineTo(-0.37, 0.00);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#D6CFC1';
+        ctx.beginPath();
+        ctx.moveTo(0, 0.06); ctx.lineTo(0.37, -0.09);
+        ctx.lineTo(0.37, 0.00); ctx.lineTo(0, 0.15);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#FAF6EE';
+        ctx.beginPath();
+        ctx.moveTo(-0.37, -0.09); ctx.lineTo(0, -0.24);
+        ctx.lineTo(0.37, -0.09); ctx.lineTo(0, 0.06);
+        ctx.closePath();
+        ctx.fill();
+
+        // Diagonal crimson-red cross ribbons over lid + lid lips
+        ctx.fillStyle = '#C92434';
+        ctx.beginPath();
+        ctx.moveTo(-0.21, -0.025); ctx.lineTo(0.15, -0.175);
+        ctx.lineTo(0.22, -0.145); ctx.lineTo(-0.14, 0.005);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-0.22, -0.145); ctx.lineTo(0.14, 0.005);
+        ctx.lineTo(0.21, -0.025); ctx.lineTo(-0.15, -0.175);
+        ctx.closePath();
+        ctx.fill();
+
+        // Red ribbon stripes wrapping down front lid lips
+        ctx.fillStyle = '#DC2626';
+        ctx.fillRect(-0.21, -0.015, 0.075, 0.09);
+        ctx.fillStyle = '#991B1B';
+        ctx.fillRect(0.135, -0.015, 0.075, 0.09);
+
+        // Crisp multi-loop crimson ribbon bow + drooping tails atop center
+        for (const dir of [-1, 1]) {
+            ctx.fillStyle = '#DC2626';
+            ctx.beginPath();
+            ctx.ellipse(dir * 0.14, -0.22, 0.14, 0.068, dir * 0.25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#EF4444';
+            ctx.beginPath();
+            ctx.ellipse(dir * 0.125, -0.23, 0.095, 0.036, dir * 0.22, 0, Math.PI * 2);
+            ctx.fill();
+            // Ribbon tail
+            ctx.fillStyle = '#B91C1C';
+            ctx.beginPath();
+            ctx.moveTo(dir * 0.03, -0.16);
+            ctx.lineTo(dir * 0.20, -0.06);
+            ctx.lineTo(dir * 0.16, -0.02);
+            ctx.lineTo(0, -0.13);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.fillStyle = '#EF4444';
+        ctx.beginPath();
+        ctx.arc(0, -0.19, 0.048, 0, Math.PI * 2);
+        ctx.fill();
+    } else if (id === 'xmas_curly_fairy_lights') {
+        // Thin charcoal-black wire with playful curly loop-de-loops & alternating red/yellow/cyan/green fairy bulbs
+        ctx.strokeStyle = '#1E293B';
+        ctx.lineWidth = 0.014;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-0.48, -0.02);
+        ctx.bezierCurveTo(-0.36, 0.06, -0.26, 0.04, -0.23, -0.04);
+        ctx.bezierCurveTo(-0.20, -0.11, -0.28, -0.11, -0.26, -0.02);
+        ctx.bezierCurveTo(-0.24, 0.07, -0.04, 0.08, 0.05, -0.03);
+        ctx.bezierCurveTo(0.11, -0.10, 0.02, -0.11, 0.04, -0.02);
+        ctx.bezierCurveTo(0.07, 0.08, 0.24, 0.08, 0.34, -0.02);
+        ctx.bezierCurveTo(0.40, -0.07, 0.44, 0.04, 0.48, -0.01);
+        ctx.stroke();
+
+        const bulbs = [
+            { x: -0.44, y: 0.00, col: '#EF4444', ang: 0.25 },
+            { x: -0.35, y: 0.04, col: '#38BDF8', ang: -0.15 },
+            { x: -0.24, y: -0.08, col: '#FACC15', ang: -0.35 },
+            { x: -0.16, y: 0.05, col: '#4ADE80', ang: 0.2 },
+            { x: -0.08, y: 0.04, col: '#EF4444', ang: -0.2 },
+            { x: 0.00, y: 0.01, col: '#FACC15', ang: 0.1 },
+            { x: 0.07, y: -0.07, col: '#38BDF8', ang: 0.3 },
+            { x: 0.16, y: 0.05, col: '#EF4444', ang: -0.22 },
+            { x: 0.25, y: 0.04, col: '#4ADE80', ang: 0.18 },
+            { x: 0.34, y: -0.02, col: '#FACC15', ang: -0.15 },
+            { x: 0.43, y: 0.01, col: '#38BDF8', ang: 0.25 },
+        ];
+        for (let bi = 0; bi < bulbs.length; bi++) {
+            const b = bulbs[bi];
+            const bPulse = 0.78 + 0.22 * Math.sin(timeVal * 4.5 + bi * 0.9);
+            const [br, bg, bb] = _hexToRgbTuple(b.col);
+            ctx.save();
+            ctx.translate(b.x, b.y);
+            ctx.rotate(b.ang);
+            // Subtle warm halo
+            const halo = _holidayRadGrad(ctx, 0, -0.032, 0.004, 0, -0.032, 0.065 * pulse, [
+                [0, `rgba(${br},${bg},${bb},${(0.55 * bPulse).toFixed(3)})`],
+                [1, `rgba(${br},${bg},${bb},0)`],
+            ], 'transparent');
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(0, -0.032, 0.065 * pulse, 0, Math.PI * 2);
+            ctx.fill();
+            // Dark socket base
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(-0.011, -0.014, 0.022, 0.014);
+            // Teardrop bulb
+            ctx.fillStyle = b.col;
+            ctx.beginPath();
+            ctx.ellipse(0, -0.036, 0.016, 0.026, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(-0.005, -0.044, 0.005, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+
+    ctx.restore();
+}
+
+/**
+ * Fit & draw 1-2 lines of bold uppercase comic text inside a normalized pet icon.
+ */
+function _drawPetComicLines(ctx, lines, cfg) {
+    if (typeof ctx.fillText !== 'function') return;
+    const measureW = (txt, fz) => (typeof ctx.measureText === 'function' ? ctx.measureText(txt).width : txt.length * fz * 0.62);
+    const drawTextSafe = (txt, yPos, fillCol, strokeCol, strokeW) => {
+        if (strokeCol && strokeW > 0 && typeof ctx.strokeText === 'function') {
+            ctx.lineWidth = strokeW;
+            ctx.strokeStyle = strokeCol;
+            ctx.strokeText(txt, 0, yPos);
+        }
+        ctx.fillStyle = fillCol;
+        ctx.fillText(txt, 0, yPos);
+    };
+    ctx.save();
+    ctx.translate(0, cfg.yOffset);
+    ctx.scale(0.01, 0.01);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    const fontStack = '"Fredoka", "Comic Sans MS", "Montserrat", "Arial Black", sans-serif';
+    if (lines.length >= 2) {
+        for (let li = 0; li < 2; li++) {
+            const txt = lines[li].toUpperCase();
+            let fz = li === 0 ? cfg.topSize : cfg.botSize;
+            ctx.font = `900 ${fz}px ${fontStack}`;
+            const m = measureW(txt, fz);
+            if (m > cfg.maxWidth && m > 0) {
+                fz = Math.max(7.2, fz * (cfg.maxWidth / m));
+                ctx.font = `900 ${fz.toFixed(1)}px ${fontStack}`;
+            }
+            const yy = li === 0 ? cfg.topY : cfg.botY;
+            const fillCol = li === 0 ? cfg.topFill : cfg.botFill;
+            const strokeCol = li === 0 ? cfg.topOutlineCol : cfg.botOutlineCol;
+            const strokeW = li === 0 ? cfg.topOutlineWidth : cfg.botOutlineWidth;
+            drawTextSafe(txt, yy, fillCol, strokeCol, strokeW);
+        }
+    } else {
+        const txt = lines[0].toUpperCase();
+        let fz = cfg.singleSize;
+        ctx.font = `900 ${fz}px ${fontStack}`;
+        const m = measureW(txt, fz);
+        if (m > cfg.maxWidth && m > 0) {
+            fz = Math.max(8, fz * (cfg.maxWidth / m));
+            ctx.font = `900 ${fz.toFixed(1)}px ${fontStack}`;
+        }
+        drawTextSafe(txt, cfg.singleY, cfg.singleFill, cfg.botOutlineCol, cfg.singleOutlineWidth);
+    }
+    ctx.restore();
+}
+
+/**
+ * Render Facebook Reel 968796438953559 kawaii pet cloud cards & editable comic kitty badges.
+ */
+function _drawPetTitleCardStickerCanvas(ctx, spec, opts = {}, t = 0, _drawSize = 120) {
+    const timeVal = Math.max(0, Number(t) || 0);
+    const accentHex = /^#[0-9a-f]{3,8}$/i.test(String(opts.glowColor || '').trim())
+        ? String(opts.glowColor).trim()
+        : (spec.accent || '#38BDF8');
+    const [ar, ag, ab] = _hexToRgbTuple(accentHex);
+    const lines = _splitPetCardLines(opts.text, spec.defaultText);
+    const wiggle = Math.sin(timeVal * 3.4) * 0.045;
+    const bob = Math.sin(timeVal * 2.8) * 0.015;
+    const pulse = 0.92 + 0.08 * Math.sin(timeVal * 4.2);
+
+    ctx.save();
+    ctx.translate(0, bob);
+
+    if (spec.mode === 'cloud') {
+        // Organic fluffy cloud speech card with peeking kitty ears & paws + editable comic title
+        const halo = _holidayRadGrad(ctx, 0, 0.06, 0.04, 0, 0.06, 0.48, [
+            [0, `rgba(${ar},${ag},${ab},0.28)`],
+            [0.65, `rgba(${ar},${ag},${ab},0.10)`],
+            [1, `rgba(${ar},${ag},${ab},0)`],
+        ], 'transparent');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0.05, 0.48, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Peeking kitty head sitting atop cloud rim
+        _drawKawaiiCatHead(ctx, spec, { cx: 0, cy: -0.22, scale: 0.78, wiggle, peekingOnly: true });
+
+        // Fluffy scalloped cloud contour path
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(-0.34, -0.09);
+        ctx.bezierCurveTo(-0.39, -0.20, -0.18, -0.25, -0.08, -0.18);
+        ctx.bezierCurveTo(-0.02, -0.23, 0.04, -0.23, 0.10, -0.18);
+        ctx.bezierCurveTo(0.22, -0.25, 0.41, -0.19, 0.36, -0.07);
+        ctx.bezierCurveTo(0.47, -0.01, 0.47, 0.17, 0.36, 0.23);
+        ctx.bezierCurveTo(0.39, 0.34, 0.21, 0.39, 0.11, 0.33);
+        ctx.bezierCurveTo(0.03, 0.39, -0.05, 0.39, -0.13, 0.33);
+        ctx.bezierCurveTo(-0.24, 0.39, -0.41, 0.33, -0.37, 0.22);
+        ctx.bezierCurveTo(-0.47, 0.16, -0.47, -0.03, -0.34, -0.09);
+        ctx.closePath();
+
+        // Outer offset shadow/accent ring
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = 0.048;
+        ctx.stroke();
+
+        // Crisp pastel cream fill + dark comic ink border
+        ctx.fillStyle = _holidayLinGrad(ctx, 0, -0.22, 0, 0.38, [
+            [0, '#FFFFFF'],
+            [0.72, '#FFFDF9'],
+            [1, _mixStickerHex('#FFFFFF', accentHex, 0.14)],
+        ], '#FFFFFF');
+        ctx.fill();
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 0.022;
+        ctx.stroke();
+        ctx.restore();
+
+        // Peeking tiny paws gripping top edge
+        for (const px of [-0.145, 0.145]) {
+            ctx.fillStyle = spec.furPatch || '#FFFFFF';
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 0.016;
+            ctx.beginPath();
+            ctx.ellipse(px, -0.165, 0.050, 0.032, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        // Corner paw print top-left, comic spark ticks top-right, heart bottom-right
+        _drawMiniPawPrint(ctx, -0.30, -0.055, 0.105, accentHex);
+        ctx.save();
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = 0.018;
+        ctx.lineCap = 'round';
+        for (const [x0, y0, x1, y1] of [
+            [0.29, -0.13, 0.34, -0.18],
+            [0.34, -0.08, 0.41, -0.10],
+            [0.33, -0.02, 0.40, 0.01],
+        ]) {
+            ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        }
+        // Small cute heart bottom-right
+        ctx.translate(0.30, 0.25);
+        ctx.scale(0.085 * pulse, 0.085 * pulse);
+        ctx.fillStyle = '#FB7185';
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 0.16;
+        ctx.beginPath();
+        ctx.moveTo(0, 0.36);
+        ctx.bezierCurveTo(-0.55, 0.02, -0.62, -0.52, -0.24, -0.58);
+        ctx.bezierCurveTo(-0.08, -0.60, 0, -0.44, 0, -0.34);
+        ctx.bezierCurveTo(0, -0.44, 0.08, -0.60, 0.24, -0.58);
+        ctx.bezierCurveTo(0.62, -0.52, 0.55, 0.02, 0, 0.36);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Cloud comic title lines rendered via x100 sub-coord scale for razor-sharp Canvas2D typography
+        _drawPetComicLines(ctx, lines, {
+            yOffset: 0.085,
+            maxWidth: 64,
+            singleSize: 16.5,
+            topSize: 12.5,
+            botSize: 15,
+            topY: -9.5,
+            botY: 7.5,
+            singleY: -1,
+            topFill: '#111827',
+            botFill: _mixStickerHex(accentHex, '#FFF7ED', 0.18),
+            singleFill: _mixStickerHex(accentHex, '#FFFBEB', 0.18),
+            topOutlineCol: null,
+            botOutlineCol: '#111827',
+            topOutlineWidth: 0,
+            botOutlineWidth: 3.8,
+            singleOutlineWidth: 3.8,
+        });
+    } else {
+        // Kawaii Kitty Big Icon Badge + 2-Line Stacked Editable Comic Title (Oreo y Bart style)
+        const aura = _holidayRadGrad(ctx, 0, -0.09, 0.04, 0, -0.09, 0.44, [
+            [0, `rgba(${ar},${ag},${ab},0.34)`],
+            [0.58, `rgba(${ar},${ag},${ab},0.12)`],
+            [1, `rgba(${ar},${ag},${ab},0)`],
+        ], 'transparent');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, -0.09, 0.44, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Circular badge backdrop ring + kawaii portrait
+        ctx.fillStyle = _holidayLinGrad(ctx, -0.22, -0.32, 0.22, 0.14, [
+            [0, _mixStickerHex('#FFFFFF', accentHex, 0.25)],
+            [1, _mixStickerHex(accentHex, '#FFFFFF', 0.65)],
+        ], '#F8FAFC');
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = 0.024;
+        ctx.beginPath();
+        ctx.arc(0, -0.10, 0.285, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Cute cat portrait inside + overlapping top ears
+        _drawKawaiiCatHead(ctx, spec, { cx: 0, cy: -0.095, scale: 1.05, wiggle, peekingOnly: false });
+
+        // Cute waving tiny paws at rim of badge
+        for (const dir of [-1, 1]) {
+            ctx.fillStyle = spec.furPatch || '#FFFFFF';
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 0.016;
+            ctx.beginPath();
+            ctx.ellipse(dir * 0.155, 0.115, 0.056, 0.038, dir * -0.25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        // Stacked heavy outline comic title below portrait (white line 1 + accent line 2)
+        _drawPetComicLines(ctx, lines, {
+            yOffset: 0.285,
+            maxWidth: 86,
+            singleSize: 16.5,
+            topSize: 15.5,
+            botSize: 13.5,
+            topY: -7.5,
+            botY: 9.0,
+            singleY: 0,
+            topFill: '#FFFFFF',
+            botFill: _mixStickerHex(accentHex, '#FEF08A', 0.25),
+            singleFill: _mixStickerHex('#FFFFFF', accentHex, 0.22),
+            topOutlineCol: '#090D16',
+            botOutlineCol: '#090D16',
+            topOutlineWidth: 4.2,
+            botOutlineWidth: 4.2,
+            singleOutlineWidth: 4.4,
+        });
+    }
+
+    ctx.restore();
 }
 
 /**
@@ -6329,6 +7291,31 @@ function _drawClassicWritingTipLocal(ctx, kind) {
         for (const ld of leaves) {
             shape(ld, '#8a9a86', '#4f5e4a', .014);
         }
+    } else if (kind === 'santa_hat') {
+        // 🎅 圣诞帽游标 (FB 1341539294764375 同款：独立微斜绒边圣诞红帽，左沿贴齐当前字尾不遮字)
+        ctx.save();
+        ctx.translate(0.32, -0.22);
+        ctx.rotate(-0.24);
+        ctx.scale(1.06, 1.06);
+        // 鲜红绒感锥形帽身 + 垂坠帽尖
+        shape('M-0.28,0.06 Q-0.18,-0.44 0.14,-0.62 Q0.36,-0.70 0.48,-0.46 Q0.34,-0.46 0.24,-0.28 Q0.24,-0.08 0.28,0.06 Z', '#E11D48', '#450A0A', 0.024);
+        // 左侧丝绒受光高光折痕
+        shape('M-0.17,-0.02 Q-0.08,-0.34 0.12,-0.50 Q0.02,-0.28 -0.05,-0.02 Z', 'rgba(255,255,255,0.28)', null, 0);
+        // 帽尖洁白蓬松大毛球
+        ctx.fillStyle = '#FFFDF9';
+        ctx.strokeStyle = '#7F1D1D';
+        ctx.lineWidth = 0.020;
+        ctx.beginPath();
+        ctx.arc(0.49, -0.45, 0.125, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.beginPath();
+        ctx.arc(0.45, -0.49, 0.048, 0, Math.PI * 2);
+        ctx.fill();
+        // 底部弧形蓬松白绒帽檐（云朵扇贝感）
+        shape('M-0.34,0.02 Q-0.36,0.18 -0.22,0.18 Q-0.10,0.22 0.0,0.19 Q0.12,0.22 0.24,0.18 Q0.36,0.18 0.34,0.02 Q0.16,-0.05 0.0,-0.04 Q-0.16,-0.05 -0.34,0.02 Z', '#FFFDF9', '#7F1D1D', 0.022);
+        ctx.restore();
     } else {
         // 🪶 默认复古羽毛笔 (quill)
         shape('M.05-.07 C.2-.48 .23-.87 .54-1.15 C.66-1.32 .82-1.4 .97-1.44 C1.04-1.02 .81-.55 .43-.3 Z', '#eee8d9', '#7e7264', .018);
@@ -6346,7 +7333,7 @@ const CLASSIC_TIP_DIRECT_SET = new Set([
     'quill', 'rose', 'fountain_pen', 'brush', 'pencil', 'sparkle_wand',
     'butterfly', 'candle_flame', 'dove', 'heart', 'leaf', 'sakura',
     'crown', 'music_note', 'cross_light', 'feather_gold',
-    'candy_cane', 'christmas_tree', 'holly_berry', 'snowflake_wand', 'santa_feather',
+    'candy_cane', 'christmas_tree', 'holly_berry', 'snowflake_wand', 'santa_feather', 'santa_hat',
     'us_flag_shield', 'purple_heart_medal', 'bald_eagle_crest', 'veteran_poppy', 'military_dog_tag',
     'maple_leaf', 'wheat_stalk', 'acorn', 'minimal_pumpkin', 'warm_mug', 'olive_branch',
 ]);
@@ -6366,8 +7353,13 @@ function drawSpeechWritingTip(ctx, kind, x, y, size, angle, time = 0) {
     if (CLASSIC_TIP_DIRECT_SET.has(kind)) {
         _drawClassicWritingTipLocal(ctx, kind);
     } else if (HOLIDAY_ICON_SET.has(kind)) {
+        const isMorphBadge = kind.startsWith('morph_');
         const isWideBadge = kind.startsWith('nye_') || kind.startsWith('lux_') || kind.startsWith('warn_');
-        drawHolidayStickerIcon(ctx, kind, isWideBadge ? 0.64 : 0.44, isWideBadge ? -0.56 : -0.46, isWideBadge ? 0.90 : 0.94, { angleDeg: 0, time: t });
+        if (isMorphBadge) {
+            drawHolidayStickerIcon(ctx, kind, 0.82, -0.82, 0.72, { angleDeg: 0, time: t });
+        } else {
+            drawHolidayStickerIcon(ctx, kind, isWideBadge ? 0.64 : 0.44, isWideBadge ? -0.56 : -0.46, isWideBadge ? 0.90 : 0.94, { angleDeg: 0, time: t });
+        }
     } else {
         _drawClassicWritingTipLocal(ctx, 'quill');
     }
@@ -6997,7 +7989,7 @@ class ReelsCanvasRenderer {
         const fontFamily = s.font_family || 'Arial';
         const fallbackFamily = _resolveGenericFallback(fontFamily);
         const fontWeight = _resolveFontWeight(s.font_weight, s.bold !== false ? 700 : 400, s.bold);
-        const fontSize = s.fontsize || 74;
+        const fontSize = s.fontsize || 70;
         const italic = s.italic || false;
         // Drawing Arabic-family scripts character-by-character breaks joining.
         // Preserve shaped glyph runs in RTL mode and ignore manual letter spacing.
@@ -8588,6 +9580,17 @@ class ReelsCanvasRenderer {
                 }
                 let wordColor = isHighlight ? highColor : textColor;
                 let wordStrokeColor = outlineColor;
+                if (s.dim_to_white_karaoke && !isTypewriter && !isMetronome && currentTime != null) {
+                    if (currentTime < wordStart) {
+                        wordColor = textColor || '#6E6E6E';
+                    } else {
+                        const rampDur = Math.max(0.08, Math.min(0.22, (wordEnd - wordStart) * 0.85 || 0.18));
+                        const frac = Math.max(0, Math.min(1, (currentTime - wordStart) / rampDur));
+                        wordColor = frac >= 0.99
+                            ? (highColor || '#FFFFFF')
+                            : _mixStickerHex(textColor || '#6E6E6E', highColor || '#FFFFFF', frac);
+                    }
+                }
                 let typewriterPartial = null;
                 let zoomTwActivePop = null;
 
@@ -8889,6 +9892,10 @@ class ReelsCanvasRenderer {
                                     ctx.translate(chCx, chCy);
                                     ctx.scale(tf.scaleX, tf.scaleY);
                                     ctx.translate(-chCx, -chCy);
+                                }
+                                if (tf.blurPx > 0.2) {
+                                    const prevFilter = ctx.filter || 'none';
+                                    ctx.filter = (prevFilter !== 'none' ? `${prevFilter} ` : '') + `blur(${tf.blurPx.toFixed(1)}px)`;
                                 }
                                 this._drawWord(ctx, ch, charX, textDrawY, wordColor,
                                     useStroke && !s.stroke_expand_enabled, wordStrokeColor, borderW, outlineAlpha,
@@ -9203,6 +10210,12 @@ class ReelsCanvasRenderer {
             this._drawSentenceFaithCompanionIcons(ctx, s, segment, currentTime, videoW, videoH, cx, rectY, globalAlpha);
         }
 
+        // ── 随句大Emoji徽章 (FB 2614781205703005 同款：字幕卡片上方微倾展示1-2个大彩色Emoji) ──
+        if ((s.subtitle_phrase_emoji_mode === 'auto' || Array.isArray(segment?.emoji_badge))
+            && !style?._ambient_text_final_pass && !style?._writingPart) {
+            this._drawSubtitlePhraseEmojiBadge(ctx, s, segment, currentTime, cx, s.use_box ? rectY : tightContentTop, fontSize, globalAlpha);
+        }
+
         ctx.restore();
 
         // 同一段内后出现单词的环境光可能覆盖先画出的字。再绘制一遍没有
@@ -9211,6 +10224,60 @@ class ReelsCanvasRenderer {
             this.renderSubtitle({ ...s, ambient_glow_enabled: false, _ambient_text_final_pass: true },
                 segment, currentTime, videoW, videoH, true);
         }
+    }
+
+    _resolveSubtitlePhraseEmojis(rawText = '') {
+        const t = String(rawText || '').trim().toLowerCase();
+        if (!t) return [];
+        const rules = [
+            [/\b(bank|account|money|overflow|wealth|prosper|blessings?|abundan|rich|gold|miracle|dollar)\b|钱|财富|丰盛|银行/, ['🏦', '💼']],
+            [/\b(send|share|video|reel|watch|post|save|forward)\b|转发|视频|分享/, ['📽️', '🚀']],
+            [/\b(yes|amen|affirm|type|comment|claim|receive|agree|believe)\b|阿门|回应|留言/, ['👍']],
+            [/\b(pray|god|lord|jesus|grace|holy|church|heaven|faith|spirit)\b|祷告|上帝|耶稣|教会|恩典/, ['🙏', '✨']],
+            [/\b(christmas|xmas|december|santa|holiday|noel|joy|peace)\b|圣诞|平安/, ['🎄', '🎁']],
+            [/\b(2026|2027|new\s*year|november|january|month|today|soon|coming)\b|新年|跨年/, ['🗓️', '📢']],
+            [/\b(love|family|home|heart|mother|wife|child)\b|爱|家庭|温暖/, ['❤️', '✨']],
+            [/\b(unlimited|power|fire|big|something|great|huge|turnaround)\b|大|奇迹|火/, ['✨', '🚀']],
+        ];
+        for (const [rx, emojis] of rules) {
+            if (rx.test(t)) return emojis;
+        }
+        return ['✨'];
+    }
+
+    _drawSubtitlePhraseEmojiBadge(ctx, style, segment, currentTime, blockCx, blockTopY, fontSize = 60, globalAlpha = 1.0) {
+        if (!ctx || typeof ctx.fillText !== 'function') return;
+        const custom = Array.isArray(segment?.emoji_badge) && segment.emoji_badge.length
+            ? segment.emoji_badge
+            : this._resolveSubtitlePhraseEmojis(segment?.edited_text || segment?.text || '');
+        if (!custom || !custom.length) return;
+        const emojis = custom.slice(0, 2);
+        const segStart = Number(segment?.start) || 0;
+        const tLoc = currentTime == null ? 0.35 : Math.max(0, Number(currentTime) - segStart);
+        const popP = tLoc < 0.16 ? (0.55 + 0.45 * Math.min(1, tLoc / 0.16)) : 1.0;
+        const emojiSize = Math.max(38, Math.round(fontSize * 1.18 * popP));
+        const anchorY = Math.max(emojiSize * 0.72, Number(blockTopY || 900) - Math.round(fontSize * 0.78));
+        const gap = emojis.length > 1 ? emojiSize * 0.68 : 0;
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, globalAlpha));
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `${emojiSize}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 3;
+        emojis.forEach((em, idx) => {
+            const offsetDir = emojis.length === 1 ? 0 : (idx === 0 ? -1 : 1);
+            const ex = blockCx + offsetDir * gap;
+            const rot = emojis.length === 1 ? -0.08 : (idx === 0 ? -0.18 : 0.18);
+            ctx.save();
+            ctx.translate(ex, anchorY);
+            ctx.rotate(rot);
+            ctx.fillText(em, 0, 0);
+            ctx.restore();
+        });
+        ctx.restore();
     }
 
     // ─── Structured Per-Sentence Faith Companion Icon Renderer ───
@@ -10534,7 +11601,7 @@ class ReelsCanvasRenderer {
         const fw = (typeof _resolveFontWeight === 'function') ? _resolveFontWeight(s.font_weight, s.bold !== false ? 700 : 400, s.bold) : 700;
         
         const baseStyleConfig = {
-            fontsize: s.fontsize || 74,
+            fontsize: s.fontsize || 70,
             color: s.color || s.color_text || '#FFFFFF',
             bold: (fw >= 600),
             font_weight: fw,
@@ -11945,7 +13012,7 @@ class ReelsCanvasRenderer {
 
             ctx.save();
 
-            const scaledFontSize = (s.fontsize || 74) * group.scale;
+            const scaledFontSize = (s.fontsize || 70) * group.scale;
             const fontStr = `${italic ? 'italic ' : ''}${fontWeight} ${scaledFontSize}px "${fontFamily}", ${fallbackFamily}`;
             ctx.font = fontStr;
             ctx.textBaseline = 'top';
@@ -12616,7 +13683,7 @@ class ReelsCanvasRenderer {
         const mode = this._selectSmartMixedMode(group, s.mixed_layout, seed);
 
         const ctx = this.ctx;
-        const base = Math.max(12, Number(s.fontsize) || 74);
+        const base = Math.max(12, Number(s.fontsize) || 70);
         const family = s.font_family || 'Arimo';
         const font = (size, isEmph = false) => {
             const baseWeight = _resolveFontWeight(s.font_weight, s.bold === false ? 400 : 700, s.bold);
@@ -13195,7 +14262,7 @@ class ReelsCanvasRenderer {
                 ? Math.max(0, chars.length - 1) * charStagger + charDur * (animInType === 'char_wave' ? 1.6 : 1.0)
                 : 0;
 
-            if (isCharAnim && chars && chars.length > 1 && elapsed < totalCharWindow) {
+            if (isCharAnim && chars && chars.length > 1 && (elapsed < totalCharWindow || animInType === 'char_mist_blur_dissolve')) {
                 let charX = item.x;
                 for (let ci = 0; ci < chars.length; ci++) {
                     const ch = chars[ci];
@@ -13220,6 +14287,10 @@ class ReelsCanvasRenderer {
                             ctx.translate(chCx, chCy);
                             ctx.scale(tf.scaleX, tf.scaleY);
                             ctx.translate(-chCx, -chCy);
+                        }
+                        if (tf.blurPx > 0.2) {
+                            const prevFilter = ctx.filter || 'none';
+                            ctx.filter = (prevFilter !== 'none' ? `${prevFilter} ` : '') + `blur(${tf.blurPx.toFixed(1)}px)`;
                         }
                         this._drawWord(ctx, ch, charX, item.y, wordColor,
                             !!s.use_stroke, s.color_outline || '#000000', Number(s.border_width) || 0, 1,
@@ -13608,27 +14679,40 @@ class ReelsCanvasRenderer {
         const baseSize = Math.max(20, Number(s.fontsize) || 46);
         const heroScale = Math.max(1.25, Number(s.three_word_hero_scale) || 1.92);
         const smallScale = 1.0;
+        const bottomScale = Math.max(0.5, Number(s.three_word_bottom_scale) || smallScale);
+        const bottomOpacity = Math.max(0.1, Math.min(1.0, Number(s.three_word_bottom_opacity ?? 1.0)));
+        const staggerOffset = Number(s.three_word_stagger_offset) || 0;
+        const slideBlur = Boolean(s.three_word_slide_blur);
+        const singleHero = Boolean(s.three_word_single_hero) && group.length === 1;
         const maxTextWidth = Math.max(120, videoW * (Number(s.wrap_width_percent ?? 84) / 100));
         const letterSpacing = Number(s.letter_spacing) || 0;
-        const popDur = Math.max(0.04, Math.min(0.22, Number(s.anim_in_duration) || 0.09));
+        const popDur = slideBlur
+            ? Math.max(0.12, Math.min(0.45, Number(s.anim_in_duration) || 0.22))
+            : Math.max(0.04, Math.min(0.22, Number(s.anim_in_duration) || 0.09));
 
         // Pre-compute the fixed 3-slot vertical geometry so Slot 0 (top), Slot 1 (middle hero),
         // and Slot 2 (bottom) never shift or jump as words accumulate one by one.
-        const slotScales = [smallScale, heroScale, smallScale];
-        const slotBaseSizes = slotScales.map(sc => baseSize * sc);
+        const slotScales = singleHero ? [heroScale] : [smallScale, heroScale, bottomScale];
+        const slotBaseSizes = [smallScale, heroScale, bottomScale].map(sc => baseSize * sc);
         const extraLineSpacing = Number.isFinite(Number(s.line_spacing)) ? Number(s.line_spacing) : 0;
         const gap01 = Math.max(2, Math.round(baseSize * 0.16 + extraLineSpacing * 0.8));
         const gap12 = Math.max(2, Math.round(baseSize * 0.22 + extraLineSpacing));
         const slot0H = slotBaseSizes[0] * 1.04;
         const slot1H = slotBaseSizes[1] * 1.02;
         const slot2H = slotBaseSizes[2] * 1.04;
-        const totalStackH = slot0H + gap01 + slot1H + gap12 + slot2H;
-        const slotY = [
-            cy - totalStackH / 2,
-            cy - totalStackH / 2 + slot0H + gap01,
-            cy - totalStackH / 2 + slot0H + gap01 + slot1H + gap12,
-        ];
-        const slotHeights = [slot0H, slot1H, slot2H];
+        const visibleSlots = Math.min(3, group.length);
+        const usedH = visibleSlots === 1
+            ? slot1H
+            : (visibleSlots === 2 ? (slot0H + gap01 + slot1H) : (slot0H + gap01 + slot1H + gap12 + slot2H));
+        const topStartY = cy - usedH / 2;
+        const slotY = singleHero
+            ? [cy - slot1H / 2]
+            : [
+                topStartY,
+                topStartY + slot0H + gap01,
+                topStartY + slot0H + gap01 + slot1H + gap12,
+            ];
+        const slotHeights = singleHero ? [slot1H] : [slot0H, slot1H, slot2H];
 
         const useHighlight = Boolean(
             s.highlight_enabled !== false &&
@@ -13682,8 +14766,8 @@ class ReelsCanvasRenderer {
             const wordColor = (useHighlight && isCurrentlySpoken) ? activeHighColor : baseTextColor;
 
             // Measure and fit word within maxTextWidth
-            let fontSize = slotBaseSizes[slotIdx];
-            const slotScaleRatio = slotScales[slotIdx];
+            const slotScaleRatio = slotScales[slotIdx] ?? smallScale;
+            let fontSize = baseSize * slotScaleRatio;
             let fontStr = `${italic ? 'italic ' : ''}${fontWeight} ${fontSize}px "${fontFamily}", ${fallbackFamily}`;
             ctx.font = fontStr;
             let wordW = this._measureTextWithSpacing(ctx, wObj.word, letterSpacing * slotScaleRatio);
@@ -13695,33 +14779,72 @@ class ReelsCanvasRenderer {
                 wordW = this._measureTextWithSpacing(ctx, wObj.word, letterSpacing * slotScaleRatio * fit);
             }
 
-            // Crisp pop-in animation when the word first appears in its fixed slot
+            // Crisp pop-in or horizontal slide-blur entrance animation
             const elapsed = Math.max(0, currentTime - triggerStart);
             let popScale = 1.0;
-            let wordAlpha = 1.0;
-            if (elapsed < popDur) {
+            let wordAlpha = slotIdx === 2 ? bottomOpacity : 1.0;
+            let slideX = 0;
+            let slideY = 0;
+            let blurProgress = 0;
+
+            if (slideBlur) {
+                const isHeroSlot = (slotIdx === 1 || singleHero);
+                if (elapsed < popDur) {
+                    const t = clamp01(elapsed / popDur);
+                    const ease = 1 - Math.pow(1 - t, 4);
+                    if (isHeroSlot) {
+                        slideX = -(1 - ease) * videoW * 0.26;
+                        wordAlpha = clamp01(0.35 + 0.65 * ease);
+                        blurProgress = 1 - t;
+                    } else if (slotIdx === 2) {
+                        slideY = (1 - ease) * 14;
+                        wordAlpha = ease * bottomOpacity;
+                    } else {
+                        slideY = (1 - ease) * 10;
+                        wordAlpha = ease;
+                    }
+                }
+            } else if (elapsed < popDur) {
                 const t = clamp01(elapsed / popDur);
                 const c1 = 1.70158;
                 const c3 = c1 + 1;
                 const easeBack = 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
                 popScale = 0.84 + 0.16 * easeBack;
-                wordAlpha = clamp01(0.55 + 0.45 * (t * 2.2));
+                wordAlpha *= clamp01(0.55 + 0.45 * (t * 2.2));
             }
 
-            const drawX = cx - wordW / 2;
-            const drawY = slotY[slotIdx] + (slotHeights[slotIdx] - fontSize * 1.02) * 0.5;
-            const slotCenterX = cx;
-            const slotCenterY = slotY[slotIdx] + slotHeights[slotIdx] * 0.5;
+            const staggerX = staggerOffset === 0 ? 0
+                : (slotIdx === 0 && !singleHero
+                    ? -staggerOffset * ((activeGroupIdx % 3 === 1) ? 0.25 : 0.85)
+                    : (slotIdx === 2 ? staggerOffset * 0.55 : 0));
+
+            const drawX = cx + staggerX - wordW / 2 + slideX;
+            const drawY = slotY[slotIdx] + (slotHeights[slotIdx] - fontSize * 1.02) * 0.5 + slideY;
+            const slotCenterX = cx + staggerX + slideX;
+            const slotCenterY = slotY[slotIdx] + slotHeights[slotIdx] * 0.5 + slideY;
             const borderW = baseBorderW * (slotIdx === 1 ? 1.22 : 1.0);
 
             ctx.save();
-            ctx.globalAlpha = globalAlpha * wordAlpha;
+            ctx.font = fontStr;
             if (Math.abs(popScale - 1.0) > 0.001) {
                 ctx.translate(slotCenterX, slotCenterY);
                 ctx.scale(popScale, popScale);
                 ctx.translate(-slotCenterX, -slotCenterY);
             }
-            ctx.font = fontStr;
+            if (slideBlur && blurProgress > 0.08) {
+                const trailOffsets = [-32 * blurProgress, -18 * blurProgress, -7 * blurProgress];
+                const trailAlphas = [0.16, 0.24, 0.34];
+                for (let gi = 0; gi < trailOffsets.length; gi++) {
+                    ctx.globalAlpha = globalAlpha * wordAlpha * trailAlphas[gi];
+                    this._drawWord(
+                        ctx, wObj.word, drawX + trailOffsets[gi], drawY, wordColor,
+                        false, outlineColor, 0, 0,
+                        0, 0, 0, shadowColor, 0,
+                        letterSpacing * slotScaleRatio, s
+                    );
+                }
+            }
+            ctx.globalAlpha = globalAlpha * wordAlpha;
             if (s.stroke_expand_enabled) {
                 this._renderWordStrokeExpand(ctx, s, wObj.word, drawX, drawY, fontStr, letterSpacing * slotScaleRatio);
             }
@@ -14655,7 +15778,7 @@ class ReelsCanvasRenderer {
 
         const scale = minScale + scaleRand * (maxScale - minScale);
         const angle = minRotate + rotateRand * (maxRotate - minRotate);
-        const scaledFontSize = (s.fontsize || 74) * scale;
+        const scaledFontSize = (s.fontsize || 70) * scale;
         const fontStr = `${italic ? 'italic ' : ''}${fontWeight} ${scaledFontSize}px "${fontFamily}", ${fallbackFamily}`;
         ctx.font = fontStr;
         ctx.textBaseline = 'top';
@@ -14803,7 +15926,7 @@ function formatSRTTime(seconds) {
 function generateASS(segments, style) {
     const s = style || {};
     const fontFamily = s.font_family || 'Arial';
-    const fontSize = s.fontsize || 74;
+    const fontSize = s.fontsize || 70;
     const fontWeight = _resolveFontWeight(s.font_weight, s.bold !== false ? 700 : 400, s.bold);
     const bold = fontWeight >= 600 ? -1 : 0;
     const italic = s.italic ? -1 : 0;

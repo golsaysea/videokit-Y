@@ -1011,6 +1011,17 @@ function createScrollOverlay(opts = {}) {
         scroll_title_bg_pad_h: opts.scroll_title_bg_pad_h ?? 0,
         scroll_title_bg_pad_top: opts.scroll_title_bg_pad_top ?? 0,
         scroll_title_bg_pad_bottom: opts.scroll_title_bg_pad_bottom ?? 0,
+        // 标题装饰线
+        scroll_title_deco_enabled: opts.scroll_title_deco_enabled || false,
+        scroll_title_deco_position: opts.scroll_title_deco_position || 'bottom',
+        scroll_title_deco_style: opts.scroll_title_deco_style || 'solid',
+        scroll_title_deco_align: opts.scroll_title_deco_align || 'center',
+        scroll_title_deco_color: opts.scroll_title_deco_color || '#FFD700',
+        scroll_title_deco_color2: opts.scroll_title_deco_color2 || '#FF6B35',
+        scroll_title_deco_thickness: opts.scroll_title_deco_thickness ?? 3,
+        scroll_title_deco_length: opts.scroll_title_deco_length ?? 0,
+        scroll_title_deco_gap: opts.scroll_title_deco_gap ?? 12,
+        scroll_title_deco_opacity: opts.scroll_title_deco_opacity ?? 100,
         // 正文独立背景
         scroll_body_bg_enabled: opts.scroll_body_bg_enabled || false,
         scroll_body_bg_mode: opts.scroll_body_bg_mode || 'block',
@@ -1271,6 +1282,8 @@ function applyDecorStylePreset(ov, styleId) {
     if (preset.layout) ov.decor_layout = preset.layout;
     if (preset.density !== undefined) ov.decor_density = preset.density;
     if (preset.center_clear !== undefined) ov.decor_center_clear = preset.center_clear;
+    if (preset.header_text !== undefined) ov.decor_header_text = preset.header_text;
+    else if (styleId === 'xmas_garland_santa_hats_header' && !ov.decor_header_text) ov.decor_header_text = 'Merry Christmas';
     return ov;
 }
 
@@ -2908,6 +2921,121 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
         'Cinzel',
         '',
     ],
+    // ── 🎄 6 款圣诞「2026→2027」透明悬浮不遮正文蜕变开场（FB 1666409991645314 同款冬青红球金雾 + 5款创意圣诞变年） ──
+    [
+        'morph_open_xmas_holly_mist',
+        '🎄 圣诞冬青红球·金雾消融6→7 (FB爆款同款)',
+        '金色202稳如磐石+珊瑚红6；左冬青三红果右松枝红球，尾字6在暖金雾中优雅消融成全金2027 (0s不遮正文)',
+        'xmas_holly_mist_gold',
+        'transition_flip',
+        '2026→2027',
+        '#FDE047',
+        '#EF233C',
+        5.5,
+        -595,
+        false,
+        'xmas_wonder_glockenspiel',
+        '2026',
+        '2027',
+        186,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'morph_open_xmas_fairy_lights',
+        '💡 圣诞松枝彩灯缠绕·灯火点亮6→7',
+        '青翠松枝垂挂暖黄串灯，流金光束顺灯线亮起瞬间将红6点亮成璀璨2027金字 (0s不遮正文)',
+        'xmas_fairy_lights_swap',
+        'transition_flip',
+        '2026→2027',
+        '#FACC15',
+        '#DC2626',
+        5.2,
+        -590,
+        false,
+        'xmas_festive_sleigh_orchestra',
+        '2026',
+        '2027',
+        184,
+        'Cinzel',
+        '',
+    ],
+    [
+        'morph_open_xmas_snowglobe_frost',
+        '❄️ 圣诞冰晶雪球·飞雪融霜2026→2027',
+        '晶莹六角雪花与霜松左右守望，漫天流雪漩涡融化旧红6凝结出鎏金2027 (0s不遮正文)',
+        'xmas_snowglobe_frost',
+        'transition_flip',
+        '2026→2027',
+        '#FDE68A',
+        '#E11D48',
+        5.2,
+        -590,
+        false,
+        'winter_crystal_bells',
+        '2026',
+        '2027',
+        184,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'morph_open_xmas_sleigh_bell',
+        '🔔 圣诞红缎金铃摇响·铃音震落金6→7',
+        '绯红丝绒蝴蝶结与金铃双侧轻摆，金铃摇响涟漪波纹将6震落蜕变为24K金7 (0s不遮正文)',
+        'xmas_sleigh_bell_ring',
+        'transition_flip',
+        '2026→2027',
+        '#FDE047',
+        '#DC2626',
+        5.2,
+        -590,
+        false,
+        'holiday_gift_sparkle',
+        '2026',
+        '2027',
+        184,
+        'Cinzel',
+        '',
+    ],
+    [
+        'morph_open_xmas_candy_ribbon',
+        '🍬 圣诞拐杖糖丝带解绑·红白翻金2026→2027',
+        '经典红白拐杖糖与冬青衬边，香槟金锻带斜掠解绑红字6丝滑显现金字7 (0s不遮正文)',
+        'xmas_candy_ribbon_unwrap',
+        'transition_flip',
+        '2026→2027',
+        '#FEF08A',
+        '#E11D48',
+        5.2,
+        -590,
+        false,
+        'morning_sheer_harp',
+        '2026',
+        '2027',
+        184,
+        'Playfair Display',
+        '',
+    ],
+    [
+        'morph_open_xmas_candle_advent',
+        '🕯️ 圣诞圣夜烛光暖雾·熔金铸就2026→2027',
+        '双侧绯红圣夜烛台与暖金火苗轻晃，升腾金焰火星温柔将红6熔铸成辉煌2027 (0s不遮正文)',
+        'xmas_candle_advent_glow',
+        'transition_flip',
+        '2026→2027',
+        '#FDE047',
+        '#B91C1C',
+        5.2,
+        -590,
+        false,
+        'warm_piano_strings_atonement',
+        '2026',
+        '2027',
+        184,
+        'Playfair Display',
+        '',
+    ],
 ].forEach(([id, name, tag, subStyle, mode, txt, c1, c2, dur, offY, delayBody, audioId, fromVal, toVal, fsVal, fontFam, topLabel]) => {
     INTRO_COUNTDOWN_PRESETS[id] = {
         id,
@@ -3709,7 +3837,7 @@ function createStickerOverlay(opts = {}) {
         sticker_shadow: opts.sticker_shadow !== undefined ? Boolean(opts.sticker_shadow) : !isLux,
         sticker_sparkles: Boolean(opts.sticker_sparkles),
         x: opts.x !== undefined ? Number(opts.x) : (isLux ? Math.round(540 - size / 2) : 410),
-        y: opts.y !== undefined ? Number(opts.y) : (isLux ? 185 : 230),
+        y: opts.y !== undefined ? Number(opts.y) : (kind.startsWith('morph_xmas_') ? 135 : (isLux ? 185 : 230)),
         w: size,
         h,
         rotation: opts.rotation !== undefined ? Number(opts.rotation) : 0,
@@ -3737,9 +3865,86 @@ function createStickerOverlay(opts = {}) {
 // 必须使用模块专属名称。batch-reels.js 也有一个方向相反的同名工具（把
 // local-media URL 还原为文件路径）；经典 script 标签会把顶层函数放入同一
 // 全局作用域，后加载者曾覆盖这里，导致绝对路径被浏览器解析成 localhost URL。
+const BUILTIN_DOVE_GIF_FILES = Object.freeze([
+    {
+        id: 'dove_envelope_hover',
+        fileName: 'white_dove_envelope_hover_loop.gif',
+        label: '🕊️ 写实白鸽(红丝带信封·飞入悬停)',
+        shortLabel: '🕊️ 飞入信鸽 GIF (FB同款)',
+        desc: 'FB Reel 1350050363840120 同款：叼红丝带白信封，从左上角弧线飞入并无限悬停振翅',
+        w: 460,
+        h: 422,
+        x: 310,
+        y: 175,
+        anim_in_type: 'fly_in_top_left',
+        anim_in_duration: 1.65,
+        end: 9999,
+    },
+    {
+        id: 'dove_pure_hover',
+        fileName: 'white_dove_pure_hover_loop.gif',
+        label: '🕊️ 写实白鸽(纯净无信封·飞入悬停)',
+        shortLabel: '🕊️ 纯净飞入白鸽 GIF',
+        desc: '纯净写实白鸽从左上角弧线俯冲飞入，随后自然悬停振翅循环',
+        w: 460,
+        h: 422,
+        x: 310,
+        y: 175,
+        anim_in_type: 'fly_in_top_left',
+        anim_in_duration: 1.65,
+        end: 9999,
+    },
+    {
+        id: 'dove_envelope_flyin_9s',
+        fileName: 'white_dove_envelope_flyin_realistic.gif',
+        label: '🎬 9秒直出飞入信鸽GIF(含完整轨迹)',
+        shortLabel: '🎬 9秒完整飞入GIF',
+        desc: '内含左上角飞入+悬停完整 9 秒透明 GIF 文件，任意剪辑软件可直接拖入使用',
+        w: 640,
+        h: 480,
+        x: 220,
+        y: 145,
+        anim_in_type: 'none',
+        anim_in_duration: 0,
+        end: 9999,
+    },
+    {
+        id: 'dove_pure_flyin_9s',
+        fileName: 'white_dove_pure_flyin_realistic.gif',
+        label: '🎬 9秒直出飞入纯净白鸽GIF',
+        shortLabel: '🎬 9秒纯净白鸽GIF',
+        desc: '内含左上角飞入+悬停完整 9 秒透明纯净白鸽 GIF',
+        w: 640,
+        h: 480,
+        x: 220,
+        y: 145,
+        anim_in_type: 'none',
+        anim_in_duration: 0,
+        end: 9999,
+    },
+]);
+
+function resolveBuiltinDoveGifMediaUrl(fileOrId) {
+    const raw = String(fileOrId || '').trim();
+    if (!raw) return '';
+    const found = BUILTIN_DOVE_GIF_FILES.find(d => d.id === raw || d.fileName === raw);
+    const fileName = found ? found.fileName : raw.replace(/^.*[\\/]/, '');
+    if (typeof window !== 'undefined' && window.electronAPI && typeof window.electronAPI.resolveAssetUrl === 'function') {
+        const u = window.electronAPI.resolveAssetUrl(`gifs/${fileName}`);
+        if (u) return u;
+    }
+    return `assets/gifs/${fileName}`;
+}
+
 function _normalizeOverlayMediaPath(p) {
     if (!p || typeof p !== 'string') return '';
     if (/^(local-media|https?|blob|data):/i.test(p)) return p;
+
+    const builtinMatch = p.replace(/\\/g, '/').match(/(?:^|\/)assets\/gifs\/(white_dove_[a-z0-9_]+\.gif)$/i);
+    if (builtinMatch && typeof window !== 'undefined' && window.electronAPI && typeof window.electronAPI.resolveAssetUrl === 'function') {
+        const builtinUrl = window.electronAPI.resolveAssetUrl(`gifs/${builtinMatch[1]}`);
+        if (builtinUrl) return builtinUrl;
+    }
 
     if (typeof window !== 'undefined' && window.electronAPI && typeof window.electronAPI.toFileUrl === 'function') {
         const rawForElectron = p.replace(/^\/+([a-zA-Z]:)/, '$1');
@@ -4839,7 +5044,10 @@ function _applyOverlayInOutAnim(ctx, ov, currentTime, start, end, centerX, cente
         );
 
         if (inType === 'fade') animOpFactor *= inProgress;
-        else if (inType !== 'none' && inProgress < 1) animOpFactor *= Math.min(1, inProgress * 2.2);
+        else if (inType === 'fly_in_top_left' && inProgress < 1) {
+            const pLin = inDur > 0 ? Math.max(0, Math.min(1, (currentTime - start) / inDur)) : 1;
+            animOpFactor *= Math.min(1, pLin * 8.0);
+        } else if (inType !== 'none' && inProgress < 1) animOpFactor *= Math.min(1, inProgress * 2.2);
 
         if (outType === 'fade') animOpFactor *= outProgress;
         else if (outType !== 'none' && outProgress < 1) animOpFactor *= Math.min(1, outProgress * 2.2);
@@ -4867,6 +5075,15 @@ function _applyOverlayInOutAnim(ctx, ov, currentTime, start, end, centerX, cente
                     : inProgress;
                 const sc = 1 + 0.65 * (1 - b);
                 scaleX *= sc; scaleY *= sc;
+            } else if (inType === 'fly_in_top_left') {
+                const p = inDur > 0 ? Math.max(0, Math.min(1, (currentTime - start) / inDur)) : 1;
+                const ease = 1 - Math.pow(1 - p, 2.75);
+                const rem = 1 - ease;
+                const sc = 0.46 + 0.54 * ease;
+                scaleX *= sc; scaleY *= sc;
+                extraDx += -360 * rem;
+                extraDy += -260 * rem + Math.sin(p * Math.PI) * 58;
+                rotRad += 18 * Math.pow(1 - p, 1.4) * (Math.PI / 180);
             } else if (inType === 'split_converge' || inType === 'line_stagger_up') {
                 const ease = 1 - Math.pow(1 - inProgress, 3);
                 extraDy += (inType === 'split_converge' ? -slideDist * 0.55 : slideDist * 0.55) * (1 - ease);
@@ -6364,19 +6581,6 @@ function _drawTextCardOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime
         }
     }
 
-    function _roundRectPath(ctx, x, y, w, h, r) {
-        r = Math.min(r, w / 2, h / 2);
-        ctx.moveTo(x + r, y);
-        ctx.lineTo(x + w - r, y);
-        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-        ctx.lineTo(x + w, y + h - r);
-        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-        ctx.lineTo(x + r, y + h);
-        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-        ctx.lineTo(x, y + r);
-        ctx.quadraticCurveTo(x, y, x + r, y);
-    }
-
     function _drawInlineBgGroup(ctx, prefix, boxes, fontAscent, fontDescent, fontSize, fx) {
         if (!indep || !ov[prefix + '_bg_enabled']) return;
         const mode = ov[prefix + '_bg_mode'] || 'block';
@@ -6472,7 +6676,6 @@ function _drawTextCardOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime
         ctx.shadowOffsetY = 0;
 
         ctx.beginPath();
-        
         const rects = [];
         for (const b of boxes) {
             if (!b.lw || b.lw <= 0) continue;
@@ -6481,30 +6684,9 @@ function _drawTextCardOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime
             const ry = b.y - fontAscent - bgPadTop - extTop;
             const rw = (useFull ? b.fullW : b.lw) + bgPadH * 2 + extLeft + extRight;
             const rh = bgH;
-            
-            _roundRectPath(ctx, rx, ry, rw, rh, bgR);
-            rects.push({ L: rx, R: rx + rw, T: ry, B: ry + rh });
+            rects.push({ x: rx, y: ry, w: rw, h: rh, L: rx, R: rx + rw, T: ry, B: ry + rh });
         }
-
-        if (mode === 'inline-joined' && rects.length > 1) {
-            for (let i = 0; i < rects.length - 1; i++) {
-                const r1 = rects[i];
-                const r2 = rects[i + 1];
-                // 如果两行垂直间距过大（如空行段落），不跨段连接
-                if (r2.T - r1.B > bgH * 0.7) continue;
-                const iL = Math.max(r1.L, r2.L);
-                const iR = Math.min(r1.R, r2.R);
-                if (iL < iR) {
-                    const jointTop = Math.min(r1.B - bgR, r2.T);
-                    const jointBot = Math.max(r2.T + bgR, r1.B);
-                    if (jointTop < jointBot) {
-                        ctx.rect(iL, jointTop, iR - iL, jointBot - jointTop);
-                    }
-                }
-            }
-        }
-
-        ctx.fill();
+        _fillJoinedPillRects(ctx, rects, bgR, mode === 'inline-joined', bgH * 0.7);
         ctx.restore();
     }
 
@@ -6689,47 +6871,14 @@ function _drawTextCardOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime
 
         ctx.save();
         ctx.globalAlpha = decoOp * ctx.globalAlpha;
-        ctx.lineWidth = decoThickness;
-        ctx.lineCap = 'round';
-
-        if (decoStyle === 'dashed') {
-            ctx.setLineDash([decoThickness * 4, decoThickness * 3]);
-        } else if (decoStyle === 'dotted') {
-            ctx.setLineDash([decoThickness, decoThickness * 2]);
-        } else {
-            ctx.setLineDash([]);
-        }
-
-        if (decoStyle === 'gradient') {
-            const grad = ctx.createLinearGradient(startX, startY, endX, endY);
-            grad.addColorStop(0, ov.title_deco_color || '#FFD700');
-            grad.addColorStop(1, ov.title_deco_color2 || '#FF6B35');
-            ctx.strokeStyle = grad;
-        } else {
-            ctx.strokeStyle = ov.title_deco_color || '#FFD700';
-        }
-
-        ctx.beginPath();
-        ctx.moveTo(startX, startY);
-        ctx.lineTo(endX, endY);
-        ctx.stroke();
-
-        if (decoStyle === 'double') {
-            const gap2 = Math.max(2, decoThickness * 1.5);
-            ctx.beginPath();
-            if (isVertical) {
-                const dOff = decoPos === 'left' ? -gap2 : gap2;
-                ctx.moveTo(startX + dOff, startY);
-                ctx.lineTo(endX + dOff, endY);
-            } else {
-                const dOff = decoPos === 'top' ? -gap2 : gap2;
-                ctx.moveTo(startX, startY + dOff);
-                ctx.lineTo(endX, endY + dOff);
-            }
-            ctx.stroke();
-        }
-
-        ctx.setLineDash([]);
+        _drawTitleDividerLine(ctx, startX, startY, endX, endY, {
+            style: decoStyle,
+            color: ov.title_deco_color || '#FFD700',
+            color2: ov.title_deco_color2 || '#FF6B35',
+            thickness: decoThickness,
+            isVertical,
+            pos: decoPos,
+        });
         ctx.restore();
     }
 
@@ -9719,9 +9868,13 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
         && Math.abs(rawToX - 90) < 0.001;
     const useCenterAnchor = ov.scroll_x_anchor === 'center' || legacyDefaultLeftX;
     const fromX = (legacyDefaultLeftX ? (clipX + clipW / 2) : rawFromX + offsetX + _bgOffX);
-    let fromY   = parseFloat(ov.scroll_from_y ?? (clipY + clipH)) + offsetY + (!ov.bg_body_only ? _bgOffY : 0);
+    let fromY   = ov.scroll_from_y != null
+        ? parseFloat(ov.scroll_from_y) + offsetY + (!ov.bg_body_only ? _bgOffY : 0)
+        : (_origClipY + _origClipH + (!ov.bg_body_only ? _bgOffY : 0));
     const toX   = (legacyDefaultLeftX ? (clipX + clipW / 2) : rawToX + offsetX + _bgOffX);
-    const toY   = parseFloat(ov.scroll_to_y ?? (clipY - 500)) + offsetY;
+    const toY   = ov.scroll_to_y != null
+        ? parseFloat(ov.scroll_to_y) + offsetY
+        : (_origClipY - 500);
 
     // 字体设置 (可能被 auto_fit 缩小)
     let fontSize     = ov.fontsize || 40;
@@ -9752,6 +9905,7 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
         const tMergedRanges = _getAutoColorMergedRanges(ov, 'scroll_title', scrollTitleText) || ov.scroll_title_styled_ranges || [];
         const tFamily = ov.scroll_title_font_family || fontFamily;
         const tWeight = _resolveOverlayFontWeight(ov.scroll_title_font_weight, ov.scroll_title_bold ? 700 : 400, ov.scroll_title_bold);
+        const tItalicMeasure = ov.scroll_title_italic !== undefined ? (ov.scroll_title_italic ? 'italic' : 'normal') : italicStr;
         const tFallback = _resolveOverlayFallback(tFamily);
         const tLineSpacing = parseFloat(ov.scroll_title_line_spacing ?? lineSpacing);
         const tGap = parseFloat(ov.scroll_title_gap ?? 20);
@@ -9764,7 +9918,7 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
         for (let trySize = tSize; trySize >= tMinSize; trySize -= 2) {
             const actualTrySize = _getMaxFontSizeFromRanges(trySize, tMergedRanges);
             tLineH = actualTrySize * 1.3 + tLineSpacing;
-            ctx.font = `${italicStr} ${tWeight} ${trySize}px "${tFamily}", ${tFallback}`;
+            ctx.font = `${tItalicMeasure} ${tWeight} ${trySize}px "${tFamily}", ${tFallback}`;
             titleLines = _wrapTextCached(ctx, scrollTitleText, tTextW, tLetterSpacing);
             const blockH = titleLines.length * tLineH;
             tSize = trySize;
@@ -10578,6 +10732,7 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
             let tSize = parseFloat(ov.scroll_title_fontsize ?? 56);
             const tFamily = ov.scroll_title_font_family || fontFamily;
             const tWeight = _resolveOverlayFontWeight(ov.scroll_title_font_weight, ov.scroll_title_bold ? 700 : 400, ov.scroll_title_bold);
+            const tItalicFixed = ov.scroll_title_italic !== undefined ? (ov.scroll_title_italic ? 'italic' : 'normal') : italicStr;
             const tFallback = _resolveOverlayFallback(tFamily);
             const tColor = ov.scroll_title_color || ov.color || '#FFFFFF';
             const tAlign = ov.scroll_title_align || align;
@@ -10601,7 +10756,7 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
             for (let trySize = tSize; trySize >= tMinSize; trySize -= 2) {
                 const actualTrySize = _getMaxFontSizeFromRanges(trySize, tMergedRanges);
                 tLineH = actualTrySize * 1.3 + tLineSpacing;
-                ctx.font = `${italicStr} ${tWeight} ${trySize}px "${tFamily}", ${tFallback}`;
+                ctx.font = `${tItalicFixed} ${tWeight} ${trySize}px "${tFamily}", ${tFallback}`;
                 titleLines = _wrapTextCached(ctx, titleText, tTextW, tLetterSpacing);
                 const blockH = titleLines.length * tLineH;
                 tSize = trySize;
@@ -10808,47 +10963,14 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
 
                 ctx.save();
                 ctx.globalAlpha = decoOp * ctx.globalAlpha;
-                ctx.lineWidth = decoThickness;
-                ctx.lineCap = 'round';
-
-                if (decoStyle === 'dashed') {
-                    ctx.setLineDash([decoThickness * 4, decoThickness * 3]);
-                } else if (decoStyle === 'dotted') {
-                    ctx.setLineDash([decoThickness, decoThickness * 2]);
-                } else {
-                    ctx.setLineDash([]);
-                }
-
-                if (decoStyle === 'gradient') {
-                    const grad = ctx.createLinearGradient(startX, startY, endX, endY);
-                    grad.addColorStop(0, ov.scroll_title_deco_color || '#FFD700');
-                    grad.addColorStop(1, ov.scroll_title_deco_color2 || '#FF6B35');
-                    ctx.strokeStyle = grad;
-                } else {
-                    ctx.strokeStyle = ov.scroll_title_deco_color || '#FFD700';
-                }
-
-                ctx.beginPath();
-                ctx.moveTo(startX, startY);
-                ctx.lineTo(endX, endY);
-                ctx.stroke();
-
-                if (decoStyle === 'double') {
-                    const gap2 = Math.max(2, decoThickness * 1.5);
-                    ctx.beginPath();
-                    if (isVertical) {
-                        const dOff = decoPos === 'left' ? -gap2 : gap2;
-                        ctx.moveTo(startX + dOff, startY);
-                        ctx.lineTo(endX + dOff, endY);
-                    } else {
-                        const dOff = decoPos === 'top' ? -gap2 : gap2;
-                        ctx.moveTo(startX, startY + dOff);
-                        ctx.lineTo(endX, endY + dOff);
-                    }
-                    ctx.stroke();
-                }
-
-                ctx.setLineDash([]);
+                _drawTitleDividerLine(ctx, startX, startY, endX, endY, {
+                    style: decoStyle,
+                    color: ov.scroll_title_deco_color || '#FFD700',
+                    color2: ov.scroll_title_deco_color2 || '#FF6B35',
+                    thickness: decoThickness,
+                    isVertical,
+                    pos: decoPos,
+                });
                 ctx.restore();
             }
 
@@ -11978,7 +12100,26 @@ function _drawScrollTitleBackground(ctx, ov, titleLines, titleDrawX, titleDrawY,
     ctx.save();
     ctx.globalAlpha = tbgAlpha * ctx.globalAlpha;
     ctx.fillStyle = ov.scroll_title_bg_color || '#000000';
-    if (ov.scroll_title_bg_mode === 'inline' || ov.scroll_title_bg_mode === 'inline-joined') {
+    if (ov.scroll_title_bg_mode === 'inline-joined') {
+        const rects = [];
+        let ty = titleDrawY;
+        const gTopOff = tSize * 0.14;
+        const gBotOff = tSize * 1.14;
+        for (const line of titleLines) {
+            const trimmed = String(line || '').trim();
+            if (trimmed) {
+                const lw = _measureTextWithLetterSpacing(ctx, line, tLetterSpacing);
+                const lx = _alignX(ctx, line, titleDrawX, tTextW, tAlign, tLetterSpacing);
+                const rx = lx - tbgPadH;
+                const ry = ty + gTopOff - tbgPadTop;
+                const rw = lw + tbgPadH * 2;
+                const rh = (gBotOff - gTopOff) + tbgPadTop + tbgPadBot;
+                rects.push({ x: rx, y: ry, w: rw, h: rh, L: rx, R: rx + rw, T: ry, B: ry + rh });
+            }
+            ty += tLineH;
+        }
+        _fillJoinedPillRects(ctx, rects, tbgRad, true, tLineH * 0.7);
+    } else if (ov.scroll_title_bg_mode === 'inline') {
         let ty = titleDrawY;
         for (const line of titleLines) {
             const lw = ctx.measureText(line).width;
@@ -12379,7 +12520,7 @@ function _drawScrollTextBlock(ctx, ov, lines, textX, textY, textW, lineHeight, f
         let tSize = parseFloat(ov.scroll_title_fontsize ?? 56);
         const tFamily = ov.scroll_title_font_family || ov.font_family || 'Arial';
         const tWeight = _resolveOverlayFontWeight(ov.scroll_title_font_weight, ov.scroll_title_bold ? 700 : 400, ov.scroll_title_bold);
-        const tItalic = ov.italic ? 'italic' : 'normal';
+        const tItalic = ov.scroll_title_italic !== undefined ? (ov.scroll_title_italic ? 'italic' : 'normal') : (ov.italic ? 'italic' : 'normal');
         const tFallback = _resolveOverlayFallback(tFamily);
         const tColor = ov.scroll_title_color || ov.color || '#FFFFFF';
         const tAlign = ov.scroll_title_align || align;
@@ -12589,14 +12730,22 @@ function _drawScrollTextBlock(ctx, ov, lines, textX, textY, textW, lineHeight, f
                     by += lineHeight;
                 }
             } else if (ov.scroll_body_bg_mode === 'inline-joined') {
+                const rects = [];
                 let by = drawY;
                 for (const line of lines) {
-                    const lw = ctx.measureText(line).width;
-                    const lx = _alignX(ctx, line, textX, textW, align, bLetterSpacing);
-                    _roundRect(ctx, lx - bbgPadH, by - bbgPadTop, lw + bbgPadH * 2, lineHeight + bbgPadTop + bbgPadBot, bbgRad);
-                    ctx.fill();
+                    const trimmed = String(line || '').trim();
+                    if (trimmed) {
+                        const lw = _measureTextWithLetterSpacing(ctx, line, bLetterSpacing);
+                        const lx = _alignX(ctx, line, textX, textW, align, bLetterSpacing);
+                        const rx = lx - bbgPadH;
+                        const ry = by - bbgPadTop;
+                        const rw = lw + bbgPadH * 2;
+                        const rh = lineHeight + bbgPadTop + bbgPadBot;
+                        rects.push({ x: rx, y: ry, w: rw, h: rh, L: rx, R: rx + rw, T: ry, B: ry + rh });
+                    }
                     by += lineHeight;
                 }
+                _fillJoinedPillRects(ctx, rects, bbgRad, true, lineHeight * 0.7);
             } else {
                 _roundRect(ctx, effBlockX, effBlockY, effBlockW, effBlockH, bbgRad);
                 ctx.fill();
@@ -13108,9 +13257,8 @@ function _alignX(ctx, text, boxX, boxW, align, letterSpacing = 0) {
     return boxX;
 }
 
-function _roundRect(ctx, x, y, w, h, r) {
-    r = Math.min(r, w / 2, h / 2);
-    ctx.beginPath();
+function _roundRectPath(ctx, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
     ctx.moveTo(x + r, y);
     ctx.lineTo(x + w - r, y);
     ctx.quadraticCurveTo(x + w, y, x + w, y + r);
@@ -13120,7 +13268,141 @@ function _roundRect(ctx, x, y, w, h, r) {
     ctx.quadraticCurveTo(x, y + h, x, y + h - r);
     ctx.lineTo(x, y + r);
     ctx.quadraticCurveTo(x, y, x + r, y);
+}
+
+function _roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    _roundRectPath(ctx, x, y, w, h, r);
     ctx.closePath();
+}
+
+/** Fills multi-line pill rectangles in a single unified path so translucent joined shapes never show dark overlap seams. */
+function _fillJoinedPillRects(ctx, rects, radius, joined = false, maxBridgeGap = 28) {
+    if (!Array.isArray(rects) || rects.length === 0) return;
+    ctx.beginPath();
+    for (const rect of rects) {
+        const rw = Math.max(0, rect.w);
+        const rh = Math.max(0, rect.h);
+        if (rw <= 0 || rh <= 0) continue;
+        _roundRectPath(ctx, rect.x, rect.y, rw, rh, Math.max(0, Math.min(radius, rw * 0.5, rh * 0.5)));
+    }
+    if (joined && rects.length > 1) {
+        const bridgeLimit = Number.isFinite(maxBridgeGap) ? maxBridgeGap : 28;
+        for (let i = 0; i < rects.length - 1; i++) {
+            const r1 = rects[i];
+            const r2 = rects[i + 1];
+            if (r2.T - r1.B > bridgeLimit) continue;
+            const iL = Math.max(r1.L, r2.L);
+            const iR = Math.min(r1.R, r2.R);
+            if (iL < iR) {
+                const effR = Math.max(0, Math.min(radius, (iR - iL) * 0.45));
+                const jointTop = Math.min(r1.B - effR, r2.T);
+                const jointBot = Math.max(r2.T + effR, r1.B);
+                if (jointTop < jointBot) {
+                    ctx.rect(iL, jointTop, iR - iL, jointBot - jointTop);
+                }
+            }
+        }
+    }
+    ctx.fill();
+}
+
+/** Shared decorator divider renderer for both textcard and scroll title sections (including tapered `gold_glow`). */
+function _drawTitleDividerLine(ctx, startX, startY, endX, endY, opts = {}) {
+    const decoStyle = opts.style || 'solid';
+    const decoThickness = Math.max(0.5, parseFloat(opts.thickness ?? 3));
+    const color = opts.color || '#FFD700';
+    const color2 = opts.color2 || '#FF6B35';
+    const isVertical = Boolean(opts.isVertical);
+    const decoPos = opts.pos || 'bottom';
+
+    ctx.lineWidth = decoThickness;
+    ctx.lineCap = 'round';
+    if (decoStyle === 'dashed') {
+        ctx.setLineDash([decoThickness * 4, decoThickness * 3]);
+    } else if (decoStyle === 'dotted') {
+        ctx.setLineDash([decoThickness, decoThickness * 2]);
+    } else {
+        ctx.setLineDash([]);
+    }
+
+    if (decoStyle === 'gold_glow') {
+        const grad = ctx.createLinearGradient(startX, startY, endX, endY);
+        const edgeFade = _withAlpha(color, 0);
+        const midTone = _withAlpha(color, 0.86);
+        const hiColor = opts.color2 || '#FFF3B0';
+        grad.addColorStop(0, edgeFade);
+        grad.addColorStop(0.18, midTone);
+        grad.addColorStop(0.5, hiColor);
+        grad.addColorStop(0.82, midTone);
+        grad.addColorStop(1, edgeFade);
+        ctx.strokeStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+
+        const mx = (startX + endX) * 0.5;
+        const my = (startY + endY) * 0.5;
+        const glowR = Math.max(12, decoThickness * 5.2);
+        const halo = ctx.createRadialGradient(mx, my, 0, mx, my, glowR);
+        halo.addColorStop(0, _withAlpha(hiColor, 0.92));
+        halo.addColorStop(0.35, _withAlpha(color, 0.55));
+        halo.addColorStop(1, _withAlpha(color, 0));
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(mx, my, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        const starLong = Math.max(6, decoThickness * 2.8);
+        const starShort = Math.max(2.2, decoThickness * 0.72);
+        ctx.fillStyle = hiColor;
+        ctx.beginPath();
+        ctx.moveTo(mx - starLong, my);
+        ctx.quadraticCurveTo(mx, my - starShort * 0.5, mx, my - starLong * 0.72);
+        ctx.quadraticCurveTo(mx, my - starShort * 0.5, mx + starLong, my);
+        ctx.quadraticCurveTo(mx, my + starShort * 0.5, mx, my + starLong * 0.72);
+        ctx.quadraticCurveTo(mx, my + starShort * 0.5, mx - starLong, my);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#FFFDF5';
+        ctx.beginPath();
+        ctx.arc(mx, my, Math.max(2.2, decoThickness * 0.95), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.setLineDash([]);
+        return;
+    }
+
+    if (decoStyle === 'gradient') {
+        const grad = ctx.createLinearGradient(startX, startY, endX, endY);
+        grad.addColorStop(0, color);
+        grad.addColorStop(1, color2);
+        ctx.strokeStyle = grad;
+    } else {
+        ctx.strokeStyle = color;
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(endX, endY);
+    ctx.stroke();
+
+    if (decoStyle === 'double') {
+        const gap2 = Math.max(2, decoThickness * 1.5);
+        ctx.beginPath();
+        if (isVertical) {
+            const dOff = decoPos === 'left' ? -gap2 : gap2;
+            ctx.moveTo(startX + dOff, startY);
+            ctx.lineTo(endX + dOff, endY);
+        } else {
+            const dOff = decoPos === 'top' ? -gap2 : gap2;
+            ctx.moveTo(startX, startY + dOff);
+            ctx.lineTo(endX, endY + dOff);
+        }
+        ctx.stroke();
+    }
+    ctx.setLineDash([]);
 }
 
 function _brushHexToRgba(hex, alpha = 1) {
@@ -14423,6 +14705,16 @@ const ReelsBrushEngine = {
             shadowBlur: 12,
             shadowOffsetY: 4,
         },
+        xmas_crimson_gold_white_ribbon: {
+            label: '🎅 圣诞红丝绒金白双框带 (FB 1341539294764375同款)',
+            mode: 'xmas_ribbon',
+            baseColor: '#7F1D1D',
+            rimColor: '#FFFFFF',
+            rimWidth: 2.6,
+            shadowColor: 'rgba(12, 4, 6, 0.52)',
+            shadowBlur: 12,
+            shadowOffsetY: 4,
+        },
         xmas_pine_snow: {
             label: '🎄 圣诞松林绿覆雪字幕带 (积雪顶边+冬青彩球)',
             mode: 'xmas_ribbon',
@@ -14853,6 +15145,12 @@ const ReelsBrushEngine = {
             label: '🌸 简约柔粉硫酸羊皮纸 (柔和奶油粉+玫瑰金极简细框)',
             tileStyle: 'torn_cream_paper',
             baseColor: '#FAF0EC',
+            tornEdge: false,
+        },
+        blush_pink_heart_flourish: {
+            label: '💗 甜粉柔光爱心藤蔓画板 (FB 3286963804836965同款)',
+            tileStyle: null,
+            baseColor: '#F7D0E4',
             tornEdge: false,
         },
         minimal_slate_clean: {
@@ -17154,6 +17452,86 @@ const ReelsBrushEngine = {
                     ctx.lineWidth = 1.0;
                     traceInner(inset + 6);
                     ctx.stroke();
+                } else if (styleId === 'blush_pink_heart_flourish') {
+                    // 💗 FB 3286963804836965 同款柔光粉渐变卡底 + 对称玫粉爱心花体藤蔓分隔装饰
+                    if (typeof ctx.createRadialGradient === 'function') {
+                        const pg = ctx.createRadialGradient(
+                            rx + rw * 0.5, ry + rh * 0.48, Math.min(rw, rh) * 0.08,
+                            rx + rw * 0.5, ry + rh * 0.5, Math.max(rw, rh) * 0.72
+                        );
+                        pg.addColorStop(0, '#FDF1F7');
+                        pg.addColorStop(0.55, '#F9DCEB');
+                        pg.addColorStop(1, '#F2BED9');
+                        ctx.fillStyle = pg;
+                    } else {
+                        ctx.fillStyle = '#F7D0E4';
+                    }
+                    ctx.fillRect(rx, ry, rw, rh);
+
+                    const drawFlourishDivider = (cx, cy, halfSpan, scaleMul, withHeart) => {
+                        ctx.save();
+                        const s = Math.max(0.65, scaleMul);
+                        const drawSwirl = (dir) => {
+                            ctx.beginPath();
+                            ctx.moveTo(cx + dir * 24 * s, cy + 2 * s);
+                            ctx.bezierCurveTo(
+                                cx + dir * (halfSpan * 0.32), cy - 11 * s,
+                                cx + dir * (halfSpan * 0.68), cy + 12 * s,
+                                cx + dir * halfSpan, cy - 3 * s
+                            );
+                            ctx.strokeStyle = '#EC4899';
+                            ctx.lineWidth = 3.2 * s;
+                            ctx.lineCap = 'round';
+                            ctx.stroke();
+
+                            ctx.beginPath();
+                            ctx.moveTo(cx + dir * (halfSpan * 0.22), cy + 5 * s);
+                            ctx.quadraticCurveTo(
+                                cx + dir * (halfSpan * 0.52), cy - 4 * s,
+                                cx + dir * (halfSpan * 0.86), cy + 2 * s
+                            );
+                            ctx.strokeStyle = 'rgba(244, 114, 182, 0.75)';
+                            ctx.lineWidth = 1.6 * s;
+                            ctx.stroke();
+                        };
+                        drawSwirl(-1);
+                        drawSwirl(1);
+
+                        if (withHeart) {
+                            const hs = 20 * s;
+                            ctx.save();
+                            ctx.translate(cx, cy + hs * 0.1);
+                            ctx.beginPath();
+                            ctx.moveTo(0, hs * 0.78);
+                            ctx.bezierCurveTo(-hs * 1.15, hs * 0.12, -hs * 1.18, -hs * 0.82, 0, -hs * 0.32);
+                            ctx.bezierCurveTo(hs * 1.18, -hs * 0.82, hs * 1.15, hs * 0.12, 0, hs * 0.78);
+                            ctx.closePath();
+                            if (typeof ctx.createRadialGradient === 'function') {
+                                const hg = ctx.createRadialGradient(-hs * 0.3, -hs * 0.25, hs * 0.08, 0, 0, hs);
+                                hg.addColorStop(0, '#FBCFE8');
+                                hg.addColorStop(0.45, '#EC4899');
+                                hg.addColorStop(1, '#9D174D');
+                                ctx.fillStyle = hg;
+                            } else {
+                                ctx.fillStyle = '#EC4899';
+                            }
+                            ctx.fill();
+                            ctx.strokeStyle = '#831843';
+                            ctx.lineWidth = 1.5 * s;
+                            ctx.stroke();
+                            ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+                            ctx.beginPath();
+                            ctx.ellipse(-hs * 0.36, -hs * 0.24, hs * 0.18, hs * 0.10, -0.5, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.restore();
+                        }
+                        ctx.restore();
+                    };
+
+                    const divSpan = Math.min(rw * 0.41, 360);
+                    const divScale = Math.max(0.7, Math.min(1.25, rw / 860));
+                    drawFlourishDivider(rx + rw * 0.5, ry + Math.min(rh * 0.25, 292), divSpan, divScale, true);
+                    drawFlourishDivider(rx + rw * 0.5, ry + rh - Math.min(rh * 0.055, 60), divSpan, divScale, true);
                 } else if (styleId === 'old_photo_sepia_mount' || styleId === 'old_photo_polaroid_frame' || styleId === 'old_photo_film_strip' || styleId === 'old_photo_archive_matte') {
                     if (styleId === 'old_photo_sepia_mount') {
                         const sg = ctx.createRadialGradient(rx + rw * 0.5, ry + rh * 0.5, Math.min(rw, rh) * 0.15, rx + rw * 0.5, ry + rh * 0.5, Math.max(rw, rh) * 0.72);
@@ -21581,6 +21959,29 @@ const ReelsBrushEngine = {
                     if (i === 0) {
                         this._drawHollyOrnament(ctx, bx + bw - 4, by + 4, Math.max(0.7, Math.min(1.25, fs / 62)), true);
                     }
+                } else if (styleId === 'xmas_crimson_gold_white_ribbon') {
+                    // 🎅 FB 1341539294764375 同款：暗红丝带胶囊底框 + 清晰内白边框 + 外层暖金细镶边 + 柔和阴影
+                    const rBox = Math.min(12, Math.max(6, bh * 0.18));
+                    const grad = ctx.createLinearGradient(bx, by, bx, by + bh);
+                    grad.addColorStop(0, '#991B1B');
+                    grad.addColorStop(0.55, '#7F1D1D');
+                    grad.addColorStop(1, '#5B1115');
+                    ctx.fillStyle = grad;
+                    _roundRect(ctx, bx, by, bw, bh, rBox);
+                    ctx.fill();
+
+                    ctx.shadowColor = 'transparent';
+                    // Outer thin antique champagne-gold border
+                    ctx.strokeStyle = '#F6D98E';
+                    ctx.lineWidth = 2.6;
+                    _roundRect(ctx, bx - 1.5, by - 1.5, bw + 3, bh + 3, rBox + 1.5);
+                    ctx.stroke();
+
+                    // Inner crisp white border
+                    ctx.strokeStyle = '#FFFFFF';
+                    ctx.lineWidth = 2.4;
+                    _roundRect(ctx, bx + 1.5, by + 1.5, Math.max(4, bw - 3), Math.max(4, bh - 3), Math.max(4, rBox - 1.5));
+                    ctx.stroke();
                 } else if (styleId === 'vet_stars_stripes_ribbon') {
                     // 🇺🇸 美国星条旗荣耀绶带 (深海蓝底 + 顶底红白爱国条纹边 + 烫金线框 + 五角金星角花)
                     const sGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
@@ -22990,6 +23391,31 @@ const DECOR_OVERLAY_STYLES = {
         snowflakes: true,
         corner_ornaments: true,
         edge_garland: true,
+    },
+    xmas_garland_santa_hats_header: {
+        name: '🎅 顶部松枝彩灯双圣诞帽+Merry Christmas金星横标 (FB 1341539294764375同款)',
+        category: 'xmas',
+        color1: '#DC2626',
+        color2: '#E7CA89',
+        glow_stars: false,
+        snowflakes: false,
+        corner_ornaments: true,
+        edge_garland: true,
+        dark_vignette: 26,
+        vignette_spread: 48,
+        dark_tint: '#06080E',
+        layout: 'top_bottom',
+    },
+    xmas_corners_santa_gifts_lights: {
+        name: '🎁 四角漫画圣诞帽+鎏金剪影+对称绿礼盒+底部彩灯串 (FB 17314655同款)',
+        category: 'xmas',
+        color1: '#DC2626',
+        color2: '#EAB308',
+        glow_stars: false,
+        snowflakes: false,
+        corner_ornaments: true,
+        edge_garland: true,
+        layout: 'top_bottom',
     },
     xmas_golden_bells_reindeer: {
         name: '🔔 圣诞金铃铛与雪花金框',
@@ -24741,26 +25167,26 @@ function _drawDecorOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH) {
             ctx.restore();
         }
 
-        if (styleId === 'xmas_garland_candy_lights') {
-            // 🎄 FB 1788406768888599 同款顶部圣诞松枝波浪花环 + 垂挂暖灯串 + 顶部中央冬青红球
+        if (styleId === 'xmas_garland_candy_lights' || styleId === 'xmas_garland_santa_hats_header') {
+            const isSantaHeader = styleId === 'xmas_garland_santa_hats_header';
+            // 🎄 FB 1788406768888599 / 1341539294764375 同款顶部圣诞松枝波浪花环 + 垂挂暖灯串
             ctx.save();
             const swagCount = Math.max(4, Math.min(8, Math.round(bw / Math.max(120, 150 * sizeMul))));
             const swagW = bw / swagCount;
+            const bulbColors = isSantaHeader ? ['#EF4444', '#FBBF24', '#F97316', '#FDE047'] : ['#FACC15'];
             for (let a = 0; a < swagCount; a++) {
                 const x0 = bx + a * swagW;
                 const x1 = x0 + swagW;
                 const xm = (x0 + x1) * 0.5;
-                const sag = Math.max(22, 34 * sizeMul);
-                // Pine needle spine
+                const sag = Math.max(22, (isSantaHeader ? 28 : 34) * sizeMul);
                 ctx.strokeStyle = '#064E3B';
-                ctx.lineWidth = 7 * sizeMul;
+                ctx.lineWidth = (isSantaHeader ? 8.5 : 7) * sizeMul;
                 ctx.lineCap = 'round';
                 ctx.beginPath();
                 ctx.moveTo(x0, y + 6 * sizeMul);
                 ctx.quadraticCurveTo(xm, y + sag, x1, y + 6 * sizeMul);
                 ctx.stroke();
 
-                // Layered spruce needles along swag
                 const steps = 11;
                 for (let b = 0; b <= steps; b++) {
                     const u = b / steps;
@@ -24774,10 +25200,10 @@ function _drawDecorOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH) {
                     ctx.moveTo(px, py - 2 * sizeMul);
                     ctx.lineTo(px + 8 * sizeMul, py + 11 * sizeMul);
                     ctx.stroke();
-                    // Hanging warm teardrop fairy bulbs
                     if (b % 2 === 1) {
                         const pulse = 0.65 + 0.35 * Math.sin(t * 3.4 + a * 1.9 + b * 1.1);
                         const bulbY = py + 14 * sizeMul;
+                        const bCol = bulbColors[(a * steps + b) % bulbColors.length];
                         ctx.save();
                         ctx.strokeStyle = '#042F2E';
                         ctx.lineWidth = 1.2 * sizeMul;
@@ -24785,11 +25211,11 @@ function _drawDecorOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH) {
                         ctx.moveTo(px, py + 4 * sizeMul);
                         ctx.lineTo(px, bulbY - 3 * sizeMul);
                         ctx.stroke();
-                        ctx.fillStyle = _withAlpha('#FDE047', 0.25 + 0.35 * pulse);
+                        ctx.fillStyle = _withAlpha(bCol, 0.28 + 0.34 * pulse);
                         ctx.beginPath();
-                        ctx.arc(px, bulbY + 4 * sizeMul, 11 * sizeMul * (0.85 + 0.25 * pulse), 0, Math.PI * 2);
+                        ctx.arc(px, bulbY + 4 * sizeMul, 10 * sizeMul * (0.85 + 0.25 * pulse), 0, Math.PI * 2);
                         ctx.fill();
-                        ctx.fillStyle = pulse > 0.8 ? '#FFFBEB' : '#FACC15';
+                        ctx.fillStyle = pulse > 0.85 ? '#FFFBEB' : bCol;
                         ctx.beginPath();
                         ctx.ellipse(px, bulbY + 4 * sizeMul, 4.2 * sizeMul, 6.2 * sizeMul, 0, 0, Math.PI * 2);
                         ctx.fill();
@@ -24797,26 +25223,67 @@ function _drawDecorOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH) {
                     }
                 }
             }
-            // Flanking top-center holly berry sprigs + glossy red ornament bauble
-            const midL = bx + bw * 0.34;
-            const midR = bx + bw * 0.66;
-            ReelsBrushEngine._drawHollyOrnament(ctx, midL, y + 48 * sizeMul, 1.05 * sizeMul, false);
-            ReelsBrushEngine._drawHollyOrnament(ctx, midR, y + 48 * sizeMul, 1.05 * sizeMul, true);
-            const bobRot = Math.sin(t * 2.1) * 0.08;
-            ctx.save();
-            ctx.translate(midR + 22 * sizeMul, y + 58 * sizeMul);
-            ctx.rotate(bobRot);
-            ctx.strokeStyle = '#FDE047';
-            ctx.lineWidth = 1.6 * sizeMul;
-            ctx.beginPath(); ctx.moveTo(0, -14 * sizeMul); ctx.lineTo(0, 0); ctx.stroke();
-            ctx.fillStyle = '#DC2626';
-            ctx.beginPath(); ctx.arc(0, 10 * sizeMul, 11 * sizeMul, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#FACC15';
-            ctx.fillRect(-3.5 * sizeMul, -2 * sizeMul, 7 * sizeMul, 4 * sizeMul);
-            ctx.fillStyle = 'rgba(255,255,255,0.48)';
-            ctx.beginPath(); ctx.arc(-3.5 * sizeMul, 6.5 * sizeMul, 3.2 * sizeMul, 0, Math.PI * 2); ctx.fill();
+            if (isSantaHeader) {
+                // Centered champagne-gold italic serif header + thin gold rule with 2 small symmetrical gold stars
+                const hdrText = String(ov.decor_header_text || 'Merry Christmas').trim();
+                const hdrY = y + Math.max(76, 92 * sizeMul);
+                const hdrCx = x + w * 0.5;
+                const hdrFontPx = Math.max(24, Math.min(64, Math.round(w * 0.044 * sizeMul)));
+                ctx.save();
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.font = `italic 600 ${hdrFontPx}px "Playfair Display", "Cormorant Garamond", Georgia, serif`;
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+                ctx.shadowBlur = 8 * sizeMul;
+                ctx.shadowOffsetY = 2 * sizeMul;
+                ctx.fillStyle = color2 || '#E7CA89';
+                if (hdrText && typeof ctx.fillText === 'function') ctx.fillText(hdrText, hdrCx, hdrY);
+
+                const ruleY = hdrY + hdrFontPx * 0.72;
+                const ruleHalf = Math.min(w * 0.30, hdrFontPx * 4.5);
+                ctx.shadowColor = 'transparent';
+                ctx.strokeStyle = _withAlpha(color2 || '#E7CA89', 0.82);
+                ctx.lineWidth = Math.max(1.2, 1.8 * sizeMul);
+                ctx.beginPath();
+                ctx.moveTo(hdrCx - ruleHalf, ruleY);
+                ctx.lineTo(hdrCx + ruleHalf, ruleY);
+                ctx.stroke();
+
+                const starOffset = ruleHalf * 0.56;
+                const sRad = Math.max(5.5, 7.5 * sizeMul);
+                _drawGlowingStar(ctx, hdrCx - starOffset, ruleY, sRad, '#FFFBEB', color2 || '#E7CA89', Math.max(0.7, glowMul), 5, 0);
+                _drawGlowingStar(ctx, hdrCx + starOffset, ruleY, sRad, '#FFFBEB', color2 || '#E7CA89', Math.max(0.7, glowMul), 5, 0);
+                ctx.restore();
+            } else {
+                const midL = bx + bw * 0.34;
+                const midR = bx + bw * 0.66;
+                ReelsBrushEngine._drawHollyOrnament(ctx, midL, y + 48 * sizeMul, 1.05 * sizeMul, false);
+                ReelsBrushEngine._drawHollyOrnament(ctx, midR, y + 48 * sizeMul, 1.05 * sizeMul, true);
+                const bobRot = Math.sin(t * 2.1) * 0.08;
+                ctx.save();
+                ctx.translate(midR + 22 * sizeMul, y + 58 * sizeMul);
+                ctx.rotate(bobRot);
+                ctx.strokeStyle = '#FDE047';
+                ctx.lineWidth = 1.6 * sizeMul;
+                ctx.beginPath(); ctx.moveTo(0, -14 * sizeMul); ctx.lineTo(0, 0); ctx.stroke();
+                ctx.fillStyle = '#DC2626';
+                ctx.beginPath(); ctx.arc(0, 10 * sizeMul, 11 * sizeMul, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#FACC15';
+                ctx.fillRect(-3.5 * sizeMul, -2 * sizeMul, 7 * sizeMul, 4 * sizeMul);
+                ctx.fillStyle = 'rgba(255,255,255,0.48)';
+                ctx.beginPath(); ctx.arc(-3.5 * sizeMul, 6.5 * sizeMul, 3.2 * sizeMul, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
             ctx.restore();
-            ctx.restore();
+        }
+
+        if (showEdgeGarland && styleId === 'xmas_corners_santa_gifts_lights') {
+            if (typeof window !== 'undefined' && typeof window.drawHolidayStickerIcon === 'function') {
+                window.drawHolidayStickerIcon(ctx, 'xmas_curly_fairy_lights', bx + bw * 0.5, by + bh - 120 * sizeMul, 490 * sizeMul, {
+                    time: t,
+                    shadow: false,
+                });
+            }
         }
 
         if (styleId === 'vintage_gold_filigree' || styleId === 'rose_botanical_vine') {
@@ -25050,6 +25517,64 @@ function _drawDecorOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH) {
                 styleId === 'xmas_hanging_baubles'
             ) {
                 _drawXmasCornerBowAndPine(ctx, c.cx, c.cy, cScale, c.rot + Math.PI * 0.25, color1, color2);
+            } else if (styleId === 'xmas_garland_santa_hats_header') {
+                if (!c.fy) {
+                    const inwardX = c.fx ? -1 : 1;
+                    const hatX = c.cx + inwardX * 56 * sizeMul;
+                    const hatY = c.cy + 58 * sizeMul;
+                    const hs = 46 * sizeMul;
+                    ctx.save();
+                    ctx.translate(hatX, hatY);
+                    if (!c.fx) ctx.scale(-1, 1);
+                    ctx.rotate(0.14);
+                    // Fluffy crimson velvet Santa hat cone
+                    ctx.shadowColor = 'rgba(0,0,0,0.45)';
+                    ctx.shadowBlur = 8 * sizeMul;
+                    ctx.fillStyle = color1 || '#DC2626';
+                    ctx.strokeStyle = '#7F1D1D';
+                    ctx.lineWidth = 1.8 * sizeMul;
+                    ctx.beginPath();
+                    ctx.moveTo(-hs * 0.56, hs * 0.24);
+                    ctx.quadraticCurveTo(-hs * 0.25, -hs * 0.68, hs * 0.58, -hs * 0.14);
+                    ctx.quadraticCurveTo(hs * 0.34, hs * 0.16, hs * 0.42, hs * 0.26);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    // Soft white cuff brim
+                    ctx.shadowColor = 'transparent';
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.strokeStyle = '#CBD5E1';
+                    ctx.lineWidth = 1.4 * sizeMul;
+                    _roundRect(ctx, -hs * 0.64, hs * 0.14, hs * 1.14, hs * 0.32, hs * 0.16);
+                    ctx.fill();
+                    ctx.stroke();
+                    // White pom-pom at drooping tip
+                    ctx.beginPath();
+                    ctx.arc(hs * 0.60, -hs * 0.08, hs * 0.18, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            } else if (styleId === 'xmas_corners_santa_gifts_lights') {
+                if (typeof window !== 'undefined' && typeof window.drawHolidayStickerIcon === 'function') {
+                    if (!c.fx && !c.fy) {
+                        window.drawHolidayStickerIcon(ctx, 'xmas_comic_santa_hat', c.cx + 76 * sizeMul, c.cy + 148 * sizeMul, 178 * sizeMul, {
+                            time: t,
+                            shadow: false,
+                        });
+                    } else if (c.fx && !c.fy) {
+                        window.drawHolidayStickerIcon(ctx, 'xmas_gold_hanging_silhouettes', c.cx - 115 * sizeMul, c.cy + 78 * sizeMul, 235 * sizeMul, {
+                            time: t,
+                            shadow: false,
+                        });
+                    } else {
+                        const giftX = c.cx + (c.fx ? -86 : 86) * sizeMul;
+                        window.drawHolidayStickerIcon(ctx, 'xmas_isometric_gift_box', giftX, c.cy - 115 * sizeMul, 195 * sizeMul, {
+                            time: t,
+                            shadow: false,
+                        });
+                    }
+                }
             } else if (styleId === 'xmas_garland_candy_lights') {
                 const inwardX = c.fx ? -1 : 1;
                 if (!c.fy) {
@@ -26917,6 +27442,21 @@ const VIRAL_MORPH_SUBSTYLE_SET = new Set([
     'helium_balloon_swap',
     'portal_golden_doors',
     'origami_diamond_fold',
+    'xmas_holly_mist_gold',
+    'xmas_fairy_lights_swap',
+    'xmas_snowglobe_frost',
+    'xmas_sleigh_bell_ring',
+    'xmas_candy_ribbon_unwrap',
+    'xmas_candle_advent_glow',
+]);
+
+const XMAS_MORPH_SUBSTYLE_SET = new Set([
+    'xmas_holly_mist_gold',
+    'xmas_fairy_lights_swap',
+    'xmas_snowglobe_frost',
+    'xmas_sleigh_bell_ring',
+    'xmas_candy_ribbon_unwrap',
+    'xmas_candle_advent_glow',
 ]);
 
 function _splitViralMorphPrefixTail(fromStr, toStr, allowTailOnly = true) {
@@ -26953,21 +27493,431 @@ function _safeMorphEllipse(ctx, x, y, rx, ry, rot = 0) {
     }
 }
 
+function _drawXmasMorphFlankOrnaments(ctx, opts) {
+    const {
+        subStyle, startX, endX, cy, effFs, uPx, baseOpacity, tAnim, tp, mistAmp,
+    } = opts;
+    if (!ctx) return;
+
+    const unit = Math.max(8, effFs * 0.42);
+    const leftX = startX - effFs * 0.34;
+    const rightX = endX + effFs * 0.34;
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+    const fillGradLin = (x0, y0, x1, y1, stops, fallback) => {
+        if (typeof ctx.createLinearGradient === 'function') {
+            try {
+                const g = ctx.createLinearGradient(x0, y0, x1, y1);
+                for (const [k, c] of stops) g.addColorStop(k, c);
+                return g;
+            } catch (_) {}
+        }
+        return fallback;
+    };
+    const fillGradRad = (x0, y0, r0, x1, y1, r1, stops, fallback) => {
+        if (typeof ctx.createRadialGradient === 'function') {
+            try {
+                const g = ctx.createRadialGradient(x0, y0, Math.max(0.1, r0), x1, y1, Math.max(0.5, r1));
+                for (const [k, c] of stops) g.addColorStop(k, c);
+                return g;
+            } catch (_) {}
+        }
+        return fallback;
+    };
+
+    const drawHollyLeaf = (lx, ly, ang, leafS, dark) => {
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(ang);
+        ctx.scale(leafS, leafS);
+        ctx.fillStyle = fillGradLin(-0.18, 0, 0.22, -0.78, [
+            [0, dark ? '#064E3B' : '#14532D'],
+            [0.52, dark ? '#15803D' : '#16A34A'],
+            [1, dark ? '#22C55E' : '#4ADE80'],
+        ], '#15803D');
+        ctx.strokeStyle = '#022C22';
+        ctx.lineWidth = 0.032;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(-0.28, -0.14, -0.20, -0.30);
+        ctx.quadraticCurveTo(-0.34, -0.44, -0.16, -0.55);
+        ctx.quadraticCurveTo(-0.22, -0.72, 0, -0.84);
+        ctx.quadraticCurveTo(0.22, -0.72, 0.16, -0.55);
+        ctx.quadraticCurveTo(0.34, -0.44, 0.20, -0.30);
+        ctx.quadraticCurveTo(0.28, -0.14, 0, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(187, 247, 208, 0.68)';
+        ctx.lineWidth = 0.025;
+        ctx.beginPath();
+        ctx.moveTo(0, -0.05);
+        ctx.lineTo(0, -0.70);
+        ctx.moveTo(0, -0.26);
+        ctx.lineTo(-0.14, -0.34);
+        ctx.moveTo(0, -0.46);
+        ctx.lineTo(0.14, -0.54);
+        ctx.stroke();
+        ctx.restore();
+    };
+
+    const drawGlossyBerry = (bx, by, r) => {
+        ctx.save();
+        ctx.fillStyle = fillGradRad(bx - r * 0.34, by - r * 0.34, r * 0.08, bx, by, r, [
+            [0, '#FF8FA3'],
+            [0.24, '#FB3B4E'],
+            [0.72, '#DC2626'],
+            [1, '#7F1D1D'],
+        ], '#DC2626');
+        ctx.strokeStyle = 'rgba(80, 7, 22, 0.72)';
+        ctx.lineWidth = Math.max(0.8, r * 0.14);
+        ctx.beginPath();
+        ctx.arc(bx, by, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
+        ctx.beginPath();
+        ctx.arc(bx - r * 0.30, by - r * 0.30, r * 0.26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    };
+
+    const drawHollyAndBerries = (cxH, cyH, scaleH, mirror = false) => {
+        ctx.save();
+        ctx.translate(cxH, cyH);
+        if (mirror) ctx.scale(-1, 1);
+        const sH = unit * scaleH;
+        drawHollyLeaf(0, 0, -0.58, sH * 1.10, false);
+        drawHollyLeaf(-0.08 * sH, 0.04 * sH, -2.18, sH * 0.94, true);
+        drawHollyLeaf(0.05 * sH, -0.04 * sH, 0.16, sH * 0.76, true);
+        const bR = sH * 0.165;
+        drawGlossyBerry(0.10 * sH, -0.10 * sH, bR);
+        drawGlossyBerry(-0.08 * sH, 0.01 * sH, bR * 0.96);
+        drawGlossyBerry(0.14 * sH, 0.10 * sH, bR * 0.98);
+        ctx.restore();
+    };
+
+    const drawPineSprigFan = (px, py, baseAng, lenPx, frosted = false) => {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(baseAng);
+        // Woody stem
+        ctx.strokeStyle = '#5C3A21';
+        ctx.lineWidth = Math.max(1.5, lenPx * 0.045);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-lenPx * 0.20, lenPx * 0.18);
+        ctx.quadraticCurveTo(lenPx * 0.15, -lenPx * 0.22, lenPx * 0.56, -lenPx * 0.52);
+        ctx.stroke();
+        const count = 22;
+        for (let i = 0; i < count; i++) {
+            const frac = i / (count - 1);
+            const sx = -lenPx * 0.10 + frac * lenPx * 0.62;
+            const sy = lenPx * 0.12 - frac * lenPx * 0.60;
+            const side = i % 2 === 0 ? -1 : 1;
+            const spread = side * (0.48 + (i % 3) * 0.16);
+            const nLen = lenPx * (0.38 + (1 - Math.abs(frac - 0.5)) * 0.20);
+            ctx.strokeStyle = frosted
+                ? (i % 3 === 0 ? '#E0F2FE' : (i % 2 === 0 ? '#0E7490' : '#15803D'))
+                : (i % 3 === 0 ? '#4ADE80' : (i % 2 === 0 ? '#15803D' : '#064E3B'));
+            ctx.lineWidth = Math.max(1.1, lenPx * 0.032);
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx + Math.cos(spread - 0.7) * nLen, sy + Math.sin(spread - 0.7) * nLen);
+            ctx.stroke();
+        }
+        ctx.restore();
+    };
+
+    const drawRedBauble = (bx, by, rB, swingRad = 0) => {
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(swingRad);
+        // Hanger wire ring & gold crown cap
+        ctx.strokeStyle = '#FACC15';
+        ctx.lineWidth = Math.max(1.2, rB * 0.10);
+        ctx.beginPath();
+        ctx.arc(0, -rB * 1.18, rB * 0.18, Math.PI * 0.75, Math.PI * 2.25);
+        ctx.stroke();
+        ctx.fillStyle = fillGradLin(-rB * 0.22, -rB * 1.06, rB * 0.22, -rB * 0.82, [
+            [0, '#FFFBEB'],
+            [0.45, '#FACC15'],
+            [1, '#B45309'],
+        ], '#F59E0B');
+        ctx.strokeStyle = '#78350F';
+        ctx.lineWidth = Math.max(1.0, rB * 0.07);
+        _roundRect(ctx, -rB * 0.24, -rB * 1.04, rB * 0.48, rB * 0.24, rB * 0.06);
+        ctx.fill();
+        ctx.stroke();
+        // Glossy crimson ornament sphere
+        ctx.fillStyle = fillGradRad(-rB * 0.30, -rB * 0.32, rB * 0.08, 0, 0, rB * 1.04, [
+            [0, '#FFA3B1'],
+            [0.22, '#F43F5E'],
+            [0.62, '#DC2626'],
+            [0.90, '#881337'],
+            [1, '#4C0519'],
+        ], '#DC2626');
+        ctx.strokeStyle = 'rgba(69, 10, 10, 0.72)';
+        ctx.lineWidth = Math.max(1.0, rB * 0.06);
+        ctx.beginPath();
+        _safeMorphEllipse(ctx, 0, 0, rB, rB * 1.04, 0);
+        ctx.fill();
+        ctx.stroke();
+        // Specular window sheen
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.84)';
+        ctx.beginPath();
+        _safeMorphEllipse(ctx, -rB * 0.32, -rB * 0.32, rB * 0.22, rB * 0.14, -0.62);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(254, 205, 211, 0.26)';
+        ctx.beginPath();
+        ctx.arc(rB * 0.25, rB * 0.36, rB * 0.20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    };
+
+    const drawSnowflake = (sx, sy, rad, rot, col) => {
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(rot);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = Math.max(1.2, rad * 0.095);
+        ctx.lineCap = 'round';
+        ctx.shadowColor = '#7DD3FC';
+        ctx.shadowBlur = 10 * uPx;
+        for (let k = 0; k < 6; k++) {
+            ctx.save();
+            ctx.rotate((k * Math.PI) / 3);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -rad);
+            ctx.moveTo(0, -rad * 0.52);
+            ctx.lineTo(-rad * 0.22, -rad * 0.72);
+            ctx.moveTo(0, -rad * 0.52);
+            ctx.lineTo(rad * 0.22, -rad * 0.72);
+            ctx.stroke();
+            ctx.restore();
+        }
+        ctx.restore();
+    };
+
+    const drawVelvetBow = (bx, by, bScale) => {
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.scale(bScale, bScale);
+        for (const dir of [-1, 1]) {
+            ctx.fillStyle = fillGradLin(0, 0, dir * 0.48, -0.22, [
+                [0, '#881337'],
+                [0.45, '#E11D48'],
+                [1, '#FB7185'],
+            ], '#DC2626');
+            ctx.strokeStyle = '#4C0519';
+            ctx.lineWidth = 0.032;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(dir * 0.26, -0.34, dir * 0.56, -0.22, dir * 0.44, 0.08);
+            ctx.quadraticCurveTo(dir * 0.20, 0.18, 0, 0.04);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, 0.04);
+            ctx.lineTo(dir * 0.34, 0.46);
+            ctx.lineTo(dir * 0.16, 0.52);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+        ctx.fillStyle = fillGradRad(-0.04, -0.04, 0.02, 0, 0, 0.14, [
+            [0, '#FDA4AF'],
+            [0.5, '#E11D48'],
+            [1, '#7F1D1D'],
+        ], '#E11D48');
+        ctx.beginPath();
+        ctx.arc(0, 0.02, 0.12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    };
+
+    const drawGoldBell = (bx, by, rBell, swingRad) => {
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(swingRad);
+        ctx.fillStyle = fillGradLin(-rBell, -rBell * 0.5, rBell, rBell, [
+            [0, '#78350F'],
+            [0.32, '#FFFBEB'],
+            [0.62, '#FACC15'],
+            [1, '#B45309'],
+        ], '#F59E0B');
+        ctx.strokeStyle = '#451A03';
+        ctx.lineWidth = Math.max(1.2, rBell * 0.08);
+        ctx.beginPath();
+        ctx.moveTo(0, -rBell * 0.92);
+        ctx.bezierCurveTo(-rBell * 0.64, -rBell * 0.84, -rBell * 0.70, -rBell * 0.06, -rBell * 0.95, rBell * 0.46);
+        ctx.quadraticCurveTo(0, rBell * 0.72, rBell * 0.95, rBell * 0.46);
+        ctx.bezierCurveTo(rBell * 0.70, -rBell * 0.06, rBell * 0.64, -rBell * 0.84, 0, -rBell * 0.92);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Bell clapper
+        ctx.fillStyle = '#B45309';
+        ctx.beginPath();
+        ctx.arc(0, rBell * 0.68, rBell * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+        drawVelvetBow(0, -rBell * 0.90, rBell * 1.15);
+        ctx.restore();
+    };
+
+    ctx.save();
+    ctx.globalAlpha = baseOpacity;
+    const sway = Math.sin(tAnim * 2.1) * 0.045;
+    if (subStyle === 'xmas_holly_mist_gold') {
+        drawHollyAndBerries(leftX - effFs * 0.06, cy + effFs * 0.08, 1.05, false);
+        drawPineSprigFan(rightX - effFs * 0.14, cy + effFs * 0.02, -0.08 + sway * 0.5, unit * 1.18, false);
+        drawRedBauble(rightX + effFs * 0.08, cy + effFs * 0.10, unit * 0.44, sway);
+    } else if (subStyle === 'xmas_fairy_lights_swap') {
+        drawPineSprigFan(leftX + effFs * 0.02, cy + effFs * 0.08, -2.75, unit * 1.05, false);
+        drawPineSprigFan(rightX - effFs * 0.02, cy + effFs * 0.08, 0.02, unit * 1.05, false);
+        // Subtle arched fairy-light wire behind the digits + glowing bulbs
+        const spanW = Math.max(unit * 2.2, (rightX - leftX) + unit * 0.9);
+        const arcLeft = cxCoord(startX, endX) - spanW * 0.5;
+        const archY = cy - effFs * 0.58;
+        ctx.strokeStyle = 'rgba(20, 83, 45, 0.85)';
+        ctx.lineWidth = Math.max(1.5, 2.2 * uPx);
+        ctx.beginPath();
+        ctx.moveTo(arcLeft, cy - effFs * 0.16);
+        ctx.quadraticCurveTo(cxCoord(startX, endX), archY - effFs * 0.14, arcLeft + spanW, cy - effFs * 0.16);
+        ctx.stroke();
+        const bulbCols = ['#FEF08A', '#FB7185', '#4ADE80', '#FDE047', '#F97316'];
+        for (let i = 0; i < 9; i++) {
+            const bf = i / 8;
+            const bx = arcLeft + bf * spanW;
+            const by = (1 - bf) * (1 - bf) * (cy - effFs * 0.16)
+                + 2 * (1 - bf) * bf * (archY - effFs * 0.14)
+                + bf * bf * (cy - effFs * 0.16);
+            const litBoost = clamp01(1 - Math.abs(bf - (0.15 + tp * 0.78)) * 3.0);
+            const tw = 0.65 + 0.35 * Math.sin(tAnim * 4.5 + i * 1.1) + litBoost * 0.45;
+            const bCol = bulbCols[i % bulbCols.length];
+            ctx.fillStyle = fillGradRad(bx, by, 1, bx, by, unit * (0.28 + litBoost * 0.18), [
+                [0, '#FFFFFF'],
+                [0.35, bCol],
+                [1, 'rgba(0, 0, 0, 0)'],
+            ], bCol);
+            ctx.beginPath();
+            ctx.arc(bx, by + unit * 0.06, unit * (0.28 + litBoost * 0.18), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.globalAlpha = baseOpacity * clamp01(tw);
+            ctx.beginPath();
+            ctx.arc(bx, by + unit * 0.06, Math.max(2, unit * 0.085), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = baseOpacity;
+        }
+    } else if (subStyle === 'xmas_snowglobe_frost') {
+        drawPineSprigFan(leftX - effFs * 0.02, cy + effFs * 0.12, -2.70, unit * 0.96, true);
+        drawPineSprigFan(rightX + effFs * 0.02, cy + effFs * 0.12, 0.08, unit * 0.96, true);
+        drawSnowflake(leftX - effFs * 0.08, cy - effFs * 0.06, unit * 0.56, tAnim * 0.45, '#E0F2FE');
+        drawSnowflake(rightX + effFs * 0.08, cy - effFs * 0.04, unit * 0.58, -tAnim * 0.45, '#F0F9FF');
+    } else if (subStyle === 'xmas_sleigh_bell_ring') {
+        drawHollyAndBerries(leftX - effFs * 0.02, cy + effFs * 0.10, 0.92, false);
+        drawVelvetBow(leftX - effFs * 0.04, cy - effFs * 0.04, unit * 0.95);
+        const bellSwing = Math.sin(tAnim * 5.2 + mistAmp * 6.0) * (0.10 + mistAmp * 0.18);
+        drawGoldBell(rightX + effFs * 0.08, cy + effFs * 0.06, unit * 0.52, bellSwing);
+    } else if (subStyle === 'xmas_candy_ribbon_unwrap') {
+        const drawCandyCane = (ccx, ccy, flipX, tilt) => {
+            ctx.save();
+            ctx.translate(ccx, ccy);
+            if (flipX) ctx.scale(-1, 1);
+            ctx.rotate(tilt);
+            const ch = unit * 1.15;
+            ctx.lineCap = 'round';
+            const strokeHook = (col, lw, dash, cap = 'round') => {
+                ctx.save();
+                ctx.strokeStyle = col;
+                ctx.lineWidth = lw;
+                ctx.lineCap = cap;
+                if (dash) ctx.setLineDash(dash);
+                ctx.beginPath();
+                ctx.moveTo(-ch * 0.14, ch * 0.48);
+                ctx.lineTo(-ch * 0.14, -ch * 0.22);
+                ctx.arc(ch * 0.08, -ch * 0.22, ch * 0.22, Math.PI, 0, false);
+                ctx.stroke();
+                ctx.restore();
+            };
+            strokeHook('#7F1D1D', ch * 0.22, null, 'round');
+            strokeHook('#FFFDF8', ch * 0.175, null, 'round');
+            strokeHook('#DC2626', ch * 0.175, [ch * 0.10, ch * 0.10], 'butt');
+            ctx.restore();
+        };
+        drawCandyCane(leftX - effFs * 0.04, cy + effFs * 0.04, false, -0.26 + sway * 0.4);
+        drawCandyCane(rightX + effFs * 0.04, cy + effFs * 0.04, true, -0.26 - sway * 0.4);
+        drawHollyAndBerries(leftX + effFs * 0.02, cy + effFs * 0.22, 0.72, false);
+    } else if (subStyle === 'xmas_candle_advent_glow') {
+        const drawAdventCandle = (ax, ay, ph) => {
+            const ch = unit * 0.92;
+            const cw = unit * 0.34;
+            ctx.save();
+            ctx.translate(ax, ay);
+            // Warm sanctuary halo
+            const flicker = 0.88 + 0.12 * Math.sin(tAnim * 9.5 + ph);
+            ctx.fillStyle = fillGradRad(0, -ch * 0.65, 1, 0, -ch * 0.65, unit * 0.75 * flicker, [
+                [0, 'rgba(254, 240, 138, 0.78)'],
+                [0.45, 'rgba(245, 158, 11, 0.28)'],
+                [1, 'rgba(0, 0, 0, 0)'],
+            ], 'rgba(251, 191, 36, 0.28)');
+            ctx.beginPath();
+            ctx.arc(0, -ch * 0.65, unit * 0.75 * flicker, 0, Math.PI * 2);
+            ctx.fill();
+            // Crimson pillar body
+            ctx.fillStyle = fillGradLin(-cw * 0.5, 0, cw * 0.5, 0, [
+                [0, '#7F1D1D'],
+                [0.36, '#EF4444'],
+                [0.75, '#B91C1C'],
+                [1, '#450A0A'],
+            ], '#B91C1C');
+            _roundRect(ctx, -cw * 0.5, -ch * 0.38, cw, ch * 0.82, cw * 0.14);
+            ctx.fill();
+            // Melted wax cap & flame
+            ctx.fillStyle = '#FEF3C7';
+            _roundRect(ctx, -cw * 0.52, -ch * 0.42, cw * 1.04, ch * 0.12, cw * 0.14);
+            ctx.fill();
+            ctx.fillStyle = '#FACC15';
+            ctx.beginPath();
+            ctx.moveTo(0, -ch * 0.82 - flicker * unit * 0.08);
+            ctx.quadraticCurveTo(cw * 0.28, -ch * 0.54, 0, -ch * 0.45);
+            ctx.quadraticCurveTo(-cw * 0.28, -ch * 0.54, 0, -ch * 0.82 - flicker * unit * 0.08);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        };
+        drawHollyAndBerries(leftX - effFs * 0.04, cy + effFs * 0.24, 0.72, false);
+        drawHollyAndBerries(rightX + effFs * 0.04, cy + effFs * 0.24, 0.72, true);
+        drawAdventCandle(leftX - effFs * 0.08, cy + effFs * 0.04, 0);
+        drawAdventCandle(rightX + effFs * 0.08, cy + effFs * 0.04, 1.9);
+    }
+    ctx.restore();
+
+    function cxCoord(a, b) {
+        return (a + b) * 0.5;
+    }
+}
+
 /**
- * 渲染 16 款爆款「2026→2027 / 任意词蜕变翻转」零底框核心视觉编舞 (_drawViralMorphShowEffect)
- * 同时服务于：16 款全屏开场 (morph_open_*) 与 16 款悬浮动态贴纸/书写笔尖 (morph_*)
+ * 渲染 22 款爆款「2026→2027 / 圣诞蜕变 / 任意词蜕变翻转」零底框核心视觉编舞 (_drawViralMorphShowEffect)
+ * 同时服务于：22 款全屏/顶部开场 (morph_open_*) 与 22 款悬浮动态贴纸/书写笔尖 (morph_*)
  */
 function _drawViralMorphShowEffect(ctx, params) {
     const {
-        subStyle, ov, cx, cy, cW, cH, fsPx, s, u, tAnim,
+        subStyle, ov, cx, cy, cW, cH, fsPx: rawFsPx, s, u, tAnim,
         fromStr, toStr, isFlipMode, isPhraseMode,
         fontFamily, c1, c2, tailActiveHex, baseOpacity,
         drawMultiOrSingleText,
     } = params;
 
+    const isXmasFlanked = XMAS_MORPH_SUBSTYLE_SET.has(subStyle);
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
-    const tp = isFlipMode ? clamp01((u - 0.22) / 0.44) : clamp01(u / 0.48);
-    const uPx = Math.max(0.45, fsPx / 72);
+    const tp = isFlipMode
+        ? (isXmasFlanked ? clamp01((u - 0.24) / 0.40) : clamp01((u - 0.22) / 0.44))
+        : clamp01(u / 0.48);
     const allowTailOnly = ov.intro_tail_only !== false;
     const { prefix, fromTail, toTail } = _splitViralMorphPrefixTail(fromStr, toStr, allowTailOnly);
     const fullWordStyles = (
@@ -26979,32 +27929,47 @@ function _drawViralMorphShowEffect(ctx, params) {
     );
     const useTailFocus = Boolean(isFlipMode && prefix && !fullWordStyles);
 
-    ctx.font = `900 ${fsPx.toFixed(1)}px "${fontFamily}", "Cinzel", "Playfair Display", Georgia, serif`;
-    const measureTxt = (str) => {
+    const measureTxtAt = (str, px) => {
         if (!str) return 0;
+        ctx.font = `900 ${px.toFixed(1)}px "${fontFamily}", "Cinzel", "Playfair Display", Georgia, serif`;
         if (typeof ctx.measureText === 'function') {
             const mw = Number(ctx.measureText(str)?.width);
             if (mw > 0) return mw;
         }
-        return str.length * fsPx * 0.58;
+        return str.length * px * 0.58;
     };
 
     const refTail = (toTail.length >= fromTail.length ? toTail : fromTail);
     const fullRef = prefix + refTail;
+    let fsPx = rawFsPx;
+    if (isXmasFlanked && cW > 10) {
+        const probeW = measureTxtAt(fullRef.replace('|', ' '), fsPx);
+        const flankBudget = fsPx * 1.66;
+        const totalSpan = probeW + flankBudget;
+        const maxStage = cW * 0.90;
+        if (totalSpan > maxStage && totalSpan > 0) {
+            fsPx = Math.max(24, fsPx * (maxStage / totalSpan));
+        }
+    }
+    const uPx = Math.max(0.45, fsPx / 72);
+    const measureTxt = (str) => measureTxtAt(str, fsPx);
+
     const totalW = measureTxt(fullRef.replace('|', ' '));
     const prefixW = prefix ? measureTxt(prefix) : 0;
-    const tailGap = useTailFocus ? Math.max(2 * s, fsPx * 0.03) : 0;
+    const tailGap = useTailFocus ? (isXmasFlanked ? Math.max(4 * s, fsPx * 0.068) : Math.max(2 * s, fsPx * 0.03)) : 0;
     const startX = cx - (totalW + tailGap) * 0.5;
     const prefixCx = startX + prefixW * 0.5;
-    const tailCx = useTailFocus ? (startX + prefixW + tailGap + Math.max(fsPx * 0.45, totalW - prefixW) * 0.5) : cx;
+    const tailWEst = Math.max(fsPx * 0.45, totalW - prefixW);
+    const tailCx = useTailFocus ? (startX + prefixW + tailGap + tailWEst * 0.5) : cx;
+    const endX = useTailFocus ? (startX + prefixW + tailGap + tailWEst) : (startX + totalW);
 
-    const drawMorphGlyph = (txt, gx, gy, gFs, colTop, colBot, alphaVal = 1, glowBlur = 18, famOverride = '') => {
+    const drawMorphGlyph = (txt, gx, gy, gFs, colTop, colBot, alphaVal = 1, glowBlur = 18, famOverride = '', bevelOpts = null) => {
         if (!txt || alphaVal <= 0.01 || typeof ctx.fillText !== 'function') return;
         const activeFam = famOverride || fontFamily;
         if (txt.includes('|')) {
             drawMultiOrSingleText(
                 txt, gx, gy, gFs, 900, false, colTop,
-                'rgba(8, 12, 24, 0.85)', Math.max(2.2, gFs * 0.055),
+                bevelOpts?.stroke || 'rgba(8, 12, 24, 0.85)', Math.max(2.2, gFs * 0.055),
                 colTop, glowBlur * uPx, alphaVal
             );
             return;
@@ -27018,22 +27983,39 @@ function _drawViralMorphShowEffect(ctx, params) {
         let fillGrad = colTop;
         if (typeof ctx.createLinearGradient === 'function') {
             const lg = ctx.createLinearGradient(gx, gy - gFs * 0.52, gx, gy + gFs * 0.52);
-            lg.addColorStop(0, '#FFFFFF');
+            lg.addColorStop(0, bevelOpts?.rimTop || '#FFFFFF');
             lg.addColorStop(0.46, colTop);
             lg.addColorStop(1, colBot);
             fillGrad = lg;
         }
-        ctx.shadowColor = colTop;
+        ctx.shadowColor = bevelOpts?.shadowCol || colTop;
         ctx.shadowBlur = glowBlur * uPx;
+        if (bevelOpts?.shadowOffY) ctx.shadowOffsetY = bevelOpts.shadowOffY;
         if (typeof ctx.strokeText === 'function') {
-            ctx.strokeStyle = 'rgba(8, 12, 24, 0.86)';
-            ctx.lineWidth = Math.max(2.4, gFs * 0.058);
+            ctx.strokeStyle = bevelOpts?.stroke || 'rgba(8, 12, 24, 0.86)';
+            ctx.lineWidth = bevelOpts?.strokeW || Math.max(2.4, gFs * 0.058);
             ctx.strokeText(txt, gx, gy);
         }
         ctx.fillStyle = fillGrad;
         ctx.fillText(txt, gx, gy);
         ctx.restore();
     };
+
+    // Draw flanking Christmas sprigs / baubles / bulbs / bells / candy canes / candles behind typography
+    if (isXmasFlanked) {
+        _drawXmasMorphFlankOrnaments(ctx, {
+            subStyle,
+            startX,
+            endX,
+            cy,
+            effFs: fsPx,
+            uPx,
+            baseOpacity,
+            tAnim,
+            tp,
+            mistAmp: isFlipMode ? Math.sin(tp * Math.PI) : 0.25,
+        });
+    }
 
     // Optional top / bottom editorial captions on fullscreen openers
     const topCaption = String(ov.intro_top_text || '').trim();
@@ -27051,8 +28033,27 @@ function _drawViralMorphShowEffect(ctx, params) {
         ctx.restore();
     }
 
+    const xmasGoldBevel = {
+        rimTop: '#FFFDF0',
+        stroke: 'rgba(28, 12, 4, 0.94)',
+        strokeW: Math.max(2.6, fsPx * 0.062),
+        shadowCol: 'rgba(18, 8, 2, 0.72)',
+        shadowOffY: 3.2 * uPx,
+    };
+    const xmasRedBevel = {
+        rimTop: '#FFE4E8',
+        stroke: 'rgba(36, 6, 10, 0.94)',
+        strokeW: Math.max(2.6, fsPx * 0.062),
+        shadowCol: 'rgba(30, 5, 8, 0.70)',
+        shadowOffY: 3.2 * uPx,
+    };
+
     if (useTailFocus) {
-        drawMorphGlyph(prefix, prefixCx, cy, fsPx, '#F8FAFC', '#CBD5E1', 0.98, 12);
+        if (isXmasFlanked) {
+            drawMorphGlyph(prefix, prefixCx, cy, fsPx, c1 || '#FACC15', '#B45309', 1, 14, '', xmasGoldBevel);
+        } else {
+            drawMorphGlyph(prefix, prefixCx, cy, fsPx, '#F8FAFC', '#CBD5E1', 0.98, 12);
+        }
     }
 
     const srcTxt = isFlipMode ? (useTailFocus ? fromTail : fromStr) : toStr;
@@ -27568,6 +28569,182 @@ function _drawViralMorphShowEffect(ctx, params) {
             ctx.stroke();
             ctx.restore();
         }
+    } else if (subStyle === 'xmas_holly_mist_gold') {
+        const dstGoldTop = isPhraseMode ? newMainCol : (c1 || '#FACC15');
+        const dstGoldBot = isPhraseMode ? newSubCol : '#B45309';
+        const srcCrimsonTop = c2 || '#EF233C';
+        const srcCrimsonBot = '#7F1D1D';
+        const mistBell = isFlipMode ? Math.sin(tp * Math.PI) : 0.18;
+        if (isFlipMode && tp < 0.62) {
+            const oldAlpha = clamp01(1 - Math.max(0, tp - 0.14) / 0.48);
+            const driftX = tp * 6 * uPx;
+            drawMorphGlyph(srcTxt, tx + driftX, cy, fsPx, srcCrimsonTop, srcCrimsonBot, oldAlpha, 14, '', xmasRedBevel);
+        }
+        if (!isFlipMode || tp > 0.34) {
+            const newAlpha = isFlipMode ? clamp01((tp - 0.34) / 0.42) : 1;
+            const settleScale = isFlipMode ? (0.94 + 0.06 * _easeOutBackMorph(clamp01((tp - 0.34) / 0.66))) : 1;
+            ctx.save();
+            ctx.translate(tx, cy);
+            ctx.scale(settleScale, settleScale);
+            drawMorphGlyph(dstTxt, 0, 0, fsPx, dstGoldTop, dstGoldBot, newAlpha, 20, '', xmasGoldBevel);
+            ctx.restore();
+        }
+        // Volumetric warm golden-amber glowing mist cloud strictly localized over the 4th digit
+        if (mistBell > 0.03 && typeof ctx.createRadialGradient === 'function') {
+            const cloudPuffs = [
+                [-0.22, -0.18, 0.78, 0.42, 'rgba(180, 83, 9, 0.64)'],
+                [0.20, 0.14, 0.84, 0.44, 'rgba(217, 119, 6, 0.60)'],
+                [-0.08, 0.22, 0.72, 0.36, 'rgba(146, 64, 14, 0.56)'],
+                [0.14, -0.22, 0.76, 0.40, 'rgba(245, 158, 11, 0.62)'],
+                [0.0, 0.0, 0.96, 0.58, 'rgba(251, 191, 36, 0.70)'],
+                [-0.04, -0.05, 0.52, 0.48, 'rgba(254, 243, 199, 0.68)'],
+            ];
+            for (let i = 0; i < cloudPuffs.length; i++) {
+                const [oxf, oyf, radMul, aMul, colRgba] = cloudPuffs[i];
+                const swirlX = Math.sin(tAnim * 2.4 + i * 1.4 + tp * 4) * fsPx * 0.08 * mistBell;
+                const swirlY = Math.cos(tAnim * 2.0 + i * 1.7 + tp * 3) * fsPx * 0.07 * mistBell;
+                const px = tx + oxf * fsPx * (0.45 + 0.45 * mistBell) + swirlX;
+                const py = cy + oyf * fsPx * (0.45 + 0.45 * mistBell) + swirlY;
+                const r = fsPx * radMul * (0.42 + 0.72 * mistBell);
+                ctx.save();
+                ctx.globalAlpha = baseOpacity * clamp01(mistBell * aMul * 1.35);
+                const mg = ctx.createRadialGradient(px, py, r * 0.05, px, py, r);
+                mg.addColorStop(0, colRgba);
+                mg.addColorStop(0.52, 'rgba(245, 158, 11, 0.34)');
+                mg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = mg;
+                ctx.beginPath();
+                ctx.arc(px, py, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+            for (let m = 0; m < 12; m++) {
+                const ang = (m / 12) * Math.PI * 2 + tp * 4.5 + tAnim * 1.2;
+                const rad = fsPx * (0.18 + (m % 4) * 0.14) * (0.45 + mistBell * 0.75);
+                const mx = tx + Math.cos(ang) * rad;
+                const my = cy + Math.sin(ang) * rad * 0.85 - mistBell * 8 * uPx;
+                ctx.save();
+                ctx.globalAlpha = baseOpacity * mistBell * 0.92;
+                ctx.fillStyle = m % 2 === 0 ? '#FEF3C7' : '#FBBF24';
+                ctx.beginPath();
+                ctx.arc(mx, my, (1.8 + (m % 3) * 1.1) * uPx, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+        if (isFlipMode && tp >= 0.70) {
+            const glintFade = clamp01(1 - (tp - 0.70) / 0.30);
+            _drawOpticalStarburst(ctx, tx + fsPx * 0.16, cy - fsPx * 0.24, 20 * glintFade * uPx, '#FFFBEB', 0.92 * glintFade, tAnim * 2.8, 4);
+        }
+    } else if (
+        subStyle === 'xmas_fairy_lights_swap' ||
+        subStyle === 'xmas_snowglobe_frost' ||
+        subStyle === 'xmas_sleigh_bell_ring' ||
+        subStyle === 'xmas_candy_ribbon_unwrap' ||
+        subStyle === 'xmas_candle_advent_glow'
+    ) {
+        const fxAmp = isFlipMode ? Math.sin(tp * Math.PI) : 0.22;
+        // Soft warm festive glow core so the 4th digit stays crisp and luminous throughout transition
+        if (fxAmp > 0.04 && typeof ctx.createRadialGradient === 'function') {
+            ctx.save();
+            ctx.globalAlpha = baseOpacity * clamp01(fxAmp * 0.72);
+            const gCol = subStyle === 'xmas_snowglobe_frost' ? 'rgba(186, 230, 253, 0.72)' : 'rgba(253, 224, 71, 0.72)';
+            const og = ctx.createRadialGradient(tx, cy, fsPx * 0.04, tx, cy, fsPx * 0.85);
+            og.addColorStop(0, gCol);
+            og.addColorStop(0.55, 'rgba(245, 158, 11, 0.25)');
+            og.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = og;
+            ctx.beginPath();
+            ctx.arc(tx, cy, fsPx * 0.85, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+        const wobbleX = (subStyle === 'xmas_sleigh_bell_ring' && isFlipMode && tp < 0.60) ? Math.sin(tp * 26) * 5 * tp * uPx : 0;
+        const dropY = (subStyle === 'xmas_sleigh_bell_ring' && isFlipMode && tp < 0.60) ? tp * 10 * uPx : 0;
+        if (isFlipMode && tp < 0.62) {
+            const oldA = clamp01(1 - Math.max(0, tp - 0.14) / 0.48);
+            drawMorphGlyph(srcTxt, tx + wobbleX, cy + dropY, fsPx, c2 || '#DC2626', '#7F1D1D', oldA, 16, '', xmasRedBevel);
+        }
+        if (!isFlipMode || tp >= 0.24) {
+            const newA = isFlipMode ? clamp01((tp - 0.24) / 0.38) : 1;
+            const popS = (isFlipMode && (subStyle === 'xmas_fairy_lights_swap' || subStyle === 'xmas_sleigh_bell_ring'))
+                ? (0.88 + 0.12 * _easeOutBackMorph(newA))
+                : 1;
+            ctx.save();
+            ctx.translate(tx, cy);
+            ctx.scale(popS, popS);
+            drawMorphGlyph(dstTxt, 0, 0, fsPx, isPhraseMode ? newMainCol : (c1 || '#FACC15'), '#B45309', newA, 24, '', xmasGoldBevel);
+            ctx.restore();
+        }
+        if (subStyle === 'xmas_fairy_lights_swap' && fxAmp > 0.04) {
+            for (let i = 0; i < 14; i++) {
+                const a = (i / 14) * Math.PI * 2 + tp * 3.5 + tAnim * 0.8;
+                const d = (12 + fxAmp * (24 + (i % 4) * 14)) * uPx;
+                const bx = tx + Math.cos(a) * d;
+                const by = cy + Math.sin(a) * d * 0.82;
+                ctx.save();
+                ctx.globalAlpha = baseOpacity * fxAmp * 0.95;
+                ctx.fillStyle = i % 3 === 0 ? '#FEF08A' : (i % 2 === 0 ? '#4ADE80' : '#FB7185');
+                ctx.beginPath();
+                ctx.arc(bx, by, (2.2 + (i % 3) * 1.1) * uPx, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+            _drawOpticalStarburst(ctx, tx, cy - fsPx * 0.05, 28 * fxAmp * uPx, '#FEF08A', fxAmp * 0.9, tAnim * 3, 4);
+        } else if (subStyle === 'xmas_snowglobe_frost' && fxAmp > 0.04) {
+            for (let i = 0; i < 18; i++) {
+                const a = (i / 18) * Math.PI * 2 + tp * 5.2 + tAnim * 1.4;
+                const r = (10 + fxAmp * (26 + (i % 5) * 12)) * uPx;
+                const sx = tx + Math.cos(a) * r;
+                const sy = cy + Math.sin(a) * r * 0.88 - tp * 10 * uPx;
+                ctx.save();
+                ctx.globalAlpha = baseOpacity * fxAmp * 0.92;
+                ctx.fillStyle = i % 3 === 0 ? '#FFFFFF' : (i % 2 === 0 ? '#BAE6FD' : '#FEF08A');
+                ctx.beginPath();
+                ctx.arc(sx, sy, (2.0 + (i % 3) * 1.1) * uPx, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        } else if (subStyle === 'xmas_sleigh_bell_ring' && fxAmp > 0.04) {
+            for (let rIdx = 0; rIdx < 2; rIdx++) {
+                const rp = (tp + rIdx * 0.25) % 1;
+                ctx.save();
+                ctx.globalAlpha = baseOpacity * (1 - rp) * fxAmp * 0.85;
+                ctx.strokeStyle = rIdx === 0 ? '#FACC15' : '#FB7185';
+                ctx.lineWidth = Math.max(1.5, 2.8 * uPx);
+                ctx.beginPath();
+                ctx.arc(tx, cy, (14 + rp * 68) * uPx, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+        } else if (subStyle === 'xmas_candy_ribbon_unwrap' && fxAmp > 0.04) {
+            ctx.save();
+            ctx.globalAlpha = baseOpacity * fxAmp * 0.92;
+            ctx.strokeStyle = '#FACC15';
+            ctx.lineWidth = Math.max(3.0, 9.0 * uPx);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(tx - fsPx * 0.42, cy + fsPx * 0.36);
+            ctx.quadraticCurveTo(tx + Math.sin(tp * 6) * 14 * uPx, cy, tx + fsPx * 0.44, cy - fsPx * 0.42);
+            ctx.stroke();
+            ctx.strokeStyle = '#FFFBEB';
+            ctx.lineWidth = Math.max(1.2, 3.0 * uPx);
+            ctx.stroke();
+            ctx.restore();
+        } else if (subStyle === 'xmas_candle_advent_glow' && fxAmp > 0.04) {
+            for (let i = 0; i < 14; i++) {
+                const rise = (tp + i * 0.09) % 1;
+                const ex = tx + Math.sin(tAnim * 4 + i * 1.9) * fsPx * 0.28;
+                const ey = cy + fsPx * 0.38 - rise * fsPx * 0.92;
+                ctx.save();
+                ctx.globalAlpha = baseOpacity * fxAmp * (1 - rise);
+                ctx.fillStyle = i % 2 === 0 ? '#FEF08A' : '#FB923C';
+                ctx.beginPath();
+                ctx.arc(ex, ey, (2.2 + (i % 3)) * uPx, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
     }
 }
 
@@ -27770,11 +28947,12 @@ function _drawLuxuryLightShowIntroOverlay(
 
     // Soft atmospheric night-sky glow (pure radial light, zero hard borders)
     if (typeof ctx.createRadialGradient === 'function') {
+        const isXmasTransparentMorph = XMAS_MORPH_SUBSTYLE_SET.has(subStyle);
         const auraR = Math.max(fsPx * 1.45, Math.min(maxStageW, peakW) * 0.68);
         const rg = ctx.createRadialGradient(cx, cy, fsPx * 0.08, cx, cy, auraR);
         const auraHex = subStyle === 'drone_swarm' ? '#0EA5E9' : (subStyle === 'xmas_aurora_crystal' ? '#22D3EE' : c1);
-        rg.addColorStop(0, _withAlpha(auraHex, 0.34));
-        rg.addColorStop(0.48, _withAlpha(isPhraseMode ? tailActiveHex : c1, 0.16));
+        rg.addColorStop(0, _withAlpha(auraHex, isXmasTransparentMorph ? 0.12 : 0.34));
+        rg.addColorStop(0.48, _withAlpha(isPhraseMode ? tailActiveHex : c1, isXmasTransparentMorph ? 0.05 : 0.16));
         rg.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = rg;
         ctx.beginPath();
@@ -29542,7 +30720,9 @@ function drawLuxuryLightShowSticker(ctx, spec, opts = {}, t = 0, drawSize = 120)
     if (isThumb) {
         rawElapsed = isShapeFirstDrone
             ? (cycleDur * 0.28)
-            : (VIRAL_MORPH_SUBSTYLE_SET.has(subStyle) ? (cycleDur * 0.54) : (cycleDur * 0.58));
+            : (XMAS_MORPH_SUBSTYLE_SET.has(subStyle)
+                ? (cycleDur * 0.78)
+                : (VIRAL_MORPH_SUBSTYLE_SET.has(subStyle) ? (cycleDur * 0.54) : (cycleDur * 0.58)));
     } else if (opts.pausedPreview && timeVal <= 0.65) {
         rawElapsed = VIRAL_MORPH_SUBSTYLE_SET.has(subStyle) ? (cycleDur * 0.54) : (cycleDur * 0.58);
     } else {
@@ -32764,6 +33944,10 @@ const ReelsOverlay = {
     resolveIntroOverlayConfig,
     createStickerOverlay,
     drawLuxuryLightShowSticker,
+    BUILTIN_DOVE_GIF_FILES,
+    resolveBuiltinDoveGifMediaUrl,
+    _applyOverlayInOutAnim,
+    _applyStickerMatteKey,
     UNIVERSAL_MORPH_PAIRS,
     UNIVERSAL_HOLIDAY_PHRASES,
     splitUniversalHolidayPhrase,

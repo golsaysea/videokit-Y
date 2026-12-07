@@ -192,6 +192,7 @@
                 const sourceDuration = Math.max(sourceOut, finite(item.sourceDuration, sourceOut));
                 const sourceId = sourceFor(timeline, item.sourcePath, sourceDuration, 'insert_video');
                 const clip = new TimelineLib.Clip(sourceId, sourceIn, sourceOut, start);
+                clip.speed = Math.max(0.25, Math.min(4, finite(item.speed, 1)));
                 clip._extra.role = 'insert_video';
                 clip._extra.insertId = item.id || `insert_${index + 1}`;
                 clip._extra.insertIndex = index;

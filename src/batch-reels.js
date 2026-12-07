@@ -354,6 +354,24 @@ const REELS_ANIMATION_PRESETS = {
         color_text: '#FFFFFF',
         color_high: '#1CEBFF',
     },
+    aurora_cascade_stack: {
+        label: 'Aurora Staggered Cascade · 极光错落三层白雾滑入',
+        anim_in_type: 'three_word_focus_stack',
+        anim_in_duration: 0.22,
+        anim_out_type: 'none',
+        anim_out_duration: 0,
+        three_word_hero_scale: 2.28,
+        three_word_bottom_scale: 1.28,
+        three_word_bottom_opacity: 0.68,
+        three_word_stagger_offset: 38,
+        three_word_slide_blur: true,
+        three_word_single_hero: true,
+        karaoke_highlight: false,
+        highlight_enabled: false,
+        italic: false,
+        color_text: '#FFFFFF',
+        color_high: '#FFFFFF',
+    },
 };
 
 let _reelsHotkeyBound = false;
@@ -916,7 +934,13 @@ function _initReelsModule() {
                 },
             });
 
-            // 2. 视频轨操作 (背景/内容视频/插入素材)
+            // 2. 视频轨操作 (背景/内容视频/插入素材 + NLE 剪辑操作)
+            if (typeof window.ReelsNLEEditor?.buildTimelineClipContextMenuItems === 'function') {
+                const nleItems = window.ReelsNLEEditor.buildTimelineClipContextMenuItems(trackIdx, clipIdx, clip);
+                if (Array.isArray(nleItems) && nleItems.length > 0) {
+                    extraItems.push(...nleItems);
+                }
+            }
             if (track?.type === 'video' || role === 'background' || role === 'content_video' || role === 'insert_video') {
                 extraItems.push({
                     icon: '🎬',
@@ -1047,9 +1071,13 @@ function _initReelsModule() {
             return extraItems;
         };
 
-        // 覆层轨使用真正的剪辑语义：S 切分紫色块会拆成两个显示区间；删除
-        // 其中一个块只隐藏那一段，而不会删除整个覆层对象。
+        // 覆层轨与视频插片/背景轨使用真实剪辑语义：
+        // - 视频/插片轨由 ReelsNLEEditor 拆分与删除（同步 task.insertClips & Timeline）
+        // - 覆层轨 S 切分拆成两个显示区间；删除只隐藏那一段
         _reelsState.timelineEditor.onClipSplit = (trackIdx, clipIdx, clip, timeSec) => {
+            if (window.ReelsNLEEditor?.handleTimelineClipSplit?.(trackIdx, clipIdx, clip, timeSec)) {
+                return true;
+            }
             if (clip?._timelineRole !== 'overlay' || timeSec <= clip.start + 0.05 || timeSec >= clip.end - 0.05) return false;
             const task = _getSelectedTask();
             const overlays = (_reelsState.overlayProxy?.overlayMgr?.overlays) || task?.overlays || [];
@@ -1070,7 +1098,10 @@ function _initReelsModule() {
             if (typeof window.reelsSaveHistory === 'function') window.reelsSaveHistory();
             return true;
         };
-        _reelsState.timelineEditor.onClipDelete = (trackIdx, clipIdx, clip) => {
+        _reelsState.timelineEditor.onClipDelete = (trackIdx, clipIdx, clip, options = {}) => {
+            if (window.ReelsNLEEditor?.handleTimelineClipDelete?.(trackIdx, clipIdx, clip, options)) {
+                return true;
+            }
             if (clip?._timelineRole !== 'overlay') return false;
             const task = _getSelectedTask();
             const overlays = (_reelsState.overlayProxy?.overlayMgr?.overlays) || task?.overlays || [];
@@ -1088,6 +1119,10 @@ function _initReelsModule() {
             if (typeof window.reelsSaveHistory === 'function') window.reelsSaveHistory();
             return true;
         };
+        _reelsState.timelineEditor.onExternalDrop = (dropInfo) => (
+            window.ReelsNLEEditor?.handleTimelineExternalDrop?.(dropInfo) || false
+        );
+        window.ReelsNLEEditor?.bindPreviewContextMenu?.();
 
         // 双击字幕编辑后的回写
         _reelsState.timelineEditor.onSubtitleEdit = (trackIdx, clipIdx, newText, oldText, newRanges, styleOverride) => {
@@ -2631,6 +2666,12 @@ function reelsApplyAnimationPreset(silent = false) {
     if (preset.highlight_cumulative !== undefined) {
         setChk('reels-highlight-cumulative', Boolean(preset.highlight_cumulative));
     }
+    if (preset.dim_to_white_karaoke !== undefined) {
+        setChk('reels-dim-to-white-karaoke', Boolean(preset.dim_to_white_karaoke));
+    }
+    if (preset.subtitle_phrase_emoji_mode !== undefined) {
+        setChk('reels-subtitle-phrase-emoji', preset.subtitle_phrase_emoji_mode === 'auto');
+    }
 
     _persistSubtitleStyleByScope(_readStyleFromUI());
     reelsRefreshAnimationParameterAvailability();
@@ -2647,7 +2688,7 @@ const REELS_ANIMATION_PARAM_GROUPS = [
     { types: ['floating'], label: '漂浮', ids: ['reels-float-amp', 'reels-float-amp-range', 'reels-float-period', 'reels-float-period-range'] },
     { types: ['typewriter'], label: '打字机', ids: ['reels-typewriter-reveal-type', 'reels-typewriter-unread-opacity', 'reels-typewriter-unread-opacity-range'] },
     { types: ['char_bounce'], label: '逐字弹跳', ids: ['reels-bounce-height', 'reels-bounce-height-range'] },
-    { types: ['char_float_up', 'char_pop_elastic', 'char_wave', 'char_drop_bounce', 'char_squash_bounce', 'char_center_spread'], label: '逐字动画', ids: [
+    { types: ['char_float_up', 'char_pop_elastic', 'char_wave', 'char_drop_bounce', 'char_squash_bounce', 'char_center_spread', 'char_mist_blur_dissolve'], label: '逐字动画', ids: [
         'reels-char-anim-intensity', 'reels-char-anim-intensity-range',
         'reels-char-anim-duration', 'reels-char-anim-duration-range',
         'reels-char-anim-stagger', 'reels-char-anim-stagger-range'
@@ -3115,7 +3156,7 @@ function _readStyleFromUI() {
         mixed_layout: val('reels-mixed-layout') || 'none',
         font_family: val('reels-font-family') || 'Arial',
         font_weight: uiFontWeight,
-        fontsize: num('reels-fontsize', 74),
+        fontsize: num('reels-fontsize', 70),
         bold: uiFontWeight >= 600,
         italic: chk('reels-italic'),
         uppercase: chk('reels-uppercase'),
@@ -3133,6 +3174,12 @@ function _readStyleFromUI() {
         highlight_cumulative: get('reels-highlight-cumulative')
             ? chk('reels-highlight-cumulative')
             : Boolean(existingStyle.highlight_cumulative),
+        dim_to_white_karaoke: get('reels-dim-to-white-karaoke')
+            ? chk('reels-dim-to-white-karaoke')
+            : Boolean(existingStyle.dim_to_white_karaoke),
+        subtitle_phrase_emoji_mode: get('reels-subtitle-phrase-emoji')
+            ? (chk('reels-subtitle-phrase-emoji') ? 'auto' : 'none')
+            : (existingStyle.subtitle_phrase_emoji_mode || 'none'),
         highlight_scale_enabled: get('reels-highlight-scale-enabled')
             ? chk('reels-highlight-scale-enabled')
             : chk('reels-anim-highlight-scale-enabled'),
@@ -3363,6 +3410,12 @@ function _readStyleFromUI() {
             : (existingStyle.active_word_particles || 'none'),
         blur_sharp_max: num('reels-blur-max', 20),
         blur_sharp_clear_frac: 0.4,
+        three_word_hero_scale: existingStyle.three_word_hero_scale ?? 1.92,
+        three_word_bottom_scale: existingStyle.three_word_bottom_scale ?? 1.0,
+        three_word_bottom_opacity: existingStyle.three_word_bottom_opacity ?? 1.0,
+        three_word_stagger_offset: existingStyle.three_word_stagger_offset ?? 0,
+        three_word_slide_blur: Boolean(existingStyle.three_word_slide_blur),
+        three_word_single_hero: Boolean(existingStyle.three_word_single_hero),
 
         // Typewriter
         typewriter_reveal_type: val('reels-typewriter-reveal-type') || 'word',
@@ -3687,8 +3740,8 @@ function _writeStyleToUI(style) {
             })
             .catch(() => {});
     }
-    set('reels-fontsize', style.fontsize || 74);
-    set('reels-fontsize-range', style.fontsize || 74);
+    set('reels-fontsize', style.fontsize || 70);
+    set('reels-fontsize-range', style.fontsize || 70);
     const rawWeight = parseInt(style.font_weight, 10);
     let weight = Number.isFinite(rawWeight) ? rawWeight : (style.bold !== false ? 700 : 400);
     if (style.bold === false && weight >= 600) weight = 400;
@@ -3721,6 +3774,8 @@ function _writeStyleToUI(style) {
     set('reels-text-gradient-scope', style.text_gradient_scope || 'line');
     _restoreSubtitleHighlightControls(style);
     setChk('reels-highlight-cumulative', Boolean(style.highlight_cumulative));
+    setChk('reels-dim-to-white-karaoke', Boolean(style.dim_to_white_karaoke));
+    setChk('reels-subtitle-phrase-emoji', style.subtitle_phrase_emoji_mode === 'auto');
     const hlScaleEnabled = Boolean(style.highlight_scale_enabled);
     setChk('reels-highlight-scale-enabled', hlScaleEnabled);
     setChk('reels-anim-highlight-scale-enabled', hlScaleEnabled);
@@ -4693,6 +4748,13 @@ window.reelsApplyTextBackingPreset = function(styleId) {
             use_stroke: true, color_outline: '#29150C', border_width: 4,
             color_bg: '#1E110B', opacity_bg: 215, box_padding_x: 28, box_padding_y: 12, box_radius: 20,
             box_connected: true
+        },
+        xmas_crimson_gold_white_ribbon: {
+            font_family: 'Montserrat', bold: true, italic: false,
+            color_text: '#FFFFFF', color_high: '#FDE047', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: true, color_outline: '#3E060E', border_width: 2.5,
+            color_bg: '#7A0D1C', opacity_bg: 255, box_padding_x: 30, box_padding_y: 12, box_radius: 14,
+            box_connected: false
         }
     };
 
@@ -4703,6 +4765,7 @@ window.reelsApplyTextBackingPreset = function(styleId) {
         vet_poppy_parchment: 'veteran_poppy',
         xmas_candy_ribbon: 'candy_cane',
         xmas_velvet_gold: 'santa_feather',
+        xmas_crimson_gold_white_ribbon: 'santa_hat',
         xmas_pine_snow: 'christmas_tree',
         xmas_gingerbread_tag: 'holly_berry',
         xmas_frost_ice: 'snowflake_wand',
@@ -5202,7 +5265,9 @@ window.reelsInitChristmasIconPickers = function() {
         const vc = panel?.videoCanvas || _reelsState?.overlayProxy;
         const task = typeof _getSelectedTask === 'function' ? _getSelectedTask() : null;
         if (task && vc?.overlayMgr) task.overlays = [...vc.overlayMgr.overlays];
-        if (panel && typeof panel._syncFromOverlay === 'function') panel._syncFromOverlay(ov);
+        if (panel && panel._selectedOv?.id === ov.id && typeof panel._syncFromOverlay === 'function') {
+            panel._syncFromOverlay(ov);
+        }
         if (typeof window._syncOverlayStackToScopeTasks === 'function') {
             window._syncOverlayStackToScopeTasks({ source: 'subtitle', structuralChange: false, immediate: true });
         }

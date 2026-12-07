@@ -159,6 +159,7 @@ const CHAR_ANIM_TYPES = [
     'char_drop_bounce',
     'char_squash_bounce',
     'char_center_spread',
+    'char_mist_blur_dissolve',
 ];
 
 function isCharAnimType(type) {
@@ -275,7 +276,51 @@ function computeCharAnimTransform(type, currentTime, charIndex, totalChars, segS
     const count = Math.max(1, totalChars || 1);
 
     if (currentTime == null || !Number.isFinite(currentTime)) {
-        return { dx: 0, dy: 0, scaleX: 1, scaleY: 1, alpha: 1 };
+        return { dx: 0, dy: 0, scaleX: 1, scaleY: 1, alpha: 1, blurPx: 0 };
+    }
+
+    if (type === 'char_mist_blur_dissolve') {
+        const segDur = Math.max(0.15, (Number(segEnd) || 0) - (Number(segStart) || 0));
+        const seed = ((charIndex * 73 + count * 31 + 19) % 97) / 97;
+        const revSeed = ((charIndex * 41 + count * 17 + 7) % 89) / 89;
+        const maxScatterIn = Math.min(Math.max(0.18, segDur * 0.42), count * stagger + charDur * 0.55);
+        const charInStart = segStart + seed * Math.max(0.05, maxScatterIn - charDur * 0.45);
+        const dtIn = currentTime - charInStart;
+        let alphaIn = 1.0;
+        let blurIn = 0;
+        if (dtIn <= 0) {
+            return { dx: 0, dy: 0, scaleX: 1, scaleY: 1, alpha: 0, blurPx: 11 * intensity };
+        }
+        if (dtIn < charDur) {
+            const p = dtIn / charDur;
+            const e = easeOutCubic(p);
+            alphaIn = Math.max(0, Math.min(1, easeOutQuad(p)));
+            blurIn = 11 * intensity * Math.pow(1 - e, 1.35);
+        }
+
+        // Organic closing mist dissolve matching FB 2227207584869393
+        let alphaOut = 1.0;
+        let blurOut = 0;
+        const outWindow = Math.min(0.28, segDur * 0.24);
+        const dtToEnd = (Number(segEnd) || 0) - currentTime;
+        if (segDur >= 0.65 && dtToEnd < outWindow) {
+            const outSpan = Math.max(0.08, outWindow);
+            const charExitStart = (Number(segEnd) - outSpan) + revSeed * (outSpan * 0.38);
+            const charExitDur = Math.max(0.06, outSpan * 0.62);
+            const outElapsed = Math.max(0, currentTime - charExitStart);
+            const pOut = Math.max(0, Math.min(1, outElapsed / charExitDur));
+            alphaOut = Math.max(0, 1 - easeOutQuad(pOut));
+            blurOut = 9.5 * intensity * Math.pow(pOut, 1.2);
+        }
+
+        return {
+            dx: 0,
+            dy: 0,
+            scaleX: 1,
+            scaleY: 1,
+            alpha: Math.max(0, Math.min(1, alphaIn * alphaOut)),
+            blurPx: Math.max(blurIn, blurOut),
+        };
     }
 
     if (type === 'char_center_spread') {

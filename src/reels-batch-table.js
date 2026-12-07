@@ -12865,7 +12865,7 @@ function _showBgPoolDialog(taskIdx) {
                     title="勾选后参与随机/顺序组合" style="accent-color:#7c5cff;flex-shrink:0;">
                 ${isImg
                     ? `<img class="rbt-thumb-previewable" src="${_escHtml(url)}" style="width:40px;height:40px;object-fit:cover;border-radius:4px;cursor:zoom-in;">`
-                    : `<video class="rbt-thumb-previewable" src="${_escHtml(url)}#t=1" preload="metadata" style="width:40px;height:40px;object-fit:cover;border-radius:4px;background:#000;cursor:zoom-in;"></video>`
+                    : `<img class="rbt-thumb-previewable rbt-video-thumb" data-file-path="${_escHtml(p)}" data-video-src="${_escHtml(url)}" data-seek-time="1" src="${_escHtml(_rbtGetCachedVideoThumbUrl(p) || '')}" style="width:40px;height:40px;object-fit:cover;border-radius:4px;background:#000;cursor:zoom-in;">`
                 }
                 <span style="flex:1;font-size:11px;color:#ccc;word-break:break-all;" title="${_escHtml(p)}">${_escHtml(name)}</span>
                 <button class="bgpool-reveal" data-file-path="${_escHtml(p)}" title="打开文件所在位置" style="width:22px;height:20px;border:1px solid #444;border-radius:4px;background:transparent;color:#8af;font-size:11px;cursor:pointer;padding:0;line-height:18px;" onclick="event.stopPropagation();window.electronAPI?.showItemInFolder?.(this.dataset.filePath)">📂</button>
@@ -12969,6 +12969,7 @@ function _showBgPoolDialog(taskIdx) {
             <input type="file" id="bgpool-file-input" multiple accept="video/*,image/*" style="display:none;">
             <input type="file" id="bgpool-folder-input" webkitdirectory style="display:none;">
         `;
+        if (typeof _hydrateBatchVideoThumbnails === 'function') _hydrateBatchVideoThumbnails(box);
 
         // ── Events ──
         box.querySelector('#bgpool-close')?.addEventListener('click', () => {
@@ -25823,6 +25824,7 @@ function _buildTaskContextMenuItems(task, idx) {
 
     const locationItems = _buildTaskLocationItems(task);
     const moreTaskChildren = [
+        { label: '✂️ 进入视频编辑模式', subtitle: '展开素材预览池 + 拖入文件夹 + 时间线剪辑', onClick: () => window.ReelsNLEEditor?.enterEditMode?.(idx) },
         { label: '▶️ 选中并播放预览', onClick: () => window.reelsSelectTask?.(idx, { autoplay: true }) },
     ];
     if (typeof window.reelsDuplicateTask === 'function') {
@@ -26015,7 +26017,11 @@ if (typeof document !== 'undefined' && !window._reelsGlobalContextMenuBound) {
                 else if (target.closest('.rbt-col-clippool')) preferred = 'clippool';
                 else if (target.closest('.rbt-col-cover-media')) preferred = 'cover';
 
-                const items = _buildTaskLocationItems(task, preferred);
+                const locationItems = _buildTaskLocationItems(task, preferred);
+                const items = [
+                    { label: '✂️ 进入视频编辑模式', subtitle: '展开素材预览池 + 拖入文件夹 + 时间线剪辑', onClick: () => window.ReelsNLEEditor?.enterEditMode?.(idx, { closeBatchTable: true }) },
+                    ...locationItems,
+                ];
                 if (items.length > 0) {
                     e.preventDefault();
                     e.stopPropagation();
@@ -27828,9 +27834,9 @@ function _bindMediaSidebarEvents(container) {
                 const realIdx = allItems.indexOf(it);
                 const urlObj = _rbtMediaUrl(it.path);
                 const thumbHtml = it.isImage
-                    ? `<img class="rbt-thumb-previewable" src="${_escHtml(urlObj)}" style="width:20px;height:20px;object-fit:cover;border-radius:2px;">`
+                    ? `<img class="rbt-thumb-previewable" src="${_escHtml(urlObj)}" loading="lazy" style="width:20px;height:20px;object-fit:cover;border-radius:2px;">`
                     : it.isVideo
-                        ? `<video class="rbt-thumb-previewable" src="${_escHtml(urlObj)}#t=1" style="width:20px;height:20px;object-fit:cover;border-radius:2px;background:#000;"></video>`
+                        ? `<span class="rbt-thumb-previewable" data-video-src="${_escHtml(urlObj)}" style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:2px;background:#0f172a;font-size:11px;" title="${_escHtml(it.name)}">🎬</span>`
                         : (it.type === 'seq' ? '🎞️' : it.isAudio ? '🎙' : '📄');
 
                 return `
@@ -28888,8 +28894,10 @@ window.openCloudHubDialog = async function() {
             const pDate = _escHtml(item.date || '');
             const pTitle = _escHtml(item.title || '未命名工程');
             const pUrl = _escHtml(item.url || item.drive_url || '');
-            const pNote = _escHtml(item.note || '');
+            const pNote = _escHtml(item.folder_note || item.note || '');
             const pMatHint = _escHtml(item.material_folder_hint || '');
+            const itemCat = _resolveUiEntryCategory(item, null, _normalizeUiCloudCategories(cfg));
+            const pCatBadge = `<span style="font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(139,92,246,0.22);border:1px solid rgba(167,139,250,0.45);color:#ddd6fe;">${_escHtml(itemCat.icon)} ${_escHtml(itemCat.name)}</span>`;
             const isDrive = /drive\.google\.com/i.test(item.url || item.drive_url || '');
             const { matchedTabs } = _findExistingTabsForCloudEntry(item);
             const hasLocal = matchedTabs.length > 0;
@@ -28898,6 +28906,7 @@ window.openCloudHubDialog = async function() {
             <div class="ch-project-item" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:rgba(15,23,42,0.82);border:1px solid ${hasLocal ? 'rgba(34,197,94,0.35)' : 'rgba(56,189,248,0.22)'};border-radius:8px;transition:border-color .15s;">
                 <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        ${pCatBadge}
                         ${pDate ? `<span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(14,165,233,0.2);color:#38bdf8;border:1px solid rgba(56,189,248,0.35);font-family:monospace;">📅 ${pDate}</span>` : ''}
                         <span style="font-size:13px;font-weight:700;color:#f1f5f9;">${pTitle}</span>
                         <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:${isDrive ? 'rgba(34,197,94,0.16)' : 'rgba(168,85,247,0.16)'};color:${isDrive ? '#4ade80' : '#c084fc'};">${isDrive ? 'Google Drive 直链转换' : '云端直链'}</span>
@@ -28906,8 +28915,8 @@ window.openCloudHubDialog = async function() {
                     <div style="font-size:11px;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${pUrl}">
                         🔗 ${pUrl}
                     </div>
-                    ${(pNote || pMatHint) ? `<div style="font-size:11px;color:#cbd5e1;display:flex;gap:12px;flex-wrap:wrap;">
-                        ${pNote ? `<span>💬 备注: ${pNote}</span>` : ''}
+                    ${(pNote || pMatHint) ? `<div style="font-size:11px;color:#cbd5e1;display:flex;gap:12px;flex-wrap:wrap;white-space:pre-wrap;word-break:break-word;">
+                        ${pNote ? `<span>💬 备注/说明: ${pNote}</span>` : ''}
                         ${pMatHint ? `<span style="color:#fbbf24;">📁 对应素材目录: ${pMatHint}</span>` : ''}
                     </div>` : ''}
                 </div>
@@ -29201,16 +29210,16 @@ window.openCloudHubDialog = async function() {
                 const locResp = await apiFetch('settings/cloud-hub/local-get', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ key: projItem._localOnlyCacheKey, url: rawUrl }),
+                    body: JSON.stringify(_buildCloudLocalGetPayload(projItem, cfg, { key: projItem._localOnlyCacheKey, url: rawUrl })),
                 });
                 const locJson = await locResp.json().catch(() => null);
                 if (locResp.ok && locJson?.projectData) {
                     data = {
                         status: 'success',
                         project: locJson.projectData,
-                        saved_path: projItem._localJsonPath || '',
-                        resolved_title: projItem.title || '',
-                        relink_stats: { fixed: 0, missing: 0, downloaded: 0 },
+                        saved_path: locJson.entry?.local_json_path || projItem._localJsonPath || '',
+                        resolved_title: locJson.entry?.title || projItem.title || '',
+                        relink_stats: locJson.relink_stats || { fixed: 0, missing: 0, downloaded: 0 },
                     };
                 }
             }
@@ -29780,25 +29789,234 @@ function _matchCloudEntryToLocalRegistry(entry = {}, localItems = []) {
     }) || null;
 }
 
+/** Builds normalized request payload for `settings/cloud-hub/local-get` so opening cached projects can auto-hydrate missing media. */
+function _buildCloudLocalGetPayload(entry = {}, cfg = {}, overrides = {}) {
+    const matRoot = overrides.local_material_root ?? (cfg.local_material_root || _getActiveTab()?.materialDir || _batchTableState.projectDir || '');
+    const fallbackRoot = cfg.single_google_drive_url || cfg.local_pinned_drive_url || '';
+    return {
+        key: String(overrides.key ?? entry.key ?? entry.local?.key ?? '').trim(),
+        url: String(overrides.url ?? entry.url ?? entry.drive_url ?? '').trim(),
+        parent_folder_url: String(overrides.parent_folder_url ?? (entry.parent_folder_url || entry.remote?.parent_folder_url || entry.local?.parent_folder_url || fallbackRoot)).trim(),
+        fallback_folder_url: fallbackRoot,
+        local_material_root: matRoot,
+    };
+}
+
+const _DEFAULT_UI_CLOUD_CATEGORIES = [
+    { id: 'daily_sticker', name: '日期贴', icon: '📅', keywords: ['日期贴', '每日日期贴', '每日工程', 'daily'], drive_url: '', builtin: true, order: 0 },
+    { id: 'long_copy', name: '长文案', icon: '📝', keywords: ['长文案', '长文', '长篇', 'longform', 'long_copy', 'long-copy'], drive_url: '', builtin: true, order: 1 },
+];
+
+function _normalizeUiCloudCategories(cfg = {}) {
+    const rawList = Array.isArray(cfg?.cloud_categories) ? cfg.cloud_categories : [];
+    const byId = new Map();
+    for (const d of _DEFAULT_UI_CLOUD_CATEGORIES) {
+        byId.set(d.id, { ...d, keywords: [...d.keywords] });
+    }
+    for (const item of rawList) {
+        if (!item || typeof item !== 'object') continue;
+        const name = String(item.name || item.label || '').trim();
+        if (!name) continue;
+        const matchDef = _DEFAULT_UI_CLOUD_CATEGORIES.find(d => d.id === item.id || d.name === name);
+        const id = matchDef ? matchDef.id : String(item.id || ('cat_' + name)).trim();
+        const kws = Array.isArray(item.keywords)
+            ? item.keywords
+            : (typeof item.keywords === 'string' ? item.keywords.split(/[,，;\r\n]+/) : []);
+        const mergedKws = [...new Set([name, ...(matchDef?.keywords || []), ...kws].map(k => String(k || '').trim()).filter(Boolean))];
+        byId.set(id, {
+            id,
+            name,
+            icon: String(item.icon || matchDef?.icon || '🏷️').trim() || '🏷️',
+            keywords: mergedKws,
+            drive_url: String(item.drive_url || '').trim(),
+            builtin: Boolean(matchDef),
+            order: Number.isFinite(Number(item.order)) ? Number(item.order) : (matchDef ? matchDef.order : byId.size),
+        });
+    }
+    return [...byId.values()].sort((a, b) => (a.order || 0) - (b.order || 0));
+}
+
+function _isPureDateOrPkgSegUi(seg) {
+    const clean = String(seg || '').trim();
+    if (!clean) return true;
+    if (/^20\d{2}(?:年)?$/i.test(clean)) return true;
+    if (/^20\d{2}[-_.年](?:0?[1-9]|1[0-2])(?:月)?$/i.test(clean)) return true;
+    if (/^(?:20\d{2}[-_.年]?)?(?:(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])|(?:0?[1-9]|1[0-2])[-_.月](?:0?[1-9]|[12]\d|3[01])日?)$/i.test(clean)) return true;
+    if (/^(?:20\d{2}[-_.]?\d{1,2}[-_.]?\d{1,2}(?:[-_ ]\d{4})?[-_ ]*)?(?:工程包|成品工程|批量工程包|project)$/i.test(clean)) return true;
+    return false;
+}
+
+function _resolveUiEntryCategory(entry = null, loc = null, categories = null) {
+    const cats = Array.isArray(categories) && categories.length > 0 ? categories : _normalizeUiCloudCategories({});
+    const defaultDaily = cats.find(c => c.id === 'daily_sticker') || _DEFAULT_UI_CLOUD_CATEGORIES[0];
+    const longCopy = cats.find(c => c.id === 'long_copy') || _DEFAULT_UI_CLOUD_CATEGORIES[1];
+    const customCats = cats.filter(c => c.id !== 'daily_sticker' && c.id !== 'long_copy');
+
+    const explicitId = String(entry?.category_id || loc?.category_id || '').trim();
+    const explicitName = String(entry?.category || loc?.category || '').trim();
+    const explicitIcon = String(entry?.category_icon || loc?.category_icon || '').trim();
+    if (explicitId || explicitName) {
+        const matched = cats.find(c => (explicitId && c.id === explicitId) || (explicitName && c.name === explicitName));
+        if (matched) return { id: matched.id, name: matched.name, icon: matched.icon };
+        if (explicitName) {
+            return { id: explicitId || `cat_${explicitName}`, name: explicitName, icon: explicitIcon || '🏷️' };
+        }
+    }
+
+    const rawPath = String(entry?.folder_path || loc?.folder_path || entry?.material_folder_hint || '').trim();
+    const segs = rawPath.split('/').map(s => s.trim()).filter(Boolean);
+    const ordered = [...customCats, longCopy, defaultDaily];
+    const matchText = (txt) => {
+        const ltxt = String(txt || '').trim().toLowerCase();
+        if (!ltxt) return null;
+        for (const cat of ordered) {
+            if ((cat.keywords || []).some(k => String(k || '').trim().toLowerCase() === ltxt)) {
+                return { id: cat.id, name: cat.name, icon: cat.icon };
+            }
+        }
+        for (const cat of ordered) {
+            if ((cat.keywords || []).some(k => { const lk = String(k || '').trim().toLowerCase(); return lk && ltxt.includes(lk); })) {
+                return { id: cat.id, name: cat.name, icon: cat.icon };
+            }
+        }
+        return null;
+    };
+    for (const seg of segs) {
+        const hit = matchText(seg);
+        if (hit) return hit;
+    }
+    if (segs.length >= 2) {
+        for (let i = 0; i < segs.length - 1; i++) {
+            const seg = segs[i];
+            if (_isPureDateOrPkgSegUi(seg)) continue;
+            if (/^\d{4}(?:[-_.]\d{1,2})?(?:[\s_-]|$)/.test(seg) || /^20\d{2}[-_.\d]*(?:[\s_-]|$)/.test(seg)) continue;
+            if (seg === '云端工程') continue;
+            return { id: `auto:${seg}`, name: seg, icon: '📁' };
+        }
+    }
+    const titleHit = matchText(entry?.title || loc?.title || '');
+    return titleHit || { id: defaultDaily.id, name: defaultDaily.name, icon: defaultDaily.icon };
+}
+
+function _isIgnoredCloudPathUi(entry, extraKeywords = []) {
+    if (!entry || typeof entry !== 'object') return false;
+    const extra = (Array.isArray(extraKeywords) ? extraKeywords : String(extraKeywords || '').split(/[,，;\r\n]+/))
+        .map(s => String(s || '').trim().toLowerCase())
+        .filter(Boolean);
+    const rawPath = String(entry.folder_path || entry.material_folder_hint || '').trim();
+    if (!rawPath) return false;
+    const segs = rawPath.split('/').map(s => s.trim()).filter(Boolean);
+    for (const seg of segs) {
+        const lower = seg.toLowerCase();
+        if (/^(?:📦\s*|🗄️?\s*|📁\s*|🗂️?\s*|📜\s*)?(?:历史记录(?:文件夹|目录|区|库)?|历史工程|历史档案|历史留存|历史归档|历史备份|历史日期贴|历史文案|历史长文案|旧归档|旧工程归档|旧工程|旧备份|已归档|归档|archived?|history|historical|_archive|_old|_backup|_history)(?:$|[\s_-].*|[（(].*[)）])/i.test(seg)
+            || /(?:^|[\s_-])(?:历史记录|历史归档|旧归档|历史备份|archive|archived|history)(?:$|[\s_-]|文件夹|目录)/i.test(seg)) {
+            return true;
+        }
+        if (extra.some(kw => lower === kw || (kw.length >= 2 && lower.includes(kw)))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /** Expand a single folder/doc cloud link into individual downloadable project items without mutating local cache. */
-async function _expandCloudFolderUrlIfNeeded(rawUrl, fallbackCfg = {}) {
+async function _expandCloudFolderUrlIfNeeded(rawUrl, fallbackCfg = {}, extraOpts = {}) {
     try {
         const resp = await apiFetch('settings/cloud-hub/download-project', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 url: rawUrl,
+                list_only: true,
                 persist_local: false,
                 skip_media_download: true,
                 local_material_root: fallbackCfg.local_material_root || '',
+                ...(Array.isArray(fallbackCfg.cloud_categories) ? { categories: fallbackCfg.cloud_categories } : {}),
+                ...(Array.isArray(fallbackCfg.ignore_folder_keywords) ? { ignore_folder_keywords: fallbackCfg.ignore_folder_keywords } : {}),
+                ...(extraOpts.explicitCategory ? { explicit_category: extraOpts.explicitCategory } : {}),
             }),
         });
         const data = await resp?.json?.().catch(() => null);
         if (data?.status === 'folder_listed' && Array.isArray(data.projects)) {
+            try {
+                data.projects._scanSucceeded = true;
+                data.projects._discoveryRootId = String(data.discovery_root_id || '').trim();
+            } catch (_) {}
             return data.projects;
+        }
+        if (data?.status === 'success' && data?.project) {
+            const single = [{
+                url: rawUrl,
+                title: data.resolved_title || data.project?.name || '云端工程',
+                parent_folder_url: rawUrl,
+                date: data.registry_entry?.date || '',
+                remote_modified: data.registry_entry?.remote_modified || '',
+                note: data.note || '',
+                ...(data.folder_note ? { folder_note: data.folder_note } : {}),
+                ...(data.category_id ? { category_id: data.category_id } : {}),
+                ...(data.category ? { category: data.category } : {}),
+                ...(data.category_icon ? { category_icon: data.category_icon } : {}),
+            }];
+            try { single._scanSucceeded = true; } catch (_) {}
+            return single;
         }
     } catch (_) {}
     return [];
+}
+
+async function _expandAllConfiguredCloudDriveSources(cfg = {}) {
+    const sources = [];
+    const seenUrls = new Set();
+    if (cfg.single_google_drive_url) {
+        const u = String(cfg.single_google_drive_url).trim();
+        if (u) {
+            seenUrls.add(u);
+            sources.push({ url: u, explicitCategory: null });
+        }
+    }
+    const cats = _normalizeUiCloudCategories(cfg);
+    for (const cat of cats) {
+        const u = String(cat?.drive_url || '').trim();
+        if (!u || seenUrls.has(u)) continue;
+        seenUrls.add(u);
+        sources.push({ url: u, explicitCategory: { id: cat.id, name: cat.name, icon: cat.icon } });
+    }
+    if (sources.length === 0) return { updated: false, cfg };
+
+    const allExpanded = [];
+    const scannedRootIds = new Set();
+    let anySucceeded = false;
+    for (const src of sources) {
+        const res = await _expandCloudFolderUrlIfNeeded(src.url, cfg, { explicitCategory: src.explicitCategory });
+        if (Array.isArray(res) && res._scanSucceeded === true) {
+            anySucceeded = true;
+            if (res._discoveryRootId) scannedRootIds.add(res._discoveryRootId);
+            allExpanded.push(...res);
+        }
+    }
+    if (!anySucceeded) return { updated: false, cfg };
+
+    const expandedUrlSet = new Set(allExpanded.map(ep => String(ep?.url || '').trim()).filter(Boolean));
+    const prevList = Array.isArray(cfg.daily_projects) ? cfg.daily_projects : [];
+    const retainedPrev = prevList.filter((p) => {
+        if (!p || !p.url) return false;
+        if (expandedUrlSet.has(String(p.url).trim())) return false;
+        if (p.discovery_root_id && scannedRootIds.has(p.discovery_root_id)) return false;
+        if (_isIgnoredCloudPathUi(p, cfg.ignore_folder_keywords)) return false;
+        return true;
+    });
+    const merged = [...allExpanded, ...retainedPrev];
+    const nextCfg = { ...cfg, daily_projects: merged };
+    try {
+        const saveResp = await apiFetch('settings/cloud-hub', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ daily_projects: merged }),
+        });
+        const saveData = await saveResp?.json?.().catch(() => null);
+        if (saveData?.settings) return { updated: true, cfg: { ...nextCfg, ...saveData.settings } };
+    } catch (_) {}
+    return { updated: true, cfg: nextCfg };
 }
 
 /** Remove any matching items from the isolated cloud live-projects folder after clearing local cache. */
@@ -29902,9 +30120,10 @@ window.reelsRefreshCloudUpdateBadgeFromState = async function(cfgOverride = null
         if (!cfg && cfgRes.status === 'fulfilled' && cfgRes.value) cfg = cfgRes.value;
         if (!localItems && regRes.status === 'fulfilled' && Array.isArray(regRes.value?.items)) localItems = regRes.value.items;
     }
-    const entries = Array.isArray(cfg?.daily_projects)
+    const rawEntries = Array.isArray(cfg?.daily_projects)
         ? _sortCloudEntriesNewestFirst(cfg.daily_projects)
         : [];
+    const entries = rawEntries.filter(rem => rem && !_isIgnoredCloudPathUi(rem, cfg?.ignore_folder_keywords));
     const safeLocal = Array.isArray(localItems) ? localItems : [];
     const unsyncedEntries = [];
     const updatedEntries = [];
@@ -29936,6 +30155,9 @@ window.reelsRefreshCloudUpdateBadgeFromState = async function(cfgOverride = null
 function _showCloudUpdateNotificationBanner({
     newestEntry = null,
     newestLoc = null,
+    unsyncedEntries = [],
+    updatedEntries = [],
+    localItems = [],
     unsyncedCount = 0,
     updatedCount = 0,
     autoCachedNow = 0,
@@ -29944,17 +30166,74 @@ function _showCloudUpdateNotificationBanner({
 } = {}) {
     if (!newestEntry || typeof document === 'undefined' || !document.body) return false;
     _syncCloudWatermarkPolicyFromSettings(cfg);
-    const rawUrl = String(newestEntry.url || newestEntry.drive_url || '').trim();
-    const openCheck = _findExistingTabsForCloudEntry({ ...newestEntry, ...(newestLoc || {}), url: rawUrl });
-    const isAlreadyOpen = openCheck.matchedTabs.length > 0;
-    if (isAlreadyOpen && unsyncedCount === 0 && updatedCount === 0 && !forceBanner) {
+
+    const resolveCatSafe = (entry, loc) => {
+        if (typeof _resolveUiEntryCategory === 'function' && typeof _normalizeUiCloudCategories === 'function') {
+            return _resolveUiEntryCategory(entry, loc, _normalizeUiCloudCategories(cfg));
+        }
+        return {
+            id: String(entry?.category_id || loc?.category_id || 'daily_sticker').trim() || 'daily_sticker',
+            name: String(entry?.category || loc?.category || '日期贴').trim() || '日期贴',
+            icon: String(entry?.category_icon || loc?.category_icon || '📅').trim() || '📅',
+        };
+    };
+    const matchLocSafe = (entry) => {
+        if (!entry) return null;
+        if (entry === newestEntry && newestLoc) return newestLoc;
+        if (typeof _matchCloudEntryToLocalRegistry === 'function' && Array.isArray(localItems)) {
+            return _matchCloudEntryToLocalRegistry(entry, localItems);
+        }
+        return null;
+    };
+    const extractIntroNote = (entry, loc) => {
+        const rawFolderNote = String(entry?.folder_note || loc?.folder_note || '').trim();
+        const rawFallbackNote = String(entry?.note || loc?.note || '').trim();
+        const cleanFallbackNote = /^(?:来自谷歌(?:共享)?文件夹|来自 Cloudflare 单链|来自 Google 文档)/.test(rawFallbackNote)
+            ? ''
+            : rawFallbackNote;
+        return rawFolderNote || cleanFallbackNote;
+    };
+
+    const poolCandidates = [];
+    const seenPoolUrls = new Set();
+    const pushPoolItem = (entry) => {
+        if (!entry) return;
+        const u = String(entry.url || entry.drive_url || entry.id || '').trim();
+        if (!u || seenPoolUrls.has(u)) return;
+        seenPoolUrls.add(u);
+        poolCandidates.push(entry);
+    };
+    for (const e of (Array.isArray(unsyncedEntries) ? unsyncedEntries : [])) pushPoolItem(e);
+    for (const e of (Array.isArray(updatedEntries) ? updatedEntries : [])) pushPoolItem(e);
+    if (poolCandidates.length === 0) pushPoolItem(newestEntry);
+
+    const groupMap = new Map();
+    for (const entry of poolCandidates) {
+        const loc = matchLocSafe(entry);
+        const cat = resolveCatSafe(entry, loc);
+        if (!groupMap.has(cat.id)) {
+            groupMap.set(cat.id, { id: cat.id, name: cat.name, icon: cat.icon, items: [] });
+        }
+        groupMap.get(cat.id).items.push({ entry, loc });
+    }
+    const groups = [...groupMap.values()].filter(g => g.items.length > 0);
+    if (groups.length === 0) return false;
+
+    const firstItem = groups[0].items[0];
+    const allOpen = groups.every(g => {
+        const u = String(g.items[0].entry.url || g.items[0].entry.drive_url || '').trim();
+        const chk = _findExistingTabsForCloudEntry({ ...g.items[0].entry, ...(g.items[0].loc || {}), url: u });
+        return chk.matchedTabs.length > 0;
+    });
+    if (allOpen && unsyncedCount === 0 && updatedCount === 0 && !forceBanner) {
         return false;
     }
 
     const sig = [
-        newestEntry.id || rawUrl,
-        newestEntry.date || '',
-        newestEntry.content_hash || newestEntry.remote_modified || newestEntry.updated_at || '',
+        ...groups.map(g => {
+            const top = g.items[0];
+            return `${g.id}:${top.entry.id || top.entry.url || ''}:${top.entry.date || ''}:${top.entry.content_hash || top.entry.remote_modified || top.entry.updated_at || ''}:${extractIntroNote(top.entry, top.loc)}`;
+        }),
         unsyncedCount,
         updatedCount,
     ].join('|');
@@ -29968,37 +30247,76 @@ function _showCloudUpdateNotificationBanner({
     document.getElementById('vk-cloud-update-banner')?.remove();
     const banner = document.createElement('div');
     banner.id = 'vk-cloud-update-banner';
-    banner.style.cssText = 'position:fixed;top:52px;right:18px;z-index:10045;width:min(400px,calc(100vw - 36px));background:linear-gradient(145deg,rgba(8,47,73,0.97),rgba(15,23,42,0.98));border:1px solid rgba(56,189,248,0.65);border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,0.75);padding:13px 15px;color:#f8fafc;backdrop-filter:blur(10px);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;';
+    banner.style.cssText = 'position:fixed;top:52px;right:18px;z-index:10045;width:min(440px,calc(100vw - 36px));background:linear-gradient(145deg,rgba(8,47,73,0.97),rgba(15,23,42,0.98));border:1px solid rgba(56,189,248,0.65);border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,0.75);padding:13px 15px;color:#f8fafc;backdrop-filter:blur(10px);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;';
 
-    const isNewestCached = Boolean(newestLoc && newestLoc.local_json_path && !_isCloudEntryUpdatedRemotely(newestEntry, newestLoc));
-    const displayTitle = (!_isGenericCloudTabPlaceholder(newestLoc?.title) && newestLoc?.title)
-        || (!_isGenericCloudTabPlaceholder(newestEntry.title) && newestEntry.title)
-        || newestEntry.title
-        || '云端最新日期贴（点开自动还原原标签命名）';
-    const statusParts = [];
-    if (autoCachedNow > 0 || isNewestCached) statusParts.push('✨ 已后台预下载就绪（点开秒用）');
-    if (unsyncedCount > 0) statusParts.push(`${unsyncedCount} 个新日期贴待加载`);
-    if (updatedCount > 0) statusParts.push(`${updatedCount} 个云端原版有更新`);
-    const statusLine = statusParts.join(' · ') || '检测到 Cloudflare 云端发布了新日期贴';
+    let activeGroup = groups[0];
+    let activeEntry = firstItem.entry;
+    let activeLoc = firstItem.loc;
+
+    const buildBodyHtml = (grp) => {
+        const top = grp.items[0];
+        const entry = top.entry;
+        const loc = top.loc;
+        const cached = Boolean(loc && loc.local_json_path && !_isCloudEntryUpdatedRemotely(entry, loc));
+        const displayTitle = (!_isGenericCloudTabPlaceholder(loc?.title) && loc?.title)
+            || (!_isGenericCloudTabPlaceholder(entry.title) && entry.title)
+            || entry.title
+            || '云端最新日期贴（点开自动还原原标签命名）';
+        const statusParts = [];
+        if (autoCachedNow > 0 || cached) statusParts.push('✨ 已后台预下载就绪（点开秒用）');
+        if (unsyncedCount > 0) statusParts.push(`${unsyncedCount} 个新项目待加载`);
+        if (updatedCount > 0) statusParts.push(`${updatedCount} 个云端原版有更新`);
+        const statusLine = statusParts.join(' · ') || '检测到云端发布了新工程';
+        const introNoteText = extractIntroNote(entry, loc);
+        const introBlockHtml = introNoteText
+            ? `<div id="vk-cloud-banner-intro" style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(15,23,42,0.72);border:1px solid rgba(56,189,248,0.35);color:#e2e8f0;font-size:11.5px;line-height:1.5;max-height:150px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;user-select:text;">
+                    <div style="font-size:10.5px;font-weight:700;color:#7dd3fc;margin-bottom:3px;">📝 本期介绍（说明.txt）</div>
+                    <div>${_escHtml(introNoteText)}</div>
+               </div>`
+            : `<div id="vk-cloud-banner-intro-hint" style="margin-top:6px;font-size:10.5px;color:#94a3b8;">
+                    💡 网盘文件夹内放入「说明.txt」可在此直接显示本期介绍
+               </div>`;
+        return `
+            <div style="margin-top:7px;font-size:12.5px;font-weight:700;color:#bae6fd;word-break:break-word;">
+                ${_escHtml(displayTitle)}
+            </div>
+            <div style="margin-top:4px;font-size:11px;color:#cbd5e1;line-height:1.45;">
+                ${_escHtml(statusLine)}
+            </div>
+            ${introBlockHtml}
+        `;
+    };
+
+    const buildCatTabsHtml = () => {
+        if (groups.length <= 1) return '';
+        return `<div id="vk-cloud-banner-cat-tabs" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;">
+            ${groups.map(g => {
+                const isActive = g.id === activeGroup.id;
+                const dShort = g.items[0]?.entry?.date ? String(g.items[0].entry.date).slice(5).replace('-', '') : '';
+                return `<button type="button" class="vk-banner-cat-tab" data-cat-id="${_escHtml(g.id)}" style="padding:3px 9px;border-radius:999px;font-size:11px;font-weight:${isActive ? '800' : '600'};background:${isActive ? 'rgba(14,165,233,0.34)' : 'rgba(15,23,42,0.72)'};border:1px solid ${isActive ? 'rgba(56,189,248,0.85)' : 'rgba(148,163,184,0.28)'};color:${isActive ? '#f8fafc' : '#cbd5e1'};cursor:pointer;">${_escHtml(g.icon)} ${_escHtml(g.name)}${dShort ? ` · ${_escHtml(dShort)}` : ''} (${g.items.length})</button>`;
+            }).join('')}
+        </div>`;
+    };
+
+    const headingTitle = groups.length > 1
+        ? `发现云端更新（${groups.length} 个分类）`
+        : '发现云端新日期贴更新';
 
     banner.innerHTML = `
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
-            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <span style="font-size:15px;">🚀</span>
-                <span style="font-size:13px;font-weight:800;color:#f8fafc;">发现云端新日期贴更新</span>
-                ${newestEntry.date ? `<span style="font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:rgba(245,158,11,0.22);border:1px solid rgba(251,191,36,0.5);color:#fde68a;font-family:monospace;">📅 ${_escHtml(newestEntry.date)}</span>` : ''}
+                <span style="font-size:13px;font-weight:800;color:#f8fafc;">${_escHtml(headingTitle)}</span>
+                <span id="vk-cloud-banner-cat-badge" style="font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:rgba(139,92,246,0.24);border:1px solid rgba(167,139,250,0.55);color:#ddd6fe;">${_escHtml(activeGroup.icon)} ${_escHtml(activeGroup.name)}</span>
+                <span id="vk-cloud-banner-date-badge" style="font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:rgba(245,158,11,0.22);border:1px solid rgba(251,191,36,0.5);color:#fde68a;font-family:monospace;${activeEntry.date ? '' : 'display:none;'}">📅 ${_escHtml(activeEntry.date || '')}</span>
             </div>
             <button type="button" id="vk-cloud-banner-close" title="关闭提醒" style="background:none;border:none;color:#94a3b8;font-size:16px;line-height:1;cursor:pointer;padding:0 2px;">✕</button>
         </div>
-        <div style="margin-top:7px;font-size:12.5px;font-weight:700;color:#bae6fd;word-break:break-word;">
-            ${_escHtml(displayTitle)}
-        </div>
-        <div style="margin-top:4px;font-size:11px;color:#cbd5e1;line-height:1.45;">
-            ${_escHtml(statusLine)}
-        </div>
+        ${buildCatTabsHtml()}
+        <div id="vk-cloud-banner-body">${buildBodyHtml(activeGroup)}</div>
         <div style="margin-top:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <button type="button" id="vk-cloud-banner-open-latest" style="padding:5px 10px;font-size:11.5px;font-weight:700;background:linear-gradient(135deg,#10b981,#059669);border:1px solid #34d399;color:#fff;border-radius:6px;cursor:pointer;">
-                ⚡ 一键按原标签打开
+                ⚡ ${groups.length > 1 ? `打开【${_escHtml(activeGroup.name)}】` : '一键按原标签打开'}
             </button>
             <button type="button" id="vk-cloud-banner-copy-folder-open" title="自动在「🗂️ 工程项目」新建独立文件夹存一份副本并打开，云端原版与旧工程完全不变" style="padding:5px 10px;font-size:11.5px;font-weight:700;background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.55);color:#a7f3d0;border-radius:6px;cursor:pointer;">
                 📁 存新文件夹打开(不改云端)
@@ -30012,6 +30330,39 @@ function _showCloudUpdateNotificationBanner({
         </div>
     `;
     document.body.appendChild(banner);
+
+    const switchBannerCategory = (catId) => {
+        const nextGrp = groups.find(g => g.id === catId);
+        if (!nextGrp) return;
+        activeGroup = nextGrp;
+        activeEntry = nextGrp.items[0].entry;
+        activeLoc = nextGrp.items[0].loc;
+        const bodyEl = banner.querySelector('#vk-cloud-banner-body');
+        if (bodyEl) bodyEl.innerHTML = buildBodyHtml(activeGroup);
+        const catBadge = banner.querySelector('#vk-cloud-banner-cat-badge');
+        if (catBadge) catBadge.textContent = `${activeGroup.icon} ${activeGroup.name}`;
+        const dateBadge = banner.querySelector('#vk-cloud-banner-date-badge');
+        if (dateBadge) {
+            if (activeEntry.date) {
+                dateBadge.style.display = '';
+                dateBadge.textContent = `📅 ${activeEntry.date}`;
+            } else {
+                dateBadge.style.display = 'none';
+            }
+        }
+        const openBtn = banner.querySelector('#vk-cloud-banner-open-latest');
+        if (openBtn && groups.length > 1) openBtn.textContent = `⚡ 打开【${activeGroup.name}】`;
+        banner.querySelectorAll?.('.vk-banner-cat-tab')?.forEach(btn => {
+            const act = btn.dataset.catId === activeGroup.id;
+            btn.style.fontWeight = act ? '800' : '600';
+            btn.style.background = act ? 'rgba(14,165,233,0.34)' : 'rgba(15,23,42,0.72)';
+            btn.style.borderColor = act ? 'rgba(56,189,248,0.85)' : 'rgba(148,163,184,0.28)';
+            btn.style.color = act ? '#f8fafc' : '#cbd5e1';
+        });
+    };
+    banner.querySelectorAll?.('.vk-banner-cat-tab')?.forEach(btn => {
+        btn.addEventListener('click', () => switchBannerCategory(btn.dataset.catId));
+    });
 
     const dismissBanner = (rememberSig = false) => {
         if (rememberSig) {
@@ -30028,39 +30379,55 @@ function _showCloudUpdateNotificationBanner({
     });
 
     const handleBannerOpen = async (btnEl, overrideCopySpec = null) => {
+        const targetEntry = activeEntry || newestEntry;
+        const targetLoc = activeLoc;
+        const targetUrl = String(targetEntry?.url || targetEntry?.drive_url || '').trim();
+        const isEntryCached = Boolean(targetLoc && targetLoc.local_json_path && !_isCloudEntryUpdatedRemotely(targetEntry, targetLoc));
+        if (!targetUrl && !targetLoc?.key) {
+            window.openCloudProjectManager?.();
+            return;
+        }
         const origLabel = btnEl ? btnEl.textContent : '';
         if (btnEl) {
             btnEl.disabled = true;
             btnEl.textContent = '⏳ 正在加载...';
         }
         try {
-            let label = _resolveCleanCloudFallbackLabel({ ...newestEntry, ...(newestLoc || {}) });
+            let label = _resolveCleanCloudFallbackLabel({ ...targetEntry, ...(targetLoc || {}) });
             let projectPayload = null;
-            let savedPath = newestLoc?.local_json_path || '';
-            if (isNewestCached && newestLoc?.key) {
+            let savedPath = targetLoc?.local_json_path || '';
+            if (isEntryCached && targetLoc?.key) {
                 const localRes = await apiFetch('settings/cloud-hub/local-get', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ key: newestLoc.key, url: rawUrl }),
+                    body: JSON.stringify(_buildCloudLocalGetPayload({ ...targetEntry, local: targetLoc }, cfg, { key: targetLoc.key, url: targetUrl })),
                 });
                 const localData = await localRes.json().catch(() => null);
                 if (localRes.ok && localData?.projectData) {
                     projectPayload = localData.projectData;
-                    label = _resolveCleanCloudFallbackLabel(newestEntry, { project: projectPayload, resolved_title: newestLoc?.title || '' });
+                    savedPath = localData.entry?.local_json_path || savedPath;
+                    label = _resolveCleanCloudFallbackLabel(targetEntry, { project: projectPayload, resolved_title: localData.entry?.title || targetLoc?.title || '' });
                 }
             }
             if (!projectPayload) {
                 const matRoot = cfg.local_material_root || _getActiveTab()?.materialDir || _batchTableState.projectDir || '';
-                const cleanReqTitle = _isGenericCloudTabPlaceholder(newestEntry.title) ? '' : (newestEntry.title || '');
+                const cleanReqTitle = _isGenericCloudTabPlaceholder(targetEntry.title) ? '' : (targetEntry.title || '');
                 const dlResp = await apiFetch('settings/cloud-hub/download-project', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        url: rawUrl,
-                        parent_folder_url: newestEntry.parent_folder_url || cfg.single_google_drive_url || '',
+                        url: targetUrl,
+                        parent_folder_url: targetEntry.parent_folder_url || cfg.single_google_drive_url || '',
                         title: cleanReqTitle,
-                        date: newestEntry.date || '',
-                        remote_modified: newestEntry.remote_modified || '',
+                        date: targetEntry.date || '',
+                        remote_modified: targetEntry.remote_modified || '',
+                        note: targetEntry.note || '',
+                        folder_note: targetEntry.folder_note || '',
+                        category_id: targetEntry.category_id || '',
+                        category: targetEntry.category || '',
+                        category_icon: targetEntry.category_icon || '',
+                        folder_path: targetEntry.folder_path || '',
+                        discovery_root_id: targetEntry.discovery_root_id || '',
                         local_material_root: matRoot,
                         persist_local: true,
                         force_reset: true,
@@ -30072,10 +30439,10 @@ function _showCloudUpdateNotificationBanner({
                 }
                 projectPayload = dlData.project;
                 savedPath = dlData.saved_path || savedPath;
-                label = _resolveCleanCloudFallbackLabel(newestEntry, dlData);
+                label = _resolveCleanCloudFallbackLabel(targetEntry, dlData);
                 await _syncRawCloudProjectToLibraryOnly(projectPayload, label, {
-                    cloudKey: _extractCloudSourceKey(rawUrl),
-                    cloudUrl: rawUrl,
+                    cloudKey: _extractCloudSourceKey(targetUrl),
+                    cloudUrl: targetUrl,
                 });
             }
             const copySpec = overrideCopySpec || {
@@ -30084,15 +30451,15 @@ function _showCloudUpdateNotificationBanner({
                 copy_custom_folder_name: cfg.copy_custom_folder_name || '',
             };
             const applied = await _applyDownloadedCloudProjectToBatchTable(projectPayload, savedPath, 'append', label, {
-                cloudKey: _extractCloudSourceKey(rawUrl),
-                cloudUrl: rawUrl,
-                entryDate: newestEntry.date || '',
+                cloudKey: _extractCloudSourceKey(targetUrl),
+                cloudUrl: targetUrl,
+                entryDate: targetEntry.date || '',
                 copyToFolderSpec: copySpec,
                 duplicateStrategy: 'replace',
             });
             const targetOpenTab = Array.isArray(applied?.activeWorkspaceTabs) && applied.activeWorkspaceTabs.length > 0
                 ? applied.activeWorkspaceTabs
-                : (_findExistingTabsForCloudEntry({ ...newestEntry, title: label, url: rawUrl }).matchedTabs || []);
+                : (_findExistingTabsForCloudEntry({ ...targetEntry, title: label, url: targetUrl }).matchedTabs || []);
             if (targetOpenTab.length > 0) {
                 _openCloudTabsImmediately(targetOpenTab);
             }
@@ -30159,20 +30526,36 @@ window.reelsAutoSyncLatestCloudProjectToLibrary = async function(cfgOverride = n
     _syncCloudWatermarkPolicyFromSettings(cfg);
 
     let entries = Array.isArray(cfg.daily_projects) ? [...cfg.daily_projects] : [];
-    if (entries.length === 0 && cfg.single_google_drive_url) {
-        entries = await _expandCloudFolderUrlIfNeeded(cfg.single_google_drive_url, cfg);
+    const fallbackRootFolderUrl = cfg.single_google_drive_url || cfg.local_pinned_drive_url || '';
+    if (entries.length === 0 && fallbackRootFolderUrl) {
+        entries = await _expandCloudFolderUrlIfNeeded(fallbackRootFolderUrl, cfg);
     }
     if (entries.length === 0) {
         return { skipped: true, reason: 'empty_cloud_list', downloaded: 0 };
     }
 
-    const sorted = _sortCloudEntriesNewestFirst(entries);
+    const sorted = _sortCloudEntriesNewestFirst(entries.filter(it => it && !_isIgnoredCloudPathUi(it, cfg.ignore_folder_keywords)));
     const newestDate = String(sorted[0]?.date || '').trim();
-    const newestCandidates = allowByPrefetch && !allowByStartup
-        ? [sorted[0]]
-        : (newestDate
+    const uiCategories = _normalizeUiCloudCategories(cfg);
+    let newestCandidates;
+    if (allowByPrefetch && !allowByStartup) {
+        const pickedByCat = [];
+        const seenCatIds = new Set();
+        for (const item of sorted) {
+            const itemDate = String(item?.date || '').trim();
+            if (newestDate && itemDate !== newestDate) break;
+            const cat = _resolveUiEntryCategory(item, null, uiCategories);
+            if (!seenCatIds.has(cat.id)) {
+                seenCatIds.add(cat.id);
+                pickedByCat.push(item);
+            }
+        }
+        newestCandidates = pickedByCat.length > 0 ? pickedByCat : [sorted[0]];
+    } else {
+        newestCandidates = newestDate
             ? sorted.filter(it => String(it?.date || '').trim() === newestDate)
-            : [sorted[0]]);
+            : [sorted[0]];
+    }
 
     let localItems = [];
     try {
@@ -30187,13 +30570,32 @@ window.reelsAutoSyncLatestCloudProjectToLibrary = async function(cfgOverride = n
     let skipped = 0;
     let failed = 0;
     const matRoot = cfg.local_material_root || _getActiveTab()?.materialDir || _batchTableState.projectDir || '';
+    const queue = [...newestCandidates];
+    const visitedUrls = new Set();
 
-    for (const entry of newestCandidates) {
+    for (let qi = 0; qi < queue.length && visitedUrls.size < 30; qi++) {
+        const entry = queue[qi];
         const rawUrl = String(entry?.url || entry?.drive_url || '').trim();
-        if (!rawUrl) continue;
+        if (!rawUrl || visitedUrls.has(rawUrl)) continue;
+        visitedUrls.add(rawUrl);
+
         const existingLoc = _matchCloudEntryToLocalRegistry(entry, localItems);
         const remoteChanged = existingLoc ? _isCloudEntryUpdatedRemotely(entry, existingLoc) : false;
-        if (existingLoc && !remoteChanged) {
+        const hasMissingMedia = Boolean(
+            existingLoc && (
+                Number(existingLoc.missing_media || 0) > 0
+                || Number(existingLoc.missing_audio_tasks || 0) > 0
+                || Number(existingLoc.media_failed || 0) > 0
+            )
+        );
+        const hasMediaSourceHint = Boolean(
+            entry.parent_folder_url
+            || existingLoc?.parent_folder_url
+            || fallbackRootFolderUrl
+            || (matRoot && matRoot !== (existingLoc?.local_material_root_used || ''))
+        );
+        const shouldHealMissingMedia = hasMissingMedia && hasMediaSourceHint;
+        if (existingLoc && !remoteChanged && !shouldHealMissingMedia) {
             skipped++;
             continue;
         }
@@ -30205,16 +30607,50 @@ window.reelsAutoSyncLatestCloudProjectToLibrary = async function(cfgOverride = n
                 body: JSON.stringify({
                     key: existingLoc?.key || '',
                     url: rawUrl,
-                    parent_folder_url: entry.parent_folder_url || cfg.single_google_drive_url || '',
+                    parent_folder_url: entry.parent_folder_url || existingLoc?.parent_folder_url || fallbackRootFolderUrl,
+                    fallback_folder_url: fallbackRootFolderUrl,
                     title: cleanReqTitle,
                     date: entry.date || '',
                     remote_modified: entry.remote_modified || '',
+                    note: entry.note || '',
+                    folder_note: entry.folder_note || '',
+                    category_id: entry.category_id || '',
+                    category: entry.category || '',
+                    category_icon: entry.category_icon || '',
+                    folder_path: entry.folder_path || '',
+                    discovery_root_id: entry.discovery_root_id || '',
                     local_material_root: matRoot,
                     persist_local: true,
                     force_reset: Boolean(remoteChanged),
                 }),
             });
             const dlData = await dlResp?.json?.().catch(() => null);
+            if (dlResp?.ok && dlData?.status === 'folder_listed' && Array.isArray(dlData.projects) && dlData.projects.length > 0) {
+                const subSorted = _sortCloudEntriesNewestFirst(dlData.projects.filter(it => it && !_isIgnoredCloudPathUi(it, cfg.ignore_folder_keywords)));
+                const subDate = String(subSorted[0]?.date || '').trim();
+                let subNewest;
+                if (allowByPrefetch && !allowByStartup) {
+                    const pickedSub = [];
+                    const seenSubCats = new Set();
+                    for (const item of subSorted) {
+                        const d = String(item?.date || '').trim();
+                        if (subDate && d !== subDate) break;
+                        const c = _resolveUiEntryCategory(item, null, uiCategories);
+                        if (!seenSubCats.has(c.id)) {
+                            seenSubCats.add(c.id);
+                            pickedSub.push(item);
+                        }
+                    }
+                    subNewest = pickedSub.length > 0 ? pickedSub : [subSorted[0]];
+                } else {
+                    subNewest = subDate ? subSorted.filter(it => String(it?.date || '').trim() === subDate) : [subSorted[0]];
+                }
+                for (const subEntry of subNewest) {
+                    const subUrl = String(subEntry?.url || subEntry?.drive_url || '').trim();
+                    if (subUrl && !visitedUrls.has(subUrl)) queue.push(subEntry);
+                }
+                continue;
+            }
             if (dlResp?.ok && dlData?.status === 'success' && dlData.project) {
                 const label = _resolveCleanCloudFallbackLabel(entry, dlData);
                 if (dlData.resolved_title && _isGenericCloudTabPlaceholder(entry.title)) {
@@ -30323,22 +30759,10 @@ window.reelsCheckCloudProjectUpdates = async function(options = {}) {
                         showToast(`☁️ 云端已同步：${totalKeys} 个 API Key · ${st.daily_projects || 0} 个每日工程`, 'info', 3500);
                     }
                 }
-            } else if (cfg.single_google_drive_url) {
-                const expanded = await _expandCloudFolderUrlIfNeeded(cfg.single_google_drive_url, cfg);
-                if (Array.isArray(expanded) && expanded.length > 0) {
-                    const prevList = Array.isArray(cfg.daily_projects) ? cfg.daily_projects : [];
-                    const merged = [
-                        ...expanded,
-                        ...prevList.filter(p => !expanded.some(ep => ep.url === p.url)),
-                    ];
-                    const saveResp = await apiFetch('settings/cloud-hub', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ daily_projects: merged }),
-                    });
-                    const saveData = await saveResp?.json?.().catch(() => null);
-                    if (saveData?.settings) cfg = { ...cfg, ...saveData.settings };
-                    else cfg.daily_projects = merged;
+            } else if (cfg.single_google_drive_url || (Array.isArray(cfg.cloud_categories) && cfg.cloud_categories.some(c => c && c.drive_url))) {
+                const expRes = await _expandAllConfiguredCloudDriveSources(cfg);
+                if (expRes?.updated && expRes.cfg) {
+                    cfg = expRes.cfg;
                 }
             }
 
@@ -30360,6 +30784,9 @@ window.reelsCheckCloudProjectUpdates = async function(options = {}) {
                 _showCloudUpdateNotificationBanner({
                     newestEntry: badgeState.newestEntry,
                     newestLoc: badgeState.newestLoc,
+                    unsyncedEntries: badgeState.unsyncedEntries,
+                    updatedEntries: badgeState.updatedEntries,
+                    localItems: badgeState.localItems,
                     unsyncedCount: badgeState.unsyncedEntries.length,
                     updatedCount: badgeState.updatedEntries.length,
                     autoCachedNow: autoDownloaded,
@@ -30412,10 +30839,15 @@ window.openCloudProjectManager = async function() {
         copy_to_folder_mode: 'none',
         copy_target_folder_id: '',
         copy_custom_folder_name: '',
+        cloud_categories: [],
+        ignore_folder_keywords: [],
         daily_projects: [],
     };
     let localRegistry = { items: [], total_bytes: 0, json_bytes: 0, media_bytes: 0 };
     let userFolders = [];
+    let activeCategoryId = 'all';
+    let groupByCategory = true;
+    let showCatEditor = false;
 
     const reloadData = async () => {
         const [cfgRes, regRes, folderCtx] = await Promise.allSettled([
@@ -30486,6 +30918,8 @@ window.openCloudProjectManager = async function() {
                     ${_renderCloudWatermarkPolicyControlHtml(cfg, 'cpm')}
                     <span style="font-size:11px;color:#94a3b8;">💡 选择「我的文件夹」后，点下方「⚡ 打开编辑」会自动存一份独立副本到您的文件夹，云端原版与旧日期工程完全不变！</span>
                 </div>
+                <div id="cpm-category-bar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px dashed rgba(148,163,184,0.18);"></div>
+                <div id="cpm-cat-editor" style="display:none;background:rgba(2,6,23,0.72);border:1px solid rgba(56,189,248,0.32);border-radius:10px;padding:12px 14px;"></div>
             </div>
 
             <div id="cpm-list" style="flex:1;overflow-y:auto;padding:14px 20px;display:flex;flex-direction:column;gap:10px;"></div>
@@ -30504,10 +30938,13 @@ window.openCloudProjectManager = async function() {
     };
 
     const buildMergedEntries = () => {
+        const categories = _normalizeUiCloudCategories(cfg);
         const remote = Array.isArray(cfg.daily_projects) ? cfg.daily_projects : [];
         const localItems = Array.isArray(localRegistry.items) ? localRegistry.items : [];
         const matchedLocalKeys = new Set();
-        const rows = remote.map((rem, idx) => {
+        const rows = [];
+        remote.forEach((rem, idx) => {
+            if (!rem || _isIgnoredCloudPathUi(rem, cfg.ignore_folder_keywords)) return;
             const loc = _matchCloudEntryToLocalRegistry(rem, localItems);
             if (loc?.key) matchedLocalKeys.add(loc.key);
             const bestTitle = (!_isGenericCloudTabPlaceholder(rem?.title) && rem?.title)
@@ -30515,40 +30952,263 @@ window.openCloudProjectManager = async function() {
                 || rem.title
                 || loc?.title
                 || '云端工程';
-            return { rowId: `rem_${idx}`, remote: rem, local: loc, date: rem.date || loc?.date || '', title: bestTitle, url: rem.url || rem.drive_url || '' };
+            const cat = _resolveUiEntryCategory(rem, loc, categories);
+            rows.push({
+                rowId: `rem_${idx}`,
+                remote: rem,
+                local: loc,
+                date: rem.date || loc?.date || '',
+                title: bestTitle,
+                url: rem.url || rem.drive_url || '',
+                cat,
+            });
         });
         for (const loc of localItems) {
             if (!loc || matchedLocalKeys.has(loc.key)) continue;
-            rows.push({ rowId: `loc_${loc.key}`, remote: null, local: loc, date: loc.date || '', title: loc.title || '本地已缓存云端工程', url: loc.url || loc.resolved_url || '' });
+            if (_isIgnoredCloudPathUi(loc, cfg.ignore_folder_keywords)) continue;
+            const cat = _resolveUiEntryCategory(null, loc, categories);
+            rows.push({
+                rowId: `loc_${loc.key}`,
+                remote: null,
+                local: loc,
+                date: loc.date || '',
+                title: loc.title || '本地已缓存云端工程',
+                url: loc.url || loc.resolved_url || '',
+                cat,
+            });
         }
         return _sortCloudEntriesNewestFirst(rows);
+    };
+
+    const renderCategoryEditor = () => {
+        const editorEl = modal.querySelector('#cpm-cat-editor');
+        if (!editorEl) return;
+        if (!showCatEditor) {
+            editorEl.style.display = 'none';
+            editorEl.innerHTML = '';
+            return;
+        }
+        editorEl.style.display = 'block';
+        const cats = _normalizeUiCloudCategories(cfg);
+        const ignoreStr = (Array.isArray(cfg.ignore_folder_keywords) ? cfg.ignore_folder_keywords : []).join(', ');
+        editorEl.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                <span style="font-size:12.5px;font-weight:700;color:#7dd3fc;">🗂️ 分类管理（日期贴 / 长文案 / 自定义分类）与屏蔽目录规则</span>
+                <button type="button" id="cpm-cat-editor-close" style="background:none;border:none;color:#94a3b8;font-size:15px;cursor:pointer;">✕</button>
+            </div>
+            <div id="cpm-cat-rows" style="display:flex;flex-direction:column;gap:6px;max-height:175px;overflow-y:auto;margin-bottom:8px;">
+                ${cats.map((c, ci) => `
+                    <div class="cpm-cat-cfg-row" data-cat-id="${_escHtml(c.id)}" data-builtin="${c.builtin ? '1' : '0'}" style="display:grid;grid-template-columns:56px 120px 1fr 1fr 48px;gap:6px;align-items:center;">
+                        <input type="text" class="cpm-ce-icon" value="${_escHtml(c.icon)}" title="分类图标" style="padding:4px 6px;background:#0f172a;border:1px solid #334155;border-radius:5px;color:#f8fafc;font-size:12px;text-align:center;">
+                        <input type="text" class="cpm-ce-name" value="${_escHtml(c.name)}" ${c.builtin ? 'readonly' : ''} title="${c.builtin ? '内置核心分类' : '分类名称'}" style="padding:4px 7px;background:${c.builtin ? '#1e293b' : '#0f172a'};border:1px solid #334155;border-radius:5px;color:#f8fafc;font-size:12px;font-weight:700;">
+                        <input type="text" class="cpm-ce-kw" value="${_escHtml((c.keywords || []).join(', '))}" placeholder="识别文件夹关键词，逗号分隔" style="padding:4px 7px;background:#0f172a;border:1px solid #334155;border-radius:5px;color:#cbd5e1;font-size:11.5px;">
+                        <input type="text" class="cpm-ce-url" value="${_escHtml(c.drive_url || '')}" placeholder="可选：单独绑定该分类的 Google Drive 文件夹链接" style="padding:4px 7px;background:#0f172a;border:1px solid #334155;border-radius:5px;color:#bae6fd;font-size:11.5px;">
+                        ${c.builtin
+                            ? `<span style="font-size:10px;color:#64748b;text-align:center;">内置</span>`
+                            : `<button type="button" class="cpm-ce-del" data-idx="${ci}" title="删除该自定义分类" style="padding:4px 6px;background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;border-radius:5px;cursor:pointer;font-size:11px;">删除</button>`}
+                    </div>
+                `).join('')}
+            </div>
+            <div style="display:grid;grid-template-columns:56px 120px 1fr 1fr auto;gap:6px;align-items:center;padding:7px 8px;border-radius:7px;background:rgba(14,165,233,0.1);border:1px dashed rgba(56,189,248,0.4);margin-bottom:8px;">
+                <input type="text" id="cpm-new-cat-icon" value="🏷️" title="新分类图标" style="padding:4px 6px;background:#090d16;border:1px solid #334155;border-radius:5px;color:#f8fafc;font-size:12px;text-align:center;">
+                <input type="text" id="cpm-new-cat-name" placeholder="新分类名，如: 圣诞专题" style="padding:4px 7px;background:#090d16;border:1px solid #334155;border-radius:5px;color:#f8fafc;font-size:12px;">
+                <input type="text" id="cpm-new-cat-kw" placeholder="匹配关键词(选填，默认同名)" style="padding:4px 7px;background:#090d16;border:1px solid #334155;border-radius:5px;color:#cbd5e1;font-size:11.5px;">
+                <input type="text" id="cpm-new-cat-url" placeholder="可选：该分类专属 Google Drive 文件夹链接" style="padding:4px 7px;background:#090d16;border:1px solid #334155;border-radius:5px;color:#bae6fd;font-size:11.5px;">
+                <button type="button" id="cpm-add-cat-btn" style="padding:5px 10px;font-size:11.5px;font-weight:700;background:#0284c7;border:1px solid #38bdf8;color:#fff;border-radius:5px;cursor:pointer;white-space:nowrap;">➕ 添加分类</button>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <div style="flex:1;min-width:260px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span style="font-size:11px;color:#94a3b8;white-space:nowrap;">🚫 不提示屏蔽文件夹（已自动屏蔽「历史记录 / 历史归档 / 归档 / history」）:</span>
+                    <input type="text" id="cpm-ignore-folders-input" value="${_escHtml(ignoreStr)}" placeholder="可补充自定义屏蔽名，逗号分隔，如: 草稿箱, 废弃" style="flex:1;min-width:180px;padding:4px 8px;background:#090d16;border:1px solid #334155;border-radius:5px;color:#e2e8f0;font-size:11.5px;">
+                </div>
+                <button type="button" id="cpm-save-cats-btn" style="padding:5px 12px;font-size:11.5px;font-weight:700;background:linear-gradient(135deg,#10b981,#059669);border:1px solid #34d399;color:#fff;border-radius:6px;cursor:pointer;white-space:nowrap;">💾 保存分类与屏蔽规则并刷新</button>
+            </div>
+        `;
+
+        const collectCatsFromEditor = () => {
+            const nextCats = [];
+            editorEl.querySelectorAll('.cpm-cat-cfg-row').forEach((rowEl, idx) => {
+                const name = rowEl.querySelector('.cpm-ce-name')?.value?.trim() || '';
+                if (!name) return;
+                const kws = String(rowEl.querySelector('.cpm-ce-kw')?.value || '')
+                    .split(/[,，;\r\n]+/).map(s => s.trim()).filter(Boolean);
+                nextCats.push({
+                    id: rowEl.dataset.catId || `cat_${idx}`,
+                    name,
+                    icon: rowEl.querySelector('.cpm-ce-icon')?.value?.trim() || '🏷️',
+                    keywords: kws.length ? kws : [name],
+                    drive_url: rowEl.querySelector('.cpm-ce-url')?.value?.trim() || '',
+                    builtin: rowEl.dataset.builtin === '1',
+                    order: idx,
+                });
+            });
+            return nextCats;
+        };
+
+        const persistCatsAndRefresh = async (nextCats, nextIgnoreRaw) => {
+            const nextIgnore = String(nextIgnoreRaw || '').split(/[,，;\r\n]+/).map(s => s.trim()).filter(Boolean);
+            setStatus('⏳ 正在保存分类设置并重新归类/扫描云盘...', '#38bdf8');
+            const saveResp = await apiFetch('settings/cloud-hub', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ cloud_categories: nextCats, ignore_folder_keywords: nextIgnore }),
+            });
+            const saveData = await saveResp?.json?.().catch(() => null);
+            if (saveData?.settings) cfg = { ...cfg, ...saveData.settings };
+            else {
+                cfg.cloud_categories = nextCats;
+                cfg.ignore_folder_keywords = nextIgnore;
+            }
+            if (!cfg.hub_url && (cfg.single_google_drive_url || nextCats.some(c => c.drive_url))) {
+                const expRes = await _expandAllConfiguredCloudDriveSources(cfg);
+                if (expRes?.updated && expRes.cfg) cfg = expRes.cfg;
+            }
+            await reloadData();
+            renderCategoryEditor();
+            renderList();
+            setStatus('✅ 分类与屏蔽文件夹规则已保存并同步刷新！', '#4ade80');
+        };
+
+        editorEl.querySelector('#cpm-cat-editor-close')?.addEventListener('click', () => {
+            showCatEditor = false;
+            renderCategoryEditor();
+        });
+        editorEl.querySelectorAll('.cpm-ce-del').forEach(delBtn => {
+            delBtn.addEventListener('click', async () => {
+                const rowEl = delBtn.closest('.cpm-cat-cfg-row');
+                const catId = rowEl?.dataset?.catId || '';
+                const currentCats = collectCatsFromEditor().filter(c => c.id !== catId);
+                if (activeCategoryId === catId) activeCategoryId = 'all';
+                await persistCatsAndRefresh(currentCats, editorEl.querySelector('#cpm-ignore-folders-input')?.value || '');
+            });
+        });
+        editorEl.querySelector('#cpm-add-cat-btn')?.addEventListener('click', async () => {
+            const newName = editorEl.querySelector('#cpm-new-cat-name')?.value?.trim() || '';
+            if (!newName) {
+                setStatus('⚠️ 请先填写新分类名称（例如：圣诞专题 / 故事文案）', '#fbbf24');
+                return;
+            }
+            const newIcon = editorEl.querySelector('#cpm-new-cat-icon')?.value?.trim() || '🏷️';
+            const newKwRaw = editorEl.querySelector('#cpm-new-cat-kw')?.value?.trim() || '';
+            const newUrl = editorEl.querySelector('#cpm-new-cat-url')?.value?.trim() || '';
+            const currentCats = collectCatsFromEditor();
+            const newId = `cat_${Date.now().toString(36)}`;
+            const kws = newKwRaw ? newKwRaw.split(/[,，;\r\n]+/).map(s => s.trim()).filter(Boolean) : [newName];
+            currentCats.push({ id: newId, name: newName, icon: newIcon, keywords: kws, drive_url: newUrl, builtin: false, order: currentCats.length });
+            activeCategoryId = newId;
+            await persistCatsAndRefresh(currentCats, editorEl.querySelector('#cpm-ignore-folders-input')?.value || '');
+        });
+        editorEl.querySelector('#cpm-save-cats-btn')?.addEventListener('click', async () => {
+            const currentCats = collectCatsFromEditor();
+            await persistCatsAndRefresh(currentCats, editorEl.querySelector('#cpm-ignore-folders-input')?.value || '');
+        });
     };
 
     const renderList = () => {
         window.reelsRefreshCloudUpdateBadgeFromState?.(cfg, localRegistry).catch?.(() => {});
         const rows = buildMergedEntries();
+        rows.forEach((r, i) => { r._globalIdx = i; });
         const localItems = Array.isArray(localRegistry.items) ? localRegistry.items : [];
         const summaryEl = modal.querySelector('#cpm-summary-line');
         if (summaryEl) {
-            summaryEl.textContent = `云端日期工程 ${rows.length} 个 · 已缓存到本地 ${localItems.length} 个 · 本地缓存占用 ${_formatCloudCacheBytes(localRegistry.total_bytes || 0)}（JSON ${_formatCloudCacheBytes(localRegistry.json_bytes || 0)} + 素材 ${_formatCloudCacheBytes(localRegistry.media_bytes || 0)}）`;
+            summaryEl.textContent = `云端待处理工程 ${rows.length} 个 · 已缓存到本地 ${localItems.length} 个 · 本地缓存占用 ${_formatCloudCacheBytes(localRegistry.total_bytes || 0)}（JSON ${_formatCloudCacheBytes(localRegistry.json_bytes || 0)} + 素材 ${_formatCloudCacheBytes(localRegistry.media_bytes || 0)}）`;
         }
+
+        // Build ordered category tabs from configured categories + any auto-discovered folder categories
+        const configuredCats = _normalizeUiCloudCategories(cfg);
+        const catBucketMap = new Map();
+        for (const c of configuredCats) {
+            catBucketMap.set(c.id, { id: c.id, name: c.name, icon: c.icon, total: 0, pending: 0, rows: [] });
+        }
+        for (const r of rows) {
+            const cid = r.cat?.id || 'daily_sticker';
+            if (!catBucketMap.has(cid)) {
+                catBucketMap.set(cid, { id: cid, name: r.cat?.name || '其它', icon: r.cat?.icon || '📁', total: 0, pending: 0, rows: [] });
+            }
+            const bucket = catBucketMap.get(cid);
+            bucket.total++;
+            const synced = Boolean(r.local && r.local.local_json_path);
+            const hasUpd = Boolean(synced && r.remote && _isCloudEntryUpdatedRemotely(r.remote, r.local));
+            if (!synced || hasUpd) bucket.pending++;
+            bucket.rows.push(r);
+        }
+        const catTabs = [...catBucketMap.values()];
+        if (activeCategoryId !== 'all' && !catBucketMap.has(activeCategoryId)) {
+            activeCategoryId = 'all';
+        }
+
+        const catBarEl = modal.querySelector('#cpm-category-bar');
+        if (catBarEl) {
+            catBarEl.innerHTML = `
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;">
+                    <button type="button" class="cpm-cat-pill" data-cat-id="all" style="padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:${activeCategoryId === 'all' ? '800' : '600'};background:${activeCategoryId === 'all' ? 'rgba(14,165,233,0.32)' : 'rgba(30,41,59,0.7)'};border:1px solid ${activeCategoryId === 'all' ? 'rgba(56,189,248,0.85)' : 'rgba(148,163,184,0.28)'};color:${activeCategoryId === 'all' ? '#f8fafc' : '#cbd5e1'};cursor:pointer;">
+                        🗂️ 全部 (${rows.length})
+                    </button>
+                    ${catTabs.map(c => {
+                        const isAct = activeCategoryId === c.id;
+                        return `<button type="button" class="cpm-cat-pill" data-cat-id="${_escHtml(c.id)}" style="padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:${isAct ? '800' : '600'};background:${isAct ? 'rgba(14,165,233,0.32)' : 'rgba(30,41,59,0.7)'};border:1px solid ${isAct ? 'rgba(56,189,248,0.85)' : 'rgba(148,163,184,0.28)'};color:${isAct ? '#f8fafc' : '#cbd5e1'};cursor:pointer;">
+                            ${_escHtml(c.icon)} ${_escHtml(c.name)} (${c.total})${c.pending > 0 ? ` <span style="font-size:10px;padding:0 5px;border-radius:999px;background:rgba(245,158,11,0.3);color:#fde68a;">${c.pending}新</span>` : ''}
+                        </button>`;
+                    }).join('')}
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                    ${activeCategoryId === 'all' ? `<label style="display:flex;align-items:center;gap:4px;font-size:11px;color:#cbd5e1;cursor:pointer;">
+                        <input type="checkbox" id="cpm-group-by-cat-toggle" ${groupByCategory ? 'checked' : ''} style="accent-color:#38bdf8;">
+                        <span>按分类分组</span>
+                    </label>` : ''}
+                    <button type="button" id="cpm-manage-cats-btn" style="padding:4px 10px;font-size:11px;font-weight:700;background:${showCatEditor ? 'rgba(14,165,233,0.28)' : 'rgba(139,92,246,0.2)'};border:1px solid ${showCatEditor ? '#38bdf8' : 'rgba(167,139,250,0.5)'};color:#e2e8f0;border-radius:6px;cursor:pointer;">
+                        ➕ 添加 / 管理分类
+                    </button>
+                </div>
+            `;
+            catBarEl.querySelectorAll('.cpm-cat-pill').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    activeCategoryId = btn.dataset.catId || 'all';
+                    renderList();
+                });
+            });
+            catBarEl.querySelector('#cpm-group-by-cat-toggle')?.addEventListener('change', (e) => {
+                groupByCategory = !!e.target.checked;
+                renderList();
+            });
+            catBarEl.querySelector('#cpm-manage-cats-btn')?.addEventListener('click', () => {
+                showCatEditor = !showCatEditor;
+                renderCategoryEditor();
+                renderList();
+            });
+        }
+
         const listEl = modal.querySelector('#cpm-list');
         if (!listEl) return;
-        if (rows.length === 0) {
-            listEl.innerHTML = `<div style="padding:48px 20px;text-align:center;color:#94a3b8;border:1px dashed rgba(148,163,184,0.28);border-radius:10px;background:rgba(15,23,42,0.5);">暂无云端工程列表。请先点击上方「⚙️ 云端中控设置」填写 Cloudflare 地址或 Google Drive 文件夹链接，或点击「🔄 刷新云端列表」。</div>`;
+        const visibleRows = activeCategoryId === 'all'
+            ? rows
+            : (catBucketMap.get(activeCategoryId)?.rows || []);
+
+        if (visibleRows.length === 0) {
+            listEl.innerHTML = `<div style="padding:48px 20px;text-align:center;color:#94a3b8;border:1px dashed rgba(148,163,184,0.28);border-radius:10px;background:rgba(15,23,42,0.5);">${rows.length === 0 ? '暂无云端工程列表。请先点击上方「⚙️ 云端中控设置」填写 Cloudflare 地址或 Google Drive 文件夹链接，或点击「🔄 刷新云端列表」。' : '当前分类暂无工程（可以在 Google Drive 建立对应文件夹，或在「➕ 添加/管理分类」里绑定关键词或专属链接）。'}</div>`;
             return;
         }
-        listEl.innerHTML = rows.map((row, idx) => {
+
+        const renderRowCardHtml = (row) => {
+            const idx = row._globalIdx;
             const loc = row.local;
             const rem = row.remote;
             const isSynced = Boolean(loc && loc.local_json_path);
             const hasRemoteUpdate = Boolean(isSynced && rem && _isCloudEntryUpdatedRemotely(rem, loc));
             const openCheck = _findExistingTabsForCloudEntry({ ...(rem || {}), ...(loc || {}), url: row.url });
             const isOpenInWorkspace = openCheck.matchedTabs.length > 0;
+            const rawRowFolderNote = String(rem?.folder_note || loc?.folder_note || '').trim();
+            const rawRowNote = String(rem?.note || loc?.note || '').trim();
+            const cleanRowNote = /^(?:来自谷歌(?:共享)?文件夹|来自 Cloudflare 单链|来自 Google 文档)/.test(rawRowNote)
+                ? ''
+                : rawRowNote;
+            const introNote = rawRowFolderNote || cleanRowNote;
+            const folderPathHint = String(rem?.folder_path || loc?.folder_path || '').trim();
             const note = String(rem?.note || '').trim();
             const statsText = isSynced
-                ? `${loc.tabs_count || 1} 标签 · ${loc.tasks_count || 0} 条任务 · JSON ${_formatCloudCacheBytes(loc.json_size_bytes || 0)}${loc.missing_media > 0 ? ` · ⚠️ 缺 ${loc.missing_media} 个素材` : ' · ✅ 素材就绪'}${hasRemoteUpdate ? ' · 🔔 云端文件已更新' : ''}`
-                : (note || '仅保存在云端列表，尚未下载到本地，不占内存与硬盘空间');
+                ? `${loc.tabs_count || 1} 标签 · ${loc.tasks_count || 0} 条任务 · JSON ${_formatCloudCacheBytes(loc.json_size_bytes || 0)}${loc.missing_media > 0 ? ` · ⚠️ 缺 ${loc.missing_media} 个素材` : ' · ✅ 素材就绪'}${hasRemoteUpdate ? ' · 🔔 云端文件已更新' : ''}${folderPathHint ? ` · 📁 ${folderPathHint}` : ''}`
+                : (folderPathHint ? `📁 目录: ${folderPathHint}` : (introNote ? '仅保存在云端列表，尚未下载到本地，不占内存与硬盘空间' : (note || '仅保存在云端列表，尚未下载到本地，不占内存与硬盘空间')));
+            const catBadgeHtml = `<span style="padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(139,92,246,0.2);border:1px solid rgba(167,139,250,0.45);color:#ddd6fe;">${_escHtml(row.cat?.icon || '📅')} ${_escHtml(row.cat?.name || '日期贴')}</span>`;
             const badgeHtml = (isOpenInWorkspace
                 ? `<span style="padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.45);color:#6ee7b7;">🟢 工作区已打开</span>`
                 : isSynced
@@ -30568,17 +31228,35 @@ window.openCloudProjectManager = async function() {
             return `
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;background:rgba(30,41,59,0.58);border:1px solid ${hasRemoteUpdate ? 'rgba(251,191,36,0.55)' : (isSynced ? 'rgba(56,189,248,0.35)' : 'rgba(148,163,184,0.18)')};border-radius:10px;">
                     <div style="min-width:240px;flex:1;">
-                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                            ${catBadgeHtml}
                             <span style="padding:2px 7px;border-radius:5px;font-size:11px;font-weight:700;background:rgba(245,158,11,0.18);border:1px solid rgba(251,191,36,0.4);color:#fde68a;font-family:monospace;">${_escHtml(row.date || '无日期')}</span>
                             <span style="font-size:13.5px;font-weight:700;color:#f8fafc;">${_escHtml(row.title)}</span>
                             ${badgeHtml}
                         </div>
                         <div style="font-size:11px;color:#94a3b8;margin-top:5px;">${_escHtml(statsText)}</div>
+                        ${introNote ? `<div style="margin-top:6px;padding:6px 9px;border-radius:6px;background:rgba(15,23,42,0.72);border:1px solid rgba(56,189,248,0.28);color:#e2e8f0;font-size:11px;line-height:1.45;max-height:96px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;">📝 ${_escHtml(introNote)}</div>` : ''}
                     </div>
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${actionsHtml}</div>
                 </div>
             `;
-        }).join('');
+        };
+
+        if (activeCategoryId === 'all' && groupByCategory && catTabs.filter(c => c.rows.length > 0).length > 1) {
+            listEl.innerHTML = catTabs
+                .filter(c => c.rows.length > 0)
+                .map(c => `
+                    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:6px;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;padding:5px 10px;border-radius:7px;background:rgba(15,23,42,0.88);border-left:3px solid #38bdf8;font-size:12px;font-weight:800;color:#e2e8f0;">
+                            <span>${_escHtml(c.icon)} ${_escHtml(c.name)}</span>
+                            <span style="font-size:11px;font-weight:600;color:#94a3b8;">共 ${c.total} 个${c.pending > 0 ? ` · ${c.pending} 个待处理` : ''}</span>
+                        </div>
+                        ${c.rows.map(renderRowCardHtml).join('')}
+                    </div>
+                `).join('');
+        } else {
+            listEl.innerHTML = visibleRows.map(renderRowCardHtml).join('');
+        }
 
         const getRow = (btn) => rows[parseInt(btn.dataset.idx, 10)];
 
@@ -30601,6 +31279,13 @@ window.openCloudProjectManager = async function() {
                             title: cleanReqTitle,
                             date: row.date,
                             remote_modified: row.remote?.remote_modified || '',
+                            note: row.remote?.note || '',
+                            folder_note: row.remote?.folder_note || '',
+                            category_id: row.cat?.id || row.remote?.category_id || '',
+                            category: row.cat?.name || row.remote?.category || '',
+                            category_icon: row.cat?.icon || row.remote?.category_icon || '',
+                            folder_path: row.remote?.folder_path || '',
+                            discovery_root_id: row.remote?.discovery_root_id || '',
                             local_material_root: matRoot,
                             persist_local: true,
                         }),
@@ -30631,7 +31316,7 @@ window.openCloudProjectManager = async function() {
                     const res = await apiFetch('settings/cloud-hub/local-get', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ key: row.local.key, url: row.url }),
+                        body: JSON.stringify(_buildCloudLocalGetPayload(row, cfg, { key: row.local.key, url: row.url })),
                     });
                     const data = await res.json();
                     if (!res.ok || !data?.projectData) throw new Error(data?.error || '读取本地工程失败');
@@ -30676,7 +31361,7 @@ window.openCloudProjectManager = async function() {
                     const res = await apiFetch('settings/cloud-hub/local-get', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ key: row.local.key, url: row.url }),
+                        body: JSON.stringify(_buildCloudLocalGetPayload(row, cfg, { key: row.local.key, url: row.url })),
                     });
                     const data = await res.json();
                     if (!res.ok || !data?.projectData) throw new Error(data?.error || '读取本地工程失败');
@@ -30730,6 +31415,13 @@ window.openCloudProjectManager = async function() {
                             title: cleanReqTitle,
                             date: row.date,
                             remote_modified: row.remote?.remote_modified || '',
+                            note: row.remote?.note || '',
+                            folder_note: row.remote?.folder_note || '',
+                            category_id: row.cat?.id || row.remote?.category_id || '',
+                            category: row.cat?.name || row.remote?.category || '',
+                            category_icon: row.cat?.icon || row.remote?.category_icon || '',
+                            folder_path: row.remote?.folder_path || '',
+                            discovery_root_id: row.remote?.discovery_root_id || '',
                             local_material_root: matRoot,
                             persist_local: true,
                             force_reset: true,
@@ -30960,16 +31652,10 @@ window.openCloudProjectManager = async function() {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ sync_mode: cfg.sync_mode || 'merge' }),
                 });
-            } else if (cfg.single_google_drive_url) {
-                const expanded = await _expandCloudFolderUrlIfNeeded(cfg.single_google_drive_url, cfg);
-                if (Array.isArray(expanded) && expanded.length > 0) {
-                    const prevList = Array.isArray(cfg.daily_projects) ? cfg.daily_projects : [];
-                    const merged = [...expanded, ...prevList.filter(p => !expanded.some(ep => ep.url === p.url))];
-                    await apiFetch('settings/cloud-hub', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ daily_projects: merged }),
-                    });
+            } else if (cfg.single_google_drive_url || (Array.isArray(cfg.cloud_categories) && cfg.cloud_categories.some(c => c && c.drive_url))) {
+                const expRes = await _expandAllConfiguredCloudDriveSources(cfg);
+                if (expRes?.updated && expRes.cfg) {
+                    cfg = expRes.cfg;
                 }
             }
             await reloadData();

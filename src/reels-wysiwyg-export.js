@@ -229,9 +229,22 @@ function _formatMissingOverlayError(label, mediaPath, rawValue, emptyHint) {
     return `覆层「${label}」指向的本地文件不存在（${mediaPath}），可能来自其他电脑工程或已被移动/删除；请在右侧「媒体(图/视/动图)」面板点击「📁 重选 / 替换素材」，在批量表点击「🔍 查找素材」，或在覆层列表点击 🙈 禁用 / ✕ 删除该图层后再导出。`;
 }
 
+const _BUILTIN_GIF_FILENAMES = new Set([
+    'white_dove_envelope_flyin_realistic.gif',
+    'white_dove_pure_flyin_realistic.gif',
+    'white_dove_envelope_hover_loop.gif',
+    'white_dove_pure_hover_loop.gif',
+]);
+
 async function _resolveMissingOverlayPath(ov, taskOverlays, log) {
     const opath = _normalizeOverlayLocalPath(ov?.content || '');
     if (await _overlayLocalPathExists(opath)) return opath;
+    const baseName = _overlayPathBaseName(opath || ov?.content || '');
+    if (baseName && _BUILTIN_GIF_FILENAMES.has(baseName) && typeof window !== 'undefined' && window.electronAPI?.resolveAssetUrl) {
+        const resolvedUrl = window.electronAPI.resolveAssetUrl(`gifs/${baseName}`);
+        const resolvedLocal = _normalizeOverlayLocalPath(resolvedUrl);
+        if (resolvedLocal && await _overlayLocalPathExists(resolvedLocal)) return resolvedLocal;
+    }
     // 导出时禁止在其他任务/素材目录中按文件名猜测。不同任务很容易都有
     // overlay.mp4、logo.png 等同名文件，旧逻辑取第一个搜索结果会生成内容
     // 完整但绑定错误的成片。素材丢失应明确失败，由用户重新关联。

@@ -260,6 +260,12 @@ class ReelsOverlayPanel {
                         <button class="btn btn-secondary rop-btn" id="rop-add-scroll" title="添加滚动字幕" style="background:#FF6B35;color:#fff;">+ 滚动字幕</button>
                         <button class="btn btn-secondary rop-btn" id="rop-add-decor" title="添加边缘点缀 / 圣诞装饰 / 发光星星 / 复古画框图层" style="background:linear-gradient(135deg,#dc2626,#d97706);color:#fff;font-weight:700;border:1px solid #fde68a;">+ ✨ 点缀图层</button>
                     </div>
+                    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px;align-items:center;">
+                        <button type="button" class="btn btn-secondary rop-btn rop-builtin-dove-btn" data-dove-preset="dove_envelope_hover" title="FB Reel 1350050363840120 同款：叼红丝带信封白鸽从左上角弧线俯冲飞入并无限自然悬停振翅" style="padding:2px 7px;font-size:10.5px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.48);color:#e0f2fe;font-weight:600;">🕊️ 飞入信鸽GIF(FB同款)</button>
+                        <button type="button" class="btn btn-secondary rop-btn rop-builtin-dove-btn" data-dove-preset="dove_pure_hover" title="纯净写实白鸽（无信封）从左上角弧线俯冲飞入并无限自然悬停振翅" style="padding:2px 7px;font-size:10.5px;background:rgba(148,163,184,0.16);border:1px solid rgba(203,213,225,0.4);color:#f1f5f9;">🕊️ 纯净飞入白鸽GIF</button>
+                        <button type="button" class="btn btn-secondary rop-btn rop-builtin-dove-btn" data-dove-preset="dove_envelope_flyin_9s" title="直接插入内置 9 秒完整左上角飞入+悬停透明 GIF 文件" style="padding:2px 7px;font-size:10.5px;">🎬 9秒直出飞入GIF</button>
+                        <button type="button" class="btn btn-secondary rop-btn" id="rop-reveal-dove-gifs" title="在系统文件夹中打开并领取全部 4 款写实白鸽飞入透明 .gif 原文件" style="padding:2px 7px;font-size:10.5px;">📂 领取GIF文件</button>
+                    </div>
                 </div>
                 <label style="display:flex;align-items:center;gap:6px;margin:6px 0;font-size:11px;cursor:pointer;color:var(--text-secondary);flex-wrap:wrap;" title="关闭后，动态字幕会显示在所有覆层上方">
                     <input type="checkbox" id="rop-overlay-above-subtitle" checked> 覆层显示在动态字幕上方
@@ -828,6 +834,7 @@ class ReelsOverlayPanel {
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="飞羽红雀" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">🪶 红雀羽毛</button>
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="圣诞经典" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">🔔 圣诞经典</button>
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="萌物人物" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">⛄ 萌物人物</button>
+                        <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="萌宠标题卡" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">🐱 萌宠标题卡</button>
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="圣夜信仰" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">🌟 圣夜信仰</button>
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="冬日美食" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">🍪 冬日美食</button>
                         <button type="button" class="rop-btn rop-sticker-cat-tab" data-cat="美加国旗" style="padding:2px 8px;font-size:10.5px;border-radius:999px;">🇺🇸 美加国旗</button>
@@ -942,7 +949,9 @@ class ReelsOverlayPanel {
                                 <option value="warm_sunset_bokeh">🌇 落日暖阳大光斑漂浮</option>
                                 <option value="prismatic_glass_refraction">💎 幻彩棱镜光学色散光斑 (Ins极简爆款)</option>
                             </optgroup>
-                            <optgroup label="🎄 圣诞节限定点缀 (6款)">
+                            <optgroup label="🎄 圣诞节限定点缀 (8款)">
+                                <option value="xmas_corners_santa_gifts_lights">🎁 四角圣诞帽+金挂饰+双绿礼盒+底串灯 (FB 17314655同款)</option>
+                                <option value="xmas_garland_santa_hats_header">🎅 顶部圣诞松枝+双帽+Merry Christmas金标框 (FB 13415392同款)</option>
                                 <option value="xmas_garland_candy_lights">🎄 圣诞松枝暖灯顶饰+拐杖糖角花 (FB同款)</option>
                                 <option value="xmas_holly_pine_garland">🎄 圣诞松枝冬青花环框</option>
                                 <option value="xmas_snowfall_frost">❄️ 圣诞漫天飘雪与冰晶边</option>
@@ -1035,6 +1044,7 @@ class ReelsOverlayPanel {
                                 <label>飘落雪花/冰晶</label><input type="checkbox" id="rop-decor-snowflakes">
                                 <label>四角主题挂饰</label><input type="checkbox" id="rop-decor-corner-ornaments" checked>
                                 <label>边缘花环/串灯/框</label><input type="checkbox" id="rop-decor-edge-garland" checked>
+                                <label title="用于顶部圣诞松枝+双帽等横标点缀的定制英文/祝福文案">顶部横标文案</label><input type="text" id="rop-decor-header-text" class="rop-input" maxlength="40" placeholder="Merry Christmas" value="Merry Christmas">
                             </div>
                         </div>
                     </details>
@@ -1238,7 +1248,7 @@ class ReelsOverlayPanel {
                                 </select>
                                 <label>样式</label>
                                 <select id="rop-scroll-title-deco-style" class="rop-select">
-                                    <option value="solid">实线</option><option value="dashed">虚线</option><option value="dotted">点线</option><option value="double">双线</option><option value="gradient">渐变线</option>
+                                    <option value="solid">实线</option><option value="dashed">虚线</option><option value="dotted">点线</option><option value="double">双线</option><option value="gradient">渐变线</option><option value="gold_glow">✨ 鎏金流光分隔线(居中星芒)</option>
                                 </select>
                                 <label>对齐</label>
                                 <select id="rop-scroll-title-deco-align" class="rop-select">
@@ -1415,6 +1425,9 @@ class ReelsOverlayPanel {
                                         <option value="xmas_vinyl_hearth_arch">💿 圣诞爵士壁炉黑胶尖拱·暖琥珀炉火祈祷卷</option>
                                         <option value="xmas_nordic_cabin_shield">🏔️ 北极光雪林木屋盾徽·冬夜暖灯圣诞守望牌</option>
                                         <option value="xmas_emerald_foil_oval">🥂 翡翠金箔曼越莓盛宴·24K流金椭圆圣诞长卷</option>
+                                    </optgroup>
+                                    <optgroup label="💗 美式挚爱家书 · 温柔粉光爱心长卷 (1款)">
+                                        <option value="blush_pink_heart_flourish">💗 甜粉柔光爱心藤蔓卷·给女儿的家书祈祷卡 (FB 32869638同款)</option>
                                     </optgroup>
                                 </select>
                                 <label>背景模式</label>
@@ -1869,6 +1882,12 @@ class ReelsOverlayPanel {
                                         <option value="xmas_sugar_plum_bow">🎀 香槟丝绒芭蕾结</option>
                                         <option value="xmas_snowy_cabin">🏔️ 雪顶暖灯小木屋</option>
                                         <option value="xmas_nutcracker_drum">🥁 胡桃夹子金红军鼓</option>
+                                        <option value="morph_xmas_holly_mist">🎄 圣诞冬青红球2026→2027金雾</option>
+                                        <option value="morph_xmas_fairy_lights">💡 圣诞彩灯松枝2026→2027点亮</option>
+                                        <option value="morph_xmas_snowglobe_frost">❄️ 圣诞冰雪晶体2026→2027融霜</option>
+                                        <option value="morph_xmas_sleigh_bell">🔔 圣诞红缎金铃2026→2027震响</option>
+                                        <option value="morph_xmas_candy_ribbon">🍬 圣诞拐杖糖丝带2026→2027解绑</option>
+                                        <option value="morph_xmas_candle_advent">🕯️ 圣诞圣夜烛光2026→2027熔铸</option>
                                         <option value="image">🖼 自定义图片 (PNG/WebP/GIF)</option>
                                         <option value="char">| 文本光标</option>
                                     </select>
@@ -1966,6 +1985,12 @@ class ReelsOverlayPanel {
                                                 <button type="button" class="rop-scroll-tw-icon-chip" data-kind="xmas_sugar_plum_bow" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(251,113,133,0.55);background:rgba(136,19,55,0.38);color:#ffe4e6;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="xmas_sugar_plum_bow" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>丝绒芭蕾结</span></button>
                                                 <button type="button" class="rop-scroll-tw-icon-chip" data-kind="xmas_snowy_cabin" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(249,115,22,0.55);background:rgba(30,41,59,0.45);color:#ffedd5;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="xmas_snowy_cabin" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>雪顶木屋</span></button>
                                                 <button type="button" class="rop-scroll-tw-icon-chip" data-kind="xmas_nutcracker_drum" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(220,38,38,0.55);background:rgba(127,29,29,0.4);color:#fef3c7;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="xmas_nutcracker_drum" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>胡桃军鼓</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="morph_xmas_holly_mist" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(250,204,21,0.72);background:rgba(127,29,29,0.48);color:#fef08a;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="morph_xmas_holly_mist" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>冬青金雾27</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="morph_xmas_fairy_lights" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(250,204,21,0.65);background:rgba(20,83,45,0.48);color:#fde68a;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="morph_xmas_fairy_lights" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>彩灯松枝27</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="morph_xmas_snowglobe_frost" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(125,211,252,0.65);background:rgba(15,23,42,0.52);color:#e0f2fe;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="morph_xmas_snowglobe_frost" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>冰晶融霜27</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="morph_xmas_sleigh_bell" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(250,204,21,0.65);background:rgba(127,29,29,0.48);color:#fef08a;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="morph_xmas_sleigh_bell" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>红缎金铃27</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="morph_xmas_candy_ribbon" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(251,113,133,0.65);background:rgba(136,19,55,0.45);color:#ffe4e6;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="morph_xmas_candy_ribbon" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>拐杖糖27</span></button>
+                                                <button type="button" class="rop-scroll-tw-icon-chip" data-kind="morph_xmas_candle_advent" data-angle="0" style="display:flex;align-items:center;gap:4px;padding:3px 5px;font-size:10px;border-radius:4px;border:1px solid rgba(251,191,36,0.65);background:rgba(69,10,10,0.48);color:#fef3c7;cursor:pointer;"><canvas class="rop-tw-icon-canvas" data-kind="morph_xmas_candle_advent" width="20" height="20" style="width:18px;height:18px;flex-shrink:0;"></canvas><span>圣夜烛光27</span></button>
                                             </div>
                                         </div>
                                     </details>
@@ -2284,6 +2309,9 @@ class ReelsOverlayPanel {
                                         <option value="xmas_nordic_cabin_shield">🏔️ 北极光雪林木屋盾徽·冬夜暖灯圣诞守望牌</option>
                                         <option value="xmas_emerald_foil_oval">🥂 翡翠金箔曼越莓盛宴·24K流金椭圆圣诞长卷</option>
                                     </optgroup>
+                                    <optgroup label="💗 美式挚爱家书 · 温柔粉光爱心长卷 (1款)">
+                                        <option value="blush_pink_heart_flourish">💗 甜粉柔光爱心藤蔓卷·给女儿的家书祈祷卡 (FB 32869638同款)</option>
+                                    </optgroup>
                                 </select>
                                 <label>轮廓形状</label>
                                 <select id="rop-scroll-bg-shape" class="rop-select">
@@ -2577,7 +2605,7 @@ class ReelsOverlayPanel {
                         </select>
                         <label>样式</label>
                         <select id="rop-title-deco-style" class="rop-select rop-defaultable" data-default="solid">
-                            <option value="solid">实线</option><option value="dashed">虚线</option><option value="dotted">点线</option><option value="double">双线</option><option value="gradient">渐变线</option>
+                            <option value="solid">实线</option><option value="dashed">虚线</option><option value="dotted">点线</option><option value="double">双线</option><option value="gradient">渐变线</option><option value="gold_glow">✨ 鎏金流光分隔线(居中星芒)</option>
                         </select>
                         <label>对齐</label>
                         <select id="rop-title-deco-align" class="rop-select rop-defaultable" data-default="center">
@@ -2812,6 +2840,7 @@ class ReelsOverlayPanel {
                         <label>入场/出现</label>
                         <select id="rop-anim-in" class="rop-select">
                             <option value="none">无</option>
+                            <option value="fly_in_top_left">🕊️ 左上角弧线飞入 (FB真鸽同款)</option>
                             <option value="split_converge">⬍ 上下双向合拢 (GLY固定标题同款)</option>
                             <option value="line_stagger_up">📑 逐行错峰上滑</option>
                             <option value="fade">淡入</option>
@@ -3269,6 +3298,10 @@ class ReelsOverlayPanel {
         this.container.querySelector('#rop-add-intro')?.addEventListener('click', () => this._addIntroCountdownOverlay());
         this.container.querySelector('#rop-add-decor')?.addEventListener('click', () => this._addDecorOverlay());
         this.container.querySelector('#rop-add-sticker')?.addEventListener('click', () => this._addStickerOverlay());
+        this.container.querySelectorAll('.rop-builtin-dove-btn').forEach((btn) => {
+            btn.addEventListener('click', () => this._addBuiltinDoveGifOverlay(btn.dataset.dovePreset));
+        });
+        this.container.querySelector('#rop-reveal-dove-gifs')?.addEventListener('click', () => _revealBuiltinDoveGifFolder());
         this.container.querySelector('#rop-duplicate').addEventListener('click', () => this._duplicateOverlay());
         this.container.querySelector('#rop-delete').addEventListener('click', () => this._deleteOverlay());
 
@@ -3597,7 +3630,7 @@ class ReelsOverlayPanel {
             'rop-decor-grain-intensity', 'rop-decor-grain-size', 'rop-decor-grain-warmth',
             'rop-decor-film-scratches', 'rop-decor-light-leak',
             'rop-decor-floating-particles', 'rop-decor-particle-mode',
-            'rop-decor-glow-stars', 'rop-decor-snowflakes', 'rop-decor-corner-ornaments', 'rop-decor-edge-garland',
+            'rop-decor-glow-stars', 'rop-decor-snowflakes', 'rop-decor-corner-ornaments', 'rop-decor-edge-garland', 'rop-decor-header-text',
             'rop-decor-density', 'rop-decor-size', 'rop-decor-glow', 'rop-decor-speed',
             'rop-decor-margin', 'rop-decor-center-clear', 'rop-decor-color1', 'rop-decor-color2'
         ];
@@ -4091,6 +4124,7 @@ class ReelsOverlayPanel {
                     xmas_cinnamon_bakery_kraft: { body: '#2B180C', stroke: '#EFE0C4', sw: 0, title: '#9A3412', ts: '#EFE0C4', shape: 'irregular_paper' },
                     xmas_coquette_ballet_cloud: { body: '#3B0A18', stroke: '#FFF5F7', sw: 0, title: '#9F1239', ts: '#FFF5F7', shape: 'scallop_cloud' },
                     xmas_wax_burgundy_baroque: { body: '#2B1510', stroke: '#FDF7EC', sw: 0, title: '#991B1B', ts: '#FDF7EC', shape: 'baroque_cartouche' },
+                    blush_pink_heart_flourish: { body: '#111827', stroke: '#F9DCEB', sw: 0, title: '#111827', ts: '#F9DCEB', shape: 'rect' },
                 };
                 const darkBoards = {
                     kraft_clipboard: { body: '#FFFDF9', stroke: '#3E2723', sw: 2.5, title: '#FFE082', ts: '#3E2723' },
@@ -4351,6 +4385,7 @@ class ReelsOverlayPanel {
                 this._val('rop-decor-snowflakes', Boolean(cfg.snowflakes));
                 this._val('rop-decor-corner-ornaments', Boolean(cfg.corner_ornaments));
                 this._val('rop-decor-edge-garland', Boolean(cfg.edge_garland));
+                if (cfg.header_text !== undefined) this._val('rop-decor-header-text', cfg.header_text || 'Merry Christmas');
                 this._val('rop-decor-dark-vignette', cfg.dark_vignette ?? 0);
                 this._val('rop-decor-vignette-spread', cfg.vignette_spread ?? 55);
                 this._val('rop-decor-dark-tint', cfg.dark_tint || '#05070B');
@@ -5189,9 +5224,12 @@ class ReelsOverlayPanel {
                 // 列表中的改名、显示开关和上下移动以前没有传 ov，导致这里
                 // 读取 ov.type 时抛错，中断了把最新覆层顺序同步回任务的流程。
                 // 空变更只需要由外层回调保存/重绘，不应把它当作某个覆层的属性变更。
-                // 当变更由属性面板自身 _syncToOverlay 触发时，跳过反向回填输入框和重复的范围同步。
+                // 当变更由属性面板自身 _syncToOverlay 触发，或来自当前未选中的其他图层(如小图标/点缀)时，
+                // 绝对不能把其他图层的 x/y/w/h 写进当前属性面板输入框，否则再调滚动「整体Y」会把字幕误移出画面。
                 if (!ov || typeof ov !== 'object' || this._panelSyncingOverlay) return;
-                this._syncFromOverlay(ov);
+                if (this._selectedOv && this._selectedOv.id === ov.id) {
+                    this._syncFromOverlay(ov);
+                }
                 this._syncOverlayStyleToScopeTasks(ov, opts);
             };
         }
@@ -6596,6 +6634,36 @@ class ReelsOverlayPanel {
         input.click();
     }
 
+    _addBuiltinDoveGifOverlay(presetId = 'dove_envelope_hover') {
+        const ReelsOverlay = window.ReelsOverlay;
+        if (!ReelsOverlay || typeof ReelsOverlay.createImageOverlay !== 'function') return null;
+        const spec = (ReelsOverlay.BUILTIN_DOVE_GIF_FILES || []).find(d => d.id === presetId)
+            || ReelsOverlay.BUILTIN_DOVE_GIF_FILES?.[0];
+        if (!spec) return null;
+        const url = ReelsOverlay.resolveBuiltinDoveGifMediaUrl?.(spec.fileName) || `assets/gifs/${spec.fileName}`;
+        const ov = ReelsOverlay.createImageOverlay({
+            content: url,
+            x: spec.x,
+            y: spec.y,
+            w: spec.w,
+            h: spec.h,
+            start: 0.4,
+            end: spec.end || 9999,
+            anim_in_type: spec.anim_in_type || 'none',
+            anim_in_duration: spec.anim_in_duration || 0,
+        });
+        ov.type = 'video';
+        ov.name = spec.label;
+        ov.keep_aspect = true;
+        if (this.videoCanvas) this.videoCanvas.addOverlay(ov);
+        this._refreshList();
+        this.selectOverlay(ov);
+        if (typeof performance !== 'undefined') {
+            ov._ctaAnimPreviewStart = performance.now();
+        }
+        return ov;
+    }
+
     _duplicateOverlay() {
         if (!this._selectedOv) return;
         const clone = JSON.parse(JSON.stringify(this._selectedOv, (key, val) => key === '_allOverlays' ? undefined : val));
@@ -7389,6 +7457,7 @@ class ReelsOverlayPanel {
 
     _syncFromOverlay(ov) {
         if (!ov) return;
+        if (this._selectedOv && this._selectedOv.id && ov.id && this._selectedOv.id !== ov.id) return;
         if (ov.type === 'scroll') ov.fixed_text = false;
         this._val('rop-fixed-text', ov.type === 'scroll' ? false : Boolean(ov.fixed_text));
         if (ov.type === 'scroll' || ov.type === 'decor') {
@@ -7513,6 +7582,7 @@ class ReelsOverlayPanel {
             this._val('rop-decor-snowflakes', ov.decor_snowflakes !== undefined ? Boolean(ov.decor_snowflakes) : Boolean(preset.snowflakes));
             this._val('rop-decor-corner-ornaments', ov.decor_corner_ornaments !== undefined ? Boolean(ov.decor_corner_ornaments) : Boolean(preset.corner_ornaments));
             this._val('rop-decor-edge-garland', ov.decor_edge_garland !== undefined ? Boolean(ov.decor_edge_garland) : Boolean(preset.edge_garland));
+            this._val('rop-decor-header-text', ov.decor_header_text !== undefined ? ov.decor_header_text : (preset.header_text || 'Merry Christmas'));
             this._val('rop-decor-density', ov.decor_density ?? preset.density ?? 55);
             this._val('rop-decor-size', ov.decor_size ?? 100);
             this._val('rop-decor-glow', ov.decor_glow ?? 100);
@@ -8746,6 +8816,8 @@ class ReelsOverlayPanel {
             ov.decor_snowflakes = Boolean(this._get('rop-decor-snowflakes'));
             ov.decor_corner_ornaments = Boolean(this._get('rop-decor-corner-ornaments'));
             ov.decor_edge_garland = Boolean(this._get('rop-decor-edge-garland'));
+            const hdrInputVal = this._get('rop-decor-header-text');
+            if (hdrInputVal !== undefined) ov.decor_header_text = String(hdrInputVal).trim() || 'Merry Christmas';
             ov.decor_density = Number(this._get('rop-decor-density') ?? 55);
             ov.decor_size = Number(this._get('rop-decor-size') ?? 100);
             ov.decor_glow = Number(this._get('rop-decor-glow') ?? 100);
@@ -15781,14 +15853,24 @@ async function _pickCustomStickerMediaFile() {
         inp.click();
     });
 }
-function _applyCustomMediaToStickerOverlay(ov, mediaPath) {
+function _revealBuiltinDoveGifFolder() {
+    const url = window.ReelsOverlay?.resolveBuiltinDoveGifMediaUrl?.('white_dove_envelope_flyin_realistic.gif');
+    if (url && typeof window !== 'undefined' && window.electronAPI && typeof window.electronAPI.showItemInFolder === 'function') {
+        window.electronAPI.showItemInFolder(url);
+        return true;
+    }
+    return false;
+}
+
+function _applyCustomMediaToStickerOverlay(ov, mediaPath, keyMode = '') {
     if (!ov || !mediaPath) return ov;
     const clean = String(mediaPath).trim();
     const isAnim = /\.(mp4|mov|webm|mkv|avi|gif)(\?|#|$)/i.test(clean);
     const base = clean.split(/[/\\]/).pop() || '自定义贴纸';
     ov.sticker_media_path = clean;
     ov.sticker_media_kind = isAnim ? 'video' : 'image';
-    if (!ov.sticker_key_mode) ov.sticker_key_mode = 'auto';
+    if (keyMode) ov.sticker_key_mode = keyMode;
+    else if (!ov.sticker_key_mode) ov.sticker_key_mode = 'auto';
     ov.name = `${isAnim ? '🎬' : '🖼️'} ${base}`;
     ov.disabled = false;
     delete ov._exportImage;
@@ -15853,6 +15935,12 @@ function _enableIntroPresetOnPanel(panel, presetId = 'xmas_cp01') {
     return ov;
 }
 const FEATURED_NEW_INTRO_ORDER = new Map([
+    'morph_open_xmas_holly_mist',
+    'morph_open_xmas_fairy_lights',
+    'morph_open_xmas_snowglobe_frost',
+    'morph_open_xmas_sleigh_bell',
+    'morph_open_xmas_candy_ribbon',
+    'morph_open_xmas_candle_advent',
     'morph_open_smash_hammer',
     'morph_open_split_flap',
     'morph_open_golden_sand',
@@ -17078,7 +17166,7 @@ class ReelsDecorPanel {
                             <button type="button" class="rdp-cat-btn" data-cat="dark_particles" style="border:1px solid #475569;background:#1e293b;color:#e2e8f0;">🖤 黑色&粒子 (8)</button>
                             <button type="button" class="rdp-cat-btn" data-cat="film_grain" style="border:1px solid #b45309;background:#271c12;color:#fde68a;">🎞️ 电影颗粒 (10)</button>
                             <button type="button" class="rdp-cat-btn" data-cat="stars" style="border:1px solid #a16207;background:#1e1b4b;color:#fef08a;">🌟 星芒光斑 (7)</button>
-                            <button type="button" class="rdp-cat-btn" data-cat="xmas" style="border:1px solid #15803d;background:#14532d;color:#fef9c3;">🎄 圣诞 (5)</button>
+                            <button type="button" class="rdp-cat-btn" data-cat="xmas" style="border:1px solid #15803d;background:#14532d;color:#fef9c3;">🎄 圣诞 (${styleEntries.filter(([, c]) => c.category === 'xmas').length})</button>
                             <button type="button" class="rdp-cat-btn" data-cat="veterans" style="border:1px solid #fbbf24;background:linear-gradient(135deg,#0a1931,#7f1d1d);color:#fef08a;">🇺🇸 退伍军人节 (4)</button>
                             <button type="button" class="rdp-cat-btn" data-cat="frame" style="border:1px solid #a16207;background:#292524;color:#fde68a;">⚜️ 复古画框 (6)</button>
                         </div>
@@ -17113,6 +17201,7 @@ class ReelsDecorPanel {
                             <label>❄️ 启用漫天飘雪与冰晶</label><input type="checkbox" id="rdp-snowflakes">
                             <label>🎀 启用四角主题挂饰</label><input type="checkbox" id="rdp-corner-ornaments">
                             <label>🌿 启用边缘花环/串灯/画框</label><input type="checkbox" id="rdp-edge-garland">
+                            <label title="顶部圣诞松枝+双帽等横标点缀的定制英文/祝福文案">✍️ 顶部横标文案</label><input type="text" id="rdp-decor-header-text" class="rop-input" maxlength="40" placeholder="Merry Christmas" value="Merry Christmas" style="font-size:11px;padding:3px 6px;">
                         </div>
                     </div>
                 </details>
@@ -17525,7 +17614,7 @@ class ReelsDecorPanel {
             'rdp-dark-enabled', 'rdp-dark-tint',
             'rdp-grain-enabled', 'rdp-film-scratches', 'rdp-light-leak',
             'rdp-floating-particles', 'rdp-particle-mode',
-            'rdp-glow-stars', 'rdp-snowflakes', 'rdp-corner-ornaments', 'rdp-edge-garland',
+            'rdp-glow-stars', 'rdp-snowflakes', 'rdp-corner-ornaments', 'rdp-edge-garland', 'rdp-decor-header-text',
             'rdp-layout', 'rdp-color1', 'rdp-color2',
         ];
         inputIds.forEach(id => {
@@ -18707,6 +18796,7 @@ class ReelsDecorPanel {
             this._setVal('rdp-snowflakes', ov.decor_snowflakes !== undefined ? Boolean(ov.decor_snowflakes) : Boolean(preset.snowflakes));
             this._setVal('rdp-corner-ornaments', ov.decor_corner_ornaments !== undefined ? Boolean(ov.decor_corner_ornaments) : Boolean(preset.corner_ornaments));
             this._setVal('rdp-edge-garland', ov.decor_edge_garland !== undefined ? Boolean(ov.decor_edge_garland) : Boolean(preset.edge_garland));
+            this._setVal('rdp-decor-header-text', ov.decor_header_text !== undefined ? ov.decor_header_text : (preset.header_text || 'Merry Christmas'));
             this._setVal('rdp-layout', ov.decor_layout || preset.layout || 'edges_and_float');
             this._setVal('rdp-density', ov.decor_density ?? preset.density ?? 55);
             this._setVal('rdp-size', ov.decor_size ?? 100);
@@ -18751,6 +18841,8 @@ class ReelsDecorPanel {
         ov.decor_snowflakes = Boolean(this._getVal('rdp-snowflakes'));
         ov.decor_corner_ornaments = Boolean(this._getVal('rdp-corner-ornaments'));
         ov.decor_edge_garland = Boolean(this._getVal('rdp-edge-garland'));
+        const rdpHdrText = this._getVal('rdp-decor-header-text');
+        if (rdpHdrText !== undefined) ov.decor_header_text = String(rdpHdrText).trim() || 'Merry Christmas';
         ov.decor_layout = this._getVal('rdp-layout') || 'edges_and_float';
         ov.decor_density = Number(this._getVal('rdp-density') ?? 55);
         ov.decor_size = Number(this._getVal('rdp-size') ?? 100);
@@ -19453,13 +19545,53 @@ class ReelsStickerPanel {
         this._syncFromStickerOverlay(ov);
     }
 
+    cloneSelectedSticker() {
+        this._ensureStickerMasterEnabled();
+        const src = this._getSelectedSticker() || this._getStickerOverlays()[0] || null;
+        if (!src) {
+            return this.addOrApplySticker('pet_cloud_cat_tuxedo', { forceNew: true });
+        }
+        const ReelsOverlayMod = window.ReelsOverlay;
+        if (!ReelsOverlayMod || typeof ReelsOverlayMod.createStickerOverlay !== 'function') return null;
+        const list = this._getStickerOverlays();
+        const idx = list.length;
+        const clonedData = { ...src };
+        delete clonedData.id;
+        const baseName = String(src.name || '小图标').replace(/\s*#\d+$/, '');
+        clonedData.name = `${baseName} #${idx + 1}`;
+        clonedData.x = Math.round(Math.min(760, Math.max(40, (Number(src.x) || 390) + ((idx % 2 === 1) ? 70 : -65))));
+        clonedData.y = Math.round(Math.min(1440, Math.max(120, (Number(src.y) || 260) + 95)));
+        clonedData.disabled = false;
+        const ov = ReelsOverlayMod.createStickerOverlay(clonedData);
+        if (this.videoCanvas && typeof this.videoCanvas.addOverlay === 'function') {
+            this.videoCanvas.addOverlay(ov);
+        } else if (this.videoCanvas?.overlayMgr?.overlays) {
+            this.videoCanvas.overlayMgr.overlays.push(ov);
+        }
+        this._selectedStickerId = ov.id;
+        if (typeof window !== 'undefined' && window._reelsState) {
+            window._reelsState.overlaySelectedId = ov.id;
+        }
+        if (this.linkedOverlayPanel) this.linkedOverlayPanel._refreshList();
+        this._renderLayerList();
+        this._syncFromStickerOverlay(ov);
+        this._commitStickerChange(ov, { structuralChange: true, livePreview: true });
+        const textInput = this.container?.querySelector('#rsp-sticker-text');
+        if (textInput && textInput.style.display !== 'none') {
+            textInput.focus();
+            textInput.select?.();
+        }
+        return ov;
+    }
+
     addOrApplySticker(kind = 'jingle_bell', { forceNew = false } = {}) {
         this._ensureStickerMasterEnabled();
         const existing = (!forceNew && this._clickMode === 'replace') ? this._getSelectedSticker() : null;
         const kindStr = String(kind);
         const isNeon = kindStr.startsWith('neon_digit_') || kindStr.startsWith('neon_word_');
         const isLux = kindStr.startsWith('lux_') || kindStr.startsWith('morph_') || kindStr.startsWith('neon_word_') || kindStr.startsWith('warn_');
-        const defaultLoop = isLux
+        const isPet = kindStr.startsWith('pet_');
+        const defaultLoop = (isLux || isPet)
             ? 'float'
             : (isNeon
                 ? 'pulse'
@@ -19467,6 +19599,7 @@ class ReelsStickerPanel {
         if (existing) {
             const prevKind = String(existing.sticker_kind || '');
             const prevWasLux = prevKind.startsWith('lux_') || prevKind.startsWith('morph_') || prevKind.startsWith('neon_word_') || prevKind.startsWith('warn_');
+            const prevWasPet = prevKind.startsWith('pet_');
             const meta = (typeof window !== 'undefined' && window.HOLIDAY_ICON_MAP?.[kind]) || null;
             existing.sticker_kind = kind;
             existing.sticker_media_path = '';
@@ -19490,16 +19623,25 @@ class ReelsStickerPanel {
                     existing.h = 380;
                     existing.x = Math.round(cx - 190);
                 }
-            } else if (prevWasLux) {
+            } else if (isPet) {
+                existing.sticker_shadow = false;
+                if ((Number(existing.w) || 250) < 290) {
+                    const cx = (Number(existing.x) || 410) + (Number(existing.w) || 250) / 2;
+                    existing.w = 310;
+                    existing.h = 310;
+                    existing.x = Math.round(cx - 155);
+                }
+            } else if (prevWasLux || prevWasPet) {
                 existing.sticker_shadow = true;
-                if (Number(existing.w) === 380) {
-                    const cx = (Number(existing.x) || 350) + 190;
+                if (Number(existing.w) === 380 || Number(existing.w) === 310) {
+                    const halfOld = Number(existing.w) / 2;
+                    const cx = (Number(existing.x) || 350) + halfOld;
                     existing.w = 250;
                     existing.h = 250;
                     existing.x = Math.round(cx - 125);
                 }
             }
-            if (!existing.cta_loop_anim || existing.cta_loop_anim === 'none' || ((isNeon || isLux) && existing.cta_loop_anim === 'sway_bell')) {
+            if (!existing.cta_loop_anim || existing.cta_loop_anim === 'none' || ((isNeon || isLux || isPet) && existing.cta_loop_anim === 'sway_bell')) {
                 existing.cta_loop_anim = defaultLoop;
             }
             this._selectedStickerId = existing.id;
@@ -19515,12 +19657,12 @@ class ReelsStickerPanel {
         if (!ReelsOverlayMod || typeof ReelsOverlayMod.createStickerOverlay !== 'function') return null;
         const list = this._getStickerOverlays();
         const offsetIdx = list.length;
-        const initSize = isLux ? 380 : 250;
+        const initSize = isLux ? 380 : (isPet ? 310 : 250);
         const baseX = Math.round(540 - initSize / 2);
         const ov = ReelsOverlayMod.createStickerOverlay({
             sticker_kind: kind,
             cta_loop_anim: defaultLoop,
-            sticker_shadow: !isLux,
+            sticker_shadow: !(isLux || isPet),
             x: baseX + (offsetIdx % 3) * 40 - (offsetIdx > 0 ? 40 : 0),
             y: (isLux ? 185 : 230) + Math.floor(offsetIdx / 3) * 60,
             w: initSize,
@@ -19551,11 +19693,12 @@ class ReelsStickerPanel {
         const visibleCatalog = rawCatalog.filter(item => item && !item.hiddenFromStickerPicker);
         const catalog = [
             ...visibleCatalog.filter(item => item.isRealCardinalIcon),
+            ...visibleCatalog.filter(item => item.category === '萌宠标题卡'),
             ...visibleCatalog.filter(item => item.category === '爆款蜕变'),
             ...visibleCatalog.filter(item => item.category === '灾难启示'),
             ...visibleCatalog.filter(item => item.category === '节日霓虹字'),
             ...visibleCatalog.filter(item => item.category === '高奢光影'),
-            ...visibleCatalog.filter(item => !item.isRealCardinalIcon && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
+            ...visibleCatalog.filter(item => !item.isRealCardinalIcon && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
         ];
         if (!catalog.length) {
             grid.innerHTML = '<div style="grid-column:1/-1;font-size:11px;color:#94a3b8;padding:8px;">正在加载圣诞/节日小图标库...</div>';
@@ -19589,7 +19732,7 @@ class ReelsStickerPanel {
                 const c2d = cvs.getContext('2d');
                 if (c2d) {
                     try {
-                        window.drawHolidayStickerIcon(c2d, item.id, 20, 20, 32, { angleDeg: 0, timeSec: 0.35, shadow: !(item.isLuxuryLightIcon || item.isNeonWordIcon || item.isWarningApocalypseIcon), thumbnail: true });
+                        window.drawHolidayStickerIcon(c2d, item.id, 20, 20, 32, { angleDeg: 0, timeSec: 0.35, shadow: !(item.isLuxuryLightIcon || item.isNeonWordIcon || item.isWarningApocalypseIcon || item.isPetTitleCard || item.isXmasPerimeterIcon), thumbnail: true });
                     } catch (_) {}
                 }
             }
@@ -19607,6 +19750,9 @@ class ReelsStickerPanel {
         this._repaintCatalogThumbnails(grid);
         const allChip = this.container.querySelector('.rsp-cat-chip[data-cat="all"]');
         if (allChip) allChip.textContent = `全部 (${catalog.length})`;
+        const petCount = catalog.filter(i => i.category === '萌宠标题卡').length;
+        const petChip = this.container.querySelector('.rsp-cat-chip[data-cat="萌宠标题卡"]');
+        if (petChip && petCount > 0) petChip.textContent = `🐱 萌宠标题卡 (${petCount})`;
         const morphCount = catalog.filter(i => i.category === '爆款蜕变').length;
         const morphChip = this.container.querySelector('.rsp-cat-chip[data-cat="爆款蜕变"]');
         if (morphChip && morphCount > 0) morphChip.textContent = `🔄 爆款蜕变 (${morphCount})`;
@@ -19735,11 +19881,12 @@ class ReelsStickerPanel {
             const meta = target ? (window.HOLIDAY_ICON_MAP?.[kindStr] || null) : null;
             const isNeon = Boolean(target && (kindStr.startsWith('neon_digit_') || kindStr.startsWith('neon_word_')));
             const isLux = Boolean(target && (kindStr.startsWith('lux_') || kindStr.startsWith('morph_') || kindStr.startsWith('neon_word_')));
-            const hasExplicitFlip = Boolean(target && (target.sticker_from || target.sticker_to) && !target.sticker_lead && !target.sticker_tail);
-            const isPhraseMode = Boolean(target && !hasExplicitFlip && (target.sticker_lead || target.sticker_tail || meta?.isNeonWordIcon));
-            const isFlip = Boolean(target && !isPhraseMode && (kindStr === 'neon_digit_year_flip' || kindStr.startsWith('lux_') || kindStr.startsWith('morph_') || hasExplicitFlip));
+            const isPet = Boolean(target && kindStr.startsWith('pet_'));
+            const hasExplicitFlip = Boolean(target && !isPet && (target.sticker_from || target.sticker_to) && !target.sticker_lead && !target.sticker_tail);
+            const isPhraseMode = Boolean(target && !isPet && !hasExplicitFlip && (target.sticker_lead || target.sticker_tail || meta?.isNeonWordIcon));
+            const isFlip = Boolean(target && !isPet && !isPhraseMode && (kindStr === 'neon_digit_year_flip' || kindStr.startsWith('lux_') || kindStr.startsWith('morph_') || hasExplicitFlip));
             const neonRow = this.container.querySelector('#rsp-neon-custom-row');
-            if (neonRow) neonRow.style.display = (isNeon || isLux) ? 'flex' : 'none';
+            if (neonRow) neonRow.style.display = (isNeon || isLux || isPet) ? 'flex' : 'none';
             const customBar = this.container.querySelector('#rsp-custom-media-bar');
             const badgeEl = this.container.querySelector('#rsp-media-badge');
             const keySel = this.container.querySelector('#rsp-key-mode');
@@ -19750,10 +19897,15 @@ class ReelsStickerPanel {
                 badgeEl.textContent = `${target.sticker_media_kind === 'video' ? '🎬' : '🖼️'} ${baseName}`;
             }
             if (keySel) keySel.value = target?.sticker_key_mode || 'auto';
+            const holidayQuickEl = this.container.querySelector('#rsp-holiday-quick');
+            if (holidayQuickEl) holidayQuickEl.style.display = isPet ? 'none' : '';
             const neonTextEl = this.container.querySelector('#rsp-sticker-text');
             if (neonTextEl) {
                 neonTextEl.style.display = (isFlip || isPhraseMode) ? 'none' : '';
-                neonTextEl.value = target?.sticker_text || '';
+                neonTextEl.placeholder = isPet
+                    ? '输入宠物卡片标题（| 或换行分两行，如 OREO|TIME）'
+                    : '自定义数字或双词祝福 (如 10 / Merry Xmas)';
+                neonTextEl.value = target?.sticker_text || (isPet ? (meta?.defaultText || '') : '');
             }
             const phraseWrap = this.container.querySelector('#rsp-sticker-phrase-wrap');
             if (phraseWrap) phraseWrap.style.display = isPhraseMode ? 'flex' : 'none';
@@ -19868,6 +20020,7 @@ class ReelsStickerPanel {
         const layerAndActionHtml = `
             <div style="display:flex;gap:4px;flex-wrap:wrap;">
                 <button type="button" id="rsp-add-btn" class="rop-btn" style="flex:1;min-width:0;padding:4px 6px;font-size:10.5px;font-weight:700;background:linear-gradient(135deg,#15803d,#22c55e);color:#fff;border:1px solid #4ade80;border-radius:6px;cursor:pointer;white-space:nowrap;">➕ 放新小图标</button>
+                <button type="button" id="rsp-clone-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;font-weight:700;background:linear-gradient(135deg,#db2777,#ec4899);color:#fff;border:1px solid #f472b6;border-radius:6px;cursor:pointer;white-space:nowrap;" title="复制当前选中的小图标并错位生成一个新副本，方便连续改标题/换猫咪色翻版多个">📑 翻版+1</button>
                 <button type="button" id="rsp-import-media-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;font-weight:700;background:rgba(56,189,248,0.22);color:#bae6fd;border:1px solid #38bdf8;border-radius:6px;cursor:pointer;white-space:nowrap;" title="导入 Runway/可灵/即梦/CapCut 导出的 MP4/WebM/GIF/PNG 贴纸并自动去白底/黑底/绿幕">📁 导入视频/PNG</button>
                 <button type="button" id="rsp-clear-btn" class="rop-btn" style="padding:4px 8px;font-size:10.5px;background:rgba(239,68,68,0.16);color:#fca5a5;border:1px solid rgba(239,68,68,0.4);border-radius:6px;cursor:pointer;white-space:nowrap;" title="清空当前任务及同步范围中的全部小图标">🗑️ 清空</button>
             </div>
@@ -19881,6 +20034,11 @@ class ReelsStickerPanel {
                     <option value="none">🖼️ 保留原图透明</option>
                 </select>
                 <button type="button" id="rsp-clear-media-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;border-radius:5px;border:1px solid #475569;color:#e2e8f0;background:transparent;cursor:pointer;">↩️ 恢复内置</button>
+            </div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;align-items:center;">
+                <button type="button" class="rop-btn rsp-builtin-dove-btn" data-dove-preset="dove_envelope_hover" style="padding:3px 7px;font-size:10px;font-weight:700;border-radius:6px;background:rgba(56,189,248,0.18);color:#e0f2fe;border:1px solid rgba(56,189,248,0.48);cursor:pointer;" title="一键添加 FB 1350050363840120 同款写实白鸽(含红丝带信封)飞入悬停透明 GIF">🕊️ 写实飞入信鸽GIF(FB同款)</button>
+                <button type="button" class="rop-btn rsp-builtin-dove-btn" data-dove-preset="dove_pure_hover" style="padding:3px 7px;font-size:10px;border-radius:6px;background:rgba(148,163,184,0.16);color:#f1f5f9;border:1px solid rgba(203,213,225,0.4);cursor:pointer;" title="纯净写实白鸽从左上角飞入悬停透明 GIF">🕊️ 纯净飞入白鸽GIF</button>
+                <button type="button" id="rsp-reveal-dove-gifs" class="rop-btn" style="padding:3px 7px;font-size:10px;border-radius:6px;background:rgba(15,23,42,0.55);color:#cbd5e1;border:1px solid #475569;cursor:pointer;" title="打开本地透明白鸽飞入 .gif 原文件目录">📂 领取GIF</button>
             </div>
             <div id="rsp-layer-list" style="display:flex;flex-direction:column;gap:4px;"></div>
         `;
@@ -19918,6 +20076,7 @@ class ReelsStickerPanel {
                     <div class="rop-scroll-acc-body" style="gap:6px;">
                         <div style="display:flex;gap:4px;flex-wrap:wrap;">
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="all" style="font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(250,204,21,0.22);border:1px solid #facc15;color:#fef08a;cursor:pointer;">全部 (215)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="萌宠标题卡" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid rgba(244,114,182,0.75);background:rgba(236,72,153,0.18);color:#fbcfe8;font-weight:700;cursor:pointer;">🐱 萌宠标题卡 (8)</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="爆款蜕变" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid rgba(251,191,36,0.75);background:rgba(245,158,11,0.22);color:#fef08a;font-weight:700;cursor:pointer;">🔄 爆款蜕变 (16)</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="灾难启示" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid rgba(248,113,113,0.68);background:rgba(220,38,38,0.18);color:#fecaca;font-weight:700;cursor:pointer;">🚨 灾难/启示录 (15)</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="节日霓虹字" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid rgba(251,113,133,0.6);background:rgba(244,63,94,0.16);color:#fecdd3;font-weight:700;cursor:pointer;">🎄 节日霓虹/英文 (20)</button>
@@ -20017,6 +20176,7 @@ class ReelsStickerPanel {
                             <label style="white-space:nowrap;">进场动效</label>
                             <select id="rsp-anim-in" class="rop-select" style="flex:1;min-width:0;">
                                 <option value="elastic_pop">🎾 弹性弹出</option>
+                                <option value="fly_in_top_left">🕊️ 左上角弧线飞入 (FB真鸽同款)</option>
                                 <option value="fade">🌫️ 柔和渐显</option>
                                 <option value="pop">✨ 放大弹出</option>
                                 <option value="slide_up">⬆️ 向上滑入</option>
@@ -20093,6 +20253,10 @@ class ReelsStickerPanel {
             const active = this._getSelectedSticker();
             this.addOrApplySticker(active?.sticker_kind || 'jingle_bell', { forceNew: true });
         });
+        q('#rsp-clone-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            this.cloneSelectedSticker();
+        });
         q('#rsp-import-media-btn')?.addEventListener('click', async (e) => {
             e.preventDefault();
             const mediaPath = await _pickCustomStickerMediaFile();
@@ -20100,6 +20264,35 @@ class ReelsStickerPanel {
             this._syncToStickerOverlay((ov) => {
                 _applyCustomMediaToStickerOverlay(ov, mediaPath);
             }, { structuralChange: true });
+        });
+        this.container.querySelectorAll('.rsp-builtin-dove-btn').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const ReelsOverlay = window.ReelsOverlay;
+                const spec = (ReelsOverlay?.BUILTIN_DOVE_GIF_FILES || []).find(d => d.id === btn.dataset.dovePreset);
+                if (!spec) return;
+                const mediaPath = ReelsOverlay.resolveBuiltinDoveGifMediaUrl?.(spec.fileName);
+                if (!mediaPath) return;
+                this._syncToStickerOverlay((ov) => {
+                    _applyCustomMediaToStickerOverlay(ov, mediaPath, 'none');
+                    ov.name = spec.label;
+                    ov.w = spec.w;
+                    ov.h = spec.h;
+                    ov.x = spec.x;
+                    ov.y = spec.y;
+                    ov.start = 0.4;
+                    ov.end = spec.end || 9999;
+                    ov.anim_in_type = spec.anim_in_type || 'none';
+                    ov.anim_in_duration = spec.anim_in_duration || 0;
+                    ov.sticker_shadow = false;
+                    ov.cta_loop_anim = 'none';
+                    if (typeof performance !== 'undefined') ov._ctaAnimPreviewStart = performance.now();
+                }, { structuralChange: true });
+            });
+        });
+        q('#rsp-reveal-dove-gifs')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            _revealBuiltinDoveGifFolder();
         });
         q('#rsp-key-mode')?.addEventListener('change', (e) => {
             this._syncToStickerOverlay((ov) => {

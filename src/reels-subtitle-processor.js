@@ -362,7 +362,7 @@ function resegmentWordsByStyle(allWords, style, videoW) {
     if (!allWords || allWords.length === 0) return [];
 
     const s = style || {};
-    const fontSize = parseInt(s.fontsize) || 74;
+    const fontSize = parseInt(s.fontsize) || 70;
     const fontWeight = Math.max(100, Math.min(900, parseInt(s.font_weight || (s.bold !== false ? 700 : 400), 10) || 700));
     const maxLines = Math.max(1, parseInt(s.wrap_lines) || 2);
     if (typeof videoW !== 'number' || videoW <= 0) videoW = 1920;
@@ -720,7 +720,7 @@ function generateEnhancedASS(segments, style, opts = {}) {
     const karaokeHL = explicitKaraoke;
 
     const fontFamily = s.font_family || 'Arial';
-    const fontSize = s.fontsize || 74;
+    const fontSize = s.fontsize || 70;
     const fontWeight = Math.max(100, Math.min(900, parseInt(s.font_weight || (s.bold !== false ? 700 : 400), 10) || 700));
     const bold = fontWeight >= 600 ? -1 : 0;
     const italic = s.italic ? -1 : 0;

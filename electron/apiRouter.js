@@ -755,7 +755,7 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
             return cloudHubService.loadLocalCloudProjectsRegistry(data || {});
 
         case 'settings/cloud-hub/local-get':
-            return cloudHubService.readLocalCloudProject(data || {});
+            return await cloudHubService.readLocalCloudProjectAsync(data || {});
 
         case 'settings/cloud-hub/clear-local':
             return cloudHubService.clearLocalCloudProjectCache(data || {});

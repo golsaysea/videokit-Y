@@ -26818,6 +26818,7 @@ async function batchCutMultiAddFiles(files) {
 
     showToast(`正在加载 ${validFiles.length} 个视频...`, 'info');
 
+    const newlyAdded = [];
     for (const file of validFiles) {
         const filePath = getFileNativePath(file);
         const name = file.name.replace(/\.[^.]+$/, ''); // 去掉扩展名
@@ -26825,40 +26826,47 @@ async function batchCutMultiAddFiles(files) {
         // 检查是否已添加
         if (batchCutSegments.some(s => s.videoPath === filePath)) continue;
 
-        // 获取时长
-        let duration = 0;
-        try {
-            const resp = await apiFetch(`${API_BASE}/media/info`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ file_path: filePath })
-            });
-            const info = await resp.json();
-            if (info.duration) duration = info.duration;
-        } catch (e) {
-            console.warn('获取视频时长失败:', filePath, e.message);
-        }
-
         const subtitles = [''];
         while (subtitles.length < batchCutSubtitleCols.length) subtitles.push('');
 
-        batchCutSegments.push({
+        const seg = {
             name,
             start: '',
             end: '',
             subtitles,
             checked: true,
             videoPath: filePath,
-            videoDuration: duration
-        });
+            videoDuration: 0
+        };
+        batchCutSegments.push(seg);
+        newlyAdded.push(seg);
     }
 
     renderBatchCutTableHeader();
     renderBatchCutSegments();
-    showToast(`已添加 ${validFiles.length} 个视频`, 'success');
+    showToast(`已添加 ${newlyAdded.length} 个视频`, 'success');
 
-    // 异步生成缩略图
-    batchCutGenerateThumbnails();
+    // 异步探测时长与缩略图，避免大量视频同步阻塞界面
+    (async () => {
+        for (let idx = 0; idx < newlyAdded.length; idx += 3) {
+            const chunk = newlyAdded.slice(idx, idx + 3);
+            await Promise.all(chunk.map(async (seg) => {
+                try {
+                    const resp = await apiFetch(`${API_BASE}/media/info`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ file_path: seg.videoPath })
+                    });
+                    const info = await resp.json();
+                    if (info && info.duration) seg.videoDuration = info.duration;
+                } catch (e) {
+                    console.warn('获取视频时长失败:', seg.videoPath, e.message);
+                }
+            }));
+        }
+        renderBatchCutSegments();
+        batchCutGenerateThumbnails();
+    })();
 }
 
 // 多视频模式：选择文件夹
@@ -26898,7 +26906,15 @@ function batchCutGenThumb(videoPath) {
         const src = window.electronAPI?.toFileUrl?.(videoPath) || normalizeFilePath(videoPath);
         video.src = src;
 
-        const timeout = setTimeout(() => { resolve(''); }, 5000);
+        const cleanupVideo = () => {
+            try {
+                video.pause();
+                video.removeAttribute('src');
+                video.load();
+            } catch (_) {}
+        };
+
+        const timeout = setTimeout(() => { cleanupVideo(); resolve(''); }, 5000);
 
         video.addEventListener('loadeddata', () => {
             video.currentTime = Math.min(1, video.duration * 0.1 || 0.5);
@@ -26925,20 +26941,24 @@ function batchCutGenThumb(videoPath) {
             } catch (e) {
                 resolve('');
             }
-            video.src = '';
+            cleanupVideo();
         }, { once: true });
 
-        video.addEventListener('error', () => { clearTimeout(timeout); resolve(''); }, { once: true });
+        video.addEventListener('error', () => { clearTimeout(timeout); cleanupVideo(); resolve(''); }, { once: true });
     });
 }
 
 async function batchCutGenerateThumbnails() {
+    let generated = 0;
     for (const seg of batchCutSegments) {
         if (seg.videoPath && !seg.thumbnail) {
             seg.thumbnail = await batchCutGenThumb(seg.videoPath);
-            renderBatchCutSegments(); // 渐进式更新
+            generated++;
+            if (generated % 4 === 0) renderBatchCutSegments();
+            await new Promise(r => setTimeout(r, 15));
         }
     }
+    if (generated > 0) renderBatchCutSegments();
 }
 
 // ===== 视频名称自动匹配 =====

@@ -1402,7 +1402,7 @@ function buildTaskASS(plan) {
     const { width, height, segments, subtitle: sub, fontInfo, targetDuration, introDelaySec } = plan;
     const scale = width / 1080;
 
-    const baseFontSize = Number(sub.fontsize) > 0 ? Number(sub.fontsize) : 74;
+    const baseFontSize = Number(sub.fontsize) > 0 ? Number(sub.fontsize) : 70;
     const scaledFontSize = Math.max(12, Math.round(baseFontSize * scale));
     const baseBorderW = sub.border_width !== undefined ? Number(sub.border_width) : 3;
     const scaledBorderW = Math.max(0, Math.round(baseBorderW * scale * 10) / 10);

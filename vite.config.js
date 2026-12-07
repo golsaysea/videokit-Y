@@ -81,6 +81,20 @@ function copyStaticFiles() {
         }
       }
 
+      // 同步复制内置透明飞鸟/动图素材 assets/gifs/*.gif 到 dist/assets/gifs/
+      const gifsSrcDir = resolve(__dirname, 'assets', 'gifs')
+      const gifsDestDir = resolve(distDir, 'assets', 'gifs')
+      if (existsSync(gifsSrcDir)) {
+        const gifFiles = readdirSync(gifsSrcDir).filter(f => /\.gif$/i.test(f))
+        if (gifFiles.length > 0) {
+          mkdirSync(gifsDestDir, { recursive: true })
+          gifFiles.forEach(file => {
+            copyFileSync(resolve(gifsSrcDir, file), resolve(gifsDestDir, file))
+          })
+          console.log(`Copied ${gifFiles.length} builtin GIF assets to dist/assets/gifs/`)
+        }
+      }
+
       // 将 dist/index.html 中的静态脚本引用附加 ?v=<version>-<hash>，确保更新后 V8 Code Cache 自动失效重建
       const distHtmlPath = resolve(distDir, 'index.html')
       if (existsSync(distHtmlPath)) {
@@ -130,6 +144,7 @@ function copyStaticFiles() {
           if (target.endsWith('.mp3')) res.setHeader('Content-Type', 'audio/mpeg')
           else if (target.endsWith('.wav')) res.setHeader('Content-Type', 'audio/wav')
           else if (target.endsWith('.m4a')) res.setHeader('Content-Type', 'audio/mp4')
+          else if (target.endsWith('.gif')) res.setHeader('Content-Type', 'image/gif')
           res.setHeader('Accept-Ranges', 'bytes')
           res.end(readFileSync(target))
         } catch (_) {
