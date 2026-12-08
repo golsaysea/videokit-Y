@@ -551,7 +551,7 @@ test('A20: All 114 preset IDs (se-*, sub-*, scroll-*, ov-*), Canvas style routin
     const subIds = Object.keys(REELS_PRESET_ID_MAP);
     const ovIds = Object.keys(REELS_OVERLAY_PRESET_ID_MAP);
     const scIds = Object.keys(REELS_SCROLL_PRESET_ID_MAP);
-    assert.equal(subIds.length, 401, 'Expected 401 subtitle/scroll preset IDs (including sub-325..sub-368)');
+    assert.equal(subIds.length, 402, 'Expected 402 subtitle/scroll preset IDs (including sub-325..sub-369)');
     assert.equal(ovIds.length, 45, 'Expected 45 overlay preset IDs (including ov-37..ov-45)');
     assert.equal(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 284, 'Expected all 284 builtin scroll style presets');
     assert.equal(scIds.length, 568, 'Expected all 568 scroll style ID mappings (sc-01..sc-284 & scroll-01..scroll-284)');
@@ -831,7 +831,7 @@ test('A25: Canva bridge SSRF protection, preset catalog, async job queue, tokeni
     // 3. Preset catalog reflects restored 248 scroll styles + 311 subtitles + Cardinal feather cursor + sentence reveal
     const catalog = buildCanvaPresetCatalog();
     assert.equal(catalog.scrolls.length, 284, 'Canva catalog must expose all 284 sc-* presets');
-    assert.equal(catalog.subtitles.length, 368, 'Canva catalog must expose all 368 sub-* presets');
+    assert.equal(catalog.subtitles.length, 369, 'Canva catalog must expose all 369 sub-* presets');
     assert.equal(catalog.overlays.length, 45, 'Canva catalog must expose all 45 ov-* presets');
     assert.ok(catalog.cursorIcons.some(c => c.id === 'cardinal_feather'), 'Canva catalog must include cardinal_feather');
     assert.ok(catalog.cursorIcons.some(c => c.id === 'real_cardinal_flying'), 'Canva catalog must include photorealistic real_cardinal_flying');

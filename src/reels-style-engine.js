@@ -106,6 +106,7 @@ const DEFAULT_SUBTITLE_STYLE = {
     // ── Advanced Typography ──
     text_transform: 'none',
     uppercase: false,
+    text_arch_curve: 0,
 
     // ── Scrolling Lyrics Mode ──
     scrolling_mode: false,
@@ -164,6 +165,8 @@ const DEFAULT_SUBTITLE_STYLE = {
 
     // ── Typewriter ──
     typewriter_reveal_type: 'char',
+    zoom_tw_start_scale: 0.42,
+    zoom_tw_end_scale: 1.26,
     tw_revealed_color: '#FFFFFF',
     tw_revealed_stroke_color: '#000000',
     tw_revealed_opacity: 1.0,
@@ -480,6 +483,12 @@ function mergeStyle(overrides) {
         const isUpper = String(overrides.text_transform || '').toLowerCase() === 'uppercase';
         base.uppercase = isUpper;
         base.text_transform = isUpper ? 'uppercase' : 'none';
+    }
+    if ('_colorHighCustomized' in overrides) {
+        base._colorHighCustomized = Boolean(overrides._colorHighCustomized);
+    }
+    if (Array.isArray(overrides.auto_color_rules)) {
+        base.auto_color_rules = JSON.parse(JSON.stringify(overrides.auto_color_rules));
     }
     return base;
 }

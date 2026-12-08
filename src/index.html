@@ -4896,12 +4896,9 @@
                 <button class="btn btn-secondary"
                   style="font-size:11px;padding:4px 8px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-weight:600;border:none;"
                   onclick="openTemplateLibrary()" title="视频模板库 — 像以前一样封存保存工程模板，载入模板不会自动覆盖原模板">📂 模板库</button>
-                <button class="btn btn-secondary"
-                  style="font-size:11px;padding:4px 8px;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-weight:600;border:none;"
-                  onclick="typeof window.openCloudHubDialog === 'function' ? window.openCloudHubDialog() : alert('云端中控模块加载中...')" title="Cloudflare 远程 API Key 池同步 + Google Drive 每日工程(日期贴)一键下载加载">☁️ 云端中控 · 日期贴</button>
-                <button class="btn btn-secondary" id="reels-cloud-project-manager-btn"
-                  style="font-size:11px;padding:4px 8px;background:linear-gradient(135deg,#0284c7,#0369a1);color:#fff;font-weight:600;border:none;display:inline-flex;align-items:center;gap:4px;"
-                  onclick="typeof window.openCloudProjectManager === 'function' ? window.openCloudProjectManager() : alert('云端工程管理模块加载中...')" title="按日期浏览云端工程、按需单独下载到本地文件夹并预览（未点击不占本地内存），支持每日自动检查更新通知、重置恢复云端原版与清理缓存"><span>☁️ 云端工程管理</span><span id="reels-cloud-mgr-update-badge" style="display:none;padding:0 5px;min-width:16px;height:16px;line-height:16px;text-align:center;border-radius:999px;background:#ef4444;color:#fff;font-size:10px;font-weight:800;box-shadow:0 0 8px rgba(239,68,68,0.9);">0</span></button>
+                <button class="btn btn-secondary" id="reels-cloud-hub-btn"
+                  style="font-size:11px;padding:4px 8px;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-weight:600;border:none;display:inline-flex;align-items:center;gap:4px;"
+                  onclick="typeof window.openCloudHubDialog === 'function' ? window.openCloudHubDialog() : alert('云端中控模块加载中...')" title="云端中控中心：Cloudflare API Key 池同步 + Google Drive 每日日期贴/长文案分类管理（按需缓存 · 仅打开单标签 · 独立云端预设库）"><span>☁️ 云端中控 · 日期贴</span><span id="reels-cloud-mgr-update-badge" style="display:none;padding:0 5px;min-width:16px;height:16px;line-height:16px;text-align:center;border-radius:999px;background:#ef4444;color:#fff;font-size:10px;font-weight:800;box-shadow:0 0 8px rgba(239,68,68,0.9);">0</span></button>
                 <button class="btn btn-secondary" id="reels-project-manager-btn"
                   style="font-size:11px;padding:4px 8px;background:rgba(139,92,246,0.22);color:#ddd6fe;font-weight:600;border:1px solid rgba(167,139,250,0.45);"
                   onclick="typeof window.openBatchProjectManager === 'function' ? window.openBatchProjectManager() : alert('工程管理模块加载中...')" title="当前标签显隐管理：勾选哪些已载入标签在前台打开，不用的留在后台保存">📑 当前标签</button>
@@ -5203,6 +5200,9 @@
                         <input type="range" id="reels-letter-spacing-range" min="-5" max="20" value="0" style="width: 60px;" oninput="document.getElementById('reels-letter-spacing').value=this.value; reelsUpdatePreview()">
                         <input type="number" id="reels-letter-spacing" class="input input-small" value="0" min="-5"
                           max="20" style="width: 52px;" oninput="document.getElementById('reels-letter-spacing-range').value=this.value; reelsUpdatePreview()">
+                        <label style="margin:0;" title="设置字幕整行圆形拱曲弧度：正值向上凸起拱形 ⌢，负值向下凹弧 ⌣，0为平直">拱形:</label>
+                        <input type="range" id="reels-text-arch-curve-range" min="-100" max="100" step="2" value="0" style="width: 64px;" oninput="document.getElementById('reels-text-arch-curve').value=this.value; reelsUpdatePreview()" title="字幕拱形曲率 (-100~+100)">
+                        <input type="number" id="reels-text-arch-curve" class="input input-small" value="0" min="-100" max="100" step="2" style="width: 52px;" oninput="document.getElementById('reels-text-arch-curve-range').value=this.value; reelsUpdatePreview()" title="字幕拱形曲率 (-100~+100)">
                       </div>
 
                       <label style="margin:0;">方向:</label>
@@ -5264,6 +5264,7 @@
                         <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:2px 8px; height:26px; background:#091426; color:#E0F2FE; border:1px solid rgba(56,189,248,0.65); font-weight:700;" onclick="window.reelsApplySubtitlePresetByName && window.reelsApplySubtitlePresetByName('🌌 极光错落三层动能_纯净白雾滑入 (FB 2543766116116867同款)')" title="一键套用 FB 2543766116116867 同款：纯净无边框错落三层大写（小顶词 + 巨中词横滑模糊 + 雾透底词）">🌌 极光白雾动能(FB同款)</button>
                         <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:2px 8px; height:26px; background:#7A0D1C; color:#FDE047; border:1px solid #F6D98E; font-weight:700;" onclick="window.reelsApplySubtitlePresetByName && window.reelsApplySubtitlePresetByName('🎅 红丝带金白双框_圣诞帽逐字金高亮 (FB 1341539294764375同款)')" title="一键套用 FB 1341539294764375 同款：深红丝带金白双框 + 独立圣诞帽游标逐字金高亮">🎅 红丝带圣诞帽(FB同款)</button>
                         <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:2px 8px; height:26px; background:#0B1320; color:#3CDFFF; border:1px solid #3CDFFF; font-weight:700;" onclick="window.reelsApplySubtitlePresetByName && window.reelsApplySubtitlePresetByName('💎 粗体黑边青蓝高亮_随机雾散出字 (FB 2227207584869393同款)')" title="一键套用 FB 2227207584869393 同款：粗黑边白字 + #3CDFFF 青蓝高亮 + 逐字随机雾散淡入淡出">💎 雾散青蓝出字(FB同款)</button>
+                        <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:2px 8px; height:26px; background:#1B1917; color:#FFFFFF; border:1px solid #E7E5E4; font-weight:700;" onclick="window.reelsApplySubtitlePresetByName && window.reelsApplySubtitlePresetByName('🌈 拱形衬线推进_纯白黑影全大写 (FB 1188656856926090同款)')" title="一键套用 FB 1188656856926090 同款：Playfair衬线全大写 + 上凸圆弧拱形 + 远景逐字打字推进 + 纯白黑影">🌈 拱形衬线推进(FB同款)</button>
                         <label class="checkbox-label" style="margin:0;" title="开启后未读到的文字透明/半透明，读到时才显现（出字效果）"><input type="checkbox" id="reels-hide-until-spoken"
                             onchange="var h=document.getElementById('reels-anim-hide-until-spoken'); if(h)h.checked=this.checked; reelsUpdatePreview()"><span>未读字透明:</span></label>
                         <input type="range" id="reels-unread-opacity-range" min="0" max="100" step="5" value="0" style="width: 58px;"
@@ -5383,11 +5384,14 @@
                                 input.type = 'color';
                                 input.value = c;
                                 input.style.cssText = 'width: 24px; height: 24px; border: none; cursor: pointer; padding: 0; background: transparent;';
-                                input.onchange = (e) => {
+                                const syncSeColor = (e) => {
                                     colors[idx] = e.target.value;
                                     hidden.value = colors.join(',');
+                                    hidden.dispatchEvent(new Event(e.type === 'change' ? 'change' : 'input', { bubbles: true }));
                                     if(typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
                                 };
+                                input.oninput = syncSeColor;
+                                input.onchange = syncSeColor;
                                 container.appendChild(input);
                             });
                           };
@@ -5894,11 +5898,14 @@
                                 input.type = 'color';
                                 input.value = c;
                                 input.style.cssText = 'width: 24px; height: 24px; border: none; cursor: pointer; padding: 0; background: transparent;';
-                                input.onchange = (e) => {
+                                const syncSeColor = (e) => {
                                     colors[idx] = e.target.value;
                                     hidden.value = colors.join(',');
+                                    hidden.dispatchEvent(new Event(e.type === 'change' ? 'change' : 'input', { bubbles: true }));
                                     if(typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
                                 };
+                                input.oninput = syncSeColor;
+                                input.onchange = syncSeColor;
                                 container.appendChild(input);
                             });
 
@@ -5910,6 +5917,7 @@
                                 colors.push(colors[colors.length-1]);
                                 hidden.value = colors.join(',');
                                 window.reelsSyncBgGradientColorsUI();
+                                hidden.dispatchEvent(new Event('change', { bubbles: true }));
                                 if(typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
                             };
                             container.appendChild(addBtn);
@@ -5923,6 +5931,7 @@
                                     colors.pop();
                                     hidden.value = colors.join(',');
                                     window.reelsSyncBgGradientColorsUI();
+                                    hidden.dispatchEvent(new Event('change', { bubbles: true }));
                                     if(typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
                                 };
                                 container.appendChild(subBtn);
@@ -6901,6 +6910,42 @@
                               <span>-</span>
                               <input type="number" id="reels-scatter-max-rotate" class="input input-small" value="0" min="-180" max="180" style="width:44px; flex:0 0 44px; padding:2px 2px; text-align:center;" oninput="if(typeof reelsUpdatePreview==='function')reelsUpdatePreview();">
                               <span>°</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- 11. 三词叠排 / 极光三层参数 -->
+                        <div class="reels-anim-group-box" data-anim-types="three_word_focus_stack" style="display: none; padding: 6px 8px; background: rgba(0,0,0,0.18); border-radius: 5px;">
+                          <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 5px; font-weight: 500;">三词叠排 / 极光三层参数</div>
+                          <div style="display: flex; flex-direction: column; gap: 5px;">
+                            <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; width: 100%;">
+                              <label style="margin:0; font-size:12px; flex:0 0 68px; white-space:nowrap;" title="控制底部第3个单词的不透明度：68%为雾透效果，100%为跟前两行一致的纯白">底词不透明:</label>
+                              <input type="range" id="reels-three-word-bottom-opacity-range" min="10" max="100" step="2" value="100" style="flex:1; min-width:40px;" oninput="document.getElementById('reels-three-word-bottom-opacity').value=this.value; reelsUpdatePreview()" title="底部第3个单词不透明度 (%)">
+                              <input type="number" id="reels-three-word-bottom-opacity" class="input input-small" value="100" min="10" max="100" step="2" style="width:48px; flex:0 0 48px; padding:2px 2px; text-align:center;" oninput="document.getElementById('reels-three-word-bottom-opacity-range').value=this.value; reelsUpdatePreview()" title="底部第3个单词不透明度 (%)">
+                              <span style="font-size:11px; color:var(--text-secondary); flex:0 0 14px;">%</span>
+                              <button type="button" id="reels-three-word-bottom-opaque-btn" class="btn btn-secondary btn-small" style="font-size:10px; padding:1px 6px; height:22px; white-space:nowrap;" onclick="document.getElementById('reels-three-word-bottom-opacity').value='100'; document.getElementById('reels-three-word-bottom-opacity-range').value='100'; if(typeof reelsUpdatePreview==='function')reelsUpdatePreview();" title="一键将底部第3个单词设为100%纯白不发灰">纯白100%</button>
+                            </div>
+                            <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; width: 100%;">
+                              <label style="margin:0; font-size:12px; flex:0 0 68px; white-space:nowrap;">中词放大:</label>
+                              <input type="range" id="reels-three-word-hero-scale-range" min="1.25" max="3.0" step="0.02" value="1.92" style="flex:1; min-width:40px;" oninput="document.getElementById('reels-three-word-hero-scale').value=this.value; reelsUpdatePreview()">
+                              <input type="number" id="reels-three-word-hero-scale" class="input input-small" value="1.92" min="1.25" max="3.0" step="0.02" style="width:48px; flex:0 0 48px; padding:2px 2px; text-align:center;" oninput="document.getElementById('reels-three-word-hero-scale-range').value=this.value; reelsUpdatePreview()">
+                              <span style="font-size:11px; color:var(--text-secondary); flex:0 0 14px;">×</span>
+                            </div>
+                            <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; width: 100%;">
+                              <label style="margin:0; font-size:12px; flex:0 0 68px; white-space:nowrap;">底词缩放:</label>
+                              <input type="range" id="reels-three-word-bottom-scale-range" min="0.5" max="2.2" step="0.02" value="1.0" style="flex:1; min-width:40px;" oninput="document.getElementById('reels-three-word-bottom-scale').value=this.value; reelsUpdatePreview()">
+                              <input type="number" id="reels-three-word-bottom-scale" class="input input-small" value="1.0" min="0.5" max="2.2" step="0.02" style="width:48px; flex:0 0 48px; padding:2px 2px; text-align:center;" oninput="document.getElementById('reels-three-word-bottom-scale-range').value=this.value; reelsUpdatePreview()">
+                              <span style="font-size:11px; color:var(--text-secondary); flex:0 0 14px;">×</span>
+                            </div>
+                            <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; width: 100%;">
+                              <label style="margin:0; font-size:12px; flex:0 0 68px; white-space:nowrap;">错落偏移:</label>
+                              <input type="range" id="reels-three-word-stagger-offset-range" min="0" max="100" step="2" value="0" style="flex:1; min-width:40px;" oninput="document.getElementById('reels-three-word-stagger-offset').value=this.value; reelsUpdatePreview()">
+                              <input type="number" id="reels-three-word-stagger-offset" class="input input-small" value="0" min="0" max="100" step="2" style="width:48px; flex:0 0 48px; padding:2px 2px; text-align:center;" oninput="document.getElementById('reels-three-word-stagger-offset-range').value=this.value; reelsUpdatePreview()">
+                              <span style="font-size:11px; color:var(--text-secondary); flex:0 0 14px;">px</span>
+                            </div>
+                            <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:2px;">
+                              <label class="checkbox-label" style="margin:0; font-size:11px;"><input type="checkbox" id="reels-three-word-slide-blur" onchange="reelsUpdatePreview()"><span>横滑模糊动态</span></label>
+                              <label class="checkbox-label" style="margin:0; font-size:11px;"><input type="checkbox" id="reels-three-word-single-hero" onchange="reelsUpdatePreview()"><span>单词居中放大</span></label>
                             </div>
                           </div>
                         </div>
@@ -8847,7 +8892,7 @@
           <div class="form-section">
             <h3 class="section-title">关于</h3>
             <div class="about-info">
-              <p><strong>VideoKit</strong> <span id="app-version-display">v4.7.17</span></p>
+              <p><strong>VideoKit</strong> <span id="app-version-display">v4.7.18</span></p>
               <p>视频工具包-批量：音频生成-reels视频制作-多媒体转换</p>
               <div style="margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <button id="check-update-btn" class="btn btn-secondary" onclick="checkAppUpdate()"

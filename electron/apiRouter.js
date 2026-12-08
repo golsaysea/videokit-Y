@@ -32,6 +32,7 @@ const geminiService = require('./services/gemini');
 const templateService = require('./services/templates');
 const autoEditService = require('./services/autoEdit');
 const cloudHubService = require('./services/cloud-hub');
+const cloudAssetLibrary = require('./services/cloud-asset-library');
 const royaltyAudioService = require('./services/royaltyAudio');
 const activeAutoEditRequests = new Map();
 
@@ -760,6 +761,12 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
         case 'settings/cloud-hub/clear-local':
             return cloudHubService.clearLocalCloudProjectCache(data || {});
 
+        case 'settings/cloud-hub/fetch-presets':
+            return await cloudHubService.fetchCloudPresetLibrary(data || {});
+
+        case 'settings/cloud-hub/fetch-folder-intro':
+            return await cloudHubService.fetchCloudProjectIntro(data || {});
+
         case 'settings/cloud-hub/worker-code':
             return {
                 code: cloudHubService.getWorkerTemplateCode(data.variant),
@@ -771,6 +778,24 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
 
         case 'royalty-audio/download':
             return await royaltyAudioService.downloadTrack(data || {});
+
+        case 'cloud-assets/list':
+            return cloudAssetLibrary.listCloudAssetLibrary(data || {});
+
+        case 'cloud-assets/add-source':
+            return await cloudAssetLibrary.addOrRefreshCloudAssetSource(data || {});
+
+        case 'cloud-assets/remove-source':
+            return cloudAssetLibrary.removeCloudAssetSource(data || {});
+
+        case 'cloud-assets/refresh-all':
+            return await cloudAssetLibrary.refreshAllCloudAssetSources(data || {});
+
+        case 'cloud-assets/download':
+            return await cloudAssetLibrary.downloadCloudAsset(data || {});
+
+        case 'cloud-assets/cache-dir':
+            return { ok: true, dir: cloudAssetLibrary.getCloudAssetCacheDir() };
 
         case 'royalty-audio/audition':
             return await royaltyAudioService.auditionTrack(data || {});

@@ -1,3 +1,7 @@
+if (!process.env.UV_THREADPOOL_SIZE || Number(process.env.UV_THREADPOOL_SIZE) < 16) {
+    process.env.UV_THREADPOOL_SIZE = '16';
+}
+
 if (process.argv.includes('--headless') && !process.argv.includes('--headless-wysiwyg-worker')) {
     const headlessIdx = process.argv.indexOf('--headless');
     const cliArgs = process.argv.slice(headlessIdx + 1);
@@ -566,6 +570,23 @@ async function logBatchStartupState(targetWindow, label = 'startup') {
 // 否则 video/img 的 range/fetch 行为在部分 Electron 版本里会不稳定。
 try {
     app.commandLine.appendSwitch('js-flags', '--max-old-space-size=4096');
+    if (process.env.VIDEOKIT_DISABLE_GPU !== '1') {
+        app.commandLine.appendSwitch('ignore-gpu-blocklist');
+        app.commandLine.appendSwitch('enable-gpu-rasterization');
+        app.commandLine.appendSwitch('enable-zero-copy');
+        app.commandLine.appendSwitch('enable-accelerated-video-decode');
+        app.commandLine.appendSwitch('enable-accelerated-2d-canvas');
+        const extraGpuFeatures = [
+            'PlatformHEVCDecoderSupport',
+            'CanvasOopRasterization',
+            ...(process.platform === 'win32' ? ['D3D11VideoDecoder'] : []),
+        ];
+        const existingFeatures = app.commandLine.getSwitchValue('enable-features');
+        const mergedFeatures = [...new Set([...(existingFeatures ? existingFeatures.split(',') : []), ...extraGpuFeatures].filter(Boolean))];
+        if (mergedFeatures.length > 0) {
+            app.commandLine.appendSwitch('enable-features', mergedFeatures.join(','));
+        }
+    }
 } catch (_) {}
 
 try {
@@ -1423,6 +1444,7 @@ function createWindow() {
 }
 
 var _cachedSystemFonts = null;
+var _cachedSystemFontsSig = '';
 var _cachedLocalFonts = null;
 var _cachedLocalFontsSig = '';
 async function scanFontsCatalog(options = {}) {
@@ -1589,31 +1611,58 @@ async function scanFontsCatalog(options = {}) {
             _cachedLocalFontsSig = currentLocalSig;
         }
 
-        if (!_cachedSystemFonts || options?.forceRescanSystem) {
-            const systemDirs = [];
-            if (process.platform === 'darwin') {
-                systemDirs.push('/Library/Fonts');
-                systemDirs.push(path.join(os.homedir(), 'Library', 'Fonts'));
-                systemDirs.push('/System/Library/Fonts');
-                systemDirs.push('/System/Library/Fonts/Supplemental');
-            } else if (process.platform === 'win32') {
-                const winFonts = path.join(process.env.WINDIR || 'C:\\Windows', 'Fonts');
-                systemDirs.push(winFonts);
-                const userFonts = path.join(os.homedir(), 'AppData', 'Local', 'Microsoft', 'Windows', 'Fonts');
-                systemDirs.push(userFonts);
-            } else {
-                systemDirs.push('/usr/share/fonts');
-                systemDirs.push('/usr/local/share/fonts');
-                systemDirs.push(path.join(os.homedir(), '.fonts'));
-                systemDirs.push(path.join(os.homedir(), '.local', 'share', 'fonts'));
-            }
+        const systemDirs = [];
+        if (process.platform === 'darwin') {
+            systemDirs.push('/Library/Fonts');
+            systemDirs.push(path.join(os.homedir(), 'Library', 'Fonts'));
+            systemDirs.push('/System/Library/Fonts');
+            systemDirs.push('/System/Library/Fonts/Supplemental');
+        } else if (process.platform === 'win32') {
+            const winFonts = path.join(process.env.WINDIR || 'C:\\Windows', 'Fonts');
+            systemDirs.push(winFonts);
+            const userFonts = path.join(os.homedir(), 'AppData', 'Local', 'Microsoft', 'Windows', 'Fonts');
+            systemDirs.push(userFonts);
+        } else {
+            systemDirs.push('/usr/share/fonts');
+            systemDirs.push('/usr/local/share/fonts');
+            systemDirs.push(path.join(os.homedir(), '.fonts'));
+            systemDirs.push(path.join(os.homedir(), '.local', 'share', 'fonts'));
+        }
+        const currentSysSig = computeLocalDirSig(systemDirs);
 
-            const sysScanned = [];
-            for (const dir of systemDirs) {
-                sysScanned.push(...scanDir(dir, true));
+        if (!_cachedSystemFonts || _cachedSystemFontsSig !== currentSysSig || options?.forceRescanSystem) {
+            let loadedFromDiskCache = false;
+            const sysCacheFile = (() => {
+                try { return path.join(app.getPath('userData'), 'system-fonts-catalog-cache.json'); } catch (_) { return ''; }
+            })();
+            if (!options?.forceRescanSystem && sysCacheFile && fs.existsSync(sysCacheFile)) {
+                try {
+                    const cached = JSON.parse(fs.readFileSync(sysCacheFile, 'utf8'));
+                    if (cached && cached.version === 1 && cached.systemSig === currentSysSig && Array.isArray(cached.fonts)) {
+                        _cachedSystemFonts = cached.fonts;
+                        _cachedSystemFontsSig = currentSysSig;
+                        loadedFromDiskCache = true;
+                        log(`[Fonts] loaded ${_cachedSystemFonts.length} system fonts from catalog cache`);
+                    }
+                } catch (_) {}
             }
-            _cachedSystemFonts = sysScanned;
-            log(`[Fonts] scanned ${_cachedLocalFonts.length + _cachedSystemFonts.length} font files (${systemDirs.length} system dirs + assets)`);
+            if (!loadedFromDiskCache) {
+                const sysScanned = [];
+                for (const dir of systemDirs) {
+                    sysScanned.push(...scanDir(dir, true));
+                }
+                _cachedSystemFonts = sysScanned;
+                _cachedSystemFontsSig = currentSysSig;
+                log(`[Fonts] scanned ${_cachedLocalFonts.length + _cachedSystemFonts.length} font files (${systemDirs.length} system dirs + assets)`);
+                if (sysCacheFile) {
+                    try {
+                        const tmpCache = `${sysCacheFile}.${process.pid}.tmp`;
+                        fs.mkdirSync(path.dirname(sysCacheFile), { recursive: true });
+                        fs.writeFileSync(tmpCache, JSON.stringify({ version: 1, systemSig: currentSysSig, fonts: sysScanned }), 'utf8');
+                        fs.renameSync(tmpCache, sysCacheFile);
+                    } catch (_) {}
+                }
+            }
         }
 
         const combined = [..._cachedLocalFonts, ..._cachedSystemFonts];
@@ -1702,7 +1751,7 @@ function registerLocalMediaProtocol() {
             // SBP-004: Validate file extension for security
             const allowedExtensions = [
                 // Video
-                '.mp4', '.webm', '.mkv', '.avi', '.mov', '.flv', '.3gp', '.m4v', '.wmv', '.ts',
+                '.mp4', '.webm', '.mkv', '.avi', '.mov', '.flv', '.3gp', '.m4v', '.wmv', '.ts', '.mts', '.m2ts',
                 // Audio
                 '.wav', '.mp3', '.m4a', '.aac', '.flac', '.ogg', '.opus', '.wma', '.aiff', '.aif', '.amr',
                 // Image
@@ -1734,15 +1783,12 @@ function registerLocalMediaProtocol() {
                 return new Response('Access Denied', { status: 403 });
             }
 
-            if (!fs.existsSync(resolved)) {
-                console.error('[local-media] File not found:', resolved);
+            const localMediaStream = require('./services/local-media-stream');
+            const stat = await localMediaStream.statMediaFileAsync(resolved);
+            if (!stat.exists) {
                 return new Response('Not Found', { status: 404 });
             }
-
-            // Direct preview: legacy reelsPreview query is ignored; serve original bytes and Range.
-
-            const stat = fs.statSync(resolved);
-            if (!stat.isFile()) {
+            if (!stat.isFile) {
                 console.error('[local-media] Path is not a file:', resolved);
                 return new Response('Not a media file', { status: 400 });
             }
@@ -1750,7 +1796,7 @@ function registerLocalMediaProtocol() {
             const mimeTypes = {
                 '.mp4': 'video/mp4', '.webm': 'video/webm', '.mkv': 'video/x-matroska',
                 '.avi': 'video/x-msvideo', '.mov': 'video/quicktime', '.flv': 'video/x-flv', '.3gp': 'video/3gpp',
-                '.m4v': 'video/mp4', '.wmv': 'video/x-ms-wmv', '.ts': 'video/mp2t',
+                '.m4v': 'video/mp4', '.wmv': 'video/x-ms-wmv', '.ts': 'video/mp2t', '.mts': 'video/mp2t', '.m2ts': 'video/mp2t',
                 '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4',
                 '.aac': 'audio/aac', '.flac': 'audio/flac', '.ogg': 'audio/ogg', '.opus': 'audio/ogg',
                 '.wma': 'audio/x-ms-wma', '.aiff': 'audio/aiff', '.aif': 'audio/aiff', '.amr': 'audio/amr',
@@ -1768,41 +1814,22 @@ function registerLocalMediaProtocol() {
                 'Access-Control-Allow-Methods': 'GET, OPTIONS, HEAD',
                 'Access-Control-Allow-Headers': '*',
                 'Cache-Control': 'no-cache',
+                'ETag': localMediaStream.buildWeakEtag(stat),
             };
 
             if (request.method === 'OPTIONS') {
                 return new Response(null, { status: 204, headers: baseHeaders });
             }
 
-            const rangeHeader = request.headers.get('range');
-            let start = 0;
-            let end = Math.max(0, size - 1);
-            let status = 200;
-            if (rangeHeader) {
-                const match = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
-                if (!match) {
-                    return new Response(null, {
-                        status: 416,
-                        headers: { ...baseHeaders, 'Content-Range': `bytes */${size}` },
-                    });
-                }
-                if (match[1] === '' && match[2] !== '') {
-                    const suffixLength = Math.min(size, parseInt(match[2], 10));
-                    start = Math.max(0, size - suffixLength);
-                } else {
-                    start = parseInt(match[1] || '0', 10);
-                    if (match[2] !== '') end = Math.min(end, parseInt(match[2], 10));
-                }
-                if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start > end || start >= size) {
-                    return new Response(null, {
-                        status: 416,
-                        headers: { ...baseHeaders, 'Content-Range': `bytes */${size}` },
-                    });
-                }
-                status = 206;
+            const rangeResult = localMediaStream.resolveMediaByteRange(request.headers.get('range'), size, { ext });
+            if (!rangeResult.ok) {
+                return new Response(null, {
+                    status: 416,
+                    headers: { ...baseHeaders, 'Content-Range': `bytes */${size}` },
+                });
             }
 
-            const contentLength = Math.max(0, end - start + 1);
+            const { status, start, end, contentLength } = rangeResult;
             const headers = {
                 ...baseHeaders,
                 'Content-Length': String(contentLength),
@@ -1810,8 +1837,13 @@ function registerLocalMediaProtocol() {
             if (status === 206) headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
             if (request.method === 'HEAD') return new Response(null, { status, headers });
 
-            const nodeStream = fs.createReadStream(resolved, { start, end });
-            return new Response(Readable.toWeb(nodeStream), { status, headers });
+            const webStream = localMediaStream.createSafeFileWebStream(resolved, {
+                start,
+                end,
+                contentLength,
+                signal: request.signal,
+            });
+            return new Response(webStream, { status, headers });
         } catch (e) {
             console.error('[local-media] Error:', e.message, 'File:', resolved);
             return new Response('Internal Error: ' + e.message, { status: 500 });
@@ -2739,6 +2771,14 @@ app.whenReady().then(async () => {
     handleTrusted('prepare-compatible-video-preview', async (_event, filePath) => {
         const videoCompatProxy = require('./services/video-compat-proxy');
         return videoCompatProxy.prepareCompatibleVideoPreview(filePath, {
+            ffmpegPath: ffmpegService.resolveCommand('ffmpeg'),
+            ffprobePath: ffmpegService.resolveCommand('ffprobe'),
+        });
+    });
+    handleTrusted('prepare-fluid-video-preview', async (_event, filePath, options = {}) => {
+        const videoCompatProxy = require('./services/video-compat-proxy');
+        return videoCompatProxy.prepareFluidVideoPreview(filePath, {
+            ...(options && typeof options === 'object' ? options : {}),
             ffmpegPath: ffmpegService.resolveCommand('ffmpeg'),
             ffprobePath: ffmpegService.resolveCommand('ffprobe'),
         });

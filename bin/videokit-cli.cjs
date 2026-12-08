@@ -851,7 +851,8 @@ function resolveTaskEngine(task, subConfig = {}, overlays = [], cliArgs = {}, ta
         Boolean(subConfig.active_word_particles && subConfig.active_word_particles !== 'none') ||
         subConfig.bg_gradient_enabled === true ||
         hasGradientColor(subConfig.color_shadow) ||
-        subConfig.use_box === true
+        subConfig.use_box === true ||
+        Math.abs(Number(subConfig.text_arch_curve) || 0) >= 1
     ) {
         wysiwygReasons.push('canvas_layout_mode');
     }

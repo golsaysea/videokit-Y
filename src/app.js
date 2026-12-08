@@ -29914,15 +29914,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 if (hex) {
+                    if (input.dataset) {
+                        delete input.dataset.gradientValue;
+                        delete input.dataset.gradientSource;
+                        if (input.id === 'reels-color-high' || input.id === 'reels-color-text' || input.id === 'reels-stroke-color') {
+                            input.dataset.userEdited = '1';
+                        }
+                    }
                     input.value = hex;
+                    if (typeof _syncSubtitleGradientSwatch === 'function') {
+                        if (input.id === 'reels-color-text') {
+                            _syncSubtitleGradientSwatch(input, document.getElementById('reels-color-text-gradient-btn'));
+                        } else if (input.id === 'reels-color-high') {
+                            _syncSubtitleGradientSwatch(input, document.getElementById('reels-color-high-gradient-btn'));
+                        }
+                    }
                     input.dispatchEvent(new Event('input', { bubbles: true }));
                     input.dispatchEvent(new Event('change', { bubbles: true }));
-                    if (typeof input.onchange === 'function') {
-                        input.onchange(new Event('change'));
-                    }
-                    if (typeof input.oninput === 'function') {
-                        input.oninput(new Event('input'));
-                    }
                 }
             } catch (err) {
                 console.error('[EyeDropper] Error:', err);

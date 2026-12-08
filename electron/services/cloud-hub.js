@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const settings = require('./settings');
 
 function isGenericCloudProjectTitle(rawTitle) {
@@ -370,6 +371,7 @@ function loadCloudHubSettings() {
         copy_custom_folder_name: String(raw.copy_custom_folder_name || '').trim(),
         local_material_root: String(raw.local_material_root || '').trim(),
         single_google_drive_url: String(raw.single_google_drive_url || '').trim(),
+        cloud_preset_library_url: String(raw.cloud_preset_library_url || '').trim(),
         local_pinned_drive_url: String(raw.local_pinned_drive_url || '').trim(),
         last_remote_single_url: String(raw.last_remote_single_url || '').trim(),
         last_remote_urls: Array.isArray(raw.last_remote_urls)
@@ -378,6 +380,8 @@ function loadCloudHubSettings() {
         last_hub_fingerprint: String(raw.last_hub_fingerprint || '').trim(),
         last_sync_at: raw.last_sync_at || null,
         last_sync_summary: raw.last_sync_summary || null,
+        last_preset_sync_at: raw.last_preset_sync_at || null,
+        last_preset_sync_summary: raw.last_preset_sync_summary || null,
         cloud_categories: normalizeCloudCategories(raw.cloud_categories),
         ignore_folder_keywords: normalizeIgnoreFolderKeywords(raw.ignore_folder_keywords),
         daily_projects: normalizeDailyProjects(raw.daily_projects || []),
@@ -420,6 +424,9 @@ function saveCloudHubSettings(input = {}) {
     const singleGoogleDriveUrl = input.single_google_drive_url !== undefined
         ? String(input.single_google_drive_url || '').trim()
         : current.single_google_drive_url;
+    const cloudPresetLibraryUrl = input.cloud_preset_library_url !== undefined
+        ? String(input.cloud_preset_library_url || '').trim()
+        : current.cloud_preset_library_url;
     const localPinnedDriveUrl = input.local_pinned_drive_url !== undefined
         ? String(input.local_pinned_drive_url || '').trim()
         : current.local_pinned_drive_url;
@@ -459,12 +466,15 @@ function saveCloudHubSettings(input = {}) {
         copy_custom_folder_name: copyCustomFolderName,
         local_material_root: localMaterialRoot,
         single_google_drive_url: singleGoogleDriveUrl,
+        cloud_preset_library_url: cloudPresetLibraryUrl,
         local_pinned_drive_url: localPinnedDriveUrl,
         last_remote_single_url: lastRemoteSingleUrl,
         last_remote_urls: lastRemoteUrls,
         last_hub_fingerprint: lastHubFingerprint,
         last_sync_at: input.last_sync_at !== undefined ? input.last_sync_at : current.last_sync_at,
         last_sync_summary: input.last_sync_summary !== undefined ? input.last_sync_summary : current.last_sync_summary,
+        last_preset_sync_at: input.last_preset_sync_at !== undefined ? input.last_preset_sync_at : current.last_preset_sync_at,
+        last_preset_sync_summary: input.last_preset_sync_summary !== undefined ? input.last_preset_sync_summary : current.last_preset_sync_summary,
         cloud_categories: cloudCategories,
         ignore_folder_keywords: ignoreFolderKeywords,
         daily_projects: dailyProjects,
@@ -688,8 +698,10 @@ function parseGoogleDriveEmbeddedFolderHtml(html) {
         const titleMatch = block.match(/<div[^>]+class="[^"]*flip-entry-title[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
         const modMatch = block.match(/<div[^>]+class="[^"]*flip-entry-last-modified[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
         const rawTitleText = String(titleMatch ? titleMatch[1] : '').replace(/<[^>]+>/g, '').trim();
-        const attrTitle = titleAttrMatch ? titleAttrMatch[1].trim() : '';
-        const chosenTitle = (!rawTitleText || (attrTitle && /\.(?:vktpl|json)$/i.test(attrTitle) && !/\.(?:vktpl|json)$/i.test(rawTitleText)))
+        const attrMatch2 = block.match(/<a[^>]+(?:title|aria-label|data-tooltip)="([^"]+)"/i) || block.match(/^\s*[^>]*\b(?:title|aria-label|data-tooltip)="([^"]+)"/i);
+        const attrTitle = (attrMatch2 ? attrMatch2[1] : (titleAttrMatch ? titleAttrMatch[1] : '')).trim();
+        const extPriorityRe = /\.(?:reels-project\.json|vktpl|json|ass|ssa|txt|md|markdown|docx|rtf)$/i;
+        const chosenTitle = (!rawTitleText || (attrTitle && extPriorityRe.test(attrTitle) && !extPriorityRe.test(rawTitleText)))
             ? (attrTitle || rawTitleText)
             : rawTitleText;
         pushEntry(hrefMatch ? hrefMatch[1] : '', chosenTitle, modMatch ? modMatch[1] : '', idMatch ? idMatch[1] : '');
@@ -704,8 +716,8 @@ function parseGoogleDriveEmbeddedFolderHtml(html) {
     }
 
     if (files.length === 0 && folders.length === 0) {
-        // Fallback for modern Drive folder markup with data-id attributes and project filenames nearby
-        const dataIdRe = /data-id="([a-zA-Z0-9_-]{15,})"[\s\S]{0,400}?(?:aria-label|title|data-tooltip)="([^"]+\.(?:reels-project\.json|json|vktpl))"/gi;
+        // Fallback for modern Drive folder markup with data-id attributes and project/intro filenames nearby
+        const dataIdRe = /data-id="([a-zA-Z0-9_-]{15,})"[\s\S]{0,400}?(?:aria-label|title|data-tooltip)="([^"]+\.(?:reels-project\.json|json|vktpl|ass|ssa|txt|md|markdown|docx))"/gi;
         let dm;
         while ((dm = dataIdRe.exec(src)) !== null) {
             pushEntry(`https://drive.google.com/file/d/${dm[1]}/view`, dm[2], '', dm[1]);
@@ -901,15 +913,31 @@ function formatSmartFolderProjectTitle(fileName, folderLabel = '', resolvedDate 
     return `${cleanTitle} (${label})`;
 }
 
+function _normalizeIntroCandidateFilename(rawName = '') {
+    let clean = path.basename(String(rawName || '').normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g, '').trim()).toLowerCase();
+    clean = clean.replace(/\s*\.\s*txt(?:\.txt)+$/i, '.txt').replace(/\s+/g, ' ');
+    return clean;
+}
+
 function _getCloudFolderIntroPriority(name, isGoogleDoc = false) {
-    const clean = path.basename(String(name || '').trim()).toLowerCase();
+    const clean = _normalizeIntroCandidateFilename(name);
     if (!clean) return 999;
-    if (clean === '说明.txt') return 0;
-    if (['介绍.txt', '工程说明.txt', '任务说明.txt', '更新说明.txt', '本期说明.txt'].includes(clean)) return 1;
-    if (['备注.txt', '通知.txt', '公告.txt', '说明文档.txt'].includes(clean)) return 2;
-    if (['readme.txt', 'note.txt', 'notes.txt', 'info.txt', 'intro.txt'].includes(clean)) return 3;
-    if (/(?:说明|介绍|备注)\.txt$/i.test(clean)) return 4;
-    if (isGoogleDoc && /^(?:说明|介绍|备注|说明文档|readme|note)(?:\.txt)?$/i.test(clean)) return 5;
+    const isTextLike = /\.(?:txt|md|markdown|rtf|log|docx)$/i.test(clean);
+    const stem = clean
+        .replace(/\.(?:txt|md|markdown|rtf|log|docx)$/i, '')
+        .replace(/\s*\(\d+\)$/, '')
+        .trim();
+    if (/(?:历史|旧归档|旧工程|旧备份|archive|backup)/i.test(stem)) return 999;
+    if (clean === '说明.txt' || (isTextLike && stem === '说明')) return 0;
+    if (isTextLike && ['介绍', '工程说明', '任务说明', '更新说明', '本期说明', '本期介绍', '每日说明'].includes(stem)) return 1;
+    if (isTextLike && ['备注', '通知', '公告', '说明文档', '注意事项'].includes(stem)) return 2;
+    if (isTextLike && ['readme', 'note', 'notes', 'info', 'intro'].includes(stem)) return 3;
+    if (isTextLike && /(?:说明|介绍|备注|公告|通知|注意事项|readme|intro)/i.test(stem)) return 4;
+    if (/^(?:说明|介绍|备注|工程说明|任务说明|更新说明|本期说明|本期介绍|每日说明|说明文档|注意事项|readme|note|notes|intro)(?:[\s_-]*\d+)?$/i.test(stem)
+        && (!isTextLike || clean === stem)) {
+        return isGoogleDoc ? 5 : 6;
+    }
+    if (isGoogleDoc && /(?:说明|介绍|备注|公告|通知|注意事项|readme|intro)/i.test(stem)) return 7;
     return 999;
 }
 
@@ -927,9 +955,65 @@ function _pickCloudFolderIntroFile(files = []) {
     return best;
 }
 
+function _extractDocxPlainText(buf) {
+    if (!buf || !Buffer.isBuffer(buf) || buf.length < 30) return '';
+    if (buf[0] !== 0x50 || buf[1] !== 0x4b) return '';
+    try {
+        const minEocd = Math.max(0, buf.length - 65557);
+        let eocdPos = -1;
+        for (let pos = buf.length - 22; pos >= minEocd; pos--) {
+            if (buf.readUInt32LE(pos) === 0x06054b50) {
+                eocdPos = pos;
+                break;
+            }
+        }
+        if (eocdPos < 0) return '';
+        const cdSize = buf.readUInt32LE(eocdPos + 12);
+        const cdOffset = buf.readUInt32LE(eocdPos + 16);
+        const cdEnd = Math.min(buf.length, cdOffset + cdSize);
+        let cursor = cdOffset;
+        while (cursor + 46 <= cdEnd) {
+            if (buf.readUInt32LE(cursor) !== 0x02014b50) break;
+            const method = buf.readUInt16LE(cursor + 10);
+            const compSize = buf.readUInt32LE(cursor + 20);
+            const nameLen = buf.readUInt16LE(cursor + 28);
+            const extraLen = buf.readUInt16LE(cursor + 30);
+            const commentLen = buf.readUInt16LE(cursor + 32);
+            const locOffset = buf.readUInt32LE(cursor + 42);
+            const entryName = buf.subarray(cursor + 46, cursor + 46 + nameLen).toString('utf8');
+            cursor += 46 + nameLen + extraLen + commentLen;
+            if (entryName.toLowerCase() === 'word/document.xml') {
+                if (locOffset + 30 > buf.length || buf.readUInt32LE(locOffset) !== 0x04034b50) return '';
+                const lNameLen = buf.readUInt16LE(locOffset + 26);
+                const lExtraLen = buf.readUInt16LE(locOffset + 28);
+                const dataStart = locOffset + 30 + lNameLen + lExtraLen;
+                if (dataStart + compSize > buf.length) return '';
+                const rawSlice = buf.subarray(dataStart, dataStart + compSize);
+                const xmlBuf = method === 0 ? rawSlice : (method === 8 ? zlib.inflateRawSync(rawSlice) : null);
+                if (!xmlBuf) return '';
+                const xml = xmlBuf.toString('utf8');
+                return decodeHtmlEntities(
+                    xml
+                        .replace(/<w:br\b[^>]*\/?>/gi, '\n')
+                        .replace(/<\/w:p>/gi, '\n')
+                        .replace(/<w:tab\b[^>]*\/?>/gi, '\t')
+                        .replace(/<[^>]+>/g, '')
+                ).trim();
+            }
+        }
+    } catch (_) {}
+    return '';
+}
+
 function _decodeCloudTextBuffer(buf) {
     if (!buf || !Buffer.isBuffer(buf) || buf.length === 0) return '';
     if (buf.length > 512 * 1024) return '';
+    if (buf[0] === 0x50 && buf[1] === 0x4b) {
+        const docxText = _extractDocxPlainText(buf);
+        if (!docxText) return '';
+        const cleanedDocx = docxText.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+        return cleanedDocx.length > 2400 ? `${cleanedDocx.slice(0, 2397).trimEnd()}...` : cleanedDocx;
+    }
     let text = '';
     if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) {
         text = buf.slice(2).toString('utf16le');
@@ -962,29 +1046,36 @@ function _decodeCloudTextBuffer(buf) {
 }
 
 async function _readCloudFolderIntroFile(introFile, cache = null) {
-    if (!introFile || !introFile.url) return '';
+    if (!introFile || !introFile.url) return { text: '', failed: false };
     const cacheKey = `${introFile.id || introFile.url}|${introFile.lastModified || ''}`;
     if (cache && cache.has(cacheKey)) {
-        return cache.get(cacheKey) || '';
+        return { text: cache.get(cacheKey) || '', failed: false };
     }
-    let timer = null;
-    try {
-        const buf = await Promise.race([
-            fetchBufferWithDriveBypass(introFile.url),
-            new Promise((_, reject) => {
-                timer = setTimeout(() => reject(new Error('intro fetch timeout')), 4500);
-                if (typeof timer.unref === 'function') timer.unref();
-            }),
-        ]);
-        const decoded = _decodeCloudTextBuffer(buf);
-        if (cache) cache.set(cacheKey, decoded);
-        return decoded;
-    } catch (_) {
-        if (cache) cache.set(cacheKey, '');
-        return '';
-    } finally {
-        if (timer) clearTimeout(timer);
+    let lastFailed = false;
+    for (let attempt = 0; attempt < 2; attempt++) {
+        let timer = null;
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        try {
+            const buf = await Promise.race([
+                fetchBufferWithDriveBypass(introFile.url, {}, ctrl ? { signal: ctrl.signal } : {}),
+                new Promise((_, reject) => {
+                    timer = setTimeout(() => {
+                        try { ctrl?.abort?.(); } catch (_) {}
+                        reject(new Error('intro fetch timeout'));
+                    }, 12000);
+                    if (typeof timer.unref === 'function') timer.unref();
+                }),
+            ]);
+            const decoded = _decodeCloudTextBuffer(buf);
+            if (decoded && cache) cache.set(cacheKey, decoded);
+            return { text: decoded, failed: false };
+        } catch (_) {
+            lastFailed = true;
+        } finally {
+            if (timer) clearTimeout(timer);
+        }
     }
+    return { text: '', failed: lastFailed };
 }
 
 async function fetchGoogleDriveFolderProjects(folderUrl, options = {}) {
@@ -999,13 +1090,13 @@ async function fetchGoogleDriveFolderProjects(folderUrl, options = {}) {
     const ignoreKeywords = normalizeIgnoreFolderKeywords(options.ignoreKeywords || options.ignore_folder_keywords || cfgSnapshot?.ignore_folder_keywords);
     const explicitCategory = options.explicitCategory || null;
 
-    const maxDepth = Number.isFinite(options.maxDepth) ? options.maxDepth : 4;
+    const maxDepth = Number.isFinite(options.maxDepth) ? options.maxDepth : 5;
     const maxSubfolders = Number.isFinite(options.maxSubfolders) ? options.maxSubfolders : 80;
     const visited = new Set();
     const collected = [];
     const introCache = new Map();
 
-    const walkFolder = async (folderId, folderLabel, depth, inheritedIntro = '') => {
+    const walkFolder = async (folderId, folderLabel, depth, inheritedIntro = '', inheritedFailed = false) => {
         if (!folderId || visited.has(folderId)) return;
         visited.add(folderId);
 
@@ -1025,7 +1116,15 @@ async function fetchGoogleDriveFolderProjects(folderUrl, options = {}) {
         const { files, folders } = parseGoogleDriveEmbeddedFolderHtml(html);
 
         const introFile = _pickCloudFolderIntroFile(files);
-        const ownIntro = introFile ? await _readCloudFolderIntroFile(introFile, introCache) : '';
+        let introRes = introFile ? await _readCloudFolderIntroFile(introFile, introCache) : { text: '', failed: false };
+        if (!introRes.text && folders.length > 0) {
+            const introSub = folders.find(sf => sf && sf.id && /^(?:说明|介绍|备注|本期说明|更新说明|说明文档|intro|readme)$/i.test(String(sf.name || '').trim()));
+            if (introSub) {
+                introRes = await _readDirectDriveFolderIntro(introSub.id, introCache, false);
+            }
+        }
+        const ownIntro = introRes.text || '';
+        const introFailedHere = Boolean(introRes.failed || inheritedFailed);
         const cleanParentIntro = String(inheritedIntro || '').trim();
         const effectiveIntro = (ownIntro && cleanParentIntro && !ownIntro.includes(cleanParentIntro) && !cleanParentIntro.includes(ownIntro))
             ? `${ownIntro}\n${cleanParentIntro}`.slice(0, 2400)
@@ -1063,6 +1162,7 @@ async function fetchGoogleDriveFolderProjects(folderUrl, options = {}) {
                 category_icon: catMeta.icon,
                 note: effectiveIntro || fallbackNote,
                 ...(effectiveIntro ? { folder_note: effectiveIntro } : {}),
+                ...(introFailedHere && !effectiveIntro ? { _introFetchFailed: true } : {}),
                 material_folder_hint: folderLabel || cleanProjectTitleFromFilename(file.name),
                 ...(batchTime ? { batch_time: batchTime } : {}),
                 ...(file.lastModified ? { remote_modified: file.lastModified } : {}),
@@ -1090,7 +1190,7 @@ async function fetchGoogleDriveFolderProjects(folderUrl, options = {}) {
                 await _runConcurrentQueue(sortedFolders.slice(0, maxSubfolders), 4, async (sub) => {
                     try {
                         const nextLabel = folderLabel ? `${folderLabel}/${sub.name || ''}` : (sub.name || '');
-                        await walkFolder(sub.id, nextLabel, depth + 1, effectiveIntro);
+                        await walkFolder(sub.id, nextLabel, depth + 1, effectiveIntro, introFailedHere);
                     } catch (_) {
                         // 子文件夹读取失败时不中断其他工程收集
                     }
@@ -1099,8 +1199,17 @@ async function fetchGoogleDriveFolderProjects(folderUrl, options = {}) {
         }
     };
 
-    await walkFolder(rootFolderId, '', 0, '');
-    return normalizeDailyProjects(collected);
+    await walkFolder(rootFolderId, '', 0, '', false);
+    const normalized = normalizeDailyProjects(collected);
+    const failedUrls = new Set(collected.filter(c => c._introFetchFailed).map(c => c.url));
+    if (failedUrls.size > 0) {
+        for (const n of normalized) {
+            if (failedUrls.has(n.url)) {
+                try { Object.defineProperty(n, '_introFetchFailed', { value: true, enumerable: false, configurable: true }); } catch (_) {}
+            }
+        }
+    }
+    return normalized;
 }
 
 async function fetchGoogleDocProjects(docUrl) {
@@ -1358,12 +1467,14 @@ function isValidBinaryMediaFile(filePath) {
     }
 }
 
-async function fetchBufferWithDriveBypass(rawUrl, customHeaders = {}) {
+async function fetchBufferWithDriveBypass(rawUrl, customHeaders = {}, fetchOpts = {}) {
     const directUrl = resolveCloudDownloadUrl(rawUrl);
     if (!directUrl) throw new Error('下载链接为空');
     _assertSafeHttpUrl(directUrl, { allowPrivateHttp: true, label: '远程下载链接' });
-    const gdriveId = extractGoogleDriveFileId(rawUrl);
+    const gdocId = extractGoogleDocId(rawUrl);
+    const gdriveId = gdocId ? null : extractGoogleDriveFileId(rawUrl);
     const safeHeaders = _sanitizeHeadersForUrl(directUrl, customHeaders);
+    const reqSignal = fetchOpts?.signal ? { signal: fetchOpts.signal } : {};
 
     const res = await fetch(directUrl, {
         method: 'GET',
@@ -1372,6 +1483,7 @@ async function fetchBufferWithDriveBypass(rawUrl, customHeaders = {}) {
             ...safeHeaders,
         },
         redirect: 'follow',
+        ...reqSignal,
     });
     if (!res.ok) {
         throw new Error(`云端请求失败 (HTTP ${res.status} ${res.statusText})`);
@@ -1416,6 +1528,7 @@ async function fetchBufferWithDriveBypass(rawUrl, customHeaders = {}) {
                     ...safeHeaders2,
                 },
                 redirect: 'follow',
+                ...reqSignal,
             });
             if (!res2.ok) {
                 throw new Error(`Google Drive 确认下载失败 (HTTP ${res2.status})`);
@@ -1748,7 +1861,7 @@ async function syncFromCloudHub(input = {}) {
                             categories: activeCategories,
                             explicitCategory: explicitDescCat,
                         });
-                    return {
+                    const stampedItem = {
                         ...item,
                         ...(desc.date ? { date: desc.date } : {}),
                         title: keepTitle,
@@ -1759,6 +1872,10 @@ async function syncFromCloudHub(input = {}) {
                         ...(mergedNote ? { note: mergedNote } : {}),
                         ...(nextUpdatedAt ? { updated_at: nextUpdatedAt } : {}),
                     };
+                    if (item._introFetchFailed) {
+                        try { Object.defineProperty(stampedItem, '_introFetchFailed', { value: true, enumerable: false, configurable: true }); } catch (_) {}
+                    }
+                    return stampedItem;
                 });
                 multiResolved.push(...stamped);
                 if (resolvedList.length === 0 && extractGoogleDriveFolderId(desc.url)) {
@@ -1813,9 +1930,13 @@ async function syncFromCloudHub(input = {}) {
                     ? p.title
                     : ((prev && !isGenericCloudProjectTitle(prev.title)) ? prev.title : p.title);
                 const mergedUpdated = p.updated_at || (prev ? prev.updated_at : nowIso);
+                const preservedFolderNote = (!p.folder_note && p._introFetchFailed && prev?.folder_note)
+                    ? prev.folder_note
+                    : '';
                 dedupByUrl.set(dedupKey, {
                     ...(prev?.content_hash ? { content_hash: prev.content_hash } : {}),
                     ...p,
+                    ...(preservedFolderNote ? { folder_note: preservedFolderNote } : {}),
                     title: mergedTitle,
                     ...(mergedUpdated ? { updated_at: mergedUpdated } : {}),
                 });
@@ -1873,10 +1994,20 @@ async function syncFromCloudHub(input = {}) {
     const effectiveSingleUrl = (mode === 'overwrite' || remoteSingleChanged || !saved.local_pinned_drive_url)
         ? (primaryRemoteUrl || saved.single_google_drive_url)
         : saved.local_pinned_drive_url;
+    const remotePresetUrl = String(
+        payload.cloud_preset_library_url
+        || payload.preset_library_url
+        || payload.presets_drive_url
+        || ''
+    ).trim();
+    const effectivePresetUrl = (remotePresetUrl && (mode === 'overwrite' || !saved.cloud_preset_library_url))
+        ? remotePresetUrl
+        : saved.cloud_preset_library_url;
     const updatedSettings = saveCloudHubSettings({
         last_sync_at: nowIso,
         last_sync_summary: summary,
         single_google_drive_url: effectiveSingleUrl,
+        cloud_preset_library_url: effectivePresetUrl,
         cloud_categories: activeCategories,
         ignore_folder_keywords: activeIgnoreKeywords,
         ...(primaryRemoteUrl ? { last_remote_single_url: primaryRemoteUrl } : {}),
@@ -2122,6 +2253,15 @@ function persistLocalCloudProjectEntry({
     const resolvedCategoryIcon = String(categoryIcon || prevEntry?.category_icon || '').trim();
     const resolvedFolderPath = String(folderPath || prevEntry?.folder_path || '').trim();
     const resolvedDiscoveryRootId = String(discoveryRootId || prevEntry?.discovery_root_id || '').trim();
+    const missingCount = Number(relinkStats?.missing || 0);
+    const healSig = [
+        safeKey,
+        String(localMaterialRootUsed || '').trim(),
+        resolvedParentFolderUrl,
+        String(remoteModified || '').trim(),
+        String(contentHash || '').trim(),
+    ].join('|');
+    const nowIso = new Date().toISOString();
     const entry = {
         key: safeKey,
         url: String(url || resolvedUrl || '').trim(),
@@ -2141,7 +2281,7 @@ function persistLocalCloudProjectEntry({
         ...(cleanFallbackDirs.length > 0 ? { fallback_media_dirs: cleanFallbackDirs } : {}),
         tabs_count: Array.isArray(projectData?.tabs) ? projectData.tabs.length : 0,
         tasks_count: totalTasks,
-        missing_media: Number(relinkStats?.missing || 0),
+        missing_media: missingCount,
         missing_audio_tasks: Number(relinkStats?.missing_audio_tasks || 0),
         media_failed: Number(relinkStats?.media_failed || 0),
         relinked_media: Number(relinkStats?.relinkedCount || 0),
@@ -2150,7 +2290,10 @@ function persistLocalCloudProjectEntry({
         ...(localMaterialRootUsed ? { local_material_root_used: String(localMaterialRootUsed).trim() } : {}),
         ...(remoteModified ? { remote_modified: String(remoteModified).trim() } : {}),
         ...(contentHash ? { content_hash: String(contentHash).trim() } : {}),
-        synced_at: new Date().toISOString(),
+        ...(missingCount > 0
+            ? { last_heal_sig: healSig, last_heal_missing: missingCount, last_heal_at: nowIso }
+            : { last_heal_missing: 0 }),
+        synced_at: nowIso,
         last_action: forceReset ? 'reset_from_cloud' : 'downloaded',
     };
     items[safeKey] = entry;
@@ -3431,6 +3574,157 @@ function normalizeDownloadedProjectData(rawProject, fallbackTitle = '云端工�
     throw new Error('工程 JSON 缺少 tabs 或 tasks 列表');
 }
 
+async function _readDirectDriveFolderIntro(folderId, introCache = null, checkIntroSubfolder = true) {
+    if (!folderId) return { text: '', failed: false };
+    try {
+        const embedUrl = `https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(folderId)}#list`;
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 10000) : null;
+        let res;
+        try {
+            res = await fetch(embedUrl, {
+                method: 'GET',
+                headers: {
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) VideoKit/4.7.11',
+                    'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
+                },
+                redirect: 'follow',
+                ...(ctrl ? { signal: ctrl.signal } : {}),
+            });
+        } finally {
+            if (timer) clearTimeout(timer);
+        }
+        if (!res?.ok) return { text: '', failed: true };
+        const html = await res.text();
+        const { files, folders } = parseGoogleDriveEmbeddedFolderHtml(html);
+        const introFile = _pickCloudFolderIntroFile(files);
+        let resIntro = introFile ? await _readCloudFolderIntroFile(introFile, introCache) : { text: '', failed: false };
+        if (!resIntro.text && checkIntroSubfolder && folders.length > 0) {
+            const introSub = folders.find(sf => sf && sf.id && /^(?:说明|介绍|备注|本期说明|更新说明|说明文档|intro|readme)$/i.test(String(sf.name || '').trim()));
+            if (introSub) {
+                resIntro = await _readDirectDriveFolderIntro(introSub.id, introCache, false);
+            }
+        }
+        return resIntro;
+    } catch (_) {
+        return { text: '', failed: true };
+    }
+}
+
+/**
+ * Fetches `说明.txt` / folder intro on demand for a project or banner entry (inspecting its
+ * direct Drive parent folder and, if needed, its discovery root / ancestor hierarchy) and persists
+ * any newly discovered intro back to daily_projects and local_projects.
+ */
+async function fetchCloudProjectIntro(input = {}) {
+    const cfg = loadCloudHubSettings();
+    const cache = new Map();
+    const targetUrl = String(input.url || '').trim();
+    const targetFileId = targetUrl ? extractGoogleDriveFileId(targetUrl) : null;
+    const directCandidates = [
+        input.parent_folder_url,
+        extractGoogleDriveFolderId(targetUrl) ? targetUrl : '',
+    ].map(extractGoogleDriveFolderId).filter(Boolean);
+    const seenFolderIds = new Set();
+    let intro = '';
+
+    for (const fid of directCandidates) {
+        if (seenFolderIds.has(fid)) continue;
+        seenFolderIds.add(fid);
+        const direct = await _readDirectDriveFolderIntro(fid, cache, true);
+        if (direct.text) {
+            intro = direct.text;
+            break;
+        }
+    }
+
+    const rootCandidates = [
+        input.discovery_root_id ? `https://drive.google.com/drive/folders/${input.discovery_root_id}` : '',
+        input.fallback_folder_url,
+        cfg.single_google_drive_url,
+        cfg.local_pinned_drive_url,
+        ...((Array.isArray(cfg.cloud_categories) ? cfg.cloud_categories : []).map(c => c?.drive_url)),
+    ].map(u => String(u || '').trim()).filter(Boolean);
+
+    if (!intro && input.allow_ancestor_scan !== false && targetFileId) {
+        for (const rootUrl of rootCandidates) {
+            const rootId = extractGoogleDriveFolderId(rootUrl);
+            if (!rootId) continue;
+            try {
+                const listed = await fetchGoogleDriveFolderProjects(rootUrl, {
+                    categories: cfg.cloud_categories,
+                    ignoreKeywords: cfg.ignore_folder_keywords,
+                });
+                const matched = listed.find(it =>
+                    it && (it.url === targetUrl || extractGoogleDriveFileId(it.url) === targetFileId)
+                );
+                if (matched && String(matched.folder_note || '').trim()) {
+                    intro = String(matched.folder_note).trim();
+                    break;
+                }
+            } catch (_) {}
+        }
+    }
+
+    if (!intro) {
+        for (const rootUrl of rootCandidates) {
+            const rootId = extractGoogleDriveFolderId(rootUrl);
+            if (!rootId || seenFolderIds.has(rootId)) continue;
+            seenFolderIds.add(rootId);
+            const rootDirect = await _readDirectDriveFolderIntro(rootId, cache, true);
+            if (rootDirect.text) {
+                intro = rootDirect.text;
+                break;
+            }
+        }
+    }
+
+    if (intro && input.persist_settings !== false) {
+        let updatedDaily = false;
+        const nextDaily = (cfg.daily_projects || []).map(item => {
+            if (!item) return item;
+            const sameUrl = targetUrl && (item.url === targetUrl || item.drive_url === targetUrl);
+            const sameFile = targetFileId && (extractGoogleDriveFileId(item.url) === targetFileId);
+            const sameFolder = !targetFileId && directCandidates.length > 0 && directCandidates.includes(extractGoogleDriveFolderId(item.parent_folder_url));
+            if ((sameUrl || sameFile || sameFolder) && item.folder_note !== intro) {
+                updatedDaily = true;
+                const cleanNote = /^(?:来自谷歌(?:共享)?文件夹|来自 Cloudflare 单链|来自 Google 文档)/.test(String(item.note || '').trim())
+                    ? intro
+                    : (item.note || intro);
+                return { ...item, folder_note: intro, note: cleanNote };
+            }
+            return item;
+        });
+        if (updatedDaily) {
+            saveCloudHubSettings({ daily_projects: nextDaily });
+        }
+        try {
+            const regPath = getCloudProjectsRegistryPath();
+            const existingReg = settings.readJSON(regPath);
+            if (existingReg && existingReg.items && typeof existingReg.items === 'object') {
+                let updatedReg = false;
+                for (const key of Object.keys(existingReg.items)) {
+                    const entry = existingReg.items[key];
+                    if (!entry) continue;
+                    const matchEntry = (input.key && entry.key === input.key)
+                        || (targetUrl && (entry.url === targetUrl || entry.resolved_url === targetUrl))
+                        || (targetFileId && extractGoogleDriveFileId(entry.url || entry.resolved_url) === targetFileId);
+                    if (matchEntry && entry.folder_note !== intro) {
+                        entry.folder_note = intro;
+                        if (!entry.note || /^(?:来自谷歌|来自 Cloudflare|来自 Google 文档)/.test(String(entry.note).trim())) {
+                            entry.note = intro;
+                        }
+                        updatedReg = true;
+                    }
+                }
+                if (updatedReg) settings.writeJSON(regPath, existingReg);
+            }
+        } catch (_) {}
+    }
+
+    return { ok: true, intro, folder_note: intro };
+}
+
 /**
  * Downloads a VideoKit project JSON from Google Drive (file or folder), Google Doc, or any URL,
  * validates it, and optionally relinks media paths using local_material_root.
@@ -3643,7 +3937,28 @@ async function downloadCloudProject(input = {}) {
         || item.url === input.url
         || (targetDriveIdForNote && extractGoogleDriveFileId(item.url) === targetDriveIdForNote)
     ));
-    const resolvedFolderNote = String(input.folder_note || matchedDailyForNote?.folder_note || '').trim();
+    let resolvedFolderNote = String(input.folder_note || matchedDailyForNote?.folder_note || '').trim();
+    if (!resolvedFolderNote && candidateFolderUrls.length > 0 && !input.skip_intro_fetch) {
+        try {
+            const quickIntro = await Promise.race([
+                fetchCloudProjectIntro({
+                    url: targetUrl,
+                    parent_folder_url: sourceFolderUrl,
+                    fallback_folder_url: candidateFolderUrls[0],
+                    discovery_root_id: input.discovery_root_id || matchedDailyForNote?.discovery_root_id || '',
+                    persist_settings: false,
+                    allow_ancestor_scan: false,
+                }),
+                new Promise(resolve => {
+                    const t = setTimeout(() => resolve(null), 4000);
+                    if (typeof t.unref === 'function') t.unref();
+                }),
+            ]);
+            if (quickIntro && quickIntro.intro) {
+                resolvedFolderNote = String(quickIntro.intro).trim();
+            }
+        } catch (_) {}
+    }
     const resolvedNote = String(input.note || matchedDailyForNote?.note || resolvedFolderNote || '').trim();
     const resolvedCatMeta = resolveCloudProjectCategory({
         folderLabel: String(input.folder_path || matchedDailyForNote?.folder_path || '').trim(),
@@ -3759,6 +4074,266 @@ function getWorkerTemplateCode(variant = 'kv') {
     return '';
 }
 
+function isPresetBundleFilename(fileName = '') {
+    const clean = path.basename(String(fileName || '').trim()).toLowerCase();
+    if (!clean || IGNORED_CLOUD_JSON_FILES.has(clean)) return false;
+    if (/\.reels-project\.json$|^批量工程_.*\.json$/i.test(clean)) return false;
+    return /\.(?:vkpreset\.json|json|ass|ssa)$/i.test(clean);
+}
+
+const _UNSAFE_PRESET_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function _safeAssignPresetMap(target, incoming) {
+    if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) return;
+    for (const [k, v] of Object.entries(incoming)) {
+        const cleanKey = String(k || '').trim();
+        if (!cleanKey || _UNSAFE_PRESET_KEYS.has(cleanKey) || !v || typeof v !== 'object') continue;
+        target[cleanKey] = v;
+    }
+}
+
+function classifyCloudPresetPayload(rawText = '', fileName = '云端预设') {
+    const text = String(rawText || '').replace(/^\uFEFF/, '').trim();
+    const out = {
+        subtitlePresets: {},
+        subtitlePresetGroups: {},
+        scrollStylePresets: {},
+        overlayGroupPresets: {},
+        decorPresets: {},
+        assSources: [],
+    };
+    if (!text) return out;
+    const cleanBase = path.basename(String(fileName || '云端预设').trim()).replace(/\.[^.]+$/, '') || '云端预设';
+
+    // 1. ASS / SSA subtitle style files
+    if (/\[V4\+?\s*Styles\]/i.test(text) || /^\[Script Info\]/im.test(text) || /\.(?:ass|ssa)$/i.test(fileName)) {
+        out.assSources.push({ name: cleanBase, content: text });
+        return out;
+    }
+
+    let parsed;
+    try {
+        parsed = JSON.parse(text);
+    } catch (_) {
+        return out;
+    }
+    if (!parsed || typeof parsed !== 'object') return out;
+    // Skip full VideoKit project payloads if someone accidentally mixed project & preset files in a folder
+    if (Array.isArray(parsed.tabs) || Array.isArray(parsed.tasks) || parsed.projectData || Array.isArray(parsed.templates)) {
+        return out;
+    }
+
+    // 2. Unified Cloud Preset Bundle format
+    if (parsed.kind === 'videokit_cloud_preset_bundle') {
+        _safeAssignPresetMap(out.subtitlePresets, parsed.subtitlePresets || parsed.presets);
+        if (parsed.subtitlePresetGroups && typeof parsed.subtitlePresetGroups === 'object') {
+            for (const [k, v] of Object.entries(parsed.subtitlePresetGroups)) {
+                if (k && !_UNSAFE_PRESET_KEYS.has(k) && typeof v === 'string') out.subtitlePresetGroups[k] = v.trim();
+            }
+        }
+        _safeAssignPresetMap(out.scrollStylePresets, parsed.scrollStylePresets);
+        _safeAssignPresetMap(out.overlayGroupPresets, parsed.overlayGroupPresets);
+        _safeAssignPresetMap(out.decorPresets, parsed.decorPresets);
+        return out;
+    }
+
+    // 3. Decor presets bundle (`{ kind: 'videokit_decor_presets', presets: {...} }`)
+    if (parsed.kind === 'videokit_decor_presets' && parsed.presets && typeof parsed.presets === 'object') {
+        _safeAssignPresetMap(out.decorPresets, parsed.presets);
+        return out;
+    }
+
+    // 4. Community packs (`{ packs: [{ name, group, presets }] }`)
+    if (Array.isArray(parsed.packs)) {
+        for (const pack of parsed.packs) {
+            if (!pack || typeof pack !== 'object' || !pack.presets || typeof pack.presets !== 'object') continue;
+            _safeAssignPresetMap(out.subtitlePresets, pack.presets);
+            if (pack.group) {
+                for (const k of Object.keys(pack.presets)) {
+                    if (k && !_UNSAFE_PRESET_KEYS.has(k)) out.subtitlePresetGroups[k] = String(pack.group).trim();
+                }
+            }
+        }
+        return out;
+    }
+
+    // 5. Typed sections present in generic wrapper object
+    if (parsed.subtitlePresets || parsed.scrollStylePresets || parsed.overlayGroupPresets || parsed.decorPresets) {
+        _safeAssignPresetMap(out.subtitlePresets, parsed.subtitlePresets);
+        _safeAssignPresetMap(out.scrollStylePresets, parsed.scrollStylePresets);
+        _safeAssignPresetMap(out.overlayGroupPresets, parsed.overlayGroupPresets);
+        _safeAssignPresetMap(out.decorPresets, parsed.decorPresets);
+        return out;
+    }
+
+    // 6. Standard subtitle preset bundle `{ default?, presets, presetGroups? }`
+    if (parsed.presets && typeof parsed.presets === 'object' && !Array.isArray(parsed.presets)) {
+        const vals = Object.values(parsed.presets).filter(v => v && typeof v === 'object');
+        if (vals.length > 0 && vals.every(v => Array.isArray(v.layers))) {
+            const allDecor = vals.every(v => v.layers.length > 0 && v.layers.every(l => l && l.type === 'decor'));
+            if (allDecor) _safeAssignPresetMap(out.decorPresets, parsed.presets);
+            else _safeAssignPresetMap(out.overlayGroupPresets, parsed.presets);
+            return out;
+        }
+        _safeAssignPresetMap(out.subtitlePresets, parsed.presets);
+        if (parsed.presetGroups && typeof parsed.presetGroups === 'object') {
+            for (const [k, v] of Object.entries(parsed.presetGroups)) {
+                if (k && !_UNSAFE_PRESET_KEYS.has(k) && typeof v === 'string') out.subtitlePresetGroups[k] = v.trim();
+            }
+        }
+        return out;
+    }
+
+    // 7. Flat map or single preset heuristic
+    if ('font_family' in parsed || 'fontFamily' in parsed || 'color_text' in parsed || 'color' in parsed) {
+        if ('scroll_bg_mode' in parsed || 'scroll_speed' in parsed || 'line_highlight' in parsed) {
+            out.scrollStylePresets[cleanBase] = parsed;
+        } else {
+            out.subtitlePresets[cleanBase] = parsed;
+        }
+        return out;
+    }
+
+    if (Array.isArray(parsed)) {
+        parsed.forEach((item, idx) => {
+            if (!item || typeof item !== 'object') return;
+            const name = String(item.name || item.title || item.id || `${cleanBase}_${idx + 1}`).trim();
+            if (!name || _UNSAFE_PRESET_KEYS.has(name)) return;
+            if (Array.isArray(item.layers)) out.overlayGroupPresets[name] = item;
+            else out.subtitlePresets[name] = item.style || item;
+        });
+        return out;
+    }
+
+    for (const [k, v] of Object.entries(parsed)) {
+        const name = String(k || '').trim();
+        if (!name || _UNSAFE_PRESET_KEYS.has(name) || !v || typeof v !== 'object') continue;
+        if (Array.isArray(v)) {
+            out.overlayGroupPresets[name] = v;
+        } else if (Array.isArray(v.layers)) {
+            const allDecor = v.layers.length > 0 && v.layers.every(l => l && l.type === 'decor');
+            if (allDecor && v.createdAt && !('thumbnail' in v)) out.decorPresets[name] = v;
+            else out.overlayGroupPresets[name] = v;
+        } else if ('scroll_bg_mode' in v || 'scroll_speed' in v || 'line_highlight' in v || 'scroll_bg_pad_x' in v) {
+            out.scrollStylePresets[name] = v;
+        } else if ('font_family' in v || 'fontFamily' in v || 'color_text' in v || 'color' in v || 'fontsize' in v || 'anim_in_type' in v) {
+            out.subtitlePresets[name] = v;
+        }
+    }
+    return out;
+}
+
+async function fetchCloudPresetLibrary(input = {}) {
+    const cfg = loadCloudHubSettings();
+    const rawUrl = String(input.url !== undefined ? input.url : (cfg.cloud_preset_library_url || '')).trim();
+    if (!rawUrl) {
+        throw new Error('请先填写云端预设库链接（支持 Google Drive 共享文件夹或单个 .json / .ass 预设文件）');
+    }
+    _assertSafeHttpUrl(rawUrl, { allowPrivateHttp: true, label: '云端预设库链接' });
+
+    const candidateFiles = [];
+    const rootFolderId = extractGoogleDriveFolderId(rawUrl);
+    if (rootFolderId) {
+        const visited = new Set();
+        const walkFolder = async (folderId, depth, ignoreKeywords) => {
+            if (!folderId || visited.has(folderId)) return;
+            visited.add(folderId);
+            const embedUrl = `https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(folderId)}#list`;
+            const res = await fetch(embedUrl, {
+                method: 'GET',
+                headers: {
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) VideoKit/4.7.18',
+                    'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
+                },
+                redirect: 'follow',
+            });
+            if (!res.ok) {
+                throw new Error(`读取 Google Drive 预设文件夹失败 (HTTP ${res.status})`);
+            }
+            const html = await res.text();
+            const { files, folders } = parseGoogleDriveEmbeddedFolderHtml(html);
+            for (const f of files) {
+                if (isPresetBundleFilename(f.name)) {
+                    candidateFiles.push(f);
+                }
+            }
+            if (depth < 2 && folders.length > 0) {
+                const subList = folders.filter(sub => sub && sub.id && !shouldSkipDiscoverySubfolder(sub.name, ignoreKeywords)).slice(0, 20);
+                await _runConcurrentQueue(subList, 3, async (sub) => walkFolder(sub.id, depth + 1, ignoreKeywords));
+            }
+        };
+        await walkFolder(rootFolderId, 0, cfg.ignore_folder_keywords || []);
+        if (candidateFiles.length === 0) {
+            throw new Error('未在该 Google Drive 文件夹中找到 .json 或 .ass 预设文件（请确认已将预设包上传，且共享权限设为「知道链接的任何人可查看」）');
+        }
+    } else {
+        candidateFiles.push({
+            id: extractGoogleDriveFileId(rawUrl) || extractGoogleDocId(rawUrl) || 'single',
+            name: path.basename(rawUrl.split('?')[0] || 'cloud_presets.json') || 'cloud_presets.json',
+            url: rawUrl,
+        });
+    }
+
+    const merged = {
+        version: 1,
+        kind: 'videokit_cloud_preset_bundle',
+        subtitlePresets: {},
+        subtitlePresetGroups: {},
+        scrollStylePresets: {},
+        overlayGroupPresets: {},
+        decorPresets: {},
+        assSources: [],
+    };
+    const loadedNames = [];
+    await _runConcurrentQueue(candidateFiles.slice(0, 40), 3, async (file) => {
+        try {
+            const buf = await fetchBufferWithDriveBypass(file.url);
+            const resolvedName = buf?._remoteFilename || file.name || 'preset.json';
+            const text = _decodeCloudTextBuffer(buf) || buf.toString('utf8');
+            const part = classifyCloudPresetPayload(text, resolvedName);
+            Object.assign(merged.subtitlePresets, part.subtitlePresets);
+            Object.assign(merged.subtitlePresetGroups, part.subtitlePresetGroups);
+            Object.assign(merged.scrollStylePresets, part.scrollStylePresets);
+            Object.assign(merged.overlayGroupPresets, part.overlayGroupPresets);
+            Object.assign(merged.decorPresets, part.decorPresets);
+            if (part.assSources.length) merged.assSources.push(...part.assSources);
+            loadedNames.push(resolvedName);
+        } catch (e) {
+            console.warn('[CloudPresetLibrary] Skip unreadable preset file:', file.name, e?.message);
+        }
+    });
+
+    const counts = {
+        subtitle: Object.keys(merged.subtitlePresets).length,
+        scroll: Object.keys(merged.scrollStylePresets).length,
+        overlay: Object.keys(merged.overlayGroupPresets).length,
+        decor: Object.keys(merged.decorPresets).length,
+        ass: merged.assSources.length,
+    };
+    counts.total = counts.subtitle + counts.scroll + counts.overlay + counts.decor + counts.ass;
+    if (counts.total === 0) {
+        throw new Error('已读取文件但未识别到有效预设内容（支持「一键导出预设包 .json」、T字幕、滚动字幕、覆层组合、点缀以及 .ass）');
+    }
+
+    const nowIso = new Date().toISOString();
+    const updatedSettings = saveCloudHubSettings({
+        ...(input.save_url !== false ? { cloud_preset_library_url: rawUrl } : {}),
+        last_preset_sync_at: nowIso,
+        last_preset_sync_summary: { ...counts, files_loaded: loadedNames.length },
+    });
+
+    return {
+        ok: true,
+        source_url: rawUrl,
+        files_scanned: candidateFiles.length,
+        files_loaded: loadedNames.length,
+        file_names: loadedNames,
+        bundle: merged,
+        counts,
+        settings: updatedSettings,
+    };
+}
+
 module.exports = {
     DEFAULT_CLOUD_CATEGORIES,
     normalizeCloudCategories,
@@ -3767,6 +4342,9 @@ module.exports = {
     _entryMatchesIgnoredFolder,
     loadCloudHubSettings,
     saveCloudHubSettings,
+    isPresetBundleFilename,
+    classifyCloudPresetPayload,
+    fetchCloudPresetLibrary,
     extractDateFromText,
     extractBatchTimeFromText,
     formatSmartFolderProjectTitle,
@@ -3784,6 +4362,7 @@ module.exports = {
     syncFromCloudHub,
     pushToCloudHub,
     downloadCloudProject,
+    fetchCloudProjectIntro,
     splitFlatTasksIntoTabs,
     normalizeDownloadedProjectData,
     isEditableProjectFilename,

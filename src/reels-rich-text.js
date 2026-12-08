@@ -248,6 +248,7 @@ const ReelsRichText = (() => {
                     for (const k of STYLE_KEYS) {
                         if (r[k] !== undefined) style[k] = r[k];
                     }
+                    if (r.color !== undefined) style._hasCustomColor = true;
                     if (r.bold !== undefined && r.font_weight === undefined) {
                         if (r.bold && (parseInt(style.font_weight, 10) || 400) < 600) {
                             style.font_weight = 700;

@@ -78,6 +78,19 @@
         compatUrlMap: new Map(),
         compatPending: new Map(),
         compatFailed: new Map(),
+        fluidProxyEnabled: (() => {
+            try { return localStorage.getItem('videokit_rpv2_fluid_proxy') !== '0'; } catch (_) { return true; }
+        })(),
+        fluidUrlMap: new Map(),
+        fluidPending: new Map(),
+        fluidBypassed: new Set(),
+        _bgFadeActive: false,
+        _multiSegCacheSig: '',
+        _multiSegCacheVal: null,
+        _blurCanvas: null,
+        _blurCtx: null,
+        _scrubRaf: null,
+        _pendingScrubRatio: null,
     };
     const watermarkImageCache = new Map();
     const REVERB_PRESETS = {
@@ -255,12 +268,19 @@
                 border-color: #f59e0b;
                 color: #fde68a;
             }
-            .rpv2-icon-btn[data-action="fullscreen"] {
+            .rpv2-icon-btn[data-action="fullscreen"],
+            .rpv2-icon-btn[data-action="fluid-proxy"] {
                 width: auto;
                 min-width: 28px;
+                flex: 0 0 auto;
                 padding: 0 7px;
                 font-size: 11px;
                 font-weight: 600;
+            }
+            .rpv2-icon-btn.rpv2-hw-btn.is-active {
+                background: rgba(16,185,129,0.22);
+                border-color: rgba(52,211,153,0.65);
+                color: #a7f3d0;
             }
             #${PREVIEW_ID}.is-fullscreen,
             #${PREVIEW_ID}:fullscreen {
@@ -398,6 +418,7 @@
                     <span class="rpv2-zoom-label" data-role="zoom-label">100%</span>
                     <button class="rpv2-icon-btn" data-action="zoom-in" title="放大">+</button>
                     <button class="rpv2-icon-btn" data-action="zoom-reset" title="1:1">1:1</button>
+                    <button class="rpv2-icon-btn rpv2-hw-btn ${state.fluidProxyEnabled ? 'is-active' : ''}" data-action="fluid-proxy" title="GPU 硬件加速智能代理预览：重型 4K/MOV 素材自动调用显卡 QuickSync/NVENC 生成短关键帧流畅代理，秒拖不卡；正式导出仍 100% 使用原画母片">${state.fluidProxyEnabled ? '⚡ 流畅硬解' : '🎯 原画直解'}</button>
                     <button class="rpv2-icon-btn" data-action="refresh" title="重新加载当前任务">↻</button>
                     <button class="rpv2-icon-btn" data-action="fullscreen" title="全屏观看预览 (快捷键 Ctrl+F)">⛶ 全屏</button>
                 </div>
@@ -421,8 +442,9 @@
         state.canvas.height = getTargetHeight();
         state.renderer = window.ReelsCanvasRenderer ? new window.ReelsCanvasRenderer(state.canvas) : null;
 
-        root.querySelector('[data-action="refresh"]').addEventListener('click', () => recoverMedia('manual-refresh', true));
-        root.querySelector('[data-action="fullscreen"]').addEventListener('click', () => toggleFullscreen());
+        root.querySelector('[data-action="refresh"]')?.addEventListener('click', () => recoverMedia('manual-refresh', true));
+        root.querySelector('[data-action="fluid-proxy"]')?.addEventListener('click', () => toggleFluidProxyMode());
+        root.querySelector('[data-action="fullscreen"]')?.addEventListener('click', () => toggleFullscreen());
         const cvBar = root.querySelector('[data-role="cv-bar"]');
         if (cvBar) {
             cvBar.addEventListener('mousedown', (e) => e.stopPropagation());
@@ -482,6 +504,13 @@
                         if (bgPath) rs._mediaDurations[bgPath] = media.duration;
                     } else if (media === state.contentVideo && activeTask?.contentVideoPath) {
                         rs._mediaDurations[activeTask.contentVideoPath] = media.duration;
+                    } else if (media === state.hookVideo) {
+                        const trimStart = Math.max(0, numberOr(activeTask?.hookTrimStart, 0));
+                        const trimEndRaw = numberOr(activeTask?.hookTrimEnd, 0);
+                        const trimEnd = trimEndRaw > trimStart ? trimEndRaw : media.duration;
+                        const speed = Math.max(0.01, numberOr(activeTask?.hookSpeed, 1));
+                        rs.hookDuration = Math.max(0, trimEnd - trimStart) / speed;
+                        rs.hookVideoReady = true;
                     }
                 }
                 if ((media === state.bgVideo || media === state.bgFadeVideo) && media.dataset.multiPath && media.duration > 0) {
@@ -490,12 +519,25 @@
                         rs._multiBgDurations[media.dataset.multiPath] = media.duration;
                     }
                 }
+                state._multiSegCacheSig = '';
                 state.duration = computeDuration();
                 syncMediaToTime(getCurrentTime());
                 window.reelsSyncTimelineFromPreview?.(activeTask, state.duration);
                 render();
             });
-            media.addEventListener('seeked', () => releaseSeekFrameWhenReady());
+            media.addEventListener('seeked', () => {
+                if (Number.isFinite(media._rpv2PendingSeek)) {
+                    const nextTarget = media._rpv2PendingSeek;
+                    media._rpv2PendingSeek = null;
+                    if (Math.abs((media.currentTime || 0) - nextTarget) > 0.025) {
+                        try {
+                            media.currentTime = nextTarget;
+                            return;
+                        } catch (_) {}
+                    }
+                }
+                releaseSeekFrameWhenReady();
+            });
             media.addEventListener('loadeddata', () => markMediaHealthy());
             media.addEventListener('canplay', () => {
                 markMediaHealthy();
@@ -513,7 +555,10 @@
                     console.error(`[PreviewV2] ${media.dataset.role || 'video'} 无法读取 (code ${code}): ${source}`);
                     requestCompatibleVideoFallback(media, code, source);
                 });
-                media.addEventListener('stalled', () => scheduleMediaRecovery(`stalled:${media.dataset.role || 'video'}`, false, 900));
+                media.addEventListener('stalled', () => {
+                    if (media.readyState >= 2 || media.seeking) return;
+                    scheduleMediaRecovery(`stalled:${media.dataset.role || 'video'}`, false, 3200);
+                });
             } else if (media.tagName === 'AUDIO' && (media === state.audio || media === state.bgmAudio)) {
                 media.addEventListener('error', () => {
                     if (!media.getAttribute('src')) return;
@@ -603,12 +648,43 @@
         else open();
     }
 
+    function hibernateLegacyPreviewMedia() {
+        const ids = [
+            'reels-preview-video',
+            'reels-preview-video-fade',
+            'reels-preview-contentvideo',
+            'reels-preview-hook-video',
+            'reels-preview-audio',
+        ];
+        for (const id of ids) {
+            const el = document.getElementById(id);
+            if (!el) continue;
+            try {
+                el._reelsPreviewCleanup?.();
+                el.pause?.();
+                if (el.getAttribute?.('src')) {
+                    el.removeAttribute('src');
+                    el.load?.();
+                }
+            } catch (_) {}
+        }
+        const rs = window._reelsState;
+        if (rs?._bgmAudioEl) {
+            try {
+                rs._bgmAudioEl.pause?.();
+                if (rs._bgmAudioEl.getAttribute?.('src')) rs._bgmAudioEl.removeAttribute('src');
+            } catch (_) {}
+        }
+    }
+
     function open() {
         ensureDom();
         setLegacyVisible(false);
+        hibernateLegacyPreviewMedia();
         state.root.classList.add('open');
         state.isOpen = true;
         updateModeButton();
+        updateFluidProxyButton();
         queueFitStage();
         loadCurrentTask(true);
         startLoop();
@@ -628,6 +704,10 @@
         state.loopTimer = null;
         updatePlayButton();
         updateModeButton();
+        const rs = window._reelsState;
+        if (typeof window.reelsSelectTask === 'function' && rs && Number.isInteger(rs.selectedIdx) && rs.selectedIdx >= 0) {
+            try { window.reelsSelectTask(rs.selectedIdx); } catch (_) {}
+        }
     }
 
     function setupFitObserver() {
@@ -799,6 +879,7 @@
         const wasPlaying = state.isPlaying;
         if (reason === 'manual-refresh') {
             state.compatFailed.clear();
+            state.fluidBypassed.clear();
         }
         state.recoveryAttempts += 1;
         state.recoveryInProgress = true;
@@ -816,7 +897,7 @@
             state.recoveryTimer = null;
             if (currentVisualIsReady()) markMediaHealthy();
             else recoverMedia(`${reason}:verify`, false);
-        }, 1400);
+        }, 4500);
     }
 
     function resizeCanvas(resetView = false) {
@@ -1412,6 +1493,10 @@
             window.reelsLoadBackgroundPoster?.(bgPath).then(image => { if (state.bgSig === sig) { state.bgPoster = image; render(); } });
             state.bgVideo.src = url;
             state.bgVideo.load();
+            maybeUpgradeMediaToFluidProxy(state.bgVideo, bgPath);
+            if (isMultiBackgroundTask(task)) {
+                prewarmMultiPoolFluidProxies(task);
+            }
         }
     }
 
@@ -1558,6 +1643,7 @@
             state.contentVideo.dataset.logicalSourcePath = contentPath;
             state.contentVideo.src = url;
             state.contentVideo.load();
+            maybeUpgradeMediaToFluidProxy(state.contentVideo, contentPath);
         }
     }
 
@@ -1579,6 +1665,7 @@
             state.hookVideo.src = toCompatOrPlayablePath(hookPath);
             state.hookVideo.playbackRate = Math.max(0.01, numberOr(task && task.hookSpeed, 1));
             state.hookVideo.load();
+            maybeUpgradeMediaToFluidProxy(state.hookVideo, hookPath);
         }
     }
 
@@ -1605,6 +1692,7 @@
             state.coverVideo.dataset.logicalSourcePath = coverPath;
             state.coverVideo.src = url;
             state.coverVideo.load();
+            maybeUpgradeMediaToFluidProxy(state.coverVideo, coverPath);
         }
     }
 
@@ -1668,21 +1756,39 @@
         }
     }
 
-    function onSeekInput(e) {
+    function applyScrubRatio(ratio) {
         const dur = computeDuration();
-        const next = dur > 0 ? (parseFloat(e.target.value || '0') / 1000) * dur : 0;
+        const next = dur > 0 ? clamp(ratio, 0, 1) * dur : 0;
         state._wasIntroRestricted = null;
         state.pausedAt = next;
         state.startedAt = performance.now() / 1000 - next;
         const token = ++state.seekFrameToken;
         state.seekFrameLock = { token, target: next, createdAt: performance.now() };
-        syncMediaToTime(next);
+        syncMediaToTime(next, true);
         prepareMultiBackgroundSeek(next);
         updateTimeUI(next, dur);
-        // 某些编码不会稳定发出 seeked；短延时兜底会重新检查，而不是直接清屏。
         setTimeout(() => {
             if (state.seekFrameLock?.token === token) releaseSeekFrameWhenReady(true);
         }, 180);
+    }
+
+    function onSeekInput(e) {
+        const ratio = clamp(parseFloat(e?.target?.value || '0') / 1000, 0, 1);
+        const dur = computeDuration();
+        updateTimeUI(dur * ratio, dur);
+        state._pendingScrubRatio = ratio;
+        if (typeof requestAnimationFrame !== 'function') {
+            state._pendingScrubRatio = null;
+            applyScrubRatio(ratio);
+            return;
+        }
+        if (state._scrubRaf) return;
+        state._scrubRaf = requestAnimationFrame(() => {
+            state._scrubRaf = null;
+            const latest = state._pendingScrubRatio;
+            state._pendingScrubRatio = null;
+            if (latest != null) applyScrubRatio(latest);
+        });
     }
 
     function prepareMultiBackgroundSeek(time) {
@@ -1739,7 +1845,7 @@
         return state.pausedAt || 0;
     }
 
-    function syncMediaToTime(time) {
+    function syncMediaToTime(time, exactSeek = false) {
         const task = getTask();
         const phase = getPhaseInfo(time, task);
         const mainTime = phase.mainTime;
@@ -1752,52 +1858,62 @@
         const coverDurRaw = mediaDuration(state.coverVideo);
         const atTimelineEnd = isAtTimelineEnd(time);
         const isMultiBg = isMultiBackgroundTask(task);
+        const tolerance = exactSeek ? 0.03 : 0.35;
 
         if (state.audio.src && audioDur > 0) {
-            setMediaTime(state.audio, clamp(bodyTime / getAudioDurationScale(task), 0, audioDur));
+            setMediaTime(state.audio, clamp(bodyTime / getAudioDurationScale(task), 0, audioDur), 0, tolerance);
         }
         if (!isMultiBg && state.bgVideo.src && bgDur > 0) {
             const bgTime = mainTime / getBgDurationScale(task);
-            setMediaTime(state.bgVideo, loopMediaTime(bgTime, bgDur, atTimelineEnd), bgDur);
+            setMediaTime(state.bgVideo, loopMediaTime(bgTime, bgDur, atTimelineEnd), bgDur, tolerance);
         }
         if (state.bgmAudio.src && bgmDur > 0) {
             const bgmStart = Math.max(0, numberOr(task && task.bgmStart, 0));
-            setMediaTime(state.bgmAudio, loopMediaTime(bgmStart + mainTime, bgmDur, atTimelineEnd), bgmDur);
+            setMediaTime(state.bgmAudio, loopMediaTime(bgmStart + mainTime, bgmDur, atTimelineEnd), bgmDur, tolerance);
         }
         const ambDur = mediaDuration(state.ambientAudio);
         if (state.ambientAudio?.src && ambDur > 0) {
-            setMediaTime(state.ambientAudio, loopMediaTime(mainTime, ambDur, atTimelineEnd), ambDur);
+            setMediaTime(state.ambientAudio, loopMediaTime(mainTime, ambDur, atTimelineEnd), ambDur, tolerance);
         }
         loadIntroAudio(task, false);
         if (state.introAudio && state.introAudio.src) {
             const introSt = getIntroAudioStateForPhase(task, phase);
-            setMediaTime(state.introAudio, introSt.active ? introSt.localTime : 0);
+            setMediaTime(state.introAudio, introSt.active ? introSt.localTime : 0, 0, tolerance);
         }
         if (state.contentVideo.src && contentDur > 0) {
             const trimStart = parseFloat((task || {}).contentVideoTrimStart) || 0;
             const trimEnd = parseFloat((task || {}).contentVideoTrimEnd) || 0;
             const usableDur = trimEnd > trimStart ? trimEnd - trimStart : Math.max(0.01, contentDur - trimStart);
-            setMediaTime(state.contentVideo, trimStart + loopMediaTime(mainTime, usableDur, atTimelineEnd), usableDur);
+            setMediaTime(state.contentVideo, trimStart + loopMediaTime(mainTime, usableDur, atTimelineEnd), usableDur, tolerance);
         }
         if (state.hookVideo.src && hookDurRaw > 0) {
             const trimStart = numberOr(task && task.hookTrimStart, 0);
             const speed = Math.max(0.01, numberOr(task && task.hookSpeed, 1));
             const hookTarget = trimStart + Math.max(0, time - phase.coverDuration) * speed;
-            setMediaTime(state.hookVideo, clamp(hookTarget, 0, hookDurRaw));
+            setMediaTime(state.hookVideo, clamp(hookTarget, 0, hookDurRaw), 0, tolerance);
         }
         if (state.coverVideo.src && coverDurRaw > 0) {
-            setMediaTime(state.coverVideo, clamp(time, 0, Math.max(0, coverDurRaw - 0.03)));
+            setMediaTime(state.coverVideo, clamp(time, 0, Math.max(0, coverDurRaw - 0.03)), 0, tolerance);
         }
     }
 
     function setMediaTime(media, target, loopDuration = 0) {
-        if (!media || !media.src || !Number.isFinite(target) || media.seeking) return;
+        const threshold = arguments.length >= 4 && Number.isFinite(arguments[3]) ? arguments[3] : 0.35;
+        if (!media || !media.src || !Number.isFinite(target)) return;
+        if (media.seeking) {
+            // Queue latest scrub target so stopping mouse movement while a hardware seek is in-flight never drops the final frame.
+            if (threshold <= 0.05) {
+                media._rpv2PendingSeek = target;
+            }
+            return;
+        }
+        media._rpv2PendingSeek = null;
         const cur = media.currentTime || 0;
         let diff = Math.abs(cur - target);
         if (loopDuration > 0) {
             diff = Math.min(diff, Math.abs(loopDuration - diff));
         }
-        if (diff > 0.35) {
+        if (diff > threshold) {
             try { media.currentTime = target; } catch (_) {}
         }
     }
@@ -1912,7 +2028,9 @@
             }
         }
         if (state.bgVideo.src && state.bgVideo.paused) state.bgVideo.play().catch(() => {});
-        if (state.bgFadeVideo.src && state.bgFadeVideo.paused) state.bgFadeVideo.play().catch(() => {});
+        const shouldPlayFade = isMultiBackgroundTask(task) ? Boolean(state._bgFadeActive) : true;
+        if (shouldPlayFade && state.bgFadeVideo.src && state.bgFadeVideo.paused) state.bgFadeVideo.play().catch(() => {});
+        else if (!shouldPlayFade && state.bgFadeVideo && !state.bgFadeVideo.paused) state.bgFadeVideo.pause();
         if (state.contentVideo.src && state.contentVideo.paused) state.contentVideo.play().catch(() => {});
         if (state.bgmAudio.src && task && getBgmPath(task) && state.bgmAudio.paused) state.bgmAudio.play().catch(() => {});
         if (state.ambientAudio?.src && task && getAmbientUrl(task) && effectiveAmbientVolume(task) > 0 && state.ambientAudio.paused) {
@@ -2261,27 +2379,16 @@
             }
             const url = toCompatOrPlayablePath(clip.path);
             
-            const norm = (s) => {
-                if (!s) return '';
-                try {
-                    let dec = decodeURIComponent(s);
-                    dec = dec.replace(/^file:\/\/\//i, '/').replace(/^file:\/\//i, '/');
-                    dec = dec.replace(/\\/g, '/');
-                    dec = dec.replace(/\/+/g, '/');
-                    return dec;
-                } catch (_) {
-                    return s;
-                }
-            };
-
-            if (video.dataset.multiPath !== clip.path || norm(video.src) !== norm(url)) {
+            if (video.dataset.multiPath !== clip.path || video._rpv2AssignedUrl !== url) {
                 video.pause();
                 video.dataset.multiPath = clip.path;
                 video.dataset.logicalSourcePath = clip.path;
+                video._rpv2AssignedUrl = url;
                 window.reelsPrimeBackgroundVideo?.(video, clip.path, render);
                 window.reelsLoadBackgroundPoster?.(clip.path).then(() => { if (video.dataset.multiPath === clip.path) render(); });
                 video.src = url;
                 video.load();
+                maybeUpgradeMediaToFluidProxy(video, clip.path);
             }
             video.playbackRate = playbackRate;
             const dur = mediaDuration(video);
@@ -2302,8 +2409,13 @@
 
         if (needed[0]) assign(state.bgVideo, needed[0], firstGain);
         else state.bgVideo.pause();
-        if (needed[1]) assign(state.bgFadeVideo, needed[1], secondGain);
-        else state.bgFadeVideo.pause();
+        if (needed[1]) {
+            state._bgFadeActive = true;
+            assign(state.bgFadeVideo, needed[1], secondGain);
+        } else {
+            state._bgFadeActive = false;
+            if (!state.bgFadeVideo.paused) state.bgFadeVideo.pause();
+        }
     }
 
     function drawContentBlurBackground(ctx, task, w, h) {
@@ -2315,9 +2427,40 @@
         if (!(srcW > 0 && srcH > 0)) return;
         ctx.fillStyle = '#000';
         ctx.fillRect(0, 0, w, h);
-        ctx.save();
-        const blur = numberOr(task.contentVideoBlur, 40);
+        const blur = Math.max(0, numberOr(task.contentVideoBlur, 40));
         const brightness = numberOr(task.contentVideoBrightness, 60) / 100;
+
+        // GPU-friendly 1/8th offscreen downsampled blur + hardware bilinear upscale (~64x fewer blurred pixels)
+        if (typeof document !== 'undefined' && document.createElement && blur >= 6 && w >= 240 && h >= 240) {
+            const downFactor = 8;
+            const bw = Math.max(64, Math.round(w / downFactor));
+            const bh = Math.max(64, Math.round(h / downFactor));
+            if (!state._blurCanvas) {
+                state._blurCanvas = document.createElement('canvas');
+                state._blurCtx = state._blurCanvas.getContext('2d');
+            }
+            if (state._blurCtx) {
+                if (state._blurCanvas.width !== bw || state._blurCanvas.height !== bh) {
+                    state._blurCanvas.width = bw;
+                    state._blurCanvas.height = bh;
+                }
+                const bCtx = state._blurCtx;
+                bCtx.save();
+                bCtx.clearRect(0, 0, bw, bh);
+                bCtx.filter = `blur(${Math.max(1, (blur / downFactor)).toFixed(2)}px) brightness(${brightness})`;
+                drawCroppedCover(bCtx, src, crop, bw, bh, numberOr(task.bgScale, 100), numberOr(task.bgX, 0), numberOr(task.bgY, 0), !!task.bgFlipH, !!task.bgFlipV, numberOr(task.bgRotation, 0));
+                bCtx.restore();
+
+                ctx.save();
+                ctx.imageSmoothingEnabled = true;
+                try { ctx.imageSmoothingQuality = 'high'; } catch (_) {}
+                ctx.drawImage(state._blurCanvas, 0, 0, bw, bh, 0, 0, w, h);
+                ctx.restore();
+                return;
+            }
+        }
+
+        ctx.save();
         ctx.filter = `blur(${blur}px) brightness(${brightness})`;
         drawCroppedCover(ctx, src, crop, w, h, numberOr(task.bgScale, 100), numberOr(task.bgX, 0), numberOr(task.bgY, 0), !!task.bgFlipH, !!task.bgFlipV, numberOr(task.bgRotation, 0));
         ctx.restore();
@@ -3125,7 +3268,43 @@
         return Math.max(0.5, dur) * factor;
     }
 
+    function buildMultiBackgroundCacheSignature(task, rawPool) {
+        if (!task || !rawPool.length) return '';
+        const rawSegments = Array.isArray(task.segments) ? task.segments : [];
+        const segFirst = rawSegments.length ? `${rawSegments[0].start}:${rawSegments[0].end}:${rawSegments[0].edited_text || rawSegments[0].text || ''}` : '';
+        const segLast = rawSegments.length ? `${rawSegments[rawSegments.length - 1].start}:${rawSegments[rawSegments.length - 1].end}:${rawSegments[rawSegments.length - 1].edited_text || rawSegments[rawSegments.length - 1].text || ''}` : '';
+        const durMap = window._reelsState?._multiBgDurations || {};
+        const settingsMap = task.bgClipSettings || {};
+        const clipSig = rawPool.map((p) => {
+            const st = settingsMap[p];
+            return `${p}@${durMap[p] || 0}:${st?.trimStart ?? ''}-${st?.trimEnd ?? ''}`;
+        }).join(';');
+        const script = task.ttsText || task.aiScript || task.txtContent || '';
+        return [
+            task.id || task.fileName || '',
+            task.bgClipOrder || '',
+            task.bgDurScale ?? 100,
+            task.audioDurScale ?? 100,
+            task.bgTransition || 'crossfade',
+            task.bgTransDur ?? 0.5,
+            task.bgMinClipDur ?? 5,
+            task.bgMaxClipDur ?? 7,
+            mediaDuration(state.audio).toFixed(3),
+            rawSegments.length,
+            segFirst,
+            segLast,
+            script.length,
+            clipSig,
+        ].join('|');
+    }
+
     function calculateMultiBackgroundSegments(task) {
+        const rawPool = getEffectiveBgClipPool(task);
+        if (!rawPool.length) return [];
+        const cacheSig = buildMultiBackgroundCacheSignature(task, rawPool);
+        if (cacheSig && cacheSig === state._multiSegCacheSig && Array.isArray(state._multiSegCacheVal)) {
+            return state._multiSegCacheVal;
+        }
         const pool = getPreviewMultiClipPool(task);
         if (!pool.length) return [];
         const factor = Math.max(0.01, numberOr(task && task.bgDurScale, 100) / 100);
@@ -3370,6 +3549,10 @@
                     duration: cutPoints[i + 1] - cutPoints[i],
                 });
             }
+            if (cacheSig) {
+                state._multiSegCacheSig = cacheSig;
+                state._multiSegCacheVal = result;
+            }
             return result;
         }
 
@@ -3381,6 +3564,10 @@
             result.push({ ...clip, start, end, duration: end - start });
             if (end >= totalDur - 0.001) break;
             cursor = Math.max(start + 0.01, end - transitionOverlap);
+        }
+        if (cacheSig) {
+            state._multiSegCacheSig = cacheSig;
+            state._multiSegCacheVal = result;
         }
         return result;
     }
@@ -3828,7 +4015,106 @@
         if (key && state.compatUrlMap.has(key)) {
             return state.compatUrlMap.get(key);
         }
+        if (state.fluidProxyEnabled && key && state.fluidUrlMap.has(key)) {
+            return state.fluidUrlMap.get(key);
+        }
         return toPlayablePath(rawPath);
+    }
+
+    function updateFluidProxyButton() {
+        const btn = state.root?.querySelector('[data-action="fluid-proxy"]');
+        if (!btn) return;
+        const active = Boolean(state.fluidProxyEnabled);
+        btn.classList.toggle('is-active', active);
+        btn.textContent = active ? '⚡ 流畅硬解' : '🎯 原画直解';
+        btn.title = active
+            ? '当前已开启 GPU 硬件加速流畅代理：重型 4K/MOV 素材自动走显卡短关键帧代理，秒拖不卡；导出仍 100% 使用原画母片（点击切到原画直解）'
+            : '当前为原画母片直解预览（点击开启 GPU 硬件加速流畅代理，彻底解决 4K/MOV 卡顿）';
+    }
+
+    function toggleFluidProxyMode(forceValue = null) {
+        const next = forceValue !== null ? Boolean(forceValue) : !state.fluidProxyEnabled;
+        state.fluidProxyEnabled = next;
+        try { localStorage.setItem('videokit_rpv2_fluid_proxy', next ? '1' : '0'); } catch (_) {}
+        updateFluidProxyButton();
+        if (!state.isOpen) return next;
+        const resumeAt = getCurrentTime();
+        const wasPlaying = state.isPlaying;
+        loadCurrentTask(true);
+        state.pausedAt = resumeAt;
+        if (wasPlaying) {
+            state.startedAt = performance.now() / 1000 - resumeAt;
+            playMedia();
+        }
+        syncMediaToTime(resumeAt, true);
+        render();
+        return next;
+    }
+
+    async function requestFluidProxyUrl(rawPath) {
+        if (!state.fluidProxyEnabled || !rawPath || isImagePath(rawPath)) return '';
+        if (typeof window.electronAPI?.prepareFluidVideoPreview !== 'function') return '';
+        const key = normalizeCompatKey(rawPath);
+        if (!key || state.compatFailed.has(key) || state.fluidBypassed.has(key)) return '';
+        if (state.fluidUrlMap.has(key)) return state.fluidUrlMap.get(key);
+
+        let pending = state.fluidPending.get(key);
+        if (!pending) {
+            pending = Promise.resolve()
+                .then(() => window.electronAPI.prepareFluidVideoPreview(rawPath))
+                .catch(() => ({ ok: false }))
+                .finally(() => state.fluidPending.delete(key));
+            state.fluidPending.set(key, pending);
+        }
+        const res = await pending;
+        if (res?.ok && res.bypassed) {
+            state.fluidBypassed.add(key);
+            return '';
+        }
+        if (res?.ok && res.proxyPath) {
+            const proxyUrl = toPlayablePath(res.proxyPath);
+            if (proxyUrl) {
+                state.fluidUrlMap.set(key, proxyUrl);
+                return proxyUrl;
+            }
+        }
+        return '';
+    }
+
+    async function maybeUpgradeMediaToFluidProxy(media, rawPath) {
+        if (!state.fluidProxyEnabled || !media || !rawPath || isImagePath(rawPath)) return;
+        const key = normalizeCompatKey(rawPath);
+        if (!key || state.fluidUrlMap.has(key) || state.fluidBypassed.has(key)) return;
+        const proxyUrl = await requestFluidProxyUrl(rawPath);
+        if (!proxyUrl || !state.fluidProxyEnabled || !state.isOpen) return;
+        if (normalizeCompatKey(media.dataset.logicalSourcePath || '') !== key) return;
+        if (media.src === proxyUrl || media._rpv2AssignedUrl === proxyUrl) return;
+
+        const savedTime = media.currentTime || 0;
+        const wasPlaying = state.isPlaying && !media.paused;
+        const savedRate = media.playbackRate || 1;
+        media._rpv2AssignedUrl = proxyUrl;
+        media.src = proxyUrl;
+        media.load();
+        media.playbackRate = savedRate;
+        const restorePos = () => {
+            if (savedTime > 0.03) {
+                try { media.currentTime = Math.min(savedTime, Math.max(0, (media.duration || savedTime) - 0.02)); } catch (_) {}
+            }
+            if (wasPlaying && state.isPlaying) media.play().catch(() => {});
+            render();
+        };
+        media.addEventListener('loadedmetadata', restorePos, { once: true });
+    }
+
+    async function prewarmMultiPoolFluidProxies(task) {
+        if (!state.fluidProxyEnabled || !isMultiBackgroundTask(task)) return;
+        const pool = getEffectiveBgClipPool(task).slice(0, 8);
+        for (const clipPath of pool) {
+            if (!state.isOpen || !state.fluidProxyEnabled) break;
+            if (!clipPath || isImagePath(clipPath)) continue;
+            await requestFluidProxyUrl(clipPath);
+        }
     }
 
     function isDirectorySourcePath(rawPath) {
@@ -4203,6 +4489,8 @@
         setCvDragMode,
         getCvDragMode: () => state.cvDragMode,
         resetCvInnerMask,
+        toggleFluidProxyMode,
+        isFluidProxyEnabled: () => Boolean(state.fluidProxyEnabled),
     };
 
     if (document.readyState === 'loading') {

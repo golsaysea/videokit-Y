@@ -15862,16 +15862,28 @@ function _revealBuiltinDoveGifFolder() {
     return false;
 }
 
-function _applyCustomMediaToStickerOverlay(ov, mediaPath, keyMode = '') {
+function _applyCustomMediaToStickerOverlay(ov, mediaPath, keyMode = '', meta = null) {
     if (!ov || !mediaPath) return ov;
     const clean = String(mediaPath).trim();
     const isAnim = /\.(mp4|mov|webm|mkv|avi|gif)(\?|#|$)/i.test(clean);
-    const base = clean.split(/[/\\]/).pop() || '自定义贴纸';
+    const base = (meta && meta.assetName) ? String(meta.assetName).trim() : (clean.split(/[/\\]/).pop() || '自定义贴纸');
     ov.sticker_media_path = clean;
     ov.sticker_media_kind = isAnim ? 'video' : 'image';
     if (keyMode) ov.sticker_key_mode = keyMode;
     else if (!ov.sticker_key_mode) ov.sticker_key_mode = 'auto';
-    ov.name = `${isAnim ? '🎬' : '🖼️'} ${base}`;
+    if (ov.sticker_key_tolerance === undefined || !Number.isFinite(Number(ov.sticker_key_tolerance))) {
+        ov.sticker_key_tolerance = 36;
+    }
+    if (meta && typeof meta === 'object') {
+        ov.cloud_drive_file_id = meta.driveFileId ? String(meta.driveFileId) : '';
+        ov.cloud_asset_name = meta.assetName ? String(meta.assetName) : base;
+        ov.cloud_source_id = meta.sourceId ? String(meta.sourceId) : '';
+    }
+    if (isAnim) {
+        ov.cta_loop_anim = 'none';
+        ov.sticker_shadow = false;
+    }
+    ov.name = `${meta?.driveFileId ? '☁️' : (isAnim ? '🎬' : '🖼️')} ${base}`;
     ov.disabled = false;
     delete ov._exportImage;
     delete ov._framesDir;
@@ -15884,6 +15896,65 @@ function _applyCustomMediaToStickerOverlay(ov, mediaPath, keyMode = '') {
         delete ov._stickerKeyCanvas;
     }
     return ov;
+}
+
+const _cloudStickerRestoreInflight = new Map();
+async function _restoreMissingCloudStickerOverlays(tasks) {
+    if (typeof window === 'undefined' || !window.electronAPI?.apiCall) return 0;
+    const list = Array.isArray(tasks) ? tasks : [];
+    const missingByDriveId = new Map();
+    const existsFn = typeof window.electronAPI.fileExists === 'function'
+        ? (p) => window.electronAPI.fileExists(p)
+        : () => true;
+
+    for (const task of list) {
+        const overlays = Array.isArray(task?.overlays) ? task.overlays : [];
+        for (const ov of overlays) {
+            if (!ov || ov.type !== 'sticker' || !ov.cloud_drive_file_id) continue;
+            const curPath = String(ov.sticker_media_path || '').trim();
+            if (curPath && existsFn(curPath)) continue;
+            const fid = String(ov.cloud_drive_file_id).trim();
+            if (!fid) continue;
+            if (!missingByDriveId.has(fid)) {
+                missingByDriveId.set(fid, {
+                    driveFileId: fid,
+                    fileName: ov.cloud_asset_name || curPath.split(/[/\\]/).pop() || `${fid}.mp4`,
+                    targets: [],
+                });
+            }
+            missingByDriveId.get(fid).targets.push(ov);
+        }
+    }
+
+    if (missingByDriveId.size === 0) return 0;
+    let restoredCount = 0;
+    for (const [fid, entry] of missingByDriveId.entries()) {
+        try {
+            let pending = _cloudStickerRestoreInflight.get(fid);
+            if (!pending) {
+                pending = window.electronAPI.apiCall('cloud-assets/download', {
+                    driveFileId: entry.driveFileId,
+                    fileName: entry.fileName,
+                }).finally(() => _cloudStickerRestoreInflight.delete(fid));
+                _cloudStickerRestoreInflight.set(fid, pending);
+            }
+            const res = await pending;
+            if (res?.ok && res.localPath) {
+                for (const ov of entry.targets) {
+                    ov.sticker_media_path = res.localPath;
+                    restoredCount++;
+                }
+            }
+        } catch (_) {}
+    }
+    if (restoredCount > 0) {
+        window._reelsState?.stickerPanel?.refresh?.();
+        window.ReelsPreviewV2?.requestRender?.();
+    }
+    return restoredCount;
+}
+if (typeof window !== 'undefined') {
+    window.reelsRestoreMissingCloudStickers = _restoreMissingCloudStickerOverlays;
 }
 function _applyPanelScopeMode(panel, targetScope, {
     scopeId, applyAllId, legacyChkId = '',
@@ -19365,11 +19436,15 @@ class ReelsStickerPanel {
         this.linkedOverlayPanel = linkedOverlayPanel;
         this._selectedStickerId = null;
         this._activeCategory = 'all';
+        this._activeCloudCategory = 'all';
+        this._cloudLibrary = { sources: [], categories: [], items: [] };
+        this._downloadingCloudIds = new Set();
         this._clickMode = 'replace';
         this._syncing = false;
         this._renderUI();
         this._bindEvents();
         this.refresh();
+        this._loadCloudAssetLibrary();
     }
 
     _getStickerOverlays() {
@@ -19865,8 +19940,8 @@ class ReelsStickerPanel {
                     ? `🎛 当前: ${target.name || (meta ? `${meta.emoji} ${meta.label}` : '圣诞小图标')}`
                     : '🎛 尚未选中图标（点下方图标即可放置）';
             }
-            const sz = target ? Math.max(40, Math.min(800, Math.round(Number(target.w) || 250))) : 250;
-            const cx = target ? ((Number(target.x) || 0) + sz / 2) : 540;
+            const sz = target ? Math.max(40, Math.min(1200, Math.round(Number(target.w) || 250))) : 250;
+            const cx = target ? ((Number(target.x) || 0) + (Number(target.w) || sz) / 2) : 540;
             const cy = target ? ((Number(target.y) || 0) + (Number(target.h) || sz) / 2) : 355;
             setVal('rsp-size', sz);
             setVal('rsp-x', Math.round(cx - 540));
@@ -19890,13 +19965,19 @@ class ReelsStickerPanel {
             const customBar = this.container.querySelector('#rsp-custom-media-bar');
             const badgeEl = this.container.querySelector('#rsp-media-badge');
             const keySel = this.container.querySelector('#rsp-key-mode');
+            const keyTolEl = this.container.querySelector('#rsp-key-tol');
+            const keyTolNum = this.container.querySelector('#rsp-key-tol-num');
             const customMediaPath = String(target?.sticker_media_path || '').trim();
             if (customBar) customBar.style.display = customMediaPath ? 'flex' : 'none';
             if (badgeEl && customMediaPath) {
-                const baseName = customMediaPath.split(/[/\\]/).pop() || customMediaPath;
-                badgeEl.textContent = `${target.sticker_media_kind === 'video' ? '🎬' : '🖼️'} ${baseName}`;
+                const baseName = target?.cloud_asset_name || customMediaPath.split(/[/\\]/).pop() || customMediaPath;
+                const iconPrefix = target?.cloud_drive_file_id ? '☁️' : (target.sticker_media_kind === 'video' ? '🎬' : '🖼️');
+                badgeEl.textContent = `${iconPrefix} ${baseName}`;
             }
             if (keySel) keySel.value = target?.sticker_key_mode || 'auto';
+            const tolVal = Math.max(8, Math.min(95, Math.round(Number(target?.sticker_key_tolerance) || 36)));
+            if (keyTolEl) keyTolEl.value = String(tolVal);
+            if (keyTolNum) keyTolNum.value = String(tolVal);
             const holidayQuickEl = this.container.querySelector('#rsp-holiday-quick');
             if (holidayQuickEl) holidayQuickEl.style.display = isPet ? 'none' : '';
             const neonTextEl = this.container.querySelector('#rsp-sticker-text');
@@ -20024,16 +20105,25 @@ class ReelsStickerPanel {
                 <button type="button" id="rsp-import-media-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;font-weight:700;background:rgba(56,189,248,0.22);color:#bae6fd;border:1px solid #38bdf8;border-radius:6px;cursor:pointer;white-space:nowrap;" title="导入 Runway/可灵/即梦/CapCut 导出的 MP4/WebM/GIF/PNG 贴纸并自动去白底/黑底/绿幕">📁 导入视频/PNG</button>
                 <button type="button" id="rsp-clear-btn" class="rop-btn" style="padding:4px 8px;font-size:10.5px;background:rgba(239,68,68,0.16);color:#fca5a5;border:1px solid rgba(239,68,68,0.4);border-radius:6px;cursor:pointer;white-space:nowrap;" title="清空当前任务及同步范围中的全部小图标">🗑️ 清空</button>
             </div>
-            <div id="rsp-custom-media-bar" style="display:none;align-items:center;gap:5px;flex-wrap:wrap;padding:5px 7px;border-radius:6px;background:rgba(14,116,144,0.18);border:1px solid rgba(56,189,248,0.38);">
-                <span id="rsp-media-badge" style="font-size:10.5px;color:#e0f2fe;flex:1;min-width:95px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🎬 自定义素材</span>
-                <select id="rsp-key-mode" class="rop-select" style="width:136px;font-size:10.5px;padding:2px 5px;" title="去除视频或图片纯色背景底色">
-                    <option value="auto">✨ 智能识别去底</option>
-                    <option value="white">⬜ 去纯白底(护白羽)</option>
-                    <option value="black">⬛ 去纯黑底</option>
-                    <option value="green">🟩 绿幕抠像</option>
-                    <option value="none">🖼️ 保留原图透明</option>
-                </select>
-                <button type="button" id="rsp-clear-media-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;border-radius:5px;border:1px solid #475569;color:#e2e8f0;background:transparent;cursor:pointer;">↩️ 恢复内置</button>
+            <div id="rsp-custom-media-bar" style="display:none;flex-direction:column;gap:5px;padding:6px 8px;border-radius:6px;background:rgba(14,116,144,0.18);border:1px solid rgba(56,189,248,0.38);">
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;width:100%;">
+                    <span id="rsp-media-badge" style="font-size:10.5px;font-weight:600;color:#e0f2fe;flex:1;min-width:95px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🎬 自定义素材</span>
+                    <select id="rsp-key-mode" class="rop-select" style="width:152px;font-size:10.5px;padding:2px 5px;" title="WebGL GPU 实时抠像模式：支持自动绿幕识别、消绿边与纯色去底">
+                        <option value="auto">✨ 智能识别抠图(推荐)</option>
+                        <option value="green">🟩 绿幕专业抠像(GPU消绿)</option>
+                        <option value="black">⬛ 去纯黑底</option>
+                        <option value="white">⬜ 去纯白底(护白羽)</option>
+                        <option value="none">🖼️ 保留原片/透明通道</option>
+                    </select>
+                    <button type="button" id="rsp-clear-media-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;border-radius:5px;border:1px solid #475569;color:#e2e8f0;background:transparent;cursor:pointer;">↩️ 恢复内置</button>
+                </div>
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;width:100%;">
+                    <span style="font-size:10px;color:#bae6fd;white-space:nowrap;">抠像容差</span>
+                    <input type="range" id="rsp-key-tol" class="rop-range" min="8" max="95" step="1" value="36" style="flex:1;min-width:65px;">
+                    <input type="number" id="rsp-key-tol-num" class="rop-num-readout rop-num-short" min="8" max="95" step="1" value="36" style="width:44px;">
+                    <button type="button" id="rsp-fit-fullscreen-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;border-radius:5px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.55);color:#a7f3d0;cursor:pointer;white-space:nowrap;" title="将绿幕特效小视频一键铺满整个视频画布">⛶ 铺满全屏</button>
+                    <button type="button" id="rsp-fit-iconbox-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;border-radius:5px;background:rgba(15,23,42,0.55);border:1px solid #475569;color:#cbd5e1;cursor:pointer;white-space:nowrap;" title="恢复为小图标悬浮框尺寸">🔲 图标框</button>
+                </div>
             </div>
             <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;align-items:center;">
                 <button type="button" class="rop-btn rsp-builtin-dove-btn" data-dove-preset="dove_envelope_hover" style="padding:3px 7px;font-size:10px;font-weight:700;border-radius:6px;background:rgba(56,189,248,0.18);color:#e0f2fe;border:1px solid rgba(56,189,248,0.48);cursor:pointer;" title="一键添加 FB 1350050363840120 同款写实白鸽(含红丝带信封)飞入悬停透明 GIF">🕊️ 写实飞入信鸽GIF(FB同款)</button>
@@ -20064,6 +20154,28 @@ class ReelsStickerPanel {
                     tabTitle: '立即将当前小图标同步应用到本标签页的全部任务',
                     extraHtml: layerAndActionHtml,
                 })}
+
+                <details class="rop-scroll-accordion rdp-accordion" id="rsp-acc-cloud" open>
+                    <summary>
+                        <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span id="rsp-cloud-title-text">☁️ 云端谷歌素材库 (内部图标 / 绿幕视频自动抠图 · 0打包进软件)</span></span>
+                    </summary>
+                    <div class="rop-scroll-acc-body" style="gap:6px;">
+                        <div style="display:flex;gap:4px;align-items:center;">
+                            <input type="text" id="rsp-cloud-url-input" class="rop-input" placeholder="粘贴 Google Drive 文件夹或文件共享链接（不打包进安装包）..." style="flex:1;min-width:0;font-size:10.5px;padding:4px 7px;border-radius:6px;border:1px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.82);color:#f8fafc;">
+                            <button type="button" id="rsp-cloud-add-btn" class="rop-btn" style="padding:4px 8px;font-size:10.5px;font-weight:700;border-radius:6px;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;border:1px solid #7dd3fc;cursor:pointer;white-space:nowrap;">🔗 识别链接</button>
+                            <button type="button" id="rsp-cloud-refresh-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;border-radius:6px;background:rgba(15,23,42,0.6);color:#bae6fd;border:1px solid #334155;cursor:pointer;" title="重新扫描全部已绑定的谷歌云盘文件夹">↻</button>
+                            <button type="button" id="rsp-cloud-cache-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;border-radius:6px;background:rgba(15,23,42,0.6);color:#cbd5e1;border:1px solid #334155;cursor:pointer;" title="打开本地云端素材按需缓存文件夹">📂</button>
+                        </div>
+                        <div id="rsp-cloud-status" style="display:none;font-size:10.5px;padding:4px 7px;border-radius:5px;background:rgba(15,23,42,0.65);color:#bae6fd;border:1px solid rgba(56,189,248,0.28);"></div>
+                        <div id="rsp-cloud-sources-wrap" style="display:none;gap:4px;flex-wrap:wrap;align-items:center;"></div>
+                        <div id="rsp-cloud-cats-wrap" style="display:none;gap:4px;flex-wrap:wrap;"></div>
+                        <div id="rsp-cloud-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:230px;overflow-y:auto;padding-right:2px;">
+                            <div style="grid-column:1/-1;font-size:10.5px;color:#94a3b8;padding:6px 8px;border-radius:6px;background:rgba(15,23,42,0.45);border:1px dashed rgba(148,163,184,0.25);">
+                                💡 粘贴内部 Google Drive 共享文件夹链接（右键云盘文件夹 → 共享 → 知道链接的任何人），软件会自动识别子文件夹分类、绿幕小视频与图标；点击按需下载到本地缓存并自动启用 GPU 绿幕抠像叠加，内部素材绝不打包进软件！
+                            </div>
+                        </div>
+                    </div>
+                </details>
 
                 <details class="rop-scroll-accordion rdp-accordion" id="rsp-acc-catalog" open>
                     <summary>
@@ -20142,8 +20254,8 @@ class ReelsStickerPanel {
                         </div>
                         <div class="rop-row rop-num-row">
                             <label>大小</label>
-                            <input type="range" id="rsp-size" class="rop-range" min="40" max="800" step="5" value="250">
-                            <input type="number" class="rop-num-readout rop-num-short" data-sticker-link="rsp-size" min="40" max="800" step="5" value="250">
+                            <input type="range" id="rsp-size" class="rop-range" min="40" max="1200" step="5" value="250">
+                            <input type="number" class="rop-num-readout rop-num-short" data-sticker-link="rsp-size" min="40" max="1200" step="5" value="250">
                             <span style="font-size:10px;color:var(--text-muted);">px</span>
                         </div>
                         <div class="rop-row rop-num-row">
@@ -20297,7 +20409,45 @@ class ReelsStickerPanel {
         q('#rsp-key-mode')?.addEventListener('change', (e) => {
             this._syncToStickerOverlay((ov) => {
                 ov.sticker_key_mode = e.target.value || 'auto';
-            });
+            }, { livePreview: true });
+        });
+        const applyKeyTolerance = (rawVal) => {
+            const tol = Math.max(8, Math.min(95, Math.round(Number(rawVal) || 36)));
+            const rEl = q('#rsp-key-tol');
+            const nEl = q('#rsp-key-tol-num');
+            if (rEl) rEl.value = String(tol);
+            if (nEl) nEl.value = String(tol);
+            this._syncToStickerOverlay((ov) => {
+                ov.sticker_key_tolerance = tol;
+            }, { livePreview: true });
+        };
+        q('#rsp-key-tol')?.addEventListener('input', (e) => applyKeyTolerance(e.target.value));
+        q('#rsp-key-tol-num')?.addEventListener('input', (e) => applyKeyTolerance(e.target.value));
+        q('#rsp-fit-fullscreen-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            const targetW = (typeof window !== 'undefined' && window._reelsState?.targetWidth) || 1080;
+            const targetH = (typeof window !== 'undefined' && window._reelsState?.targetHeight) || 1920;
+            this._syncToStickerOverlay((ov) => {
+                ov.x = 0;
+                ov.y = 0;
+                ov.w = targetW;
+                ov.h = targetH;
+                ov.rotation = 0;
+                ov.sticker_cover_canvas = true;
+                ov.cta_loop_anim = 'none';
+                ov.anim_in_type = 'none';
+                ov.sticker_shadow = false;
+            }, { structuralChange: true, livePreview: true });
+        });
+        q('#rsp-fit-iconbox-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            this._syncToStickerOverlay((ov) => {
+                ov.w = 280;
+                ov.h = 280;
+                ov.x = Math.round(540 - 140);
+                ov.y = 220;
+                ov.sticker_cover_canvas = false;
+            }, { structuralChange: true, livePreview: true });
         });
         q('#rsp-clear-media-btn')?.addEventListener('click', (e) => {
             e.preventDefault();
@@ -20305,8 +20455,36 @@ class ReelsStickerPanel {
                 const fallbackMeta = window.HOLIDAY_ICON_MAP?.[ov.sticker_kind];
                 ov.sticker_media_path = '';
                 ov.sticker_media_kind = '';
+                ov.sticker_cover_canvas = false;
+                ov.cloud_drive_file_id = '';
+                ov.cloud_asset_name = '';
+                ov.cloud_source_id = '';
                 if (fallbackMeta) ov.name = `${fallbackMeta.emoji} ${fallbackMeta.label}`;
             }, { structuralChange: true });
+        });
+
+        q('#rsp-cloud-add-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            this._handleAddCloudUrl();
+        });
+        q('#rsp-cloud-url-input')?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                this._handleAddCloudUrl();
+            }
+        });
+        q('#rsp-cloud-refresh-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            this._handleRefreshCloudSources();
+        });
+        q('#rsp-cloud-cache-btn')?.addEventListener('click', async (e) => {
+            e.preventDefault();
+            try {
+                const res = await window.electronAPI?.apiCall?.('cloud-assets/cache-dir', {});
+                if (res?.dir && window.electronAPI?.showItemInFolder) {
+                    window.electronAPI.showItemInFolder(res.dir);
+                }
+            } catch (_) {}
         });
 
         q('#rsp-clear-btn')?.addEventListener('click', (e) => {
@@ -20383,13 +20561,14 @@ class ReelsStickerPanel {
                 const val = Number(raw);
                 this._syncToStickerOverlay((ov) => {
                     if (rangeId === 'rsp-size') {
-                        const sz = Math.max(40, Math.min(900, Math.round(val || 250)));
+                        const sz = Math.max(40, Math.min(1200, Math.round(val || 250)));
                         const cx = (Number(ov.x) || 0) + (Number(ov.w) || sz) / 2;
                         const cy = (Number(ov.y) || 0) + (Number(ov.h) || sz) / 2;
                         ov.w = sz;
                         ov.h = sz;
                         ov.x = Math.round(cx - sz / 2);
                         ov.y = Math.round(cy - sz / 2);
+                        ov.sticker_cover_canvas = false;
                     } else if (rangeId === 'rsp-x') {
                         ov.x = Math.round(540 + (val || 0) - (Number(ov.w) || 250) / 2);
                     } else if (rangeId === 'rsp-y') {
@@ -20562,6 +20741,313 @@ class ReelsStickerPanel {
             };
             window.addEventListener('reels-intro-assets-ready', this._onIntroAssetsReady);
         }
+    }
+
+    _setCloudStatus(text, tone = 'info') {
+        const el = this.container?.querySelector('#rsp-cloud-status');
+        if (!el) return;
+        if (!text) {
+            el.style.display = 'none';
+            el.textContent = '';
+            return;
+        }
+        el.style.display = 'block';
+        el.textContent = text;
+        if (tone === 'error') {
+            el.style.background = 'rgba(127,29,29,0.35)';
+            el.style.borderColor = 'rgba(248,113,113,0.45)';
+            el.style.color = '#fecaca';
+        } else if (tone === 'success') {
+            el.style.background = 'rgba(20,83,45,0.35)';
+            el.style.borderColor = 'rgba(74,222,128,0.45)';
+            el.style.color = '#bbf7d0';
+        } else {
+            el.style.background = 'rgba(15,23,42,0.65)';
+            el.style.borderColor = 'rgba(56,189,248,0.28)';
+            el.style.color = '#bae6fd';
+        }
+    }
+
+    async _loadCloudAssetLibrary() {
+        if (typeof window === 'undefined' || typeof window.electronAPI?.apiCall !== 'function') return;
+        try {
+            const res = await window.electronAPI.apiCall('cloud-assets/list', {});
+            if (res?.ok) {
+                this._cloudLibrary = {
+                    sources: Array.isArray(res.sources) ? res.sources : [],
+                    categories: Array.isArray(res.categories) ? res.categories : [],
+                    items: Array.isArray(res.items) ? res.items : [],
+                };
+                this._renderCloudAssetLibrary();
+            }
+        } catch (_) {}
+    }
+
+    async _handleAddCloudUrl() {
+        const inp = this.container?.querySelector('#rsp-cloud-url-input');
+        const btn = this.container?.querySelector('#rsp-cloud-add-btn');
+        const url = String(inp?.value || '').trim();
+        if (!url) {
+            this._setCloudStatus('⚠️ 请先粘贴 Google Drive 文件夹或文件的共享链接', 'error');
+            return;
+        }
+        if (typeof window.electronAPI?.apiCall !== 'function') {
+            this._setCloudStatus('⚠️ 当前环境不支持云盘连接（请在桌面客户端中使用）', 'error');
+            return;
+        }
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = '⏳ 识别中...';
+        }
+        this._setCloudStatus('☁️ 正在读取 Google Drive 共享目录与分类...', 'info');
+        try {
+            const res = await window.electronAPI.apiCall('cloud-assets/add-source', { url });
+            if (!res?.ok) {
+                this._setCloudStatus(`❌ ${res?.reason || '识别失败，请确认链接已设为「知道链接的任何人可查看」'}`, 'error');
+                return;
+            }
+            if (inp) inp.value = '';
+            this._cloudLibrary = {
+                sources: Array.isArray(res.sources) ? res.sources : [],
+                categories: Array.isArray(res.categories) ? res.categories : [],
+                items: Array.isArray(res.items) ? res.items : [],
+            };
+            this._activeCloudCategory = 'all';
+            this._renderCloudAssetLibrary();
+            this._setCloudStatus(`✅ 已识别「${res.addedSource?.title || '云端素材库'}」共 ${res.addedSource?.itemCount || 0} 款素材（点击任意卡片即按需下载并自动抠像叠加）`, 'success');
+        } catch (err) {
+            this._setCloudStatus(`❌ 识别异常: ${err?.message || err}`, 'error');
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = '🔗 识别链接';
+            }
+        }
+    }
+
+    async _handleRefreshCloudSources() {
+        if (typeof window.electronAPI?.apiCall !== 'function') return;
+        if (!this._cloudLibrary?.sources?.length) {
+            await this._loadCloudAssetLibrary();
+            return;
+        }
+        const btn = this.container?.querySelector('#rsp-cloud-refresh-btn');
+        if (btn) btn.disabled = true;
+        this._setCloudStatus('🔄 正在同步刷新全部云盘文件夹最新素材...', 'info');
+        try {
+            const res = await window.electronAPI.apiCall('cloud-assets/refresh-all', {});
+            if (res?.ok) {
+                this._cloudLibrary = {
+                    sources: Array.isArray(res.sources) ? res.sources : [],
+                    categories: Array.isArray(res.categories) ? res.categories : [],
+                    items: Array.isArray(res.items) ? res.items : [],
+                };
+                this._renderCloudAssetLibrary();
+                if (Array.isArray(res.errors) && res.errors.length > 0) {
+                    this._setCloudStatus(`⚠️ 已刷新，部分链接异常: ${res.errors[0]}`, 'error');
+                } else {
+                    this._setCloudStatus(`✅ 云端素材库已刷新（共 ${this._cloudLibrary.items.length} 款素材）`, 'success');
+                }
+            }
+        } catch (err) {
+            this._setCloudStatus(`❌ 刷新失败: ${err?.message || err}`, 'error');
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    async _handleRemoveCloudSource(sourceId) {
+        if (!sourceId || typeof window.electronAPI?.apiCall !== 'function') return;
+        try {
+            const res = await window.electronAPI.apiCall('cloud-assets/remove-source', { sourceId });
+            if (res?.ok) {
+                this._cloudLibrary = {
+                    sources: Array.isArray(res.sources) ? res.sources : [],
+                    categories: Array.isArray(res.categories) ? res.categories : [],
+                    items: Array.isArray(res.items) ? res.items : [],
+                };
+                this._activeCloudCategory = 'all';
+                this._renderCloudAssetLibrary();
+                this._setCloudStatus('已移除该云端链接绑定（本地已缓存文件不受影响）', 'info');
+            }
+        } catch (_) {}
+    }
+
+    _renderCloudAssetLibrary() {
+        if (!this.container) return;
+        const titleEl = this.container.querySelector('#rsp-cloud-title-text');
+        const sourcesWrap = this.container.querySelector('#rsp-cloud-sources-wrap');
+        const catsWrap = this.container.querySelector('#rsp-cloud-cats-wrap');
+        const grid = this.container.querySelector('#rsp-cloud-grid');
+        if (!grid) return;
+
+        const { sources = [], categories = [], items = [] } = this._cloudLibrary || {};
+        const greenCount = items.filter(i => i.mediaKind === 'video').length;
+        if (titleEl) {
+            titleEl.textContent = items.length > 0
+                ? `☁️ 云端内部素材库 (${items.length}款 · 动态/绿幕${greenCount}款 · 0打包)`
+                : '☁️ 云端谷歌素材库 (内部图标 / 绿幕视频自动抠图 · 0打包进软件)';
+        }
+
+        if (sourcesWrap) {
+            if (sources.length > 0) {
+                sourcesWrap.style.display = 'flex';
+                sourcesWrap.innerHTML = sources.map(s => `
+                    <span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;padding:2px 6px;border-radius:999px;background:rgba(14,116,144,0.24);border:1px solid rgba(56,189,248,0.4);color:#e0f2fe;">
+                        <span>📁 ${_esc(s.title)} (${Number(s.itemCount) || 0})</span>
+                        <button type="button" class="rsp-cloud-rm-src" data-source-id="${_esc(s.id)}" title="解绑该云端链接" style="border:none;background:transparent;color:#fca5a5;cursor:pointer;padding:0 2px;font-size:11px;line-height:1;">×</button>
+                    </span>
+                `).join('');
+                sourcesWrap.querySelectorAll('.rsp-cloud-rm-src').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        this._handleRemoveCloudSource(btn.dataset.sourceId);
+                    });
+                });
+            } else {
+                sourcesWrap.style.display = 'none';
+                sourcesWrap.innerHTML = '';
+            }
+        }
+
+        if (catsWrap) {
+            if (items.length > 0) {
+                catsWrap.style.display = 'flex';
+                const chips = [
+                    { id: 'all', label: `全部 (${items.length})` },
+                    { id: '__video__', label: `🎬 绿幕/小视频 (${items.filter(i => i.mediaKind === 'video').length})` },
+                    { id: '__image__', label: `🖼️ 图标/PNG (${items.filter(i => i.mediaKind === 'image').length})` },
+                    ...categories.map(c => ({ id: c, label: `${c} (${items.filter(i => i.category === c).length})` })),
+                ];
+                catsWrap.innerHTML = chips.map(ch => {
+                    const act = this._activeCloudCategory === ch.id;
+                    return `<button type="button" class="rop-btn rsp-cloud-cat-chip" data-cloud-cat="${_esc(ch.id)}" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid ${act ? '#38bdf8' : '#475569'};background:${act ? 'rgba(56,189,248,0.22)' : 'transparent'};color:${act ? '#e0f2fe' : '#cbd5e1'};cursor:pointer;">${_esc(ch.label)}</button>`;
+                }).join('');
+                catsWrap.querySelectorAll('.rsp-cloud-cat-chip').forEach(chip => {
+                    chip.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        this._activeCloudCategory = chip.dataset.cloudCat || 'all';
+                        this._renderCloudAssetLibrary();
+                    });
+                });
+            } else {
+                catsWrap.style.display = 'none';
+                catsWrap.innerHTML = '';
+            }
+        }
+
+        if (items.length === 0) {
+            grid.innerHTML = `
+                <div style="grid-column:1/-1;font-size:10.5px;color:#94a3b8;padding:6px 8px;border-radius:6px;background:rgba(15,23,42,0.45);border:1px dashed rgba(148,163,184,0.25);">
+                    💡 粘贴内部 Google Drive 共享文件夹链接（右键云盘文件夹 → 共享 → 知道链接的任何人），软件会自动识别子文件夹分类、绿幕小视频与图标；点击按需下载到本地缓存并自动启用 GPU 绿幕抠像叠加，内部素材绝不打包进软件！
+                </div>
+            `;
+            return;
+        }
+
+        const filtered = items.filter((item) => {
+            if (this._activeCloudCategory === 'all') return true;
+            if (this._activeCloudCategory === '__video__') return item.mediaKind === 'video';
+            if (this._activeCloudCategory === '__image__') return item.mediaKind === 'image';
+            return item.category === this._activeCloudCategory;
+        });
+
+        const toUrl = (p) => (typeof window.electronAPI?.toFileUrl === 'function' ? window.electronAPI.toFileUrl(p) : p);
+        grid.innerHTML = filtered.map((item) => {
+            const isDownloading = this._downloadingCloudIds.has(item.id);
+            const thumbSrc = (item.cached && item.localPath && item.mediaKind === 'image')
+                ? toUrl(item.localPath)
+                : (item.thumbnailUrl || '');
+            const kindTag = item.isGreenScreen
+                ? '🟩 绿幕'
+                : (item.mediaKind === 'video' ? '🎬 视频' : '🖼️ 图标');
+            const stateTag = isDownloading
+                ? '⏳ 下载中'
+                : (item.cached ? '✓ 已缓存' : '☁️ 云端');
+            const stateColor = isDownloading ? '#fde047' : (item.cached ? '#86efac' : '#7dd3fc');
+            return `
+                <button type="button" class="rsp-cloud-asset-card" data-cloud-id="${_esc(item.id)}" style="display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:5px;border-radius:8px;border:1px solid ${item.cached ? 'rgba(56,189,248,0.38)' : 'rgba(255,255,255,0.12)'};background:rgba(15,23,42,0.6);color:#f8fafc;cursor:pointer;text-align:left;min-width:0;">
+                    <div style="position:relative;width:100%;height:54px;border-radius:5px;background:rgba(2,6,23,0.75);display:flex;align-items:center;justify-content:center;overflow:hidden;">
+                        ${thumbSrc
+                            ? `<img src="${_esc(thumbSrc)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="max-width:100%;max-height:100%;object-fit:contain;" onerror="this.style.display='none'">`
+                            : `<span style="font-size:20px;">${item.mediaKind === 'video' ? '🎬' : '🖼️'}</span>`}
+                        <span style="position:absolute;left:3px;top:3px;font-size:9px;padding:1px 4px;border-radius:4px;background:rgba(15,23,42,0.85);color:#f8fafc;">${kindTag}</span>
+                        <span style="position:absolute;right:3px;bottom:3px;font-size:9px;padding:1px 4px;border-radius:4px;background:rgba(15,23,42,0.88);color:${stateColor};">${stateTag}</span>
+                    </div>
+                    <div style="font-size:10px;font-weight:600;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${_esc(item.name)}">${_esc(item.displayName || item.name)}</div>
+                </button>
+            `;
+        }).join('');
+
+        grid.querySelectorAll('.rsp-cloud-asset-card').forEach((card) => {
+            card.addEventListener('click', (e) => {
+                e.preventDefault();
+                const hit = (this._cloudLibrary?.items || []).find(i => i.id === card.dataset.cloudId);
+                if (hit) this._applyCloudAssetItem(hit);
+            });
+        });
+    }
+
+    async _applyCloudAssetItem(item) {
+        if (!item || this._downloadingCloudIds.has(item.id)) return;
+        let localPath = item.cached && item.localPath ? item.localPath : '';
+        if (localPath && typeof window.electronAPI?.fileExists === 'function' && !window.electronAPI.fileExists(localPath)) {
+            localPath = '';
+        }
+
+        if (!localPath) {
+            if (typeof window.electronAPI?.apiCall !== 'function') return;
+            this._downloadingCloudIds.add(item.id);
+            this._renderCloudAssetLibrary();
+            this._setCloudStatus(`⏳ 正在按需下载云端素材「${item.displayName || item.name}」到本地缓存...`, 'info');
+            try {
+                const res = await window.electronAPI.apiCall('cloud-assets/download', {
+                    id: item.id,
+                    driveFileId: item.driveFileId,
+                    fileName: item.name,
+                    directUrl: item.directUrl,
+                });
+                if (!res?.ok || !res.localPath) {
+                    this._setCloudStatus(`❌ 下载失败: ${res?.reason || '请检查共享链接权限'}`, 'error');
+                    return;
+                }
+                localPath = res.localPath;
+                item.cached = true;
+                item.localPath = localPath;
+                this._setCloudStatus(`✅ 已缓存并叠加「${item.displayName || item.name}」${item.mediaKind === 'video' ? '（已自动开启 GPU 绿幕抠像）' : ''}`, 'success');
+            } catch (err) {
+                this._setCloudStatus(`❌ 下载异常: ${err?.message || err}`, 'error');
+                return;
+            } finally {
+                this._downloadingCloudIds.delete(item.id);
+                this._renderCloudAssetLibrary();
+            }
+        }
+
+        this._ensureStickerMasterEnabled();
+        if (this._clickMode === 'add' || !this._getSelectedSticker()) {
+            this.addOrApplySticker('jingle_bell', { forceNew: true });
+        }
+        const preferredKeyMode = item.recommendedKeyMode || (item.isGreenScreen ? 'green' : 'auto');
+        this._syncToStickerOverlay((ov) => {
+            _applyCustomMediaToStickerOverlay(ov, localPath, preferredKeyMode, {
+                driveFileId: item.driveFileId,
+                assetName: item.name,
+                sourceId: item.sourceId,
+                isGreenScreen: item.isGreenScreen,
+            });
+            if (item.mediaKind === 'video') {
+                ov.anim_in_type = 'none';
+                ov.cta_loop_anim = 'none';
+                ov.sticker_shadow = false;
+                if ((Number(ov.w) || 250) < 320 && !ov.sticker_cover_canvas) {
+                    ov.w = 380;
+                    ov.h = 380;
+                    ov.x = Math.round(540 - 190);
+                }
+            }
+        }, { structuralChange: true, livePreview: true });
     }
 
     _repaintCatalogThumbnails(grid) {

@@ -3814,8 +3814,8 @@ function createStickerOverlay(opts = {}) {
     const meta = (typeof window !== 'undefined' && window.HOLIDAY_ICON_MAP && window.HOLIDAY_ICON_MAP[kind]) || null;
     const defaultLabel = meta ? `${meta.emoji} ${meta.label}` : `🎄 ${kind}`;
     const defaultSize = isLux ? 380 : 260;
-    const size = Math.max(48, Math.min(800, Number(opts.w ?? opts.size ?? defaultSize) || defaultSize));
-    const h = Math.max(48, Math.min(800, Number(opts.h ?? size) || size));
+    const size = Math.max(48, Math.min(2400, Number(opts.w ?? opts.size ?? defaultSize) || defaultSize));
+    const h = Math.max(48, Math.min(2400, Number(opts.h ?? size) || size));
     return {
         id: opts.id || ('ov_stk_' + Math.random().toString(36).slice(2, 8)),
         type: 'sticker',
@@ -3834,6 +3834,10 @@ function createStickerOverlay(opts = {}) {
         sticker_media_kind: opts.sticker_media_kind ? String(opts.sticker_media_kind) : '',
         sticker_key_mode: opts.sticker_key_mode || 'auto',
         sticker_key_tolerance: opts.sticker_key_tolerance !== undefined ? Number(opts.sticker_key_tolerance) : 36,
+        sticker_cover_canvas: Boolean(opts.sticker_cover_canvas),
+        cloud_drive_file_id: opts.cloud_drive_file_id ? String(opts.cloud_drive_file_id) : '',
+        cloud_asset_name: opts.cloud_asset_name ? String(opts.cloud_asset_name) : '',
+        cloud_source_id: opts.cloud_source_id ? String(opts.cloud_source_id) : '',
         sticker_shadow: opts.sticker_shadow !== undefined ? Boolean(opts.sticker_shadow) : !isLux,
         sticker_sparkles: Boolean(opts.sticker_sparkles),
         x: opts.x !== undefined ? Number(opts.x) : (isLux ? Math.round(540 - size / 2) : 410),
@@ -5165,6 +5169,202 @@ function _applyOverlayInOutAnim(ctx, ov, currentTime, start, end, centerX, cente
 }
 
 const _stickerStaticKeyCache = new Map();
+const _stickerAutoModeProbeCache = new Map();
+let _stickerAutoProbeCanvas = null;
+let _stickerAutoProbeCtx = null;
+let _webglGreenChromaEngine = null;
+let _webglGreenChromaDisabled = false;
+
+function _probeStickerAutoKeyModeFast(drawable, mediaKey = '') {
+    if (mediaKey && _stickerAutoModeProbeCache.has(mediaKey)) {
+        return _stickerAutoModeProbeCache.get(mediaKey);
+    }
+    if (!drawable || typeof document === 'undefined' || !document.createElement) return '';
+    try {
+        if (!_stickerAutoProbeCanvas) {
+            _stickerAutoProbeCanvas = document.createElement('canvas');
+            if (_stickerAutoProbeCanvas) {
+                _stickerAutoProbeCanvas.width = 16;
+                _stickerAutoProbeCanvas.height = 16;
+                _stickerAutoProbeCtx = _stickerAutoProbeCanvas.getContext?.('2d', { willReadFrequently: true }) || null;
+            }
+        }
+        if (!_stickerAutoProbeCtx) return '';
+        _stickerAutoProbeCtx.clearRect(0, 0, 16, 16);
+        _stickerAutoProbeCtx.drawImage(drawable, 0, 0, 16, 16);
+        const probeImg = _stickerAutoProbeCtx.getImageData(0, 0, 16, 16);
+        if (!probeImg?.data) return '';
+        const detected = _detectStickerAutoKeyMode(probeImg.data, 16, 16);
+        if (mediaKey) {
+            if (_stickerAutoModeProbeCache.size >= 128) {
+                const oldest = _stickerAutoModeProbeCache.keys().next().value;
+                _stickerAutoModeProbeCache.delete(oldest);
+            }
+            _stickerAutoModeProbeCache.set(mediaKey, detected);
+        }
+        return detected;
+    } catch (_) {
+        return '';
+    }
+}
+
+function _getWebglGreenChromaEngine() {
+    if (_webglGreenChromaDisabled) return null;
+    if (_webglGreenChromaEngine) return _webglGreenChromaEngine;
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    try {
+        const canvas = document.createElement('canvas');
+        if (!canvas || typeof canvas.getContext !== 'function') {
+            _webglGreenChromaDisabled = true;
+            return null;
+        }
+        const gl = canvas.getContext('webgl', {
+            alpha: true,
+            premultipliedAlpha: false,
+            antialias: false,
+            depth: false,
+            stencil: false,
+            preserveDrawingBuffer: true,
+        });
+        if (!gl) {
+            _webglGreenChromaDisabled = true;
+            return null;
+        }
+
+        const vsSrc = [
+            'attribute vec2 a_pos;',
+            'varying vec2 v_uv;',
+            'void main() {',
+            '    v_uv = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);',
+            '    gl_Position = vec4(a_pos, 0.0, 1.0);',
+            '}',
+        ].join('\n');
+
+        const fsSrc = [
+            'precision mediump float;',
+            'varying vec2 v_uv;',
+            'uniform sampler2D u_tex;',
+            'uniform float u_tolG;',
+            'uniform float u_softLow;',
+            'void main() {',
+            '    vec4 c = texture2D(u_tex, v_uv);',
+            '    if (c.a <= 0.001) { gl_FragColor = vec4(0.0); return; }',
+            '    float rbMax = max(c.r, c.b);',
+            '    float excess = c.g - rbMax;',
+            '    float minG = 55.0 / 255.0;',
+            '    if (excess > u_tolG && c.g > minG) {',
+            '        gl_FragColor = vec4(c.r, min(c.g, rbMax), c.b, 0.0);',
+            '    } else if (excess > u_softLow && c.g > minG) {',
+            '        float span = max(0.0039, u_tolG - u_softLow);',
+            '        float factor = clamp(1.0 - (excess - u_softLow) / span, 0.0, 1.0);',
+            '        float cleanG = min(c.g, rbMax + (2.0 / 255.0));',
+            '        gl_FragColor = vec4(c.r, cleanG, c.b, c.a * factor * factor);',
+            '    } else {',
+            '        gl_FragColor = c;',
+            '    }',
+            '}',
+        ].join('\n');
+
+        const compile = (type, src) => {
+            const sh = gl.createShader(type);
+            gl.shaderSource(sh, src);
+            gl.compileShader(sh);
+            if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+                gl.deleteShader(sh);
+                return null;
+            }
+            return sh;
+        };
+        const vs = compile(gl.VERTEX_SHADER, vsSrc);
+        const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+        if (!vs || !fs) {
+            _webglGreenChromaDisabled = true;
+            return null;
+        }
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+            _webglGreenChromaDisabled = true;
+            return null;
+        }
+
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+        canvas.addEventListener?.('webglcontextlost', (e) => {
+            e?.preventDefault?.();
+            _webglGreenChromaEngine = null;
+        });
+
+        _webglGreenChromaEngine = {
+            canvas,
+            gl,
+            prog,
+            buf,
+            tex,
+            locPos: gl.getAttribLocation(prog, 'a_pos'),
+            locTex: gl.getUniformLocation(prog, 'u_tex'),
+            locTolG: gl.getUniformLocation(prog, 'u_tolG'),
+            locSoftLow: gl.getUniformLocation(prog, 'u_softLow'),
+            lastSig: '',
+        };
+        return _webglGreenChromaEngine;
+    } catch (_) {
+        _webglGreenChromaDisabled = true;
+        return null;
+    }
+}
+
+function _renderGreenChromaKeyWebGL(drawable, kw, kh, tolerance, frameSig = '') {
+    const engine = _getWebglGreenChromaEngine();
+    if (!engine) return null;
+    if (frameSig && engine.lastSig === frameSig && engine.canvas.width === kw && engine.canvas.height === kh) {
+        return engine.canvas;
+    }
+    const { canvas, gl, prog, buf, tex, locPos, locTex, locTolG, locSoftLow } = engine;
+    try {
+        if (canvas.width !== kw || canvas.height !== kh) {
+            canvas.width = kw;
+            canvas.height = kh;
+        }
+        const tol = Math.max(8, Math.min(95, Number(tolerance) || 36));
+        const tolG = Math.max(14, Math.min(72, Math.round(tol * 0.85)));
+        const softLow = Math.max(6, Math.round(tolG * 0.45));
+
+        gl.viewport(0, 0, kw, kh);
+        gl.useProgram(prog);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.enableVertexAttribArray(locPos);
+        gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, 0, 0);
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, drawable);
+
+        gl.uniform1i(locTex, 0);
+        gl.uniform1f(locTolG, tolG / 255.0);
+        gl.uniform1f(locSoftLow, softLow / 255.0);
+
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        engine.lastSig = frameSig;
+        return canvas;
+    } catch (_) {
+        return null;
+    }
+}
 
 function _detectStickerAutoKeyMode(data, w, h) {
     if (!data || w < 2 || h < 2) return 'none';
@@ -5210,6 +5410,7 @@ function _applyStickerMatteToRgba(data, w, h, keyMode = 'auto', tolerance = 36) 
             const rbMax = Math.max(r, b);
             const excess = g - rbMax;
             if (excess > tolG && g > 55) {
+                data[o + 1] = Math.min(g, rbMax);
                 data[o + 3] = 0;
             } else if (excess > softLow && g > 55) {
                 const factor = Math.max(0, 1 - (excess - softLow) / span);
@@ -5292,24 +5493,67 @@ function _applyStickerMatteToRgba(data, w, h, keyMode = 'auto', tolerance = 36) 
 
 function _applyStickerMatteKey(drawable, ov, srcW, srcH, timeBucket = -1) {
     if (!drawable || !ov) return drawable;
-    const keyMode = String(ov.sticker_key_mode || 'auto').toLowerCase();
+    const keyMode = String(ov.sticker_key_mode || ov.chroma_key_mode || 'auto').toLowerCase();
     if (keyMode === 'none') return drawable;
     if (typeof document === 'undefined' || !document.createElement) return drawable;
 
-    const tol = Number(ov.sticker_key_tolerance) || 36;
+    const tol = Number(ov.sticker_key_tolerance ?? ov.chroma_key_tolerance) || 36;
+    const isAnimated = timeBucket >= 0;
+    const mediaPathKey = String(ov.sticker_media_path || ov.content || '').trim();
+
+    let effectiveMode = keyMode;
+    if (keyMode === 'auto' && isAnimated) {
+        const fastDetected = _probeStickerAutoKeyModeFast(drawable, mediaPathKey);
+        if (fastDetected === 'none') return drawable;
+        if (fastDetected) effectiveMode = fastDetected;
+    }
+
+    // GPU WebGL Fragment Shader path for green-screen video & image keying (zero CPU getImageData readback!)
+    if (effectiveMode === 'green') {
+        const gpuMaxDim = 960;
+        const gpuScale = Math.min(1, gpuMaxDim / Math.max(1, srcW, srcH));
+        const gkw = Math.max(2, Math.round(srcW * gpuScale));
+        const gkh = Math.max(2, Math.round(srcH * gpuScale));
+        const gpuStaticSig = !isAnimated ? `gl|${mediaPathKey}|green|${tol}|${gkw}x${gkh}` : '';
+        if (!isAnimated && gpuStaticSig && _stickerStaticKeyCache.has(gpuStaticSig)) {
+            return _stickerStaticKeyCache.get(gpuStaticSig);
+        }
+        const glFrameSig = isAnimated ? `${ov.id || mediaPathKey}|${timeBucket}|${tol}|${gkw}x${gkh}` : gpuStaticSig;
+        const glCanvas = _renderGreenChromaKeyWebGL(drawable, gkw, gkh, tol, glFrameSig);
+        if (glCanvas) {
+            if (!isAnimated && gpuStaticSig) {
+                const copyCanvas = document.createElement('canvas');
+                copyCanvas.width = gkw;
+                copyCanvas.height = gkh;
+                const copyCtx = copyCanvas.getContext('2d');
+                if (copyCtx) {
+                    copyCtx.drawImage(glCanvas, 0, 0);
+                    if (_stickerStaticKeyCache.size >= 24) {
+                        const oldestKey = _stickerStaticKeyCache.keys().next().value;
+                        const oldCanvas = _stickerStaticKeyCache.get(oldestKey);
+                        _releaseCanvasSurface(oldCanvas);
+                        _stickerStaticKeyCache.delete(oldestKey);
+                    }
+                    _stickerStaticKeyCache.set(gpuStaticSig, copyCanvas);
+                    return copyCanvas;
+                }
+            }
+            return glCanvas;
+        }
+    }
+
     const maxDim = 540;
     const scale = Math.min(1, maxDim / Math.max(1, srcW, srcH));
     const kw = Math.max(2, Math.round(srcW * scale));
     const kh = Math.max(2, Math.round(srcH * scale));
-    const isAnimated = timeBucket >= 0;
-    const staticSig = !isAnimated ? `${ov.sticker_media_path || ''}|${keyMode}|${tol}|${kw}x${kh}` : '';
+    const staticSig = !isAnimated ? `${mediaPathKey}|${effectiveMode}|${tol}|${kw}x${kh}` : '';
 
     if (!isAnimated && staticSig && _stickerStaticKeyCache.has(staticSig)) {
         return _stickerStaticKeyCache.get(staticSig);
     }
 
     let workCanvas = isAnimated ? ov._stickerKeyCanvas : null;
-    if (isAnimated && workCanvas && workCanvas._stickerFrameSig === `${timeBucket}|${keyMode}|${tol}|${kw}x${kh}`) {
+    if (isAnimated && workCanvas && workCanvas._stickerFrameSig === `${timeBucket}|${effectiveMode}|${tol}|${kw}x${kh}`) {
         return workCanvas;
     }
     if (!workCanvas) {
@@ -5326,10 +5570,10 @@ function _applyStickerMatteKey(drawable, ov, srcW, srcH, timeBucket = -1) {
         wCtx.clearRect(0, 0, kw, kh);
         wCtx.drawImage(drawable, 0, 0, kw, kh);
         const imgData = wCtx.getImageData(0, 0, kw, kh);
-        const applied = _applyStickerMatteToRgba(imgData.data, kw, kh, keyMode, tol);
+        const applied = _applyStickerMatteToRgba(imgData.data, kw, kh, effectiveMode, tol);
         if (applied !== 'none') wCtx.putImageData(imgData, 0, 0);
         if (isAnimated) {
-            workCanvas._stickerFrameSig = `${timeBucket}|${keyMode}|${tol}|${kw}x${kh}`;
+            workCanvas._stickerFrameSig = `${timeBucket}|${effectiveMode}|${tol}|${kw}x${kh}`;
         } else if (staticSig) {
             if (_stickerStaticKeyCache.size >= 24) {
                 const oldestKey = _stickerStaticKeyCache.keys().next().value;
@@ -5389,11 +5633,27 @@ function _drawStickerOverlay(ctx, ov, x, y, w, h, currentTime = 0) {
                 const start = parseFloat(ov.start || 0);
                 const timeBucket = isAnimMedia ? Math.floor(Math.max(0, currentTime - start) * 30) : -1;
                 const finalDrawable = _applyStickerMatteKey(rawDrawable, ov, srcW, srcH, timeBucket);
-                const fitRatio = Math.min(drawDiameter / srcW, drawDiameter / srcH);
+                let fitRatio;
+                if (ov.sticker_cover_canvas) {
+                    fitRatio = Math.max(w / srcW, h / srcH);
+                } else if (Math.abs(w - h) > 6) {
+                    fitRatio = Math.min(w / srcW, h / srcH);
+                } else {
+                    fitRatio = Math.min(drawDiameter / srcW, drawDiameter / srcH);
+                }
                 const dw = srcW * fitRatio;
                 const dh = srcH * fitRatio;
                 try {
-                    ctx.drawImage(finalDrawable, cx - dw / 2, cy - dh / 2, dw, dh);
+                    if (ov.sticker_cover_canvas) {
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.rect(x, y, w, h);
+                        ctx.clip();
+                        ctx.drawImage(finalDrawable, cx - dw / 2, cy - dh / 2, dw, dh);
+                        ctx.restore();
+                    } else {
+                        ctx.drawImage(finalDrawable, cx - dw / 2, cy - dh / 2, dw, dh);
+                    }
                     drawn = true;
                 } catch (_) {}
             }
@@ -5623,6 +5883,14 @@ function _drawVideoOverlay(ctx, ov, x, y, w, h, currentTime) {
     const sourceH = Number(drawable.naturalHeight || drawable.videoHeight || drawable.height || 0);
     if (!(sourceW > 0 && sourceH > 0)) return;
 
+    const videoKeyMode = String(ov.chroma_key_mode || ov.sticker_key_mode || 'none').toLowerCase();
+    let renderDrawable = drawable;
+    if (videoKeyMode && videoKeyMode !== 'none') {
+        const start = parseFloat(ov.start || 0);
+        const timeBucket = Math.floor(Math.max(0, (Number(currentTime) || 0) - start) * 30);
+        renderDrawable = _applyStickerMatteKey(drawable, ov, sourceW, sourceH, timeBucket);
+    }
+
     ctx.globalCompositeOperation = blendMode;
     ctx.save();
     ctx.translate(x + w / 2, y + h / 2);
@@ -5642,7 +5910,7 @@ function _drawVideoOverlay(ctx, ov, x, y, w, h, currentTime) {
     }
 
     try {
-        ctx.drawImage(drawable, -drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.drawImage(renderDrawable, -drawW / 2, -drawH / 2, drawW, drawH);
     } catch (_) {
         // 资源在浏览器解码阶段失效时安全跳过本帧。
     }
@@ -33970,6 +34238,8 @@ const ReelsOverlay = {
     getIntroAssetImage: _getIntroAssetImage,
     applyStickerMatteToRgba: _applyStickerMatteToRgba,
     detectStickerAutoKeyMode: _detectStickerAutoKeyMode,
+    _renderGreenChromaKeyWebGL,
+    _probeStickerAutoKeyModeFast,
     prepareScrollWritingCursorImage,
     splitBodyText,
     OverlayManager,

@@ -8957,7 +8957,7 @@ class ReelsCanvasRenderer {
                                 isVis = isTwSentenceRevealed(wordIdx);
                             } else {
                                 const chars = Array.from(wordStr);
-                                const wordUnits = typewriterRevealType === 'char' ? chars.length : 1;
+                                const wordUnits = (isZoomTypewriter || typewriterRevealType === 'char') ? chars.length : 1;
                                 const revealedUnits = Math.max(0, Math.min(wordUnits, twRevealedCount - cCounter));
                                 cCounter += wordUnits;
                                 if (revealedUnits <= 0) {
@@ -9257,22 +9257,22 @@ class ReelsCanvasRenderer {
         if (blurRadius > 0) {
             ctx.filter = `blur(${blurRadius}px)`;
         }
-        const textColor = s.color_text || '#FFFFFF';
-        const highColor = (s.high_gradient_enabled && s.high_gradient_colors && String(s.high_gradient_colors).includes(','))
-            ? String(s.high_gradient_colors)
-            : (s.color_high || '#FFD700');
+        const { textColor, highColor } = this._resolveTextAndHighlightColors(s, {
+            defaultText: '#FFFFFF',
+            defaultHigh: '#FFD700',
+        });
         const outlineColor = s.color_outline || '#3E2723';
-        const outlineAlpha = (s.opacity_outline || 255) / 255;
+        const outlineAlpha = (s.opacity_outline ?? 255) / 255;
         const configuredDrawBorderWidth = Number(s.border_width);
         const borderW = Number.isFinite(configuredDrawBorderWidth)
             ? Math.max(0, configuredDrawBorderWidth)
             : (s.use_stroke === false ? 0 : 3);
         const useStroke = s.use_stroke !== false;
-        const shadowBlur = s.shadow_blur || 0;
-        const shadowOffX = s.shadow_offset_x || 0;
-        const shadowOffY = s.shadow_offset_y || 0;
+        const shadowBlur = s.shadow === false ? 0 : (s.shadow_blur || 0);
+        const shadowOffX = s.shadow === false ? 0 : (s.shadow_offset_x || 0);
+        const shadowOffY = s.shadow === false ? 0 : (s.shadow_offset_y || 0);
         const shadowColor = s.color_shadow || '#000000';
-        const shadowAlpha = (s.opacity_shadow || 150) / 255;
+        const shadowAlpha = (s.opacity_shadow ?? 150) / 255;
         const useUnderline = s.use_underline || false;
         const underlineColor = s.color_underline || '#FFD700';
 
@@ -9351,9 +9351,12 @@ class ReelsCanvasRenderer {
             : null;
         const underlineSweepLineGeoms = [];
         let lineSweepAccumBefore = 0;
+        const archCurveVal = Number(s.text_arch_curve) || 0;
+        const isArchedText = Math.abs(archCurveVal) >= 1;
+        const archBlockHalfSpan = isArchedText ? Math.max(1, maxLineW / 2) : 0;
         const useUnifiedStrokeFillPasses = Boolean(
             useStroke && !s.stroke_expand_enabled && !s.dynamic_box && !s.ambient_glow_enabled
-            && borderW >= 3 && !isTypewriter && !isExtendedCharAnim && !isUnderlineSweepScanning
+            && borderW >= 3 && !isTypewriter && !isExtendedCharAnim && !isUnderlineSweepScanning && !isArchedText
         );
         const deferredFillPasses = [];
         const subtitleCursorEnabled = Boolean(s.subtitle_cursor_enabled && !style?._ambient_text_final_pass);
@@ -9381,6 +9384,10 @@ class ReelsCanvasRenderer {
                 ? actualLineWidths[i] : scaledLineW;
             const lineAlignMode = resolveLineAlignMode(i);
             const xStart = computeAlignedLineX(i, lineAlignMode === 'right' ? effectiveLineW : anchorLineW);
+            const lineArchCenterX = lineAlignMode === 'center' ? cx : (xStart + effectiveLineW / 2);
+            const lineArchCfg = isArchedText
+                ? { archCenterX: lineArchCenterX, fontSize, archCurve: archCurveVal, maxHalfSpan: archBlockHalfSpan }
+                : null;
 
             const y = startY + (lineTextTopOffsets[i] || 0);
             const currentSweepLineW = (sweepLineWidths && sweepLineWidths[i] != null)
@@ -9581,14 +9588,17 @@ class ReelsCanvasRenderer {
                 let wordColor = isHighlight ? highColor : textColor;
                 let wordStrokeColor = outlineColor;
                 if (s.dim_to_white_karaoke && !isTypewriter && !isMetronome && currentTime != null) {
-                    if (currentTime < wordStart) {
-                        wordColor = textColor || '#6E6E6E';
+                    const dimBase = textColor || '#6E6E6E';
+                    const dimTarget = highlightEnabled ? (highColor || '#FFFFFF') : dimBase;
+                    if (!highlightEnabled || currentTime < wordStart) {
+                        wordColor = dimBase;
                     } else {
                         const rampDur = Math.max(0.08, Math.min(0.22, (wordEnd - wordStart) * 0.85 || 0.18));
                         const frac = Math.max(0, Math.min(1, (currentTime - wordStart) / rampDur));
+                        const solidHex = (c, fb) => String(c || fb).split(',')[0].trim() || fb;
                         wordColor = frac >= 0.99
-                            ? (highColor || '#FFFFFF')
-                            : _mixStickerHex(textColor || '#6E6E6E', highColor || '#FFFFFF', frac);
+                            ? dimTarget
+                            : _mixStickerHex(solidHex(dimBase, '#6E6E6E'), solidHex(dimTarget, '#FFFFFF'), frac);
                     }
                 }
                 let typewriterPartial = null;
@@ -9596,7 +9606,7 @@ class ReelsCanvasRenderer {
 
                 if (isTypewriter) {
                     const chars = Array.from(wordStr);
-                    const wordUnits = typewriterRevealType === 'char' ? chars.length : 1;
+                    const wordUnits = (isZoomTypewriter || typewriterRevealType === 'char') ? chars.length : 1;
                     const wordStartCharIdx = twCharCounter;
                     const revealedUnits = ((typewriterRevealType === 'sentence' || typewriterRevealType === 'line') && twWordSentenceGroup)
                         ? (isTwSentenceRevealed(wordIdx) ? wordUnits : 0)
@@ -9817,31 +9827,49 @@ class ReelsCanvasRenderer {
                         ? wordGradBounds
                         : lineGradBounds;
 
+                    const drawTextSpan = (segText, segX, segColor, segStrokeColor, perCharTransform = null) => {
+                        if (lineArchCfg) {
+                            this._drawArchedWordSegment(
+                                ctx, segText, segX, textDrawY, lineArchCfg,
+                                segColor, useStroke && !s.stroke_expand_enabled, segStrokeColor, borderW, outlineAlpha,
+                                currentShadowBlur, shadowOffX, shadowOffY, currentShadowColor, shadowAlpha,
+                                letterSpacing, s, activeGradBounds, perCharTransform
+                            );
+                            return;
+                        }
+                        this._drawWord(
+                            ctx, segText, segX, textDrawY, segColor,
+                            useStroke && !s.stroke_expand_enabled, segStrokeColor, borderW, outlineAlpha,
+                            currentShadowBlur, shadowOffX, shadowOffY, currentShadowColor, shadowAlpha,
+                            letterSpacing, s, activeGradBounds
+                        );
+                    };
+
                     if (zoomTwActivePop) {
                         const revealedColor = s.tw_revealed_color || textColor;
                         const revealedStroke = s.tw_revealed_stroke_color || outlineColor;
                         let activeX = textDrawX;
                         if (zoomTwActivePop.prefix) {
-                            this._drawWord(ctx, zoomTwActivePop.prefix, textDrawX, textDrawY, revealedColor,
-                                useStroke && !s.stroke_expand_enabled, revealedStroke, borderW, outlineAlpha,
-                                currentShadowBlur, shadowOffX, shadowOffY, currentShadowColor, shadowAlpha, letterSpacing, s, activeGradBounds);
+                            drawTextSpan(zoomTwActivePop.prefix, textDrawX, revealedColor, revealedStroke);
                             activeX += this._measureTextWithSpacing(ctx, zoomTwActivePop.prefix, letterSpacing);
                         }
                         if (zoomTwActivePop.activeChar) {
-                            const chW = this._measureTextWithSpacing(ctx, zoomTwActivePop.activeChar, letterSpacing);
-                            const chCx = activeX + chW / 2;
-                            const chCy = textDrawY + fontSize * 0.55;
                             const p = zoomTwActivePop.progress;
                             const chScale = 0.72 + 0.28 * p;
                             const chDy = (1 - p) * fontSize * 0.08;
-                            ctx.save();
-                            ctx.translate(chCx, chCy + chDy);
-                            ctx.scale(chScale, chScale);
-                            ctx.translate(-chCx, -chCy);
-                            this._drawWord(ctx, zoomTwActivePop.activeChar, activeX, textDrawY, revealedColor,
-                                useStroke && !s.stroke_expand_enabled, revealedStroke, borderW, outlineAlpha,
-                                currentShadowBlur, shadowOffX, shadowOffY, currentShadowColor, shadowAlpha, letterSpacing, s, activeGradBounds);
-                            ctx.restore();
+                            if (lineArchCfg) {
+                                drawTextSpan(zoomTwActivePop.activeChar, activeX, revealedColor, revealedStroke, () => ({ scale: chScale, dy: chDy }));
+                            } else {
+                                const chW = this._measureTextWithSpacing(ctx, zoomTwActivePop.activeChar, letterSpacing);
+                                const chCx = activeX + chW / 2;
+                                const chCy = textDrawY + fontSize * 0.55;
+                                ctx.save();
+                                ctx.translate(chCx, chCy + chDy);
+                                ctx.scale(chScale, chScale);
+                                ctx.translate(-chCx, -chCy);
+                                drawTextSpan(zoomTwActivePop.activeChar, activeX, revealedColor, revealedStroke);
+                                ctx.restore();
+                            }
                         }
                     } else if (typewriterPartial) {
                         const revealedColor = s.tw_revealed_color || textColor;
@@ -9849,14 +9877,10 @@ class ReelsCanvasRenderer {
                         const unrevealedColor = s.tw_unrevealed_color || '#808080';
                         const unrevealedStroke = s.tw_unrevealed_stroke_color || '#404040';
                         const revealedW = this._measureTextWithSpacing(ctx, typewriterPartial.revealed, letterSpacing);
-                        this._drawWord(ctx, typewriterPartial.revealed, textDrawX, textDrawY, revealedColor,
-                            useStroke && !s.stroke_expand_enabled, revealedStroke, borderW, outlineAlpha,
-                            currentShadowBlur, shadowOffX, shadowOffY, currentShadowColor, shadowAlpha, letterSpacing, s, activeGradBounds);
+                        drawTextSpan(typewriterPartial.revealed, textDrawX, revealedColor, revealedStroke);
                         if (twUnreadOpacity > 0.001) {
                             ctx.globalAlpha = globalAlpha * wordOpacity * twUnreadOpacity;
-                            this._drawWord(ctx, typewriterPartial.unrevealed, textDrawX + revealedW, textDrawY, unrevealedColor,
-                                useStroke && !s.stroke_expand_enabled, unrevealedStroke, borderW, outlineAlpha,
-                                currentShadowBlur, shadowOffX, shadowOffY, currentShadowColor, shadowAlpha, letterSpacing, s, activeGradBounds);
+                            drawTextSpan(typewriterPartial.unrevealed, textDrawX + revealedW, unrevealedColor, unrevealedStroke);
                         }
                     } else if (isExtendedCharAnim && anim) {
                         const chars = Array.from(wordStr);
@@ -10043,16 +10067,10 @@ class ReelsCanvasRenderer {
                         if (punctMatch) {
                             const [, corePart, punctPart] = punctMatch;
                             const coreW = this._measureTextWithSpacing(ctx, corePart, letterSpacing);
-                            this._drawWord(ctx, corePart, textDrawX, textDrawY, wordColor,
-                                useStroke && !s.stroke_expand_enabled, wordStrokeColor, borderW, outlineAlpha,
-                                currentShadowBlur, shadowOffX, shadowOffY, currentShadowColor, shadowAlpha, letterSpacing, s, activeGradBounds);
-                            this._drawWord(ctx, punctPart, textDrawX + coreW, textDrawY, textColor,
-                                useStroke && !s.stroke_expand_enabled, wordStrokeColor, borderW, outlineAlpha,
-                                currentShadowBlur, shadowOffX, shadowOffY, currentShadowColor, shadowAlpha, letterSpacing, s, activeGradBounds);
+                            drawTextSpan(corePart, textDrawX, wordColor, wordStrokeColor);
+                            drawTextSpan(punctPart, textDrawX + coreW, textColor, wordStrokeColor);
                         } else {
-                            this._drawWord(ctx, wordStr, textDrawX, textDrawY, wordColor,
-                                useStroke && !s.stroke_expand_enabled, wordStrokeColor, borderW, outlineAlpha,
-                                currentShadowBlur, shadowOffX, shadowOffY, currentShadowColor, shadowAlpha, letterSpacing, s, activeGradBounds);
+                            drawTextSpan(wordStr, textDrawX, wordColor, wordStrokeColor);
                         }
                     }
                     ctx.restore();
@@ -10833,6 +10851,204 @@ class ReelsCanvasRenderer {
         return grad;
     }
 
+    /**
+     * Resolve effective base text color/gradient, spoken highlight color/gradient,
+     * and whether spoken highlight is active across all subtitle renderers.
+     */
+    _resolveTextAndHighlightColors(s, opts = {}) {
+        const defaultText = opts.defaultText !== undefined ? opts.defaultText : '#FFFFFF';
+        const defaultHigh = opts.defaultHigh !== undefined ? opts.defaultHigh : '#FFD700';
+        const style = s || {};
+        const hasTextGrad = Boolean(
+            style.text_gradient_enabled &&
+            style.text_gradient_colors &&
+            String(style.text_gradient_colors).includes(',')
+        );
+        const textColor = hasTextGrad
+            ? String(style.text_gradient_colors).trim()
+            : ((style.color_text && String(style.color_text).trim()) || defaultText);
+
+        const highlightEnabled = style.highlight_enabled !== false && style.karaoke_highlight !== false;
+        const hasHighGrad = Boolean(
+            style.high_gradient_enabled &&
+            style.high_gradient_colors &&
+            String(style.high_gradient_colors).includes(',')
+        );
+        const highColor = hasHighGrad
+            ? String(style.high_gradient_colors).trim()
+            : ((style.color_high && String(style.color_high).trim()) || defaultHigh);
+        return { textColor, highColor, highlightEnabled, hasTextGrad, hasHighGrad };
+    }
+
+    /**
+     * Resolve a Canvas fillStyle from a solid color string or comma-separated gradient list.
+     */
+    _resolveWordFillStyle(ctx, fillColor, x, y, text, letterSpacing = 0, s = null, gradBounds = null) {
+        if (typeof fillColor === 'string' && fillColor.includes(',')) {
+            const colors = fillColor.split(',').map(c => c.trim()).filter(Boolean);
+            if (colors.length >= 2) {
+                const match = ctx.font.match(/(\d+)px/);
+                const fontSize = match ? parseFloat(match[1]) : 80;
+                let dir = 'horizontal';
+                if (s) {
+                    if (fillColor === s.color_high || fillColor === s.high_gradient_colors) {
+                        dir = s.high_gradient_direction || s.text_gradient_direction || 'horizontal';
+                    } else {
+                        dir = s.text_gradient_direction || 'horizontal';
+                    }
+                }
+                const useSpan = gradBounds && Number.isFinite(gradBounds.x) && Number.isFinite(gradBounds.w);
+                const gx = useSpan ? gradBounds.x : x;
+                const gy = useSpan ? gradBounds.y : y;
+                const gw = useSpan
+                    ? Math.max(1, gradBounds.w)
+                    : ((letterSpacing > 0)
+                        ? (ctx.measureText(text).width + letterSpacing * Math.max(0, text.length - 1))
+                        : ctx.measureText(text).width) || (fontSize * 2);
+                const gh = useSpan ? Math.max(1, gradBounds.h || fontSize * 0.95) : (fontSize * 0.95);
+                let grad;
+                if (dir === 'horizontal') {
+                    grad = ctx.createLinearGradient(gx, gy, gx + gw, gy);
+                } else if (dir === 'diagonal') {
+                    grad = ctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+                } else {
+                    grad = ctx.createLinearGradient(gx, gy, gx, gy + gh);
+                }
+                colors.forEach((c, i) => {
+                    grad.addColorStop(i / Math.max(1, colors.length - 1), c);
+                });
+                return grad;
+            }
+        }
+        return fillColor;
+    }
+
+    /**
+     * Resolve word timings and active spoken word index for rich-text subtitle rendering.
+     */
+    _resolveWordTimingsAndActiveIndex(s, segment, currentTime, totalWords) {
+        if (!segment || totalWords <= 0 || currentTime == null) {
+            return { timings: [], activeSpokenIdx: -1 };
+        }
+        const segStart = Number(segment.start) || 0;
+        const segEnd = Math.max(segStart + 0.05, Number(segment.end) || (segStart + 2.0));
+        const segDur = Math.max(0.05, segEnd - segStart);
+        const wordsInfo = typeof this._getTimedWords === 'function'
+            ? (this._getTimedWords(segment) || [])
+            : (Array.isArray(segment.words) ? segment.words : []);
+        const timings = Array.from({ length: totalWords }, (_, idx) => {
+            const wInfo = idx < wordsInfo.length ? wordsInfo[idx] : null;
+            const fbStart = segStart + segDur * (idx / totalWords);
+            const fbEnd = segStart + segDur * ((idx + 1) / totalWords);
+            const rawStart = wInfo ? Number(wInfo.start) : NaN;
+            const rawEnd = wInfo ? Number(wInfo.end) : NaN;
+            const start = Number.isFinite(rawStart) ? rawStart : fbStart;
+            const end = Number.isFinite(rawEnd) ? Math.max(start + 0.01, rawEnd) : Math.max(start + 0.01, fbEnd);
+            return { start, end };
+        });
+        let activeSpokenIdx = -1;
+        if (currentTime >= segStart - 1e-6 && currentTime <= segEnd + 1e-6) {
+            activeSpokenIdx = timings.findIndex((wt, idx) =>
+                currentTime >= wt.start && (idx === totalWords - 1 ? currentTime <= wt.end : currentTime < wt.end)
+            );
+            if (activeSpokenIdx < 0) {
+                for (let k = totalWords - 1; k >= 0; k--) {
+                    if (currentTime >= timings[k].start - 1e-6) {
+                        activeSpokenIdx = k;
+                        break;
+                    }
+                }
+                if (activeSpokenIdx < 0) activeSpokenIdx = 0;
+            }
+        }
+        return { timings, activeSpokenIdx };
+    }
+
+    /**
+     * Compute vertical arch offset and tangent tilt angle for a character center along a circular arc.
+     */
+    _computeArchCharTransform(charCenterX, archCenterX, fontSize, archCurve, maxHalfSpan = 0) {
+        const curve = Math.max(-100, Math.min(100, Number(archCurve) || 0));
+        if (Math.abs(curve) < 1) {
+            return { offsetY: 0, angle: 0 };
+        }
+        const archSign = curve >= 0 ? 1 : -1;
+        const mag = Math.abs(curve) / 100;
+        const radius = Math.max(fontSize * 5.8 / Math.max(0.05, mag), maxHalfSpan * 1.25);
+        const rawDx = (Number(charCenterX) || 0) - (Number(archCenterX) || 0);
+        const clampedDx = Math.max(-radius * 0.72, Math.min(radius * 0.72, rawDx));
+        const sqrtTerm = Math.sqrt(Math.max(1, radius * radius - clampedDx * clampedDx));
+        const sag = radius - sqrtTerm;
+        return {
+            offsetY: archSign * sag,
+            angle: archSign * Math.atan2(clampedDx, sqrtTerm),
+        };
+    }
+
+    /**
+     * Render a word/slice character-by-character along a concentric circular arch curve.
+     */
+    _drawArchedWordSegment(
+        ctx, text, startX, y, archCfg,
+        fillColor, useStroke, strokeColor, strokeWidth, strokeAlpha,
+        shadowBlur, shadowOffX, shadowOffY, shadowColor, shadowAlpha,
+        letterSpacing = 0, s = null, gradBounds = null, perCharTransform = null
+    ) {
+        const chars = Array.from(String(text || ''));
+        if (chars.length === 0) return;
+        const { archCenterX, fontSize, archCurve, maxHalfSpan } = archCfg || {};
+        const pivotOffsetY = fontSize * 0.55;
+        const spacing = Number(letterSpacing) || 0;
+        let spacedCursorX = startX;
+        let prefixStr = '';
+        for (let ci = 0; ci < chars.length; ci++) {
+            const ch = chars[ci];
+            const chWidth = ctx.measureText(ch).width;
+            const charLeftX = spacing !== 0
+                ? spacedCursorX
+                : (startX + (prefixStr ? ctx.measureText(prefixStr).width : 0));
+            const charCenterX = charLeftX + chWidth / 2;
+            const charCenterY = y + pivotOffsetY;
+            const archT = this._computeArchCharTransform(charCenterX, archCenterX, fontSize, archCurve, maxHalfSpan);
+            const extra = typeof perCharTransform === 'function'
+                ? perCharTransform(ci, ch, charCenterX, charCenterY)
+                : null;
+            const extraScale = extra && Number.isFinite(extra.scale) ? extra.scale : 1.0;
+            const extraDy = extra && Number.isFinite(extra.dy) ? extra.dy : 0;
+            const localGradBounds = gradBounds
+                ? {
+                    x: gradBounds.x - charCenterX,
+                    y: gradBounds.y - charCenterY,
+                    w: gradBounds.w,
+                    h: gradBounds.h,
+                }
+                : null;
+            ctx.save();
+            ctx.translate(charCenterX, charCenterY + archT.offsetY);
+            if (Math.abs(archT.angle) > 0.0001) {
+                ctx.rotate(archT.angle);
+            }
+            if (extraDy !== 0) {
+                ctx.translate(0, extraDy);
+            }
+            if (Math.abs(extraScale - 1.0) > 0.001) {
+                ctx.scale(extraScale, extraScale);
+            }
+            this._drawWord(
+                ctx, ch, -chWidth / 2, -pivotOffsetY, fillColor,
+                useStroke, strokeColor, strokeWidth, strokeAlpha,
+                shadowBlur, shadowOffX, shadowOffY, shadowColor, shadowAlpha,
+                0, s, localGradBounds
+            );
+            ctx.restore();
+            if (spacing !== 0) {
+                spacedCursorX += chWidth + spacing;
+            } else {
+                prefixStr += ch;
+            }
+        }
+    }
+
     // ─── Helper: draw word with optional letter spacing ───
     _drawWord(ctx, text, x, y, fillColor,
         useStroke, strokeColor, strokeWidth, strokeAlpha,
@@ -10926,46 +11142,7 @@ class ReelsCanvasRenderer {
         }
 
         // Fill
-        if (typeof fillColor === 'string' && fillColor.includes(',')) {
-            const colors = fillColor.split(',').map(c => c.trim()).filter(Boolean);
-            if (colors.length >= 2) {
-                const match = ctx.font.match(/(\d+)px/);
-                const fontSize = match ? parseFloat(match[1]) : 80;
-                let dir = 'horizontal';
-                if (s) {
-                    if (fillColor === s.color_high || fillColor === s.high_gradient_colors) {
-                        dir = s.high_gradient_direction || s.text_gradient_direction || 'horizontal';
-                    } else {
-                        dir = s.text_gradient_direction || 'horizontal';
-                    }
-                }
-                const useSpan = gradBounds && Number.isFinite(gradBounds.x) && Number.isFinite(gradBounds.w);
-                const gx = useSpan ? gradBounds.x : x;
-                const gy = useSpan ? gradBounds.y : y;
-                const gw = useSpan
-                    ? Math.max(1, gradBounds.w)
-                    : ((letterSpacing > 0)
-                        ? (ctx.measureText(text).width + letterSpacing * Math.max(0, text.length - 1))
-                        : ctx.measureText(text).width) || (fontSize * 2);
-                const gh = useSpan ? Math.max(1, gradBounds.h || fontSize * 0.95) : (fontSize * 0.95);
-                let grad;
-                if (dir === 'horizontal') {
-                    grad = ctx.createLinearGradient(gx, gy, gx + gw, gy);
-                } else if (dir === 'diagonal') {
-                    grad = ctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
-                } else {
-                    grad = ctx.createLinearGradient(gx, gy, gx, gy + gh);
-                }
-                colors.forEach((c, i) => {
-                    grad.addColorStop(i / Math.max(1, colors.length - 1), c);
-                });
-                ctx.fillStyle = grad;
-            } else {
-                ctx.fillStyle = fillColor;
-            }
-        } else {
-            ctx.fillStyle = fillColor;
-        }
+        ctx.fillStyle = this._resolveWordFillStyle(ctx, fillColor, x, y, text, letterSpacing, s, gradBounds);
         if (letterSpacing > 0) {
             this._fillTextSpaced(ctx, text, x, y, letterSpacing);
         } else {
@@ -11600,9 +11777,11 @@ class ReelsCanvasRenderer {
         const fallbackFamily = (typeof _resolveGenericFallback === 'function') ? _resolveGenericFallback(fontFamily) : 'sans-serif';
         const fw = (typeof _resolveFontWeight === 'function') ? _resolveFontWeight(s.font_weight, s.bold !== false ? 700 : 400, s.bold) : 700;
         
+        const { textColor: richBaseTextColor, highColor: richHighColor, highlightEnabled: richHighlightEnabled } =
+            this._resolveTextAndHighlightColors(s, { defaultText: s.color || '#FFFFFF', defaultHigh: '#FFD700' });
         const baseStyleConfig = {
             fontsize: s.fontsize || 70,
-            color: s.color || s.color_text || '#FFFFFF',
+            color: (s.color && !s.text_gradient_enabled) ? s.color : richBaseTextColor,
             bold: (fw >= 600),
             font_weight: fw,
             italic: !!s.italic
@@ -11946,6 +12125,12 @@ class ReelsCanvasRenderer {
         let currY = startY;
         let renderWordIdx = 0;
         let renderLineIdx = 0;
+        const totalRichWords = lines.reduce(
+            (sum, ln) => sum + ln.tokens.filter(t => t.text !== ' ' && !t._wordContinuation).length,
+            0
+        );
+        const { activeSpokenIdx: richActiveIdx } =
+            this._resolveWordTimingsAndActiveIndex(s, segment, currentTime, totalRichWords);
         const richRawAlign = String(
             s.text_align || (advEnabled ? (s.advanced_textbox_align || s.adv_text_align) : '') || 'center'
         ).toLowerCase();
@@ -12040,7 +12225,14 @@ class ReelsCanvasRenderer {
 
                 // --- 绘制实体文字 ---
                 ctx.save();
-                ctx.fillStyle = tok.style.color || baseStyleConfig.color;
+                const isRichHighlight = richHighlightEnabled && !tok.style._hasCustomColor && richActiveIdx >= 0
+                    && (s.highlight_cumulative ? renderWordIdx <= richActiveIdx : renderWordIdx === richActiveIdx);
+                const tokFs = tok.style.fontsize || baseStyleConfig.fontsize;
+                const tokFillSpec = isRichHighlight ? richHighColor : (tok.style.color || baseStyleConfig.color);
+                ctx.fillStyle = this._resolveWordFillStyle(
+                    ctx, tokFillSpec, tokenX, baselineY - tokFs * 0.85, tok.text, letterSpacing, s,
+                    { x: tokenX, y: baselineY - tokFs * 0.85, w: Math.max(1, tokenWidth), h: Math.max(1, tokFs * 0.95) }
+                );
                 ctx.textBaseline = 'alphabetic';
                 if (letterSpacing > 0) {
                     this._fillTextSpaced(ctx, tok.text, tokenX, baselineY, letterSpacing);
@@ -12770,18 +12962,22 @@ class ReelsCanvasRenderer {
                     lastLineNonSpaceEndX = textDirection === 'rtl' ? tokenX : tokenX + tokW;
                 }
 
+                const { textColor: fpTextColor, highColor: fpHighColor, highlightEnabled: fpHighlightEnabled } =
+                    this._resolveTextAndHighlightColors(s, { defaultText: '#FFFFFF', defaultHigh: '#FFD700' });
                 const baseColor = (globalLi === 0)
-                    ? (s.fullpage_typewriter_first_line_color || firstSegStyle.color_text || s.color_text || '#FFFFFF')
-                    : (s.color_text || '#FFFFFF');
+                    ? (s.fullpage_typewriter_first_line_color || firstSegStyle.color_text || fpTextColor)
+                    : fpTextColor;
                 let color, opacity;
                 let isHighlight = false;
                 if (fpLineReveal) {
                     if (lineFinished) {
-                        color = baseColor;
+                        color = (fpHighlightEnabled && s.highlight_cumulative) ? fpHighColor : baseColor;
                         opacity = 1.0;
                     } else if (lineStarted) {
                         const tokActive = (effectiveTime >= tok.start && effectiveTime < tok.end);
-                        color = (!imageTip && tokActive) ? (s.color_high || '#FFD700') : baseColor;
+                        const tokCumSpoken = Boolean(s.highlight_cumulative && effectiveTime >= tok.end);
+                        const litTok = fpHighlightEnabled && !imageTip && (tokActive || tokCumSpoken);
+                        color = litTok ? fpHighColor : baseColor;
                         opacity = 1.0;
                         isHighlight = !imageTip && tokActive;
                     } else {
@@ -12789,12 +12985,12 @@ class ReelsCanvasRenderer {
                         opacity = s.fullpage_typewriter_unrevealed_opacity ?? s.tw_unrevealed_opacity ?? 0.0;
                     }
                 } else if (effectiveTime >= tok.end) {
-                    color = baseColor;
+                    color = (fpHighlightEnabled && s.highlight_cumulative && !imageTip) ? fpHighColor : baseColor;
                     opacity = 1.0;
                 } else if (effectiveTime >= tok.start && effectiveTime < tok.end) {
-                    color = imageTip ? ((globalLi === 0 ? s.fullpage_typewriter_first_line_color : '') || s.color_text || '#FFFFFF') : (s.color_high || '#FFD700');
+                    color = (!fpHighlightEnabled || imageTip) ? baseColor : fpHighColor;
                     opacity = 1.0;
-                    isHighlight = true;
+                    isHighlight = fpHighlightEnabled && !imageTip;
                 } else {
                     color = baseColor;
                     opacity = s.fullpage_typewriter_unrevealed_opacity ?? s.tw_unrevealed_opacity ?? 0.0;
@@ -13838,11 +14034,12 @@ class ReelsCanvasRenderer {
         const cx = (Number(s.pos_x ?? 0.5) <= 1 ? Number(s.pos_x ?? 0.5) * videoW : Number(s.pos_x));
         const cy = (Number(s.pos_y ?? 0.48) <= 1 ? Number(s.pos_y ?? 0.48) * videoH : Number(s.pos_y));
 
+        const { textColor: mixedTextColor, highColor: mixedHighColor, highlightEnabled: mixedHighlightEnabled } =
+            this._resolveTextAndHighlightColors(s, { defaultText: '#FFFFFF', defaultHigh: '#FFD700' });
         const useHighlightColor = Boolean(
-            s.highlight_enabled !== false &&
-            s.karaoke_highlight !== false &&
-            s.color_high &&
-            String(s.color_high).trim().toLowerCase() !== String(s.color_text || '#FFFFFF').trim().toLowerCase()
+            mixedHighlightEnabled &&
+            mixedHighColor &&
+            String(mixedHighColor).trim().toLowerCase() !== String(mixedTextColor).trim().toLowerCase()
         );
 
         const anim = (typeof ReelsAnimEngine !== 'undefined' ? ReelsAnimEngine : (typeof window !== 'undefined' ? window.ReelsAnimEngine : null));
@@ -14181,18 +14378,21 @@ class ReelsCanvasRenderer {
             }
 
             const isCurrentSpoken = item.wordIndex === activeSpokenIdx;
+            const isHighlightedSpoken = activeSpokenIdx >= 0 && (
+                s.highlight_cumulative ? item.wordIndex <= activeSpokenIdx : isCurrentSpoken
+            );
             if (s.highlight_scale_enabled && isCurrentSpoken && !isUnreadMetronome && !isUnreadSemiTransparent) {
                 const hlZoom = Math.max(0.5, Math.min(3.0, (Number(s.highlight_scale) || 125) / 100));
                 wordScaleX *= hlZoom;
                 wordScaleY *= hlZoom;
             }
-            let wordColor = (useHighlightColor && isCurrentSpoken)
-                ? s.color_high
-                : (s.color_text || '#FFFFFF');
+            let wordColor = (useHighlightColor && isHighlightedSpoken)
+                ? mixedHighColor
+                : mixedTextColor;
             if (animInType === 'metronome') {
                 wordColor = isUnreadMetronome
                     ? (s.metro_unread_color || '#808080')
-                    : ((useHighlightColor && isCurrentSpoken) ? s.color_high : (s.metro_read_color || s.color_text || '#FFFFFF'));
+                    : ((useHighlightColor && isHighlightedSpoken) ? mixedHighColor : (s.metro_read_color || mixedTextColor));
             } else if (flashIntensity > 0.35 && s.flash_color) {
                 wordColor = s.flash_color;
             }
@@ -14472,13 +14672,9 @@ class ReelsCanvasRenderer {
         const glowColor = (s.ambient_glow_enabled && s.ambient_glow_color)
             ? s.ambient_glow_color
             : (s.kinetic_glow_color || s.holy_glow_color || '#E7FF00');
-        const baseTextColor = (s.text_gradient_enabled && s.text_gradient_colors)
-            ? s.text_gradient_colors
-            : (s.color_text || '#FFFDF2');
-        const highlightEnabled = s.highlight_enabled !== false && s.karaoke_highlight !== false;
-        const activeTextColor = (s.high_gradient_enabled && s.high_gradient_colors)
-            ? s.high_gradient_colors
-            : (s.color_high || baseTextColor);
+        const { textColor: baseTextColor, highColor: resolvedActiveColor, highlightEnabled } =
+            this._resolveTextAndHighlightColors(s, { defaultText: '#FFFDF2', defaultHigh: '' });
+        const activeTextColor = resolvedActiveColor || baseTextColor;
         const useStroke = Boolean(s.use_stroke);
         const outlineColor = s.color_outline || '#000000';
         const borderW = useStroke ? (Number(s.border_width) || 0) : 0;
@@ -14714,13 +14910,9 @@ class ReelsCanvasRenderer {
             ];
         const slotHeights = singleHero ? [slot1H] : [slot0H, slot1H, slot2H];
 
-        const useHighlight = Boolean(
-            s.highlight_enabled !== false &&
-            s.karaoke_highlight !== false &&
-            s.color_high
-        );
-        const baseTextColor = s.color_text || '#FFFFFF';
-        const activeHighColor = s.color_high || '#1CEBFF';
+        const { textColor: baseTextColor, highColor: activeHighColor, highlightEnabled, hasHighGrad } =
+            this._resolveTextAndHighlightColors(s, { defaultText: '#FFFFFF', defaultHigh: '#1CEBFF' });
+        const useHighlight = Boolean(highlightEnabled && (hasHighGrad || s.color_high));
         const useStroke = s.use_stroke !== false;
         const outlineColor = s.color_outline || '#000000';
         const outlineAlpha = (Number(s.opacity_outline ?? 255)) / 255;
@@ -14763,7 +14955,10 @@ class ReelsCanvasRenderer {
             const isCurrentlySpoken = currentTime >= triggerStart - 1e-4 && currentTime <= activeEnd + 1e-4 &&
                 (!nextWord || currentTime < nextWord.start - 1e-4);
 
-            const wordColor = (useHighlight && isCurrentlySpoken) ? activeHighColor : baseTextColor;
+            const isLitFocus = Boolean(
+                useHighlight && (s.highlight_cumulative ? (currentTime >= triggerStart - 1e-4) : isCurrentlySpoken)
+            );
+            const wordColor = isLitFocus ? activeHighColor : baseTextColor;
 
             // Measure and fit word within maxTextWidth
             const slotScaleRatio = slotScales[slotIdx] ?? smallScale;
@@ -14844,16 +15039,60 @@ class ReelsCanvasRenderer {
                     );
                 }
             }
-            ctx.globalAlpha = globalAlpha * wordAlpha;
-            if (s.stroke_expand_enabled) {
-                this._renderWordStrokeExpand(ctx, s, wObj.word, drawX, drawY, fontStr, letterSpacing * slotScaleRatio);
+            const useStrokeLayer = useStroke && !s.stroke_expand_enabled && borderW > 0;
+            const canIsolateAlpha = wordAlpha < 0.999
+                && typeof ctx.drawImage === 'function'
+                && typeof document !== 'undefined'
+                && typeof document.createElement === 'function';
+            const scratchCanvas = canIsolateAlpha
+                ? (this._threeWordAlphaCanvas || (this._threeWordAlphaCanvas = document.createElement('canvas')))
+                : null;
+            const lctx = (scratchCanvas && typeof scratchCanvas.getContext === 'function')
+                ? scratchCanvas.getContext('2d')
+                : null;
+            if (lctx && typeof lctx.clearRect === 'function' && typeof lctx.fillText === 'function') {
+                const effShadowBlur = s.shadow === false ? 0 : shadowBlur;
+                const effShadowOffX = s.shadow === false ? 0 : shadowOffX;
+                const effShadowOffY = s.shadow === false ? 0 : shadowOffY;
+                const padLeft = Math.ceil(borderW + effShadowBlur * 2.5 + Math.max(0, -effShadowOffX) + 10);
+                const padRight = Math.ceil(borderW + effShadowBlur * 2.5 + Math.max(0, effShadowOffX) + 10);
+                const padTop = Math.ceil(borderW + effShadowBlur * 2.5 + Math.max(0, -effShadowOffY) + fontSize * 0.22 + 10);
+                const padBottom = Math.ceil(borderW + effShadowBlur * 2.5 + Math.max(0, effShadowOffY) + fontSize * 0.35 + 10);
+                const layerW = Math.max(1, Math.ceil(wordW + padLeft + padRight));
+                const layerH = Math.max(1, Math.ceil(fontSize * 1.15 + padTop + padBottom));
+                if (scratchCanvas.width < layerW) scratchCanvas.width = layerW;
+                if (scratchCanvas.height < layerH) scratchCanvas.height = layerH;
+                lctx.clearRect(0, 0, layerW, layerH);
+                lctx.save();
+                lctx.font = fontStr;
+                lctx.textAlign = 'left';
+                lctx.textBaseline = 'top';
+                lctx.globalAlpha = 1.0;
+                if (s.stroke_expand_enabled) {
+                    this._renderWordStrokeExpand(lctx, s, wObj.word, padLeft, padTop, fontStr, letterSpacing * slotScaleRatio);
+                }
+                const localGradBounds = { x: padLeft, y: padTop, w: Math.max(1, wordW), h: Math.max(1, fontSize * 1.02) };
+                this._drawWord(
+                    lctx, wObj.word, padLeft, padTop, wordColor,
+                    useStrokeLayer, outlineColor, borderW, outlineAlpha,
+                    effShadowBlur, effShadowOffX, effShadowOffY, shadowColor, shadowAlpha,
+                    letterSpacing * slotScaleRatio, s, localGradBounds
+                );
+                lctx.restore();
+                ctx.globalAlpha = globalAlpha * wordAlpha;
+                ctx.drawImage(scratchCanvas, 0, 0, layerW, layerH, drawX - padLeft, drawY - padTop, layerW, layerH);
+            } else {
+                ctx.globalAlpha = globalAlpha * wordAlpha;
+                if (s.stroke_expand_enabled) {
+                    this._renderWordStrokeExpand(ctx, s, wObj.word, drawX, drawY, fontStr, letterSpacing * slotScaleRatio);
+                }
+                this._drawWord(
+                    ctx, wObj.word, drawX, drawY, wordColor,
+                    useStrokeLayer, outlineColor, borderW, outlineAlpha,
+                    shadowBlur, shadowOffX, shadowOffY, shadowColor, shadowAlpha,
+                    letterSpacing * slotScaleRatio, s
+                );
             }
-            this._drawWord(
-                ctx, wObj.word, drawX, drawY, wordColor,
-                useStroke && !s.stroke_expand_enabled, outlineColor, borderW, outlineAlpha,
-                shadowBlur, shadowOffX, shadowOffY, shadowColor, shadowAlpha,
-                letterSpacing * slotScaleRatio, s
-            );
             ctx.restore();
         }
 
@@ -15039,12 +15278,15 @@ class ReelsCanvasRenderer {
         // Determine whether a scroll transition will occur at the end of activeLineIdx
         const willStepNext = (activeLineIdx >= activeTargetSlot) && (baseLineIdx + visibleCount < lines.length);
 
-        const unspokenColor = s.color_text || '#FFFFFF';
-        const rainbowColors = (s.rolling_rainbow_colors && String(s.rolling_rainbow_colors).includes(','))
-            ? String(s.rolling_rainbow_colors)
-            : ((s.high_gradient_enabled && s.high_gradient_colors && String(s.high_gradient_colors).includes(','))
-                ? String(s.high_gradient_colors)
-                : '#FF3824,#FF8800,#FFD600,#2AD648,#00C2D1,#246BFF,#9B4DFF');
+        const { textColor: unspokenColor, highColor: customHighColor, highlightEnabled, hasHighGrad } =
+            this._resolveTextAndHighlightColors(s, { defaultText: '#FFFFFF', defaultHigh: '#FFD700' });
+        const hasRainbowSpec = Boolean(s.rolling_rainbow_colors && String(s.rolling_rainbow_colors).includes(','));
+        const useCustomHighOverRainbow = Boolean(s._colorHighCustomized || (!hasRainbowSpec && !hasHighGrad));
+        const rainbowColors = useCustomHighOverRainbow
+            ? customHighColor
+            : (hasRainbowSpec
+                ? String(s.rolling_rainbow_colors)
+                : (hasHighGrad ? customHighColor : '#FF3824,#FF8800,#FFD600,#2AD648,#00C2D1,#246BFF,#9B4DFF'));
 
         const useStroke = s.use_stroke !== false;
         const outlineColor = s.color_outline || '#0D0B18';
@@ -15124,12 +15366,14 @@ class ReelsCanvasRenderer {
             for (const w of lineObj.words) {
                 const wx = lineLeft + w.xOffset;
                 const isSpoken = (li < activeLineIdx) || (li === activeLineIdx && currentTime >= w.start - 1e-4);
-                const fillSpec = isSpoken ? rainbowColors : unspokenColor;
+                const isLit = highlightEnabled && isSpoken;
+                const fillSpec = isLit ? rainbowColors : unspokenColor;
+                const spanBounds = (isLit && String(fillSpec).includes(',')) ? gradBounds : null;
                 this._drawWord(
                     ctx, w.text, wx, drawY, fillSpec,
                     false, outlineColor, 0, 0,
                     0, 0, 0, shadowColor, 0,
-                    letterSpacing, s, isSpoken ? gradBounds : null
+                    letterSpacing, s, spanBounds
                 );
             }
 
@@ -15334,14 +15578,8 @@ class ReelsCanvasRenderer {
             }
         }
 
-        const baseColor = (s.text_gradient_colors && String(s.text_gradient_colors).includes(','))
-            ? String(s.text_gradient_colors).trim()
-            : (s.color_text || '#FFFFFF');
-        const activeColor = (s.high_gradient_colors && String(s.high_gradient_colors).includes(','))
-            ? String(s.high_gradient_colors).trim()
-            : ((s.color_high && String(s.color_high).toUpperCase() !== '#FFFFFF')
-                ? String(s.color_high).trim()
-                : '#18A84B');
+        const { textColor: baseColor, highColor: activeColor, highlightEnabled } =
+            this._resolveTextAndHighlightColors(s, { defaultText: '#FFFFFF', defaultHigh: '#18A84B' });
         const useStroke = s.use_stroke !== false;
         const borderW = Number.isFinite(Number(s.border_width)) ? Number(s.border_width) : 4.5;
         const outlineColor = s.color_outline || '#000000';
@@ -15416,14 +15654,16 @@ class ReelsCanvasRenderer {
             for (let wi = 0; wi < lineObj.words.length; wi++) {
                 const w = lineObj.words[wi];
                 const wx = lineLeft + w.xOffset;
+                const isPrevSpoken = highlightEnabled && Boolean(s.highlight_cumulative)
+                    && (li < activeLineIdx || (li === activeLineIdx && wi < activeWordIdx));
                 this._drawWord(
-                    ctx, w.text, wx, drawY, baseColor,
+                    ctx, w.text, wx, drawY, isPrevSpoken ? activeColor : baseColor,
                     false, outlineColor, 0, 0,
                     0, 0, 0, shadowColor, 0,
                     letterSpacing, s, null
                 );
 
-                if (li === activeLineIdx && wi === activeWordIdx && wordProgress > 0.001) {
+                if (highlightEnabled && li === activeLineIdx && wi === activeWordIdx && wordProgress > 0.001) {
                     const sweepW = w.width * clamp01(wordProgress);
                     ctx.save();
                     ctx.beginPath();
@@ -15647,13 +15887,8 @@ class ReelsCanvasRenderer {
         const c3 = c1 + 1;
         const easeBack = 1 + c3 * Math.pow(tNorm - 1, 3) + c1 * Math.pow(tNorm - 1, 2);
 
-        const baseTextColor = (s.text_gradient_enabled && s.text_gradient_colors)
-            ? s.text_gradient_colors
-            : (s.color_text || '#FFFFFF');
-        const highlightEnabled = s.highlight_enabled !== false && s.karaoke_highlight !== false;
-        const activeTextColor = (s.high_gradient_enabled && s.high_gradient_colors)
-            ? s.high_gradient_colors
-            : (s.color_high || '#24D926');
+        const { textColor: baseTextColor, highColor: activeTextColor, highlightEnabled } =
+            this._resolveTextAndHighlightColors(s, { defaultText: '#FFFFFF', defaultHigh: '#24D926' });
         const oldOpacity = clamp01(Number(s.kinetic_old_word_opacity ?? 1));
         const globalAlpha = clamp01(Number(s.opacity_text_global ?? 1)) * outroAlpha;
 
@@ -15851,8 +16086,9 @@ class ReelsCanvasRenderer {
         const shadowOffY = s.shadow_offset_y ?? 2;
         const shadowColor = s.color_shadow || '#000000';
         const shadowAlpha = (s.opacity_shadow || 150) / 255;
-        const highlightEnabled = s.highlight_enabled !== false && s.karaoke_highlight !== false;
-        const wordColor = highlightEnabled ? (s.color_high || s.color_text || '#FFFFFF') : (s.color_text || '#FFFFFF');
+        const { textColor: singleTextColor, highColor: singleHighColor, highlightEnabled } =
+            this._resolveTextAndHighlightColors(s, { defaultText: '#FFFFFF', defaultHigh: s.color_text || '#FFFFFF' });
+        const wordColor = highlightEnabled ? singleHighColor : singleTextColor;
 
         this._drawWord(ctx, wordStr, wordX, wordY, wordColor,
             useStroke && !s.stroke_expand_enabled, outlineColor, borderW, 1,

@@ -7852,6 +7852,26 @@ const REELS_VIRAL_100_CODES = {};
             anim_in_type: 'char_mist_blur_dissolve', anim_in_duration: 0.24,
             char_anim_duration: 0.24, char_anim_stagger: 0.030, char_anim_intensity: 1.0,
         })],
+
+        // ── 28. 🌈 FB 1188656856926090 · 拱形衬线推进 + 纯白黑影全大写 (sub-369) ──
+        ['sub-369', '🌈 拱形衬线推进_纯白黑影全大写 (FB 1188656856926090同款)', mk({
+            font_family: 'Playfair Display', font_weight: 700, fontsize: 82, bold: true, italic: false,
+            uppercase: true, text_transform: 'uppercase', letter_spacing: 1,
+            text_arch_curve: 48,
+            color_text: '#FFFFFF', color_high: '#FFFFFF',
+            highlight_enabled: false, karaoke_highlight: false,
+            highlight_cumulative: false, dim_to_white_karaoke: false, hide_until_spoken: false,
+            use_stroke: true, color_outline: '#000000', border_width: 1.2, opacity_outline: 165,
+            shadow: true, shadow_blur: 5, shadow_offset_x: 3, shadow_offset_y: 5,
+            color_shadow: '#000000', opacity_shadow: 255,
+            use_box: false, global_mask_enabled: false, ambient_lighting_enabled: false,
+            pos_x: 0.5, pos_y: 0.42, wrap_width_percent: 56, wrap_lines: 2, line_spacing: 4,
+            max_words_per_segment: 4,
+            anim_in_type: 'zoom_typewriter', typewriter_reveal_type: 'char',
+            tw_revealed_color: '#FFFFFF', tw_revealed_stroke_color: '#000000',
+            tw_unrevealed_opacity: 0,
+            zoom_tw_start_scale: 0.72, zoom_tw_end_scale: 1.15,
+        })],
     ];
     for (const [code, name, styleObj] of entries) {
         REELS_BUILTIN_PRESETS[name] = styleObj;

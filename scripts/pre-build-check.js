@@ -340,6 +340,26 @@ function checkCoreFeatureRegressions() {
     }
 }
 
+// ═══════════════════════════════════════════════════════
+// 7. UI 参数控制联动与字幕高亮渲染全量检查
+// ═══════════════════════════════════════════════════════
+function checkUIControlsAndRenderIntegrity() {
+    printHeader('7. 检测 UI 参数联动、预设覆盖与字幕高亮渲染闭环');
+    try {
+        const { runUiControlVerification } = require('./verify-ui-controls.cjs');
+        const res = runUiControlVerification();
+        if (res.ok) {
+            printPass(`已核验 ${res.subtitleControlCount} 个字幕参数与 ${res.bgControlCount} 个背景/音频参数联动、渐变预设覆盖及全模式高亮渲染`);
+        } else {
+            for (const err of res.failures) {
+                printError(`[UI控制检查] ${err}`);
+            }
+        }
+    } catch (e) {
+        printError(`执行 verify-ui-controls.cjs 异常: ${e.message}`);
+    }
+}
+
 // ═══ Main Execution ═══
 console.log(`${BOLD}${CYAN}🚀 开始执行打包前自动化跨平台兼容性体检...${RESET}`);
 
@@ -349,6 +369,7 @@ checkStaticCode();
 checkCaseSensitiveImports();
 checkNativeModules();
 checkCoreFeatureRegressions();
+checkUIControlsAndRenderIntegrity();
 
 console.log(`\n${BOLD}${CYAN}=== 体检报告汇总 ===${RESET}`);
 console.log(`${GREEN}✔ PASS 项：代表当前无阻断性跨平台 Bug。${RESET}`);

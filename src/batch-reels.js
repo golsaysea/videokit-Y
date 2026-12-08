@@ -2729,12 +2729,17 @@ function _showAnimationParamHint(label) {
     _reelsState._animationParamHintTimer = setTimeout(() => { toast.style.display = 'none'; }, 2600);
 }
 
-function reelsRefreshAnimationParameterAvailability() {
+let _reelsLastAnimAvailType = null;
+function reelsRefreshAnimationParameterAvailability(force = false) {
+    const activeType = document.getElementById('reels-anim-in')?.value || 'none';
+    if (!force && _reelsLastAnimAvailType === activeType) {
+        return;
+    }
+    _reelsLastAnimAvailType = activeType;
+
     // 移除所有可能遗留的遮罩按钮
     document.querySelectorAll('.reels-anim-param-blocker').forEach(b => b.remove());
 
-    const activeType = document.getElementById('reels-anim-in')?.value || 'none';
-    
     // 智能动态切换：根据当前选择的入场动画展示对应专属参数卡片，隐藏其他无关卡片
     const boxes = document.querySelectorAll('.reels-anim-group-box');
     boxes.forEach(box => {
@@ -3114,6 +3119,62 @@ function reelsOnStyleApplyScopeChange() {
 // Style: read all params from UI → style object
 // ═══════════════════════════════════════════════════════
 
+/**
+ * Read a subtitle color/gradient input element and derive clean gradient flags
+ * without leaking stale preset gradient overrides after user edits.
+ */
+function _readColorControlFromUI(el, fallbackHex, existingGradEnabled, existingGradColors, existingFallbackColor) {
+    const raw = (el?.dataset?.gradientValue ? el.dataset.gradientValue : el?.value) || fallbackHex;
+    const hasGradient = String(raw).includes(',');
+    const userEdited = el?.dataset?.userEdited === '1';
+    const isRainbowSwatch = el?.dataset?.gradientSource === 'rainbow' && !userEdited;
+    if (isRainbowSwatch) {
+        return {
+            color: existingFallbackColor || String(raw).split(',')[0].trim() || fallbackHex,
+            gradientEnabled: Boolean(existingGradEnabled),
+            gradientColors: existingGradEnabled ? (existingGradColors || '') : '',
+            hasGradient: false,
+            userEdited: false,
+        };
+    }
+    return {
+        color: raw,
+        gradientEnabled: hasGradient,
+        gradientColors: hasGradient ? raw : '',
+        hasGradient,
+        userEdited,
+    };
+}
+
+function _writeColorControlToUI(colorEl, btnId, opts) {
+    if (!colorEl) return;
+    const {
+        color, gradientEnabled, gradientColors, direction, fallbackHex, rainbowColors,
+    } = opts;
+    delete colorEl.dataset.userEdited;
+    delete colorEl.dataset.gradientSource;
+    let grad = '';
+    if (gradientEnabled && gradientColors && String(gradientColors).includes(',')) {
+        grad = String(gradientColors);
+    } else if (color && String(color).includes(',')) {
+        grad = String(color);
+    } else if (rainbowColors && String(rainbowColors).includes(',')) {
+        grad = String(rainbowColors);
+        colorEl.dataset.gradientSource = 'rainbow';
+    }
+    if (grad) {
+        colorEl.dataset.gradientValue = grad;
+        colorEl.value = grad.split(',')[0].trim() || fallbackHex;
+    } else {
+        delete colorEl.dataset.gradientValue;
+        colorEl.value = color || fallbackHex;
+    }
+    colorEl.dataset.gradientDirection = direction || 'horizontal';
+    if (typeof _syncSubtitleGradientSwatch === 'function') {
+        _syncSubtitleGradientSwatch(colorEl, document.getElementById(btnId));
+    }
+}
+
 function _readStyleFromUI() {
     const get = (id) => document.getElementById(id);
     const val = (id) => {
@@ -3162,12 +3223,23 @@ function _readStyleFromUI() {
         uppercase: chk('reels-uppercase'),
         text_transform: chk('reels-uppercase') ? 'uppercase' : 'none',
         letter_spacing: num('reels-letter-spacing', 0),
+        text_arch_curve: Math.max(-100, Math.min(100, num('reels-text-arch-curve', 0))),
         text_direction: val('reels-text-direction') || 'auto',
 
         // Colors
-        color_text: val('reels-color-text') || '#FFFFFF',
-        text_gradient_direction: get('reels-color-text')?.dataset?.gradientDirection || 'horizontal',
-        text_gradient_scope: val('reels-text-gradient-scope') || 'line',
+        ...(() => {
+            const tc = _readColorControlFromUI(
+                get('reels-color-text'), '#FFFFFF',
+                existingStyle.text_gradient_enabled, existingStyle.text_gradient_colors, existingStyle.color_text
+            );
+            return {
+                color_text: tc.color,
+                text_gradient_enabled: tc.gradientEnabled,
+                text_gradient_colors: tc.gradientColors,
+                text_gradient_direction: get('reels-color-text')?.dataset?.gradientDirection || 'horizontal',
+                text_gradient_scope: val('reels-text-gradient-scope') || 'line',
+            };
+        })(),
         highlight_enabled: get('reels-highlight-enabled')
             ? chk('reels-highlight-enabled')
             : (get('reels-karaoke-hl') ? chk('reels-karaoke-hl') : true),
@@ -3192,14 +3264,37 @@ function _readStyleFromUI() {
             ? chk('reels-hide-until-spoken')
             : chk('reels-anim-hide-until-spoken'),
         unread_opacity: num('reels-unread-opacity', 0),
-        color_high: val('reels-color-high') || '#FFD700',
-        high_gradient_direction: get('reels-color-high')?.dataset?.gradientDirection || 'horizontal',
+        ...(() => {
+            const hc = _readColorControlFromUI(
+                get('reels-color-high'), '#FFD700',
+                existingStyle.high_gradient_enabled, existingStyle.high_gradient_colors, existingStyle.color_high
+            );
+            const colorHighCustomized = hc.userEdited || Boolean(existingStyle._colorHighCustomized);
+            const rainbowField = hc.userEdited
+                ? { rolling_rainbow_colors: hc.hasGradient ? hc.color : '' }
+                : ('rolling_rainbow_colors' in existingStyle ? { rolling_rainbow_colors: existingStyle.rolling_rainbow_colors } : {});
+            return {
+                color_high: hc.color,
+                high_gradient_enabled: hc.gradientEnabled,
+                high_gradient_colors: hc.gradientColors,
+                high_gradient_direction: get('reels-color-high')?.dataset?.gradientDirection || 'horizontal',
+                _colorHighCustomized: colorHighCustomized,
+                ...rainbowField,
+            };
+        })(),
 
         // Stroke
-        use_stroke: chk('reels-use-stroke'),
-        color_outline: val('reels-stroke-color') || '#3E2723',
-        border_width: num('reels-stroke-width', 3),
-        opacity_outline: 255,
+        ...(() => {
+            const strokeEdited = get('reels-stroke-color')?.dataset?.userEdited === '1';
+            return {
+                use_stroke: chk('reels-use-stroke'),
+                color_outline: val('reels-stroke-color') || '#3E2723',
+                outline_gradient_enabled: strokeEdited ? false : Boolean(existingStyle.outline_gradient_enabled),
+                outline_gradient_colors: strokeEdited ? '' : (existingStyle.outline_gradient_colors || ''),
+                border_width: num('reels-stroke-width', 3),
+                opacity_outline: 255,
+            };
+        })(),
 
         // Multi-layer stroke expand
         stroke_expand_enabled: chk('reels-stroke-expand'),
@@ -3220,7 +3315,7 @@ function _readStyleFromUI() {
         shadow_offset_x: chk('reels-shadow') ? num('reels-shadow-offset-x', 0) : 0,
         shadow_offset_y: chk('reels-shadow') ? num('reels-shadow-offset-y', 2) : 0,
         color_shadow: val('reels-shadow-color') || '#000000',
-        opacity_shadow: chk('reels-shadow') ? 150 : 0,
+        opacity_shadow: chk('reels-shadow') ? (existingStyle.opacity_shadow > 0 ? existingStyle.opacity_shadow : 150) : 0,
 
         // Box
         unread_box_mode: get('reels-unread-box-mode')
@@ -3410,15 +3505,29 @@ function _readStyleFromUI() {
             : (existingStyle.active_word_particles || 'none'),
         blur_sharp_max: num('reels-blur-max', 20),
         blur_sharp_clear_frac: 0.4,
-        three_word_hero_scale: existingStyle.three_word_hero_scale ?? 1.92,
-        three_word_bottom_scale: existingStyle.three_word_bottom_scale ?? 1.0,
-        three_word_bottom_opacity: existingStyle.three_word_bottom_opacity ?? 1.0,
-        three_word_stagger_offset: existingStyle.three_word_stagger_offset ?? 0,
-        three_word_slide_blur: Boolean(existingStyle.three_word_slide_blur),
-        three_word_single_hero: Boolean(existingStyle.three_word_single_hero),
+        three_word_hero_scale: get('reels-three-word-hero-scale')
+            ? Math.max(1.25, Math.min(3.5, num('reels-three-word-hero-scale', existingStyle.three_word_hero_scale ?? 1.92)))
+            : (existingStyle.three_word_hero_scale ?? 1.92),
+        three_word_bottom_scale: get('reels-three-word-bottom-scale')
+            ? Math.max(0.5, Math.min(2.5, num('reels-three-word-bottom-scale', existingStyle.three_word_bottom_scale ?? 1.0)))
+            : (existingStyle.three_word_bottom_scale ?? 1.0),
+        three_word_bottom_opacity: get('reels-three-word-bottom-opacity')
+            ? Math.max(0.1, Math.min(1.0, num('reels-three-word-bottom-opacity', Math.round((existingStyle.three_word_bottom_opacity ?? 1.0) * 100)) / 100))
+            : (existingStyle.three_word_bottom_opacity ?? 1.0),
+        three_word_stagger_offset: get('reels-three-word-stagger-offset')
+            ? Math.max(0, Math.min(120, num('reels-three-word-stagger-offset', existingStyle.three_word_stagger_offset ?? 0)))
+            : (existingStyle.three_word_stagger_offset ?? 0),
+        three_word_slide_blur: get('reels-three-word-slide-blur')
+            ? chk('reels-three-word-slide-blur')
+            : Boolean(existingStyle.three_word_slide_blur),
+        three_word_single_hero: get('reels-three-word-single-hero')
+            ? chk('reels-three-word-single-hero')
+            : Boolean(existingStyle.three_word_single_hero),
 
         // Typewriter
         typewriter_reveal_type: val('reels-typewriter-reveal-type') || 'word',
+        zoom_tw_start_scale: existingStyle.zoom_tw_start_scale ?? 0.42,
+        zoom_tw_end_scale: existingStyle.zoom_tw_end_scale ?? 1.26,
         // Empty values deliberately fall back to the normal color controls.
         // Hard-coded values here used to make typewriter ignore those controls.
         tw_revealed_color: '',
@@ -3753,24 +3862,23 @@ function _writeStyleToUI(style) {
         : (String(style.text_transform || '').toLowerCase() === 'uppercase');
     setChk('reels-uppercase', isUppercase);
     set('reels-letter-spacing', style.letter_spacing || 0);
+    set('reels-text-arch-curve', style.text_arch_curve || 0);
+    set('reels-text-arch-curve-range', style.text_arch_curve || 0);
     set('reels-text-direction', style.text_direction || 'auto');
     reelsRefreshSubtitleWeightOptions(String(weight));
     set('reels-font-weight', String(weight));
     setChk('reels-bold', weight >= 600);
-    const colorTextEl = document.getElementById('reels-color-text');
-    if (colorTextEl) {
-        if (style.color_text && style.color_text.includes(',')) {
-            colorTextEl.dataset.gradientValue = style.color_text;
-            colorTextEl.value = style.color_text.split(',')[0].trim();
-        } else {
-            delete colorTextEl.dataset.gradientValue;
-            colorTextEl.value = style.color_text || '#FFFFFF';
+    _writeColorControlToUI(
+        document.getElementById('reels-color-text'),
+        'reels-color-text-gradient-btn',
+        {
+            color: style.color_text,
+            gradientEnabled: style.text_gradient_enabled,
+            gradientColors: style.text_gradient_colors,
+            direction: style.text_gradient_direction,
+            fallbackHex: '#FFFFFF',
         }
-        colorTextEl.dataset.gradientDirection = style.text_gradient_direction || 'horizontal';
-        if (typeof _syncSubtitleGradientSwatch === 'function') {
-            _syncSubtitleGradientSwatch(colorTextEl, document.getElementById('reels-color-text-gradient-btn'));
-        }
-    }
+    );
     set('reels-text-gradient-scope', style.text_gradient_scope || 'line');
     _restoreSubtitleHighlightControls(style);
     setChk('reels-highlight-cumulative', Boolean(style.highlight_cumulative));
@@ -3790,21 +3898,22 @@ function _writeStyleToUI(style) {
     set('reels-unread-opacity', unreadOpacityVal);
     set('reels-unread-opacity-range', unreadOpacityVal);
 
-    const colorHighEl = document.getElementById('reels-color-high');
-    if (colorHighEl) {
-        if (style.color_high && style.color_high.includes(',')) {
-            colorHighEl.dataset.gradientValue = style.color_high;
-            colorHighEl.value = style.color_high.split(',')[0].trim();
-        } else {
-            delete colorHighEl.dataset.gradientValue;
-            colorHighEl.value = style.color_high || '#FFD700';
+    const showRainbowSwatch = style.anim_in_type === 'rolling_rainbow_karaoke' && !style._colorHighCustomized;
+    _writeColorControlToUI(
+        document.getElementById('reels-color-high'),
+        'reels-color-high-gradient-btn',
+        {
+            color: style.color_high,
+            gradientEnabled: style.high_gradient_enabled,
+            gradientColors: style.high_gradient_colors,
+            direction: style.high_gradient_direction,
+            fallbackHex: '#FFD700',
+            rainbowColors: showRainbowSwatch ? style.rolling_rainbow_colors : '',
         }
-        colorHighEl.dataset.gradientDirection = style.high_gradient_direction || 'horizontal';
-        if (typeof _syncSubtitleGradientSwatch === 'function') {
-            _syncSubtitleGradientSwatch(colorHighEl, document.getElementById('reels-color-high-gradient-btn'));
-        }
-    }
+    );
     setChk('reels-use-stroke', style.use_stroke !== false);
+    const strokeEl = document.getElementById('reels-stroke-color');
+    if (strokeEl) delete strokeEl.dataset.userEdited;
     set('reels-stroke-color', style.color_outline || '#3E2723');
     set('reels-stroke-width', style.border_width ?? 3);
     setChk('reels-stroke-expand', style.stroke_expand_enabled);
@@ -3826,7 +3935,7 @@ function _writeStyleToUI(style) {
     set('reels-effect-glow-range', style.effect_glow_range ?? effectLayerWidths[Math.min(2, Math.max(0, effectLayerWidths.length - 1))] ?? 22);
     set('reels-effect-glow-blur', style.effect_glow_blur ?? effectLayerFeathers[Math.min(2, Math.max(0, effectLayerFeathers.length - 1))] ?? 18);
     set('reels-effect-glow-opacity', style.effect_glow_opacity ?? 70);
-    setChk('reels-shadow', (style.shadow_blur || 0) > 0);
+    setChk('reels-shadow', style.shadow !== false && ((style.shadow_blur || 0) > 0 || (style.shadow_offset_x || 0) !== 0 || (style.shadow_offset_y || 0) !== 0));
     set('reels-shadow-color', style.color_shadow || '#000000');
     set('reels-shadow-blur', style.shadow_blur ?? 4);
     set('reels-shadow-offset-x', style.shadow_offset_x ?? 0);
@@ -3989,6 +4098,20 @@ function _writeStyleToUI(style) {
     set('reels-glow-backdrop-dim-range', unifiedBackdropDimPct);
     set('reels-blur-max', style.blur_sharp_max || 20);
     set('reels-typewriter-reveal-type', style.typewriter_reveal_type || 'word');
+    const twHeroScale = style.three_word_hero_scale ?? 1.92;
+    set('reels-three-word-hero-scale', twHeroScale);
+    set('reels-three-word-hero-scale-range', twHeroScale);
+    const twBottomScale = style.three_word_bottom_scale ?? 1.0;
+    set('reels-three-word-bottom-scale', twBottomScale);
+    set('reels-three-word-bottom-scale-range', twBottomScale);
+    const twBottomOpacityPct = Math.round(Math.max(10, Math.min(100, (style.three_word_bottom_opacity ?? 1.0) * 100)));
+    set('reels-three-word-bottom-opacity', twBottomOpacityPct);
+    set('reels-three-word-bottom-opacity-range', twBottomOpacityPct);
+    const twStaggerOffset = style.three_word_stagger_offset ?? 0;
+    set('reels-three-word-stagger-offset', twStaggerOffset);
+    set('reels-three-word-stagger-offset-range', twStaggerOffset);
+    setChk('reels-three-word-slide-blur', Boolean(style.three_word_slide_blur));
+    setChk('reels-three-word-single-hero', Boolean(style.three_word_single_hero));
     const wprMin = style.word_pop_random_min_scale ?? 0.7;
     const wprMax = style.word_pop_random_max_scale ?? 1.34;
     const wprDur = style.word_pop_random_duration ?? 0.22;
@@ -4120,7 +4243,7 @@ function _writeStyleToUI(style) {
     _reelsState.style = _cloneSubtitleStyle(style) || {};
 
     _renderSubtitleAutoColorRules();
-    reelsRefreshAnimationParameterAvailability();
+    reelsRefreshAnimationParameterAvailability(true);
 }
 
 // ── 📰 12款文字底部 / 剪报底衬快速应用助手 ──
@@ -7631,9 +7754,13 @@ function _initSubtitleGradientPickers() {
             });
         }
 
-        colorTextEl.addEventListener('input', (e) => {
-            if (e.isTrusted && !colorTextEl._settingFromGradient) {
+        colorTextEl.addEventListener('input', () => {
+            delete colorTextEl.dataset.gradientSource;
+            colorTextEl.dataset.userEdited = '1';
+            if (!colorTextEl._settingFromGradient) {
                 delete colorTextEl.dataset.gradientValue;
+                const ambient = document.getElementById('reels-ambient-text-color');
+                if (ambient) ambient.value = colorTextEl.value;
                 _syncSubtitleGradientSwatch(colorTextEl, btnText);
             }
         });
@@ -7660,6 +7787,8 @@ function _initSubtitleGradientPickers() {
                             colorTextEl.value = value;
                         }
                         colorTextEl.dataset.gradientDirection = direction;
+                        delete colorTextEl.dataset.gradientSource;
+                        colorTextEl.dataset.userEdited = '1';
 
                         const ambient = document.getElementById('reels-ambient-text-color');
                         if (ambient) ambient.value = colorTextEl.value;
@@ -7704,8 +7833,10 @@ function _initSubtitleGradientPickers() {
             });
         }
 
-        colorHighEl.addEventListener('input', (e) => {
-            if (e.isTrusted && !colorHighEl._settingFromGradient) {
+        colorHighEl.addEventListener('input', () => {
+            delete colorHighEl.dataset.gradientSource;
+            colorHighEl.dataset.userEdited = '1';
+            if (!colorHighEl._settingFromGradient) {
                 delete colorHighEl.dataset.gradientValue;
                 _syncSubtitleGradientSwatch(colorHighEl, btnHigh);
             }
@@ -7733,6 +7864,8 @@ function _initSubtitleGradientPickers() {
                             colorHighEl.value = value;
                         }
                         colorHighEl.dataset.gradientDirection = direction;
+                        delete colorHighEl.dataset.gradientSource;
+                        colorHighEl.dataset.userEdited = '1';
 
                         _syncSubtitleGradientSwatch(colorHighEl, btnHigh);
 
@@ -12976,7 +13109,37 @@ function reelsSelectTask(idx, options = {}) {
     const bgAsVoice = _isTaskUsingBgAsVoice(task, bgPath, workMode);
     // In voiced_bg / single auto-edit mode, the background video IS the audio source
     const voicePath = task.audioPath || (bgAsVoice ? bgPath : '') || '';
+    const _v2PreviewOwnsMedia = Boolean(window.ReelsPreviewV2?.isOpen?.());
 
+    if (_v2PreviewOwnsMedia) {
+        if (_reelsState._ambientAuditionEl) {
+            try { _reelsState._ambientAuditionEl.pause(); _reelsState._ambientAuditionEl.currentTime = 0; } catch (_) {}
+            _updateAmbientAuditionBtnUI?.();
+        }
+        _clearPreviewSeekLock();
+        for (const el of [
+            audio,
+            _reelsState._bgmAudioEl,
+            _reelsState._introAudioEl,
+            video,
+            document.getElementById('reels-preview-hook-video'),
+            document.getElementById('reels-preview-contentvideo'),
+        ]) {
+            if (!el) continue;
+            try {
+                el._reelsPreviewCleanup?.();
+                el.pause?.();
+                if (el.getAttribute?.('src')) el.removeAttribute('src');
+            } catch (_) {}
+        }
+        _resetPreviewFadeVideo();
+        _reelsState._previewBgImage = null;
+        _reelsState._previewCoverImage = null;
+        if (_reelsState._previewCoverVideo && _reelsState._previewCoverVideo.parentNode) {
+            try { _reelsState._previewCoverVideo.parentNode.removeChild(_reelsState._previewCoverVideo); } catch (_) {}
+        }
+        _reelsState._previewCoverVideo = null;
+    } else {
     if (audio) {
         audio.pause();
         if (voicePath) {
@@ -13249,6 +13412,7 @@ function reelsSelectTask(idx, options = {}) {
             _reelsState._previewCoverImage = img;
         }
     }
+    } // end !_v2PreviewOwnsMedia
 
     const previewText = document.getElementById('reels-preview-text');
     if (previewText && Array.isArray(task.segments) && task.segments.length > 0) {
@@ -13261,6 +13425,9 @@ function reelsSelectTask(idx, options = {}) {
     _reelsState.mockPausedTime = 0;
     _updatePreviewTimeUI(0, _getPreviewDuration());
     reelsUpdatePreview();
+    if (typeof window.reelsRestoreMissingCloudStickers === 'function') {
+        window.reelsRestoreMissingCloudStickers([task]).catch(() => {});
+    }
     // V2 预览有独立时钟；播放中切换任务时也必须清掉旧任务进度。
     window.ReelsPreviewV2?.resetForTaskSwitch?.({ autoplay: options.autoplay === true });
     if (playBtn) playBtn.textContent = '▶️';
@@ -19796,17 +19963,58 @@ function reelsMarkStyleDirty(e) {
         }
     }
 
-    // Ensure paired controls (such as highlight toggles and -range sliders) are
-    // synchronized before reading UI state, even if a listener runs before inline handlers.
-    if (el.id === 'reels-highlight-enabled') {
-        const k = document.getElementById('reels-karaoke-hl');
-        if (k) k.checked = el.checked;
-    } else if (el.id === 'reels-karaoke-hl') {
-        const h = document.getElementById('reels-highlight-enabled');
-        if (h) h.checked = el.checked;
+    // Ensure paired controls (such as highlight toggles, color/gradient flags, and -range sliders)
+    // are synchronized before reading UI state, even if a listener runs before inline handlers.
+    const checkedPairs = {
+        'reels-highlight-enabled': 'reels-karaoke-hl',
+        'reels-karaoke-hl': 'reels-highlight-enabled',
+        'reels-highlight-scale-enabled': 'reels-anim-highlight-scale-enabled',
+        'reels-anim-highlight-scale-enabled': 'reels-highlight-scale-enabled',
+        'reels-hide-until-spoken': 'reels-anim-hide-until-spoken',
+        'reels-anim-hide-until-spoken': 'reels-hide-until-spoken',
+        'reels-uppercase': 'reels-writing-uppercase-sync',
+        'reels-writing-uppercase-sync': 'reels-uppercase',
+    };
+    if (el.id && checkedPairs[el.id]) {
+        const pairedChk = document.getElementById(checkedPairs[el.id]);
+        if (pairedChk) pairedChk.checked = el.checked;
+    } else if (el.id === 'reels-color-text' || el.id === 'reels-color-high' || el.id === 'reels-stroke-color') {
+        if (el.dataset) {
+            delete el.dataset.gradientSource;
+            el.dataset.userEdited = '1';
+        }
+        if (!el._settingFromGradient && el.id !== 'reels-stroke-color') {
+            if (el.dataset) delete el.dataset.gradientValue;
+            if (typeof _syncSubtitleGradientSwatch === 'function') {
+                const btnId = el.id === 'reels-color-text'
+                    ? 'reels-color-text-gradient-btn'
+                    : 'reels-color-high-gradient-btn';
+                _syncSubtitleGradientSwatch(el, document.getElementById(btnId));
+            }
+            if (el.id === 'reels-color-text') {
+                const ambient = document.getElementById('reels-ambient-text-color');
+                if (ambient) ambient.value = el.value;
+            }
+        }
+    } else if (el.id === 'reels-unread-opacity' || el.id === 'reels-unread-opacity-range'
+        || el.id === 'reels-writing-unread-text-opacity' || el.id === 'reels-writing-unread-text-opacity-range') {
+        for (const uid of [
+            'reels-unread-opacity',
+            'reels-unread-opacity-range',
+            'reels-writing-unread-text-opacity',
+            'reels-writing-unread-text-opacity-range',
+        ]) {
+            if (uid !== el.id) {
+                const paired = document.getElementById(uid);
+                if (paired) paired.value = el.value;
+            }
+        }
     } else if (el.id && el.id.endsWith('-range')) {
         const paired = document.getElementById(el.id.slice(0, -6));
         if (paired) paired.value = el.value;
+    } else if (el.id) {
+        const pairedRange = document.getElementById(`${el.id}-range`);
+        if (pairedRange && pairedRange.type === 'range') pairedRange.value = el.value;
     }
 
     // 只有用户真实改动某个样式控件时才写入当前作用域；预览/任务切换不写。
@@ -19823,6 +20031,9 @@ function reelsMarkStyleDirty(e) {
         _reelsPendingSubtitleStyle = null;
         if (_reelsStyleScopePersistTimer !== null) { clearTimeout(_reelsStyleScopePersistTimer); _reelsStyleScopePersistTimer = null; }
         _persistSubtitleStyleByScope(currentStyle);
+    }
+    if (e?.type === 'input' && el.type === 'color' && typeof reelsUpdatePreview === 'function') {
+        reelsUpdatePreview();
     }
     if (window.ReelsPreviewV2?.isOpen?.()) {
         _requestReelsPreviewV2Render();

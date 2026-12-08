@@ -558,6 +558,10 @@
             keys.add('char_physics');
             tags.push('⚡ 逐字动效');
         }
+        if (Math.abs(Number(s.text_arch_curve) || 0) >= 1) {
+            keys.add('arch_curve');
+            tags.push('🌈 拱形文字');
+        }
         return { keys, tags: tags.slice(0, 3) };
     }
 
@@ -565,6 +569,37 @@
         const cleanUrl = String(rawUrl || '').trim();
         if (!/^https:\/\//i.test(cleanUrl)) {
             throw new Error('请输入有效的 https:// 公开链接');
+        }
+        if (/(?:drive|docs)\.google\.com/i.test(cleanUrl) && typeof apiFetch === 'function') {
+            const driveResp = await apiFetch('settings/cloud-hub/fetch-presets', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: cleanUrl, save_url: false }),
+            });
+            const driveData = await driveResp?.json?.().catch(() => null);
+            if (!driveResp?.ok || !driveData?.ok) {
+                throw new Error(driveData?.error || '读取 Google Drive 预设失败');
+            }
+            const b = driveData.bundle || {};
+            const packs = [];
+            const combined = {};
+            if (b.subtitlePresets && Object.keys(b.subtitlePresets).length > 0) {
+                const parsedSub = parsePresetBundlePayload({ presets: b.subtitlePresets }, 'Google Drive 预设库');
+                Object.assign(combined, parsedSub.presets || {});
+                packs.push(...(parsedSub.packs || []));
+            }
+            for (const src of (Array.isArray(b.assSources) ? b.assSources : [])) {
+                const parsedAss = parsePresetBundlePayload(src.content || '', src.name || 'Drive ASS');
+                Object.assign(combined, parsedAss.presets || {});
+                packs.push(...(parsedAss.packs || []));
+            }
+            return {
+                format: 'cloud-drive-bundle',
+                packs,
+                presets: combined,
+                bundle: b,
+                counts: driveData.counts || {},
+            };
         }
         let text = '';
         if (typeof window !== 'undefined' && window.electronAPI && typeof window.electronAPI.fetchRemotePresetPack === 'function') {
@@ -578,6 +613,317 @@
         }
         const hostName = (() => { try { return new URL(cleanUrl).hostname; } catch { return '在线预设'; } })();
         return parsePresetBundlePayload(text, hostName);
+    }
+
+    function _safeJsonParseObject(raw) {
+        try {
+            const obj = typeof raw === 'string' ? JSON.parse(raw) : raw;
+            return (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : {};
+        } catch (_) {
+            return {};
+        }
+    }
+
+    function _triggerJsonDownload(filename, jsonString) {
+        if (typeof Blob === 'undefined' || typeof URL === 'undefined' || typeof document === 'undefined') return false;
+        const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1200);
+        return true;
+    }
+
+    /** Collect all user custom presets (excluding built-ins) across all 4 VideoKit preset engines. */
+    function collectCustomPresetsBundle() {
+        const exportedSub = _safeJsonParseObject(window.ReelsStyleEngine?.exportSubtitlePresets?.() || '{}');
+        const subGroupsMap = _safeJsonParseObject(window.ReelsStyleEngine?.loadSubtitlePresets?.()?.presetGroups || {});
+        const subtitlePresets = {};
+        const subtitlePresetGroups = {};
+        for (const [k, v] of Object.entries(exportedSub.presets || {})) {
+            if (!k || !v || typeof v !== 'object') continue;
+            subtitlePresets[k] = v;
+            if (subGroupsMap[k]) subtitlePresetGroups[k] = subGroupsMap[k];
+        }
+
+        const scrollStylePresets = _safeJsonParseObject(
+            typeof localStorage !== 'undefined' ? localStorage.getItem('reels_scroll_style_presets') : '{}'
+        );
+
+        const overlayBuiltinNames = new Set(Object.keys(window.REELS_BUILTIN_OVERLAY_GROUP_PRESETS || {}));
+        const allOverlayRaw = _safeJsonParseObject(
+            window.electronAPI?.readOverlayGroupPresets?.()
+            || (typeof localStorage !== 'undefined' ? localStorage.getItem('reels_overlay_group_presets') : '{}')
+        );
+        const overlayGroupPresets = {};
+        for (const [k, v] of Object.entries(allOverlayRaw)) {
+            if (!k || overlayBuiltinNames.has(k) || !v || typeof v !== 'object') continue;
+            overlayGroupPresets[k] = v;
+        }
+
+        const decorPresets = _safeJsonParseObject(
+            window.electronAPI?.readDecorPresets?.()
+            || (typeof localStorage !== 'undefined' ? localStorage.getItem('reels_decor_presets') : '{}')
+        );
+
+        const counts = {
+            subtitle: Object.keys(subtitlePresets).length,
+            scroll: Object.keys(scrollStylePresets).length,
+            overlay: Object.keys(overlayGroupPresets).length,
+            decor: Object.keys(decorPresets).length,
+        };
+        counts.total = counts.subtitle + counts.scroll + counts.overlay + counts.decor;
+
+        return {
+            bundle: {
+                version: 1,
+                kind: 'videokit_cloud_preset_bundle',
+                app: 'VideoKit',
+                exportedAt: new Date().toISOString(),
+                subtitlePresets,
+                subtitlePresetGroups,
+                scrollStylePresets,
+                overlayGroupPresets,
+                decorPresets,
+            },
+            counts,
+        };
+    }
+
+    /** Export selected or all user custom presets into one portable `.json` for Google Drive upload. */
+    function exportUnifiedCloudPresetBundle(options = {}) {
+        const { bundle, counts } = collectCustomPresetsBundle();
+        const inc = options.include || { subtitle: true, scroll: true, overlay: true, decor: true };
+        const outBundle = {
+            version: 1,
+            kind: 'videokit_cloud_preset_bundle',
+            app: 'VideoKit',
+            exportedAt: new Date().toISOString(),
+            subtitlePresets: inc.subtitle !== false ? bundle.subtitlePresets : {},
+            subtitlePresetGroups: inc.subtitle !== false ? bundle.subtitlePresetGroups : {},
+            scrollStylePresets: inc.scroll !== false ? bundle.scrollStylePresets : {},
+            overlayGroupPresets: inc.overlay !== false ? bundle.overlayGroupPresets : {},
+            decorPresets: inc.decor !== false ? bundle.decorPresets : {},
+        };
+        const selectedCount =
+            Object.keys(outBundle.subtitlePresets).length
+            + Object.keys(outBundle.scrollStylePresets).length
+            + Object.keys(outBundle.overlayGroupPresets).length
+            + Object.keys(outBundle.decorPresets).length;
+        if (selectedCount === 0 && !options.allowEmpty) {
+            throw new Error('所选分类下暂无用户自定义预设（内置预设软件自带，无需导出）');
+        }
+        const jsonStr = JSON.stringify(outBundle, null, 2);
+        const filename = String(options.filename || `VideoKit_云端预设库_${new Date().toISOString().slice(0, 10)}.vkpreset.json`);
+        if (options.download !== false) {
+            _triggerJsonDownload(filename, jsonStr);
+        }
+        return { jsonStr, filename, counts, selectedCount, bundle: outBundle };
+    }
+
+    /** Merge a unified cloud preset bundle (T字幕 / 滚动字幕 / 覆层组合 / 点缀 / ASS) into local storage safely. */
+    function applyCloudPresetBundle(bundleInput, options = {}) {
+        const b = (bundleInput && typeof bundleInput === 'object') ? bundleInput : {};
+        const overwrite = Boolean(options.overwrite);
+        const stats = {
+            subtitleAdded: 0,
+            subtitleSkipped: 0,
+            scrollAdded: 0,
+            overlayAdded: 0,
+            decorAdded: 0,
+            totalAdded: 0,
+        };
+
+        // 1. T字幕预设 (plus optional .ass converted styles)
+        const subMap = { ...(b.subtitlePresets || {}) };
+        for (const assItem of (Array.isArray(b.assSources) ? b.assSources : [])) {
+            try {
+                const parsedAss = parseAssStylesToPresets(assItem.content || '', '☁️ 云端ASS');
+                Object.assign(subMap, parsedAss.presets || {});
+            } catch (_) {}
+        }
+        const subEntries = Object.entries(subMap);
+        if (subEntries.length > 0 && window.ReelsStyleEngine?.importSubtitlePresets) {
+            const grouped = {};
+            const ungrouped = {};
+            const srcGroups = b.subtitlePresetGroups || {};
+            for (const [name, st] of subEntries) {
+                const gName = String(srcGroups[name] || options.defaultSubtitleGroup || '☁️ 云端预设库').trim();
+                const norm = _sanitizeStyleObject(st);
+                if (!Object.keys(norm).length) continue;
+                (grouped[gName] ||= {})[name] = norm;
+            }
+            for (const [gName, mapObj] of Object.entries(grouped)) {
+                const res = window.ReelsStyleEngine.importSubtitlePresets(JSON.stringify({ presets: mapObj }), overwrite, gName);
+                stats.subtitleAdded += (res?.added?.length || 0) + (res?.conflicts?.length || 0);
+                stats.subtitleSkipped += (res?.duplicates?.length || 0) + (res?.skipped?.length || 0);
+            }
+            void ungrouped;
+        }
+
+        // 2. 滚动字幕样式预设
+        const incomingScroll = b.scrollStylePresets && typeof b.scrollStylePresets === 'object' ? b.scrollStylePresets : {};
+        if (Object.keys(incomingScroll).length > 0) {
+            const curScroll = _safeJsonParseObject(
+                typeof localStorage !== 'undefined' ? localStorage.getItem('reels_scroll_style_presets') : '{}'
+            );
+            let scrollChanged = false;
+            for (const [k, v] of Object.entries(incomingScroll)) {
+                const cleanKey = String(k || '').trim();
+                if (!cleanKey || cleanKey === '__proto__' || cleanKey === 'constructor' || cleanKey === 'prototype' || !v || typeof v !== 'object') continue;
+                if (curScroll[cleanKey] && !overwrite) continue;
+                curScroll[cleanKey] = v;
+                stats.scrollAdded++;
+                scrollChanged = true;
+            }
+            if (scrollChanged) {
+                try {
+                    if (window._reelsState?.overlayPanel?._setCustomScrollStylePresets) {
+                        window._reelsState.overlayPanel._setCustomScrollStylePresets(curScroll);
+                    } else if (typeof localStorage !== 'undefined') {
+                        localStorage.setItem('reels_scroll_style_presets', JSON.stringify(curScroll));
+                    }
+                    window._reelsState?.overlayPanel?._refreshScrollStylePresetSelect?.();
+                } catch (_) {}
+            }
+        }
+
+        // 3. 覆层组合预设
+        const incomingOverlay = b.overlayGroupPresets && typeof b.overlayGroupPresets === 'object' ? b.overlayGroupPresets : {};
+        if (Object.keys(incomingOverlay).length > 0) {
+            const builtinOverlayNames = new Set(Object.keys(window.REELS_BUILTIN_OVERLAY_GROUP_PRESETS || {}));
+            const curOverlay = _safeJsonParseObject(
+                window.electronAPI?.readOverlayGroupPresets?.()
+                || (typeof localStorage !== 'undefined' ? localStorage.getItem('reels_overlay_group_presets') : '{}')
+            );
+            let ovChanged = false;
+            for (const [k, v] of Object.entries(incomingOverlay)) {
+                const cleanKey = String(k || '').trim();
+                if (!cleanKey || builtinOverlayNames.has(cleanKey) || cleanKey === '__proto__' || cleanKey === 'constructor' || cleanKey === 'prototype' || !v || typeof v !== 'object') continue;
+                if (curOverlay[cleanKey] && !overwrite) continue;
+                curOverlay[cleanKey] = v;
+                stats.overlayAdded++;
+                ovChanged = true;
+            }
+            if (ovChanged) {
+                try {
+                    if (window._reelsState?.overlayPanel?._setOverlayGroupPresets) {
+                        window._reelsState.overlayPanel._setOverlayGroupPresets(curOverlay);
+                    } else if (window.electronAPI?.saveOverlayGroupPresets) {
+                        window.electronAPI.saveOverlayGroupPresets(JSON.stringify(curOverlay));
+                    } else if (typeof localStorage !== 'undefined') {
+                        localStorage.setItem('reels_overlay_group_presets', JSON.stringify(curOverlay));
+                    }
+                    window._reelsState?.overlayPanel?._refreshOverlayGroupPresetSelect?.();
+                } catch (_) {}
+            }
+        }
+
+        // 4. 点缀 / 小图标氛围预设
+        const incomingDecor = b.decorPresets && typeof b.decorPresets === 'object' ? b.decorPresets : {};
+        if (Object.keys(incomingDecor).length > 0) {
+            const curDecor = _safeJsonParseObject(
+                window.electronAPI?.readDecorPresets?.()
+                || (typeof localStorage !== 'undefined' ? localStorage.getItem('reels_decor_presets') : '{}')
+            );
+            let decChanged = false;
+            for (const [k, v] of Object.entries(incomingDecor)) {
+                const cleanKey = String(k || '').trim();
+                if (!cleanKey || cleanKey === '__proto__' || cleanKey === 'constructor' || cleanKey === 'prototype' || !v || typeof v !== 'object') continue;
+                if (curDecor[cleanKey] && !overwrite) continue;
+                curDecor[cleanKey] = v;
+                stats.decorAdded++;
+                decChanged = true;
+            }
+            if (decChanged) {
+                try {
+                    const serializedDecor = JSON.stringify(curDecor);
+                    if (window.electronAPI?.saveDecorPresets) {
+                        window.electronAPI.saveDecorPresets(serializedDecor);
+                    }
+                    if (typeof localStorage !== 'undefined') {
+                        localStorage.setItem('reels_decor_presets', serializedDecor);
+                    }
+                    window._reelsState?.decorPanel?._refreshCustomPresetsUI?.();
+                } catch (_) {}
+            }
+        }
+
+        stats.totalAdded = stats.subtitleAdded + stats.scrollAdded + stats.overlayAdded + stats.decorAdded;
+        try { if (typeof _reelsRefreshPresetList === 'function') _reelsRefreshPresetList(); } catch (_) {}
+        return stats;
+    }
+
+    function openCloudPresetExportModal() {
+        document.getElementById('vk-cloud-preset-export-modal')?.remove();
+        const { counts } = collectCustomPresetsBundle();
+        const modal = document.createElement('div');
+        modal.id = 'vk-cloud-preset-export-modal';
+        modal.style.cssText = 'position:fixed;inset:0;z-index:100500;background:rgba(2,6,23,0.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;';
+        modal.innerHTML = `
+            <div style="width:min(520px,95vw);background:#0f172a;border:1px solid rgba(56,189,248,0.45);border-radius:14px;padding:18px 20px;color:#e2e8f0;box-shadow:0 24px 70px rgba(0,0,0,0.85);">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                    <strong style="font-size:15px;color:#f8fafc;">📦 一键导出云端预设包（Google Drive 上传用）</strong>
+                    <button type="button" class="vkp-exp-close" style="background:none;border:none;color:#94a3b8;font-size:20px;cursor:pointer;">✕</button>
+                </div>
+                <p style="font-size:12px;color:#94a3b8;margin:0 0 12px;line-height:1.5;">
+                    自动打包您在本机保存的全部<b>自定义预设</b>（内置模板无需导出）。导出后上传到您 Google Drive 的共享文件夹（设为「知道链接的任何人可查看」），即可在其他电脑联网一键获取。
+                </p>
+                <div style="display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:rgba(15,23,42,0.85);border:1px solid rgba(148,163,184,0.2);border-radius:8px;margin-bottom:12px;">
+                    <label style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;cursor:pointer;">
+                        <span><input type="checkbox" id="vkp-inc-sub" ${counts.subtitle > 0 ? 'checked' : ''}> 🎨 T字幕自定义预设</span>
+                        <span style="color:#7dd3fc;font-weight:700;">${counts.subtitle} 款</span>
+                    </label>
+                    <label style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;cursor:pointer;">
+                        <span><input type="checkbox" id="vkp-inc-scroll" ${counts.scroll > 0 ? 'checked' : ''}> 📜 滚动字幕/祈祷卡自定义预设</span>
+                        <span style="color:#7dd3fc;font-weight:700;">${counts.scroll} 款</span>
+                    </label>
+                    <label style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;cursor:pointer;">
+                        <span><input type="checkbox" id="vkp-inc-ovl" ${counts.overlay > 0 ? 'checked' : ''}> 🧩 覆层组合自定义预设</span>
+                        <span style="color:#7dd3fc;font-weight:700;">${counts.overlay} 款</span>
+                    </label>
+                    <label style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;cursor:pointer;">
+                        <span><input type="checkbox" id="vkp-inc-decor" ${counts.decor > 0 ? 'checked' : ''}> ✨ 小图标/点缀氛围预设</span>
+                        <span style="color:#7dd3fc;font-weight:700;">${counts.decor} 款</span>
+                    </label>
+                </div>
+                <div style="font-size:11.5px;color:#cbd5e1;background:rgba(14,165,233,0.1);border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:8px 10px;line-height:1.55;margin-bottom:14px;">
+                    <b>☁️ 谷歌预设库 3 步用法：</b><br>
+                    1️⃣ 点下方按钮导出 <code>.vkpreset.json</code> 文件；<br>
+                    2️⃣ 在 Google Drive 新建文件夹（如 <code>VideoKit预设库</code>）传进去，右键共享设为「知道链接的任何人可查看」；<br>
+                    3️⃣ 把文件夹链接贴到 <b>「☁️ 云端中控 → 🎨 云端预设库独立链接」</b>，点联网同步即全员秒装！
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:8px;">
+                    <button type="button" class="vkp-exp-cancel" style="padding:7px 14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.16);color:#cbd5e1;border-radius:7px;cursor:pointer;font-size:12px;">取消</button>
+                    <button type="button" class="vkp-exp-go" style="padding:7px 16px;background:linear-gradient(135deg,#0ea5e9,#2563eb);border:1px solid #38bdf8;color:#fff;border-radius:7px;cursor:pointer;font-size:12px;font-weight:700;">📦 一键导出 (${counts.total} 款)</button>
+                </div>
+            </div>`;
+        document.body.appendChild(modal);
+        modal.querySelector('.vkp-exp-close')?.addEventListener('click', () => modal.remove());
+        modal.querySelector('.vkp-exp-cancel')?.addEventListener('click', () => modal.remove());
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+        modal.querySelector('.vkp-exp-go')?.addEventListener('click', () => {
+            try {
+                const res = exportUnifiedCloudPresetBundle({
+                    include: {
+                        subtitle: !!modal.querySelector('#vkp-inc-sub')?.checked,
+                        scroll: !!modal.querySelector('#vkp-inc-scroll')?.checked,
+                        overlay: !!modal.querySelector('#vkp-inc-ovl')?.checked,
+                        decor: !!modal.querySelector('#vkp-inc-decor')?.checked,
+                    },
+                });
+                modal.remove();
+                if (typeof showToast === 'function') {
+                    showToast(`📦 已导出 ${res.selectedCount} 款自定义预设：${res.filename}`, 'success', 4500);
+                }
+            } catch (err) {
+                alert(err?.message || '暂无自定义预设可导出');
+            }
+        });
     }
 
     function _loadFavorites() {
@@ -779,8 +1125,9 @@
                 </div>
                 <div class="rsp-header-controls">
                     <input type="text" class="rsp-search-input" placeholder="🔍 搜索编号 / 名称 / 字体 (如 sub-128 / Hormozi / 3D / 霓虹)...">
-                    <button type="button" class="rsp-action-btn rsp-toggle-online" title="联网读取免费字幕包、网络爆款模板、导入 .ASS / JSON 效果">🌐 读取免费 / 网络爆款</button>
-                    <button type="button" class="rsp-action-btn rsp-quick-import-file" title="直接选择本地 .json 或 .ass / .ssa 免费特效文件">📥 导入 .JSON / .ASS</button>
+                    <button type="button" class="rsp-action-btn rsp-toggle-online" title="联网读取 Google Drive 云端预设库、免费爆款包、导入 .ASS / JSON">🌐 云端预设库 / 网络爆款</button>
+                    <button type="button" class="rsp-action-btn rsp-export-bundle" title="一键导出本机 T字幕/滚动/覆层/点缀自定义预设包（可上传 Google Drive）">📤 导出预设</button>
+                    <button type="button" class="rsp-action-btn rsp-quick-import-file" title="直接选择本地 .json 或 .ass / .ssa 特效文件">📥 导入 .JSON / .ASS</button>
                     <button type="button" class="rsp-clear-mine" ${myPresetNames.length ? '' : 'disabled'} title="只删除“我的预设”分组">清空自存</button>
                     <button type="button" class="rsp-close" title="关闭 (ESC)">✕</button>
                 </div>
@@ -1471,16 +1818,21 @@
             drawer.innerHTML = `<div class="rsp-drawer-inner">
                 <div class="rsp-drawer-top">
                     <div>
-                        <strong>🌐 读取免费效果 & 网络爆款中心</strong>
-                        <span class="rsp-drawer-note">${_esc(statusNote || '支持一键联网同步社区爆款包、读取开源 .ASS 特效字幕文件或 HTTPS 链接')}</span>
+                        <strong>🌐 读取免费效果 & 我的 Google Drive 云端预设库</strong>
+                        <span class="rsp-drawer-note">${_esc(statusNote || '支持配置独立 Google Drive 云端预设库链接、联网同步社区爆款包、导入 .ASS / JSON')}</span>
                     </div>
                     <div style="display:flex;gap:8px;align-items:center;">
+                        <button type="button" class="rsp-action-btn rsp-export-in-drawer">📤 一键导出我的预设包</button>
                         <button type="button" class="rsp-action-btn rsp-sync-feed-btn">🔄 联网刷新爆款包</button>
                         <button type="button" class="rsp-action-btn rsp-drawer-close">收起 ▲</button>
                     </div>
                 </div>
+                <div class="rsp-url-row" style="margin-bottom:6px;">
+                    <input type="url" class="rsp-drive-lib-input" placeholder="☁️ 独立配置：粘贴 Google Drive 预设库共享文件夹或 .vkpreset.json 文件链接...">
+                    <button type="button" class="rsp-action-btn rsp-sync-drive-lib-btn">☁️ 同步我的云端预设库</button>
+                </div>
                 <div class="rsp-url-row">
-                    <input type="url" class="rsp-url-input" placeholder="粘贴公开 HTTPS 字幕包/ASS 样式链接 (如 https://raw.githubusercontent.com/.../*.ass 或 *.json)">
+                    <input type="url" class="rsp-url-input" placeholder="粘贴任意公开 HTTPS 字幕包/Google Drive/ASS 样式链接...">
                     <button type="button" class="rsp-action-btn rsp-fetch-url-btn">🌐 联网读取并试看</button>
                     <button type="button" class="rsp-action-btn rsp-paste-ass-toggle">📋 粘贴 ASS / JSON 文本</button>
                 </div>
@@ -1495,6 +1847,41 @@
             </div>`;
 
             drawer.querySelector('.rsp-drawer-close').onclick = () => { drawer.hidden = true; };
+            drawer.querySelector('.rsp-export-in-drawer')?.addEventListener('click', () => openCloudPresetExportModal());
+            const driveLibInput = drawer.querySelector('.rsp-drive-lib-input');
+            if (driveLibInput && typeof apiFetch === 'function' && !driveLibInput.dataset.loaded) {
+                driveLibInput.dataset.loaded = '1';
+                apiFetch('settings/cloud-hub').then(r => (r?.ok ? r.json() : null)).then(c => {
+                    if (c?.cloud_preset_library_url && !driveLibInput.value) {
+                        driveLibInput.value = c.cloud_preset_library_url;
+                    }
+                }).catch(() => {});
+            }
+            drawer.querySelector('.rsp-sync-drive-lib-btn')?.addEventListener('click', async (ev) => {
+                const url = driveLibInput?.value?.trim() || '';
+                if (!url) {
+                    alert('请先输入 Google Drive 预设库文件夹或预设文件分享链接');
+                    return;
+                }
+                const btn = ev.currentTarget;
+                btn.disabled = true;
+                btn.textContent = '⏳ 正在同步云盘预设...';
+                try {
+                    const resp = await apiFetch('settings/cloud-hub/fetch-presets', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ url, save_url: true }),
+                    });
+                    const data = await resp?.json?.().catch(() => null);
+                    if (!resp?.ok || !data?.ok) throw new Error(data?.error || '云盘读取失败');
+                    const applied = applyCloudPresetBundle(data.bundle, { defaultSubtitleGroup: '☁️ 云端预设库' });
+                    const summaryText = `✅ 已保存云端预设库链接并导入 ${applied.totalAdded} 款（T字幕 ${applied.subtitleAdded} · 滚动 ${applied.scrollAdded} · 覆层 ${applied.overlayAdded} · 点缀 ${applied.decorAdded}）`;
+                    renderOnlineDrawer(null, summaryText);
+                    if (typeof showToast === 'function') showToast(summaryText, 'success', 4500);
+                } catch (err) {
+                    renderOnlineDrawer(null, `❌ 云端预设库读取失败: ${err?.message || err}`);
+                }
+            });
             drawer.querySelector('.rsp-sync-feed-btn').onclick = async (ev) => {
                 const btn = ev.currentTarget;
                 btn.disabled = true;
@@ -1596,6 +1983,7 @@
             drawer.hidden = !drawer.hidden;
             if (!drawer.hidden) renderOnlineDrawer();
         });
+        modal.querySelector('.rsp-export-bundle')?.addEventListener('click', () => openCloudPresetExportModal());
 
         modal.querySelector('.rsp-quick-import-file').addEventListener('click', () => {
             const input = document.createElement('input');
@@ -1646,6 +2034,10 @@
         parsePresetBundlePayload,
         getEffectFeatureTags,
         fetchRemotePresetSource,
+        collectCustomPresetsBundle,
+        exportUnifiedCloudPresetBundle,
+        applyCloudPresetBundle,
+        openCloudPresetExportModal,
         reelsOpenSubtitlePresetLibrary,
     };
 

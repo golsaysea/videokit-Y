@@ -4,8 +4,11 @@ const crypto = require('crypto');
 const { execFile, execFileSync, spawnSync } = require('child_process');
 const { fileURLToPath } = require('url');
 const { classifyVideoColorProfile } = require('./reels-hdr-preview');
+const { probeGPUEncoder } = require('./gpu-encoder-probe');
 
 const VIDEO_EXTS = new Set(['.mp4', '.mov', '.m4v', '.mkv', '.webm', '.avi', '.ts', '.mts', '.m2ts', '.3gp', '.flv', '.wmv']);
+const HEAVY_CONTAINER_EXTS = new Set(['.mov', '.mkv', '.avi', '.ts', '.mts', '.m2ts', '.wmv', '.flv']);
+const HEAVY_VIDEO_CODECS = new Set(['hevc', 'h265', 'prores', 'av1', 'vp9', 'mpeg2video', 'mjpeg', 'dnxhd']);
 const AUDIO_ONLY_EXTS = new Set(['.wav', '.mp3', '.m4a', '.aac', '.flac', '.ogg', '.opus', '.wma', '.aiff', '.aif', '.amr']);
 const UNDECODABLE_AUDIO_CODECS = new Set(['apple_apac', 'apac']);
 
@@ -18,7 +21,9 @@ const STANDARD_BT709_ENCODER_ARGS = Object.freeze([
 ]);
 
 const _audioProbeCache = new Map();
+const _videoProbeCache = new Map();
 const _libplaceboCache = new Map();
+const _gpuPreviewEncoderCache = new Map();
 const _inflightCompatPreviews = new Map();
 
 function _setBoundedCache(map, key, value, maxSize = 400) {
@@ -156,18 +161,92 @@ function probePrimaryVideoStream(rawPath, opts = {}) {
     const resolved = resolveMediaFilePath(rawPath);
     if (!resolved || !fs.existsSync(resolved)) return null;
     try {
+        const stat = fs.statSync(resolved);
+        if (!stat.isFile()) return null;
+        const cacheKey = `${resolved}|${stat.size}|${stat.mtimeMs}`;
+        if (_videoProbeCache.has(cacheKey)) return _videoProbeCache.get(cacheKey);
         const ffprobe = _getCommandPath('ffprobe', opts.ffprobePath);
         const rawJson = execFileSync(ffprobe, [
             '-v', 'error',
             '-select_streams', 'v:0',
-            '-show_entries', 'stream=index,codec_name,profile,width,height,color_transfer,color_primaries,color_space,color_range,pix_fmt,bits_per_raw_sample:stream_side_data',
+            '-show_entries', 'stream=index,codec_name,profile,width,height,bit_rate,color_transfer,color_primaries,color_space,color_range,pix_fmt,bits_per_raw_sample:stream_side_data',
             '-of', 'json',
             resolved,
         ], { timeout: 15000, windowsHide: true }).toString().trim();
-        return JSON.parse(rawJson || '{}')?.streams?.[0] || null;
+        const stream = JSON.parse(rawJson || '{}')?.streams?.[0] || null;
+        _setBoundedCache(_videoProbeCache, cacheKey, stream);
+        return stream;
     } catch (_) {
         return null;
     }
+}
+
+async function detectBestPreviewGpuEncoder(ffmpegPath, opts = {}) {
+    if (opts.disableGpu) return null;
+    const ffmpeg = _getCommandPath('ffmpeg', ffmpegPath);
+    const cacheKey = `${ffmpeg}|${process.platform}`;
+    if (_gpuPreviewEncoderCache.has(cacheKey)) {
+        return _gpuPreviewEncoderCache.get(cacheKey);
+    }
+
+    const candidates = process.platform === 'darwin'
+        ? [
+            { codec: 'h264_videotoolbox', probeArgs: ['-c:v', 'h264_videotoolbox', '-b:v', '4M', '-allow_sw', '1'], encodeArgs: ['-c:v', 'h264_videotoolbox', '-b:v', '4500k', '-allow_sw', '1'] },
+        ]
+        : [
+            { codec: 'h264_nvenc', probeArgs: ['-c:v', 'h264_nvenc', '-preset', 'p2', '-cq', '23', '-b:v', '0'], encodeArgs: ['-c:v', 'h264_nvenc', '-preset', 'p2', '-cq', '23', '-b:v', '0'] },
+            { codec: 'h264_qsv', probeArgs: ['-c:v', 'h264_qsv', '-preset', 'veryfast', '-global_quality', '23'], encodeArgs: ['-c:v', 'h264_qsv', '-preset', 'veryfast', '-global_quality', '23'] },
+            { codec: 'h264_amf', probeArgs: ['-c:v', 'h264_amf', '-quality', 'speed', '-rc', 'cqp', '-qp_i', '23', '-qp_p', '23'], encodeArgs: ['-c:v', 'h264_amf', '-quality', 'speed', '-rc', 'cqp', '-qp_i', '23', '-qp_p', '23'] },
+        ];
+
+    const probeFn = opts.probeFn || probeGPUEncoder;
+    for (const item of candidates) {
+        try {
+            const ok = await probeFn(ffmpeg, item.codec, item.probeArgs, 320, 240, 30, { timeoutMs: 8000 });
+            if (ok) {
+                _gpuPreviewEncoderCache.set(cacheKey, item);
+                return item;
+            }
+        } catch (_) {}
+    }
+    _gpuPreviewEncoderCache.set(cacheKey, null);
+    return null;
+}
+
+function shouldGenerateFluidPreviewProxy(resolvedPath, stat, stream, opts = {}) {
+    if (opts.force) return { needed: true, reason: 'forced' };
+    const ext = path.extname(resolvedPath || '').toLowerCase();
+    const sizeBytes = Number(stat?.size) || 0;
+    const codec = String(stream?.codec_name || '').trim().toLowerCase();
+    const pixFmt = String(stream?.pix_fmt || '').trim().toLowerCase();
+    const width = Number(stream?.width) || 0;
+    const height = Number(stream?.height) || 0;
+    const maxDim = Math.max(width, height);
+    const bitRate = Number(stream?.bit_rate) || 0;
+    const colorProfile = classifyVideoColorProfile(stream);
+
+    if (colorProfile?.needsConversion) {
+        return { needed: true, reason: `hdr-or-wide-gamut:${colorProfile.reason || 'bt2020'}` };
+    }
+    if (codec && HEAVY_VIDEO_CODECS.has(codec)) {
+        return { needed: true, reason: `heavy-codec:${codec}` };
+    }
+    if (pixFmt && (pixFmt.includes('10') || pixFmt.includes('12') || pixFmt.includes('p010'))) {
+        return { needed: true, reason: `high-bitdepth:${pixFmt}` };
+    }
+    if (maxDim > 1440) {
+        return { needed: true, reason: `high-res:${width}x${height}` };
+    }
+    if (bitRate > 12_000_000) {
+        return { needed: true, reason: `high-bitrate:${Math.round(bitRate / 1_000_000)}Mbps` };
+    }
+    if (HEAVY_CONTAINER_EXTS.has(ext) && sizeBytes >= 14 * 1024 * 1024) {
+        return { needed: true, reason: `heavy-container:${ext}` };
+    }
+    if (sizeBytes >= 38 * 1024 * 1024) {
+        return { needed: true, reason: `large-file:${Math.round(sizeBytes / (1024 * 1024))}MB` };
+    }
+    return { needed: false, reason: 'lightweight-direct-hwdecode' };
 }
 
 function buildSdrBt709VideoFilter(colorProfile = {}, opts = {}) {
@@ -232,17 +311,23 @@ function buildCompatMp4TranscodeArgs(rawPath, outputPath, opts = {}) {
         fps: previewMode ? (opts.fps || 30) : (opts.fps || 0),
     });
 
+    const customEncoderArgs = Array.isArray(opts.videoEncoderArgs) && opts.videoEncoderArgs.length > 0
+        ? opts.videoEncoderArgs
+        : ['-c:v', 'libx264', '-crf', crf, '-preset', preset];
+    const gopSize = Number(opts.gopSize) > 0 ? Math.round(Number(opts.gopSize)) : (previewMode ? 15 : 0);
+    const hwaccelArgs = opts.hwaccel ? ['-hwaccel', String(opts.hwaccel)] : [];
+
     const args = [
         '-y',
         ...(opts.quiet ? ['-v', 'error'] : []),
+        ...hwaccelArgs,
         '-fflags', '+genpts',
         '-i', resolved,
         '-map', '0:v:0',
         ...(audioInfo.hasDecodableAudio ? ['-map', `0:${audioInfo.streamSelector}`] : ['-an']),
         '-vf', vf,
-        '-c:v', 'libx264',
-        '-crf', crf,
-        '-preset', preset,
+        ...customEncoderArgs,
+        ...(gopSize > 0 ? ['-g', String(gopSize)] : []),
         ...STANDARD_BT709_ENCODER_ARGS,
         ...(audioInfo.hasDecodableAudio ? ['-c:a', 'aac', '-b:a', audioBitrate] : []),
         '-movflags', '+faststart',
@@ -259,10 +344,10 @@ function _getCompatCacheDir(customDir) {
     return path.join(settings.getSecureTmpDir(), 'videokit_compat_preview');
 }
 
-function _pruneCompatCache(cacheDir, maxFiles = 30) {
+function _pruneCompatCache(cacheDir, maxFiles = 60) {
     try {
         const entries = fs.readdirSync(cacheDir)
-            .filter(name => /^compat_[a-f0-9]+\.mp4$/i.test(name))
+            .filter(name => /^(?:compat|fluid)_[a-f0-9]+\.mp4$/i.test(name))
             .map(name => {
                 const full = path.join(cacheDir, name);
                 try {
@@ -280,7 +365,131 @@ function _pruneCompatCache(cacheDir, maxFiles = 30) {
     } catch (_) {}
 }
 
-async function prepareCompatibleVideoPreview(rawPath, opts = {}) {
+function _execFfmpegAsync(ffmpeg, args, timeoutMs = 300000) {
+    return new Promise((resolve, reject) => {
+        execFile(ffmpeg, args, { timeout: timeoutMs, maxBuffer: 1024 * 1024 * 8, windowsHide: true }, (err, _stdout, stderr) => {
+            if (err) {
+                const tail = String(stderr || err.message || '').trim().slice(-400);
+                return reject(new Error(tail || err.message));
+            }
+            resolve();
+        });
+    });
+}
+
+async function _runPreviewProxyTranscode(resolved, stat, opts = {}) {
+    const prefix = opts.cachePrefix || 'compat';
+    const maxEdge = opts.maxEdge || (prefix === 'fluid' ? 960 : 1280);
+    const fps = opts.fps || 30;
+    const gopSize = opts.gopSize || 15;
+    const hash = crypto.createHash('sha256')
+        .update(`${resolved}|${stat.size}|${stat.mtimeMs}|${fps}|${maxEdge}|${gopSize}|${prefix}-v2`)
+        .digest('hex')
+        .slice(0, 24);
+    const cacheDir = _getCompatCacheDir(opts.cacheDir);
+    fs.mkdirSync(cacheDir, { recursive: true });
+    const proxyPath = path.join(cacheDir, `${prefix}_${hash}.mp4`);
+
+    try {
+        if (fs.existsSync(proxyPath) && fs.statSync(proxyPath).size > 0) {
+            return { ok: true, cached: true, bypassed: false, encoder: 'cache', proxyPath, sourcePath: resolved };
+        }
+    } catch (_) {}
+
+    if (_inflightCompatPreviews.has(hash)) {
+        return _inflightCompatPreviews.get(hash);
+    }
+
+    let tmpPath = '';
+    const work = (async () => {
+        tmpPath = path.join(cacheDir, `${prefix}_${hash}.${process.pid}.tmp.mp4`);
+        const ffmpeg = _getCommandPath('ffmpeg', opts.ffmpegPath);
+        const videoStream = opts.videoStream || probePrimaryVideoStream(resolved, opts);
+        const colorProfile = opts.colorProfile || classifyVideoColorProfile(videoStream);
+        const audioInfo = opts.audioInfo || probeDecodableAudioStream(resolved, opts);
+        const gpuEncoder = await detectBestPreviewGpuEncoder(ffmpeg, opts);
+
+        let usedEncoder = 'libx264';
+        let gpuSucceeded = false;
+
+        if (gpuEncoder) {
+            try {
+                const gpuBuild = buildCompatMp4TranscodeArgs(resolved, tmpPath, {
+                    ...opts,
+                    ffmpegPath: ffmpeg,
+                    videoStream,
+                    colorProfile,
+                    audioInfo,
+                    previewMode: true,
+                    quiet: true,
+                    maxEdge,
+                    fps,
+                    gopSize,
+                    hwaccel: 'auto',
+                    videoEncoderArgs: gpuEncoder.encodeArgs,
+                });
+                await _execFfmpegAsync(ffmpeg, gpuBuild.args);
+                if (fs.existsSync(tmpPath) && fs.statSync(tmpPath).size > 0) {
+                    usedEncoder = gpuEncoder.codec;
+                    gpuSucceeded = true;
+                }
+            } catch (_) {
+                try { if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath); } catch (_e) {}
+            }
+        }
+
+        if (!gpuSucceeded) {
+            const cpuBuild = buildCompatMp4TranscodeArgs(resolved, tmpPath, {
+                ...opts,
+                ffmpegPath: ffmpeg,
+                videoStream,
+                colorProfile,
+                audioInfo,
+                previewMode: true,
+                quiet: true,
+                maxEdge,
+                fps,
+                gopSize,
+            });
+            await _execFfmpegAsync(ffmpeg, cpuBuild.args);
+            usedEncoder = 'libx264';
+        }
+
+        if (!fs.existsSync(tmpPath) || fs.statSync(tmpPath).size <= 0) {
+            throw new Error('兼容预览生成结果为空');
+        }
+        try {
+            if (fs.existsSync(proxyPath)) fs.unlinkSync(proxyPath);
+        } catch (_) {}
+        fs.renameSync(tmpPath, proxyPath);
+        _pruneCompatCache(cacheDir);
+        return {
+            ok: true,
+            cached: false,
+            bypassed: false,
+            encoder: usedEncoder,
+            proxyPath,
+            sourcePath: resolved,
+            colorReason: colorProfile?.reason || 'sdr-default',
+            repairedAudio: Boolean(audioInfo?.hasUnsupportedAudio),
+        };
+    })().catch((err) => {
+        try { if (tmpPath && fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath); } catch (_) {}
+        return {
+            ok: false,
+            errorCode: 'TRANSCODE_FAILED',
+            reason: err.message || '兼容预览转码失败',
+            sourcePath: resolved,
+        };
+    }).finally(() => {
+        _inflightCompatPreviews.delete(hash);
+    });
+
+    _inflightCompatPreviews.set(hash, work);
+    return work;
+}
+
+function _validateVideoSourcePath(rawPath) {
     const resolved = resolveMediaFilePath(rawPath);
     if (!resolved) {
         return { ok: false, errorCode: 'EMPTY_PATH', reason: '视频路径为空' };
@@ -296,79 +505,48 @@ async function prepareCompatibleVideoPreview(rawPath, opts = {}) {
     if (!VIDEO_EXTS.has(ext)) {
         return { ok: false, errorCode: 'UNSUPPORTED_TYPE', reason: `不支持的视频扩展名: ${ext || '(无扩展名)'}`, sourcePath: resolved };
     }
+    return { ok: true, resolved, stat, ext };
+}
 
-    const maxEdge = opts.maxEdge || 1280;
-    const fps = opts.fps || 30;
-    const hash = crypto.createHash('sha256')
-        .update(`${resolved}|${stat.size}|${stat.mtimeMs}|${fps}|${maxEdge}|compat-v1`)
-        .digest('hex')
-        .slice(0, 24);
-    const cacheDir = _getCompatCacheDir(opts.cacheDir);
-    fs.mkdirSync(cacheDir, { recursive: true });
-    const proxyPath = path.join(cacheDir, `compat_${hash}.mp4`);
+async function prepareCompatibleVideoPreview(rawPath, opts = {}) {
+    const check = _validateVideoSourcePath(rawPath);
+    if (!check.ok) return check;
+    return _runPreviewProxyTranscode(check.resolved, check.stat, {
+        ...opts,
+        cachePrefix: 'compat',
+        maxEdge: opts.maxEdge || 1280,
+        fps: opts.fps || 30,
+        gopSize: opts.gopSize || 15,
+    });
+}
 
-    try {
-        if (fs.existsSync(proxyPath) && fs.statSync(proxyPath).size > 0) {
-            return { ok: true, cached: true, proxyPath, sourcePath: resolved };
-        }
-    } catch (_) {}
-
-    if (_inflightCompatPreviews.has(hash)) {
-        return _inflightCompatPreviews.get(hash);
-    }
-
-    const work = (async () => {
-        const tmpPath = path.join(cacheDir, `compat_${hash}.${process.pid}.tmp.mp4`);
-        const ffmpeg = _getCommandPath('ffmpeg', opts.ffmpegPath);
-        const { args, colorProfile, audioInfo } = buildCompatMp4TranscodeArgs(resolved, tmpPath, {
-            ...opts,
-            ffmpegPath: ffmpeg,
-            previewMode: true,
-            quiet: true,
-            maxEdge,
-            fps,
-        });
-
-        await new Promise((resolve, reject) => {
-            execFile(ffmpeg, args, { timeout: 300000, maxBuffer: 1024 * 1024 * 8, windowsHide: true }, (err, _stdout, stderr) => {
-                if (err) {
-                    const tail = String(stderr || err.message || '').trim().slice(-400);
-                    return reject(new Error(tail || err.message));
-                }
-                resolve();
-            });
-        });
-
-        if (!fs.existsSync(tmpPath) || fs.statSync(tmpPath).size <= 0) {
-            throw new Error('兼容预览生成结果为空');
-        }
-        try {
-            if (fs.existsSync(proxyPath)) fs.unlinkSync(proxyPath);
-        } catch (_) {}
-        fs.renameSync(tmpPath, proxyPath);
-        _pruneCompatCache(cacheDir);
+async function prepareFluidVideoPreview(rawPath, opts = {}) {
+    const check = _validateVideoSourcePath(rawPath);
+    if (!check.ok) return check;
+    const videoStream = opts.videoStream || probePrimaryVideoStream(check.resolved, opts);
+    const decision = shouldGenerateFluidPreviewProxy(check.resolved, check.stat, videoStream, opts);
+    if (!decision.needed) {
         return {
             ok: true,
             cached: false,
-            proxyPath,
-            sourcePath: resolved,
-            colorReason: colorProfile?.reason || 'sdr-default',
-            repairedAudio: Boolean(audioInfo?.hasUnsupportedAudio),
+            bypassed: true,
+            proxyPath: '',
+            sourcePath: check.resolved,
+            reason: decision.reason,
         };
-    })().catch((err) => {
-        try { if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath); } catch (_) {}
-        return {
-            ok: false,
-            errorCode: 'TRANSCODE_FAILED',
-            reason: err.message || '兼容预览转码失败',
-            sourcePath: resolved,
-        };
-    }).finally(() => {
-        _inflightCompatPreviews.delete(hash);
+    }
+    const result = await _runPreviewProxyTranscode(check.resolved, check.stat, {
+        ...opts,
+        videoStream,
+        cachePrefix: 'fluid',
+        maxEdge: opts.maxEdge || 960,
+        fps: opts.fps || 30,
+        gopSize: opts.gopSize || 15,
     });
-
-    _inflightCompatPreviews.set(hash, work);
-    return work;
+    return {
+        ...result,
+        triggerReason: decision.reason,
+    };
 }
 
 module.exports = {
@@ -378,7 +556,10 @@ module.exports = {
     probeDecodableAudioStream,
     getAudioStreamFilterSelector,
     probePrimaryVideoStream,
+    detectBestPreviewGpuEncoder,
+    shouldGenerateFluidPreviewProxy,
     buildSdrBt709VideoFilter,
     buildCompatMp4TranscodeArgs,
     prepareCompatibleVideoPreview,
+    prepareFluidVideoPreview,
 };

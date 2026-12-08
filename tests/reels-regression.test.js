@@ -14347,7 +14347,8 @@ test('Personal font expansion pack (.zip/multi), Nerko One/DynaPuff, and Marcus 
     assert.ok(mainSrc.includes("handleTrusted('import-local-font-pack'") && mainSrc.includes("app.getPath('userData'), 'Fonts'"), 'main.js must persist personal fonts & .zip expansion packs under userData/Fonts');
     assert.ok(mainSrc.includes('services/safeExtract'), 'main.js must use safeExtract for Zip-Slip-safe font pack extraction');
     assert.ok(preloadSrc.includes('importLocalFontPack:'), 'preload.js must expose importLocalFontPack');
-    assert.ok(htmlSrc.includes('id="reels-cloud-project-manager-btn"'), 'index.html must add dedicated ☁️ 云端工程管理 toolbar button');
+    assert.ok(htmlSrc.includes('id="reels-cloud-hub-btn"') && htmlSrc.includes('id="reels-cloud-mgr-update-badge"'), 'index.html must unify cloud controls into ☁️ 云端中控 · 日期贴 with unread badge');
+    assert.ok(!htmlSrc.includes('id="reels-cloud-project-manager-btn"'), 'index.html must remove redundant ☁️ 云端工程管理 button');
     assert.ok(htmlSrc.includes('id="reels-font-upload"') && htmlSrc.includes('.zip') && htmlSrc.includes('multiple'), 'index.html font upload input must accept multiple & .zip');
 
     // Verify Nerko One / DynaPuff + uploadFontPack + personal expansion labeling in ReelsFontManager
@@ -24497,4 +24498,962 @@ test('cloud-hub skips 历史记录 & custom ignore folders, separates 日期贴/
     assert.ok(appendedBanner && appendedBanner.innerHTML.includes('vk-cloud-banner-cat-tabs'), 'Multi-category updates must render category switcher tabs');
     assert.ok(appendedBanner.innerHTML.includes('📅 日期贴 · 1207 (1)'));
     assert.ok(appendedBanner.innerHTML.includes('📝 长文案 · 1207 (1)'));
+});
+
+test('Cloud Hub UX consolidation: short tab names, single-tab cloud open, collapsed advanced toolbar, no 小分组 button, and independent Google Drive Cloud Preset Library', async () => {
+    const os = require('os');
+    const vm = require('vm');
+    const settingsMod = require('../electron/services/settings');
+    const origGetBackendDir = settingsMod.getBackendDir;
+    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vk_preset_cloud_'));
+    const tempBackend = path.join(tempRoot, 'backend');
+    fs.mkdirSync(tempBackend, { recursive: true });
+    settingsMod.getBackendDir = () => tempBackend;
+
+    const origFetch = global.fetch;
+    try {
+        delete require.cache[require.resolve('../electron/services/cloud-hub')];
+        const cloudHub = require('../electron/services/cloud-hub');
+
+        // 1. UI consolidation: no 小分组 button, no duplicate 云端工程管理 button, collapsed #rbt-advanced-toolbar-body
+        const htmlSrc = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+        const btSrc = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
+        assert.ok(!btSrc.includes('id="rbt-tab-groups-btn"'), 'Tab bar must omit unused 小分组 button');
+        assert.ok(btSrc.includes('id="rbt-primary-align-bar"') && btSrc.includes('id="rbt-advanced-toolbar-body"'), 'Batch table must keep 一键听译 primary bar and collapse secondary tools under 高级参数');
+        assert.ok(btSrc.includes('id="rbt-toggle-advanced-tools-btn"') && btSrc.includes('advancedToolsExpanded: false'), 'Advanced toolbar must collapse by default');
+        assert.ok(!htmlSrc.includes('id="reels-cloud-project-manager-btn"'), 'index.html must keep only unified ☁️ 云端中控 · 日期贴');
+
+        // 2. Short cloud tab names + single-tab cloud opening + collision safety
+        const store = new Map();
+        const sandbox = {
+            console, Math, Date, JSON, Set, Map, Array, Object, String, Number, Boolean, RegExp, Error, Promise, setTimeout, clearTimeout,
+            requestAnimationFrame: () => 0,
+            localStorage: {
+                getItem: (k) => (store.has(k) ? store.get(k) : null),
+                setItem: (k, v) => store.set(k, String(v)),
+                removeItem: (k) => store.delete(k),
+            },
+            apiFetch: async () => ({ ok: true, json: async () => ({}) }),
+            showToast: () => {},
+            confirm: () => true,
+            alert: () => {},
+            getComputedStyle: () => ({ display: 'flex', paddingTop: '0px', paddingBottom: '0px', top: '0px' }),
+            document: {
+                head: { appendChild() {} },
+                body: { appendChild() {}, querySelectorAll: () => [] },
+                documentElement: { clientHeight: 800 },
+                createElement: () => ({ style: {}, classList: { add() {}, remove() {} }, querySelectorAll: () => [], addEventListener() {}, remove() {} }),
+                getElementById: () => null,
+                querySelector: () => null,
+                querySelectorAll: () => [],
+                addEventListener() {},
+                removeEventListener() {},
+            },
+            window: {
+                innerWidth: 1280,
+                innerHeight: 800,
+                location: { hash: '' },
+                addEventListener() {},
+                removeEventListener() {},
+                _reelsState: { tasks: [], globalSubtitleStyle: {}, watermarks: [] },
+                electronAPI: { toFileUrl: (p) => `file:///${p}`, getDefaultProjectDir: () => '' },
+            },
+            _renderTaskList: () => {},
+            reelsSelectTask: () => {},
+            reelsUpdatePreview: () => {},
+            _reelsRefreshPresetList: () => {},
+        };
+        sandbox.window.window = sandbox.window;
+        sandbox.window.localStorage = sandbox.localStorage;
+        sandbox._reelsState = sandbox.window._reelsState;
+        sandbox.globalThis = sandbox;
+        vm.createContext(sandbox);
+        vm.runInContext(btSrc, sandbox);
+
+        const cloudProjectPayload = {
+            version: '2.0',
+            tabs: [
+                { id: 't_orig', name: '7号珍妮丝原音混音版', tasks: [{ id: 'a1', baseName: 'c1' }] },
+                { id: 't_mix_max', name: '7号珍妮丝混音-麦克斯', tasks: [{ id: 'a2', baseName: 'c2' }] },
+                { id: 't_max', name: '7号珍妮丝工程-麦克斯', tasks: [{ id: 'a3', baseName: 'c3' }] },
+                { id: 't_brian', name: '7号珍妮丝工程-布莱恩', tasks: [{ id: 'a4', baseName: 'c4' }] },
+                { id: 't_phone', name: '7号珍妮丝工程-电话音男声', tasks: [{ id: 'a5', baseName: 'c5' }] },
+            ],
+        };
+        await vm.runInContext(`_applyDownloadedCloudProjectToBatchTable(${JSON.stringify(cloudProjectPayload)}, '', 'append', '2026-12-07_日期贴', {
+            cloudKey: 'gdrive:ShortTest1',
+            cloudUrl: 'https://drive.google.com/file/d/ShortTest1/view',
+        })`, sandbox);
+
+        const tabSnapshot = JSON.parse(vm.runInContext(`JSON.stringify(_batchTableState.tabs.map(t => ({
+            name: t.name,
+            orig: t.cloudOriginalName || '',
+            group: t.group || '',
+            hidden: !!t.hidden,
+        })))`, sandbox));
+
+        assert.deepStrictEqual(
+            tabSnapshot.map(t => t.name),
+            ['原音混音版', '混音-麦克斯', '麦克斯', '布莱恩', '电话音男声'],
+            'Redundant 7号珍妮丝工程- prefix must strip cleanly while keeping 混音-麦克斯 vs 麦克斯 distinct'
+        );
+        assert.strictEqual(tabSnapshot[3].orig, '7号珍妮丝工程-布莱恩', 'Full original name must be preserved for tooltips/matching');
+        assert.strictEqual(tabSnapshot.filter(t => !t.hidden).length, 1, 'Cloud download must open ONLY ONE tab visibly');
+        assert.strictEqual(tabSnapshot[0].hidden, false, 'Primary tab must be visible');
+        assert.ok(tabSnapshot.slice(1).every(t => t.hidden === true), 'Sibling cloud tabs must load quietly in background');
+
+        // Re-opening matched tabs via _openCloudTabsImmediately also keeps only 1 tab open visibly
+        vm.runInContext(`_batchTableState.tabs[2].hidden = true; _batchTableState.tabs[0].hidden = true; _openCloudTabsImmediately(_batchTableState.tabs);`, sandbox);
+        const visibleAfterReopen = vm.runInContext(`_batchTableState.tabs.filter(t => !t.hidden).length`, sandbox);
+        assert.strictEqual(visibleAfterReopen, 1, 'Re-opening multi-tab cloud project must open only 1 tab');
+
+        // 3. Separate Google Drive Cloud Preset Library backend persistence + folder crawl + bundle export/import
+        const savedPresetCfg = cloudHub.saveCloudHubSettings({
+            cloud_preset_library_url: 'https://drive.google.com/drive/folders/PRESET_LIB_ROOT_12345',
+        });
+        assert.strictEqual(savedPresetCfg.cloud_preset_library_url, 'https://drive.google.com/drive/folders/PRESET_LIB_ROOT_12345');
+
+        const exportedSampleBundle = {
+            version: 1,
+            kind: 'videokit_cloud_preset_bundle',
+            subtitlePresets: {
+                '☁️ 云端金句黑金': { font_family: 'Anton', fontsize: 70, color_text: '#FEF08A', anim_in_type: 'word_pop_random' },
+            },
+            subtitlePresetGroups: {
+                '☁️ 云端金句黑金': '☁️ 云端预设库',
+            },
+            scrollStylePresets: {
+                '☁️ 祈祷长卷轴': { scroll_bg_mode: 'card', scroll_speed: 50, fontsize: 46 },
+            },
+            overlayGroupPresets: {
+                '☁️ 顶部横幅组': { name: '☁️ 顶部横幅组', layers: [{ type: 'text', text: 'Prayer' }] },
+            },
+            decorPresets: {
+                '☁️ 金色圣光点缀': { name: '☁️ 金色圣光点缀', layers: [{ type: 'decor', decor_style: 'gold_spark' }] },
+            },
+        };
+        const assPresetText = `[Script Info]\nTitle: Cloud ASS\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cloud_Anime,Oswald,68,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,0,2,10,10,40,1\n`;
+
+        global.fetch = async (reqUrl) => {
+            const u = String(reqUrl);
+            if (u.includes('embeddedfolderview?id=PRESET_LIB_ROOT_12345')) {
+                const html = `
+                    <div class="flip-entry" id="entry-FILE_BUNDLE_JSON_01"><a href="https://drive.google.com/file/d/FILE_BUNDLE_JSON_01/view"><div class="flip-entry-title">VideoKit_presets.vkpreset.json</div></a></div>
+                    <div class="flip-entry" id="entry-FILE_STYLE_ASS_02"><a href="https://drive.google.com/file/d/FILE_STYLE_ASS_02/view"><div class="flip-entry-title">anime_styles.ass</div></a></div>
+                `;
+                return { ok: true, status: 200, text: async () => html, arrayBuffer: async () => Buffer.from(html, 'utf8') };
+            }
+            if (u.includes('id=FILE_BUNDLE_JSON_01')) {
+                const body = JSON.stringify(exportedSampleBundle);
+                return {
+                    ok: true, status: 200, headers: new Map([['content-disposition', 'filename="VideoKit_presets.vkpreset.json"']]),
+                    text: async () => body, arrayBuffer: async () => Buffer.from(body, 'utf8'),
+                };
+            }
+            if (u.includes('id=FILE_STYLE_ASS_02')) {
+                return {
+                    ok: true, status: 200, headers: new Map([['content-disposition', 'filename="anime_styles.ass"']]),
+                    text: async () => assPresetText, arrayBuffer: async () => Buffer.from(assPresetText, 'utf8'),
+                };
+            }
+            throw new Error('Unexpected fetch: ' + u);
+        };
+
+        const fetchedLib = await cloudHub.fetchCloudPresetLibrary();
+        assert.strictEqual(fetchedLib.ok, true);
+        assert.strictEqual(fetchedLib.counts.subtitle, 1);
+        assert.strictEqual(fetchedLib.counts.scroll, 1);
+        assert.strictEqual(fetchedLib.counts.overlay, 1);
+        assert.strictEqual(fetchedLib.counts.decor, 1);
+        assert.strictEqual(fetchedLib.counts.ass, 1);
+
+        // Frontend export + applyCloudPresetBundle round-trip
+        const presetStore = new Map();
+        const styleSrc = fs.readFileSync(path.join(ROOT, 'src/reels-style-engine.js'), 'utf8');
+        const presetLibSrc = fs.readFileSync(path.join(ROOT, 'src/reels-preset-library.js'), 'utf8');
+        const presetSandbox = {
+            console, Math, Date, JSON, Set, Map, Array, Object, String, Number, Boolean, RegExp, Error, Promise, URL, URLSearchParams, Blob,
+            localStorage: {
+                getItem: (k) => (presetStore.has(k) ? presetStore.get(k) : null),
+                setItem: (k, v) => presetStore.set(k, String(v)),
+                removeItem: (k) => presetStore.delete(k),
+            },
+            document: { createElement: () => ({ click() {}, remove() {} }), body: { appendChild() {} }, querySelectorAll: () => [] },
+            window: {
+                REELS_BUILTIN_PRESETS: { '默认内置': { font_family: 'Arimo' } },
+                REELS_BUILTIN_OVERLAY_GROUP_PRESETS: { '内置覆层': { layers: [] } },
+            },
+            _reelsRefreshPresetList: () => {},
+        };
+        presetSandbox.window.window = presetSandbox.window;
+        presetSandbox.window.localStorage = presetSandbox.localStorage;
+        presetSandbox.globalThis = presetSandbox;
+        vm.createContext(presetSandbox);
+        vm.runInContext(styleSrc, presetSandbox);
+        vm.runInContext(presetLibSrc, presetSandbox);
+
+        const appliedStats = presetSandbox.window.ReelsPresetLibrary.applyCloudPresetBundle(fetchedLib.bundle, { defaultSubtitleGroup: '☁️ 云端预设库' });
+        assert.strictEqual(appliedStats.subtitleAdded, 2, 'Should import JSON subtitle preset + converted .ASS style');
+        assert.strictEqual(appliedStats.scrollAdded, 1, 'Should import scroll preset');
+        assert.strictEqual(appliedStats.overlayAdded, 1, 'Should import overlay group preset');
+        assert.strictEqual(appliedStats.decorAdded, 1, 'Should import decor preset');
+
+        const exportedRoundTrip = presetSandbox.window.ReelsPresetLibrary.exportUnifiedCloudPresetBundle({ download: false });
+        const parsedBack = JSON.parse(exportedRoundTrip.jsonStr);
+        assert.strictEqual(parsedBack.kind, 'videokit_cloud_preset_bundle');
+        assert.ok(parsedBack.subtitlePresets['☁️ 云端金句黑金']);
+        assert.ok(!parsedBack.subtitlePresets['默认内置'], 'Export must skip built-in presets');
+        assert.ok(parsedBack.scrollStylePresets['☁️ 祈祷长卷轴']);
+        assert.ok(parsedBack.overlayGroupPresets['☁️ 顶部横幅组']);
+        assert.ok(parsedBack.decorPresets['☁️ 金色圣光点缀']);
+    } finally {
+        global.fetch = origFetch;
+        settingsMod.getBackendDir = origGetBackendDir;
+        try { fs.rmSync(tempRoot, { recursive: true, force: true }); } catch (_) {}
+    }
+});
+
+test('UI parameter control bindings, gradient highlight overrides, paired syncs, and all renderer highlight modes pass audit', () => {
+    const { runUiControlVerification } = require('../scripts/verify-ui-controls.cjs');
+    const res = runUiControlVerification();
+    assert.ok(res.subtitleControlCount >= 300, `Expected >=300 subtitle controls audited, got ${res.subtitleControlCount}`);
+    assert.ok(res.bgControlCount >= 70, `Expected >=70 background/audio controls audited, got ${res.bgControlCount}`);
+    assert.deepStrictEqual(res.failures, [], `Control/highlight verification failures:\n${res.failures.join('\n')}`);
+});
+
+test('Cloud folder 说明.txt discovery handles attribute titles, double extensions, Google Docs, docx, subfolders, and live banner hydration', async () => {
+    const os = require('os');
+    const vm = require('vm');
+    const zlib = require('zlib');
+    const settingsMod = require('../electron/services/settings');
+    const origGetBackendDir = settingsMod.getBackendDir;
+    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vk_intro_hydrate_'));
+    const tempBackend = path.join(tempRoot, 'backend');
+    fs.mkdirSync(tempBackend, { recursive: true });
+    settingsMod.getBackendDir = () => tempBackend;
+
+    const origFetch = global.fetch;
+    try {
+        delete require.cache[require.resolve('../electron/services/cloud-hub')];
+        const cloudHub = require('../electron/services/cloud-hub');
+
+        // 1. parseGoogleDriveEmbeddedFolderHtml recovers .txt from title/aria-label and modern data-id cards
+        const parsedAttr = cloudHub.parseGoogleDriveEmbeddedFolderHtml(`
+            <div class="flip-entry" id="entry-FILE_ATTR_TXT_01">
+                <a href="https://drive.google.com/file/d/FILE_ATTR_TXT_01/view" title="说明.txt"><div class="flip-entry-title">说明</div></a>
+            </div>
+        `);
+        assert.strictEqual(parsedAttr.files[0]?.name, '说明.txt');
+        const parsedModern = cloudHub.parseGoogleDriveEmbeddedFolderHtml(`
+            <div data-id="FILE_MODERN_TXT_01" aria-label="说明.txt"></div>
+        `);
+        assert.strictEqual(parsedModern.files[0]?.name, '说明.txt');
+
+        // 2. Flexible intro filename matching & docx extraction
+        assert.strictEqual(cloudHub._getCloudFolderIntroPriority('说明.txt.txt'), 0);
+        assert.strictEqual(cloudHub._getCloudFolderIntroPriority('说明 (1).txt'), 0);
+        assert.strictEqual(cloudHub._getCloudFolderIntroPriority('1206说明.txt'), 4);
+        assert.ok(cloudHub._getCloudFolderIntroPriority('本期说明', false) < 999);
+        assert.ok(cloudHub._getCloudFolderIntroPriority('1206说明', true) < 999);
+        assert.strictEqual(cloudHub._getCloudFolderIntroPriority('历史说明.txt'), 999);
+
+        // Minimal ZIP container with word/document.xml for .docx intro decoding
+        const buildMinimalZip = (nameStr, xmlText) => {
+            const nameBuf = Buffer.from(nameStr, 'utf8');
+            const compBuf = zlib.deflateRawSync(Buffer.from(xmlText, 'utf8'));
+            const localHdr = Buffer.alloc(30 + nameBuf.length);
+            localHdr.writeUInt32LE(0x04034b50, 0);
+            localHdr.writeUInt16LE(20, 4);
+            localHdr.writeUInt16LE(8, 8);
+            localHdr.writeUInt32LE(compBuf.length, 18);
+            localHdr.writeUInt32LE(Buffer.byteLength(xmlText, 'utf8'), 22);
+            localHdr.writeUInt16LE(nameBuf.length, 26);
+            nameBuf.copy(localHdr, 30);
+            const cdOffset = localHdr.length + compBuf.length;
+            const cdHdr = Buffer.alloc(46 + nameBuf.length);
+            cdHdr.writeUInt32LE(0x02014b50, 0);
+            cdHdr.writeUInt16LE(8, 10);
+            cdHdr.writeUInt32LE(compBuf.length, 20);
+            cdHdr.writeUInt32LE(Buffer.byteLength(xmlText, 'utf8'), 24);
+            cdHdr.writeUInt16LE(nameBuf.length, 28);
+            nameBuf.copy(cdHdr, 46);
+            const eocd = Buffer.alloc(22);
+            eocd.writeUInt32LE(0x06054b50, 0);
+            eocd.writeUInt16LE(1, 8);
+            eocd.writeUInt16LE(1, 10);
+            eocd.writeUInt32LE(cdHdr.length, 12);
+            eocd.writeUInt32LE(cdOffset, 16);
+            return Buffer.concat([localHdr, compBuf, cdHdr, eocd]);
+        };
+        const docxBuf = buildMinimalZip(
+            'word/document.xml',
+            '<w:document><w:body><w:p><w:r><w:t>1207祈祷注意控制背景音量</w:t></w:r></w:p></w:body></w:document>'
+        );
+        assert.strictEqual(cloudHub._decodeCloudTextBuffer(docxBuf), '1207祈祷注意控制背景音量');
+
+        // 3. fetchCloudProjectIntro fetches late-added 说明.txt on demand & persists to daily_projects + local_projects
+        const projUrl = 'https://drive.google.com/file/d/FILE_PROJ_1206_43/view';
+        const folderId1206 = 'FOLDER_1206_DAY';
+        const folderUrl1206 = `https://drive.google.com/drive/folders/${folderId1206}`;
+        const localJsonFile = path.join(tempBackend, 'cached_1206.json');
+        fs.writeFileSync(localJsonFile, '{"tabs":[]}', 'utf8');
+        cloudHub.saveCloudHubSettings({
+            daily_projects: [{
+                id: 'dp_1206',
+                date: '2026-12-06',
+                title: '1206 - 43个任务 (19:18)',
+                url: projUrl,
+                parent_folder_url: folderUrl1206,
+                note: '来自谷歌文件夹「日期贴/1206」',
+            }],
+        });
+        settingsMod.writeJSON(path.join(tempBackend, 'cloud_projects_registry.json'), {
+            version: 1,
+            items: {
+                key1206: {
+                    key: 'key1206',
+                    url: projUrl,
+                    resolved_url: projUrl,
+                    parent_folder_url: folderUrl1206,
+                    title: '1206 - 43个任务 (19:18)',
+                    local_json_path: localJsonFile,
+                },
+            },
+        });
+
+        global.fetch = async (url) => {
+            const u = String(url);
+            if (u.includes(`id=${folderId1206}`) && u.includes('embeddedfolderview')) {
+                const html = `<div class="flip-entry" id="entry-INTRO_SUB_01"><a href="https://drive.google.com/file/d/INTRO_FILE_TXT_1206/view"><div class="flip-entry-title">说明.txt.txt</div></a></div>`;
+                return { ok: true, status: 200, headers: new Map([['content-type', 'text/html']]), text: async () => html, arrayBuffer: async () => Buffer.from(html) };
+            }
+            if (u.includes('INTRO_FILE_TXT_1206')) {
+                const txt = '本期1206说明：第12条结尾加圣光点缀，导出前检查声音对齐。';
+                return { ok: true, status: 200, headers: new Map([['content-type', 'text/plain']]), text: async () => txt, arrayBuffer: async () => Buffer.from(txt, 'utf8') };
+            }
+            throw new Error('Unexpected fetch URL: ' + u);
+        };
+
+        const introRes = await cloudHub.fetchCloudProjectIntro({
+            url: projUrl,
+            parent_folder_url: folderUrl1206,
+            key: 'key1206',
+        });
+        assert.strictEqual(introRes.ok, true);
+        assert.strictEqual(introRes.intro, '本期1206说明：第12条结尾加圣光点缀，导出前检查声音对齐。');
+        const cfgAfter = cloudHub.loadCloudHubSettings();
+        assert.strictEqual(cfgAfter.daily_projects[0].folder_note, introRes.intro);
+        const regAfter = settingsMod.readJSON(path.join(tempBackend, 'cloud_projects_registry.json'));
+        assert.strictEqual(regAfter.items.key1206.folder_note, introRes.intro);
+
+        // 4. Banner live hydration populates #vk-cloud-banner-body asynchronously when folder_note arrives
+        const btSrc = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
+        const escMatch = btSrc.match(/function _escHtml\([\s\S]*?\n\}/);
+        const catHelperStart = btSrc.indexOf('const _DEFAULT_UI_CLOUD_CATEGORIES =');
+        const catHelperEnd = btSrc.indexOf('/** Expand a single folder/doc', catHelperStart);
+        const bannerStart = btSrc.indexOf('function _showCloudUpdateNotificationBanner(');
+        const bannerEnd = btSrc.indexOf('banner.querySelector(\'#vk-cloud-banner-close\')', bannerStart);
+        const bodyEl = { innerHTML: '' };
+        const fakeBanner = {
+            id: '',
+            style: { cssText: '' },
+            _html: '',
+            get innerHTML() { return this._html; },
+            set innerHTML(v) { this._html = String(v); },
+            querySelector: (sel) => (sel === '#vk-cloud-banner-body' ? bodyEl : null),
+            querySelectorAll: () => [],
+            remove: () => {},
+        };
+        const fakeDoc = {
+            getElementById: () => null,
+            createElement: () => fakeBanner,
+            body: { appendChild: () => {}, contains: (el) => el === fakeBanner },
+        };
+        const uiSandbox = {
+            document: fakeDoc,
+            localStorage: { getItem: () => null, setItem() {} },
+            _syncCloudWatermarkPolicyFromSettings: () => {},
+            _findExistingTabsForCloudEntry: () => ({ matchedTabs: [] }),
+            _isCloudEntryUpdatedRemotely: () => true,
+            _isGenericCloudTabPlaceholder: () => false,
+            apiFetch: async (route) => {
+                assert.strictEqual(route, 'settings/cloud-hub/fetch-folder-intro');
+                return { ok: true, json: async () => ({ ok: true, intro: introRes.intro, folder_note: introRes.intro }) };
+            },
+            console,
+        };
+        const snippet = `${escMatch[0]}\n${btSrc.slice(catHelperStart, catHelperEnd)}\n${btSrc.slice(bannerStart, bannerEnd)}\nreturn banner;\n}\nglobalThis.__showBanner = _showCloudUpdateNotificationBanner;`;
+        vm.runInNewContext(snippet, uiSandbox);
+        uiSandbox.__showBanner({
+            newestEntry: { id: 'dp_1206', date: '2026-12-06', title: '1206 - 43个任务 (19:18)', url: projUrl, parent_folder_url: folderUrl1206, note: '' },
+            updatedEntries: [{ id: 'dp_1206', date: '2026-12-06', title: '1206 - 43个任务 (19:18)', url: projUrl, parent_folder_url: folderUrl1206, note: '' }],
+            updatedCount: 1,
+            cfg: {},
+        });
+        await new Promise(r => setTimeout(r, 20));
+        assert.ok(bodyEl.innerHTML.includes('📝 本期介绍（说明.txt）'), 'Banner must hydrate into intro block once fetch-folder-intro responds');
+        assert.ok(bodyEl.innerHTML.includes('第12条结尾加圣光点缀'));
+    } finally {
+        global.fetch = origFetch;
+        settingsMod.getBackendDir = origGetBackendDir;
+        try { fs.rmSync(tempRoot, { recursive: true, force: true }); } catch (_) {}
+    }
+});
+
+test('fb reel 1188656856926090 arched zoom-typewriter serif preset (sub-369) arches glyphs symmetrically, types fixed-slot chars, scales smoothly, and routes CLI to wysiwyg', () => {
+    let saveDepth = 0;
+    const fillCalls = [];
+    const rotateAngles = [];
+    const scaleCalls = [];
+    const shadowParams = [];
+    const makeCtx = () => ({
+        save() { saveDepth++; },
+        restore() { saveDepth--; },
+        beginPath() {},
+        closePath() {},
+        moveTo() {},
+        lineTo() {},
+        quadraticCurveTo() {},
+        bezierCurveTo() {},
+        arc() {},
+        rect() {},
+        clip() {},
+        translate() {},
+        rotate(a) { rotateAngles.push(a); },
+        scale(sx, sy) { scaleCalls.push({ sx, sy }); },
+        fill() {},
+        stroke() {},
+        fillRect() {},
+        strokeRect() {},
+        clearRect() {},
+        fillText(txt) {
+            fillCalls.push({
+                text: String(txt || ''),
+                fillStyle: this.fillStyle,
+                shadowBlur: this.shadowBlur,
+                shadowOffsetY: this.shadowOffsetY,
+                shadowColor: this.shadowColor,
+            });
+            shadowParams.push({ blur: this.shadowBlur, oy: this.shadowOffsetY, color: this.shadowColor });
+        },
+        strokeText() {},
+        measureText(t) { return { width: String(t || '').length * 46 }; },
+        createLinearGradient() { return { addColorStop() {} }; },
+        createRadialGradient() { return { addColorStop() {} }; },
+    });
+    const fakeDoc = {
+        visibilityState: 'visible',
+        createElement: () => ({ width: 1080, height: 1920, getContext: () => makeCtx(), style: {} }),
+    };
+    const sandbox = loadBrowserScript('src/reels-style-engine.js', { window: { addEventListener() {} }, document: fakeDoc });
+    loadBrowserScript('src/reels-anim-engine.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-presets-init.js', sandbox);
+    loadBrowserScript('src/reels-preset-library.js', sandbox);
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+
+    const { ReelsStyleEngine, resolveBuiltinPreset, ReelsCanvasRenderer, ReelsPresetLibrary } = sandbox.window;
+    const { DEFAULT_SUBTITLE_STYLE, mergeStyle } = ReelsStyleEngine;
+    assert.strictEqual(DEFAULT_SUBTITLE_STYLE.text_arch_curve, 0);
+    assert.strictEqual(DEFAULT_SUBTITLE_STYLE.zoom_tw_start_scale, 0.42);
+    assert.strictEqual(DEFAULT_SUBTITLE_STYLE.zoom_tw_end_scale, 1.26);
+
+    const resolved = resolveBuiltinPreset('sub-369');
+    assert.ok(resolved && resolved.preset, 'sub-369 must resolve via resolveBuiltinPreset');
+    const sub369 = resolved.preset;
+    assert.strictEqual(sub369.font_family, 'Playfair Display');
+    assert.strictEqual(sub369.font_weight, 700);
+    assert.strictEqual(sub369.uppercase, true);
+    assert.strictEqual(sub369.highlight_enabled, false);
+    assert.strictEqual(sub369.karaoke_highlight, false);
+    assert.ok(sub369.text_arch_curve > 0, 'sub-369 must configure positive convex text_arch_curve');
+    assert.strictEqual(sub369.anim_in_type, 'zoom_typewriter');
+    assert.strictEqual(sub369.typewriter_reveal_type, 'char');
+    assert.strictEqual(sub369.zoom_tw_start_scale, 0.72);
+    assert.strictEqual(sub369.zoom_tw_end_scale, 1.15);
+
+    const merged = mergeStyle(sub369);
+    assert.strictEqual(merged.text_arch_curve, sub369.text_arch_curve);
+    assert.strictEqual(merged.zoom_tw_start_scale, 0.72);
+    assert.strictEqual(merged.zoom_tw_end_scale, 1.15);
+
+    const renderer = new ReelsCanvasRenderer({ width: 1080, height: 1920, getContext: () => makeCtx() });
+
+    // 1. Unit checks for _computeArchCharTransform symmetry & signs
+    const zeroArch = renderer._computeArchCharTransform(300, 540, 82, 0, 200);
+    assert.strictEqual(zeroArch.offsetY, 0);
+    assert.strictEqual(zeroArch.angle, 0);
+    const archApex = renderer._computeArchCharTransform(540, 540, 82, 48, 220);
+    const archLeft = renderer._computeArchCharTransform(320, 540, 82, 48, 220);
+    const archRight = renderer._computeArchCharTransform(760, 540, 82, 48, 220);
+    assert.strictEqual(archApex.offsetY, 0);
+    assert.strictEqual(archApex.angle, 0);
+    assert.ok(archLeft.offsetY > 10 && archLeft.angle < -0.1, 'Left char must droop down and tilt counterclockwise');
+    assert.ok(archRight.offsetY > 10 && archRight.angle > 0.1, 'Right char must droop down and tilt clockwise');
+    assert.ok(Math.abs(archLeft.offsetY - archRight.offsetY) < 1e-6);
+    assert.ok(Math.abs(archLeft.angle + archRight.angle) < 1e-6);
+    const archNegRight = renderer._computeArchCharTransform(760, 540, 82, -48, 220);
+    assert.ok(archNegRight.offsetY < -10 && archNegRight.angle < -0.1, 'Negative curve bends concave upward');
+
+    // 2. Mid-typewriter frame ("MORE THAN I" at t=0.23 -> partial "MORE THA" with arch rotations + smaller zoom scale)
+    saveDepth = 0;
+    renderer.renderSubtitle(sub369, { start: 0, end: 1.5, text: 'MORE THAN I' }, 0.23, 1080, 1920, false, false);
+    assert.strictEqual(saveDepth, 0, 'Mid-typewriter renderSubtitle must balance save/restore');
+    const faceCallsEarly = fillCalls.filter(c => c.fillStyle === '#FFFFFF');
+    const shadowCallsEarly = fillCalls.filter(c => c.fillStyle === '#000000');
+    assert.strictEqual(faceCallsEarly.map(c => c.text).join(''), 'MORETHA', 'Mid-typewriter frame should reveal only MORE THA before N I');
+    assert.strictEqual(shadowCallsEarly.map(c => c.text).join(''), 'MORETHA', 'Drop shadow pass should accompany every revealed char');
+    assert.strictEqual(fillCalls.length, faceCallsEarly.length + shadowCallsEarly.length, 'Only pure white fill and black shadow passes should be emitted');
+    assert.ok(rotateAngles.some(a => a < -0.05) && rotateAngles.some(a => a > 0.05), 'Arched glyphs must rotate across both left and right sides');
+    const earlyBlockScale = scaleCalls[0]?.sx;
+    assert.ok(earlyBlockScale > 0.72 && earlyBlockScale < 0.90, `Early zoom_typewriter block scale should stay below 0.90 (got ${earlyBlockScale})`);
+    assert.ok(shadowParams.some(sp => sp.oy > 0 && sp.blur > 0), 'Drop shadow must be applied to arched serif glyphs');
+
+    // 3. Peak zoom frame ("THANK YOU GOD" at t=1.35)
+    fillCalls.length = 0;
+    rotateAngles.length = 0;
+    scaleCalls.length = 0;
+    renderer.renderSubtitle(sub369, { start: 0, end: 1.5, text: 'THANK YOU GOD' }, 1.35, 1080, 1920, false, false);
+    assert.strictEqual(saveDepth, 0, 'Late-zoom renderSubtitle must balance save/restore');
+    const lateBlockScale = scaleCalls[0]?.sx;
+    assert.ok(lateBlockScale > 1.05 && lateBlockScale > earlyBlockScale, `Late zoom_typewriter block scale should exceed 1.05 and early scale (${lateBlockScale} vs ${earlyBlockScale})`);
+    assert.strictEqual(fillCalls.filter(c => c.fillStyle === '#FFFFFF').map(c => c.text).join(''), 'THANKYOUGOD');
+
+    // 4. Preset tag, UI controls, and CLI wysiwyg routing
+    if (ReelsPresetLibrary && typeof ReelsPresetLibrary.buildPresetTags === 'function') {
+        const tagInfo = ReelsPresetLibrary.buildPresetTags(sub369);
+        assert.ok(tagInfo.tags.includes('🌈 拱形文字'), 'Preset tag list must include 🌈 拱形文字');
+    }
+    const indexHtmlSrc = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    assert.ok(indexHtmlSrc.includes('id="reels-text-arch-curve"'));
+    assert.ok(indexHtmlSrc.includes('id="reels-text-arch-curve-range"'));
+    assert.ok(indexHtmlSrc.includes('🌈 拱形衬线推进(FB同款)'));
+
+    const cliMod = require('../bin/videokit-cli.cjs');
+    const routePreset = cliMod.resolveTaskEngine({}, sub369, [], {}, 'fb-1188656856926090-preset');
+    assert.strictEqual(routePreset.engine, 'wysiwyg');
+    const routeArchOnly = cliMod.resolveTaskEngine({}, { anim_in_type: 'none', text_arch_curve: 48 }, [], {}, 'fb-1188656856926090-arch');
+    assert.strictEqual(routeArchOnly.engine, 'wysiwyg');
+});
+
+test('three_word_focus_stack exposes bottom opacity UI control, isolates translucent layers from shadow bleed, and renders 100% pure white when overridden', () => {
+    const drawEvents = [];
+    let saveDepth = 0;
+    const makeCtx = (label) => {
+        let curAlpha = 1;
+        const alphaStack = [];
+        return {
+            canvas: { width: 1080, height: 1920 },
+            font: '800 54px Montserrat',
+            fillStyle: '#FFFFFF',
+            strokeStyle: '#000000',
+            lineWidth: 0,
+            lineJoin: 'round',
+            miterLimit: 2,
+            textAlign: 'left',
+            textBaseline: 'top',
+            shadowColor: 'transparent',
+            shadowBlur: 0,
+            shadowOffsetX: 0,
+            shadowOffsetY: 0,
+            get globalAlpha() { return curAlpha; },
+            set globalAlpha(v) { curAlpha = v; },
+            save() { saveDepth++; alphaStack.push(curAlpha); },
+            restore() { saveDepth--; if (alphaStack.length) curAlpha = alphaStack.pop(); },
+            clearRect() {},
+            beginPath() {},
+            closePath() {},
+            fill() {},
+            stroke() {},
+            translate() {},
+            scale() {},
+            measureText: (t) => ({ width: String(t || '').length * 28 }),
+            fillText(text) {
+                drawEvents.push({
+                    target: label,
+                    op: 'fillText',
+                    text: String(text),
+                    alpha: curAlpha,
+                    fillStyle: this.fillStyle,
+                });
+            },
+            strokeText() {},
+            drawImage() {
+                drawEvents.push({ target: label, op: 'drawImage', alpha: curAlpha });
+            },
+        };
+    };
+    const fakeDoc = {
+        visibilityState: 'visible',
+        createElement: () => ({ width: 0, height: 0, getContext: () => makeCtx('layer'), style: {} }),
+    };
+    const sandbox = loadBrowserScript('src/reels-style-engine.js', { window: { addEventListener() {} }, document: fakeDoc });
+    loadBrowserScript('src/reels-anim-engine.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+    loadBrowserScript('src/reels-presets-init.js', sandbox);
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+
+    const { resolveBuiltinPreset, ReelsCanvasRenderer } = sandbox.window;
+    const sub365 = resolveBuiltinPreset('sub-365').preset;
+    const renderer = new ReelsCanvasRenderer({ width: 1080, height: 1920, getContext: () => makeCtx('main') });
+    const seg = {
+        start: 0,
+        end: 2.0,
+        text: 'A KIND HEART',
+        words: [
+            { word: 'A', start: 0.0, end: 0.4 },
+            { word: 'KIND', start: 0.4, end: 1.0 },
+            { word: 'HEART', start: 1.0, end: 2.0 },
+        ],
+    };
+
+    // 1. Original 0.68 bottom opacity isolates shadow+fill on scratch layer at 1.0 then composites once at 0.68
+    saveDepth = 0;
+    renderer.renderSubtitle(sub365, seg, 1.5, 1080, 1920, false, false);
+    assert.strictEqual(saveDepth, 0);
+    const heartLayerFaceFills = drawEvents.filter(e => e.target === 'layer' && e.op === 'fillText' && e.text === 'HEART' && e.fillStyle === '#FFFFFF');
+    const heartComposites = drawEvents.filter(e => e.target === 'main' && e.op === 'drawImage');
+    assert.strictEqual(heartLayerFaceFills.length, 1);
+    assert.ok(Math.abs(heartLayerFaceFills[0].alpha - 1.0) < 1e-6, 'Translucent bottom word must draw white face at 1.0 inside isolated layer');
+    assert.strictEqual(heartComposites.length, 1);
+    assert.ok(Math.abs(heartComposites[0].alpha - 0.68) < 1e-6, 'Main composite alpha must match three_word_bottom_opacity=0.68');
+
+    // 2. Setting three_word_bottom_opacity to 1.0 makes 3rd word draw directly at 1.0 pure white alongside A & KIND
+    drawEvents.length = 0;
+    renderer.renderSubtitle({ ...sub365, three_word_bottom_opacity: 1.0 }, seg, 1.5, 1080, 1920, false, false);
+    const heartDirectFills = drawEvents.filter(e => e.target === 'main' && e.op === 'fillText' && e.text === 'HEART' && e.fillStyle === '#FFFFFF');
+    assert.strictEqual(heartDirectFills.length, 1);
+    assert.ok(Math.abs(heartDirectFills[0].alpha - 1.0) < 1e-6, 'Bottom opacity 1.0 renders HEART directly at 100% pure white');
+    assert.strictEqual(drawEvents.filter(e => e.op === 'drawImage').length, 0);
+
+    // 3. Static HTML check for new three_word parameter UI controls
+    const indexHtmlSrc = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    for (const id of [
+        'reels-three-word-bottom-opacity',
+        'reels-three-word-bottom-opacity-range',
+        'reels-three-word-bottom-opaque-btn',
+        'reels-three-word-hero-scale',
+        'reels-three-word-bottom-scale',
+        'reels-three-word-stagger-offset',
+        'reels-three-word-slide-blur',
+        'reels-three-word-single-hero',
+    ]) {
+        assert.ok(indexHtmlSrc.includes(`id="${id}"`), `Missing control id="${id}" in src/index.html`);
+    }
+});
+
+test('cloud library sync deduplicates clones, caps item backups at 5, persists index.cloudKey, and stops missing-media retry loops', async () => {
+    const os = require('node:os');
+    const vm = require('node:vm');
+    const Module = require('node:module');
+    const origLoad = Module._load;
+    const origFetch = global.fetch;
+    const settingsMod = require('../electron/services/settings');
+    const origGetBackendDir = settingsMod.getBackendDir;
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-cloud-freeze-fix-'));
+    const tmpUserData = path.join(tmpRoot, 'userdata');
+    const tmpBackend = path.join(tmpRoot, 'backend');
+    fs.mkdirSync(tmpUserData, { recursive: true });
+    fs.mkdirSync(tmpBackend, { recursive: true });
+    settingsMod.getBackendDir = () => tmpBackend;
+
+    const templatesResolved = require.resolve('../electron/services/templates');
+    const cloudHubResolved = require.resolve('../electron/services/cloud-hub');
+    const mockApp = { getPath: () => tmpUserData };
+    const mockShared = {
+        getCandidateTemplateDirs: () => [path.join(tmpUserData, 'videokit-templates')],
+        getCandidateLiveProjectDirs: () => [path.join(tmpUserData, 'videokit-live-projects')],
+        isIsolatedTestProfile: () => true,
+    };
+
+    try {
+        Module._load = function (request, parent, isMain) {
+            if (request === 'electron') return { app: mockApp };
+            if (request === './sharedProfile' && parent && parent.filename.endsWith(`${path.sep}templates.js`)) {
+                return mockShared;
+            }
+            return origLoad.apply(this, arguments);
+        };
+        delete require.cache[templatesResolved];
+        delete require.cache[cloudHubResolved];
+        const tplService = require('../electron/services/templates');
+        const cloudHub = require('../electron/services/cloud-hub');
+
+        // 1. Seed ☁️ 云端同步工程 with duplicate clones + verify backup cap + dedupe + distinct cloudKey preservation
+        const cloudFld = tplService.createLiveProjectFolder('☁️ 云端同步工程', '').folder;
+        const userFld = tplService.createLiveProjectFolder('我的工程夹', '').folder;
+
+        const saved1 = tplService.saveLiveProject({
+            name: '7号 呐喊男珍珠港借势',
+            folderId: cloudFld.id,
+            projectData: { version: '2.0', cloudMeta: { cloudKey: 'gdrive:file7A' }, tasks: [{ id: 't1' }] },
+        });
+        // Seed duplicates: 1 extra file7A clone + 2 untagged clones + distinct file7B + 2 items in user folder
+        tplService.saveLiveProject({
+            name: '7号 呐喊男珍珠港借势',
+            folderId: cloudFld.id,
+            projectData: { version: '2.0', cloudMeta: { cloudKey: 'gdrive:file7A' }, tasks: [{ id: 't1' }] },
+        });
+        tplService.saveLiveProject({
+            name: '7号 呐喊男珍珠港借势',
+            folderId: cloudFld.id,
+            projectData: { version: '2.0', tasks: [{ id: 't1' }] }, // untagged clone 1
+        });
+        tplService.saveLiveProject({
+            name: '7号 呐喊男珍珠港借势',
+            folderId: cloudFld.id,
+            projectData: { version: '2.0', tasks: [{ id: 't1' }] }, // untagged clone 2
+        });
+        const distinctCloud = tplService.saveLiveProject({
+            name: '7号 呐喊男珍珠港借势',
+            folderId: cloudFld.id,
+            projectData: { version: '2.0', cloudMeta: { cloudKey: 'gdrive:file7B' }, tasks: [{ id: 't1' }] },
+        });
+        tplService.saveLiveProject({
+            name: '我的本地同名',
+            folderId: userFld.id,
+            projectData: { version: '2.0', tasks: [{ id: 'u1' }] },
+        });
+        tplService.saveLiveProject({
+            name: '我的本地同名',
+            folderId: userFld.id,
+            projectData: { version: '2.0', tasks: [{ id: 'u1' }] },
+        });
+
+        // Verify cloudKey is written directly to index.json entries
+        const rawIdx = JSON.parse(fs.readFileSync(path.join(tmpUserData, 'videokit-live-projects/index.json'), 'utf8'));
+        assert.strictEqual(rawIdx.find(x => x.id === saved1.id)?.cloudKey, 'gdrive:file7A');
+
+        // Dedupe removes 1 duplicate of file7A + 1 duplicate untagged clone, preserves distinct file7B & both user folder items
+        const dedupeRes = tplService.liveProjectStore.dedupeCloudLibraryItems();
+        assert.strictEqual(dedupeRes.removed, 2);
+        const listAfterDedupe = tplService.listLiveProjects();
+        assert.strictEqual(listAfterDedupe.length, 5);
+        assert.ok(listAfterDedupe.some(x => x.id === distinctCloud.id), 'Distinct cloudKey with same name must survive dedupe');
+
+        // Repeatedly updating existing item caps backups at 5
+        for (let k = 0; k < 9; k++) {
+            tplService.saveLiveProject({
+                id: distinctCloud.id,
+                name: '7号 呐喊男珍珠港借势',
+                folderId: cloudFld.id,
+                projectData: { version: '2.0', cloudMeta: { cloudKey: 'gdrive:file7B' }, tasks: [{ id: `t_${k}` }] },
+            });
+        }
+        const backupFiles = fs.readdirSync(path.join(tmpUserData, 'videokit-live-projects/backups', distinctCloud.id)).filter(f => f.endsWith('.json'));
+        assert.ok(backupFiles.length <= 5, `Backups per item must be capped at 5, got ${backupFiles.length}`);
+
+        // 2. Wire reels-batch-table.js and verify repeated _syncCloudTabsToProjectLibrary + reelsAutoSyncLatestCloudProjectToLibrary never duplicate or re-download infinitely
+        let downloadCount = 0;
+        const projUrl = 'https://drive.google.com/file/d/1PearlMissingFile99999/view';
+        const folderUrl = 'https://drive.google.com/drive/folders/1PearlFolder99999';
+        const missingSrtPath = path.join(tmpRoot, 'MissingDir', '001_en_source.srt');
+        const cloudProjPayload = {
+            version: '2.0',
+            name: '7号珍珠港借势',
+            tabs: [{
+                id: 'tab_pearl',
+                name: '7号 呐喊男珍珠港借势',
+                tasks: [{ id: 'p1', srtPath: missingSrtPath }],
+            }],
+        };
+
+        global.fetch = async (reqUrl) => {
+            const u = String(reqUrl || '');
+            if (u.includes('1PearlFolder99999')) {
+                return { ok: true, status: 200, headers: new Map([['content-type', 'text/html']]), text: async () => '' };
+            }
+            if (u.includes('1PearlMissingFile99999')) {
+                downloadCount++;
+                return {
+                    ok: true,
+                    status: 200,
+                    headers: new Map([['content-type', 'application/json']]),
+                    text: async () => JSON.stringify(cloudProjPayload),
+                    arrayBuffer: async () => Buffer.from(JSON.stringify(cloudProjPayload), 'utf8'),
+                };
+            }
+            return { ok: false, status: 404, headers: new Map(), arrayBuffer: async () => Buffer.alloc(0) };
+        };
+
+        cloudHub.saveCloudHubSettings({
+            auto_sync_projects_on_startup: true,
+            daily_projects: [{
+                id: 'dp_pearl',
+                date: '2026-12-07',
+                title: '7号珍珠港借势',
+                url: projUrl,
+                parent_folder_url: folderUrl,
+                remote_modified: '12月7日',
+                content_hash: 'hash_pearl_v1',
+            }],
+        });
+
+        const sandbox = {
+            console, Math, Date, JSON, Set, Map, Array, Object, String, Number, Boolean, RegExp, Error, Promise,
+            setTimeout, clearTimeout, setInterval: () => 1, clearInterval: () => {},
+            parseInt, parseFloat, isNaN, isFinite,
+            confirm: () => true, alert: () => {}, showToast: () => {},
+            API_BASE: 'http://127.0.0.1:0/api',
+            localStorage: { _m: new Map(), getItem(k) { return this._m.get(k) || null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); } },
+            document: {
+                hidden: false,
+                body: { appendChild() {}, querySelector: () => null },
+                head: { appendChild() {} },
+                createElement: () => ({ style: {}, dataset: {}, innerHTML: '', children: [], appendChild() {}, addEventListener() {}, remove() {}, querySelectorAll: () => [], querySelector: () => null }),
+                getElementById: () => null,
+                addEventListener() {},
+            },
+            reelsSelectTask: () => {}, reelsUpdatePreview: () => {},
+            electronAPI: { toFileUrl: (p) => 'file:///' + String(p || '').replace(/\\/g, '/'), fileExists: (p) => fs.existsSync(p) },
+            apiFetch: async (ep, init = {}) => {
+                const body = init.body ? JSON.parse(init.body) : {};
+                if (ep === 'settings/cloud-hub') return { ok: true, json: async () => cloudHub.loadCloudHubSettings() };
+                if (ep === 'settings/cloud-hub/local-list') return { ok: true, json: async () => cloudHub.loadLocalCloudProjectsRegistry(body) };
+                if (ep === 'settings/cloud-hub/download-project') return { ok: true, json: async () => await cloudHub.downloadCloudProject(body) };
+                if (ep.endsWith('/live-projects/folders/list')) return { ok: true, json: async () => tplService.readLiveProjectFolders() };
+                if (ep.endsWith('/live-projects/folders/create')) return { ok: true, json: async () => tplService.createLiveProjectFolder(body.name, body.parentId || '') };
+                if (ep.endsWith('/live-projects/list')) return { ok: true, json: async () => tplService.listLiveProjects() };
+                if (ep.endsWith('/live-projects/save')) return { ok: true, json: async () => tplService.saveLiveProject(body) };
+                return { ok: true, json: async () => ({ ok: true }) };
+            },
+            window: {
+                addEventListener() {},
+                removeEventListener() {},
+                location: { hash: '' },
+                _reelsState: { tasks: [], globalSubtitleStyle: {}, exportOpts: {}, watermarks: [] },
+                _reelsLibraryThumbCache: {},
+                ReelsProject: { collectProjectData: (opts) => ({ version: '2.0', tasks: opts.tasks || [] }) },
+                reelsCaptureProjectThumbnailFromData: async () => 'data:image/jpeg;base64,THUMB',
+            },
+        };
+        sandbox.window.window = sandbox.window;
+        sandbox.globalThis = sandbox;
+        vm.createContext(sandbox);
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8'), sandbox);
+
+        // First auto-sync downloads once & syncs into liveProjects without creating duplicates of matching cloudKey
+        const r1 = await sandbox.window.reelsAutoSyncLatestCloudProjectToLibrary();
+        assert.strictEqual(r1.downloaded, 1);
+        const dlAfter1 = downloadCount;
+        const countAfter1 = tplService.listLiveProjects().length;
+
+        // Second auto-sync (simulating 120s poll / focus / restart even after clearing in-memory cache) must SKIP despite missing_media=1!
+        sandbox.window._cloudMediaHealAttemptCache = new Map();
+        const r2 = await sandbox.window.reelsAutoSyncLatestCloudProjectToLibrary();
+        assert.strictEqual(r2.skipped, 1, 'Unhealable missing_media on same source sig must enter cooldown and skip');
+        assert.strictEqual(r2.downloaded, 0);
+        assert.strictEqual(downloadCount, dlAfter1, 'Must not re-download remote JSON repeatedly when heal sig matches');
+
+        // Repeatedly calling _syncCloudTabsToProjectLibrary with same cloudKey never creates duplicates
+        await vm.runInContext(`
+            _syncCloudTabsToProjectLibrary(
+                [{ name: '7号 呐喊男珍珠港借势', cloudKey: 'gdrive:1PearlMissingFile99999', cloudUrl: '${projUrl}', tasks: [{ id: 'p1' }] }],
+                { tabs: [] }
+            )
+        `, sandbox);
+        await vm.runInContext(`
+            _syncCloudTabsToProjectLibrary(
+                [{ name: '7号 呐喊男珍珠港借势', cloudKey: 'gdrive:1PearlMissingFile99999', cloudUrl: '${projUrl}', tasks: [{ id: 'p1' }] }],
+                { tabs: [] }
+            )
+        `, sandbox);
+        assert.strictEqual(tplService.listLiveProjects().length, countAfter1, 'Repeated _syncCloudTabsToProjectLibrary must update in place with zero duplicates');
+    } finally {
+        Module._load = origLoad;
+        global.fetch = origFetch;
+        settingsMod.getBackendDir = origGetBackendDir;
+        delete require.cache[templatesResolved];
+        delete require.cache[cloudHubResolved];
+        try { fs.rmSync(tmpRoot, { recursive: true, force: true }); } catch (_) {}
+    }
+});
+
+test('performance optimizations: preload hash-before-parse, system font catalog cache, memoized anim-param DOM sync, and _batchAutoSave dedupe', () => {
+    const os = require('node:os');
+    const vm = require('node:vm');
+    const mainSrc = fs.readFileSync(path.join(ROOT, 'electron/main.js'), 'utf8');
+    const preloadSrc = fs.readFileSync(path.join(ROOT, 'electron/preload.js'), 'utf8');
+    const batchSrc = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
+
+    // 1. main.js persists system-fonts-catalog-cache.json keyed by computeLocalDirSig
+    assert.ok(mainSrc.includes("system-fonts-catalog-cache.json"));
+    assert.ok(mainSrc.includes("_cachedSystemFontsSig !== currentSysSig"));
+    assert.ok(mainSrc.includes("loaded 0") || mainSrc.includes("system fonts from catalog cache"));
+
+    // 2. preload.js hashes and validates before JSON.parse on unchanged workspace saves
+    const writeFnSlice = preloadSrc.slice(
+        preloadSrc.indexOf('function _writeBatchWorkspaceContent'),
+        preloadSrc.indexOf('function _drainPendingWorkspaceDiskSavesAsync')
+    );
+    assert.ok(writeFnSlice.indexOf('_isLikelyValidWorkspaceJson') < writeFnSlice.indexOf('JSON.parse(content)'));
+    assert.ok(writeFnSlice.indexOf('_hashWorkspaceContent') < writeFnSlice.indexOf('JSON.parse(content)'));
+
+    // 3. reelsRefreshAnimationParameterAvailability skips redundant querySelectorAll sweeps when anim type is unchanged
+    assert.ok(batchSrc.includes('_reelsLastAnimAvailType === activeType'));
+    const brStubs = loadBrowserScript('src/reels-style-engine.js', { window: {} });
+    let selectorCalls = 0;
+    const animEl = { value: 'fade' };
+    const boxStub = { getAttribute: () => 'fade,pop', style: { display: 'none' } };
+    const docStub = {
+        getElementById: (id) => (id === 'reels-anim-in' ? animEl : null),
+        querySelectorAll: (sel) => {
+            selectorCalls++;
+            return sel === '.reels-anim-group-box' ? [boxStub] : [];
+        },
+        addEventListener() {},
+    };
+    const brSandbox = loadBrowserScript('src/batch-reels.js', {
+        ...brStubs,
+        document: docStub,
+        localStorage: { getItem: () => null, setItem() {} },
+        setTimeout: () => 0,
+        clearTimeout() {},
+        setInterval: () => 0,
+        clearInterval() {},
+        requestAnimationFrame: () => 0,
+    });
+    selectorCalls = 0;
+    brSandbox.reelsRefreshAnimationParameterAvailability();
+    assert.ok(selectorCalls > 0, 'First call must query animation parameter DOM');
+    selectorCalls = 0;
+    brSandbox.reelsRefreshAnimationParameterAvailability();
+    assert.strictEqual(selectorCalls, 0, 'Subsequent unchanged anim type must skip redundant querySelectorAll sweeps');
+    animEl.value = 'three_word_focus_stack';
+    brSandbox.reelsRefreshAnimationParameterAvailability();
+    assert.ok(selectorCalls > 0, 'Changing animation type must re-query animation parameter DOM');
+    selectorCalls = 0;
+    brSandbox.reelsRefreshAnimationParameterAvailability(true);
+    assert.ok(selectorCalls > 0, 'Passing force=true must re-query DOM');
+
+    // 4. _batchAutoSave skips redundant disk/localStorage writes when workspace body is unchanged
+    let saveCalls = 0;
+    let lsCalls = 0;
+    const btSandbox = {
+        console, Math, Date, JSON, Set, Map, Array, Object, String, Number, Boolean, RegExp, Error,
+        setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
+        parseInt, parseFloat, isNaN, isFinite,
+        document: { getElementById: () => null, querySelectorAll: () => [], addEventListener() {} },
+        localStorage: { getItem: () => null, setItem() { lsCalls++; } },
+        window: {
+            addEventListener() {},
+            location: { hash: '' },
+            _reelsState: { tasks: [{ id: 't1', baseName: 'a' }], selectedIdx: 0, globalSubtitleStyle: {}, targetWidth: 1080, targetHeight: 1920 },
+            electronAPI: { getDefaultProjectDir: () => os.tmpdir(), saveBatchWorkspace: () => { saveCalls++; return true; } },
+        },
+    };
+    btSandbox.window.window = btSandbox.window;
+    btSandbox.globalThis = btSandbox;
+    vm.createContext(btSandbox);
+    vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8'), btSandbox);
+    vm.runInContext(`
+        _batchTableState.tabs = [{ id: 'tab_1', name: 'Test', tasks: window._reelsState.tasks }];
+        _batchTableState.activeTabId = 'tab_1';
+        _batchTableState.projectName = '';
+        _batchAutoSave({ skipSync: true, skipLibrarySync: true });
+        _batchAutoSave({ skipSync: true, skipLibrarySync: true });
+        _batchAutoSave({ skipSync: true, skipLibrarySync: true });
+    `, btSandbox);
+    assert.strictEqual(saveCalls, 1, 'Unchanged workspace state must not re-invoke saveBatchWorkspace repeatedly');
+    assert.strictEqual(lsCalls, 1, 'Unchanged workspace state must not re-invoke localStorage.setItem repeatedly');
 });

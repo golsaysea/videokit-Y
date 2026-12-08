@@ -23,7 +23,7 @@ try {
     if (response?.ok) {
         for (const [key, value] of Object.entries(response.values || {})) {
             try { localStorage.setItem(key, value); } catch (error) {
-                if (['reels_overlay_group_presets', 'reels_subtitle_presets', 'reels_decor_presets'].includes(key)) _persistentPresetOverrides.set(key, value);
+                if (['reels_overlay_group_presets', 'reels_subtitle_presets', 'reels_decor_presets', 'reels_scroll_style_presets'].includes(key)) _persistentPresetOverrides.set(key, value);
                 console.warn('[Presets] Cache restore failed:', error.message);
             }
         }
@@ -315,14 +315,15 @@ function _writeSharedProjectEntry(entry, sync = false) {
 function _writeBatchWorkspaceContent(content, sync = false) {
     if (location.hash.startsWith('#template=')) return true;
     try {
-        const data = JSON.parse(content);
-        if (data.version !== '2.0' || !Array.isArray(data.tabs) || !data.tabs.length) return false;
+        if (!_isLikelyValidWorkspaceJson(content)) return false;
         const profile = _getProfileDataDir();
         if (!profile) return false;
         const dir = path.join(profile, 'projects');
         const file = path.join(dir, 'workspace-autosave.json');
         const hash = _hashWorkspaceContent(content);
         if (hash === _workspaceLastHash && fs.existsSync(file)) return true;
+        const data = JSON.parse(content);
+        if (data.version !== '2.0' || !Array.isArray(data.tabs) || !data.tabs.length) return false;
         const now = Date.now();
         const shouldBackup = hash !== _workspaceLastHash && fs.existsSync(file) && (!_workspaceLastBackupAt || now - _workspaceLastBackupAt > 30000);
         const backupPairs = [];
@@ -751,6 +752,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
             return Promise.resolve({ ok: false, errorCode: 'EMPTY_PATH', reason: '视频路径为空' });
         }
         return ipcRenderer.invoke('prepare-compatible-video-preview', localMediaUrlToPath(filePath));
+    },
+    prepareFluidVideoPreview: (filePath, options = {}) => {
+        if (!filePath || typeof filePath !== 'string') {
+            return Promise.resolve({ ok: false, errorCode: 'EMPTY_PATH', reason: '视频路径为空' });
+        }
+        return ipcRenderer.invoke('prepare-fluid-video-preview', localMediaUrlToPath(filePath), options);
     },
     saveRenderedAudio: (wavData) => ipcRenderer.invoke('save-rendered-audio', wavData),
     readFileBuffer: (filePath) => ipcRenderer.invoke('read-file-buffer', localMediaUrlToPath(filePath)),

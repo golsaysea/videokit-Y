@@ -64,6 +64,10 @@ function _normalizeFoldersData(raw) {
 function createLibraryStore({ dirName, idPrefix = 'tpl_', entityLabel = '模板', getCandidateDirs }) {
     const safeItemId = (id) => _safeId(id, entityLabel);
     const metadataCache = new Map();
+    const MAX_ITEM_BACKUPS = 5;
+    let cachedIndex = null;
+    let cachedIndexSig = '';
+    let dedupeChecked = false;
     const itemFileRegex = new RegExp(`^${idPrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[a-zA-Z0-9._-]+\\.json$`);
 
     function getDir() {
@@ -83,7 +87,28 @@ function createLibraryStore({ dirName, idPrefix = 'tpl_', entityLabel = '模板'
         return path.join(getDir(), 'index.json');
     }
 
+    function _computeIndexCacheSig() {
+        const dirs = getAllDirs();
+        const parts = [];
+        for (const dir of dirs) {
+            for (const fname of ['index.json', 'order.json']) {
+                const f = path.join(dir, fname);
+                try {
+                    const st = fs.statSync(f);
+                    parts.push(`${f}:${st.size}:${st.mtimeMs}`);
+                } catch (_) {
+                    parts.push(`${f}:missing`);
+                }
+            }
+        }
+        return parts.join('|');
+    }
+
     function readIndex() {
+        const sig = _computeIndexCacheSig();
+        if (cachedIndex && cachedIndexSig === sig) {
+            return cachedIndex.map(item => ({ ...item }));
+        }
         const byId = new Map();
         for (const dir of [...getAllDirs()].reverse()) {
             const p = path.join(dir, 'index.json');
@@ -100,12 +125,14 @@ function createLibraryStore({ dirName, idPrefix = 'tpl_', entityLabel = '模板'
                             try {
                                 const data = JSON.parse(fs.readFileSync(path.join(dir, filename), 'utf8'));
                                 if (!data.id || `${safeItemId(data.id)}.json` !== filename || !data.projectData) continue;
+                                const ck = String(data.projectData?.cloudMeta?.cloudKey || data.cloudMeta?.cloudKey || '').trim();
                                 arr.push({
                                     id: data.id,
                                     name: data.name || '',
                                     description: data.description || '',
                                     thumbnail: data.thumbnail || '',
                                     tags: data.tags || [],
+                                    ...(ck ? { cloudKey: ck } : {}),
                                     createdAt: data.createdAt,
                                     updatedAt: data.updatedAt,
                                     taskCount: data.projectData.tasks?.length || 0,
@@ -115,7 +142,7 @@ function createLibraryStore({ dirName, idPrefix = 'tpl_', entityLabel = '模板'
                         if (arr.length) {
                             try {
                                 if (fs.existsSync(p)) fs.copyFileSync(p, `${p}.before-recovery-${Date.now()}`);
-                                _atomicWriteTextSync(p, JSON.stringify(arr, null, 2));
+                                _atomicWriteTextSync(p, arr.length > 40 ? JSON.stringify(arr) : JSON.stringify(arr, null, 2));
                             } catch (_) { }
                         }
                     }
@@ -139,11 +166,15 @@ function createLibraryStore({ dirName, idPrefix = 'tpl_', entityLabel = '模板'
                 items.sort((a, b) => (ranks.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (ranks.get(b.id) ?? Number.MAX_SAFE_INTEGER));
             }
         } catch (_) { }
-        return items;
+        cachedIndex = items;
+        cachedIndexSig = _computeIndexCacheSig();
+        return items.map(item => ({ ...item }));
     }
 
     function writeIndex(index) {
-        const body = JSON.stringify(index, null, 2);
+        const body = (Array.isArray(index) && index.length > 40)
+            ? JSON.stringify(index)
+            : JSON.stringify(index, null, 2);
         _atomicWriteTextSync(getIndexPath(), body);
         if (!sharedProfile.isIsolatedTestProfile()) {
             for (const dir of getAllDirs()) {
@@ -154,14 +185,26 @@ function createLibraryStore({ dirName, idPrefix = 'tpl_', entityLabel = '模板'
                 } catch { }
             }
         }
+        cachedIndex = Array.isArray(index) ? index.map(item => ({ ...item })) : null;
+        cachedIndexSig = _computeIndexCacheSig();
     }
 
     function backupItem(id) {
-        const file = path.join(getDir(), `${safeItemId(id)}.json`);
+        const safeId = safeItemId(id);
+        const file = path.join(getDir(), `${safeId}.json`);
         if (!fs.existsSync(file)) return;
-        const backups = path.join(getDir(), 'backups', safeItemId(id));
+        const backups = path.join(getDir(), 'backups', safeId);
         fs.mkdirSync(backups, { recursive: true });
         fs.copyFileSync(file, path.join(backups, `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.json`));
+        try {
+            const files = fs.readdirSync(backups).filter(f => f.endsWith('.json')).sort();
+            while (files.length > MAX_ITEM_BACKUPS) {
+                const oldest = files.shift();
+                if (oldest) {
+                    try { fs.unlinkSync(path.join(backups, oldest)); } catch (_) {}
+                }
+            }
+        } catch (_) {}
     }
 
     function readFolders() {
@@ -185,7 +228,107 @@ function createLibraryStore({ dirName, idPrefix = 'tpl_', entityLabel = '模板'
         }
     }
 
+    function dedupeCloudLibraryItems() {
+        let removedCount = 0;
+        try {
+            const foldersData = readFolders();
+            const cloudFolderIds = new Set(
+                (foldersData.folders || [])
+                    .filter(f => f && String(f.name || '').trim() === '☁️ 云端同步工程')
+                    .map(f => String(f.id))
+            );
+            if (cloudFolderIds.size === 0) return { removed: 0 };
+
+            const index = readIndex();
+            const byCluster = new Map();
+            for (const item of index) {
+                if (!item || !item.id) continue;
+                const fid = String(foldersData.assignments?.[item.id] || '').trim();
+                if (!fid || !cloudFolderIds.has(fid)) continue;
+                const k = `${fid}::${String(item.name || '').trim()}::${Number(item.taskCount || 0)}`;
+                if (!byCluster.has(k)) byCluster.set(k, []);
+                byCluster.get(k).push(item);
+            }
+
+            const idsToRemove = new Set();
+            const readCloudKey = (item) => {
+                if (item.cloudKey) return String(item.cloudKey).trim();
+                try {
+                    const full = getItem(item.id);
+                    return String(full?.projectData?.cloudMeta?.cloudKey || full?.cloudMeta?.cloudKey || '').trim();
+                } catch (_) {
+                    return '';
+                }
+            };
+
+            for (const cluster of byCluster.values()) {
+                if (cluster.length <= 1) continue;
+                const bySubKey = new Map();
+                for (const item of cluster) {
+                    const ck = readCloudKey(item);
+                    const subKey = ck || '__untagged__';
+                    if (!bySubKey.has(subKey)) bySubKey.set(subKey, []);
+                    bySubKey.get(subKey).push(item);
+                }
+                const untagged = bySubKey.get('__untagged__');
+                if (untagged && bySubKey.size === 2) {
+                    const taggedKey = [...bySubKey.keys()].find(k => k !== '__untagged__');
+                    if (taggedKey) {
+                        bySubKey.get(taggedKey).push(...untagged);
+                        bySubKey.delete('__untagged__');
+                    }
+                }
+                for (const [subKey, itemsInGroup] of bySubKey.entries()) {
+                    if (itemsInGroup.length <= 1) continue;
+                    itemsInGroup.sort((a, b) => (Date.parse(b.updatedAt || b.createdAt || '') || 0) - (Date.parse(a.updatedAt || a.createdAt || '') || 0));
+                    const keeper = itemsInGroup[0];
+                    if (subKey !== '__untagged__' && !keeper.cloudKey) {
+                        keeper.cloudKey = subKey;
+                    }
+                    for (let j = 1; j < itemsInGroup.length; j++) {
+                        idsToRemove.add(itemsInGroup[j].id);
+                    }
+                }
+            }
+
+            if (idsToRemove.size === 0) return { removed: 0 };
+
+            const nextIndex = index.filter(it => it && !idsToRemove.has(it.id));
+            for (const delId of idsToRemove) {
+                const safeDelId = safeItemId(delId);
+                for (const dir of getAllDirs()) {
+                    try { fs.unlinkSync(path.join(dir, `${safeDelId}.json`)); } catch (_) {}
+                    try { fs.rmSync(path.join(dir, 'backups', safeDelId), { recursive: true, force: true }); } catch (_) {}
+                }
+                if (foldersData.assignments && delId in foldersData.assignments) {
+                    delete foldersData.assignments[delId];
+                }
+                metadataCache.delete(delId);
+                removedCount++;
+            }
+            if (foldersData.folderOrders && typeof foldersData.folderOrders === 'object') {
+                for (const fid of Object.keys(foldersData.folderOrders)) {
+                    if (Array.isArray(foldersData.folderOrders[fid])) {
+                        foldersData.folderOrders[fid] = foldersData.folderOrders[fid].filter(tok => !tok.startsWith('t:') || !idsToRemove.has(tok.slice(2)));
+                    }
+                }
+            }
+            writeIndex(nextIndex);
+            writeFolders(foldersData);
+        } catch (err) {
+            console.warn('[templates] dedupeCloudLibraryItems failed:', err?.message || err);
+        }
+        return { removed: removedCount };
+    }
+
     function listItems() {
+        if (!dedupeChecked && idPrefix === 'prj_') {
+            dedupeChecked = true;
+            const initialIdx = readIndex();
+            if (initialIdx.length > 50) {
+                dedupeCloudLibraryItems();
+            }
+        }
         return readIndex().map(item => {
             for (const dir of getAllDirs()) {
                 const file = path.join(dir, `${safeItemId(item.id)}.json`);
@@ -285,12 +428,14 @@ function createLibraryStore({ dirName, idPrefix = 'tpl_', entityLabel = '模板'
 
         const index = readIndex();
         const existingIdx = index.findIndex(t => t.id === itemId);
+        const cloudKey = String(projectData?.cloudMeta?.cloudKey || '').trim();
         const indexEntry = {
             id: itemId,
             name,
             description: description || '',
             thumbnail: thumbnail || '',
             tags: tags || [],
+            ...(cloudKey ? { cloudKey } : {}),
             createdAt: fullData.createdAt,
             updatedAt: now,
             taskCount: projectData?.tasks?.length || 0,
@@ -542,6 +687,7 @@ function createLibraryStore({ dirName, idPrefix = 'tpl_', entityLabel = '模板'
         moveFolders,
         deleteEmptyFolder,
         reorderLibrary,
+        dedupeCloudLibraryItems,
     };
 }
 
