@@ -35,6 +35,121 @@ const cloudHubService = require('./services/cloud-hub');
 const cloudAssetLibrary = require('./services/cloud-asset-library');
 const royaltyAudioService = require('./services/royaltyAudio');
 const activeAutoEditRequests = new Map();
+const activeBatchCutAsrRequests = new Map();
+
+const _BATCH_CUT_NO_SPACE_CHAR_RE = /[\u0e00-\u0eff\u0f00-\u109f\u1780-\u17ff\u19e0-\u19ff\u3040-\u30ff\u3400-\u9fff\uaa60-\uaa7f\uf900-\ufaff]/u;
+const _BATCH_CUT_SENTENCE_END_RE = /[.?!。？！؟।॥។៕။…]["'”’)\]}»]*$/u;
+const _BATCH_CUT_CLAUSE_END_RE = /[,;:，；：、،၊]["'”’)\]}»]*$/u;
+const _BATCH_CUT_PURE_PUNCT_RE = /^[.,!?;:，。！？；：、؟،।॥។៕။၊…"'”’)\]}»]+$/u;
+
+function joinBatchCutRecognizedTokens(tokens) {
+    if (!Array.isArray(tokens) || tokens.length === 0) return '';
+    let out = '';
+    for (let i = 0; i < tokens.length; i++) {
+        const tok = String(tokens[i] || '').trim();
+        if (!tok) continue;
+        if (!out) {
+            out = tok;
+            continue;
+        }
+        const prevLast = out.slice(-1);
+        const currFirst = tok[0];
+        if (
+            _BATCH_CUT_PURE_PUNCT_RE.test(tok) ||
+            (_BATCH_CUT_NO_SPACE_CHAR_RE.test(prevLast) && _BATCH_CUT_NO_SPACE_CHAR_RE.test(currFirst))
+        ) {
+            out += tok;
+        } else {
+            out += ' ' + tok;
+        }
+    }
+    return out.trim();
+}
+
+/**
+ * 将云端转录返回的逐词时间线智能切分为适合「批量剪辑」的自然句片段（支持 107+ 大小语种标点与停顿检测）
+ */
+function buildBatchCutSpeechSegments(wordTimeInfo, fullText = '', langCode = 'auto', timeOffset = 0, options = {}) {
+    const offset = Number.isFinite(Number(timeOffset)) ? Math.max(0, Number(timeOffset)) : 0;
+    const pauseSplitSec = Number.isFinite(Number(options.pauseSplitSec)) ? Math.max(0.2, Number(options.pauseSplitSec)) : 0.55;
+    const maxSegmentDurSec = Number.isFinite(Number(options.maxSegmentDurSec)) ? Math.max(2.0, Number(options.maxSegmentDurSec)) : 10.0;
+    const minSegmentDurSec = Number.isFinite(Number(options.minSegmentDurSec)) ? Math.max(0.2, Number(options.minSegmentDurSec)) : 0.55;
+
+    const words = [];
+    if (Array.isArray(wordTimeInfo)) {
+        for (const chunk of wordTimeInfo) {
+            if (Array.isArray(chunk?.words) && chunk.words.length > 0) {
+                for (const rw of chunk.words) {
+                    const wText = String(rw?.punctuated_word || rw?.word || '').trim();
+                    if (!wText) continue;
+                    const s = Math.max(0, Number(rw.start ?? chunk.audio_start ?? 0));
+                    const e = Math.max(s, Number(rw.end ?? s));
+                    words.push({ word: wText, start: s, end: e });
+                }
+            } else if (String(chunk?.text || '').trim()) {
+                const s = Math.max(0, Number(chunk.audio_start ?? chunk.start ?? 0));
+                const e = Math.max(s + 0.2, Number(chunk.audio_end ?? chunk.end ?? (s + 2)));
+                words.push({ word: String(chunk.text).trim(), start: s, end: e });
+            }
+        }
+    }
+
+    if (words.length === 0) {
+        const cleanFull = String(fullText || '').trim();
+        if (!cleanFull) return [];
+        const fallbackDur = Math.max(0.5, Number(options.totalDuration) || 3.0);
+        return [{
+            start: Math.round(offset * 1000) / 1000,
+            end: Math.round((offset + fallbackDur) * 1000) / 1000,
+            text: cleanFull,
+        }];
+    }
+
+    const segments = [];
+    let curTokens = [];
+    let segStart = words[0].start;
+    let segEnd = words[0].end;
+
+    const flushSegment = () => {
+        const text = joinBatchCutRecognizedTokens(curTokens);
+        if (text) {
+            const absStart = Math.round((segStart + offset) * 1000) / 1000;
+            const absEnd = Math.round((Math.max(segStart + 0.12, segEnd) + offset) * 1000) / 1000;
+            segments.push({ start: absStart, end: absEnd, text });
+        }
+        curTokens = [];
+    };
+
+    for (let i = 0; i < words.length; i++) {
+        const cur = words[i];
+        const next = words[i + 1] || null;
+        if (curTokens.length === 0) {
+            segStart = cur.start;
+        }
+        curTokens.push(cur.word);
+        segEnd = Math.max(segEnd, cur.end);
+
+        if (!next) {
+            flushSegment();
+            break;
+        }
+
+        const segDur = Math.max(0, segEnd - segStart);
+        const gap = Math.max(0, next.start - cur.end);
+        const charLen = curTokens.reduce((sum, t) => sum + t.length, 0);
+
+        const isSentenceEnd = _BATCH_CUT_SENTENCE_END_RE.test(cur.word) && (segDur >= minSegmentDurSec || curTokens.length >= 2 || gap >= 0.2);
+        const isPauseBreak = gap >= pauseSplitSec && (segDur >= minSegmentDurSec || curTokens.length >= 2 || charLen >= 4);
+        const isClauseBreak = _BATCH_CUT_CLAUSE_END_RE.test(cur.word) && (segDur >= 4.5 || curTokens.length >= 10 || charLen >= 24);
+        const isMaxCapBreak = segDur >= maxSegmentDurSec || curTokens.length >= 24 || charLen >= 56;
+
+        if (isSentenceEnd || isPauseBreak || isClauseBreak || isMaxCapBreak) {
+            flushSegment();
+        }
+    }
+
+    return segments;
+}
 
 function normalizeNumbers(text) {
     if (!text) return '';
@@ -2084,6 +2199,184 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
                 data.precise !== false
             );
 
+        case 'media/batch-cut-transcribe-cancel': {
+            const reqId = String(data?.request_id || '').trim();
+            if (reqId && activeBatchCutAsrRequests.has(reqId)) {
+                try { activeBatchCutAsrRequests.get(reqId).abort(); } catch (_) { }
+                activeBatchCutAsrRequests.delete(reqId);
+                return { cancelled: true, count: 1 };
+            }
+            const count = activeBatchCutAsrRequests.size;
+            for (const ctrl of activeBatchCutAsrRequests.values()) {
+                try { ctrl.abort(); } catch (_) { }
+            }
+            activeBatchCutAsrRequests.clear();
+            return { cancelled: true, count };
+        }
+
+        case 'media/batch-cut-transcribe': {
+            let mediaPath = data.file_path || data.audio_path || '';
+            if (!mediaPath) throw new Error('缺少视频或音频文件路径');
+            if (typeof mediaPath === 'string' && mediaPath.startsWith('file://')) {
+                try { mediaPath = decodeURIComponent(mediaPath.replace(/^file:\/\//i, '')); }
+                catch (_) { mediaPath = mediaPath.replace(/^file:\/\//i, ''); }
+                if (process.platform === 'win32' && /^\/[A-Za-z]:/.test(mediaPath)) {
+                    mediaPath = mediaPath.slice(1);
+                }
+            }
+            try {
+                if (!path.isAbsolute(mediaPath)) {
+                    throw new Error(`素材路径缺少完整本地目录（${mediaPath}），请重新选择或重新拖入该文件`);
+                }
+                if (!fs.statSync(mediaPath).isFile()) {
+                    throw new Error(`选择的路径不是有效文件（${mediaPath}）`);
+                }
+            } catch (error) {
+                if (error?.code === 'ENOENT') {
+                    throw new Error(`视频/音频文件不存在或已被移动：${mediaPath}`);
+                }
+                if (error?.code === 'EACCES' || error?.code === 'EPERM') {
+                    throw new Error(`没有读取该素材的系统权限：${mediaPath}`);
+                }
+                throw error;
+            }
+
+            const baseTranscriptionConfig = settingsService.loadTranscriptionProviders();
+            if (!Object.values(baseTranscriptionConfig.providers || {}).some(provider => provider.keys?.length)) {
+                throw new Error('未配置 Deepgram、Groq 或 Gladia API Key，请先在「设置 → 云端转录服务」中配置');
+            }
+            const preferredProvider = String(data.preferred_provider || 'auto').toLowerCase().trim();
+            const musicMode = data.music_mode === true || data.music_mode === 'true' || preferredProvider === 'music_mv';
+            const transcriptionConfig = buildEffectiveTranscriptionConfig(baseTranscriptionConfig, preferredProvider, musicMode);
+
+            const langInput = (data.language === undefined || data.language === null || String(data.language).trim() === '')
+                ? 'auto'
+                : String(data.language).trim();
+            const resolvedLangCode = subtitleUtils.resolveLanguageCode(langInput, { fallback: 'auto' });
+            const safeLangCode = String(resolvedLangCode || 'auto').replace(/[^a-zA-Z0-9_-]/g, '') || 'auto';
+            const langForProvider = resolvedLangCode === 'auto'
+                ? 'auto'
+                : (subtitleUtils.getLanguage(resolvedLangCode) || resolvedLangCode);
+
+            const hasClipStart = data.clip_start !== undefined && data.clip_start !== null && data.clip_start !== '';
+            const hasClipEnd = data.clip_end !== undefined && data.clip_end !== null && data.clip_end !== '';
+            const clipStart = hasClipStart ? Math.max(0, Number(data.clip_start) || 0) : 0;
+            const clipEnd = hasClipEnd ? Number(data.clip_end) : null;
+            const isSubClip = (hasClipStart && clipStart > 0) || (clipEnd !== null && Number.isFinite(clipEnd));
+            if (clipEnd !== null && (!Number.isFinite(clipEnd) || clipEnd <= clipStart)) {
+                throw new Error('片段结束时间必须大于开始时间');
+            }
+
+            const requestId = String(data.request_id || crypto.randomUUID());
+            const abortController = new AbortController();
+            activeBatchCutAsrRequests.set(requestId, abortController);
+
+            let tempSlicePath = '';
+            try {
+                let targetAudioPath = mediaPath;
+                let rangeCacheTag = 'full';
+
+                if (isSubClip) {
+                    const sliceDir = settingsService.getSecureTmpDir('batchcut_asr_slice');
+                    fs.mkdirSync(sliceDir, { recursive: true });
+                    tempSlicePath = path.join(sliceDir, `slice_${crypto.randomUUID()}.wav`);
+                    const ffArgs = ['-y', '-ss', clipStart.toFixed(3)];
+                    if (clipEnd !== null && Number.isFinite(clipEnd)) {
+                        ffArgs.push('-to', clipEnd.toFixed(3));
+                    }
+                    ffArgs.push('-i', mediaPath, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', tempSlicePath);
+                    await ffmpegService.runCommand('ffmpeg', ffArgs, { timeout: 300000 });
+                    targetAudioPath = tempSlicePath;
+                    rangeCacheTag = `slice_${clipStart.toFixed(3)}_${clipEnd !== null ? clipEnd.toFixed(3) : 'end'}`;
+                }
+
+                const fileName = path.parse(mediaPath).name.replace(/[^\w\u4e00-\u9fff.-]+/g, '_').slice(0, 48) || 'media';
+                const logDir = settingsService.getSecureTmpDir('videokit_log');
+                fs.mkdirSync(logDir, { recursive: true });
+                const audioCacheKey = buildAudioCacheKey(mediaPath);
+                const cacheProvider = String(transcriptionConfig.primary || 'auto').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+                const rangeHash = rangeCacheTag === 'full'
+                    ? 'full'
+                    : crypto.createHash('md5').update(rangeCacheTag).digest('hex').slice(0, 8);
+                const cacheTag = `bc_v1_${cacheProvider || 'auto'}${musicMode ? '_mv' : ''}_${rangeHash}`;
+                const jsonPath = path.join(logDir, `${safeLangCode}_${fileName}_${audioCacheKey}_${cacheTag}.json`);
+                const txtPath = path.join(logDir, `${safeLangCode}_${fileName}_${audioCacheKey}_${cacheTag}.txt`);
+
+                const forceTranscribe = data.force === true || data.force === 'true';
+                if (forceTranscribe) {
+                    try { if (fs.existsSync(jsonPath)) fs.unlinkSync(jsonPath); } catch (_) { }
+                    try { if (fs.existsSync(txtPath)) fs.unlinkSync(txtPath); } catch (_) { }
+                }
+
+                let wordTimeInfo = null;
+                let fullText = '';
+                let providerUsed = cacheProvider || 'cloud';
+                let cached = false;
+
+                if (!forceTranscribe && fs.existsSync(jsonPath) && fs.existsSync(txtPath)) {
+                    try {
+                        const cachedWords = JSON.parse(fs.readFileSync(jsonPath, 'utf-8'));
+                        const cachedTxt = fs.readFileSync(txtPath, 'utf-8').trim();
+                        if (cachedTxt && Array.isArray(cachedWords) && cachedWords.length > 0) {
+                            wordTimeInfo = cachedWords;
+                            fullText = cachedTxt;
+                            cached = true;
+                        }
+                    } catch (_) { }
+                }
+
+                if (!wordTimeInfo) {
+                    const res = await cloudTranscription.transcribeWithFallback(
+                        targetAudioPath,
+                        transcriptionConfig,
+                        langForProvider,
+                        jsonPath,
+                        txtPath,
+                        5.0,
+                        (message) => progressSender?.({ stage: 'transcribe', message }),
+                        abortController.signal,
+                        { musicMode, promptHint: String(data.prompt_hint || '').trim().slice(0, 600) }
+                    );
+                    wordTimeInfo = res.wordTimeInfo || [];
+                    fullText = String(res.fullText || '').trim();
+                    providerUsed = res.provider || providerUsed;
+                }
+
+                let totalDuration = 0;
+                if (!isSubClip && wordTimeInfo.length === 0 && fullText) {
+                    try { totalDuration = await ffmpegService.getDuration(mediaPath); } catch (_) { }
+                } else if (isSubClip && clipEnd !== null) {
+                    totalDuration = Math.max(0.5, clipEnd - clipStart);
+                }
+
+                const segments = buildBatchCutSpeechSegments(
+                    wordTimeInfo,
+                    fullText,
+                    resolvedLangCode,
+                    isSubClip ? clipStart : 0,
+                    {
+                        pauseSplitSec: data.pause_split_sec,
+                        maxSegmentDurSec: data.max_segment_dur_sec,
+                        totalDuration,
+                    }
+                );
+
+                return {
+                    segments,
+                    full_text: segments.map(s => s.text).join(' ').trim() || fullText,
+                    language: resolvedLangCode,
+                    provider: providerUsed,
+                    cached,
+                    is_sub_clip: isSubClip,
+                };
+            } finally {
+                activeBatchCutAsrRequests.delete(requestId);
+                if (tempSlicePath) {
+                    try { if (fs.existsSync(tempSlicePath)) fs.unlinkSync(tempSlicePath); } catch (_) { }
+                }
+            }
+        }
+
         case 'media/reels-compose':
             if (!data.background_path) throw new Error('缺少背景素材路径');
             if (!data.voice_path) throw new Error('缺少配音音频路径');
@@ -3300,4 +3593,4 @@ async function routeUpload(endpoint, fileBuffer, fileName, formData) {
     }
 }
 
-module.exports = { registerAPIHandlers, routeAPI, routeUpload };
+module.exports = { registerAPIHandlers, routeAPI, routeUpload, buildBatchCutSpeechSegments };

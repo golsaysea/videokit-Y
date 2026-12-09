@@ -26,6 +26,17 @@
 // space. The style always carries defaults for every animation (including
 // letter_jump_scale=1.5); taking their unconditional maximum made ordinary
 // fade/static subtitles taller and left the surplus below the final line.
+function _getAeTypographyEngine() {
+    if (typeof globalThis !== 'undefined' && globalThis.ReelsAeTypography) return globalThis.ReelsAeTypography;
+    if (typeof window !== 'undefined' && window.ReelsAeTypography) return window.ReelsAeTypography;
+    if (typeof require === 'function') {
+        try {
+            return require('./reels-ae-typography.js');
+        } catch (_) {}
+    }
+    return null;
+}
+
 function getSubtitleLayoutMaxScale(style) {
     const s = style || {};
     const type = s.anim_in_type || 'none';
@@ -33,6 +44,7 @@ function getSubtitleLayoutMaxScale(style) {
     if (type === 'word_pop_random') value = Number(s.word_pop_random_max_scale ?? 1.34);
     else if (type === 'word_pop_random_pulse') value = Number(s.word_pop_random_pulse_max_scale ?? 1.38);
     else if (type === 'letter_jump') value = Number(s.letter_jump_scale ?? 1.5);
+    else if (type === 'sticker_word_zoom' || type === 'ae_sticker_zoom') value = Math.max(1.36, Number(s.highlight_scale || 136) / 100);
     return Number.isFinite(value) ? Math.max(1, value) : 1;
 }
 
@@ -7978,6 +7990,16 @@ class ReelsCanvasRenderer {
             if (subSeg && subSeg !== segment) {
                 this.renderSubtitle(style, subSeg, currentTime, videoW, videoH, true, _skipKineticBackdrop);
                 return;
+            }
+        }
+
+        // ── 18 款 AE 级动态字幕渲染引擎拦截 (reels-ae-typography.js) ──
+        if (!s._bypassAeTypography) {
+            const aeMod = _getAeTypographyEngine();
+            if (aeMod && typeof aeMod.resolveAeEngine === 'function' && aeMod.resolveAeEngine(s)) {
+                if (aeMod.renderAeSubtitle(this, s, segment, currentTime, videoW, videoH)) {
+                    return;
+                }
             }
         }
 

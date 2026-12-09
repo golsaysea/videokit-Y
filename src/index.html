@@ -3149,7 +3149,7 @@
                     onclick="document.getElementById('batchcut-multi-input').click()">📁 选择多个视频</button>
                   <button class="btn btn-secondary" onclick="batchCutMultiSelectFolder()"
                     style="padding: 4px 10px; font-size: 12px;">📂 选择文件夹</button>
-                  <span class="hint">或直接拖拽多个视频文件到此区域（自动按文件名排序）</span>
+                  <span class="hint">或直接拖拽多个视频文件 / 整个文件夹到此区域（支持子文件夹递归，自动按文件名排序）</span>
                 </div>
               </div>
               <p class="hint" style="margin-top: 6px;">
@@ -3162,7 +3162,9 @@
               <h4 style="margin-bottom: 12px; color: var(--text-secondary);">🎬 选择要剪辑的视频文件</h4>
               <div class="file-input-group" id="batchcut-drop-zone"
                 style="border: 2px dashed var(--border-color); border-radius: 8px; padding: 12px; transition: all 0.2s;">
-                <input type="text" id="batchcut-video-path" class="input file-path" placeholder="选择或拖拽视频文件" readonly>
+                <input type="text" id="batchcut-video-path" class="input file-path" placeholder="选择或拖拽视频文件（点击此处可直接选择）"
+                  style="cursor: pointer;" title="点击选择视频文件"
+                  onclick="document.getElementById('batchcut-video-input')?.click()" readonly>
                 <input type="file" id="batchcut-video-input" class="hidden-file-input"
                   accept=".mp4,.mov,.mkv,.avi,.wmv,.flv,.webm,.m4v">
                 <button class="btn btn-secondary"
@@ -3209,8 +3211,10 @@
                   style="padding: 3px 8px; font-size: 12px;" title="入点前一帧">◀◀</button>
                 <button class="btn btn-secondary" onclick="batchCutPreviewStep('in', 1)"
                   style="padding: 3px 8px; font-size: 12px;" title="入点后一帧">▶▶</button>
-                <button class="btn btn-primary" onclick="batchCutPreviewPlay()"
+                <button class="btn btn-primary" onclick="batchCutPreviewPlay('in')"
                   style="padding: 3px 12px; font-size: 12px;" id="batchcut-preview-play-btn">▶ 播放入点</button>
+                <button class="btn btn-secondary" onclick="batchCutApplyPreviewTime('in')"
+                  style="padding: 3px 8px; font-size: 11px;" title="将当前入点预览帧写入该片段入点">📍 设为入点</button>
                 <span style="color: var(--text-muted); font-size: 11px;">|</span>
                 <button class="btn btn-secondary" onclick="batchCutPreviewStep('out', -1)"
                   style="padding: 3px 8px; font-size: 12px;" title="出点前一帧">◀◀</button>
@@ -3218,6 +3222,8 @@
                   style="padding: 3px 8px; font-size: 12px;" title="出点后一帧">▶▶</button>
                 <button class="btn btn-primary" onclick="batchCutPreviewPlay('out')"
                   style="padding: 3px 12px; font-size: 12px;" id="batchcut-preview-play-out-btn">▶ 播放出点</button>
+                <button class="btn btn-secondary" onclick="batchCutApplyPreviewTime('out')"
+                  style="padding: 3px 8px; font-size: 11px;" title="将当前出点预览帧写入该片段出点">📍 设为出点</button>
               </div>
               <div style="font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 6px;"
                 id="batchcut-preview-info">
@@ -3227,6 +3233,67 @@
 
             <!-- 剪辑片段表 -->
             <div class="form-section">
+              <!-- 🎙️ 语音识别提取切点/字幕栏（支持 107+ 大小语种搜索与引擎路由） -->
+              <div id="batchcut-asr-bar"
+                style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; margin-bottom: 12px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(96, 165, 250, 0.35); border-radius: 8px;">
+                <span style="font-size: 12px; font-weight: 700; color: #93c5fd; white-space: nowrap;">🎙️ 语音识别:</span>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <label style="font-size: 12px; color: var(--text-secondary); white-space: nowrap;">识别语言:</label>
+                  <div style="position: relative; display: inline-block;" id="batchcut-lang-picker-wrap">
+                    <button type="button" id="batchcut-lang-picker-btn" class="select"
+                      style="min-width: 145px; padding: 4px 10px; font-size: 12px; text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+                      <span>🌐 自动识别语言</span><span style="font-size: 10px; opacity: 0.6;">▾</span>
+                    </button>
+                    <input type="hidden" id="batchcut-language" value="auto">
+                    <div id="batchcut-lang-dropdown"
+                      style="display: none; position: absolute; top: 100%; left: 0; z-index: 9999; background: var(--bg-secondary); border: 1px solid var(--border-color, #333); border-radius: 8px; width: 270px; max-height: 360px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); overflow: hidden; margin-top: 4px;">
+                      <input id="batchcut-lang-search" type="text" placeholder="🔍 搜索语言 (法语/海地/柬埔寨/阿语/en)..."
+                        style="width: 100%; box-sizing: border-box; padding: 8px 12px; border: none; border-bottom: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 12px; outline: none;">
+                      <div id="batchcut-lang-list" style="max-height: 300px; overflow-y: auto;"></div>
+                    </div>
+                  </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <label style="font-size: 12px; color: var(--text-secondary); white-space: nowrap;">引擎:</label>
+                  <select id="batchcut-asr-provider" class="select" style="padding: 4px 8px; font-size: 12px; width: 155px;"
+                    title="小语种（海地语/高棉语/缅甸语/阿语等）会自动路由至支持 100+ 语种的 Gladia 或 Groq">
+                    <option value="auto" selected>智能自动路由 (推荐)</option>
+                    <option value="gladia">Gladia (100+语种)</option>
+                    <option value="groq">Groq Whisper (100+语种)</option>
+                    <option value="deepgram">Deepgram Nova-3</option>
+                    <option value="music_mv">🎸 音乐/唱歌增强</option>
+                  </select>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <label style="font-size: 12px; color: var(--text-secondary); white-space: nowrap;">写入列:</label>
+                  <select id="batchcut-asr-target-col" class="select" style="padding: 4px 8px; font-size: 12px; min-width: 105px;">
+                    <option value="0">标题字幕</option>
+                    <option value="1" selected>内容字幕</option>
+                  </select>
+                </div>
+                <div id="batchcut-asr-fill-wrap" style="display: flex; align-items: center; gap: 6px;">
+                  <select id="batchcut-asr-fill-mode" class="select" style="padding: 4px 8px; font-size: 12px; width: 112px;"
+                    title="识别出片段后如何填入下方列表">
+                    <option value="replace" selected>替换当前列表</option>
+                    <option value="append">追加到末尾</option>
+                  </select>
+                </div>
+                <label class="checkbox-label" style="margin: 0; font-size: 12px; cursor: pointer;"
+                  title="勾选后忽略本地缓存强制重新请求云端识别（切换语言本身会自动隔离缓存）">
+                  <input type="checkbox" id="batchcut-asr-force">
+                  <span>强制重识别</span>
+                </label>
+                <button type="button" id="batchcut-asr-run-btn" class="btn btn-primary"
+                  onclick="batchCutRunSpeechRecognition()" style="padding: 5px 12px; font-size: 12px;">
+                  🎙️ 语音识别生成片段
+                </button>
+                <button type="button" id="batchcut-asr-stop-btn" class="btn btn-danger"
+                  onclick="batchCutStopSpeechRecognition()" style="padding: 5px 10px; font-size: 12px; display: none;">
+                  ⏹ 停止
+                </button>
+                <span id="batchcut-asr-status" class="hint" style="margin: 0; font-size: 12px;"></span>
+              </div>
+
               <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
                 <h4 style="margin: 0; color: var(--text-secondary);">📋 剪辑片段列表</h4>
                 <span id="batchcut-single-toolbar">
@@ -3429,6 +3496,17 @@
               <details id="autoedit-batch-gladia-settings" class="ae-batch-gladia-settings">
                 <summary>⚡ 本批次转录并发设置 <span>Key 在「设置 → 云端转录服务」管理</span></summary>
                 <div class="ae-batch-gladia-settings-grid">
+                  <label>识别语言
+                    <div style="position:relative;display:inline-block;" id="autoedit-batch-lang-picker-wrap">
+                      <button type="button" id="autoedit-batch-lang-picker-btn" class="select" style="min-width:140px;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center;">
+                        <span>自动识别</span><span style="font-size:10px;opacity:0.6;">▾</span>
+                      </button>
+                      <div id="autoedit-batch-lang-dropdown" style="display:none;position:absolute;top:100%;left:0;z-index:9999;background:var(--bg-secondary);border:1px solid var(--border-color, #333);border-radius:8px;width:260px;max-height:360px;box-shadow:0 8px 24px rgba(0,0,0,0.5);overflow:hidden;margin-top:4px;">
+                        <input id="autoedit-batch-lang-search" type="text" placeholder="🔍 搜索语言 (法语/海地/柬埔寨/代码)..." style="width:100%;box-sizing:border-box;padding:8px 12px;border:none;border-bottom:1px solid var(--border-color);background:var(--bg-input);color:var(--text-primary);font-size:13px;outline:none;">
+                        <div id="autoedit-batch-lang-list" style="max-height:300px;overflow-y:auto;"></div>
+                      </div>
+                    </div>
+                  </label>
                   <label>本批次使用平台
                     <select id="autoedit-batch-transcription-primary" class="select" onchange="applyAutoEditBatchTranscriptionSettings()">
                       <option value="deepgram">Deepgram</option><option value="groq">Groq</option><option value="gladia" selected>Gladia</option>
@@ -5112,8 +5190,10 @@
                 <!-- Inspector Tab 栏 -->
                 <div class="inspector-tabs" style="display:flex; flex-wrap:wrap; gap:2px 4px; padding:2px 4px 0; flex-shrink:0; background:var(--bg-titlebar); border-bottom:1px solid var(--border-color);">
                   <button class="inspector-tab active" data-tab="subtitle" onclick="reelsInspectorSwitch('subtitle',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:var(--text-secondary); font-size:11px; font-weight:600; cursor:pointer; border-bottom:2px solid var(--accent); white-space:nowrap;">T 字幕</button>
-                  <button class="inspector-tab" data-tab="overlay" onclick="reelsInspectorSwitch('overlay',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:var(--text-secondary); font-size:11px; font-weight:600; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;">🖼️ 覆层</button>
-                  <button class="inspector-tab" data-tab="decor" onclick="reelsInspectorSwitch('decor',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#fde68a; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="独立调节 30 款点缀、黑色氛围模板、飘浮粒子、电影颗粒与圣诞装饰">✨ 点缀与颗粒</button>
+                  <button class="inspector-tab" data-tab="overlay" onclick="reelsInspectorSwitch('overlay',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:var(--text-secondary); font-size:11px; font-weight:600; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="传统多层覆层与滚动字幕老项目专区">🖼️ 覆层</button>
+                  <button class="inspector-tab" data-tab="xiaohua" onclick="reelsInspectorSwitch('xiaohua',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#fbbf24; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="分支1：小话视频独立工作台（单句奶油连体圆角框、重点词深红高亮、一键套模板与自动配语音）">💬 小话视频</button>
+                  <button class="inspector-tab" data-tab="prayer" onclick="reelsInspectorSwitch('prayer',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#c4b5fd; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="分支2：Reels 祷告卡片独立工作台（标题+正文+结尾三段式结构化祈祷卡、专属卡片库与批量拆卡）">🙏 Reels</button>
+                  <button class="inspector-tab" data-tab="decor" onclick="reelsInspectorSwitch('decor',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#fde68a; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="独立调节 63 款动态护脸边框、神圣光环粒子、黑色氛围模板、电影颗粒与圣诞装饰">✨ 点缀与颗粒</button>
                   <button class="inspector-tab" data-tab="sticker" onclick="reelsInspectorSwitch('sticker',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#86efac; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="独立调节 40 款节日/圣诞画面小图标、持续动效、显示时段与跨页同步">🎄 小图标</button>
                   <button class="inspector-tab" data-tab="intro" onclick="reelsInspectorSwitch('intro',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#fcd34d; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="独立调节光环倒计时、爆款白黄斜体与红色幕布拉开开场效果">🎬 开场效果</button>
                   <button class="inspector-tab" data-tab="bgm" onclick="reelsInspectorSwitch('bgm',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#7dd3fc; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="独立调节本任务配乐、多配乐池、音量与联网免版权配乐库">🎵 配乐</button>
@@ -6580,6 +6660,24 @@
                             <option value="holy_glow">圣光</option>
                             <option value="blur_sharp">模糊→清晰</option>
                             <option value="scatter_pop">随机散射卡片</option>
+                            <option value="ae_split_curtain">⚡ 中轴激光双帘揭幕 (AE)</option>
+                            <option value="gold_foil_emboss_card">🪙 3D浮雕扫光金匾卡 (AE)</option>
+                            <option value="underline_brush_draw">✨ 圣光柱+荧光笔刷线 (AE)</option>
+                            <option value="ae_jelly_cascade">🍮 果冻瀑布逐词弹跳 (AE)</option>
+                            <option value="sticker_word_zoom">🏷️ 贴纸刀模变焦推挤 (AE)</option>
+                            <option value="extruded_3d_gold">🏆 12层3D金属挤出翻转 (AE)</option>
+                            <option value="saber_light_trace">⚔️ 光学激光描边追踪 (AE)</option>
+                            <option value="magnetic_wave_karaoke">🧲 磁力排斥火花跟读 (AE)</option>
+                            <option value="particle_morph_gold">✨ 鎏金粒子聚拢化沙 (AE)</option>
+                            <option value="liquid_molten_gold">🔥 液态熔金斜向流光 (AE)</option>
+                            <option value="motion_blur_whip_slam">💨 高速鞭甩残影重砸 (AE)</option>
+                            <option value="whip_streak_sticker">🚀 8向甩入白边贴纸 (AE)</option>
+                            <option value="neon_flip_bloom">🪩 180°霓虹镜像翻转 (AE)</option>
+                            <option value="aura_cloud_glow">☁️ 柔云星云光晕擦除 (AE)</option>
+                            <option value="gold_bar_editorial_pop">🥂 香槟毛玻璃条弹出 (AE)</option>
+                            <option value="word_stack_radiant">💥 海报叠词/烈焰爆发 (AE)</option>
+                            <option value="ae_prism_wave">💎 光学棱镜色散波浪 (AE)</option>
+                            <option value="ae_swing_drop">🕰️ 顶轴钟摆悬挂落定 (AE)</option>
                           </select>
                         </div>
                         <div style="display: flex; align-items: center; gap: 4px;">
@@ -7073,6 +7171,16 @@
                 <div id="inspector-tab-overlay" style="display:none; flex:1; overflow-y:scroll; scrollbar-gutter: stable; padding:10px;">
                   <h3 class="section-title">📐 覆层编辑</h3>
                   <div id="reels-overlay-panel-root"></div>
+                </div>
+
+                <!-- Tab: 分支1 小话视频 (单句奶油连体圆角框 + 重点词变色 + 自动配语音) -->
+                <div id="inspector-tab-xiaohua" style="display:none; flex:1; overflow-y:scroll; scrollbar-gutter: stable; padding:10px;">
+                  <div id="reels-xiaohua-panel-root"></div>
+                </div>
+
+                <!-- Tab: 分支2 Reels (标题 + 正文结构化祷告卡片专区) -->
+                <div id="inspector-tab-prayer" style="display:none; flex:1; overflow-y:scroll; scrollbar-gutter: stable; padding:10px;">
+                  <div id="reels-prayer-panel-root"></div>
                 </div>
 
                 <!-- Tab: 点缀与颗粒 (独立专属大面板: 30款黑色模板/粒子/电影颗粒/圣诞装饰) -->
@@ -7973,6 +8081,18 @@
                           style="accent-color:#f59e0b;"> 开场（关闭=导出不带）
                       </label>
                       <label
+                        style="display:flex;align-items:center;gap:3px;font-size:11px;color:#fde68a;cursor:pointer;white-space:nowrap;margin-left:2px;"
+                        title="小话视频独立显示总开关：默认不打勾显示；勾选后才单独呈现并导出小话文案（不受覆层开关影响）">
+                        <input type="checkbox" id="reels-xiaohua-toggle" onchange="reelsOnXiaohuaToggleChange(this)"
+                          style="accent-color:#fbbf24;"> 小话
+                      </label>
+                      <label
+                        style="display:flex;align-items:center;gap:3px;font-size:11px;color:#ddd6fe;cursor:pointer;white-space:nowrap;margin-left:2px;"
+                        title="Reels 祷告卡独立显示总开关：默认不打勾显示；勾选后才单独呈现并导出标题+正文祷告卡（不受覆层开关影响）">
+                        <input type="checkbox" id="reels-prayer-toggle" onchange="reelsOnPrayerToggleChange(this)"
+                          style="accent-color:#a78bfa;"> Reels卡
+                      </label>
+                      <label
                         style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-secondary);cursor:pointer;white-space:nowrap;margin-left:2px;"
                         title="循环播放预览（关闭后仅播放一次）">
                         <input type="checkbox" id="reels-preview-loop" checked onchange="reelsOnPreviewLoopModeChange()"
@@ -8045,7 +8165,7 @@
           <script>
           function reelsInspectorSwitch(tab, btn) {
             // 切换 Tab 内容可见性
-            var tabs = ['subtitle', 'overlay', 'decor', 'sticker', 'intro', 'bgm', 'watermark', 'background'];
+            var tabs = ['subtitle', 'overlay', 'xiaohua', 'prayer', 'decor', 'sticker', 'intro', 'bgm', 'watermark', 'background'];
             for (var i = 0; i < tabs.length; i++) {
               var el = document.getElementById('inspector-tab-' + tabs[i]);
               if (el) el.style.display = tabs[i] === tab ? '' : 'none';
@@ -8057,6 +8177,12 @@
                 buttons[j].style.borderBottomColor = buttons[j] === btn ? 'var(--accent)' : 'transparent';
                 buttons[j].classList.toggle('active', buttons[j] === btn);
               }
+            }
+            if (tab === 'xiaohua' && window._reelsState && window._reelsState.xiaohuaPanel && typeof window._reelsState.xiaohuaPanel.refresh === 'function') {
+              window._reelsState.xiaohuaPanel.refresh();
+            }
+            if (tab === 'prayer' && window._reelsState && window._reelsState.prayerPanel && typeof window._reelsState.prayerPanel.refresh === 'function') {
+              window._reelsState.prayerPanel.refresh();
             }
             if (tab === 'decor' && window._reelsState && window._reelsState.decorPanel && typeof window._reelsState.decorPanel.refresh === 'function') {
               window._reelsState.decorPanel.refresh();
@@ -9136,15 +9262,15 @@
             <div style="font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">📌 格式说明：每行一个片段，包含「入点」和「出点」
             </div>
             <div style="color: var(--text-muted);">
-              支持 <strong>Tab 分割</strong>（Excel 直接复制）或 <strong>空格分割</strong><br>
-              时间格式: <code>MM:SS</code> · <code>HH:MM:SS</code> · <code>HH:MM:SS.mmm</code> ·
+              支持 <strong>Tab 分割</strong>（Excel 直接复制）、<strong>空格/连字符分割</strong> 或直接粘贴完整 <strong>SRT 字幕内容</strong><br>
+              时间格式: <code>MM:SS</code> · <code>HH:MM:SS</code> · <code>HH:MM:SS.mmm</code> · <code>HH:MM:SS,mmm</code>（SRT）·
               <code>HH:MM:SS:FF</code>（帧码）· 纯秒数
             </div>
             <div
               style="margin-top: 8px; padding: 8px 10px; background: var(--bg-primary); border-radius: 6px; font-family: monospace; color: var(--text-primary); white-space: pre; line-height: 1.6;">
               片段A 00:00:53:19 00:00:57:03
-              片段B 00:00:57:03 00:01:02:22
-              片段C 00:01:02:22 00:01:04:29</div>
+              00:00:57,030 --> 00:01:02,220 支持时间在前或完整 SRT 块
+              God is good 00:01:02.22 00:01:04.29</div>
             <div style="margin-top: 6px; color: var(--text-muted); font-size: 11px;">
               💡 也可以省略名称，只粘贴两列时间；留空出点表示到视频结尾
             </div>
@@ -9574,6 +9700,7 @@ THE HOLY	This is no coincidence...</div>
   <script src="reels-style-engine.js"></script>
   <script src="reels-presets-init.js"></script>
   <script src="reels-canvas-renderer.js"></script>
+  <script src="reels-ae-typography.js"></script>
   <script src="reels-subtitle-processor.js"></script>
   <script src="reels-scroll-timing.js"></script>
   <script src="reels-frame-pipeline.js"></script>
@@ -9602,6 +9729,7 @@ THE HOLY	This is no coincidence...</div>
   <script src="reels-timeline-editor.js"></script>
   <script src="reels-nle-editor.js"></script>
   <script src="reels-overlay-panel.js?v=20260911-preset-gallery-4"></script>
+  <script src="reels-branch-panels.js"></script>
   <script src="reels-task-derivation.js"></script>
   <script src="reels-bulk-create.js"></script>
   <script src="reels-batch-table.js"></script>

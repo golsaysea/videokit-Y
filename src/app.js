@@ -200,6 +200,7 @@ document.addEventListener('DOMContentLoaded', () => {
     addToastStyles();
     initSubtitleLangPicker();
     initAutoEditLangPicker();
+    initBatchCutLangPicker();
     initVoiceoverWorkflowLangPicker();
     organizeReelsExportLayout();
 
@@ -707,6 +708,17 @@ function initSearchableLangPicker({
         hiddenInput.dispatchEvent(event);
     });
 
+    // Sync button label when another picker sharing the same hiddenInput updates value
+    hiddenInput.addEventListener('change', () => {
+        const cur = hiddenInput.value;
+        if (hasAuto && (cur === autoValue || cur === 'auto' || cur === '自动识别')) {
+            setBtnLabel(effectiveAutoLabel);
+        } else {
+            const found = SUBTITLE_ALL_LANGUAGES.find(l => l.name === cur || l.display === cur || l.code === cur);
+            if (found) setBtnLabel(found.display || found.name);
+        }
+    });
+
     // Hover effect
     listEl.addEventListener('mouseover', (e) => {
         const item = e.target.closest('.subtitle-lang-item');
@@ -752,6 +764,33 @@ function initAutoEditLangPicker() {
         defaultText: '自动识别',
         defaultValue: 'auto',
         hasAuto: true,
+    });
+    initSearchableLangPicker({
+        btnId: 'autoedit-batch-lang-picker-btn',
+        dropdownId: 'autoedit-batch-lang-dropdown',
+        searchId: 'autoedit-batch-lang-search',
+        listId: 'autoedit-batch-lang-list',
+        hiddenInputId: 'autoedit-language',
+        storageKey: 'autoedit_align_language',
+        defaultText: '自动识别',
+        defaultValue: 'auto',
+        hasAuto: true,
+    });
+}
+
+function initBatchCutLangPicker() {
+    initSearchableLangPicker({
+        btnId: 'batchcut-lang-picker-btn',
+        dropdownId: 'batchcut-lang-dropdown',
+        searchId: 'batchcut-lang-search',
+        listId: 'batchcut-lang-list',
+        hiddenInputId: 'batchcut-language',
+        storageKey: 'batchcut_asr_language',
+        defaultText: '🌐 自动识别语言',
+        defaultValue: 'auto',
+        hasAuto: true,
+        autoText: '🌐 自动识别语言',
+        autoValue: 'auto',
     });
 }
 
@@ -26744,13 +26783,15 @@ document.addEventListener('DOMContentLoaded', () => {
             if (e.target.files.length > 0) {
                 const file = e.target.files[0];
                 batchCutFilePath = getFileNativePath(file);
+                batchCutPreviewSrc = '';
                 document.getElementById('batchcut-video-path').value = file.name;
                 loadBatchCutVideoInfo(batchCutFilePath);
+                e.target.value = ''; // 重置 value，确保清空或更换后可重复选同一文件
             }
         });
     }
 
-    // 拖拽支持（单视频）
+    // 拖拽支持（单视频：兼容拖入单个视频或含视频的文件夹）
     const dropZone = document.getElementById('batchcut-drop-zone');
     if (dropZone) {
         dropZone.addEventListener('dragover', (e) => {
@@ -26762,18 +26803,39 @@ document.addEventListener('DOMContentLoaded', () => {
             dropZone.style.borderColor = 'var(--border-color)';
             dropZone.style.background = '';
         });
-        dropZone.addEventListener('drop', (e) => {
+        dropZone.addEventListener('drop', async (e) => {
             e.preventDefault();
             dropZone.style.borderColor = 'var(--border-color)';
             dropZone.style.background = '';
             const videoExts = ['.mp4', '.mov', '.mkv', '.avi', '.wmv', '.flv', '.webm', '.m4v'];
-            const file = Array.from(e.dataTransfer.files).find(f =>
+            const droppedItems = Array.from(e.dataTransfer.files || []);
+            const file = droppedItems.find(f =>
                 videoExts.some(ext => f.name.toLowerCase().endsWith(ext))
             );
             if (file) {
                 batchCutFilePath = getFileNativePath(file);
+                batchCutPreviewSrc = '';
                 document.getElementById('batchcut-video-path').value = file.name;
                 loadBatchCutVideoInfo(batchCutFilePath);
+                return;
+            }
+            // 若拖入的是文件夹，尝试扫描其中第一个视频
+            for (const item of droppedItems) {
+                const folderPath = getFileNativePath(item);
+                if (!folderPath) continue;
+                try {
+                    const scanned = await batchCutScanFolderVideos(folderPath);
+                    if (scanned.length > 0) {
+                        batchCutFilePath = scanned[0].path;
+                        batchCutPreviewSrc = '';
+                        document.getElementById('batchcut-video-path').value = scanned[0].name;
+                        loadBatchCutVideoInfo(batchCutFilePath);
+                        if (scanned.length > 1) {
+                            showToast(`已载入第 1 个视频（文件夹共 ${scanned.length} 个视频，如需全部导入请勾选上方「多视频模式」）`, 'info');
+                        }
+                        return;
+                    }
+                } catch (_) { }
             }
         });
     }
@@ -26788,7 +26850,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
-    // 拖拽支持（多视频）
+    // 拖拽支持（多视频：支持同时拖入多个视频文件或整个文件夹递归导入）
     const multiDrop = document.getElementById('batchcut-multi-drop-zone');
     if (multiDrop) {
         multiDrop.addEventListener('dragover', (e) => {
@@ -26800,15 +26862,29 @@ document.addEventListener('DOMContentLoaded', () => {
             multiDrop.style.borderColor = 'var(--border-color)';
             multiDrop.style.background = '';
         });
-        multiDrop.addEventListener('drop', (e) => {
+        multiDrop.addEventListener('drop', async (e) => {
             e.preventDefault();
             multiDrop.style.borderColor = 'var(--border-color)';
             multiDrop.style.background = '';
             const videoExts = ['.mp4', '.mov', '.mkv', '.avi', '.wmv', '.flv', '.webm', '.m4v'];
-            const files = Array.from(e.dataTransfer.files).filter(f =>
-                videoExts.some(ext => f.name.toLowerCase().endsWith(ext))
-            );
-            if (files.length > 0) batchCutMultiAddFiles(files);
+            const droppedItems = Array.from(e.dataTransfer.files || []);
+            const collectedEntries = [];
+            for (const item of droppedItems) {
+                const nativePath = getFileNativePath(item);
+                if (videoExts.some(ext => (item.name || '').toLowerCase().endsWith(ext))) {
+                    if (nativePath) collectedEntries.push({ name: item.name, path: nativePath });
+                } else if (nativePath) {
+                    try {
+                        const folderVideos = await batchCutScanFolderVideos(nativePath);
+                        collectedEntries.push(...folderVideos);
+                    } catch (_) { }
+                }
+            }
+            if (collectedEntries.length > 0) {
+                await batchCutMultiAddEntries(collectedEntries);
+            } else if (droppedItems.length > 0) {
+                showToast('拖入的内容中没有找到支持的视频文件', 'warning');
+            }
         });
     }
 });
@@ -26893,6 +26969,8 @@ function toggleBatchCutMultiMode() {
     const timeHints = document.getElementById('batchcut-time-hints');
     const cutOptions = document.getElementById('batchcut-cut-options');
     const startBtn = document.getElementById('batchcut-start-btn');
+    const asrRunBtn = document.getElementById('batchcut-asr-run-btn');
+    const asrFillWrap = document.getElementById('batchcut-asr-fill-wrap');
 
     if (batchCutMultiMode) {
         hide(singleSection);
@@ -26903,6 +26981,8 @@ function toggleBatchCutMultiMode() {
         hide(timeHints);
         hide(cutOptions);
         hide(startBtn);
+        if (asrRunBtn) asrRunBtn.textContent = '🎙️ 批量识别视频字幕';
+        if (asrFillWrap) asrFillWrap.style.display = 'none';
     } else {
         show(singleSection);
         hide(multiSection);
@@ -26911,37 +26991,59 @@ function toggleBatchCutMultiMode() {
         show(timeHints);
         show(cutOptions);
         show(startBtn);
+        if (asrRunBtn) asrRunBtn.textContent = '🎙️ 语音识别生成片段';
+        if (asrFillWrap) asrFillWrap.style.display = 'flex';
     }
 
     // 清空片段并重新渲染
+    _clearBatchCutPreviewPlayState('in');
+    _clearBatchCutPreviewPlayState('out');
     batchCutSegments = [];
     batchCutPreviewIndex = -1;
     renderBatchCutTableHeader();
     renderBatchCutSegments();
 }
 
-// 多视频模式：添加文件
-async function batchCutMultiAddFiles(files) {
+async function batchCutScanFolderVideos(folderPath) {
+    if (!folderPath) return [];
+    const videoExtRe = /\.(mp4|mov|mkv|avi|wmv|flv|webm|m4v)$/i;
+    let entries = [];
+    if (typeof scanAutoEditBatchFolderRecursive === 'function') {
+        entries = await scanAutoEditBatchFolderRecursive(folderPath);
+    } else if (window.electronAPI?.scanDirectoryRecursive) {
+        entries = await window.electronAPI.scanDirectoryRecursive(folderPath, { maxDepth: 20 });
+    } else if (window.electronAPI?.scanDirectory) {
+        entries = await window.electronAPI.scanDirectory(folderPath);
+    }
+    return (Array.isArray(entries) ? entries : [])
+        .filter(e => e && !e.isDirectory && e.path && videoExtRe.test(e.name || e.path))
+        .filter(e => !/(?:^|[\\/])[^\\/]*_cuts(?:[\\/]|$)/i.test(String(e.path)))
+        .map(e => ({
+            name: e.name || String(e.path).split('/').pop().split('\\').pop(),
+            path: e.path,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+}
+
+async function batchCutMultiAddEntries(entries) {
     const videoExts = ['.mp4', '.mov', '.mkv', '.avi', '.wmv', '.flv', '.webm', '.m4v'];
-    const validFiles = files.filter(f =>
-        videoExts.some(ext => f.name.toLowerCase().endsWith(ext))
+    const validEntries = (Array.isArray(entries) ? entries : []).filter(item =>
+        item && item.path && videoExts.some(ext => String(item.name || item.path).toLowerCase().endsWith(ext))
     );
-    if (validFiles.length === 0) {
+    if (validEntries.length === 0) {
         showToast('没有找到有效的视频文件', 'error');
         return;
     }
 
-    // 按文件名自然排序
-    validFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-
-    showToast(`正在加载 ${validFiles.length} 个视频...`, 'info');
+    validEntries.sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true }));
+    showToast(`正在加载 ${validEntries.length} 个视频...`, 'info');
 
     const newlyAdded = [];
-    for (const file of validFiles) {
-        const filePath = getFileNativePath(file);
-        const name = file.name.replace(/\.[^.]+$/, ''); // 去掉扩展名
+    for (const item of validEntries) {
+        const filePath = item.path;
+        const baseFileName = String(item.name || filePath.split('/').pop().split('\\').pop());
+        const name = baseFileName.replace(/\.[^.]+$/, '');
 
-        // 检查是否已添加
         if (batchCutSegments.some(s => s.videoPath === filePath)) continue;
 
         const subtitles = [''];
@@ -26962,9 +27064,12 @@ async function batchCutMultiAddFiles(files) {
 
     renderBatchCutTableHeader();
     renderBatchCutSegments();
+    if (newlyAdded.length === 0) {
+        showToast('所选视频已在列表中，未重复添加', 'info');
+        return;
+    }
     showToast(`已添加 ${newlyAdded.length} 个视频`, 'success');
 
-    // 异步探测时长与缩略图，避免大量视频同步阻塞界面
     (async () => {
         for (let idx = 0; idx < newlyAdded.length; idx += 3) {
             const chunk = newlyAdded.slice(idx, idx + 3);
@@ -26987,19 +27092,41 @@ async function batchCutMultiAddFiles(files) {
     })();
 }
 
-// 多视频模式：选择文件夹
+// 多视频模式：添加文件
+async function batchCutMultiAddFiles(files) {
+    const entries = Array.from(files || []).map(file => ({
+        name: file.name,
+        path: getFileNativePath(file),
+    })).filter(e => e.path);
+    await batchCutMultiAddEntries(entries);
+}
+
+// 多视频模式：选择文件夹（递归扫描所有视频文件并按自然序导入）
 async function batchCutMultiSelectFolder() {
     try {
-        // Electron 的 dialog API
-        if (window.electronAPI?.selectFolder) {
-            const folderPath = await window.electronAPI.selectFolder();
-            if (!folderPath) return;
-            // 请求后端扫描文件夹中的视频文件
-            showToast('请通过「选择多个视频」按钮选取文件', 'info');
+        let folders = [];
+        if (window.electronAPI?.selectDirectories) {
+            const picked = await window.electronAPI.selectDirectories();
+            if (Array.isArray(picked)) folders = picked.filter(Boolean);
+        } else if (window.electronAPI?.selectDirectory) {
+            const picked = await window.electronAPI.selectDirectory();
+            if (picked) folders = [picked];
         } else {
-            // 回退：使用 file input
             document.getElementById('batchcut-multi-input')?.click();
+            return;
         }
+        if (folders.length === 0) return;
+
+        const allVideos = [];
+        for (const folderPath of folders) {
+            const videos = await batchCutScanFolderVideos(folderPath);
+            allVideos.push(...videos);
+        }
+        if (allVideos.length === 0) {
+            showToast('所选文件夹中没有找到支持的视频文件', 'warning');
+            return;
+        }
+        await batchCutMultiAddEntries(allVideos);
     } catch (e) {
         showToast('选择文件夹失败: ' + e.message, 'error');
     }
@@ -27090,13 +27217,17 @@ function normalizeVideoName(str) {
         .toLowerCase();
 }
 
-// 计算两个字符串的相似度（Dice coefficient on bigrams）
+// 计算两个字符串的相似度（Dice coefficient on bigrams，严格防止 1~2 位短数字/短词子串误匹配为视频名）
 function stringSimilarity(a, b) {
     if (!a || !b) return 0;
     if (a === b) return 1;
 
-    // 子串包含检查
-    if (a.includes(b) || b.includes(a)) return 0.9;
+    // 仅当较短一方至少 4 个字符且覆盖较长一方 >= 45% 长度时，才视为有效子串包含匹配
+    const minLen = Math.min(a.length, b.length);
+    const maxLen = Math.max(a.length, b.length);
+    if (minLen >= 4 && minLen / maxLen >= 0.45 && (a.includes(b) || b.includes(a))) {
+        return 0.9;
+    }
 
     const bigrams = (s) => {
         const set = new Set();
@@ -27110,7 +27241,7 @@ function stringSimilarity(a, b) {
     return (2 * inter) / (setA.size + setB.size);
 }
 
-// 检测哪一列是视频名称列
+// 检测哪一列是视频名称列（排除含换行或长句正文的字幕列，防止误判）
 function batchCutDetectVideoNameCol(rows, maxCols) {
     if (batchCutSegments.length === 0 || maxCols === 0) {
         return { col: -1, matchMap: {} };
@@ -27127,25 +27258,40 @@ function batchCutDetectVideoNameCol(rows, maxCols) {
         const matchMap = {};
         const usedVideos = new Set();
         let matchCount = 0;
+        let proseCount = 0;
 
         for (let ri = 0; ri < rows.length; ri++) {
-            const cellNorm = normalizeVideoName(rows[ri]?.[ci] || '');
+            const rawCell = String(rows[ri]?.[ci] || '').trim();
+            if (!rawCell) continue;
+            // 多行文本或超长英文句子属于字幕正文，不应识别为视频文件名
+            if (rawCell.includes('\n') || rawCell.split(/\s+/).length > 8) {
+                proseCount++;
+                continue;
+            }
+            const cellNorm = normalizeVideoName(rawCell);
             if (!cellNorm) continue;
 
-            // 找最佳匹配的视频
+            // 纯短序号（如 "1"、"2"）仅在视频文件名本身也是该数字（精确相等）时才匹配
+            const isPureShortIndex = /^\d{1,3}$/.test(cellNorm);
+
             let bestSim = 0, bestVi = -1;
             for (let vi = 0; vi < videoNames.length; vi++) {
                 if (usedVideos.has(vi)) continue;
-                const sim = stringSimilarity(cellNorm, videoNames[vi]);
+                const vName = videoNames[vi];
+                const sim = isPureShortIndex
+                    ? (cellNorm === vName ? 1 : 0)
+                    : stringSimilarity(cellNorm, vName);
                 if (sim > bestSim) { bestSim = sim; bestVi = vi; }
             }
 
-            if (bestSim >= 0.4 && bestVi >= 0) {
+            if (bestSim >= 0.55 && bestVi >= 0) {
                 matchMap[ri] = bestVi;
                 usedVideos.add(bestVi);
                 matchCount++;
             }
         }
+
+        if (proseCount > rows.length * 0.4) continue;
 
         // 需要至少 30% 的行匹配上
         if (matchCount > bestMatchCount && matchCount >= rows.length * 0.3) {
@@ -27201,10 +27347,13 @@ function batchCutPreviewSegment(index) {
         videoOut.load();
     }
 
+    _clearBatchCutPreviewPlayState('in');
+    _clearBatchCutPreviewPlayState('out');
+
     const startTime = parseBatchCutTime(seg.start);
     const endTime = seg.end ? parseBatchCutTime(seg.end) : null;
 
-    infoEl.innerHTML = `正在预览: <strong>${escapeHtml(seg.name || '片段' + (index + 1))}</strong> — 入点 ${seg.start}${seg.end ? ' → 出点 ' + seg.end : ' → 结尾'}`;
+    infoEl.innerHTML = `正在预览: <strong>${escapeHtml(seg.name || '片段' + (index + 1))}</strong> — 入点 ${escapeHtml(seg.start || '00:00.000')}${seg.end ? ' → 出点 ' + escapeHtml(seg.end) : ' → 结尾'}`;
 
     // 入点 seek
     const seekIn = () => {
@@ -27257,20 +27406,65 @@ function batchCutPreviewSegment(index) {
     section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
+const _batchCutPreviewStopCleanups = { in: null, out: null };
+
+function _clearBatchCutPreviewPlayState(which) {
+    const key = which === 'out' ? 'out' : 'in';
+    if (typeof _batchCutPreviewStopCleanups[key] === 'function') {
+        try { _batchCutPreviewStopCleanups[key](); } catch (_) { }
+        _batchCutPreviewStopCleanups[key] = null;
+    }
+    const btn = document.getElementById(key === 'out' ? 'batchcut-preview-play-out-btn' : 'batchcut-preview-play-btn');
+    if (btn) btn.textContent = key === 'out' ? '▶ 播放出点' : '▶ 播放入点';
+}
+
 // 逐帧步进
 function batchCutPreviewStep(which, direction) {
+    const key = which === 'out' ? 'out' : 'in';
+    _clearBatchCutPreviewPlayState(key);
     const fps = parseFloat(document.getElementById('batchcut-fps')?.value || 25);
-    const step = 1 / fps * direction;
-    const video = document.getElementById(which === 'out' ? 'batchcut-preview-out' : 'batchcut-preview-in');
+    const step = (1 / fps) * direction;
+    const video = document.getElementById(key === 'out' ? 'batchcut-preview-out' : 'batchcut-preview-in');
     if (video && video.src) {
         video.pause();
         video.currentTime = Math.max(0, video.currentTime + step);
     }
 }
 
-// 播放预览（从入点/出点播放 3 秒）
+// 将预览当前帧写回当前预览行的入点或出点
+function batchCutApplyPreviewTime(which) {
+    const key = which === 'out' ? 'out' : 'in';
+    if (batchCutPreviewIndex < 0 || !batchCutSegments[batchCutPreviewIndex]) {
+        showToast('请先点击某一行右侧的 👁️ 按钮选择预览片段', 'info');
+        return;
+    }
+    const video = document.getElementById(key === 'out' ? 'batchcut-preview-out' : 'batchcut-preview-in');
+    if (!video || !video.src || !Number.isFinite(video.currentTime)) {
+        showToast('预览画面尚未就绪', 'info');
+        return;
+    }
+    _clearBatchCutPreviewPlayState(key);
+    video.pause();
+    const formatted = formatBatchCutTime(video.currentTime);
+    const seg = batchCutSegments[batchCutPreviewIndex];
+    if (key === 'out') {
+        seg.end = formatted;
+    } else {
+        seg.start = formatted;
+    }
+    renderBatchCutSegments();
+    const infoEl = document.getElementById('batchcut-preview-info');
+    if (infoEl) {
+        infoEl.innerHTML = `正在预览: <strong>${escapeHtml(seg.name || '片段' + (batchCutPreviewIndex + 1))}</strong> — 入点 ${escapeHtml(seg.start || '00:00.000')}${seg.end ? ' → 出点 ' + escapeHtml(seg.end) : ' → 结尾'}`;
+    }
+    showToast(`📍 已更新片段 #${batchCutPreviewIndex + 1} 的${key === 'out' ? '出点' : '入点'}为 ${formatted}`, 'success');
+}
+
+// 播放预览（从入点/出点播放 3 秒，无残留叠加监听）
 function batchCutPreviewPlay(which) {
-    const video = document.getElementById(which === 'out' ? 'batchcut-preview-out' : 'batchcut-preview-in');
+    const key = which === 'out' ? 'out' : 'in';
+    const video = document.getElementById(key === 'out' ? 'batchcut-preview-out' : 'batchcut-preview-in');
+    const btn = document.getElementById(key === 'out' ? 'batchcut-preview-play-out-btn' : 'batchcut-preview-play-btn');
     if (!video || !video.src || video.readyState < 2) {
         showToast('视频尚未加载，请先点击片段的 👁️ 按钮', 'info');
         return;
@@ -27278,24 +27472,42 @@ function batchCutPreviewPlay(which) {
 
     if (!video.paused) {
         video.pause();
+        _clearBatchCutPreviewPlayState(key);
         return;
     }
 
+    _clearBatchCutPreviewPlayState(key);
     const startPos = video.currentTime;
+    const stopAt = startPos + 3;
+
+    const cleanup = () => {
+        video.removeEventListener('timeupdate', checkStop);
+        video.removeEventListener('pause', onPausedOrEnded);
+        video.removeEventListener('ended', onPausedOrEnded);
+        if (_batchCutPreviewStopCleanups[key] === cleanup) {
+            _batchCutPreviewStopCleanups[key] = null;
+        }
+        if (btn) btn.textContent = key === 'out' ? '▶ 播放出点' : '▶ 播放入点';
+    };
+    const checkStop = () => {
+        if (video.currentTime >= stopAt || video.paused) {
+            cleanup();
+            if (!video.paused) video.pause();
+        }
+    };
+    const onPausedOrEnded = () => cleanup();
+
+    _batchCutPreviewStopCleanups[key] = cleanup;
+    video.addEventListener('timeupdate', checkStop);
+    video.addEventListener('pause', onPausedOrEnded);
+    video.addEventListener('ended', onPausedOrEnded);
+    if (btn) btn.textContent = '⏸ 暂停';
+
     video.play().catch(err => {
+        cleanup();
         console.warn('Preview play failed:', err.message);
         showToast('播放失败: ' + err.message, 'error');
     });
-
-    // 3 秒后自动暂停
-    const stopAt = startPos + 3;
-    const checkStop = () => {
-        if (video.currentTime >= stopAt || video.paused) {
-            video.pause();
-            video.removeEventListener('timeupdate', checkStop);
-        }
-    };
-    video.addEventListener('timeupdate', checkStop);
 }
 
 // 时间格式化
@@ -27310,19 +27522,30 @@ function formatBatchCutTime(seconds) {
     return `${String(m).padStart(2, '0')}:${s.toFixed(3).padStart(6, '0')}`;
 }
 
-// 时间解析（支持 HH:MM:SS:FF / HH:MM:SS.mmm / MM:SS / 纯秒）
+// 时间解析（支持 HH:MM:SS:FF / HH:MM:SS;FF / HH:MM:SS.mmm / HH:MM:SS,mmm(SRT) / MM:SS / 纯秒）
 function parseBatchCutTime(str) {
     if (str === null || str === undefined) return null;
     if (typeof str === 'number') return Number.isFinite(str) && str >= 0 ? str : null;
 
-    const raw = String(str).trim();
+    let raw = String(str).trim();
     if (!raw) return null;
 
-    // 单时间解析：明确拒绝时间范围文本（如 "14:16-18:43"）
-    if (/[—~～]/.test(raw) || /\d\s*-\s*\d/.test(raw)) return null;
+    // 剥离最外层成对括号（如 "[01:23.450]" 或 "(01:23)"）
+    if ((raw.startsWith('[') && raw.endsWith(']')) || (raw.startsWith('(') && raw.endsWith(')'))) {
+        raw = raw.slice(1, -1).trim();
+    }
+    if (!raw) return null;
 
-    // 兼容 "23： 25" / "00 : 01 : 02 : 12" 这类带空格时码
-    const normalized = raw.replace(/：/g, ':').replace(/\s+/g, '');
+    // 单时间解析：明确拒绝时间范围文本（如 "14:16-18:43"、"00:01,000 --> 00:03,000"）
+    if (/-->|->|[—–~～]/.test(raw) || /\d\s*-\s*\d/.test(raw) || /\s(?:至|to)\s/i.test(raw)) return null;
+
+    // 兼容全角冒号、空格及 SRT 逗号毫秒（00:01:05,200 / 01:05,200 / 12,500）
+    let normalized = raw.replace(/：/g, ':').replace(/\s+/g, '');
+    if (normalized.includes(':') && normalized.includes(',')) {
+        normalized = normalized.replace(/,/g, '.');
+    } else if (/^\d+,\d{1,3}$/.test(normalized)) {
+        normalized = normalized.replace(',', '.');
+    }
     const parts = normalized.split(':');
     const isNum = (token) => /^\d+(?:\.\d+)?$/.test(token);
     const fps = parseFloat(document.getElementById('batchcut-fps')?.value || 25);
@@ -27423,26 +27646,63 @@ function removeBatchCutSubtitleColumn(colIdx) {
     renderFcpxmlStylePanel();
 }
 
+// 同步语音识别「写入列」下拉选项
+function syncBatchCutAsrTargetColSelect() {
+    const sel = document.getElementById('batchcut-asr-target-col');
+    if (!sel) return;
+    const prevVal = parseInt(sel.value, 10);
+    const defaultCol = batchCutSubtitleCols.length > 1 ? 1 : 0;
+    const activeIdx = Number.isFinite(prevVal)
+        ? Math.min(Math.max(0, prevVal), Math.max(0, batchCutSubtitleCols.length - 1))
+        : defaultCol;
+    sel.innerHTML = batchCutSubtitleCols.map((col, ci) =>
+        `<option value="${ci}" ${ci === activeIdx ? 'selected' : ''}>${escapeHtml(col.label || ('字幕' + (ci + 1)))}</option>`
+    ).join('');
+}
+
+function batchCutGetTargetSubtitleCol() {
+    const sel = document.getElementById('batchcut-asr-target-col');
+    const idx = parseInt(sel?.value ?? '', 10);
+    if (Number.isFinite(idx) && idx >= 0 && idx < batchCutSubtitleCols.length) return idx;
+    return batchCutSubtitleCols.length > 1 ? 1 : 0;
+}
+
+function batchCutRenameSubtitleColumn(colIdx, rawLabel) {
+    if (!batchCutSubtitleCols[colIdx]) return;
+    const cleaned = String(rawLabel || '').replace(/[\r\n]+/g, ' ').trim() || '字幕';
+    batchCutSubtitleCols[colIdx].label = cleaned;
+    renderBatchCutTableHeader();
+    renderFcpxmlStylePanel();
+}
+
 // 获取 grid-template-columns
 function batchCutGridCols() {
     const subCols = batchCutSubtitleCols.map(() => '1fr').join(' ');
     if (batchCutMultiMode) {
-        // 多视频模式：# + ✓ + 🎨色 + 视频缩略图+文件名 + 字幕列 + 操作（含上下移动）
-        return `40px 30px 56px minmax(120px, 180px) ${subCols} 90px`;
+        // 多视频模式：# + ✓ + 🎨色 + 视频缩略图+文件名 + 字幕列 + 操作（单行识别 + 上下移动 + 删除）
+        return `40px 30px 56px minmax(120px, 180px) ${subCols} 114px`;
     }
-    // 单视频模式：# + ✓ + 🎨色 + 字幕列 + 入点 + 出点 + 预览 + 操作
-    return `40px 30px 56px ${subCols} 120px 120px 40px 50px`;
+    // 单视频模式：# + ✓ + 🎨色 + 字幕列 + 入点 + 出点 + 预览 + 操作（单行识别 + 删除）
+    return `40px 30px 56px ${subCols} 120px 120px 40px 72px`;
 }
 
-// 渲染表头
+// 渲染表头（修复：删除按钮 ✕ 与 contenteditable 彻底分离，避免点不中或把 ✕ 写进列名；✓ 升级为全选开关）
 function renderBatchCutTableHeader() {
     const el = document.getElementById('batchcut-table-header');
+    syncBatchCutAsrTargetColSelect();
     if (!el) return;
     const subHeaders = batchCutSubtitleCols.map((col, ci) => {
         const removeBtn = batchCutSubtitleCols.length > 1
-            ? `<span onclick="removeBatchCutSubtitleColumn(${ci})" style="cursor:pointer; margin-left:2px; opacity:0.5;" title="删除此列">✕</span>`
+            ? `<button type="button" onclick="event.stopPropagation(); removeBatchCutSubtitleColumn(${ci})" style="cursor:pointer; border:none; background:transparent; color:var(--text-muted); padding:0 4px; font-size:11px; line-height:1; opacity:0.65; flex-shrink:0;" onmouseover="this.style.color='#f87171';this.style.opacity='1'" onmouseout="this.style.color='var(--text-muted)';this.style.opacity='0.65'" title="删除此字幕列">✕</button>`
             : '';
-        return `<span contenteditable="true" style="outline:none; cursor:text;" onblur="batchCutSubtitleCols[${ci}].label=this.textContent.trim()||'字幕';renderFcpxmlStylePanel();">${escapeHtml(col.label)}${removeBtn}</span>`;
+        return `<span style="display:inline-flex; align-items:center; gap:2px; min-width:0;">
+            <span contenteditable="true" spellcheck="false"
+                style="outline:none; cursor:text; padding:1px 4px; border-radius:3px; min-width:24px; max-width:calc(100% - 20px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"
+                title="点击修改列名"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"
+                onblur="batchCutRenameSubtitleColumn(${ci}, this.textContent)">${escapeHtml(col.label)}</span>
+            ${removeBtn}
+        </span>`;
     }).join('');
 
     const videoCol = batchCutMultiMode ? '<span>🎬 视频文件</span>' : '';
@@ -27451,10 +27711,14 @@ function renderBatchCutTableHeader() {
         <span>入点</span>
         <span>出点</span>
         <span style="text-align: center;">👁️</span>`;
+    const allChecked = batchCutSegments.length > 0 && batchCutSegments.every(s => s.checked);
 
-    el.innerHTML = `<div style="display: grid; grid-template-columns: ${batchCutGridCols()}; gap: 6px; padding: 6px 8px; background: var(--bg-tertiary); border-radius: 6px 6px 0 0; font-size: 11px; color: var(--text-muted); font-weight: 600;">
+    el.innerHTML = `<div style="display: grid; grid-template-columns: ${batchCutGridCols()}; gap: 6px; padding: 6px 8px; background: var(--bg-tertiary); border-radius: 6px 6px 0 0; font-size: 11px; color: var(--text-muted); font-weight: 600; align-items: center;">
         <span style="text-align: center;">#</span>
-        <span style="text-align: center;">✓</span>
+        <span style="text-align: center;" title="全选 / 取消全选">
+            <input type="checkbox" id="batchcut-select-all" ${allChecked ? 'checked' : ''}
+                onchange="batchCutToggleSelectAll(this.checked)" style="cursor: pointer; vertical-align: middle;">
+        </span>
         ${colorHeader}
         ${videoCol}
         ${subHeaders}
@@ -27463,9 +27727,10 @@ function renderBatchCutTableHeader() {
     </div>`;
 }
 
-// 渲染样式面板
+// 渲染样式面板（修复：tracking 为 0 时不再被 `|| 11` 假显示为 11）
 function renderFcpxmlStylePanel() {
     const container = document.getElementById('fcpxml-style-container');
+    syncBatchCutAsrTargetColSelect();
     if (!container) return;
     const inputStyle = `font-size: 12px; padding: 2px 4px; background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 4px;`;
     container.innerHTML = batchCutSubtitleCols.map((col, ci) => `
@@ -27482,15 +27747,15 @@ function renderFcpxmlStylePanel() {
               style="width: 80px; ${inputStyle}">
             <label style="font-size: 11px; color: var(--text-muted);">字号</label>
             <input type="number" value="${col.fontSize}" min="12" max="200" step="1"
-              onchange="batchCutSubtitleCols[${ci}].fontSize=parseInt(this.value)||33"
+              onchange="batchCutSubtitleCols[${ci}].fontSize=parseInt(this.value,10)||32"
               style="width: 50px; ${inputStyle}">
             <label style="font-size: 11px; color: var(--text-muted);">颜色</label>
             <input type="color" value="${col.color || '#ffe500'}"
               onchange="batchCutSubtitleCols[${ci}].color=this.value"
               style="width: 30px; height: 24px; border: none; cursor: pointer;">
             <label style="font-size: 11px; color: var(--text-muted);">字距</label>
-            <input type="number" value="${col.tracking || 11}" min="0" max="100" step="1"
-              onchange="batchCutSubtitleCols[${ci}].tracking=parseInt(this.value)||0"
+            <input type="number" value="${col.tracking ?? 0}" min="0" max="100" step="1"
+              onchange="batchCutSubtitleCols[${ci}].tracking=Number.isFinite(parseInt(this.value,10))?parseInt(this.value,10):0"
               style="width: 45px; ${inputStyle}">
             <label style="font-size: 11px; color: var(--text-muted);">位置</label>
             <select onchange="batchCutSubtitleCols[${ci}].position=this.value"
@@ -27525,12 +27790,20 @@ function renderBatchCutSegments() {
     const countEl = document.getElementById('batchcut-segment-count');
 
     if (batchCutSegments.length === 0) {
-        container.innerHTML = '<p class="hint" style="padding: 20px; text-align: center;">点击「添加行」或「粘贴入出点」来添加剪辑片段</p>';
+        container.innerHTML = '<p class="hint" style="padding: 20px; text-align: center;">点击上方「🎙️ 语音识别生成片段」、「添加行」或「粘贴入出点」来添加剪辑片段</p>';
         countEl.textContent = '0 个片段';
+        const selAll = document.getElementById('batchcut-select-all');
+        if (selAll) { selAll.checked = false; selAll.indeterminate = false; }
         return;
     }
 
-    countEl.textContent = `${batchCutSegments.length} 个片段（已选 ${batchCutSegments.filter(s => s.checked).length}）`;
+    const checkedCount = batchCutSegments.filter(s => s.checked).length;
+    countEl.textContent = `${batchCutSegments.length} 个片段（已选 ${checkedCount}）`;
+    const selAll = document.getElementById('batchcut-select-all');
+    if (selAll) {
+        selAll.checked = checkedCount === batchCutSegments.length;
+        selAll.indeterminate = checkedCount > 0 && checkedCount < batchCutSegments.length;
+    }
 
     container.innerHTML = batchCutSegments.map((seg, i) => {
         // 确保 subtitles 数组长度匹配
@@ -27583,33 +27856,38 @@ function renderBatchCutSegments() {
         </span>`;
 
         return `
-        <div class="batchcut-row" data-index="${i}" ${batchCutMultiMode ? `draggable="true" ondragstart="batchCutDragStart(event, ${i})" ondragover="batchCutDragOver(event)" ondragenter="batchCutDragEnter(event)" ondragleave="batchCutDragLeave(event)" ondrop="batchCutDrop(event, ${i})" ondragend="batchCutDragEnd(event)"` : ''} style="display: grid; grid-template-columns: ${batchCutGridCols()}; gap: 6px; padding: 4px 8px; align-items: center; border-bottom: 1px solid var(--border-color); ${!seg.checked ? 'opacity: 0.5;' : ''} ${batchCutPreviewIndex === i ? 'background: rgba(102,126,234,0.1); border-left: 3px solid var(--accent);' : ''} ${batchCutMultiMode ? 'cursor: grab;' : ''} transition: background 0.15s, border-top 0.15s;">
-            <span style="text-align: center; font-size: 11px; color: var(--text-muted); ${batchCutMultiMode ? 'cursor: grab;' : ''}" ${batchCutMultiMode ? 'title="拖拽排序"' : ''}>${batchCutMultiMode ? `<span style="font-size:13px; opacity:0.5;">☰</span><br>${i + 1}` : (i + 1)}</span>
+        <div class="batchcut-row" data-index="${i}" ${batchCutMultiMode ? `draggable="false" ondragstart="batchCutDragStart(event, ${i})" ondragover="batchCutDragOver(event)" ondragenter="batchCutDragEnter(event)" ondragleave="batchCutDragLeave(event)" ondrop="batchCutDrop(event, ${i})" ondragend="batchCutDragEnd(event)"` : ''} style="display: grid; grid-template-columns: ${batchCutGridCols()}; gap: 6px; padding: 4px 8px; align-items: center; border-bottom: 1px solid var(--border-color); ${!seg.checked ? 'opacity: 0.45;' : ''} ${batchCutPreviewIndex === i ? 'background: rgba(102,126,234,0.1); border-left: 3px solid var(--accent);' : ''} transition: background 0.15s, border-top 0.15s, opacity 0.15s;">
+            <span class="batchcut-drag-handle" style="text-align: center; font-size: 11px; color: var(--text-muted); user-select: none; ${batchCutMultiMode ? 'cursor: grab;' : ''}" ${batchCutMultiMode ? `title="按住此处拖拽排序" onmousedown="this.closest('.batchcut-row')?.setAttribute('draggable','true')" onmouseup="this.closest('.batchcut-row')?.setAttribute('draggable','false')"` : ''}>${batchCutMultiMode ? `<span style="font-size:13px; opacity:0.6;">☰</span><br>${i + 1}` : (i + 1)}</span>
             <span style="text-align: center;">
                 <input type="checkbox" ${seg.checked ? 'checked' : ''}
-                    onchange="batchCutToggleRow(${i}, this.checked)">
+                    onchange="batchCutToggleRow(${i}, this.checked)" style="cursor: pointer;">
             </span>
             ${colorCol}
             ${videoCol}
             ${subInputs}
             ${timeCols}
             <span style="display: flex; gap: 2px; align-items: center; justify-content: center;">
-                ${batchCutMultiMode ? `<button class="btn btn-secondary" onclick="batchCutMoveRow(${i}, -1)" style="padding: 1px 4px; font-size: 10px; min-width: 22px;" title="上移" ${i === 0 ? 'disabled' : ''}>⬆</button><button class="btn btn-secondary" onclick="batchCutMoveRow(${i}, 1)" style="padding: 1px 4px; font-size: 10px; min-width: 22px;" title="下移" ${i === batchCutSegments.length - 1 ? 'disabled' : ''}>⬇</button>` : ''}
-                <button class="btn btn-secondary" onclick="batchCutRemoveRow(${i})" style="padding: 1px 4px; font-size: 10px; color: #f87171; min-width: 22px;" title="删除此行">🗑</button>
+                <button type="button" class="btn btn-secondary" id="batchcut-row-asr-btn-${i}" onclick="batchCutTranscribeSingleRow(${i})" style="padding: 1px 4px; font-size: 10px; min-width: 22px;" title="按上方所选语言重新识别此行语音">🎙️</button>
+                ${batchCutMultiMode ? `<button type="button" class="btn btn-secondary" onclick="batchCutMoveRow(${i}, -1)" style="padding: 1px 4px; font-size: 10px; min-width: 22px;" title="上移" ${i === 0 ? 'disabled' : ''}>⬆</button><button type="button" class="btn btn-secondary" onclick="batchCutMoveRow(${i}, 1)" style="padding: 1px 4px; font-size: 10px; min-width: 22px;" title="下移" ${i === batchCutSegments.length - 1 ? 'disabled' : ''}>⬇</button>` : ''}
+                <button type="button" class="btn btn-secondary" onclick="batchCutRemoveRow(${i})" style="padding: 1px 4px; font-size: 10px; color: #f87171; min-width: 22px;" title="删除此行">🗑</button>
             </span>
         </div>`;
     }).join('');
 }
 
-// ===== 拖拽排序 =====
+// ===== 拖拽排序（仅从左侧 ☰ 手柄触发，绝不劫持文本框划选文字） =====
 let batchCutDragIdx = -1;
 
 function batchCutDragStart(e, idx) {
+    if (e.target && /^(TEXTAREA|INPUT|SELECT|BUTTON)$/i.test(e.target.tagName)) {
+        e.preventDefault();
+        return;
+    }
+    const row = e.currentTarget || e.target.closest?.('.batchcut-row');
     batchCutDragIdx = idx;
     e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', idx);
-    // 拖拽时半透明
-    setTimeout(() => { e.target.style.opacity = '0.4'; }, 0);
+    e.dataTransfer.setData('text/plain', String(idx));
+    if (row) setTimeout(() => { row.style.opacity = '0.4'; }, 0);
 }
 
 function batchCutDragOver(e) {
@@ -27659,10 +27937,18 @@ function batchCutDrop(e, targetIdx) {
 }
 
 function batchCutDragEnd(e) {
-    e.target.style.opacity = '';
+    const row = e.currentTarget || e.target.closest?.('.batchcut-row');
+    if (row) {
+        const idx = parseInt(row.getAttribute('data-index') || '-1', 10);
+        const seg = batchCutSegments[idx];
+        row.style.opacity = (seg && !seg.checked) ? '0.45' : '';
+        row.setAttribute('draggable', 'false');
+    }
     batchCutDragIdx = -1;
-    // 清除所有行的边框
-    document.querySelectorAll('.batchcut-row').forEach(r => r.style.borderTop = '');
+    document.querySelectorAll('.batchcut-row').forEach(r => {
+        r.style.borderTop = '';
+        r.setAttribute('draggable', 'false');
+    });
 }
 
 // 更新字幕单元格
@@ -27670,8 +27956,10 @@ function batchCutUpdateSubtitle(rowIdx, colIdx, value) {
     if (batchCutSegments[rowIdx]) {
         if (!batchCutSegments[rowIdx].subtitles) batchCutSegments[rowIdx].subtitles = [];
         batchCutSegments[rowIdx].subtitles[colIdx] = value;
-        // 第一列同步到 name
-        if (colIdx === 0) batchCutSegments[rowIdx].name = value;
+        // 第一列或原本为空时同步到 name
+        if (colIdx === 0 || !batchCutSegments[rowIdx].name) {
+            batchCutSegments[rowIdx].name = value || batchCutSegments[rowIdx].name;
+        }
     }
 }
 
@@ -27688,18 +27976,39 @@ function batchCutUpdateRow(index, field, value) {
     }
 }
 
-// 切换行选中
+// 全选 / 取消全选
+function batchCutToggleSelectAll(checked) {
+    for (const seg of batchCutSegments) {
+        seg.checked = !!checked;
+    }
+    renderBatchCutSegments();
+}
+
+// 切换行选中（实时同步行半透明状态与表头全选框）
 function batchCutToggleRow(index, checked) {
     if (batchCutSegments[index]) {
         batchCutSegments[index].checked = checked;
+        const rowEl = document.querySelector(`#batchcut-segment-list .batchcut-row[data-index="${index}"]`);
+        if (rowEl) rowEl.style.opacity = checked ? '1' : '0.45';
+        const checkedCount = batchCutSegments.filter(s => s.checked).length;
         const countEl = document.getElementById('batchcut-segment-count');
-        countEl.textContent = `${batchCutSegments.length} 个片段（已选 ${batchCutSegments.filter(s => s.checked).length}）`;
+        if (countEl) countEl.textContent = `${batchCutSegments.length} 个片段（已选 ${checkedCount}）`;
+        const selAll = document.getElementById('batchcut-select-all');
+        if (selAll) {
+            selAll.checked = batchCutSegments.length > 0 && checkedCount === batchCutSegments.length;
+            selAll.indeterminate = checkedCount > 0 && checkedCount < batchCutSegments.length;
+        }
     }
 }
 
-// 删除行
+// 删除行（同步修正预览高亮行索引，防止错行）
 function batchCutRemoveRow(index) {
     batchCutSegments.splice(index, 1);
+    if (batchCutPreviewIndex === index) {
+        batchCutPreviewIndex = -1;
+    } else if (batchCutPreviewIndex > index) {
+        batchCutPreviewIndex--;
+    }
     renderBatchCutSegments();
 }
 
@@ -27717,17 +28026,22 @@ function batchCutMoveRow(index, direction) {
             batchCutSegments[newIndex][f] = tmp;
         }
     } else {
-        // 单视频模式：整行交换
+        // 单视频模式：整行交换，同时跟随更新预览高亮索引
         const temp = batchCutSegments[index];
         batchCutSegments[index] = batchCutSegments[newIndex];
         batchCutSegments[newIndex] = temp;
+        if (batchCutPreviewIndex === index) batchCutPreviewIndex = newIndex;
+        else if (batchCutPreviewIndex === newIndex) batchCutPreviewIndex = index;
     }
     renderBatchCutSegments();
 }
 
 // 清空所有
 function batchCutClearAll() {
+    _clearBatchCutPreviewPlayState('in');
+    _clearBatchCutPreviewPlayState('out');
     batchCutSegments = [];
+    batchCutPreviewIndex = -1;
     // 重置字幕列为默认 2 列
     batchCutSubtitleCols = [
         { label: '标题字幕', fontSize: 32, color: '#ffe500', position: 'center', bold: true, font: 'Playfair Display', fontFace: 'SemiBold', tracking: 0 },
@@ -27736,6 +28050,326 @@ function batchCutClearAll() {
     renderBatchCutTableHeader();
     renderBatchCutSegments();
     renderFcpxmlStylePanel();
+}
+
+// ===== 🎙️ 批量剪辑多语种语音识别（单视频自动切片 + 多视频批量识别 + 单行重识别） =====
+let _batchCutAsrRunning = false;
+let _batchCutAsrCancelled = false;
+
+function _batchCutGetAsrLangDisplay() {
+    const btnText = document.querySelector('#batchcut-lang-picker-btn span')?.textContent?.trim();
+    const val = document.getElementById('batchcut-language')?.value || 'auto';
+    return btnText || (val === 'auto' ? '自动识别' : val);
+}
+
+async function batchCutStopSpeechRecognition() {
+    _batchCutAsrCancelled = true;
+    const statusEl = document.getElementById('batchcut-asr-status');
+    if (statusEl) {
+        statusEl.textContent = '⏹ 正在停止识别任务...';
+        statusEl.style.color = '#f59e0b';
+    }
+    try {
+        await apiFetch(`${API_BASE}/media/batch-cut-transcribe-cancel`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
+        });
+    } catch (_) { }
+}
+
+async function batchCutRunSpeechRecognition() {
+    if (_batchCutAsrRunning) return;
+
+    const language = document.getElementById('batchcut-language')?.value || 'auto';
+    const langLabel = _batchCutGetAsrLangDisplay();
+    const provider = document.getElementById('batchcut-asr-provider')?.value || 'auto';
+    const targetCol = batchCutGetTargetSubtitleCol();
+    const fillMode = document.getElementById('batchcut-asr-fill-mode')?.value || 'replace';
+    const force = !!document.getElementById('batchcut-asr-force')?.checked;
+
+    const runBtn = document.getElementById('batchcut-asr-run-btn');
+    const stopBtn = document.getElementById('batchcut-asr-stop-btn');
+    const statusEl = document.getElementById('batchcut-asr-status');
+
+    if (!batchCutMultiMode) {
+        if (!batchCutFilePath) {
+            showToast('请先选择或拖入要识别的视频文件', 'error');
+            return;
+        }
+        _batchCutAsrRunning = true;
+        _batchCutAsrCancelled = false;
+        if (runBtn) { runBtn.disabled = true; runBtn.textContent = '⏳ 正在识别...'; }
+        if (stopBtn) stopBtn.style.display = '';
+        if (statusEl) {
+            statusEl.textContent = `⏳ 正在识别语音（${langLabel}）...`;
+            statusEl.style.color = 'var(--accent)';
+        }
+
+        const reqId = `bc_single_${Date.now()}`;
+        try {
+            const resp = await apiFetch(`${API_BASE}/media/batch-cut-transcribe`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    file_path: batchCutFilePath,
+                    language,
+                    preferred_provider: provider,
+                    force,
+                    request_id: reqId,
+                })
+            });
+            const data = await resp.json();
+            if (!resp.ok) throw new Error(data.error || '语音识别失败');
+
+            const recognizedSegs = Array.isArray(data.segments) ? data.segments : [];
+            if (recognizedSegs.length === 0) {
+                showToast('未识别到有效人声片段，请检查视频音轨或尝试更换语言/引擎', 'warning');
+                if (statusEl) { statusEl.textContent = '⚠️ 未识别到人声'; statusEl.style.color = '#f59e0b'; }
+                return;
+            }
+
+            if (fillMode === 'replace') {
+                batchCutSegments = [];
+                batchCutPreviewIndex = -1;
+            }
+
+            for (const item of recognizedSegs) {
+                const subs = new Array(batchCutSubtitleCols.length).fill('');
+                subs[targetCol] = item.text || '';
+                batchCutSegments.push({
+                    name: (item.text || '').replace(/[\r\n]+/g, ' ').trim(),
+                    start: formatBatchCutTime(item.start),
+                    end: formatBatchCutTime(item.end),
+                    subtitles: subs,
+                    checked: true,
+                });
+            }
+
+            renderBatchCutTableHeader();
+            renderBatchCutSegments();
+            const cacheBadge = data.cached ? '（命中缓存，若需重跑请勾「强制重识别」）' : `（引擎: ${data.provider || '云端'}）`;
+            if (statusEl) {
+                statusEl.textContent = `✅ 已识别 ${recognizedSegs.length} 个片段 ${cacheBadge}`;
+                statusEl.style.color = 'var(--success)';
+            }
+            showToast(`🎙️ 已按「${langLabel}」识别出 ${recognizedSegs.length} 个剪辑片段`, 'success');
+        } catch (err) {
+            const msg = _batchCutAsrCancelled ? '已停止语音识别' : (err.message || '识别失败');
+            if (statusEl) {
+                statusEl.textContent = _batchCutAsrCancelled ? '⏹ 已停止' : `❌ ${msg}`;
+                statusEl.style.color = _batchCutAsrCancelled ? '#f59e0b' : 'var(--error)';
+            }
+            showToast(msg, _batchCutAsrCancelled ? 'info' : 'error');
+        } finally {
+            _batchCutAsrRunning = false;
+            if (runBtn) { runBtn.disabled = false; runBtn.textContent = '🎙️ 语音识别生成片段'; }
+            if (stopBtn) stopBtn.style.display = 'none';
+        }
+        return;
+    }
+
+    // 多视频模式：批量识别所有已勾选视频
+    if (batchCutSegments.length === 0) {
+        showToast('请先添加视频文件或文件夹', 'error');
+        return;
+    }
+    const targets = batchCutSegments
+        .map((seg, idx) => ({ seg, idx }))
+        .filter(({ seg }) => seg.checked && seg.videoPath);
+    if (targets.length === 0) {
+        showToast('请至少勾选一个包含视频文件的片段', 'error');
+        return;
+    }
+
+    _batchCutAsrRunning = true;
+    _batchCutAsrCancelled = false;
+    if (runBtn) { runBtn.disabled = true; runBtn.textContent = '⏳ 批量识别中...'; }
+    if (stopBtn) stopBtn.style.display = '';
+
+    let doneCount = 0;
+    let okCount = 0;
+    let failCount = 0;
+    let cursor = 0;
+    const concurrency = 2;
+
+    const updateProgress = (currentName = '') => {
+        if (!statusEl) return;
+        const tail = currentName ? ` — ${currentName}` : '';
+        statusEl.textContent = `⏳ 正在识别 (${doneCount}/${targets.length}，语种: ${langLabel})${tail}`;
+        statusEl.style.color = 'var(--accent)';
+    };
+    updateProgress();
+
+    const worker = async () => {
+        while (!_batchCutAsrCancelled) {
+            const mySlot = cursor++;
+            if (mySlot >= targets.length) break;
+            const { seg, idx } = targets[mySlot];
+            const shortName = (seg.videoPath || '').split('/').pop().split('\\').pop();
+            updateProgress(shortName);
+            try {
+                const resp = await apiFetch(`${API_BASE}/media/batch-cut-transcribe`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        file_path: seg.videoPath,
+                        language,
+                        preferred_provider: provider,
+                        force,
+                        request_id: `bc_multi_${idx}_${Date.now()}`,
+                    })
+                });
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(data.error || '识别失败');
+                const recognizedLines = Array.isArray(data.segments) && data.segments.length > 0
+                    ? data.segments.map(s => s.text).filter(Boolean).join('\n')
+                    : String(data.full_text || '').trim();
+                if (batchCutSegments[idx]) {
+                    if (!batchCutSegments[idx].subtitles) batchCutSegments[idx].subtitles = [];
+                    while (batchCutSegments[idx].subtitles.length < batchCutSubtitleCols.length) {
+                        batchCutSegments[idx].subtitles.push('');
+                    }
+                    batchCutSegments[idx].subtitles[targetCol] = recognizedLines;
+                    if (recognizedLines) {
+                        batchCutSegments[idx].name = recognizedLines.replace(/[\r\n]+/g, ' ').slice(0, 48);
+                    }
+                }
+                okCount++;
+            } catch (err) {
+                if (!_batchCutAsrCancelled) {
+                    failCount++;
+                    console.warn('[batchcut-asr] 视频识别失败:', seg.videoPath, err.message);
+                }
+            } finally {
+                doneCount++;
+                updateProgress();
+                renderBatchCutSegments();
+            }
+        }
+    };
+
+    try {
+        await Promise.all(Array.from({ length: Math.min(concurrency, targets.length) }, () => worker()));
+        if (_batchCutAsrCancelled) {
+            if (statusEl) { statusEl.textContent = `⏹ 已停止（已完成 ${okCount}/${targets.length}）`; statusEl.style.color = '#f59e0b'; }
+            showToast(`已停止批量识别（已完成 ${okCount} 个）`, 'info');
+        } else {
+            if (statusEl) {
+                statusEl.textContent = failCount > 0
+                    ? `⚠️ 完成 ${okCount}/${targets.length}（失败 ${failCount} 个，可点单行 🎙️ 重试）`
+                    : `✅ 全部 ${okCount} 个视频语音识别完成`;
+                statusEl.style.color = failCount > 0 ? '#f59e0b' : 'var(--success)';
+            }
+            showToast(`🎙️ 已完成 ${okCount}/${targets.length} 个视频的语音识别`, failCount > 0 ? 'warning' : 'success');
+        }
+    } finally {
+        _batchCutAsrRunning = false;
+        if (runBtn) { runBtn.disabled = false; runBtn.textContent = '🎙️ 批量识别视频字幕'; }
+        if (stopBtn) stopBtn.style.display = 'none';
+    }
+}
+
+// 单行独立重识别（单视频模式只切取该行 入点~出点 区间精准重识别；多视频模式重识别该行视频，默认 force=true）
+async function batchCutTranscribeSingleRow(index) {
+    const seg = batchCutSegments[index];
+    if (!seg) return;
+
+    const mediaPath = batchCutMultiMode ? seg.videoPath : batchCutFilePath;
+    if (!mediaPath) {
+        showToast('请先选择视频文件', 'error');
+        return;
+    }
+
+    let clipStart = null;
+    let clipEnd = null;
+    const hadEmptyStart = !batchCutMultiMode && !String(seg.start || '').trim();
+    if (!batchCutMultiMode) {
+        if (String(seg.start || '').trim()) {
+            clipStart = parseBatchCutTime(seg.start);
+            if (clipStart === null) {
+                showToast(`第 ${index + 1} 行入点格式无效: ${seg.start}`, 'error');
+                return;
+            }
+        } else {
+            clipStart = 0;
+        }
+        if (String(seg.end || '').trim()) {
+            clipEnd = parseBatchCutTime(seg.end);
+            if (clipEnd === null || clipEnd <= clipStart) {
+                showToast(`第 ${index + 1} 行出点无效或小于入点: ${seg.end}`, 'error');
+                return;
+            }
+        }
+    }
+
+    const language = document.getElementById('batchcut-language')?.value || 'auto';
+    const langLabel = _batchCutGetAsrLangDisplay();
+    const provider = document.getElementById('batchcut-asr-provider')?.value || 'auto';
+    const targetCol = batchCutGetTargetSubtitleCol();
+    const rowBtn = document.getElementById(`batchcut-row-asr-btn-${index}`);
+    const statusEl = document.getElementById('batchcut-asr-status');
+
+    if (rowBtn) { rowBtn.disabled = true; rowBtn.textContent = '⏳'; }
+    if (statusEl) {
+        statusEl.textContent = `⏳ 正在识别第 ${index + 1} 行（${langLabel}）...`;
+        statusEl.style.color = 'var(--accent)';
+    }
+
+    try {
+        const payload = {
+            file_path: mediaPath,
+            language,
+            preferred_provider: provider,
+            force: true,
+            request_id: `bc_row_${index}_${Date.now()}`,
+        };
+        if (!batchCutMultiMode && (!hadEmptyStart || clipEnd !== null)) {
+            payload.clip_start = clipStart;
+            if (clipEnd !== null) payload.clip_end = clipEnd;
+        }
+
+        const resp = await apiFetch(`${API_BASE}/media/batch-cut-transcribe`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || '单行语音识别失败');
+
+        const recognizedText = Array.isArray(data.segments) && data.segments.length > 0
+            ? data.segments.map(s => s.text).filter(Boolean).join(batchCutMultiMode ? '\n' : ' ')
+            : String(data.full_text || '').trim();
+
+        if (!recognizedText) {
+            showToast(`第 ${index + 1} 行未识别到有效语音`, 'warning');
+            if (statusEl) { statusEl.textContent = `⚠️ 第 ${index + 1} 行未检测到人声`; statusEl.style.color = '#f59e0b'; }
+            return;
+        }
+
+        if (!seg.subtitles) seg.subtitles = [];
+        while (seg.subtitles.length < batchCutSubtitleCols.length) seg.subtitles.push('');
+        seg.subtitles[targetCol] = recognizedText;
+        seg.name = recognizedText.replace(/[\r\n]+/g, ' ').slice(0, 48);
+
+        if (hadEmptyStart && Array.isArray(data.segments) && data.segments.length > 0) {
+            seg.start = formatBatchCutTime(data.segments[0].start);
+            seg.end = formatBatchCutTime(data.segments[data.segments.length - 1].end);
+        }
+
+        renderBatchCutSegments();
+        if (statusEl) {
+            statusEl.textContent = `✅ 第 ${index + 1} 行识别完成（${langLabel} · ${data.provider || '云端'}）`;
+            statusEl.style.color = 'var(--success)';
+        }
+        showToast(`🎙️ 第 ${index + 1} 行已按「${langLabel}」更新识别结果`, 'success');
+    } catch (err) {
+        if (statusEl) { statusEl.textContent = `❌ 第 ${index + 1} 行失败: ${err.message}`; statusEl.style.color = 'var(--error)'; }
+        showToast(`第 ${index + 1} 行识别失败: ${err.message}`, 'error');
+    } finally {
+        const freshBtn = document.getElementById(`batchcut-row-asr-btn-${index}`);
+        if (freshBtn) { freshBtn.disabled = false; freshBtn.textContent = '🎙️'; }
+    }
 }
 
 // ---- 粘贴弹窗管理 ----
@@ -27794,49 +28428,152 @@ function switchPasteMode(mode) {
     if (text.trim()) previewBatchCutPaste();
 }
 
-// 解析入出点文本 → 返回 [{name, start, end}]
+// 解析标准 SRT 字幕块（00:00:01,200 --> 00:00:04,500 + 单行或多行字幕）
+function parseBatchCutSrtBlocks(text) {
+    const normalized = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+    if (!normalized) return [];
+    const srtHeaderRe = /^(\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?)\s*-->\s*(\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?)(?:\s+(?:X1:|position:|align:|line:|size:).*)?$/i;
+    const rawLines = normalized.split('\n');
+    if (!rawLines.some(l => srtHeaderRe.test(l.trim()))) return [];
+
+    const blocks = normalized.split(/\n\s*\n/);
+    const cues = [];
+    for (const block of blocks) {
+        const bLines = block.split('\n').map(l => l.trim()).filter(Boolean);
+        if (bLines.length === 0) continue;
+        let headerIdx = bLines.findIndex(l => srtHeaderRe.test(l));
+        if (headerIdx < 0) continue;
+        const m = bLines[headerIdx].match(srtHeaderRe);
+        const startStr = m[1];
+        const endStr = m[2];
+        if (parseBatchCutTime(startStr) === null || parseBatchCutTime(endStr) === null) continue;
+        const textLines = bLines.slice(headerIdx + 1).map(l => l.replace(/<\/?[^>]+>/g, '').trim()).filter(Boolean);
+        const subText = textLines.join('\n');
+        const flatName = textLines.join(' ').trim() || `片段${cues.length + 1}`;
+        cues.push({
+            name: flatName,
+            start: startStr,
+            end: endStr,
+            subtitles: [subText || flatName],
+        });
+    }
+    return cues;
+}
+
+// 解析入出点文本（兼容完整 SRT 块、文案含多个空格、时间在前/在后、-->/~/- 连接符、Tab 多列）
 function parseInOutText(text) {
-    const lines = text.trim().split('\n').filter(l => l.trim());
+    const rawText = String(text || '').trim();
+    if (!rawText) return [];
+
+    // 1. 若粘贴的是标准多行 SRT 字幕块，优先按 SRT 解析保留多行字幕与精确时码
+    const srtCues = parseBatchCutSrtBlocks(rawText);
+    if (srtCues.length > 0) return srtCues;
+
+    const lines = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim());
     const result = [];
+    const cleanClipLabel = (s) => String(s || '').replace(/^[\s\-–—:：|]+|[\s\-–—:：|]+$/g, '').trim();
+    const isColonTime = (tok) => /[:：]/.test(tok) && parseBatchCutTime(tok) !== null;
+    const isAnyTime = (tok) => parseBatchCutTime(tok) !== null;
 
-    for (const line of lines) {
-        let parts = line.split('\t').map(s => s.trim()).filter(Boolean);
-        if (parts.length < 2) parts = line.split(/\s{2,}/).map(s => s.trim()).filter(Boolean);
-        if (parts.length < 2) parts = line.split(/\s+/).map(s => s.trim()).filter(Boolean);
+    // 显式区间正则：00:12,200 --> 00:25,400 / 00:12 - 00:25 / [00:12]~[00:25]
+    const timeTokenPattern = '(?:\\[|\\()?\\d{1,2}[:：]\\d{2}(?:[:：;]\\d{2}){0,2}(?:[.,]\\d{1,3})?(?:\\]|\\))?';
+    const rangeRe = new RegExp(`(${timeTokenPattern})\\s*(?:-->|->|[—–\\-~～]|至|to)\\s*(${timeTokenPattern})`, 'i');
 
-        let name = '', startStr = '', endStr = '';
+    for (const rawLine of lines) {
+        let line = rawLine.trim();
+        // 剥离行首常见的列表序号（如 "1. 00:12"、"• 00:12"，注意必须带空格以免误伤 "1.5 3.0" 秒数）
+        line = line.replace(/^(?:[•·▪▸*]|(?:\d{1,3}[.)、]))\s+(?=\S)/, '').trim();
+        if (!line) continue;
 
-        if (parts.length >= 3) {
-            const firstIsTime = parseBatchCutTime(parts[0]) !== null && /[:.]/.test(parts[0]);
-            if (firstIsTime) {
-                name = `片段${result.length + 1}`;
-                startStr = parts[0];
-                endStr = parts[1];
-            } else {
-                name = parts[0];
-                startStr = parts[1];
-                endStr = parts[2];
+        // A. Tab 分隔行（Excel 单行复制）
+        if (line.includes('\t')) {
+            const cols = line.split('\t').map(s => s.trim()).filter(Boolean);
+            const rangeColIdx = cols.findIndex(c => rangeRe.test(c));
+            if (rangeColIdx >= 0) {
+                const rm = cols[rangeColIdx].match(rangeRe);
+                const startStr = rm[1].replace(/^[\[(]|[\])]$/g, '');
+                const endStr = rm[2].replace(/^[\[(]|[\])]$/g, '');
+                const textCols = cols.filter((_, idx) => idx !== rangeColIdx);
+                const name = cleanClipLabel(textCols[0]) || `片段${result.length + 1}`;
+                result.push({ name, start: startStr, end: endStr, subtitles: textCols.length ? textCols : [name] });
+                continue;
             }
-        } else if (parts.length === 2) {
-            const firstIsTime = parseBatchCutTime(parts[0]) !== null;
-            const secondIsTime = parseBatchCutTime(parts[1]) !== null;
-            if (firstIsTime && secondIsTime) {
-                name = `片段${result.length + 1}`;
-                startStr = parts[0];
-                endStr = parts[1];
-            } else if (firstIsTime) {
-                name = parts[1];
-                startStr = parts[0];
-                endStr = '';
-            } else if (secondIsTime) {
-                name = parts[0];
-                startStr = parts[1];
-                endStr = '';
+            const timeIndices = [];
+            for (let ci = 0; ci < cols.length; ci++) {
+                if (isColonTime(cols[ci]) || (cols.length <= 3 && isAnyTime(cols[ci]))) {
+                    timeIndices.push(ci);
+                }
+            }
+            if (timeIndices.length >= 1) {
+                const startStr = cols[timeIndices[0]].replace(/^[\[(]|[\])]$/g, '');
+                const endStr = timeIndices.length >= 2 ? cols[timeIndices[1]].replace(/^[\[(]|[\])]$/g, '') : '';
+                const usedSet = new Set(timeIndices.slice(0, 2));
+                const textCols = cols.filter((_, idx) => !usedSet.has(idx));
+                const name = cleanClipLabel(textCols[0]) || `片段${result.length + 1}`;
+                result.push({ name, start: startStr, end: endStr, subtitles: textCols.length ? textCols : [name] });
+                continue;
+            }
+        }
+
+        // B. 含显式连接符的时间范围（如 "00:12 - 00:25 God is good" 或 "God is good 00:12,000 --> 00:25,500"）
+        const rm = line.match(rangeRe);
+        if (rm) {
+            const startStr = rm[1].replace(/^[\[(]|[\])]$/g, '');
+            const endStr = rm[2].replace(/^[\[(]|[\])]$/g, '');
+            const restText = cleanClipLabel((line.slice(0, rm.index) + ' ' + line.slice(rm.index + rm[0].length)).replace(/\s+/g, ' '));
+            const name = restText || `片段${result.length + 1}`;
+            result.push({ name, start: startStr, end: endStr });
+            continue;
+        }
+
+        // C. 空格分隔（支持名称含任意多空格，时间在行首或行尾，如 "God is good 00:12 00:25" 或 "00:12 00:25 开场介绍"）
+        const tokens = line.split(/\s+/).filter(Boolean);
+        if (tokens.length < 2) continue;
+
+        let startStr = '', endStr = '', nameTokens = [];
+        const cleanTok = (t) => t.replace(/^[\[(]|[\])]$/g, '');
+
+        if (tokens.length === 2) {
+            const t0 = isAnyTime(tokens[0]);
+            const t1 = isAnyTime(tokens[1]);
+            if (t0 && t1) {
+                startStr = cleanTok(tokens[0]);
+                endStr = cleanTok(tokens[1]);
+            } else if (t0) {
+                startStr = cleanTok(tokens[0]);
+                nameTokens = [tokens[1]];
+            } else if (t1) {
+                startStr = cleanTok(tokens[1]);
+                nameTokens = [tokens[0]];
+            }
+        } else {
+            const firstTwoAreTime = isAnyTime(tokens[0]) && isAnyTime(tokens[1]) && (isColonTime(tokens[0]) || isColonTime(tokens[1]) || /^\d+(?:\.\d+)?$/.test(cleanTok(tokens[0])));
+            const lastTwoAreTime = isAnyTime(tokens[tokens.length - 2]) && isAnyTime(tokens[tokens.length - 1]) && (isColonTime(tokens[tokens.length - 2]) || isColonTime(tokens[tokens.length - 1]) || /^\d+(?:\.\d+)?$/.test(cleanTok(tokens[tokens.length - 1])));
+
+            if (firstTwoAreTime && !lastTwoAreTime) {
+                startStr = cleanTok(tokens[0]);
+                endStr = cleanTok(tokens[1]);
+                nameTokens = tokens.slice(2);
+            } else if (lastTwoAreTime) {
+                startStr = cleanTok(tokens[tokens.length - 2]);
+                endStr = cleanTok(tokens[tokens.length - 1]);
+                nameTokens = tokens.slice(0, -2);
+            } else if (firstTwoAreTime) {
+                startStr = cleanTok(tokens[0]);
+                endStr = cleanTok(tokens[1]);
+                nameTokens = tokens.slice(2);
+            } else if (isColonTime(tokens[0])) {
+                startStr = cleanTok(tokens[0]);
+                nameTokens = tokens.slice(1);
+            } else if (isColonTime(tokens[tokens.length - 1])) {
+                startStr = cleanTok(tokens[tokens.length - 1]);
+                nameTokens = tokens.slice(0, -1);
             }
         }
 
         if (startStr) {
-            result.push({ name: name || `片段${result.length + 1}`, start: startStr, end: endStr });
+            const name = cleanClipLabel(nameTokens.join(' ')) || `片段${result.length + 1}`;
+            result.push({ name, start: startStr, end: endStr });
         }
     }
     return result;
@@ -27846,13 +28583,22 @@ function parseInOutText(text) {
 // 用于解析多列表格粘贴（从 Excel / Google Sheets 复制）
 // 返回 { headers: [...], segments: [{name, start, end, subtitles: [...]}], columnMapping: {...} }
 
-// TSV 解析器（支持带引号的单元格内换行，兼容 Google Sheets / Excel 复制格式）
+// TSV 解析器（保留带引号单元格内的真实多行换行，兼容 Google Sheets / Excel 复制格式）
 function parseTsvWithQuotes(text) {
     const rows = [];
     let row = [];
     let cell = '';
     let inQuote = false;
     let i = 0;
+
+    const cleanCellValue = (raw) => String(raw || '')
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .split('\n')
+        .map(line => line.trim())
+        .join('\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
 
     while (i < text.length) {
         const ch = text[i];
@@ -27880,12 +28626,12 @@ function parseTsvWithQuotes(text) {
                 i++;
             } else if (ch === '\t') {
                 // Tab = 列分隔
-                row.push(cell.trim());
+                row.push(cleanCellValue(cell));
                 cell = '';
                 i++;
             } else if (ch === '\n' || ch === '\r') {
                 // 换行 = 行分隔（处理 \r\n）
-                row.push(cell.trim());
+                row.push(cleanCellValue(cell));
                 if (row.some(c => c !== '')) rows.push(row);
                 row = [];
                 cell = '';
@@ -27898,11 +28644,10 @@ function parseTsvWithQuotes(text) {
         }
     }
     // 最后一个单元格/行
-    row.push(cell.trim());
+    row.push(cleanCellValue(cell));
     if (row.some(c => c !== '')) rows.push(row);
 
-    // 清理单元格内的换行 → 空格（字幕中不需要保留多行）
-    return rows.map(r => r.map(c => c.replace(/[\r\n]+/g, ' ').trim()));
+    return rows;
 }
 
 // 表格模式的列跳过状态
@@ -27919,20 +28664,19 @@ function parseTableText(text, skipCols) {
 
     const skip = skipCols || new Set();
     const rows = parseTsvWithQuotes(text);
+    if (rows.length === 0) return { segments: [], columnMapping: null };
     const maxCols = Math.max(...rows.map(r => r.length));
 
     if (maxCols < 2) {
-        return { segments: parseInOutText(text).map(s => ({ ...s, subtitles: [] })), columnMapping: null };
+        return { segments: parseInOutText(text).map(s => ({ ...s, subtitles: s.subtitles || [] })), columnMapping: null };
     }
-
-    const dataRows = rows;
 
     function parseTimeRangeCell(cell) {
         if (!cell) return null;
-        const m = String(cell).match(/^(.+?)\s*[—\-~～]+\s*(.+)$/);
+        const m = String(cell).trim().match(/^(.+?)\s*(?:-->|->|[—–\-~～]+|至|\bto\b)\s*(.+)$/i);
         if (!m) return null;
-        const start = m[1].trim();
-        const end = m[2].trim();
+        const start = m[1].trim().replace(/^[\[(]|[\])]$/g, '');
+        const end = m[2].trim().replace(/^[\[(]|[\])]$/g, '');
         if (!start || !end) return null;
         if (parseBatchCutTime(start) === null || parseBatchCutTime(end) === null) return null;
         return { start, end };
@@ -27946,6 +28690,21 @@ function parseTableText(text, skipCols) {
         if (!cell) return false;
         if (isTimeRangeCell(cell)) return false;
         return parseBatchCutTime(cell) !== null && /[:：]/.test(cell);
+    }
+
+    // 自动检测首行是否为表头（首行不含任何时码，且包含常见表头词或后续行包含有效时码）
+    const headerKeywordRe = /^(?:序号|#|no\.?|id|标题|标题字幕|内容|内容字幕|字幕\d*|文案|名称|片段\s*名?|入点|出点|开始(?:时间)?|结束(?:时间)?|起止(?:时间)?|时间(?:范围|轴)?|时长|备注|title|subtitle|content|text|name|clip|in|out|start|end|time(?:code)?|duration)$/i;
+    let headerRow = null;
+    let dataRows = rows;
+    if (rows.length >= 2) {
+        const firstRow = rows[0];
+        const firstHasTime = firstRow.some(c => isTimeRangeCell(c) || isTimeCell(c));
+        const restHasTime = rows.slice(1).some(r => r.some(c => isTimeRangeCell(c) || isTimeCell(c)));
+        const firstLooksLikeHeader = firstRow.some(c => headerKeywordRe.test(String(c || '').replace(/\s+/g, '')));
+        if (!firstHasTime && (firstLooksLikeHeader || restHasTime)) {
+            headerRow = firstRow;
+            dataRows = rows.slice(1);
+        }
     }
 
     // 统计每列类型
@@ -27964,11 +28723,11 @@ function parseTableText(text, skipCols) {
 
     // 找时间列（跳过 skip 列）
     let timeRangeCol = -1, startCol = -1, endCol = -1;
-    const bestTimeRange = colScores.find(c => !skip.has(c.col) && c.timeRangeCount > dataRows.length * 0.3);
+    const bestTimeRange = colScores.find(c => !skip.has(c.col) && c.timeRangeCount >= Math.max(1, dataRows.length * 0.3));
     if (bestTimeRange) {
         timeRangeCol = bestTimeRange.col;
     } else {
-        const timeCandidates = colScores.filter(c => !skip.has(c.col) && c.timeCount > dataRows.length * 0.3).map(c => c.col);
+        const timeCandidates = colScores.filter(c => !skip.has(c.col) && c.timeCount >= Math.max(1, dataRows.length * 0.3)).map(c => c.col);
         if (timeCandidates.length >= 2) { startCol = timeCandidates[0]; endCol = timeCandidates[1]; }
         else if (timeCandidates.length === 1) { startCol = timeCandidates[0]; }
     }
@@ -27999,42 +28758,76 @@ function parseTableText(text, skipCols) {
             if (startCol >= 0) start = (row[startCol] || '').trim();
             if (endCol >= 0) end = (row[endCol] || '').trim();
         }
-        if (!start) continue;
+        if (!start || parseBatchCutTime(start) === null) continue;
 
         const subtitles = subtitleCols.map(ci => (row[ci] || '').trim());
-        // 片段名 = 第一个字幕列的值
-        const name = subtitles[0] || `片段${segments.length + 1}`;
+        // 片段名 = 第一个非空字幕列的单行摘要
+        const firstNonEmpty = subtitles.find(Boolean) || '';
+        const name = firstNonEmpty.replace(/[\r\n]+/g, ' ').trim() || `片段${segments.length + 1}`;
         segments.push({ name, start, end, subtitles });
     }
 
+    const subtitleHeaders = subtitleCols.map((ci, si) => {
+        const h = headerRow ? String(headerRow[ci] || '').replace(/[\r\n]+/g, ' ').trim() : '';
+        return h || `字幕${si + 1}`;
+    });
+
     const columnMapping = {
         timeRangeCol, startCol, endCol, subtitleCols, maxCols,
-        subtitleHeaders: subtitleCols.map((ci, si) => `字幕${si + 1}`)
+        hasHeaderRow: !!headerRow,
+        subtitleHeaders
     };
 
     return { segments, columnMapping };
 }
 
-// 解析YouTube时间戳文本 → 返回 [{name, start, end}]
+// 解析YouTube时间戳文本（兼容 [01:23]、(01:23)、列表圆点/序号、01:23 - 02:45 区间及前后连字符清理）
 function parseYouTubeText(text) {
-    const lines = text.trim().split('\n').filter(l => l.trim());
+    const lines = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim().split('\n').filter(l => l.trim());
     const stamps = [];
+    const cleanTitle = (s) => String(s || '').replace(/^[\s\-–—:：|·•]+|[\s\-–—:：|]+$/g, '').trim();
+    const tcPat = '(?:\\[|\\()?(\\d{1,2}[:：]\\d{2}(?:[:：]\\d{2})?(?:[.,]\\d{1,3})?)(?:\\]|\\))?';
+    const leadingRangeRe = new RegExp(`^${tcPat}\\s*(?:-->|->|[—–\\-~～]|至|to)\\s*${tcPat}\\s*(.*)$`, 'i');
+    const leadingSingleRe = new RegExp(`^${tcPat}\\s*(.+)$`);
+    const trailingSingleRe = new RegExp(`^(.+?)\\s*${tcPat}$`);
 
-    for (const line of lines) {
-        const trimmed = line.trim();
-        const match = trimmed.match(/^(\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?)\s+(.+)$/);
-        if (match) {
-            const timeStr = match[1];
-            const name = match[2].trim();
-            const timeVal = parseBatchCutTime(timeStr);
-            if (timeVal !== null) { stamps.push({ time: timeVal, timeStr, name }); continue; }
+    for (const rawLine of lines) {
+        let trimmed = rawLine.trim();
+        trimmed = trimmed.replace(/^(?:[•·▪▸*]|(?:\d{1,3}[.)、]))\s+(?=\S)/, '').trim();
+        if (!trimmed) continue;
+
+        const mRange = trimmed.match(leadingRangeRe);
+        if (mRange) {
+            const startStr = mRange[1];
+            const endStr = mRange[2];
+            const startVal = parseBatchCutTime(startStr);
+            const endVal = parseBatchCutTime(endStr);
+            if (startVal !== null && endVal !== null && endVal > startVal) {
+                const name = cleanTitle(mRange[3]) || `章节${stamps.length + 1}`;
+                stamps.push({ time: startVal, timeStr: startStr, explicitEnd: endStr, name });
+                continue;
+            }
         }
-        const match2 = trimmed.match(/^(.+?)\s+(\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?)$/);
-        if (match2) {
-            const name = match2[1].trim();
-            const timeStr = match2[2];
+
+        const mLead = trimmed.match(leadingSingleRe);
+        if (mLead) {
+            const timeStr = mLead[1];
+            const name = cleanTitle(mLead[2]);
             const timeVal = parseBatchCutTime(timeStr);
-            if (timeVal !== null) { stamps.push({ time: timeVal, timeStr, name }); }
+            if (timeVal !== null && name) {
+                stamps.push({ time: timeVal, timeStr, explicitEnd: '', name });
+                continue;
+            }
+        }
+
+        const mTrail = trimmed.match(trailingSingleRe);
+        if (mTrail) {
+            const name = cleanTitle(mTrail[1]);
+            const timeStr = mTrail[2];
+            const timeVal = parseBatchCutTime(timeStr);
+            if (timeVal !== null && name) {
+                stamps.push({ time: timeVal, timeStr, explicitEnd: '', name });
+            }
         }
     }
 
@@ -28045,7 +28838,7 @@ function parseYouTubeText(text) {
         result.push({
             name: stamps[i].name,
             start: stamps[i].timeStr,
-            end: (i < stamps.length - 1) ? stamps[i + 1].timeStr : ''
+            end: stamps[i].explicitEnd || ((i < stamps.length - 1) ? stamps[i + 1].timeStr : '')
         });
     }
     return result;
@@ -28376,7 +29169,9 @@ function confirmBatchCutPaste() {
     if (segments.length === 0) { showToast('未能解析任何片段，请检查格式', 'error'); return; }
 
     for (const seg of segments) {
-        const subs = [seg.name || ''];
+        const subs = Array.isArray(seg.subtitles) && seg.subtitles.length > 0
+            ? seg.subtitles.slice()
+            : [seg.name || ''];
         while (subs.length < batchCutSubtitleCols.length) subs.push('');
         batchCutSegments.push({ name: seg.name, start: seg.start, end: seg.end, subtitles: subs, checked: true });
     }
@@ -28506,10 +29301,10 @@ async function startBatchCut() {
             resultList.innerHTML = data.files.map((f, i) => `
                 <div style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border-color); font-size: 12px;">
                     <span style="color: var(--success);">✅</span>
-                    <span style="font-weight: 600; min-width: 60px;">${f.name}</span>
+                    <span style="font-weight: 600; min-width: 60px;">${escapeHtml(f.name)}</span>
                     <span style="color: var(--text-muted);">${formatBatchCutTime(f.start)} → ${formatBatchCutTime(f.end)}</span>
-                    <span style="color: var(--text-muted);">(${f.duration}s)</span>
-                    <span style="color: var(--text-muted); margin-left: auto;">${f.mode}</span>
+                    <span style="color: var(--text-muted);">(${escapeHtml(f.duration)}s)</span>
+                    <span style="color: var(--text-muted); margin-left: auto;">${escapeHtml(f.mode)}</span>
                 </div>
             `).join('');
         } else {

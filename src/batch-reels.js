@@ -372,6 +372,133 @@ const REELS_ANIMATION_PRESETS = {
         color_text: '#FFFFFF',
         color_high: '#FFFFFF',
     },
+    // ── 18 款 AE 级动态字幕特效引擎预设 ──
+    ae_split_curtain: {
+        label: '⚡ AE Laser Curtain · 中轴激光双帘揭幕',
+        anim_in_type: 'ae_split_curtain',
+        anim_in_duration: 0.42,
+        anim_out_type: 'fade',
+        anim_out_duration: 0.22,
+    },
+    gold_foil_emboss_card: {
+        label: '🪙 AE Gold Emboss Card · 3D浮雕扫光金匾卡',
+        anim_in_type: 'gold_foil_emboss_card',
+        anim_in_duration: 0.30,
+        anim_out_type: 'fade',
+        anim_out_duration: 0.20,
+    },
+    underline_brush_draw: {
+        label: '✨ AE Holy Rays & Brush · 旋转圣光+荧光笔刷',
+        anim_in_type: 'underline_brush_draw',
+        anim_in_duration: 0.35,
+        anim_out_type: 'fade',
+        anim_out_duration: 0.22,
+    },
+    ae_jelly_cascade: {
+        label: '🍮 AE Jelly Cascade · 果冻瀑布逐词弹跳',
+        anim_in_type: 'ae_jelly_cascade',
+        anim_in_duration: 0.32,
+        anim_out_type: 'fade',
+        anim_out_duration: 0.20,
+    },
+    sticker_word_zoom: {
+        label: '🏷️ AE Sticker Zoom · 双层刀模贴纸变焦推挤',
+        anim_in_type: 'sticker_word_zoom',
+        anim_in_duration: 0.26,
+        anim_out_type: 'fade',
+        anim_out_duration: 0.20,
+    },
+    extruded_3d_gold: {
+        label: '🏆 AE 3D Gold Extrude · 12层金属立体挤出翻转',
+        anim_in_type: 'extruded_3d_gold',
+        anim_in_duration: 0.36,
+        anim_out_type: 'fade',
+        anim_out_duration: 0.22,
+    },
+    saber_light_trace: {
+        label: '⚔️ AE Saber Trace · 光学激光轮廓追踪',
+        anim_in_type: 'saber_light_trace',
+        anim_in_duration: 0.48,
+        anim_out_type: 'fade',
+        anim_out_duration: 0.22,
+    },
+    magnetic_wave_karaoke: {
+        label: '🧲 AE Magnetic Karaoke · 磁力波排斥火花跟读',
+        anim_in_type: 'magnetic_wave_karaoke',
+        anim_in_duration: 0.26,
+        anim_out_type: 'fade',
+        anim_out_duration: 0.20,
+    },
+    particle_morph_gold: {
+        label: '✨ AE Particle Morph · 鎏金粒子聚拢化沙',
+        anim_in_type: 'particle_morph_gold',
+        anim_in_duration: 0.52,
+        anim_out_type: 'fade',
+        anim_out_duration: 0.34,
+    },
+    liquid_molten_gold: {
+        label: '🔥 AE Molten Gold · 液态熔金斜向流光',
+        anim_in_type: 'liquid_molten_gold',
+        anim_in_duration: 0.30,
+        anim_out_type: 'fade',
+        anim_out_duration: 0.20,
+    },
+    motion_blur_whip_slam: {
+        label: '💨 AE Whip Slam · 高速鞭甩5重残影重砸',
+        anim_in_type: 'motion_blur_whip_slam',
+        anim_in_duration: 0.28,
+        anim_out_type: 'fade',
+        anim_out_duration: 0.18,
+    },
+    whip_streak_sticker: {
+        label: '🚀 AE 8-Way Whip Sticker · 8向甩入白边贴纸',
+        anim_in_type: 'whip_streak_sticker',
+        anim_in_duration: 0.24,
+        anim_out_type: 'fade',
+        anim_out_duration: 0.18,
+    },
+    neon_flip_bloom: {
+        label: '🪩 AE Neon Mirror Flip · 180°镜像霓虹翻转',
+        anim_in_type: 'neon_flip_bloom',
+        anim_in_duration: 0.38,
+        anim_out_type: 'fade',
+        anim_out_duration: 0.20,
+    },
+    aura_cloud_glow: {
+        label: '☁️ AE Aura Cloud · 柔云星云光晕羽化擦除',
+        anim_in_type: 'aura_cloud_glow',
+        anim_in_duration: 0.65,
+        anim_out_type: 'fade',
+        anim_out_duration: 0.24,
+    },
+    gold_bar_editorial_pop: {
+        label: '🥂 AE Champagne Bar · 香槟毛玻璃金条弹出',
+        anim_in_type: 'gold_bar_editorial_pop',
+        anim_in_duration: 0.34,
+        anim_out_type: 'fade',
+        anim_out_duration: 0.20,
+    },
+    word_stack_radiant: {
+        label: '💥 AE Radiant Stack · 海报叠词/烈焰单字爆发',
+        anim_in_type: 'word_stack_radiant',
+        anim_in_duration: 0.24,
+        anim_out_type: 'fade',
+        anim_out_duration: 0.18,
+    },
+    ae_prism_wave: {
+        label: '💎 AE Prism Wave · 光学棱镜色散波浪',
+        anim_in_type: 'ae_prism_wave',
+        anim_in_duration: 0.30,
+        anim_out_type: 'fade',
+        anim_out_duration: 0.20,
+    },
+    ae_swing_drop: {
+        label: '🕰️ AE Swing Drop · 顶轴钟摆悬挂落定',
+        anim_in_type: 'ae_swing_drop',
+        anim_in_duration: 0.56,
+        anim_out_type: 'fade',
+        anim_out_duration: 0.20,
+    },
 };
 
 let _reelsHotkeyBound = false;
@@ -1320,6 +1447,14 @@ function _initReelsModule() {
         if (introPanelRoot && typeof window.ReelsIntroPanel === 'function') {
             _reelsState.introPanel = new window.ReelsIntroPanel(introPanelRoot, _reelsState.overlayProxy, _reelsState.overlayPanel);
         }
+        const xiaohuaPanelRoot = document.getElementById('reels-xiaohua-panel-root');
+        if (xiaohuaPanelRoot && typeof window.ReelsXiaohuaPanel === 'function') {
+            _reelsState.xiaohuaPanel = new window.ReelsXiaohuaPanel(xiaohuaPanelRoot, _reelsState.overlayProxy, _reelsState.overlayPanel);
+        }
+        const prayerPanelRoot = document.getElementById('reels-prayer-panel-root');
+        if (prayerPanelRoot && typeof window.ReelsPrayerCardPanel === 'function') {
+            _reelsState.prayerPanel = new window.ReelsPrayerCardPanel(prayerPanelRoot, _reelsState.overlayProxy, _reelsState.overlayPanel);
+        }
     }
 
     reelsUpdatePreview();
@@ -2211,6 +2346,13 @@ function _ovOnMouseMove(e) {
     }
     if (ov.is_phone_cta && _reelsState.decorPanel && typeof _reelsState.decorPanel._syncPhoneCtaUI === 'function') {
         _reelsState.decorPanel._syncPhoneCtaUI(ov);
+    }
+    if (ov.type === 'textcard') {
+        if (ov._branch_kind === 'xiaohua' && _reelsState.xiaohuaPanel && typeof _reelsState.xiaohuaPanel.refresh === 'function') {
+            _reelsState.xiaohuaPanel.refresh();
+        } else if (ov._branch_kind === 'reels_prayer' && _reelsState.prayerPanel && typeof _reelsState.prayerPanel.refresh === 'function') {
+            _reelsState.prayerPanel.refresh();
+        }
     }
     reelsUpdatePreview();
 }
@@ -5997,6 +6139,8 @@ function _reelsUpdatePreviewInternal() {
     const showDecor = _isReelsDecorToggleEnabled();
     const showSticker = _isReelsStickerToggleEnabled();
     const showIntro = _isReelsIntroToggleEnabled();
+    const showXiaohua = _isReelsXiaohuaToggleEnabled();
+    const showPrayer = _isReelsPrayerToggleEnabled();
     const rangeToggle = document.getElementById('reels-show-subtitle-range');
     const showSubtitleRange = !rangeToggle || rangeToggle.checked;
     const isMediaPlaying = _isPreviewActuallyPlaying(_getPreviewMasterElement(), hookVideo, _reelsState._bgmAudioEl);
@@ -6089,8 +6233,8 @@ function _reelsUpdatePreviewInternal() {
     } else if (window.ReelsOverlay && _selectedTask) {
         // Cover edit mode OR Normal mode > Main Phase -> Render overlayMgr or task overlays + insertClips
         const ovMgr = _reelsState.overlayProxy ? _reelsState.overlayProxy.overlayMgr : null;
-        // 使用与时间线、导出完全相同的合成栈。各独立开关：普通覆层(showOverlay) / 点缀与颗粒(showDecor) / 小图标(showSticker) / 开场效果(showIntro)。
-        const allEnabledOverlays = _getTaskRenderOverlays(_selectedTask, { forExport: false, showOverlay, showDecor, showSticker, showIntro });
+        // 使用与时间线、导出完全相同的合成栈。各独立开关：普通覆层(showOverlay) / 点缀与颗粒(showDecor) / 小图标(showSticker) / 开场效果(showIntro) / 小话(showXiaohua) / Reels祷告卡(showPrayer)。
+        const allEnabledOverlays = _getTaskRenderOverlays(_selectedTask, { forExport: false, showOverlay, showDecor, showSticker, showIntro, showXiaohua, showPrayer });
         const overlays = allEnabledOverlays.filter(ov => {
             if (!ov) return false;
             const isIntroUnderSubtitle = Boolean((ov.is_intro_countdown || ov.type === 'intro_countdown') && ov.intro_delay_body === false);
@@ -6336,16 +6480,16 @@ function _reelsUpdatePreviewInternal() {
     }
 }
 
-function _readReelsLayerToggle(v1Id, v2Role, panelMasterId) {
+function _readReelsLayerToggle(v1Id, v2Role, panelMasterId, defaultChecked = true) {
     const v1Toggle = document.getElementById(v1Id);
-    if (v1Toggle) return v1Toggle.checked !== false;
+    if (v1Toggle) return Boolean(v1Toggle.checked);
     const v2Toggle = document.querySelector(`#reels-preview-v2-root [data-role="${v2Role}"]`);
-    if (v2Toggle) return v2Toggle.checked !== false;
+    if (v2Toggle) return Boolean(v2Toggle.checked);
     if (panelMasterId) {
         const panelMaster = document.getElementById(panelMasterId);
-        if (panelMaster) return panelMaster.checked !== false;
+        if (panelMaster) return Boolean(panelMaster.checked);
     }
-    return true;
+    return defaultChecked;
 }
 
 function _isReelsOverlayToggleEnabled() {
@@ -6363,9 +6507,19 @@ function _isReelsStickerToggleEnabled() {
 window._isReelsStickerToggleEnabled = _isReelsStickerToggleEnabled;
 
 function _isReelsIntroToggleEnabled() {
-    return _readReelsLayerToggle('reels-intro-toggle', 'intro', 'rip-master-enable');
+    return _readReelsLayerToggle('reels-intro-toggle', 'intro', 'rip-master-enable', true);
 }
 window._isReelsIntroToggleEnabled = _isReelsIntroToggleEnabled;
+
+function _isReelsXiaohuaToggleEnabled() {
+    return _readReelsLayerToggle('reels-xiaohua-toggle', 'xiaohua', 'xh-master-enable', false);
+}
+window._isReelsXiaohuaToggleEnabled = _isReelsXiaohuaToggleEnabled;
+
+function _isReelsPrayerToggleEnabled() {
+    return _readReelsLayerToggle('reels-prayer-toggle', 'prayer', 'rpc-master-enable', false);
+}
+window._isReelsPrayerToggleEnabled = _isReelsPrayerToggleEnabled;
 
 function _requestReelsPreviewV2Render() {
     if (!window.ReelsPreviewV2) return;
@@ -6463,6 +6617,28 @@ function reelsOnIntroToggleChange(checkbox) {
     });
 }
 window.reelsOnIntroToggleChange = reelsOnIntroToggleChange;
+
+function reelsOnXiaohuaToggleChange(checkbox) {
+    _syncReelsFeatureToggle(checkbox, {
+        v1Id: 'reels-xiaohua-toggle',
+        v2Role: 'xiaohua',
+        panelProp: 'xiaohuaPanel',
+        masterId: 'xh-master-enable',
+        offToast: '',
+    });
+}
+window.reelsOnXiaohuaToggleChange = reelsOnXiaohuaToggleChange;
+
+function reelsOnPrayerToggleChange(checkbox) {
+    _syncReelsFeatureToggle(checkbox, {
+        v1Id: 'reels-prayer-toggle',
+        v2Role: 'prayer',
+        panelProp: 'prayerPanel',
+        masterId: 'rpc-master-enable',
+        offToast: '',
+    });
+}
+window.reelsOnPrayerToggleChange = reelsOnPrayerToggleChange;
 
 function _drawSubtitlePreviewRange(ctx, style, canvasW, canvasH) {
     if (!ctx || !style) return;
@@ -12348,6 +12524,12 @@ function reelsClearTasks() {
     if (_reelsState.introPanel && typeof _reelsState.introPanel.refresh === 'function') {
         _reelsState.introPanel.refresh();
     }
+    if (_reelsState.xiaohuaPanel && typeof _reelsState.xiaohuaPanel.refresh === 'function') {
+        _reelsState.xiaohuaPanel.refresh();
+    }
+    if (_reelsState.prayerPanel && typeof _reelsState.prayerPanel.refresh === 'function') {
+        _reelsState.prayerPanel.refresh();
+    }
 
     // Clear video/audio preview
     _reelsState._previewBgImage = null;
@@ -13072,6 +13254,12 @@ function reelsSelectTask(idx, options = {}) {
         }
         if (_reelsState.introPanel && typeof _reelsState.introPanel.refresh === 'function') {
             _reelsState.introPanel.refresh();
+        }
+        if (_reelsState.xiaohuaPanel && typeof _reelsState.xiaohuaPanel.refresh === 'function') {
+            _reelsState.xiaohuaPanel.refresh();
+        }
+        if (_reelsState.prayerPanel && typeof _reelsState.prayerPanel.refresh === 'function') {
+            _reelsState.prayerPanel.refresh();
         }
         if (typeof window.reelsSyncChristmasIconAdjustUI === 'function') {
             window.reelsSyncChristmasIconAdjustUI();
@@ -19290,6 +19478,12 @@ function applyRestoredProject(result) {
     if (_reelsState.introPanel && typeof _reelsState.introPanel.refresh === 'function') {
         _reelsState.introPanel.refresh();
     }
+    if (_reelsState.xiaohuaPanel && typeof _reelsState.xiaohuaPanel.refresh === 'function') {
+        _reelsState.xiaohuaPanel.refresh();
+    }
+    if (_reelsState.prayerPanel && typeof _reelsState.prayerPanel.refresh === 'function') {
+        _reelsState.prayerPanel.refresh();
+    }
     _reelsState._coverEditMode = false;
     _reelsState.selectedIdx = -1; // 标记为无选中，防止 reelsSelectTask 回写
 
@@ -19925,7 +20119,8 @@ function reelsMarkStyleDirty(e) {
     // Ignore non-style inputs
     if (el.id === 'reels-style-scope' || el.id === 'reels-preset-select' ||
         el.id === 'reels-subtitle-toggle' || el.id === 'reels-overlay-toggle' ||
-        el.id === 'reels-decor-toggle' || el.id === 'reels-show-subtitle-range') return;
+        el.id === 'reels-decor-toggle' || el.id === 'reels-xiaohua-toggle' ||
+        el.id === 'reels-prayer-toggle' || el.id === 'reels-show-subtitle-range') return;
 
     const isDiscrete = el.type === 'checkbox' || el.type === 'radio' || el.tagName === 'SELECT';
     if (isDiscrete) {
@@ -20202,6 +20397,12 @@ function _getTaskRenderOverlays(task, customOptions = {}) {
     const showIntro = customOptions.showIntro !== undefined
         ? customOptions.showIntro
         : _isReelsIntroToggleEnabled();
+    const showXiaohua = customOptions.showXiaohua !== undefined
+        ? customOptions.showXiaohua
+        : _isReelsXiaohuaToggleEnabled();
+    const showPrayer = customOptions.showPrayer !== undefined
+        ? customOptions.showPrayer
+        : _isReelsPrayerToggleEnabled();
     const options = {
         width: _reelsState?.targetWidth || 1080,
         height: _reelsState?.targetHeight || 1920,
@@ -20211,6 +20412,8 @@ function _getTaskRenderOverlays(task, customOptions = {}) {
     const filterByToggle = (ov) => {
         if (!ov) return false;
         if (ov._insertClip) return true;
+        if (ov._branch_kind === 'xiaohua') return !ov.disabled && Boolean(showXiaohua);
+        if (ov._branch_kind === 'reels_prayer') return !ov.disabled && Boolean(showPrayer);
         if (ov.is_intro_countdown || ov.type === 'intro_countdown') return !ov.disabled && Boolean(showIntro);
         if (ov.type === 'sticker') return !ov.disabled && Boolean(showSticker);
         if (ov.is_phone_cta) return !ov.disabled && Boolean(showDecor || showOverlay);

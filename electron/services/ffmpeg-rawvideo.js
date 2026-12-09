@@ -3146,6 +3146,7 @@ async function parallelExport(opts, mainWindow) {
         overlay: path.join(scriptBase, 'reels-overlay.js'),
         compositeMask: path.join(scriptBase, 'reels-composite-mask.js'),
         canvasRenderer: path.join(scriptBase, 'reels-canvas-renderer.js'),
+        aeTypography: path.join(scriptBase, 'reels-ae-typography.js'),
         fontMetadata: path.join(scriptBase, 'fonts-metadata.js'),
         fontManager: path.join(scriptBase, 'reels-font-manager.js'),
     };

@@ -4717,6 +4717,8 @@ function _renderBatchTable() {
                             <option value="overlay_body">选列：[覆层内容]</option>
                             <option value="scroll_body">选列：[滚动字幕正文]</option>
                             <option value="scroll_title">选列：[滚动标题]</option>
+                            <option value="xiaohua_body">选列：[💬 小话正文]</option>
+                            <option value="prayer_body">选列：[🙏 Reels正文]</option>
                         </select>
                         <div id="rbt-lang-picker-wrap" style="position:relative;display:flex;align-items:center;">
                             <button class="rbt-btn" id="rbt-lang-picker-btn" style="padding:2px 8px;font-size:11px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);color:#ccc;min-width:96px;max-width:155px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;justify-content:space-between;align-items:center;height:24px;">英语 ▾</button>
@@ -5010,6 +5012,8 @@ function _renderBatchTable() {
                         <button type="button" class="rbt-btn rbt-scene-pill" data-scene-mode="builtin:3" style="padding:2px 9px;font-size:11px;border-radius:999px;" title="只看逐句制作列：背景 + 音频 + SRT/断行字幕 + 配乐">💬 逐句字幕(手动)</button>
                         <button type="button" class="rbt-btn rbt-scene-pill" data-scene-mode="builtin:4" style="padding:2px 9px;font-size:11px;border-radius:999px;" title="完整口播全自动列：AI文案 + TTS配音 + 字幕 + 背景 + 配乐">🎙️ 口播全自动</button>
                         <button type="button" class="rbt-btn rbt-scene-pill" data-scene-mode="builtin:2" style="padding:2px 9px;font-size:11px;border-radius:999px;" title="纯图文动画列：背景 + 卡片标题/正文/结尾/翻转 + 配乐">🖼️ 图文翻转</button>
+                        <button type="button" class="rbt-btn rbt-scene-pill" data-scene-mode="builtin:9" style="padding:2px 9px;font-size:11px;border-radius:999px;border:1px solid rgba(251,191,36,0.35);color:#fde68a;" title="小话视频专属视图：只看背景 + 配乐 + 人声 + 💬 小话正文">💬 小话视频</button>
+                        <button type="button" class="rbt-btn rbt-scene-pill" data-scene-mode="builtin:10" style="padding:2px 9px;font-size:11px;border-radius:999px;border:1px solid rgba(167,139,250,0.35);color:#ddd6fe;" title="Reels 祷告卡专属视图：只看背景 + 配乐 + 人声 + 🙏 Reels标题/正文/结尾">🙏 Reels祷告卡</button>
                         <button type="button" class="rbt-btn" id="rbt-scene-custom-btn" style="padding:2px 8px;font-size:10.5px;border-radius:999px;background:rgba(255,255,255,0.05);color:#cbd5e1;" title="打开精细列勾选菜单">⚙️ 更多/自定义列</button>
                     </div>
                     </div>
@@ -5102,6 +5106,11 @@ function _renderBatchTable() {
                                     <th class="rbt-col-scroll-body rbt-grp-ovl" data-scroll-id="${targetId}"><div class="rbt-th-wrap"><span>滚动内容-${_escHtml(scrollName)}</span><button class="rbt-th-paste" data-paste-col="scroll_body_${targetId}" title="从剪贴板粘贴到该列">📋</button><button class="rbt-th-clear" data-clear-col="scroll_body_${targetId}" title="清空该列">清</button></div></th>
                                 `;
                             }).join('')}
+                            <!-- 💬 小话视频 & 🙏 Reels 独立正文列 (与普通覆层完全独立) -->
+                            <th class="rbt-col-xiaohua-body rbt-grp-ovl"><div class="rbt-th-wrap"><span style="color:#fde68a;">💬 小话正文</span><button class="rbt-th-paste" data-paste-col="xiaohua_body" title="从剪贴板批量粘贴小话正文">📋</button><button class="rbt-th-clear" data-clear-col="xiaohua_body" title="清空小话正文列">清</button></div></th>
+                            <th class="rbt-col-prayer-title rbt-grp-ovl"><div class="rbt-th-wrap"><span style="color:#ddd6fe;">🙏 Reels标题</span><button class="rbt-th-paste" data-paste-col="prayer_title" title="从剪贴板批量粘贴 Reels 祷告标题">📋</button><button class="rbt-th-clear" data-clear-col="prayer_title" title="清空 Reels 标题列">清</button></div></th>
+                            <th class="rbt-col-prayer-body rbt-grp-ovl"><div class="rbt-th-wrap"><span style="color:#ddd6fe;">🙏 Reels正文</span><button class="rbt-th-paste" data-paste-col="prayer_body" title="从剪贴板批量粘贴 Reels 祷告正文">📋</button><button class="rbt-th-clear" data-clear-col="prayer_body" title="清空 Reels 正文列">清</button></div></th>
+                            <th class="rbt-col-prayer-footer rbt-grp-ovl"><div class="rbt-th-wrap"><span style="color:#c4b5fd;">🙏 Reels结尾</span><button class="rbt-th-paste" data-paste-col="prayer_footer" title="从剪贴板批量粘贴 Reels 结尾引导">📋</button><button class="rbt-th-clear" data-clear-col="prayer_footer" title="清空 Reels 结尾列">清</button></div></th>
                             <th class="rbt-col-subtime rbt-grp-ovl"><div class="rbt-th-wrap"><span>字幕时间</span><button class="rbt-th-clear" data-clear-col="subtitleTime" title="重置为全时段">清</button></div></th>
                         </tr>
                     </thead>
@@ -5544,8 +5553,76 @@ function _normalizeTaskScrollOverlays(task) {
 
 function _isBatchWritableOverlay(ov) {
     if (!ov || ov.is_phone_cta || ov.name === '📞 邀约电话') return false;
+    // 小话视频与 Reels 祷告卡拥有各自独立的专属列，不混入普通覆层卡片列
+    if (ov._branch_kind === 'xiaohua' || ov._branch_kind === 'reels_prayer') return false;
     if (ov.type === 'scroll') return true;
     return !ov.fixed_text;
+}
+
+function _isBranchOverlayFieldName(field) {
+    return field === 'xiaohua_body' || field === 'prayer_title' || field === 'prayer_body' || field === 'prayer_footer';
+}
+
+function _findTaskBranchOverlay(task, branchKind) {
+    if (!task || !Array.isArray(task.overlays)) return null;
+    return task.overlays.find(o => o && o.type === 'textcard' && o._branch_kind === branchKind) || null;
+}
+
+function _ensureTaskBranchOverlayForTable(task, branchKind) {
+    if (!task) return null;
+    if (typeof window !== 'undefined' && window.ReelsBranchPanels && typeof window.ReelsBranchPanels.ensureTaskBranchOverlay === 'function') {
+        return window.ReelsBranchPanels.ensureTaskBranchOverlay(task, branchKind);
+    }
+    if (!Array.isArray(task.overlays)) task.overlays = [];
+    let ov = _findTaskBranchOverlay(task, branchKind);
+    if (!ov) {
+        const baseSpec = branchKind === 'reels_prayer'
+            ? (typeof window !== 'undefined' && window.BUILTIN_REELS_PRAYER_PRESETS ? Object.values(window.BUILTIN_REELS_PRAYER_PRESETS)[0] : null)
+            : (typeof window !== 'undefined' && window.BUILTIN_XIAOHUA_PRESETS ? Object.values(window.BUILTIN_XIAOHUA_PRESETS)[0] : null);
+        const seed = baseSpec ? JSON.parse(JSON.stringify(baseSpec)) : {
+            type: 'textcard',
+            _branch_kind: branchKind,
+            start: 0,
+            end: 9999,
+            card_enabled: branchKind === 'reels_prayer',
+            body_bg_enabled: branchKind === 'xiaohua',
+            body_bg_mode: 'inline-joined',
+            body_bg_color: '#EFECE6',
+            body_color: '#111111',
+        };
+        ov = (typeof window !== 'undefined' && window.ReelsOverlay && typeof window.ReelsOverlay.createTextCardOverlay === 'function')
+            ? window.ReelsOverlay.createTextCardOverlay(seed)
+            : { id: `ov_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, ...seed };
+        ov._branch_kind = branchKind;
+        if (Array.isArray(seed.auto_color_rules)) ov.auto_color_rules = JSON.parse(JSON.stringify(seed.auto_color_rules));
+        if (Array.isArray(seed.auto_color_targets)) ov.auto_color_targets = [...seed.auto_color_targets];
+        ov.title_text = '';
+        ov.body_text = '';
+        ov.footer_text = '';
+        task.overlays.push(ov);
+    }
+    return ov;
+}
+
+function _applyBranchOverlayField(task, field, text) {
+    if (!task || !_isBranchOverlayFieldName(field)) return;
+    const val = String(text ?? '');
+    const branchKind = field === 'xiaohua_body' ? 'xiaohua' : 'reels_prayer';
+    const existing = _findTaskBranchOverlay(task, branchKind);
+    if (!val.trim() && !existing) return;
+    const ov = existing || _ensureTaskBranchOverlayForTable(task, branchKind);
+    if (!ov) return;
+    if (field === 'xiaohua_body') {
+        ov.title_text = '';
+        ov.footer_text = '';
+        ov.body_text = val;
+    } else if (field === 'prayer_title') {
+        ov.title_text = val;
+    } else if (field === 'prayer_body') {
+        ov.body_text = val;
+    } else if (field === 'prayer_footer') {
+        ov.footer_text = val;
+    }
 }
 
 function _getTemplateOverlaysForType(state, type) {
@@ -6538,6 +6615,28 @@ function _renderBatchRow(task, idx, subtitlePresets, cardTemplates, textcards, s
                     </td>
                 `;
             }).join('')}
+            ${(() => {
+                const xhOv = _findTaskBranchOverlay(task, 'xiaohua');
+                const prOv = _findTaskBranchOverlay(task, 'reels_prayer');
+                const xhBody = xhOv ? (xhOv.body_text || '') : '';
+                const prTitle = prOv ? (prOv.title_text || '') : '';
+                const prBody = prOv ? (prOv.body_text || '') : '';
+                const prFooter = prOv ? (prOv.footer_text || '') : '';
+                return `
+                    <td class="rbt-col-xiaohua-body rbt-grp-ovl">
+                        <textarea class="rbt-textarea rbt-xiaohua-body-input" data-idx="${idx}" rows="2" placeholder="输入小话单句文案..." title="小话视频独立正文（勾选“启用小话独立显示”时单独呈现）">${_escHtml(xhBody)}</textarea>
+                    </td>
+                    <td class="rbt-col-prayer-title rbt-grp-ovl">
+                        <textarea class="rbt-textarea rbt-prayer-title-input" data-idx="${idx}" rows="2" placeholder="祷告标题..." title="Reels 祷告卡独立标题">${_escHtml(prTitle)}</textarea>
+                    </td>
+                    <td class="rbt-col-prayer-body rbt-grp-ovl">
+                        <textarea class="rbt-textarea rbt-prayer-body-input" data-idx="${idx}" rows="2" placeholder="祷告正文..." title="Reels 祷告卡独立正文">${_escHtml(prBody)}</textarea>
+                    </td>
+                    <td class="rbt-col-prayer-footer rbt-grp-ovl">
+                        <textarea class="rbt-textarea rbt-prayer-footer-input" data-idx="${idx}" rows="2" placeholder="结尾引导(可选)..." title="Reels 祷告卡结尾阿门引导">${_escHtml(prFooter)}</textarea>
+                    </td>
+                `;
+            })()}
             <td class="rbt-col-subtime rbt-grp-ovl">
                 ${_renderSubtitleTimeCell(task, idx)}
             </td>
@@ -8674,6 +8773,10 @@ function _bindBatchTableEvents() {
         else if (target.classList.contains('rbt-footer-input')) fieldCategory = 'overlay_footer';
         else if (target.classList.contains('rbt-scroll-title-input')) fieldCategory = 'scroll_title';
         else if (target.classList.contains('rbt-scroll-body-input')) fieldCategory = 'scroll_body';
+        else if (target.classList.contains('rbt-xiaohua-body-input')) fieldCategory = 'xiaohua_body';
+        else if (target.classList.contains('rbt-prayer-title-input')) fieldCategory = 'prayer_title';
+        else if (target.classList.contains('rbt-prayer-body-input')) fieldCategory = 'prayer_body';
+        else if (target.classList.contains('rbt-prayer-footer-input')) fieldCategory = 'prayer_footer';
         else if (target.classList.contains('rbt-tts-voice-input')) fieldCategory = 'ttsVoiceId';
         else if (target.classList.contains('rbt-flipper-enabled-input')) fieldCategory = 'overlay_flipper_enabled';
         else if (target.classList.contains('rbt-flipper-duration-input')) fieldCategory = 'overlay_flipper_duration';
@@ -9154,6 +9257,12 @@ function _bindBatchTableEvents() {
                     task.cover.overlays[0].body_text = '';
                 }
                 break;
+            case 'xiaohua_body':
+            case 'prayer_title':
+            case 'prayer_body':
+            case 'prayer_footer':
+                _applyBranchOverlayField(task, baseField, '');
+                break;
             case 'hook':
                 task.hookFile = '';
                 task.hookTrimStart = null;
@@ -9442,6 +9551,10 @@ function _bindBatchTableEvents() {
             overlay_flipper_transition_duration: '过渡时长',
             scroll_title: '滚动标题',
             scroll_body: '滚动内容',
+            xiaohua_body: '💬 小话正文',
+            prayer_title: '🙏 Reels标题',
+            prayer_body: '🙏 Reels正文',
+            prayer_footer: '🙏 Reels结尾',
             cover_media: '封面素材',
             cover_text: '封面文案',
             bgVideoVolume: '背景音量',
@@ -9554,6 +9667,9 @@ function _bindBatchTableEvents() {
                 if (task.cover.overlays && task.cover.overlays.length > 0) task.cover.overlays[0].title_text = str;
                 else task.cover.overlays = [{ title_text: str, body_text: '', footer_text: '', type: 'textcard' }];
             }
+            else if (_isBranchOverlayFieldName(fieldCategory)) {
+                _applyBranchOverlayField(task, fieldCategory, str);
+            }
             else if (fieldCategory.startsWith('overlay_') || fieldCategory.startsWith('scroll_')) {
                 _applyOverlayField(task, fieldCategory, str);
             }
@@ -9586,6 +9702,9 @@ function _bindBatchTableEvents() {
                     }
                     else if (fieldCategory === 'cover_text') {
                         newTask.cover = { enabled: true, overlays: [{ title_text: str, body_text: '', footer_text: '', type: 'textcard' }] };
+                    }
+                    else if (_isBranchOverlayFieldName(fieldCategory)) {
+                        _applyBranchOverlayField(newTask, fieldCategory, str);
                     }
                     else if (fieldCategory.startsWith('overlay_') || fieldCategory.startsWith('scroll_')) {
                         _applyOverlayField(newTask, fieldCategory, str);
@@ -10044,6 +10163,28 @@ function _bindBatchTableEvents() {
                     );
                     if (state.selectedIdx === idx) {
                         _syncSelectedTaskOverlayMgrIfNeeded(idx);
+                    }
+                }
+            }
+            if (
+                e.target.classList.contains('rbt-xiaohua-body-input') ||
+                e.target.classList.contains('rbt-prayer-title-input') ||
+                e.target.classList.contains('rbt-prayer-body-input') ||
+                e.target.classList.contains('rbt-prayer-footer-input')
+            ) {
+                const idx = parseInt(e.target.dataset.idx, 10);
+                const state = window._reelsState;
+                const task = state && state.tasks[idx];
+                if (task) {
+                    const fieldCat = e.target.classList.contains('rbt-xiaohua-body-input') ? 'xiaohua_body'
+                        : e.target.classList.contains('rbt-prayer-title-input') ? 'prayer_title'
+                        : e.target.classList.contains('rbt-prayer-body-input') ? 'prayer_body'
+                        : 'prayer_footer';
+                    _applyBranchOverlayField(task, fieldCat, e.target.value);
+                    if (state.selectedIdx === idx) {
+                        _syncSelectedTaskOverlayMgrIfNeeded(idx);
+                        if (state.xiaohuaPanel && typeof state.xiaohuaPanel.refresh === 'function') state.xiaohuaPanel.refresh();
+                        if (state.prayerPanel && typeof state.prayerPanel.refresh === 'function') state.prayerPanel.refresh();
                     }
                 }
             }
@@ -10638,6 +10779,10 @@ function _showMultiColumnPasteModal(tsvRows, startIdx, initialFieldCategory = nu
         { v: 'overlay_footer', l: '🔠 覆层结尾' },
         { v: 'scroll_title', l: '⏫ 滚动标题' },
         { v: 'scroll_body', l: '⏫ 滚动内容' },
+        { v: 'xiaohua_body', l: '💬 小话正文' },
+        { v: 'prayer_title', l: '🙏 Reels标题' },
+        { v: 'prayer_body', l: '🙏 Reels正文' },
+        { v: 'prayer_footer', l: '🙏 Reels结尾' },
         { v: 'overlay_flipper_enabled', l: '⏱ 启用文字翻转' },
         { v: 'overlay_flipper_duration', l: '⏱ 翻转间隔时长(秒)' },
         { v: 'overlay_flipper_lines', l: '⏱ 翻转行数' },
@@ -10764,6 +10909,9 @@ function _execMultiColumnPaste(tsvRows, startIdx, colMappings, maxCols) {
                 if (!task.cover) task.cover = { enabled: true, overlays: [] };
                 if (task.cover.overlays && task.cover.overlays.length > 0) task.cover.overlays[0].title_text = str;
                 else task.cover.overlays = [{ title_text: str, body_text: '', footer_text: '', type: 'textcard' }];
+            }
+            else if (_isBranchOverlayFieldName(fieldCategory)) {
+                _applyBranchOverlayField(task, fieldCategory, str);
             }
             else if (fieldCategory.startsWith('overlay_') || fieldCategory.startsWith('scroll_')) {
                 _applyOverlayField(task, fieldCategory, str);
@@ -11373,6 +11521,21 @@ function _applyBatchTableChanges(stateOverride = null, options = {}) {
         _applyOverlayFieldWithTarget(task, 'scroll_body', el.value, el.dataset.scrollId, el.dataset.scrollIdx, 'scroll');
     });
 
+    // ── 小话正文 & Reels 祷告卡独立列 ──
+    for (const [sel, fieldName] of [
+        ['.rbt-xiaohua-body-input', 'xiaohua_body'],
+        ['.rbt-prayer-title-input', 'prayer_title'],
+        ['.rbt-prayer-body-input', 'prayer_body'],
+        ['.rbt-prayer-footer-input', 'prayer_footer'],
+    ]) {
+        container.querySelectorAll(sel).forEach(el => {
+            const idx = parseInt(el.dataset.idx, 10);
+            const task = state.tasks[idx];
+            if (!task) return;
+            _applyBranchOverlayField(task, fieldName, el.value);
+        });
+    }
+
     // ── 封面卡片文案 ──
     const coverTextInputs = container.querySelectorAll('.rbt-cover-text-input');
     coverTextInputs.forEach(el => {
@@ -11934,6 +12097,10 @@ const _RBT_COLUMNS = [
     { key: 'flipper-transition-duration', label: '翻转过渡时长', default: true },
     { key: 'scroll-title', label: '滚动标题', default: true },
     { key: 'scroll-body', label: '滚动内容', default: true },
+    { key: 'xiaohua-body', label: '💬 小话正文', default: true },
+    { key: 'prayer-title', label: '🙏 Reels标题', default: true },
+    { key: 'prayer-body', label: '🙏 Reels正文', default: true },
+    { key: 'prayer-footer', label: '🙏 Reels结尾', default: true },
     { key: 'subtime', label: '字幕时间', default: true },
     { key: 'dur', label: '时长(s)', default: true },
     { key: 'tpl', label: '动态字幕模版与覆层预设', default: true },
@@ -12134,6 +12301,16 @@ const _RBT_SCENE_COL_PRESETS = [
         name: '加Hook版口播',
         desc: 'Hook + 封面 + 背景 + 全套人声/字幕 + 配乐',
         cols: ['hook', 'cover-media', 'cover-text', 'bg', 'bgscale', 'bgdurscale', 'ai_script', 'tts_text', 'tts_voice', 'audio', 'audiodurscale', 'bgm', 'srt', 'txtcontent', 'dur', 'tpl', 'exportname']
+    },
+    {
+        name: '💬 小话视频',
+        desc: '小话视频独立制作列：背景 + 配乐 + 人声 + 💬 小话正文 + 导出命名',
+        cols: ['bg', 'bgscale', 'bgdurscale', 'bgm', 'audio', 'voicevol', 'xiaohua-body', 'dur', 'exportname']
+    },
+    {
+        name: '🙏 Reels祷告卡',
+        desc: 'Reels 祷告卡片独立制作列：背景 + 配乐 + 人声 + 🙏 Reels标题/正文/结尾 + 导出命名',
+        cols: ['bg', 'bgscale', 'bgdurscale', 'bgm', 'audio', 'voicevol', 'prayer-title', 'prayer-body', 'prayer-footer', 'dur', 'exportname']
     }
 ];
 
@@ -12598,6 +12775,7 @@ function _showColumnSettingsPopup(anchor) {
         { label: '内容视频', keys: ['contentvideo', 'cvtrim', 'cvcrop', 'cvblurbg', 'cvscale', 'cvpos', 'cvvol'] },
         { label: '人声音轨', keys: ['ai_script', 'tts_text', 'txtcontent', 'tts_voice', 'srt', 'audio', 'voicevol', 'audiodurscale'] },
         { label: '文字覆层', keys: ['pip', 'title', 'body', 'footer', 'flipper-enabled', 'flipper-duration', 'flipper-lines', 'flipper-effect', 'flipper-loop', 'flipper-transition-duration', 'scroll-title', 'scroll-body', 'subtime'] },
+        { label: '小话与Reels卡片', keys: ['xiaohua-body', 'prayer-title', 'prayer-body', 'prayer-footer'] },
         { label: '基础配置', keys: ['insert', 'dur', 'tpl', 'exportname'] },
     ];
 
@@ -15170,6 +15348,10 @@ function _batchTextField(input) {
         'rbt-title-input':'overlay_title', 'rbt-body-input':'overlay_body',
         'rbt-footer-input':'overlay_footer', 'rbt-scroll-title-input':'scroll_title',
         'rbt-scroll-body-input':'scroll_body',
+        'rbt-xiaohua-body-input':'xiaohua_body',
+        'rbt-prayer-title-input':'prayer_title',
+        'rbt-prayer-body-input':'prayer_body',
+        'rbt-prayer-footer-input':'prayer_footer',
     };
     return Object.keys(fields).find(name => input.classList.contains(name))
         ? fields[Object.keys(fields).find(name => input.classList.contains(name))] : null;
@@ -15201,6 +15383,8 @@ function _pasteBatchTextRows(rows, startIndex, field, target = {}) {
             if (!task.cover) task.cover = { enabled: true, overlays: [] };
             if (!task.cover.overlays?.length) task.cover.overlays = [{ type:'textcard', title_text:'', body_text:'', footer_text:'' }];
             task.cover.overlays[0].title_text = text;
+        } else if (_isBranchOverlayFieldName(field)) {
+            _applyBranchOverlayField(task, field, text);
         } else {
             if (field === 'txtContent' && task.txtContent !== text) { task.aligned = false; task.segments = []; }
             task[field] = text;
@@ -22612,6 +22796,12 @@ async function _batchAlignAllTasks(overrideForce = false) {
             const raw = sov ? sov.content || '' : '';
             return raw === '滚动文字内容\n第二行文字\n第三行文字\n第四行文字\n第五行文字' ? '' : raw;
         }
+        if (textSourceCol === 'xiaohua_body') {
+            return _findTaskBranchOverlay(t, 'xiaohua')?.body_text || '';
+        }
+        if (textSourceCol === 'prayer_body') {
+            return _findTaskBranchOverlay(t, 'reels_prayer')?.body_text || '';
+        }
         if (textSourceCol === 'scroll_title') {
             const sov = _findBatchScrollOverlay(t);
             return sov ? sov.scroll_title || '' : '';
@@ -23653,6 +23843,8 @@ async function _batchAlignWithMultipleKeys(opts = {}) {
             return raw === '滚动文字内容\n第二行文字\n第三行文字\n第四行文字\n第五行文字' ? '' : raw;
         }
         if (textColumn === 'scroll_title') return _findBatchScrollOverlay(task)?.scroll_title;
+        if (textColumn === 'xiaohua_body') return _findTaskBranchOverlay(task, 'xiaohua')?.body_text;
+        if (textColumn === 'prayer_body') return _findTaskBranchOverlay(task, 'reels_prayer')?.body_text;
         return task.txtContent;
     };
     const hasAudio = task => alignSource === 'video'
@@ -24304,7 +24496,7 @@ function _injectBatchTableCSS() {
         .rbt-col-clippool { width:170px; min-width:170px; }
 
         /* 统一输入文本列宽 (Text Inputs): 200px */
-        .rbt-col-ai_script, .rbt-col-tts_text, .rbt-col-txtcontent, .rbt-col-title, .rbt-col-body, .rbt-col-footer, .rbt-col-scroll-title, .rbt-col-scroll-body { min-width:200px; width:200px; }
+        .rbt-col-ai_script, .rbt-col-tts_text, .rbt-col-txtcontent, .rbt-col-title, .rbt-col-body, .rbt-col-footer, .rbt-col-scroll-title, .rbt-col-scroll-body, .rbt-col-xiaohua-body, .rbt-col-prayer-title, .rbt-col-prayer-body, .rbt-col-prayer-footer { min-width:200px; width:200px; }
 
         /* 其他杂项列宽 */
         .rbt-col-tts_voice { width:100px; }

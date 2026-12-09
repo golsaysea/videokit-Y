@@ -413,6 +413,8 @@
                     <label class="rpv2-check" title="预览与导出点缀/颗粒总开关：勾选时预览并导出点缀层；关闭后不预览且导出的视频也不带点缀层"><input data-role="decor" type="checkbox" checked>点缀(关闭=导出不带)</label>
                     <label class="rpv2-check" title="预览与导出画面小图标总开关：独立控制 40 款小图标贴纸，不受覆层开关影响"><input data-role="stickers" type="checkbox" checked>小图标</label>
                     <label class="rpv2-check" title="预览与导出开场效果总开关：独立控制视频开场效果，不受覆层/点缀开关影响"><input data-role="intro" type="checkbox" checked>开场</label>
+                    <label class="rpv2-check" title="小话视频独立显示总开关：默认不打勾，勾选后单独呈现（不受覆层开关影响）"><input data-role="xiaohua" type="checkbox">小话</label>
+                    <label class="rpv2-check" title="Reels 祷告卡独立显示总开关：默认不打勾，勾选后单独呈现（不受覆层开关影响）"><input data-role="prayer" type="checkbox">Reels卡</label>
                     <button class="rpv2-icon-btn" data-action="fit" title="适应窗口">适</button>
                     <button class="rpv2-icon-btn" data-action="zoom-out" title="缩小">−</button>
                     <span class="rpv2-zoom-label" data-role="zoom-label">100%</span>
@@ -471,6 +473,8 @@
             ['decor', 'reels-decor-toggle', 'reelsOnDecorToggleChange'],
             ['stickers', 'reels-sticker-toggle', 'reelsOnStickerToggleChange'],
             ['intro', 'reels-intro-toggle', 'reelsOnIntroToggleChange'],
+            ['xiaohua', 'reels-xiaohua-toggle', 'reelsOnXiaohuaToggleChange'],
+            ['prayer', 'reels-prayer-toggle', 'reelsOnPrayerToggleChange'],
         ]) {
             const toggleEl = root.querySelector(`[data-role="${role}"]`);
             const exportToggle = document.getElementById(exportId);
@@ -2581,6 +2585,8 @@
         const showDecor = state.root?.querySelector('[data-role="decor"]')?.checked !== false;
         const showSticker = state.root?.querySelector('[data-role="stickers"]')?.checked !== false;
         const showIntro = state.root?.querySelector('[data-role="intro"]')?.checked !== false;
+        const showXiaohua = Boolean(state.root?.querySelector('[data-role="xiaohua"]')?.checked);
+        const showPrayer = Boolean(state.root?.querySelector('[data-role="prayer"]')?.checked);
         if (!window.ReelsOverlay || !task) return;
         // 各自独立开关控制：小图标(sticker)、开场效果(intro_countdown)、点缀(decor+cta)
         // 与普通覆层(showOverlay)完全互不串扰。
@@ -2593,6 +2599,8 @@
         const filterByToggle = (ov) => {
             if (!ov) return false;
             if (ov._insertClip) return true;
+            if (ov._branch_kind === 'xiaohua') return !ov.disabled && Boolean(showXiaohua);
+            if (ov._branch_kind === 'reels_prayer') return !ov.disabled && Boolean(showPrayer);
             if (ov.is_intro_countdown || ov.type === 'intro_countdown') return !ov.disabled && Boolean(showIntro);
             if (ov.type === 'sticker') return !ov.disabled && Boolean(showSticker);
             if (ov.is_phone_cta) return !ov.disabled && Boolean(showDecor);

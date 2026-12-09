@@ -910,8 +910,28 @@ class ReelsOverlayPanel {
                     </div>
 
                     <div class="rop-grid" style="margin-bottom:6px;">
-                        <label>44款主题</label>
+                        <label>63款主题</label>
                         <select id="rop-decor-style" class="rop-select">
+                            <optgroup label="🖼️ 1080p 动态护脸边框 (10款)">
+                                <option value="dyn_crimson_dual_comet_frame">☄️ 绯红鎏金双彗星追光流光框 (E-949同款)</option>
+                                <option value="dyn_xmas_baubles_bells_curtain">🎄 垂吊五彩圣诞球与摇摆金铃顶帘框 (E-950同款)</option>
+                                <option value="dyn_crimson_crystal_snowflake_frame">❄️ 绯红金边雪花与水晶吊坠框 (E-948同款)</option>
+                                <option value="dyn_rosegold_heart_faceguard">💖 四周护脸玫瑰金呼吸爱心光框 (E-257同款)</option>
+                                <option value="dyn_golden_cross_star_faceguard">✝️ 四周护脸鎏金十字星光框 (E-247同款)</option>
+                                <option value="dyn_angel_wings_faceguard">🪽 双侧发光天使羽翼呼吸护脸框 (E-265同款)</option>
+                                <option value="dyn_rosary_pearl_star_curtain">📿 圣金珍珠念珠链+顶部星辰垂帘框 (E-392同款)</option>
+                                <option value="dyn_diamond_marquee_border">💎 钻石切面跑马灯闪烁细框 (星钻追光框)</option>
+                                <option value="dyn_stained_glass_rose_arch">⛪ 圣殿彩绘玫瑰花窗顶拱框</option>
+                                <option value="dyn_silk_palace_lantern_frame">🏮 暖金祈福宫灯流苏护脸框</option>
+                            </optgroup>
+                            <optgroup label="🕊️ 神圣光环 & 流金粒子 (6款)">
+                                <option value="halo_rim_aura">😇 人物中心神圣呼吸光环 + 边缘金雾</option>
+                                <option value="curl_gold_river">🌌 流金星河飘带粒子 (Curl-Noise流金河)</option>
+                                <option value="holy_feather_drift">🪶 发光天使圣羽轻柔飘落</option>
+                                <option value="tyndall_god_rays">☀️ 穹顶丁达尔斜射圣光柱 + 圣殿浮尘</option>
+                                <option value="heartbeat_ripple_sparks">💓 祈祷金光涟漪扩散波 + 星火升腾</option>
+                                <option value="rose_gold_heart_float">🌸 玫瑰金微光爱心与星尘边缘升腾</option>
+                            </optgroup>
                             <optgroup label="☁️ 穿云转场 & 云雾噪波 (4款)">
                                 <option value="cloud_part_transition">☁️ 穿云而出_片中噪波云雾拨开转场(0:32同款)</option>
                                 <option value="cloud_part_gold_transition">🌅 金光云涌_片中暖金云雾散开转场</option>
@@ -1039,6 +1059,12 @@ class ReelsOverlayPanel {
                                     <option value="prism">💎 钻石棱镜星芒 (Prism)</option>
                                     <option value="prism_bokeh">🌈 幻彩棱镜色散光斑 (Prism Bokeh)</option>
                                     <option value="gold_petals">🕊️ 圣光金色花瓣飘落 (Gold Petals)</option>
+                                    <option value="halo_rim_aura">😇 人物中心神圣呼吸光环 (Sacred Halo)</option>
+                                    <option value="curl_gold_river">🌌 流金星河飘带粒子 (Curl Gold River)</option>
+                                    <option value="holy_feather_drift">🪶 发光天使圣羽飘落 (Holy Feathers)</option>
+                                    <option value="tyndall_god_rays">☀️ 穹顶丁达尔斜射圣光柱 (Tyndall Rays)</option>
+                                    <option value="heartbeat_ripple_sparks">💓 祈祷金光涟漪扩散波 (Heartbeat Ripple)</option>
+                                    <option value="rose_gold_heart_float">🌸 玫瑰金微光爱心升腾 (Rose-Gold Hearts)</option>
                                 </select>
                                 <label>发光闪烁星芒</label><input type="checkbox" id="rop-decor-glow-stars" checked>
                                 <label>飘落雪花/冰晶</label><input type="checkbox" id="rop-decor-snowflakes">
@@ -1646,6 +1672,16 @@ class ReelsOverlayPanel {
                         </summary>
                         <div class="rop-scroll-acc-body">
                             <div class="rop-grid">
+                                <label style="font-weight:700;color:#7dd3fc;">🎬 AE电影滚屏</label>
+                                <select id="rop-scroll-ae-mode" class="rop-select" title="启用 AE 电影级滚屏聚焦与跟读特效（无需开启打字机即可独立生效）">
+                                    <option value="none">经典平滑滚屏 (默认)</option>
+                                    <option value="ae_dof_karaoke_scroll">🎯 AE景深变焦卡拉OK滚屏 (焦点放大·背景柔化)</option>
+                                    <option value="ae_3d_drum_scroll">🎡 AE 3D滚筒透视聚焦滚屏 (曲面滚轮立体聚焦)</option>
+                                    <option value="cinema_dual_focus_scroll">✨ AE双金轨聚焦线+雪花火星滚屏 (电影双轨追光)</option>
+                                    <option value="ae_word_bounce_scroll">🎵 AE逐词音律弹跳滚屏 (当前朗读词波浪跳动)</option>
+                                    <option value="ae_spark_quill_scroll">🪶 AE光刃火花手写引导滚屏 (流金笔锋飞溅星火)</option>
+                                    <option value="ae_ribbon_track_scroll">🎗️ AE流光丝带滑块追踪滚屏 (柔光胶囊行间游走)</option>
+                                </select>
                                 <label style="font-weight:700;color:#fde68a;">开启出字效果</label>
                                 <div style="display:flex;align-items:center;gap:6px;">
                                     <input type="checkbox" id="rop-scroll-tw-enabled">
@@ -3609,7 +3645,8 @@ class ReelsOverlayPanel {
             'rop-scroll-bg-border-enabled', 'rop-scroll-bg-border-sides', 'rop-scroll-bg-border-color', 'rop-scroll-bg-border-width',
             'rop-scroll-bg-border-style', 'rop-scroll-bg-border-opacity',
             'rop-scroll-bg-blur-enabled', 'rop-scroll-bg-blur-amount',
-            // 滚动字幕出字效果
+            // 滚动字幕出字效果 & AE电影滚屏
+            'rop-scroll-ae-mode',
             'rop-scroll-tw-enabled', 'rop-scroll-tw-start', 'rop-scroll-tw-end', 'rop-scroll-tw-speech-sync', 'rop-scroll-tw-reveal-type',
             'rop-scroll-tw-line-track-mode',
             'rop-scroll-tw-hide-unread', 'rop-scroll-tw-unrevealed-opacity',
@@ -6776,9 +6813,9 @@ class ReelsOverlayPanel {
 
         // 面板显示顺序必须与时间线/预览/导出使用的合成栈一致。
         // getOrderedOverlays 会返回底到顶的普通覆层；列表反转后仍保持“顶层在最上”。
-        // 点缀(decor)、画面小图标(sticker)、开场效果(intro_countdown)与邀约电话(is_phone_cta)已在顶部各自独立标签页管理，不混入覆层列表。
+        // 点缀(decor)、画面小图标(sticker)、开场效果(intro_countdown)、邀约电话(is_phone_cta)以及小话视频(xiaohua)/Reels祷告卡(reels_prayer)已在顶部各自独立标签页管理，不混入覆层列表。
         const rawOverlays = this.videoCanvas.getOrderedOverlays?.() || this.videoCanvas.overlayMgr.overlays || [];
-        const overlays = rawOverlays.filter(ov => ov && ov.type !== 'decor' && ov.type !== 'sticker' && !ov.is_phone_cta && !ov.is_intro_countdown && ov.type !== 'intro_countdown');
+        const overlays = rawOverlays.filter(ov => ov && ov.type !== 'decor' && ov.type !== 'sticker' && !ov.is_phone_cta && !ov.is_intro_countdown && ov.type !== 'intro_countdown' && ov._branch_kind !== 'xiaohua' && ov._branch_kind !== 'reels_prayer');
         if (overlays.length === 0) {
             list.innerHTML = '<div class="rop-empty">暂无覆层，点击上方按钮添加</div>';
             return;
@@ -8050,7 +8087,8 @@ class ReelsOverlayPanel {
             // 磨砂模糊
             this._val('rop-scroll-bg-blur-enabled', ov.bg_blur_enabled || false);
             this._val('rop-scroll-bg-blur-amount', ov.bg_blur_amount ?? 10);
-            // ── 出字效果（朗诵打字机 / 手写跟读）──
+            // ── AE 电影级滚屏 & 出字效果（朗诵打字机 / 手写跟读）──
+            this._val('rop-scroll-ae-mode', ov.scroll_ae_mode || 'none');
             this._val('rop-scroll-tw-enabled', ov.scroll_typewriter_enabled === true);
             this._val('rop-scroll-tw-start', ov.scroll_tw_start ?? '');
             this._val('rop-scroll-tw-end', ov.scroll_tw_end ?? '');
@@ -8757,7 +8795,8 @@ class ReelsOverlayPanel {
             // 磨砂模糊
             ov.bg_blur_enabled = this._get('rop-scroll-bg-blur-enabled');
             ov.bg_blur_amount = this._get('rop-scroll-bg-blur-amount');
-            // 出字效果（朗诵写出/打字机）
+            // AE 电影级滚屏 & 出字效果（朗诵写出/打字机）
+            ov.scroll_ae_mode = this._get('rop-scroll-ae-mode') || 'none';
             ov.scroll_typewriter_enabled = !!this._get('rop-scroll-tw-enabled');
             for (const name of ['start', 'end']) {
                 const raw = this.container.querySelector(`#rop-scroll-tw-${name}`)?.value?.trim() || '';
@@ -17102,13 +17141,15 @@ class ReelsDecorPanel {
         const styleEntries = Object.entries(styles);
 
         const catBadgeMap = {
-            dark_particles: { bg: 'linear-gradient(135deg,#090d16,#1e293b)', border: '#475569', text: '#e2e8f0', tag: '🖤黑色' },
-            film_grain:     { bg: 'linear-gradient(135deg,#271c12,#451a03)', border: '#d97706', text: '#fde68a', tag: '🎞️胶片' },
-            stars:          { bg: 'linear-gradient(135deg,#1e1b4b,#3b0764)', border: '#eab308', text: '#fef08a', tag: '🌟星芒' },
-            clouds:         { bg: 'linear-gradient(135deg,#0c4a6e,#38bdf8)', border: '#bae6fd', text: '#f0f9ff', tag: '☁️穿云' },
-            xmas:           { bg: 'linear-gradient(135deg,#14532d,#7f1d1d)', border: '#f87171', text: '#fef9c3', tag: '🎄圣诞' },
-            veterans:       { bg: 'linear-gradient(135deg,#0a1931,#7f1d1d)', border: '#fbbf24', text: '#fef08a', tag: '🇺🇸退伍' },
-            frame:          { bg: 'linear-gradient(135deg,#292524,#44403c)', border: '#d4af37', text: '#fde68a', tag: '⚜️画框' },
+            dynamic_frame:    { bg: 'linear-gradient(135deg,#7f1d1d,#b45309)', border: '#fbbf24', text: '#fef9c3', tag: '🖼️动框' },
+            sacred_particles: { bg: 'linear-gradient(135deg,#312e81,#78350f)', border: '#fde047', text: '#fffbeb', tag: '🕊️圣光' },
+            dark_particles:   { bg: 'linear-gradient(135deg,#090d16,#1e293b)', border: '#475569', text: '#e2e8f0', tag: '🖤黑色' },
+            film_grain:       { bg: 'linear-gradient(135deg,#271c12,#451a03)', border: '#d97706', text: '#fde68a', tag: '🎞️胶片' },
+            stars:            { bg: 'linear-gradient(135deg,#1e1b4b,#3b0764)', border: '#eab308', text: '#fef08a', tag: '🌟星芒' },
+            clouds:           { bg: 'linear-gradient(135deg,#0c4a6e,#38bdf8)', border: '#bae6fd', text: '#f0f9ff', tag: '☁️穿云' },
+            xmas:             { bg: 'linear-gradient(135deg,#14532d,#7f1d1d)', border: '#f87171', text: '#fef9c3', tag: '🎄圣诞' },
+            veterans:         { bg: 'linear-gradient(135deg,#0a1931,#7f1d1d)', border: '#fbbf24', text: '#fef08a', tag: '🇺🇸退伍' },
+            frame:            { bg: 'linear-gradient(135deg,#292524,#44403c)', border: '#d4af37', text: '#fde68a', tag: '⚜️画框' },
         };
 
         const cardsHtml = styleEntries.map(([id, cfg], idx) => {
@@ -17232,7 +17273,9 @@ class ReelsDecorPanel {
                             <div id="rdp-custom-preset-grid" class="rdp-custom-preset-grid"></div>
                         </div>
                         <div class="rdp-cat-bar">
-                            <button type="button" class="rdp-cat-btn active" data-cat="all" style="border:1px solid #6366f1;background:#4f46e5;color:#fff;font-weight:700;">全部 (44)</button>
+                            <button type="button" class="rdp-cat-btn active" data-cat="all" style="border:1px solid #6366f1;background:#4f46e5;color:#fff;font-weight:700;">全部 (${styleEntries.length})</button>
+                            <button type="button" class="rdp-cat-btn" data-cat="dynamic_frame" style="border:1px solid #fbbf24;background:linear-gradient(135deg,#7f1d1d,#b45309);color:#fef9c3;font-weight:700;">🖼️ 动态护脸框 (${styleEntries.filter(([, c]) => c.category === 'dynamic_frame').length})</button>
+                            <button type="button" class="rdp-cat-btn" data-cat="sacred_particles" style="border:1px solid #fde047;background:linear-gradient(135deg,#312e81,#78350f);color:#fffbeb;font-weight:700;">🕊️ 神圣光环粒子 (${styleEntries.filter(([, c]) => c.category === 'sacred_particles').length})</button>
                             <button type="button" class="rdp-cat-btn" data-cat="clouds" style="border:1px solid #38bdf8;background:linear-gradient(135deg,#0c4a6e,#0284c7);color:#f0f9ff;">☁️ 穿云/云雾 (4)</button>
                             <button type="button" class="rdp-cat-btn" data-cat="dark_particles" style="border:1px solid #475569;background:#1e293b;color:#e2e8f0;">🖤 黑色&粒子 (8)</button>
                             <button type="button" class="rdp-cat-btn" data-cat="film_grain" style="border:1px solid #b45309;background:#271c12;color:#fde68a;">🎞️ 电影颗粒 (10)</button>
@@ -17267,6 +17310,12 @@ class ReelsDecorPanel {
                                 <option value="prism">💎 钻石棱镜星芒 (Prism)</option>
                                 <option value="prism_bokeh">🌈 幻彩棱镜色散光斑 (Prism Bokeh)</option>
                                 <option value="gold_petals">🕊️ 圣光金色花瓣飘落 (Gold Petals)</option>
+                                <option value="halo_rim_aura">😇 人物中心神圣呼吸光环 (Sacred Halo)</option>
+                                <option value="curl_gold_river">🌌 流金星河飘带粒子 (Curl Gold River)</option>
+                                <option value="holy_feather_drift">🪶 发光天使圣羽飘落 (Holy Feathers)</option>
+                                <option value="tyndall_god_rays">☀️ 穹顶丁达尔斜射圣光柱 (Tyndall Rays)</option>
+                                <option value="heartbeat_ripple_sparks">💓 祈祷金光涟漪扩散波 (Heartbeat Ripple)</option>
+                                <option value="rose_gold_heart_float">🌸 玫瑰金微光爱心升腾 (Rose-Gold Hearts)</option>
                             </select>
                             <label>🌟 启用发光闪烁星芒</label><input type="checkbox" id="rdp-glow-stars">
                             <label>❄️ 启用漫天飘雪与冰晶</label><input type="checkbox" id="rdp-snowflakes">

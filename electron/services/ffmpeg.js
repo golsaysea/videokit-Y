@@ -1836,10 +1836,21 @@ async function batchCut(filePath, segments, outputDir, precise = true) {
         if (end - start <= 0) continue;
         const clipDur = Math.max(0.05, end - start);
 
-        // 文件名：序号_名称
-        const safeName = (seg.name || `片段${i + 1}`).replace(/[/\\:*?"<>|]/g, '_');
+        // 文件名：序号_名称（清理换行与非法字符，安全截断避免长句字幕触发 Windows MAX_PATH 路径超长）
+        const safeName = String(seg.name || `片段${i + 1}`)
+            .replace(/[\r\n\t]+/g, ' ')
+            .replace(/[/\\:*?"<>|]/g, '_')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 60)
+            .replace(/[. ]+$/g, '') || `片段${i + 1}`;
         const idx = String(i + 1).padStart(2, '0');
-        const outputFilename = `${idx}_${safeName}${ext}`;
+        const mp4FaststartExts = new Set(['.mp4', '.mov', '.m4v']);
+        const outExt = precise
+            ? (mp4FaststartExts.has(ext) || ext === '.mkv' ? ext : '.mp4')
+            : (ext || '.mp4');
+        const useFaststart = mp4FaststartExts.has(outExt);
+        const outputFilename = `${idx}_${safeName}${outExt}`;
         const outputPath = path.join(cutOutputDir, outputFilename);
 
         let args;
@@ -1862,10 +1873,10 @@ async function batchCut(filePath, segments, outputDir, precise = true) {
             args.push(
                 '-c:v', 'libx264', '-crf', '18', '-preset', 'fast', '-pix_fmt', 'yuv420p',
                 '-avoid_negative_ts', 'make_zero',
-                '-shortest',
-                '-movflags', '+faststart',
-                outputPath
+                '-shortest'
             );
+            if (useFaststart) args.push('-movflags', '+faststart');
+            args.push(outputPath);
         } else {
             // 快速模式：stream copy（使用 -t 持续时长而非 -to，并重生 PTS 减少音画起止偏差）
             args = [
@@ -1875,10 +1886,10 @@ async function batchCut(filePath, segments, outputDir, precise = true) {
                 '-i', filePath,
                 '-t', clipDur.toFixed(3),
                 '-c', 'copy',
-                '-avoid_negative_ts', 'make_zero',
-                '-movflags', '+faststart',
-                outputPath
+                '-avoid_negative_ts', 'make_zero'
             ];
+            if (useFaststart) args.push('-movflags', '+faststart');
+            args.push(outputPath);
         }
 
         await runCommand('ffmpeg', args);

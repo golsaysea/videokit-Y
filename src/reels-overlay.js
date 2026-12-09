@@ -953,6 +953,16 @@ function createSolidMaskOverlay(opts = {}) {
     };
 }
 
+const AE_SCROLL_MODES = [
+    { id: 'none',                     name: '经典平滑滚屏 (默认)' },
+    { id: 'ae_dof_karaoke_scroll',    name: '🎯 AE景深变焦卡拉OK滚屏 (焦点放大·背景柔化)' },
+    { id: 'ae_3d_drum_scroll',        name: '🎡 AE 3D滚筒透视聚焦滚屏 (曲面滚轮立体聚焦)' },
+    { id: 'cinema_dual_focus_scroll', name: '✨ AE双金轨聚焦线+雪花火星滚屏 (电影双轨追光)' },
+    { id: 'ae_word_bounce_scroll',    name: '🎵 AE逐词音律弹跳滚屏 (当前朗读词波浪跳动)' },
+    { id: 'ae_spark_quill_scroll',    name: '🪶 AE光刃火花手写引导滚屏 (流金笔锋飞溅星火)' },
+    { id: 'ae_ribbon_track_scroll',   name: '🎗️ AE流光丝带滑块追踪滚屏 (柔光胶囊行间游走)' },
+];
+
 /**
  * 创建滚动字幕覆层对象。
  * x/y/w/h 用作裁切区域（可见窗口），文本在其中滚动。
@@ -1181,6 +1191,10 @@ function createScrollOverlay(opts = {}) {
         scroll_focus_flow_enabled: opts.scroll_focus_flow_enabled ?? false, // 首行从卡片中部焦点区起滚、末行停在焦点区
         scroll_focus_start_pct: opts.scroll_focus_start_pct ?? 42, // 首行起滚高度位置 (占正文区高度 %)
         scroll_focus_end_pct: opts.scroll_focus_end_pct ?? 54,     // 末行停止高度位置 (占正文区高度 %)
+        // ── AE 电影级滚屏动效模式 ──
+        scroll_ae_mode: opts.scroll_ae_mode || 'none',
+        scroll_ae_particle_mode: opts.scroll_ae_particle_mode || 'none', // 'none' | 'festive_snow_sparks'
+        scroll_ae_ribbon_color: opts.scroll_ae_ribbon_color || '#F59E0B',
         // 动画
         transition_preset: opts.transition_preset || 'none',
         transition_duration: opts.transition_duration || 0.35,
@@ -10672,7 +10686,7 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
                         edgeFeatherPx: effectiveEdgeFeather,
                         innerAccentColor: _bgStyleCfg?.innerAccentColor || null,
                     });
-                } else if (_bgStyle !== 'solid' && typeof ReelsBrushEngine !== 'undefined' && ReelsBrushEngine.drawThemedCardBackground) {
+                } else if (_bgStyle !== 'solid' && _bgStyle !== 'vn_lantern_silk_card' && typeof ReelsBrushEngine !== 'undefined' && ReelsBrushEngine.drawThemedCardBackground) {
                     ReelsBrushEngine.drawThemedCardBackground(targetCtx, x, y, w, h, _cardRad, {
                         shape: _cardShape,
                         style: _bgStyle,
@@ -10787,6 +10801,10 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
             offsetY: parseFloat(ov.bg_top_mascot_offset_y ?? 0),
             speed: parseFloat(ov.bg_top_mascot_speed ?? 100) / 100,
         });
+    }
+    // ── 暖金丝绸祈福宫灯卡专属灯笼流苏装饰 (vn_lantern_silk_card) ──
+    if (ov.bg_style === 'vn_lantern_silk_card' && _bgEnabled && !ov.bg_fullscreen) {
+        _drawSilkLanternCardAccents(ctx, _cardX, _cardY, _cardW, _cardH, currentTime);
     }
     const _bodyPadHForFeather = ov.scroll_body_bg_enabled ? Math.max(0, parseFloat(ov.scroll_body_bg_pad_h ?? 16)) : 6;
     const _bodyPadTForFeather = ov.scroll_body_bg_enabled ? Math.max(0, parseFloat(ov.scroll_body_bg_pad_top ?? 10)) : 6;
@@ -13022,6 +13040,12 @@ function _drawScrollTextBlock(ctx, ov, lines, textX, textY, textW, lineHeight, f
         }
     }
 
+    // ── AE 电影级滚屏动效模式（6款：景深变焦 / 3D滚筒 / 双金轨雪花火星 / 逐词弹跳 / 光刃火花手写 / 流光丝带追踪）──
+    if (ov.scroll_ae_mode && ov.scroll_ae_mode !== 'none' && lines.length > 0) {
+        _renderAeScrollModeBody(ctx, ov, lines, textX, drawY, textW, lineHeight, fontSize, align, bLetterSpacing, twContext);
+        return;
+    }
+
     // ── 出字效果（朗诵打字机/手写跟读模式）──
     if (shouldRenderScrollTw && lines.length > 0) {
         _renderScrollTypewriterBody(ctx, ov, lines, textX, drawY, textW, lineHeight, fontSize, align, bLetterSpacing, twContext);
@@ -13094,6 +13118,411 @@ function _drawScrollTextBlock(ctx, ov, lines, textX, textY, textW, lineHeight, f
             }
         }
         yc += lineHeight;
+    }
+}
+
+/**
+ * 暖金丝绸祈福宫灯卡专属双侧摇曳宫灯与金边纹饰 (vn_lantern_silk_card)
+ */
+function _drawSilkLanternCardAccents(ctx, cx, cy, cw, ch, currentTime = 0) {
+    ctx.save();
+    // Soft warm amber silk top inner glow
+    if (typeof ctx.createRadialGradient === 'function') {
+        const rg = ctx.createRadialGradient(cx + cw * 0.5, cy + 28, 8, cx + cw * 0.5, cy + 28, cw * 0.62);
+        rg.addColorStop(0, 'rgba(253, 224, 71, 0.26)');
+        rg.addColorStop(0.55, 'rgba(217, 119, 6, 0.10)');
+        rg.addColorStop(1, 'rgba(217, 119, 6, 0)');
+        ctx.fillStyle = rg;
+        ctx.fillRect(cx, cy, cw, Math.min(ch, cw * 0.65));
+    }
+    // Delicate double gold inset silk corner brackets
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+    ctx.lineWidth = 2.2;
+    const inset = 12;
+    const arm = 26;
+    for (const [bx, by, sx, sy] of [
+        [cx + inset, cy + inset, 1, 1],
+        [cx + cw - inset, cy + inset, -1, 1],
+        [cx + inset, cy + ch - inset, 1, -1],
+        [cx + cw - inset, cy + ch - inset, -1, -1],
+    ]) {
+        ctx.beginPath();
+        ctx.moveTo(bx, by + sy * arm);
+        ctx.lineTo(bx, by);
+        ctx.lineTo(bx + sx * arm, by);
+        ctx.stroke();
+    }
+    // Left & right swaying warm-gold silk prayer lanterns at top corners
+    const t = Number(currentTime) || 0;
+    for (let side = 0; side < 2; side++) {
+        const lx = side === 0 ? cx + 38 : cx + cw - 38;
+        const ly = cy + 6;
+        const sway = Math.sin(t * 2.1 + side * 1.4) * 0.11;
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(sway);
+        // Hanging gold cord
+        ctx.strokeStyle = '#FDE047';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, 22);
+        ctx.stroke();
+        // Lantern glow aura
+        if (typeof ctx.createRadialGradient === 'function') {
+            const lg = ctx.createRadialGradient(0, 38, 2, 0, 38, 34);
+            lg.addColorStop(0, 'rgba(254, 240, 138, 0.72)');
+            lg.addColorStop(0.5, 'rgba(239, 68, 68, 0.28)');
+            lg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+            ctx.fillStyle = lg;
+            ctx.beginPath();
+            ctx.arc(0, 38, 34, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        // Crimson-gold lantern body
+        ctx.fillStyle = '#DC2626';
+        ctx.strokeStyle = '#FACC15';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 38, 17, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Gold ribs & caps
+        ctx.beginPath();
+        ctx.ellipse(0, 38, 8, 14, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#F59E0B';
+        ctx.fillRect(-9, 22, 18, 4);
+        ctx.fillRect(-8, 50, 16, 4);
+        // Swaying silk tassel
+        ctx.strokeStyle = '#FDE047';
+        ctx.lineWidth = 1.6;
+        for (const tx of [-3, 0, 3]) {
+            ctx.beginPath();
+            ctx.moveTo(tx, 54);
+            ctx.quadraticCurveTo(tx + sway * 18, 64, tx + sway * 26, 74);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+    ctx.restore();
+}
+
+/**
+ * 6 款 AE 电影级滚屏正文渲染器 (ae_dof_karaoke_scroll / ae_3d_drum_scroll / cinema_dual_focus_scroll / ae_word_bounce_scroll / ae_spark_quill_scroll / ae_ribbon_track_scroll)
+ */
+function _renderAeScrollModeBody(ctx, ov, lines, textX, drawY, textW, lineHeight, fontSize, align, bLetterSpacing, twContext) {
+    const mode = String(ov.scroll_ae_mode || 'none');
+    const now = Number(twContext?.currentTime) || 0;
+    const progress = Math.max(0, Math.min(1, Number(twContext?.progress ?? 0)));
+    const worldCurY = twContext ? Number(twContext.drawCurY) : drawY;
+    const worldClipTop = twContext ? Number(twContext.bodyClipTop) : drawY;
+    const worldClipBot = twContext ? Number(twContext.bodyClipBot) : (drawY + Math.min(lines.length, 6) * lineHeight);
+    const clipSpan = Math.max(lineHeight * 1.5, worldClipBot - worldClipTop);
+    const focusPct = Math.max(0.2, Math.min(0.8, Number(ov.scroll_focus_start_pct ?? 46) / 100));
+    const worldFocusY = worldClipTop + clipSpan * focusPct;
+    // Map worldFocusY into current drawing coordinate space (works identically on feather offscreen canvas & direct ctx)
+    const localFocusY = drawY + (worldFocusY - worldCurY);
+
+    const baseColor = ov.color || '#FFFFFF';
+    const activeColor = ov.scroll_tw_active_color || '#FDE047';
+    const ribbonColor = ov.scroll_ae_ribbon_color || '#F59E0B';
+    const useStroke = Boolean(ov.use_stroke && (ov.stroke_width || 0) > 0);
+    const strokeW = parseFloat(ov.stroke_width || 2) * 2;
+    const strokeCol = ov.stroke_color || '#000000';
+    const gradDir = ov.scroll_body_gradient_direction || ov.scroll_gradient_direction || 'horizontal';
+
+    // Determine closest focus line index & smooth fractional line progress
+    let focusIdx = 0;
+    let minAbsDist = Infinity;
+    const lineDists = lines.map((_, li) => {
+        const worldLineCenter = worldCurY + (li + 0.5) * lineHeight;
+        const d = (worldLineCenter - worldFocusY) / Math.max(1, lineHeight);
+        if (Math.abs(d) < minAbsDist) {
+            minAbsDist = Math.abs(d);
+            focusIdx = li;
+        }
+        return d;
+    });
+    // Word progress across the currently focused line [0..1]
+    const rawLineFrac = 0.5 - (lineDists[focusIdx] || 0);
+    const lineReadFrac = Math.max(0.05, Math.min(1, ov.scroll_static ? ((progress * lines.length) - Math.floor(progress * lines.length) || 0.65) : rawLineFrac));
+    if (ov.scroll_static && lines.length > 0) {
+        focusIdx = Math.min(lines.length - 1, Math.max(0, Math.floor(progress * lines.length)));
+    }
+
+    // ── Mode-level Background Overlays (Dual Gold Rails / Snow Sparks / Gliding Silk Ribbon) ──
+    if (mode === 'cinema_dual_focus_scroll' || ov.scroll_ae_particle_mode === 'festive_snow_sparks') {
+        ctx.save();
+        // Embedded festive snow & warm ember sparks inside scroll viewport
+        const pCount = 26;
+        const winTop = localFocusY - clipSpan * 0.5;
+        for (let pi = 0; pi < pCount; pi++) {
+            const h1 = _decorHash(pi * 11.3 + 7.1);
+            const h2 = _decorHash(pi * 23.7 + 19.9);
+            const h3 = _decorHash(pi * 37.1 + 43.3);
+            const isGoldSpark = pi % 2 === 0;
+            const px = textX + ((h1 * textW + Math.sin(now * (1.1 + h2) + pi) * 22) % textW + textW) % textW;
+            const speedY = isGoldSpark ? -(30 + h3 * 38) : (26 + h2 * 34);
+            const py = winTop + (((h2 * clipSpan + now * speedY) % clipSpan) + clipSpan) % clipSpan;
+            const pr = (1.6 + h3 * 2.8);
+            ctx.globalAlpha = (0.35 + 0.55 * (0.5 + 0.5 * Math.sin(now * 3.2 + pi)));
+            ctx.fillStyle = isGoldSpark ? (pi % 4 === 0 ? '#F59E0B' : '#FEF08A') : '#E0F2FE';
+            ctx.beginPath();
+            ctx.arc(px, py, pr, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    if (mode === 'cinema_dual_focus_scroll') {
+        const railHalfH = lineHeight * 0.62;
+        const railTopY = localFocusY - railHalfH;
+        const railBotY = localFocusY + railHalfH;
+        const railX = textX + textW * 0.04;
+        const railW = textW * 0.92;
+
+        ctx.save();
+        // Soft spotlight band between dual gold rails
+        if (typeof ctx.createLinearGradient === 'function') {
+            const bandG = ctx.createLinearGradient(railX, railTopY, railX + railW, railTopY);
+            bandG.addColorStop(0, 'rgba(245, 158, 11, 0)');
+            bandG.addColorStop(0.18, 'rgba(245, 158, 11, 0.16)');
+            bandG.addColorStop(0.5, 'rgba(254, 240, 138, 0.24)');
+            bandG.addColorStop(0.82, 'rgba(245, 158, 11, 0.16)');
+            bandG.addColorStop(1, 'rgba(245, 158, 11, 0)');
+            ctx.fillStyle = bandG;
+            ctx.fillRect(railX, railTopY, railW, railBotY - railTopY);
+        }
+        for (const ry of [railTopY, railBotY]) {
+            if (typeof ctx.createLinearGradient === 'function') {
+                const rg = ctx.createLinearGradient(railX, ry, railX + railW, ry);
+                rg.addColorStop(0, 'rgba(253, 224, 71, 0)');
+                rg.addColorStop(0.2, 'rgba(245, 158, 11, 0.85)');
+                rg.addColorStop(0.5, '#FFFBEB');
+                rg.addColorStop(0.8, 'rgba(245, 158, 11, 0.85)');
+                rg.addColorStop(1, 'rgba(253, 224, 71, 0)');
+                ctx.strokeStyle = rg;
+            } else {
+                ctx.strokeStyle = '#FACC15';
+            }
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(railX, ry);
+            ctx.lineTo(railX + railW, ry);
+            ctx.stroke();
+
+            // Center diamond focus tick
+            const midX = railX + railW * 0.5;
+            ctx.fillStyle = '#FEF08A';
+            ctx.beginPath();
+            ctx.moveTo(midX, ry - 5);
+            ctx.lineTo(midX + 6, ry);
+            ctx.lineTo(midX, ry + 5);
+            ctx.lineTo(midX - 6, ry);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    if (mode === 'ae_ribbon_track_scroll' && lines[focusIdx]) {
+        const focusLine = String(lines[focusIdx] || '');
+        const lw = Math.max(60, ctx.measureText(focusLine).width);
+        const lx = _alignX(ctx, focusLine, textX, textW, align, bLetterSpacing);
+        const padX = 24;
+        const pillH = lineHeight * 0.96;
+        const targetY = drawY + focusIdx * lineHeight + (lineHeight - pillH) * 0.5 + fontSize * 0.12;
+        const rx = lx - padX;
+        const rw = lw + padX * 2;
+        const rad = Math.min(pillH * 0.5, 22);
+
+        ctx.save();
+        ctx.fillStyle = _withAlpha(ribbonColor, 0.30);
+        _roundRect(ctx, rx, targetY, rw, pillH, rad);
+        ctx.fill();
+
+        ctx.save();
+        ctx.clip();
+        if (typeof ctx.createLinearGradient === 'function') {
+            const sweep = rx - 60 + (((now * 0.9) % 1.5) / 1.5) * (rw + 120);
+            const sg = ctx.createLinearGradient(sweep - 40, targetY, sweep + 40, targetY + 30);
+            sg.addColorStop(0, 'rgba(255,255,255,0)');
+            sg.addColorStop(0.5, 'rgba(255,251,235,0.42)');
+            sg.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = sg;
+            ctx.fillRect(rx, targetY, rw, pillH);
+        }
+        ctx.restore();
+
+        ctx.strokeStyle = _withAlpha('#FDE68A', 0.82);
+        ctx.lineWidth = 2.0;
+        _roundRect(ctx, rx, targetY, rw, pillH, rad);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // Helper to draw a single line or word with optional shadow + stroke + fill
+    const drawTextPiece = (str, x, y, fillVal, pieceW, highlightGlow = false) => {
+        if (!str) return;
+        if (ov.shadow_enabled || highlightGlow) {
+            ctx.save();
+            ctx.shadowColor = highlightGlow
+                ? _withAlpha(activeColor, 0.65)
+                : _withAlpha(ov.shadow_color || '#000000', (ov.shadow_opacity || 120) / 255);
+            ctx.shadowBlur = highlightGlow ? Math.max(12, parseFloat(ov.shadow_blur || 4)) : parseFloat(ov.shadow_blur || 4);
+            ctx.shadowOffsetX = highlightGlow ? 0 : parseFloat(ov.scroll_shadow_x ?? ov.shadow_offset_x ?? 2);
+            ctx.shadowOffsetY = highlightGlow ? 0 : parseFloat(ov.scroll_shadow_y ?? ov.shadow_offset_y ?? 2);
+            ctx.fillStyle = _resolveOverlayTextFill(ctx, fillVal, x, y, fontSize, pieceW, gradDir);
+            ctx.fillText(str, x, y);
+            ctx.restore();
+        }
+        if (useStroke) {
+            ctx.save();
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = strokeW;
+            ctx.lineJoin = 'round';
+            ctx.miterLimit = 2;
+            ctx.strokeText(str, x, y);
+            ctx.restore();
+        }
+        ctx.fillStyle = _resolveOverlayTextFill(ctx, fillVal, x, y, fontSize, pieceW, gradDir);
+        ctx.fillText(str, x, y);
+    };
+
+    // ── Per-line AE Transform & Karaoke Word Rendering ──
+    for (let li = 0; li < lines.length; li++) {
+        const line = lines[li] || '';
+        if (!line.trim()) continue;
+
+        const dist = ov.scroll_static ? (li - focusIdx) : lineDists[li];
+        const absDist = Math.abs(dist);
+        const isFocus = li === focusIdx && absDist < 1.15;
+        const baseY = drawY + li * lineHeight + fontSize;
+        const lineW = Math.max(1, ctx.measureText(line).width);
+        const lx = _alignX(ctx, line, textX, textW, align, bLetterSpacing);
+        const lineCx = lx + lineW * 0.5;
+        const lineCy = drawY + (li + 0.5) * lineHeight;
+
+        let scaleX = 1.0;
+        let scaleY = 1.0;
+        let dy = 0;
+        let alpha = 1.0;
+        let blurPx = 0;
+
+        if (mode === 'ae_dof_karaoke_scroll') {
+            const focusBell = Math.max(0, 1 - absDist / 1.15);
+            const sc = 0.88 + 0.26 * focusBell;
+            scaleX = sc;
+            scaleY = sc;
+            alpha = 0.36 + 0.64 * focusBell;
+            blurPx = isFocus ? 0 : Math.min(3.2, absDist * 1.35);
+        } else if (mode === 'ae_3d_drum_scroll') {
+            const theta = Math.max(-1.32, Math.min(1.32, dist * 0.25));
+            if (Math.abs(theta) >= 1.30) continue;
+            const drumR = lineHeight * 4.0;
+            dy = (Math.sin(theta) * drumR) - (dist * lineHeight);
+            const cosT = Math.max(0.2, Math.cos(theta));
+            scaleX = 0.74 + 0.26 * cosT;
+            scaleY = cosT;
+            alpha = Math.pow(cosT, 1.35);
+        } else if (mode === 'cinema_dual_focus_scroll') {
+            const focusBell = Math.max(0, 1 - absDist / 1.05);
+            scaleX = 0.94 + 0.14 * focusBell;
+            scaleY = scaleX;
+            alpha = 0.44 + 0.56 * focusBell;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = (ctx.globalAlpha || 1) * alpha;
+        if (blurPx > 0.4 && !ov._exporting && typeof ctx.filter === 'string') {
+            ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+        }
+        if (scaleX !== 1 || scaleY !== 1 || dy !== 0) {
+            ctx.translate(lineCx, lineCy + dy);
+            ctx.scale(scaleX, scaleY);
+            ctx.translate(-lineCx, -lineCy);
+        }
+
+        if (isFocus && (mode === 'ae_word_bounce_scroll' || mode === 'ae_dof_karaoke_scroll')) {
+            // Per-word karaoke / rhythmic bounce on the focused line
+            const words = line.split(/(\s+)/).filter(Boolean);
+            const nonSpaceCount = Math.max(1, words.filter(t => !/^\s+$/.test(t)).length);
+            const activeWordOrd = Math.min(nonSpaceCount - 1, Math.floor(lineReadFrac * nonSpaceCount));
+            let cursorX = lx;
+            let ord = 0;
+            for (const tok of words) {
+                const tw = ctx.measureText(tok).width;
+                if (/^\s+$/.test(tok)) {
+                    cursorX += tw;
+                    continue;
+                }
+                const isActWord = ord === activeWordOrd;
+                const isReadWord = ord < activeWordOrd;
+                const wordWave = (mode === 'ae_word_bounce_scroll' && isActWord)
+                    ? -fontSize * 0.20 * (0.55 + 0.45 * Math.abs(Math.sin(now * 9.0)))
+                    : 0;
+                const wScale = (mode === 'ae_word_bounce_scroll' && isActWord) ? 1.15 : 1.0;
+
+                ctx.save();
+                if (wScale !== 1 || wordWave !== 0) {
+                    const wcx = cursorX + tw * 0.5;
+                    const wcy = baseY - fontSize * 0.35 + wordWave;
+                    ctx.translate(wcx, wcy);
+                    ctx.scale(wScale, wScale);
+                    ctx.translate(-wcx, -(baseY - fontSize * 0.35));
+                }
+                const wColor = (isActWord || (mode === 'ae_dof_karaoke_scroll' && isReadWord)) ? activeColor : baseColor;
+                drawTextPiece(tok, cursorX, baseY, wColor, tw, isActWord);
+                ctx.restore();
+
+                cursorX += tw;
+                ord++;
+            }
+        } else if (isFocus && mode === 'ae_spark_quill_scroll') {
+            // Base unread line + progressive golden sweep + optical light-blade spark quill tip
+            drawTextPiece(line, lx, baseY, baseColor, lineW, false);
+            const sweepW = lineW * lineReadFrac;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(lx - 6, drawY + li * lineHeight - 10, sweepW + 12, lineHeight + 24);
+            ctx.clip();
+            drawTextPiece(line, lx, baseY, activeColor, lineW, true);
+            ctx.restore();
+
+            // Glowing golden laser underline & spark nib at tipX
+            const tipX = lx + sweepW;
+            const tipY = baseY + fontSize * 0.16;
+            ctx.save();
+            ctx.strokeStyle = activeColor;
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.moveTo(lx, tipY);
+            ctx.lineTo(tipX, tipY);
+            ctx.stroke();
+
+            for (let si = 0; si < 7; si++) {
+                const spPhase = ((now * 3.8 + si * 0.27) % 1);
+                const ang = -Math.PI * (0.15 + _decorHash(si * 13.7) * 0.75);
+                const sx = tipX + Math.cos(ang) * spPhase * 26 - spPhase * 8;
+                const sy = tipY + Math.sin(ang) * spPhase * 22 + spPhase * spPhase * 18;
+                ctx.globalAlpha = (1 - spPhase) * 0.9;
+                ctx.fillStyle = si % 2 === 0 ? '#FFFFFF' : activeColor;
+                ctx.beginPath();
+                ctx.arc(sx, sy, 2.6 * (1 - spPhase * 0.5), 0, Math.PI * 2);
+                ctx.fill();
+            }
+            _drawGlowingStar(ctx, tipX, tipY - 2, 13, '#FFFFFF', activeColor, 1.2, 4, now * 3);
+            ctx.restore();
+        } else {
+            const lineCol = isFocus ? activeColor : baseColor;
+            drawTextPiece(line, lx, baseY, lineCol, lineW, isFocus);
+        }
+
+        if (blurPx > 0.4 && typeof ctx.filter === 'string') {
+            ctx.filter = 'none';
+        }
+        ctx.restore();
     }
 }
 
@@ -15508,6 +15937,12 @@ const ReelsBrushEngine = {
             label: '🍷 勃艮第酒红丝绒烫金框 (深酒红丝绒+古香槟金双框+常青角饰)',
             tileStyle: null,
             baseColor: '#4A0B18',
+            tornEdge: false,
+        },
+        vn_lantern_silk_card: {
+            label: '🏮 暖金丝绸祈福宫灯长卷 (双侧摇曳红金丝绸宫灯+鎏金角纹)',
+            tileStyle: null,
+            baseColor: '#3B0A10',
             tornEdge: false,
         },
         xmas_royal_tartan_plaid: {
@@ -23094,13 +23529,15 @@ const ReelsBrushEngine = {
 // ═══════════════════════════════════════════════════════
 
 const DECOR_OVERLAY_CATEGORIES = [
-    { id: 'dark_particles', name: '🖤 黑色氛围模板 & 飘浮粒子 (7款)' },
-    { id: 'film_grain',     name: '🎞️ 电影颗粒 & 回忆质感 (7款)' },
-    { id: 'stars',          name: '🌟 发光星芒 & 梦幻光斑 (6款)' },
-    { id: 'clouds',         name: '☁️ 穿云转场 & 云雾噪波 (4款)' },
-    { id: 'xmas',           name: '🎄 圣诞节限定点缀 (5款)' },
-    { id: 'veterans',       name: '🇺🇸 美国退伍军人节限定 (4款)' },
-    { id: 'frame',          name: '⚜️ 复古画框 & 边缘装饰 (5款)' },
+    { id: 'dynamic_frame',    name: '🖼️ 动态护脸边框 (10款)' },
+    { id: 'sacred_particles', name: '🕊️ 神圣光环 & 流金粒子 (6款)' },
+    { id: 'dark_particles',   name: '🖤 黑色氛围模板 & 飘浮粒子 (8款)' },
+    { id: 'film_grain',       name: '🎞️ 电影颗粒 & 回忆质感 (10款)' },
+    { id: 'stars',            name: '🌟 发光星芒 & 梦幻光斑 (7款)' },
+    { id: 'clouds',           name: '☁️ 穿云转场 & 云雾噪波 (4款)' },
+    { id: 'xmas',             name: '🎄 圣诞节限定点缀 (8款)' },
+    { id: 'veterans',         name: '🇺🇸 美国退伍军人节限定 (4款)' },
+    { id: 'frame',            name: '⚜️ 复古画框 & 边缘装饰 (6款)' },
 ];
 
 const DECOR_OVERLAY_STYLES = {
@@ -23902,6 +24339,249 @@ const DECOR_OVERLAY_STYLES = {
         floating_particles: false,
         layout: 'top_bottom',
         density: 58,
+        center_clear: 68,
+    },
+
+    // ── H. 🖼️ 1080p 原生高清动态护脸边框 (10款 · 云端爆款动态边框高清矢量重制) ──
+    dyn_crimson_dual_comet_frame: {
+        name: '☄️ 绯红鎏金双彗星追光流光框 (E-949同款)',
+        category: 'dynamic_frame',
+        color1: '#F59E0B',
+        color2: '#EF4444',
+        glow_stars: true,
+        snowflakes: false,
+        corner_ornaments: false,
+        edge_garland: false,
+        floating_particles: false,
+        layout: 'edges_only',
+        density: 45,
+        center_clear: 76,
+    },
+    dyn_xmas_baubles_bells_curtain: {
+        name: '🎄 垂吊五彩圣诞球与摇摆金铃顶帘框 (E-950同款)',
+        category: 'dynamic_frame',
+        color1: '#DC2626',
+        color2: '#FDE047',
+        glow_stars: true,
+        snowflakes: true,
+        corner_ornaments: false,
+        edge_garland: false,
+        floating_particles: false,
+        layout: 'top_bottom',
+        density: 48,
+        center_clear: 74,
+    },
+    dyn_crimson_crystal_snowflake_frame: {
+        name: '❄️ 绯红金边雪花与水晶吊坠框 (E-948同款)',
+        category: 'dynamic_frame',
+        color1: '#E11D48',
+        color2: '#E0F2FE',
+        glow_stars: true,
+        snowflakes: true,
+        corner_ornaments: false,
+        edge_garland: false,
+        floating_particles: false,
+        layout: 'edges_only',
+        density: 52,
+        center_clear: 74,
+    },
+    dyn_rosegold_heart_faceguard: {
+        name: '💖 四周护脸玫瑰金呼吸爱心光框 (E-257同款)',
+        category: 'dynamic_frame',
+        color1: '#FB7185',
+        color2: '#FDE68A',
+        glow_stars: true,
+        snowflakes: false,
+        corner_ornaments: false,
+        edge_garland: false,
+        floating_particles: false,
+        layout: 'edges_only',
+        density: 50,
+        center_clear: 76,
+    },
+    dyn_golden_cross_star_faceguard: {
+        name: '✝️ 四周护脸鎏金十字星光框 (E-247同款)',
+        category: 'dynamic_frame',
+        color1: '#FBBF24',
+        color2: '#FFFBEB',
+        glow_stars: true,
+        snowflakes: false,
+        corner_ornaments: false,
+        edge_garland: false,
+        floating_particles: true,
+        particle_mode: 'dust',
+        layout: 'edges_only',
+        density: 46,
+        center_clear: 76,
+    },
+    dyn_angel_wings_faceguard: {
+        name: '🪽 双侧发光天使羽翼呼吸护脸框 (E-265同款)',
+        category: 'dynamic_frame',
+        color1: '#FEF08A',
+        color2: '#FFFFFF',
+        glow_stars: true,
+        snowflakes: false,
+        corner_ornaments: false,
+        edge_garland: false,
+        floating_particles: false,
+        layout: 'edges_only',
+        density: 42,
+        center_clear: 75,
+    },
+    dyn_rosary_pearl_star_curtain: {
+        name: '📿 圣金珍珠念珠链+顶部星辰垂帘框 (E-392同款)',
+        category: 'dynamic_frame',
+        color1: '#FDE047',
+        color2: '#FFFDF7',
+        glow_stars: true,
+        snowflakes: false,
+        corner_ornaments: false,
+        edge_garland: false,
+        floating_particles: false,
+        layout: 'edges_only',
+        density: 46,
+        center_clear: 74,
+    },
+    dyn_diamond_marquee_border: {
+        name: '💎 钻石切面跑马灯闪烁细框 (星钻追光框)',
+        category: 'dynamic_frame',
+        color1: '#BAE6FD',
+        color2: '#FEF9C3',
+        glow_stars: false,
+        snowflakes: false,
+        corner_ornaments: false,
+        edge_garland: false,
+        floating_particles: false,
+        layout: 'edges_only',
+        density: 50,
+        center_clear: 78,
+    },
+    dyn_stained_glass_rose_arch: {
+        name: '⛪ 圣殿彩绘玫瑰花窗顶拱框',
+        category: 'dynamic_frame',
+        color1: '#F59E0B',
+        color2: '#38BDF8',
+        glow_stars: false,
+        snowflakes: false,
+        corner_ornaments: false,
+        edge_garland: false,
+        dark_vignette: 26,
+        dark_tint: '#09060F',
+        floating_particles: true,
+        particle_mode: 'dust',
+        layout: 'edges_only',
+        density: 44,
+        center_clear: 74,
+    },
+    dyn_silk_palace_lantern_frame: {
+        name: '🏮 暖金祈福宫灯流苏护脸框',
+        category: 'dynamic_frame',
+        color1: '#EF4444',
+        color2: '#FACC15',
+        glow_stars: true,
+        snowflakes: false,
+        corner_ornaments: false,
+        edge_garland: false,
+        floating_particles: true,
+        particle_mode: 'embers',
+        layout: 'edges_only',
+        density: 44,
+        center_clear: 75,
+    },
+
+    // ── I. 🕊️ 神圣光环 & 流金粒子特效 (6款 · Remotion 级光学粒子高清原生内置) ──
+    halo_rim_aura: {
+        name: '😇 人物中心神圣呼吸光环 + 边缘金雾',
+        category: 'sacred_particles',
+        color1: '#FDE047',
+        color2: '#FFFBEB',
+        glow_stars: true,
+        snowflakes: false,
+        corner_ornaments: false,
+        edge_garland: false,
+        dark_vignette: 34,
+        dark_tint: '#0C0803',
+        floating_particles: true,
+        particle_mode: 'halo_rim_aura',
+        layout: 'edges_and_float',
+        density: 58,
+        center_clear: 62,
+    },
+    curl_gold_river: {
+        name: '🌌 流金星河飘带粒子 (Curl-Noise流金河)',
+        category: 'sacred_particles',
+        color1: '#F59E0B',
+        color2: '#FFFBEB',
+        glow_stars: false,
+        snowflakes: false,
+        corner_ornaments: false,
+        edge_garland: false,
+        floating_particles: true,
+        particle_mode: 'curl_gold_river',
+        layout: 'full_scatter',
+        density: 85,
+        center_clear: 35,
+    },
+    holy_feather_drift: {
+        name: '🪶 发光天使圣羽轻柔飘落',
+        category: 'sacred_particles',
+        color1: '#FFFDF7',
+        color2: '#FDE68A',
+        glow_stars: true,
+        snowflakes: false,
+        corner_ornaments: false,
+        edge_garland: false,
+        floating_particles: true,
+        particle_mode: 'holy_feather_drift',
+        layout: 'edges_and_float',
+        density: 52,
+        center_clear: 55,
+    },
+    tyndall_god_rays: {
+        name: '☀️ 穹顶丁达尔斜射圣光柱 + 圣殿浮尘',
+        category: 'sacred_particles',
+        color1: '#FDE68A',
+        color2: '#FFFFFF',
+        glow_stars: false,
+        snowflakes: false,
+        corner_ornaments: false,
+        edge_garland: false,
+        dark_vignette: 30,
+        dark_tint: '#0B0804',
+        floating_particles: true,
+        particle_mode: 'tyndall_god_rays',
+        layout: 'full_scatter',
+        density: 64,
+        center_clear: 45,
+    },
+    heartbeat_ripple_sparks: {
+        name: '💓 祈祷金光涟漪扩散波 + 星火升腾',
+        category: 'sacred_particles',
+        color1: '#FBBF24',
+        color2: '#FEF08A',
+        glow_stars: false,
+        snowflakes: false,
+        corner_ornaments: false,
+        edge_garland: false,
+        floating_particles: true,
+        particle_mode: 'heartbeat_ripple_sparks',
+        layout: 'edges_and_float',
+        density: 62,
+        center_clear: 50,
+    },
+    rose_gold_heart_float: {
+        name: '🌸 玫瑰金微光爱心与星尘边缘升腾',
+        category: 'sacred_particles',
+        color1: '#FB7185',
+        color2: '#FDE68A',
+        glow_stars: true,
+        snowflakes: false,
+        corner_ornaments: false,
+        edge_garland: false,
+        floating_particles: true,
+        particle_mode: 'rose_gold_heart_float',
+        layout: 'edges_only',
+        density: 64,
         center_clear: 68,
     },
 };
@@ -26252,7 +26932,492 @@ function _drawDecorOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH) {
         }
     }
 
+    // ══════════════════════════════════════════════════
+    // 5. 1080p 动态护脸边框 & Remotion 级神圣光环/流金河粒子层
+    // ══════════════════════════════════════════════════
+    _drawAbsorbedDynamicFrameAndSacredLayer(ctx, styleId, particleMode, {
+        x, y, w, h, bx, by, bw, bh, t, rawTime, sizeMul, glowMul, density, centerClearRatio, color1, color2, showFloatingParticles,
+    });
+
     ctx.restore();
+}
+
+function _pointOnRectPerimeter(bx, by, bw, bh, uNorm) {
+    const u = ((uNorm % 1) + 1) % 1;
+    const perim = 2 * (bw + bh);
+    let d = u * perim;
+    if (d <= bw) return { x: bx + d, y: by, side: 0 };
+    d -= bw;
+    if (d <= bh) return { x: bx + bw, y: by + d, side: 1 };
+    d -= bh;
+    if (d <= bw) return { x: bx + bw - d, y: by + bh, side: 2 };
+    d -= bw;
+    return { x: bx, y: by + bh - d, side: 3 };
+}
+
+function _drawMiniHeartPath(ctx, cx, cy, r) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + r * 0.82);
+    ctx.bezierCurveTo(cx - r * 1.25, cy + r * 0.08, cx - r * 1.05, cy - r * 0.92, cx, cy - r * 0.34);
+    ctx.bezierCurveTo(cx + r * 1.05, cy - r * 0.92, cx + r * 1.25, cy + r * 0.08, cx, cy + r * 0.82);
+    ctx.closePath();
+}
+
+function _drawVectorAngelFeather(ctx, cx, cy, len, rot, colMain, colGlow, glowMul = 1) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+    if (glowMul > 0.05) {
+        ctx.shadowColor = colGlow || '#FDE68A';
+        ctx.shadowBlur = 12 * glowMul;
+    }
+    ctx.fillStyle = colMain || '#FFFDF7';
+    ctx.beginPath();
+    ctx.moveTo(0, -len * 0.52);
+    ctx.quadraticCurveTo(len * 0.24, -len * 0.16, len * 0.12, len * 0.36);
+    ctx.quadraticCurveTo(0, len * 0.46, 0, len * 0.48);
+    ctx.quadraticCurveTo(-len * 0.14, len * 0.34, -len * 0.22, -len * 0.14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = colGlow || '#FDE68A';
+    ctx.lineWidth = Math.max(1.2, len * 0.035);
+    ctx.beginPath();
+    ctx.moveTo(0, -len * 0.50);
+    ctx.quadraticCurveTo(len * 0.03, 0, 0, len * 0.56);
+    ctx.stroke();
+    ctx.restore();
+}
+
+function _drawAbsorbedDynamicFrameAndSacredLayer(ctx, styleId, particleMode, env) {
+    const { x, y, w, h, bx, by, bw, bh, t, sizeMul, glowMul, density, color1, color2, showFloatingParticles } = env;
+
+    // ── A. 10 款 1080p 原生高清动态护脸边框 ──
+    if (styleId === 'dyn_crimson_dual_comet_frame') {
+        ctx.save();
+        ctx.strokeStyle = _withAlpha(color2 || '#EF4444', 0.28);
+        ctx.lineWidth = 4 * sizeMul;
+        _roundRect(ctx, bx, by, bw, bh, 26 * sizeMul);
+        ctx.stroke();
+        ctx.strokeStyle = _withAlpha(color1 || '#F59E0B', 0.36);
+        ctx.lineWidth = 1.6 * sizeMul;
+        _roundRect(ctx, bx + 8 * sizeMul, by + 8 * sizeMul, Math.max(20, bw - 16 * sizeMul), Math.max(20, bh - 16 * sizeMul), 20 * sizeMul);
+        ctx.stroke();
+
+        const baseU = (t * 0.18) % 1;
+        for (let ci = 0; ci < 2; ci++) {
+            const headU = (baseU + ci * 0.5) % 1;
+            const tailSteps = 26;
+            for (let s = tailSteps; s >= 0; s--) {
+                const frac = 1 - s / tailSteps;
+                const pt = _pointOnRectPerimeter(bx, by, bw, bh, headU - s * 0.0065);
+                const r = (2.2 + frac * 8.5) * sizeMul;
+                ctx.fillStyle = s < 4 ? '#FFFBEB' : (s < 12 ? (color1 || '#F59E0B') : (color2 || '#EF4444'));
+                ctx.globalAlpha = Math.pow(frac, 1.5) * 0.92;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            const headPt = _pointOnRectPerimeter(bx, by, bw, bh, headU);
+            ctx.globalAlpha = 1;
+            _drawGlowingStar(ctx, headPt.x, headPt.y, 24 * sizeMul, '#FFFFFF', color1 || '#FDE047', 1.35 * glowMul, 8, t * 2.2);
+        }
+        ctx.restore();
+    } else if (styleId === 'dyn_xmas_baubles_bells_curtain') {
+        ctx.save();
+        ctx.strokeStyle = _withAlpha('#FDE047', 0.42);
+        ctx.lineWidth = 2.2 * sizeMul;
+        _roundRect(ctx, bx, by, bw, bh, 22 * sizeMul);
+        ctx.stroke();
+
+        const baubleColors = ['#DC2626', '#F59E0B', '#16A34A', '#2563EB', '#E11D48', '#D97706', '#15803D'];
+        const count = 7;
+        for (let i = 0; i < count; i++) {
+            const ux = bx + bw * ((i + 0.65) / (count + 0.3));
+            const cordLen = (58 + (i % 3) * 34 + (i % 2) * 18) * sizeMul;
+            const sway = Math.sin(t * (1.8 + (i % 3) * 0.35) + i * 1.1) * 0.09;
+            ctx.save();
+            ctx.translate(ux, y);
+            ctx.rotate(sway);
+            ctx.strokeStyle = '#FDE68A';
+            ctx.lineWidth = 1.8 * sizeMul;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, cordLen);
+            ctx.stroke();
+
+            if (i === 1 || i === count - 2) {
+                _drawXmasGoldenBellOrnament(ctx, 0, cordLen + 14 * sizeMul, 0.88 * sizeMul, sway * 1.4, '#F59E0B', '#DC2626');
+            } else {
+                const br = (20 + (i % 2) * 5) * sizeMul;
+                const bCol = baubleColors[i % baubleColors.length];
+                ctx.shadowColor = 'rgba(0,0,0,0.38)';
+                ctx.shadowBlur = 10 * sizeMul;
+                ctx.fillStyle = bCol;
+                ctx.beginPath();
+                ctx.arc(0, cordLen + br, br, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#FACC15';
+                ctx.fillRect(-5 * sizeMul, cordLen - 2 * sizeMul, 10 * sizeMul, 6 * sizeMul);
+                ctx.fillStyle = 'rgba(255,255,255,0.58)';
+                ctx.beginPath();
+                ctx.ellipse(-br * 0.34, cordLen + br * 0.68, br * 0.26, br * 0.16, -0.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+        ctx.restore();
+    } else if (styleId === 'dyn_crimson_crystal_snowflake_frame') {
+        ctx.save();
+        ctx.strokeStyle = color1 || '#E11D48';
+        ctx.lineWidth = 4.2 * sizeMul;
+        _roundRect(ctx, bx, by, bw, bh, 24 * sizeMul);
+        ctx.stroke();
+        ctx.strokeStyle = '#FDE047';
+        ctx.lineWidth = 1.8 * sizeMul;
+        _roundRect(ctx, bx + 9 * sizeMul, by + 9 * sizeMul, Math.max(20, bw - 18 * sizeMul), Math.max(20, bh - 18 * sizeMul), 18 * sizeMul);
+        ctx.stroke();
+
+        const pendCount = 9;
+        for (let i = 0; i < pendCount; i++) {
+            const px = bx + bw * ((i + 0.5) / pendCount);
+            const len = (36 + (i % 2) * 24) * sizeMul;
+            const pulse = 0.65 + 0.35 * Math.sin(t * 2.4 + i);
+            ctx.strokeStyle = 'rgba(224, 242, 254, 0.75)';
+            ctx.lineWidth = 1.5 * sizeMul;
+            ctx.beginPath();
+            ctx.moveTo(px, by);
+            ctx.lineTo(px, by + len);
+            ctx.stroke();
+            const dr = 9 * sizeMul;
+            ctx.fillStyle = _withAlpha(color2 || '#E0F2FE', 0.85 * pulse);
+            ctx.beginPath();
+            ctx.moveTo(px, by + len);
+            ctx.lineTo(px + dr * 0.65, by + len + dr);
+            ctx.lineTo(px, by + len + dr * 2.1);
+            ctx.lineTo(px - dr * 0.65, by + len + dr);
+            ctx.closePath();
+            ctx.fill();
+        }
+        for (const [cx0, cy0] of [[bx + 26, by + 26], [bx + bw - 26, by + 26], [bx + 26, by + bh - 26], [bx + bw - 26, by + bh - 26]]) {
+            ctx.save();
+            ctx.translate(cx0, cy0);
+            ctx.rotate(t * 0.45);
+            ReelsBrushEngine._drawSnowflakeOrnament(ctx, 0, 0, 22 * sizeMul, '#FFFBEB');
+            ctx.restore();
+        }
+        ctx.restore();
+    } else if (styleId === 'dyn_rosegold_heart_faceguard') {
+        ctx.save();
+        ctx.strokeStyle = _withAlpha(color1 || '#FB7185', 0.48);
+        ctx.lineWidth = 2.4 * sizeMul;
+        _roundRect(ctx, bx, by, bw, bh, 32 * sizeMul);
+        ctx.stroke();
+
+        const heartTotal = 22;
+        for (let i = 0; i < heartTotal; i++) {
+            const pt = _pointOnRectPerimeter(bx, by, bw, bh, i / heartTotal + Math.sin(t * 0.25) * 0.008);
+            const beat = 0.82 + 0.24 * (0.5 + 0.5 * Math.sin(t * 3.1 + i * 0.9));
+            const hr = (11 + (i % 3) * 4) * sizeMul * beat;
+            ctx.save();
+            ctx.shadowColor = color1 || '#FB7185';
+            ctx.shadowBlur = 14 * glowMul;
+            ctx.fillStyle = i % 2 === 0 ? (color1 || '#FB7185') : (color2 || '#FDE68A');
+            _drawMiniHeartPath(ctx, pt.x, pt.y, hr);
+            ctx.fill();
+            ctx.restore();
+        }
+        ctx.restore();
+    } else if (styleId === 'dyn_golden_cross_star_faceguard') {
+        ctx.save();
+        ctx.strokeStyle = _withAlpha(color1 || '#FBBF24', 0.72);
+        ctx.lineWidth = 3.2 * sizeMul;
+        _roundRect(ctx, bx, by, bw, bh, 24 * sizeMul);
+        ctx.stroke();
+        ctx.strokeStyle = _withAlpha(color2 || '#FFFBEB', 0.45);
+        ctx.lineWidth = 1.4 * sizeMul;
+        _roundRect(ctx, bx + 10 * sizeMul, by + 10 * sizeMul, Math.max(20, bw - 20 * sizeMul), Math.max(20, bh - 20 * sizeMul), 18 * sizeMul);
+        ctx.stroke();
+
+        const crossNodes = [
+            [bx + bw * 0.5, by + 16 * sizeMul, 1.15],
+            [bx + bw * 0.5, by + bh - 18 * sizeMul, 0.95],
+            [bx + 14 * sizeMul, by + bh * 0.5, 0.85],
+            [bx + bw - 14 * sizeMul, by + bh * 0.5, 0.85],
+        ];
+        for (const [cx0, cy0, sc] of crossNodes) {
+            const pulse = 0.85 + 0.15 * Math.sin(t * 2.2 + cx0);
+            const arm = 18 * sizeMul * sc * pulse;
+            ctx.save();
+            ctx.shadowColor = '#FDE047';
+            ctx.shadowBlur = 16 * glowMul;
+            ctx.strokeStyle = '#FFFBEB';
+            ctx.lineWidth = 4.2 * sizeMul * sc;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cx0, cy0 - arm * 0.85);
+            ctx.lineTo(cx0, cy0 + arm * 1.15);
+            ctx.moveTo(cx0 - arm * 0.68, cy0 - arm * 0.18);
+            ctx.lineTo(cx0 + arm * 0.68, cy0 - arm * 0.18);
+            ctx.stroke();
+            ctx.restore();
+        }
+        for (const [sx0, sy0] of [[bx + 18, by + 18], [bx + bw - 18, by + 18], [bx + 18, by + bh - 18], [bx + bw - 18, by + bh - 18]]) {
+            _drawGlowingStar(ctx, sx0, sy0, 22 * sizeMul, '#FFFFFF', color1 || '#FBBF24', 1.2 * glowMul, 8, t * 0.35);
+        }
+        ctx.restore();
+    } else if (styleId === 'dyn_angel_wings_faceguard') {
+        ctx.save();
+        const flap = Math.sin(t * 1.8) * 0.075;
+        const wingCenterY = y + h * 0.48;
+        for (const side of [-1, 1]) {
+            const baseEdgeX = side < 0 ? (x + 12 * sizeMul) : (x + w - 12 * sizeMul);
+            for (let fi = 0; fi < 11; fi++) {
+                const frac = fi / 10;
+                const fy = wingCenterY - h * 0.24 + frac * h * 0.48;
+                const reach = (64 + Math.sin(frac * Math.PI) * 58) * sizeMul;
+                const fx = baseEdgeX - side * reach * 0.32;
+                const ang = side * (0.42 + frac * 0.55 + flap);
+                _drawVectorAngelFeather(ctx, fx, fy, reach, ang, '#FFFDF7', color1 || '#FEF08A', glowMul);
+            }
+        }
+        ctx.restore();
+    } else if (styleId === 'dyn_rosary_pearl_star_curtain') {
+        ctx.save();
+        const scallops = 4;
+        const spanW = bw / scallops;
+        for (let s = 0; s < scallops; s++) {
+            const x0 = bx + s * spanW;
+            const beads = 11;
+            for (let bi = 0; bi <= beads; bi++) {
+                const u = bi / beads;
+                const px = x0 + u * spanW;
+                const sag = Math.sin(u * Math.PI) * (34 + (s % 2) * 12) * sizeMul;
+                const py = by + sag;
+                ctx.fillStyle = bi % 3 === 0 ? (color1 || '#FDE047') : (color2 || '#FFFDF7');
+                ctx.shadowColor = 'rgba(253, 224, 71, 0.55)';
+                ctx.shadowBlur = 8 * glowMul;
+                ctx.beginPath();
+                ctx.arc(px, py, (bi % 3 === 0 ? 5.2 : 3.6) * sizeMul, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            const midX = x0 + spanW * 0.5;
+            const dropLen = (54 + (s % 2) * 20) * sizeMul;
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = 'rgba(253, 230, 138, 0.72)';
+            ctx.lineWidth = 1.4 * sizeMul;
+            ctx.beginPath();
+            ctx.moveTo(midX, by + 34 * sizeMul);
+            ctx.lineTo(midX, by + 34 * sizeMul + dropLen);
+            ctx.stroke();
+            _drawGlowingStar(ctx, midX, by + 34 * sizeMul + dropLen, 14 * sizeMul, '#FFFFFF', '#FDE047', glowMul, 8, t * 0.6 + s);
+        }
+        for (const sx of [bx + 6 * sizeMul, bx + bw - 6 * sizeMul]) {
+            for (let by0 = by + 24; by0 < by + bh - 20; by0 += 26 * sizeMul) {
+                ctx.fillStyle = '#FFFDF7';
+                ctx.beginPath();
+                ctx.arc(sx, by0, 3.6 * sizeMul, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        ctx.restore();
+    } else if (styleId === 'dyn_diamond_marquee_border') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(254, 249, 195, 0.45)';
+        ctx.lineWidth = 2 * sizeMul;
+        _roundRect(ctx, bx, by, bw, bh, 20 * sizeMul);
+        ctx.stroke();
+
+        const gemCount = 36;
+        const activeWave = (t * 6) % gemCount;
+        for (let gi = 0; gi < gemCount; gi++) {
+            const pt = _pointOnRectPerimeter(bx, by, bw, bh, gi / gemCount);
+            const dist = Math.min(Math.abs(gi - activeWave), gemCount - Math.abs(gi - activeWave));
+            const flash = Math.max(0.25, 1 - dist / 5.5);
+            const gr = (5.5 + flash * 5.5) * sizeMul;
+            ctx.fillStyle = flash > 0.75 ? '#FFFFFF' : (gi % 2 === 0 ? (color1 || '#BAE6FD') : (color2 || '#FEF9C3'));
+            ctx.beginPath();
+            ctx.moveTo(pt.x, pt.y - gr);
+            ctx.lineTo(pt.x + gr * 0.78, pt.y);
+            ctx.lineTo(pt.x, pt.y + gr);
+            ctx.lineTo(pt.x - gr * 0.78, pt.y);
+            ctx.closePath();
+            ctx.fill();
+            if (flash > 0.82) {
+                _drawGlowingStar(ctx, pt.x, pt.y, gr * 2.1, '#FFFFFF', color1 || '#BAE6FD', glowMul, 4, 0);
+            }
+        }
+        ctx.restore();
+    } else if (styleId === 'dyn_stained_glass_rose_arch') {
+        ctx.save();
+        const jewelPalette = ['#E11D48', '#F59E0B', '#0284C7', '#10B981', '#9333EA', '#FACC15'];
+        const segs = 14;
+        const archR = bw * 0.5;
+        const archCx = bx + archR;
+        const archCy = by + archR * 0.42;
+        for (let i = 0; i < segs; i++) {
+            const a0 = Math.PI + (i / segs) * Math.PI;
+            const a1 = Math.PI + ((i + 1) / segs) * Math.PI;
+            const shimmer = 0.34 + 0.18 * Math.sin(t * 1.9 + i);
+            ctx.fillStyle = _withAlpha(jewelPalette[i % jewelPalette.length], shimmer);
+            ctx.strokeStyle = '#D4AF37';
+            ctx.lineWidth = 2.4 * sizeMul;
+            ctx.beginPath();
+            ctx.arc(archCx, archCy, archR, a0, a1);
+            ctx.arc(archCx, archCy, archR * 0.84, a1, a0, true);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+        ctx.strokeStyle = '#D4AF37';
+        ctx.lineWidth = 3.2 * sizeMul;
+        ctx.strokeRect(bx, by, bw, bh);
+        ctx.restore();
+    } else if (styleId === 'dyn_silk_palace_lantern_frame') {
+        ctx.save();
+        _drawSilkLanternCardAccents(ctx, bx, by, bw, bh, t);
+        ctx.restore();
+    }
+
+    // ── B. 6 款 Remotion 级神圣光环 / 流金星河 / 圣羽 / 丁达尔圣光粒子 ──
+    if (!showFloatingParticles && !['halo_rim_aura', 'curl_gold_river', 'holy_feather_drift', 'tyndall_god_rays', 'heartbeat_ripple_sparks', 'rose_gold_heart_float'].includes(styleId)) {
+        return;
+    }
+    const effMode = ['halo_rim_aura', 'curl_gold_river', 'holy_feather_drift', 'tyndall_god_rays', 'heartbeat_ripple_sparks', 'rose_gold_heart_float'].includes(particleMode)
+        ? particleMode
+        : (['halo_rim_aura', 'curl_gold_river', 'holy_feather_drift', 'tyndall_god_rays', 'heartbeat_ripple_sparks', 'rose_gold_heart_float'].includes(styleId) ? styleId : '');
+
+    if (!effMode) return;
+
+    if (effMode === 'halo_rim_aura') {
+        const cx0 = x + w * 0.5;
+        const cy0 = y + h * 0.36;
+        const breath = 1 + 0.045 * Math.sin(t * 1.8);
+        const haloR = Math.min(w, h) * 0.29 * sizeMul * breath;
+        ctx.save();
+        if (typeof ctx.createRadialGradient === 'function') {
+            const rg = ctx.createRadialGradient(cx0, cy0, haloR * 0.72, cx0, cy0, haloR * 1.32);
+            rg.addColorStop(0, 'rgba(253, 224, 71, 0)');
+            rg.addColorStop(0.5, _withAlpha(color1 || '#FDE047', 0.32 * glowMul));
+            rg.addColorStop(1, 'rgba(253, 224, 71, 0)');
+            ctx.fillStyle = rg;
+            ctx.beginPath();
+            ctx.arc(cx0, cy0, haloR * 1.32, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.strokeStyle = _withAlpha(color2 || '#FFFBEB', 0.78);
+        ctx.lineWidth = 2.6 * sizeMul;
+        ctx.beginPath();
+        ctx.arc(cx0, cy0, haloR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const ticks = 36;
+        for (let i = 0; i < ticks; i++) {
+            const ang = t * 0.22 + (i * Math.PI * 2) / ticks;
+            const r0 = haloR * 1.03;
+            const r1 = haloR * (i % 3 === 0 ? 1.18 : 1.09);
+            ctx.strokeStyle = _withAlpha(color1 || '#FDE047', i % 3 === 0 ? 0.72 : 0.38);
+            ctx.lineWidth = (i % 3 === 0 ? 2.2 : 1.2) * sizeMul;
+            ctx.beginPath();
+            ctx.moveTo(cx0 + Math.cos(ang) * r0, cy0 + Math.sin(ang) * r0);
+            ctx.lineTo(cx0 + Math.cos(ang) * r1, cy0 + Math.sin(ang) * r1);
+            ctx.stroke();
+        }
+        ctx.restore();
+    } else if (effMode === 'curl_gold_river') {
+        const count = Math.max(40, Math.round(density * 1.25));
+        ctx.save();
+        for (let i = 0; i < count; i++) {
+            const h1 = _decorHash(i * 7.13 + 3.7);
+            const h2 = _decorHash(i * 17.9 + 11.3);
+            const u = ((h1 + t * (0.065 + h2 * 0.045)) % 1 + 1) % 1;
+            const px = x + u * w;
+            const streamCenterY = y + h * (0.25 + 0.50 * u + 0.14 * Math.sin(u * Math.PI * 2.4 - t * 0.9));
+            const spread = (h2 - 0.5) * h * 0.18 * (0.6 + 0.4 * Math.sin(u * Math.PI * 3 + t));
+            const py = streamCenterY + spread;
+            const r = (1.8 + _decorHash(i * 31.1) * 4.8) * sizeMul;
+            const alpha = Math.sin(u * Math.PI) * (0.45 + 0.55 * h2);
+            ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+            ctx.fillStyle = i % 3 === 0 ? '#FFFFFF' : (i % 2 === 0 ? (color1 || '#F59E0B') : '#FDE047');
+            ctx.beginPath();
+            ctx.arc(px, py, r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    } else if (effMode === 'holy_feather_drift') {
+        const fCount = Math.max(12, Math.round(density * 0.36));
+        for (let i = 0; i < fCount; i++) {
+            const h1 = _decorHash(i * 13.3 + 5.1);
+            const h2 = _decorHash(i * 29.7 + 19.3);
+            const h3 = _decorHash(i * 41.9 + 37.7);
+            const fallY = y + (((h2 * h + t * (36 + h3 * 34)) % h) + h) % h;
+            const swayX = x + h1 * w + Math.sin(t * (0.95 + h2 * 0.6) + i * 1.7) * 42 * sizeMul;
+            const rot = Math.sin(t * 1.1 + i) * 0.55 + (h3 - 0.5) * 0.8;
+            const len = (28 + h3 * 26) * sizeMul;
+            _drawVectorAngelFeather(ctx, swayX, fallY, len, rot, color1 || '#FFFDF7', color2 || '#FDE68A', glowMul * 0.9);
+        }
+    } else if (effMode === 'tyndall_god_rays') {
+        ctx.save();
+        const beamCount = 7;
+        const srcX = x + w * 0.22;
+        const srcY = y - h * 0.08;
+        for (let bi = 0; bi < beamCount; bi++) {
+            const ang = 0.42 + bi * 0.13 + Math.sin(t * 0.35 + bi) * 0.025;
+            const spread = 0.055 + (bi % 2) * 0.025;
+            const len = Math.hypot(w, h) * 1.15;
+            const pulse = 0.55 + 0.45 * Math.sin(t * 0.8 + bi * 1.3);
+            ctx.beginPath();
+            ctx.moveTo(srcX, srcY);
+            ctx.lineTo(srcX + Math.cos(ang - spread) * len, srcY + Math.sin(ang - spread) * len);
+            ctx.lineTo(srcX + Math.cos(ang + spread) * len, srcY + Math.sin(ang + spread) * len);
+            ctx.closePath();
+            if (typeof ctx.createLinearGradient === 'function') {
+                const bg = ctx.createLinearGradient(srcX, srcY, srcX + Math.cos(ang) * len * 0.75, srcY + Math.sin(ang) * len * 0.75);
+                bg.addColorStop(0, _withAlpha(color1 || '#FDE68A', 0.24 * pulse * glowMul));
+                bg.addColorStop(0.55, _withAlpha(color2 || '#FFFFFF', 0.09 * pulse * glowMul));
+                bg.addColorStop(1, 'rgba(255,255,255,0)');
+                ctx.fillStyle = bg;
+            } else {
+                ctx.fillStyle = _withAlpha(color1 || '#FDE68A', 0.12 * pulse);
+            }
+            ctx.fill();
+        }
+        ctx.restore();
+    } else if (effMode === 'heartbeat_ripple_sparks') {
+        const cx0 = x + w * 0.5;
+        const cy0 = y + h * 0.5;
+        const maxR = Math.min(w, h) * 0.58;
+        ctx.save();
+        for (let ri = 0; ri < 3; ri++) {
+            const phase = ((t * 0.38 + ri / 3) % 1);
+            const r = maxR * (0.12 + phase * 0.88);
+            ctx.strokeStyle = _withAlpha(ri % 2 === 0 ? (color1 || '#FBBF24') : (color2 || '#FEF08A'), (1 - phase) * 0.62);
+            ctx.lineWidth = (3.5 * (1 - phase * 0.65)) * sizeMul;
+            ctx.beginPath();
+            ctx.arc(cx0, cy0, r, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        ctx.restore();
+    } else if (effMode === 'rose_gold_heart_float') {
+        const hCount = Math.max(16, Math.round(density * 0.45));
+        ctx.save();
+        for (let i = 0; i < hCount; i++) {
+            const h1 = _decorHash(i * 9.7 + 4.3);
+            const h2 = _decorHash(i * 21.1 + 13.9);
+            const h3 = _decorHash(i * 33.7 + 27.1);
+            const edgeBand = w * 0.22;
+            const baseX = (i % 2 === 0) ? (x + h1 * edgeBand) : (x + w - h1 * edgeBand);
+            const px = baseX + Math.sin(t * (1.2 + h2) + i) * 18 * sizeMul;
+            const py = y + (((h2 * h - t * (40 + h3 * 42)) % h) + h) % h;
+            const hr = (8 + h3 * 12) * sizeMul;
+            ctx.globalAlpha = 0.38 + 0.52 * (0.5 + 0.5 * Math.sin(t * 2.4 + i));
+            ctx.fillStyle = i % 2 === 0 ? (color1 || '#FB7185') : (color2 || '#FDE68A');
+            _drawMiniHeartPath(ctx, px, py, hr);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
 }
 
 // 页面/脚本解析时自启动预加载
@@ -34201,6 +35366,7 @@ const ReelsOverlay = {
     PHONE_CTA_STYLES,
     createSolidMaskOverlay,
     createScrollOverlay,
+    AE_SCROLL_MODES,
     createDecorOverlay,
     applyDecorStylePreset,
     DECOR_OVERLAY_CATEGORIES,
