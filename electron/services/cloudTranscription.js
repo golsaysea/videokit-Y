@@ -11,7 +11,75 @@ const { extractAudioFromVideo, splitAudioOnSilence } = require('./gladia');
 const gladiaService = require('./gladia');
 const settings = require('./settings');
 
+let _subtitleUtilsModule = null;
+function _getSubtitleUtils() {
+    if (_subtitleUtilsModule) return _subtitleUtilsModule;
+    try {
+        _subtitleUtilsModule = require('./subtitleUtils');
+        return _subtitleUtilsModule;
+    } catch (_) {
+        if (typeof __dirname === 'string' && __dirname) {
+            try {
+                _subtitleUtilsModule = require(path.join(__dirname, 'subtitleUtils'));
+                return _subtitleUtilsModule;
+            } catch (_) {}
+        }
+        const fallbackMap = {
+            english: 'en', '英语': 'en',
+            chinese: 'zh', '中文': 'zh',
+            french: 'fr', '法语': 'fr',
+            arabic: 'ar', '阿拉伯语': 'ar',
+            ukrainian: 'uk', '乌克兰语': 'uk',
+            myanmar: 'my', '缅甸语': 'my',
+            vietnamese: 'vi', '越南语': 'vi',
+            thai: 'th', '泰语': 'th',
+            hindi: 'hi', '印地语': 'hi',
+            khmer: 'km', '柬埔寨语': 'km', '高棉语': 'km',
+            'haitian creole': 'ht', '海地语': 'ht', '海底语': 'ht', '海地克里奥尔语': 'ht',
+        };
+        return {
+            LANGUAGES: {},
+            resolveLanguageCode: (val) => {
+                const raw = String(val || '').trim();
+                const lower = raw.toLowerCase();
+                if (!raw || lower === 'auto' || raw === '自动识别' || raw === '自动') return 'auto';
+                return fallbackMap[lower] || fallbackMap[raw] || lower;
+            },
+            segmentMultilingualWords: (text) => String(text || '').trim().split(/\s+/).filter(Boolean),
+            refineNoSpaceWordTimestamps: (words) => Array.isArray(words) ? words : [],
+        };
+    }
+}
+
 const PROVIDER_LABEL = { deepgram: 'Deepgram', groq: 'Groq', gladia: 'Gladia' };
+
+// Whisper 官方原生支持的 99 个标准语言代码
+const WHISPER_OFFICIAL_CODES = new Set([
+    'en', 'zh', 'de', 'es', 'ru', 'ko', 'fr', 'ja', 'pt', 'tr', 'pl', 'ca', 'nl', 'ar', 'sv', 'it', 'id', 'hi', 'fi', 'vi',
+    'he', 'uk', 'el', 'ms', 'cs', 'ro', 'da', 'hu', 'ta', 'no', 'th', 'ur', 'hr', 'bg', 'lt', 'la', 'mi', 'ml', 'cy', 'sk',
+    'te', 'fa', 'lv', 'bn', 'sr', 'az', 'sl', 'kn', 'et', 'mk', 'br', 'eu', 'is', 'hy', 'ne', 'mn', 'bs', 'kk', 'sq', 'sw',
+    'gl', 'mr', 'pa', 'si', 'km', 'sn', 'yo', 'so', 'af', 'oc', 'ka', 'be', 'tg', 'sd', 'gu', 'am', 'yi', 'lo', 'uz', 'fo',
+    'ht', 'ps', 'tk', 'nn', 'mt', 'sa', 'lb', 'my', 'bo', 'tl', 'mg', 'as', 'tt', 'haw', 'ln', 'ha', 'ba', 'jw', 'su', 'yue',
+]);
+
+// 低资源 / 复杂拼写小语种：在 Groq 上优先调用 32 层完整解码器的 whisper-large-v3（若限流再无缝回退 turbo）
+const LOW_RESOURCE_WHISPER_CODES = new Set([
+    'ht', 'km', 'my', 'lo', 'si', 'am', 'bo', 'ne', 'ps', 'sd', 'as', 'ml', 'kn', 'te', 'ta', 'gu', 'pa', 'mr', 'bn', 'ur',
+    'ka', 'hy', 'mg', 'sw', 'yo', 'ha', 'so', 'sn', 'ln', 'tl', 'jw', 'su', 'mn', 'kk', 'uz', 'tg', 'tk', 'az', 'be', 'sq',
+    'mk', 'bs', 'mt', 'is', 'cy', 'eu', 'br', 'oc', 'fo', 'lb', 'yi', 'haw', 'mi', 'sa', 'la',
+]);
+
+// Deepgram 官方支持的语言集合（海地语 ht、高棉语 km、缅甸语 my、阿语 ar、老挝语 lo、孟加拉语 bn 等不在支持列表内，需智能跳过）
+const DEEPGRAM_NOVA3_CODES = new Set([
+    'en', 'es', 'fr', 'de', 'pt', 'it', 'nl', 'ja', 'ko', 'ru', 'hi', 'id', 'ms', 'tr', 'pl', 'sv', 'da', 'no', 'fi', 'vi',
+    'uk', 'cs', 'ro', 'hu', 'el', 'bg', 'ca', 'sk', 'lt', 'lv', 'et',
+]);
+const DEEPGRAM_NOVA2_ONLY_CODES = new Set(['zh', 'th']);
+
+function isDeepgramSupportedLanguage(iso) {
+    if (!iso || iso === 'auto') return true;
+    return DEEPGRAM_NOVA3_CODES.has(iso) || DEEPGRAM_NOVA2_ONLY_CODES.has(iso);
+}
 
 // Gladia 的并发槽按 Key 独占。auto-edit 可同时跑多个任务，每个任务又可
 // 同时转录多个片段；只有在这里统一排队，才能避免每个任务各自开池后把同一个
@@ -228,22 +296,10 @@ function multipart(filePath, fields) {
 
 function normalizeToIsoCode(language) {
     if (!language || language === 'auto') return '';
-    const clean = String(language).toLowerCase().trim();
-    if (clean === 'en' || clean === 'english' || clean === '英语') return 'en';
-    if (clean === 'zh' || clean === 'chinese' || clean === '中文' || clean === 'zh-cn' || clean === 'mandarin') return 'zh';
-    if (clean === 'ja' || clean === 'japanese' || clean === '日语') return 'ja';
-    if (clean === 'ko' || clean === 'korean' || clean === '韩语') return 'ko';
-    if (clean === 'de' || clean === 'german' || clean === '德语') return 'de';
-    if (clean === 'fr' || clean === 'french' || clean === '法语') return 'fr';
-    if (clean === 'es' || clean === 'spanish' || clean === '西班牙语') return 'es';
-    if (clean === 'ru' || clean === 'russian' || clean === '俄语') return 'ru';
-    try {
-        const { LANGUAGES } = require('./subtitleUtils');
-        for (const [code, info] of Object.entries(LANGUAGES || {})) {
-            if (code === clean || info.language?.toLowerCase() === clean || info.name === clean) return code;
-        }
-    } catch (_) { }
-    return clean;
+    const { resolveLanguageCode } = _getSubtitleUtils();
+    const resolved = resolveLanguageCode(language);
+    if (!resolved || resolved === 'auto') return '';
+    return resolved.toLowerCase();
 }
 
 function formatTimeWithMs(timestamp) {
@@ -326,10 +382,13 @@ async function transcribeSegment(provider, filePath, key, language, signal, meta
 
     const promptHint = String(meta.promptHint || '').trim().slice(0, 600);
     const musicMode = !!meta.musicMode;
-    const baseModelName = provider === 'deepgram' ? 'nova-3'
-        : (provider === 'groq' ? 'whisper-large-v3-turbo' : 'whisper');
-    const modelName = (provider === 'groq' && (musicMode || promptHint))
-        ? `${baseModelName} (${musicMode ? 'MV歌唱增强' : '歌词引导'})`
+    const preferFullWhisperV3 = provider === 'groq' && Boolean(iso && LOW_RESOURCE_WHISPER_CODES.has(iso));
+    const deepgramModel = DEEPGRAM_NOVA2_ONLY_CODES.has(iso) ? 'nova-2' : 'nova-3';
+    const baseModelName = provider === 'deepgram'
+        ? deepgramModel
+        : (provider === 'groq' ? (preferFullWhisperV3 ? 'whisper-large-v3' : 'whisper-large-v3-turbo') : 'whisper');
+    const modelName = (provider === 'groq' && (musicMode || promptHint || preferFullWhisperV3))
+        ? `${baseModelName} (${[musicMode ? 'MV歌唱增强' : '', preferFullWhisperV3 ? '小语种高精度' : '', (!musicMode && promptHint) ? '词汇引导' : ''].filter(Boolean).join('·')})`
         : baseModelName;
 
     const record = {
@@ -359,20 +418,35 @@ async function transcribeSegment(provider, filePath, key, language, signal, meta
     try {
         let result;
         if (provider === 'groq') {
-            const form = multipart(filePath, {
-                // Groq 已于 2025-08-23 下线 distil-whisper-large-v3-en；
-                // Turbo 是官方推荐替代，并支持英语及多语言转录。
-                // 传入歌词/文案 prompt 可显著提升唱歌MV/伴奏下的人声识别准确率。
-                model: 'whisper-large-v3-turbo',
-                response_format: 'verbose_json',
-                'timestamp_granularities[]': 'word',
-                ...(iso ? { language: iso } : {}),
-                ...(promptHint ? { prompt: promptHint } : {}),
-            });
-            const data = parseResponse('groq', await request({
-                url: 'https://api.groq.com/openai/v1/audio/transcriptions',
-                headers: { Authorization: `Bearer ${key}`, 'Content-Type': form.contentType, 'Content-Length': form.body.length }, body: form.body, signal,
-            }));
+            const { segmentMultilingualWords, refineNoSpaceWordTimestamps } = _getSubtitleUtils();
+            const whisperIso = (iso && WHISPER_OFFICIAL_CODES.has(iso)) ? iso : '';
+            const runGroqWithModel = async (groqModel) => {
+                const form = multipart(filePath, {
+                    // Groq 已于 2025-08-23 下线 distil-whisper-large-v3-en；
+                    // 小语种优先调用完整 32 层解码器 whisper-large-v3，主流语种及回退使用 whisper-large-v3-turbo。
+                    model: groqModel,
+                    response_format: 'verbose_json',
+                    'timestamp_granularities[]': 'word',
+                    ...(whisperIso ? { language: whisperIso } : {}),
+                    ...(promptHint ? { prompt: promptHint } : {}),
+                });
+                return parseResponse('groq', await request({
+                    url: 'https://api.groq.com/openai/v1/audio/transcriptions',
+                    headers: { Authorization: `Bearer ${key}`, 'Content-Type': form.contentType, 'Content-Length': form.body.length }, body: form.body, signal,
+                }));
+            };
+            let data;
+            if (preferFullWhisperV3) {
+                try {
+                    data = await runGroqWithModel('whisper-large-v3');
+                } catch (v3Err) {
+                    if (signal?.aborted) throw v3Err;
+                    console.warn(`[云端转录] Groq whisper-large-v3 不可用或受限 (${v3Err.message})，平滑回退 whisper-large-v3-turbo`);
+                    data = await runGroqWithModel('whisper-large-v3-turbo');
+                }
+            } else {
+                data = await runGroqWithModel('whisper-large-v3-turbo');
+            }
             let rawWords = Array.isArray(data.words) ? data.words : [];
             if (!rawWords.length && Array.isArray(data.segments)) {
                 for (const seg of data.segments) {
@@ -382,9 +456,7 @@ async function transcribeSegment(provider, filePath, key, language, signal, meta
                         const segStart = Number(seg.start || 0);
                         const segEnd = Math.max(segStart + 0.4, Number(seg.end || segStart + 1));
                         const cleanSeg = String(seg.text).trim();
-                        const tokens = /[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(cleanSeg)
-                            ? Array.from(cleanSeg).filter(c => c.trim())
-                            : cleanSeg.split(/\s+/).filter(Boolean);
+                        const tokens = segmentMultilingualWords(cleanSeg, iso || language);
                         const step = (segEnd - segStart) / Math.max(1, tokens.length);
                         tokens.forEach((w, idx) => {
                             rawWords.push({ word: w, start: segStart + step * idx, end: segStart + step * (idx + 1) });
@@ -392,13 +464,16 @@ async function transcribeSegment(provider, filePath, key, language, signal, meta
                     }
                 }
             }
+            rawWords = refineNoSpaceWordTimestamps(rawWords, iso || language);
             result = { text: data.text || '', words: rawWords };
         } else {
+            if (iso && !isDeepgramSupportedLanguage(iso)) {
+                throw new Error(`Deepgram 暂不支持语种「${language || iso}」，请自动切换至 Groq Whisper 或 Gladia`);
+            }
             const body = fs.readFileSync(filePath);
-            const deepgramLang = iso || 'en';
             const query = new URLSearchParams({
-                model: 'nova-3',
-                language: deepgramLang,
+                model: deepgramModel,
+                ...(iso ? { language: iso } : { detect_language: 'true' }),
                 smart_format: 'true',
                 punctuate: 'true',
             });
@@ -407,7 +482,9 @@ async function transcribeSegment(provider, filePath, key, language, signal, meta
                 headers: { Authorization: `Token ${key}`, 'Content-Type': 'audio/wav', 'Content-Length': body.length }, body, signal,
             }));
             const alternative = data.results?.channels?.[0]?.alternatives?.[0] || {};
-            result = { text: alternative.transcript || '', words: Array.isArray(alternative.words) ? alternative.words : [] };
+            const { refineNoSpaceWordTimestamps } = _getSubtitleUtils();
+            const dgWords = refineNoSpaceWordTimestamps(Array.isArray(alternative.words) ? alternative.words : [], iso || language);
+            result = { text: alternative.transcript || '', words: dgWords };
         }
 
         const durationMs = Date.now() - startTime;
@@ -683,10 +760,9 @@ async function transcribeProvider(mediaPath, provider, keys, language, jsonPath,
                 };
             }).filter(word => word.word);
             if (result.text?.trim() && !words.length) {
+                const { segmentMultilingualWords } = _getSubtitleUtils();
                 const cleanSegText = String(result.text).trim();
-                const tokens = /[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(cleanSegText)
-                    ? Array.from(cleanSegText).filter(c => c.trim())
-                    : cleanSegText.split(/\s+/).filter(Boolean);
+                const tokens = segmentMultilingualWords(cleanSegText, language);
                 const segDur = Math.max(0.4, Number(segments[index].duration) || tokens.length * 0.25);
                 const step = segDur / Math.max(1, tokens.length);
                 words = tokens.map((w, wIdx) => ({
@@ -713,9 +789,21 @@ async function transcribeProvider(mediaPath, provider, keys, language, jsonPath,
     } finally { try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { } }
 }
 
+function resolveProviderOrderForLanguage(baseOrder, language) {
+    const iso = normalizeToIsoCode(language);
+    if (!iso || isDeepgramSupportedLanguage(iso)) return baseOrder;
+    // Deepgram 不支持该小语种（如海地语 ht、柬埔寨高棉语 km、缅甸语 my、阿拉伯语 ar 等）：
+    // 自动将支持 100+ 语种的 Groq Whisper 与 Gladia 提前，Deepgram 排到最后以给出明确错误指引。
+    const whisperCapable = baseOrder.filter(p => p !== 'deepgram');
+    const rest = baseOrder.filter(p => p === 'deepgram');
+    return [...whisperCapable, ...rest];
+}
+
 async function transcribeWithFallback(mediaPath, config, language, jsonPath, txtPath, minMinutes = 5, onProgress, signal, options = {}) {
-    const order = [...new Set([config?.primary, config?.fallback, config?.rescue].filter(p => ['deepgram', 'groq', 'gladia'].includes(p)))];
-    if (!order.length) throw new Error('请在设置中配置至少一个转录服务 API Key');
+    const rawOrder = [...new Set([config?.primary, config?.fallback, config?.rescue].filter(p => ['deepgram', 'groq', 'gladia'].includes(p)))];
+    if (!rawOrder.length) throw new Error('请在设置中配置至少一个转录服务 API Key');
+    const order = resolveProviderOrderForLanguage(rawOrder, language);
+    const iso = normalizeToIsoCode(language);
     const effectiveOptions = {
         musicMode: !!(options?.musicMode ?? config?.musicMode),
         promptHint: String(options?.promptHint ?? config?.promptHint ?? '').trim(),
@@ -724,9 +812,16 @@ async function transcribeWithFallback(mediaPath, config, language, jsonPath, txt
     for (const provider of order) {
         const keys = config?.providers?.[provider]?.keys || [];
         if (!keys.length) { errors.push(`${PROVIDER_LABEL[provider]}：未配置 Key`); continue; }
+        if (provider === 'deepgram' && iso && !isDeepgramSupportedLanguage(iso)) {
+            const { LANGUAGES } = _getSubtitleUtils();
+            const langTitle = LANGUAGES[iso]?.label || LANGUAGES[iso]?.name || language || iso;
+            const msg = `Deepgram 官方暂不支持「${langTitle} (${iso})」识别，建议在设置中填写 Groq 或 Gladia API Key（原生支持 100+ 大小语种）`;
+            errors.push(`Deepgram：${msg}`);
+            continue;
+        }
         try {
-            console.log(`[云端转录] 🎙️ 正在调用 ${PROVIDER_LABEL[provider]}${effectiveOptions.musicMode ? ' [音乐MV增强]' : ''}...`);
-            onProgress?.(`🎙️ 正在通过 ${PROVIDER_LABEL[provider]}${effectiveOptions.musicMode ? ' (音乐MV增强)' : ''} 进行语音转录...`);
+            console.log(`[云端转录] 🎙️ 正在调用 ${PROVIDER_LABEL[provider]}${effectiveOptions.musicMode ? ' [音乐MV增强]' : ''} (语种: ${iso || 'auto'})...`);
+            onProgress?.(`🎙️ 正在通过 ${PROVIDER_LABEL[provider]}${effectiveOptions.musicMode ? ' (音乐MV增强)' : ''} 识别语音 (${iso || '自动检测'})...`);
             const res = await transcribeProvider(mediaPath, provider, keys, language, jsonPath, txtPath, minMinutes, onProgress, signal, effectiveOptions);
             console.log(`[云端转录] ✅ ${PROVIDER_LABEL[provider]} 转录成功`);
             return res;
@@ -746,5 +841,10 @@ module.exports = {
     transcribeProvider,
     getTranscriptionRecords,
     clearTranscriptionRecords,
+    normalizeToIsoCode,
+    isDeepgramSupportedLanguage,
+    resolveProviderOrderForLanguage,
+    WHISPER_OFFICIAL_CODES,
+    LOW_RESOURCE_WHISPER_CODES,
     _test: { multipart, parseResponse, formatTranscriptionError, parseRetryAfterMs, isRateLimitError }
 };

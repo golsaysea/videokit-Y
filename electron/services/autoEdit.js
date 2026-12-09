@@ -128,7 +128,10 @@ function normalizeEnglishNumbers(text) {
 }
 
 function normalizeText(text) {
-    return normalizeEnglishNumbers(text).replace(/[^\p{L}\p{N}]/gu, '');
+    return normalizeEnglishNumbers(text)
+        .replace(/[\u0640\u064B-\u065F\u0670\u06D6-\u06ED]/gu, '')
+        .replace(/[أإآٱ]/g, 'ا')
+        .replace(/[^\p{L}\p{M}\p{N}]/gu, '');
 }
 
 function extendPlanForAudienceResponse(plan, keywords) {

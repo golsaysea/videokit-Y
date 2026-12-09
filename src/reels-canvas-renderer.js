@@ -72,11 +72,34 @@ function getAmbientGlowCompositeOperation(style) {
         : 'lighter';
 }
 
-// Split by visible characters so emoji and combining accents stay intact.
+const _GRAPHEME_SEGMENTER = (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function')
+    ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    : null;
+
+// Complex scripts whose OpenType contextual shaping / reordered vowel signs break if drawn 1 char at a time:
+// RTL (Arabic/Hebrew/Syriac/Thaana) + Brahmic/Indic/Southeast-Asian (Devanagari..Myanmar, Thai, Lao, Tibetan, Khmer).
+const _COMPLEX_SHAPING_SCRIPT_RE = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF\u0900-\u109F\u0E00-\u0FFF\u1780-\u17FF]/;
+
+function requiresComplexScriptShaping(text) {
+    return _COMPLEX_SHAPING_SCRIPT_RE.test(String(text || ''));
+}
+
+// Split by visible characters so emoji and combining accents/vowels stay intact.
 function getWritingGraphemes(text) {
-    return typeof Intl.Segmenter === 'function'
-        ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text), item => item.segment)
-        : Array.from(text);
+    const str = String(text ?? '');
+    if (!str) return [];
+    if (_GRAPHEME_SEGMENTER) {
+        return Array.from(_GRAPHEME_SEGMENTER.segment(str), item => item.segment);
+    }
+    const matched = str.match(/\P{M}\p{M}*|\p{M}+/gu);
+    return matched ? Array.from(matched) : Array.from(str);
+}
+
+// Safe units for independent per-character Canvas draw calls (keeps complex ligature words whole).
+function getRenderableCharUnits(word) {
+    const str = String(word ?? '');
+    if (!str) return [];
+    return requiresComplexScriptShaping(str) ? [str] : getWritingGraphemes(str);
 }
 function repairCollapsedWritingSegments(segments,totalDuration=0) {
     const first=segments.findIndex(seg=>String(seg.edited_text??seg.text??'').trim()&&!(Number(seg.end)>Number(seg.start)+.0001));
@@ -7991,9 +8014,9 @@ class ReelsCanvasRenderer {
         const fontWeight = _resolveFontWeight(s.font_weight, s.bold !== false ? 700 : 400, s.bold);
         const fontSize = s.fontsize || 70;
         const italic = s.italic || false;
-        // Drawing Arabic-family scripts character-by-character breaks joining.
-        // Preserve shaped glyph runs in RTL mode and ignore manual letter spacing.
-        const letterSpacing = textDirection === 'rtl' ? 0 : (s.letter_spacing || 0);
+        // Drawing Arabic-family or Brahmic/Southeast-Asian scripts character-by-character breaks OpenType joining & vowel reordering.
+        // Preserve shaped glyph runs and ignore manual letter spacing for RTL & complex scripts.
+        const letterSpacing = (textDirection === 'rtl' || requiresComplexScriptShaping(renderedText)) ? 0 : (s.letter_spacing || 0);
         const wordSpacing = s.word_spacing || 0;
         const randomWordSpacingMax = Math.max(0, Number(s.random_word_spacing || 0));
         const randomLineSpacingMax = Math.max(0, Number(s.random_line_spacing || 0));
@@ -8623,7 +8646,7 @@ class ReelsCanvasRenderer {
             return true;
         };
         if (isZoomTypewriter && anim && typeof anim.computeZoomTypewriterState === 'function') {
-            const totalCharsForZoom = words.reduce((count, word) => count + Array.from(word).length, 0);
+            const totalCharsForZoom = words.reduce((count, word) => count + getWritingGraphemes(word).length, 0);
             zoomTwState = anim.computeZoomTypewriterState(currentTime, segStart, segEnd, totalCharsForZoom, {
                 startScale: s.zoom_tw_start_scale,
                 endScale: s.zoom_tw_end_scale,
@@ -8637,7 +8660,7 @@ class ReelsCanvasRenderer {
         } else if (isTypewriter && anim) {
             const isGroupedTw = (typewriterRevealType === 'sentence' || typewriterRevealType === 'line') && twWordSentenceGroup;
             const totalUnits = typewriterRevealType === 'char'
-                ? words.reduce((count, word) => count + Array.from(word).length, 0)
+                ? words.reduce((count, word) => count + getWritingGraphemes(word).length, 0)
                 : (isGroupedTw
                     ? ((twWordSentenceGroup[words.length - 1]?.groupIdx ?? visibleLines.length - 1) + 1)
                     : words.length);
@@ -8956,7 +8979,7 @@ class ReelsCanvasRenderer {
                             if ((typewriterRevealType === 'sentence' || typewriterRevealType === 'line') && twWordSentenceGroup) {
                                 isVis = isTwSentenceRevealed(wordIdx);
                             } else {
-                                const chars = Array.from(wordStr);
+                                const chars = getWritingGraphemes(wordStr);
                                 const wordUnits = (isZoomTypewriter || typewriterRevealType === 'char') ? chars.length : 1;
                                 const revealedUnits = Math.max(0, Math.min(wordUnits, twRevealedCount - cCounter));
                                 cCounter += wordUnits;
@@ -9300,7 +9323,7 @@ class ReelsCanvasRenderer {
         let twCharCounter = 0;
         let animCharCounter = 0;
         const totalAnimChars = isExtendedCharAnim
-            ? visibleLines.reduce((sum, ln) => sum + ln.split(/\s+/).filter(Boolean).reduce((c, w) => c + Array.from(w).length, 0), 0)
+            ? visibleLines.reduce((sum, ln) => sum + ln.split(/\s+/).filter(Boolean).reduce((c, w) => c + getRenderableCharUnits(w).length, 0), 0)
             : 0;
         const activeHighlightIdx = highlightEnabled ? activeSpokenIdx : -1;
         const sweepLineWidths = (isUnderlineSweep || isAnyFeatherWipe)
@@ -9605,7 +9628,7 @@ class ReelsCanvasRenderer {
                 let zoomTwActivePop = null;
 
                 if (isTypewriter) {
-                    const chars = Array.from(wordStr);
+                    const chars = getWritingGraphemes(wordStr);
                     const wordUnits = (isZoomTypewriter || typewriterRevealType === 'char') ? chars.length : 1;
                     const wordStartCharIdx = twCharCounter;
                     const revealedUnits = ((typewriterRevealType === 'sentence' || typewriterRevealType === 'line') && twWordSentenceGroup)
@@ -9883,7 +9906,7 @@ class ReelsCanvasRenderer {
                             drawTextSpan(typewriterPartial.unrevealed, textDrawX + revealedW, unrevealedColor, unrevealedStroke);
                         }
                     } else if (isExtendedCharAnim && anim) {
-                        const chars = Array.from(wordStr);
+                        const chars = getRenderableCharUnits(wordStr);
                         let charX = textDrawX;
                         const charAnimOpts = {
                             intensity: s.char_anim_intensity ?? 1.0,
@@ -9932,7 +9955,7 @@ class ReelsCanvasRenderer {
                         typeof anim.computeUnderlineSweepCharReveal === 'function' ||
                         typeof anim.computeFeatherWipeCharReveal === 'function'
                     )) {
-                        const chars = Array.from(wordStr);
+                        const chars = getRenderableCharUnits(wordStr);
                         let charX = textDrawX;
                         const charRevealFn = sweepCharRevealFn || anim.computeUnderlineSweepCharReveal;
                         for (let ci = 0; ci < chars.length; ci++) {
@@ -10075,7 +10098,7 @@ class ReelsCanvasRenderer {
                     }
                     ctx.restore();
                 } else if (isExtendedCharAnim) {
-                    animCharCounter += Array.from(wordStr).length;
+                    animCharCounter += getRenderableCharUnits(wordStr).length;
                 }
 
                 // Bullet restore
@@ -11393,25 +11416,35 @@ class ReelsCanvasRenderer {
 
     // ─── Letter-spaced text rendering ───
     _fillTextSpaced(ctx, text, x, y, spacing) {
+        if (!spacing || requiresComplexScriptShaping(text)) {
+            ctx.fillText(text, x, y);
+            return;
+        }
         let cx = x;
-        for (const ch of text) {
+        for (const ch of getWritingGraphemes(text)) {
             ctx.fillText(ch, cx, y);
             cx += ctx.measureText(ch).width + spacing;
         }
     }
 
     _strokeTextSpaced(ctx, text, x, y, spacing) {
+        if (!spacing || requiresComplexScriptShaping(text)) {
+            ctx.strokeText(text, x, y);
+            return;
+        }
         let cx = x;
-        for (const ch of text) {
+        for (const ch of getWritingGraphemes(text)) {
             ctx.strokeText(ch, cx, y);
             cx += ctx.measureText(ch).width + spacing;
         }
     }
 
     _measureTextWithSpacing(ctx, text, spacing = 0) {
-        if (!spacing || spacing === 0) return ctx.measureText(text).width;
+        if (!spacing || spacing === 0 || requiresComplexScriptShaping(text)) return ctx.measureText(text).width;
+        const graphemes = getWritingGraphemes(text);
+        if (graphemes.length === 0) return 0;
         let w = 0;
-        for (const ch of text) {
+        for (const ch of graphemes) {
             w += ctx.measureText(ch).width + spacing;
         }
         return Math.max(0, w - spacing); // remove last spacing
@@ -11609,7 +11642,7 @@ class ReelsCanvasRenderer {
                 const scaledGapW = (baseSpaceW + randSpaceW) * lineScale;
 
                 if (useCharGranularity) {
-                    const chars = Array.from(wordStr);
+                    const chars = getRenderableCharUnits(wordStr);
                     for (let ci = 0; ci < chars.length; ci++) {
                         const idx = timingCursor++;
                         const wt = resolvedWordTimings[idx] || {
@@ -11786,7 +11819,7 @@ class ReelsCanvasRenderer {
             font_weight: fw,
             italic: !!s.italic
         };
-        const letterSpacing = textDirection === 'rtl' ? 0 : (s.letter_spacing || 0);
+        const letterSpacing = (textDirection === 'rtl' || requiresComplexScriptShaping(text)) ? 0 : (s.letter_spacing || 0);
         const wordSpacing = s.word_spacing || 0;
         const randomLineSpacingMax = Math.max(0, Number(s.random_line_spacing || 0));
 
@@ -12479,7 +12512,7 @@ class ReelsCanvasRenderer {
         const fontWeight = _resolveFontWeight(s.font_weight, s.bold !== false ? 700 : 400, s.bold);
         const fontSize = s.fontsize || 58;
         const italic = s.italic || false;
-        const letterSpacing = textDirection === 'rtl' ? 0 : (s.letter_spacing || 0);
+        const letterSpacing = (textDirection === 'rtl' || allTokens.some(t => requiresComplexScriptShaping(t?.text))) ? 0 : (s.letter_spacing || 0);
         const wordSpacing = s.word_spacing || 0;
         const fontStr = `${italic ? 'italic ' : ''}${fontWeight} ${fontSize}px "${fontFamily}", ${fallbackFamily}`;
         ctx.font = fontStr;
@@ -13188,7 +13221,7 @@ class ReelsCanvasRenderer {
         const fallbackFamily = _resolveGenericFallback(fontFamily);
         const fontWeight = _resolveFontWeight(s.font_weight, s.bold !== false ? 700 : 400, s.bold);
         const italic = s.italic || false;
-        const letterSpacing = textDirection === 'rtl' ? 0 : (s.letter_spacing || 0);
+        const letterSpacing = (textDirection === 'rtl' || requiresComplexScriptShaping(directionSample)) ? 0 : (s.letter_spacing || 0);
         const wordSpacing = s.word_spacing || 0;
 
         const useStroke = s.use_stroke !== false;
@@ -16000,7 +16033,7 @@ class ReelsCanvasRenderer {
             : 'ltr';
         ctx.direction = textDirection;
         ctx.textAlign = 'left';
-        const letterSpacing = textDirection === 'rtl' ? 0 : (s.letter_spacing || 0);
+        const letterSpacing = (textDirection === 'rtl' || requiresComplexScriptShaping(wordStr)) ? 0 : (s.letter_spacing || 0);
         const minScale = Number(s.scatter_min_scale ?? 0.95);
         const maxScale = Math.max(minScale, Number(s.scatter_max_scale ?? 1.35));
         const minRotate = Number(s.scatter_min_rotate ?? -6);
@@ -16105,11 +16138,14 @@ function _resolveFontWeight(weight, fallback = 700, bold = undefined) {
     return Math.max(100, Math.min(900, base));
 }
 
+const _MULTILINGUAL_SANS_FALLBACK = '"Segoe UI", "Leelawadee UI", "Myanmar Text", "Nirmala UI", "Tahoma", "Noto Sans", "Microsoft YaHei", sans-serif';
+const _MULTILINGUAL_SERIF_FALLBACK = '"Segoe UI", "Leelawadee UI", "Myanmar Text", "Nirmala UI", "Tahoma", "Noto Serif", "Microsoft YaHei", serif';
+
 function _resolveGenericFallback(fontFamily) {
     if (typeof window !== 'undefined' && typeof window.getFontManager === 'function') {
         try {
             const meta = window.getFontManager()?._getFontMetadata?.(fontFamily);
-            if (meta && (meta.category === 'serif' || meta.subCategory === 'serif')) return 'serif';
+            if (meta && (meta.category === 'serif' || meta.subCategory === 'serif')) return _MULTILINGUAL_SERIF_FALLBACK;
         } catch (_) {}
     }
     const f = String(fontFamily || '').toLowerCase();
@@ -16121,7 +16157,7 @@ function _resolveGenericFallback(fontFamily) {
         'chonburi', 'didone', 'rufina', 'trirong', 'taviraj', 'alike',
         'bentham', 'radley', 'fanwood', 'italiana',
     ];
-    return serifHints.some(k => f.includes(k)) ? 'serif' : 'sans-serif';
+    return serifHints.some(k => f.includes(k)) ? _MULTILINGUAL_SERIF_FALLBACK : _MULTILINGUAL_SANS_FALLBACK;
 }
 
 // ═══════════════════════════════════════════════════════
@@ -16547,5 +16583,9 @@ if (typeof module !== 'undefined' && module.exports) {
         installCanvasSyntheticBoldSupport,
         invalidateSyntheticBoldCache,
         matchSentenceFaithIcons,
+        getWritingGraphemes,
+        getRenderableCharUnits,
+        requiresComplexScriptShaping,
+        _resolveGenericFallback,
     };
 }

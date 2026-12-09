@@ -4080,115 +4080,123 @@ function reelsToggleBatchTable(options = {}) {
 // ═══════════════════════════════════════════════════════
 
 const REELS_LANG_STORAGE_KEY = 'reels_align_language';
+const RBT_RECENT_LANGS_KEY = 'videokit_recent_asr_langs_v1';
 
-const REELS_ALL_LANGUAGES = [
-    // ── 常用 ──
-    { name: '英语', code: 'en', en: 'English', pinned: true },
-    { name: '中文', code: 'zh', en: 'Chinese', pinned: true },
-    { name: '日语', code: 'ja', en: 'Japanese', pinned: true },
-    { name: '韩语', code: 'ko', en: 'Korean', pinned: true },
-    { name: '西班牙语', code: 'es', en: 'Spanish', pinned: true },
-    { name: '法语', code: 'fr', en: 'French', pinned: true },
-    { name: '德语', code: 'de', en: 'German', pinned: true },
-    { name: '葡萄牙语', code: 'pt', en: 'Portuguese', pinned: true },
-    { name: '俄语', code: 'ru', en: 'Russian', pinned: true },
-    { name: '阿拉伯语', code: 'ar', en: 'Arabic', pinned: true },
-    { name: '粤语', code: 'yue', en: 'Cantonese', pinned: true },
-    // ── 亚洲 ──
-    { name: '印地语', code: 'hi', en: 'Hindi' },
-    { name: '泰语', code: 'th', en: 'Thai' },
-    { name: '越南语', code: 'vi', en: 'Vietnamese' },
-    { name: '印尼语', code: 'id', en: 'Indonesian' },
-    { name: '马来语', code: 'ms', en: 'Malay' },
-    { name: '泰米尔语', code: 'ta', en: 'Tamil' },
-    { name: '泰卢固语', code: 'te', en: 'Telugu' },
-    { name: '孟加拉语', code: 'bn', en: 'Bengali' },
-    { name: '卡纳达语', code: 'kn', en: 'Kannada' },
-    { name: '马拉雅拉姆语', code: 'ml', en: 'Malayalam' },
-    { name: '马拉地语', code: 'mr', en: 'Marathi' },
-    { name: '古吉拉特语', code: 'gu', en: 'Gujarati' },
-    { name: '旁遮普语', code: 'pa', en: 'Punjabi' },
-    { name: '僧伽罗语', code: 'si', en: 'Sinhala' },
-    { name: '尼泊尔语', code: 'ne', en: 'Nepali' },
-    { name: '乌尔都语', code: 'ur', en: 'Urdu' },
-    { name: '高棉语', code: 'km', en: 'Khmer' },
-    { name: '老挝语', code: 'lo', en: 'Lao' },
-    { name: '蒙古语', code: 'mn', en: 'Mongolian' },
-    { name: '缅甸语', code: 'my', en: 'Myanmar' },
-    { name: '藏语', code: 'bo', en: 'Tibetan' },
-    { name: '他加禄语', code: 'tl', en: 'Tagalog' },
-    { name: '爪哇语', code: 'jw', en: 'Javanese' },
-    { name: '巽他语', code: 'su', en: 'Sundanese' },
-    { name: '阿萨姆语', code: 'as', en: 'Assamese' },
-    // ── 欧洲 ──
-    { name: '意大利语', code: 'it', en: 'Italian' },
-    { name: '荷兰语', code: 'nl', en: 'Dutch' },
-    { name: '波兰语', code: 'pl', en: 'Polish' },
-    { name: '土耳其语', code: 'tr', en: 'Turkish' },
-    { name: '瑞典语', code: 'sv', en: 'Swedish' },
-    { name: '芬兰语', code: 'fi', en: 'Finnish' },
-    { name: '丹麦语', code: 'da', en: 'Danish' },
-    { name: '挪威语', code: 'no', en: 'Norwegian' },
-    { name: '新挪威语', code: 'nn', en: 'Nynorsk' },
-    { name: '捷克语', code: 'cs', en: 'Czech' },
-    { name: '斯洛伐克语', code: 'sk', en: 'Slovak' },
-    { name: '匈牙利语', code: 'hu', en: 'Hungarian' },
-    { name: '罗马尼亚语', code: 'ro', en: 'Romanian' },
-    { name: '保加利亚语', code: 'bg', en: 'Bulgarian' },
-    { name: '希腊语', code: 'el', en: 'Greek' },
-    { name: '乌克兰语', code: 'uk', en: 'Ukrainian' },
-    { name: '白俄罗斯语', code: 'be', en: 'Belarusian' },
-    { name: '克罗地亚语', code: 'hr', en: 'Croatian' },
-    { name: '塞尔维亚语', code: 'sr', en: 'Serbian' },
-    { name: '斯洛文尼亚语', code: 'sl', en: 'Slovenian' },
-    { name: '立陶宛语', code: 'lt', en: 'Lithuanian' },
-    { name: '拉脱维亚语', code: 'lv', en: 'Latvian' },
-    { name: '爱沙尼亚语', code: 'et', en: 'Estonian' },
-    { name: '马其顿语', code: 'mk', en: 'Macedonian' },
-    { name: '波斯尼亚语', code: 'bs', en: 'Bosnian' },
-    { name: '阿尔巴尼亚语', code: 'sq', en: 'Albanian' },
-    { name: '冰岛语', code: 'is', en: 'Icelandic' },
-    { name: '马耳他语', code: 'mt', en: 'Maltese' },
-    { name: '卢森堡语', code: 'lb', en: 'Luxembourgish' },
-    { name: '法罗语', code: 'fo', en: 'Faroese' },
-    { name: '加泰罗尼亚语', code: 'ca', en: 'Catalan' },
-    { name: '加利西亚语', code: 'gl', en: 'Galician' },
-    { name: '巴斯克语', code: 'eu', en: 'Basque' },
-    { name: '奥克语', code: 'oc', en: 'Occitan' },
-    { name: '布列塔尼语', code: 'br', en: 'Breton' },
-    { name: '威尔士语', code: 'cy', en: 'Welsh' },
-    // ── 中东/中亚 ──
-    { name: '波斯语', code: 'fa', en: 'Persian' },
-    { name: '希伯来语', code: 'he', en: 'Hebrew' },
-    { name: '亚美尼亚语', code: 'hy', en: 'Armenian' },
-    { name: '格鲁吉亚语', code: 'ka', en: 'Georgian' },
-    { name: '阿塞拜疆语', code: 'az', en: 'Azerbaijani' },
-    { name: '哈萨克语', code: 'kk', en: 'Kazakh' },
-    { name: '乌兹别克语', code: 'uz', en: 'Uzbek' },
-    { name: '土库曼语', code: 'tk', en: 'Turkmen' },
-    { name: '塔吉克语', code: 'tg', en: 'Tajik' },
-    { name: '普什图语', code: 'ps', en: 'Pashto' },
-    { name: '信德语', code: 'sd', en: 'Sindhi' },
-    { name: '鞑靼语', code: 'tt', en: 'Tatar' },
-    { name: '巴什基尔语', code: 'ba', en: 'Bashkir' },
-    // ── 非洲 ──
-    { name: '南非荷兰语', code: 'af', en: 'Afrikaans' },
-    { name: '斯瓦希里语', code: 'sw', en: 'Swahili' },
-    { name: '约鲁巴语', code: 'yo', en: 'Yoruba' },
-    { name: '豪萨语', code: 'ha', en: 'Hausa' },
-    { name: '索马里语', code: 'so', en: 'Somali' },
-    { name: '绍纳语', code: 'sn', en: 'Shona' },
-    { name: '阿姆哈拉语', code: 'am', en: 'Amharic' },
-    { name: '林加拉语', code: 'ln', en: 'Lingala' },
-    { name: '马达加斯加语', code: 'mg', en: 'Malagasy' },
-    // ── 其他 ──
-    { name: '拉丁语', code: 'la', en: 'Latin' },
-    { name: '梵语', code: 'sa', en: 'Sanskrit' },
-    { name: '毛利语', code: 'mi', en: 'Maori' },
-    { name: '夏威夷语', code: 'haw', en: 'Hawaiian' },
-    { name: '海地克里奥尔语', code: 'ht', en: 'Haitian Creole' },
-    { name: '意第绪语', code: 'yi', en: 'Yiddish' },
+const REELS_FALLBACK_LANGUAGES = [
+    { name: '英语', display: '英语', code: 'en', en: 'English', aliases: '英文 美国 英国 usa uk', pinned: true },
+    { name: '中文', display: '中文 (普通话)', code: 'zh', en: 'Chinese', aliases: '汉语 国语 简体 繁体 mandarin', pinned: true },
+    { name: '法语', display: '法语', code: 'fr', en: 'French', aliases: '法国 加拿大法语 非洲法语 france français', pinned: true },
+    { name: '阿拉伯语', display: '阿拉伯语', code: 'ar', en: 'Arabic', aliases: '阿语 阿拉伯 中东 沙特 阿联酋 埃及 arab', pinned: true },
+    { name: '乌克兰语', display: '乌克兰语', code: 'uk', en: 'Ukrainian', aliases: '乌克兰 乌语 ukraine', pinned: true },
+    { name: '越南语', display: '越南语', code: 'vi', en: 'Vietnamese', aliases: '越南 越语 vietnam', pinned: true },
+    { name: '泰语', display: '泰语 (泰国)', code: 'th', en: 'Thai', aliases: '泰国 泰文 thailand', pinned: true },
+    { name: '缅甸语', display: '缅甸语', code: 'my', en: 'Myanmar / Burmese', aliases: '缅甸 缅语 缅文 burma burmese', pinned: true },
+    { name: '高棉语', display: '柬埔寨语 (高棉语)', code: 'km', en: 'Khmer / Cambodian', aliases: '柬埔寨 柬埔寨语 柬语 高棉文 cambodia cambodian', pinned: true },
+    { name: '海地克里奥尔语', display: '海地语 (克里奥尔语)', code: 'ht', en: 'Haitian Creole', aliases: '海地 海地语 海底语 克里奥尔 haiti haitian kreyol', pinned: true },
+    { name: '印地语', display: '印地语 (印度)', code: 'hi', en: 'Hindi', aliases: '印度 印度语 印地文 india', pinned: true },
+    { name: '西班牙语', display: '西班牙语', code: 'es', en: 'Spanish', aliases: '西语 西班牙 拉美 墨西哥 spain', pinned: true },
+    { name: '葡萄牙语', display: '葡萄牙语', code: 'pt', en: 'Portuguese', aliases: '葡语 葡萄牙 巴西 brazil', pinned: true },
+    { name: '俄语', display: '俄语', code: 'ru', en: 'Russian', aliases: '俄罗斯 russia', pinned: true },
+    { name: '德语', display: '德语', code: 'de', en: 'German', aliases: '德国 germany', pinned: true },
+    { name: '日语', display: '日语', code: 'ja', en: 'Japanese', aliases: '日本 japan', pinned: true },
+    { name: '韩语', display: '韩语', code: 'ko', en: 'Korean', aliases: '韩国 korea', pinned: true },
+    { name: '印尼语', display: '印尼语', code: 'id', en: 'Indonesian', aliases: '印度尼西亚 indonesia', pinned: true },
+    { name: '他加禄语', display: '菲律宾语 (他加禄语)', code: 'tl', en: 'Filipino / Tagalog', aliases: '菲律宾 菲律宾语 菲语 filipino philippines fil', pinned: true },
+    { name: '粤语', display: '粤语 (广东话)', code: 'yue', en: 'Cantonese', aliases: '广东话 香港 hong kong', pinned: true },
+    { name: '意大利语', display: '意大利语', code: 'it', en: 'Italian', aliases: '意语 意大利 italy', pinned: true },
+    { name: '马来语', display: '马来语 (马来西亚)', code: 'ms', en: 'Malay', aliases: '马来西亚 malaysia' },
+    { name: '老挝语', display: '老挝语', code: 'lo', en: 'Lao', aliases: '老挝 laos' },
+    { name: '孟加拉语', display: '孟加拉语 (孟加拉/印度)', code: 'bn', en: 'Bengali', aliases: '孟加拉 印度 bangladesh india' },
+    { name: '泰米尔语', display: '泰米尔语 (印度/新加坡)', code: 'ta', en: 'Tamil', aliases: '印度 新加坡 斯里兰卡 india' },
+    { name: '泰卢固语', display: '泰卢固语 (印度)', code: 'te', en: 'Telugu', aliases: '印度 india' },
+    { name: '马拉地语', display: '马拉地语 (印度)', code: 'mr', en: 'Marathi', aliases: '印度 india' },
+    { name: '古吉拉特语', display: '古吉拉特语 (印度)', code: 'gu', en: 'Gujarati', aliases: '印度 india' },
+    { name: '卡纳达语', display: '卡纳达语 (印度)', code: 'kn', en: 'Kannada', aliases: '印度 india' },
+    { name: '马拉雅拉姆语', display: '马拉雅拉姆语 (印度)', code: 'ml', en: 'Malayalam', aliases: '印度 india' },
+    { name: '旁遮普语', display: '旁遮普语 (印度/巴基斯坦)', code: 'pa', en: 'Punjabi', aliases: '印度 巴基斯坦 india' },
+    { name: '乌尔都语', display: '乌尔都语 (巴基斯坦/印度)', code: 'ur', en: 'Urdu', aliases: '巴基斯坦 印度 pakistan india' },
+    { name: '阿萨姆语', display: '阿萨姆语 (印度)', code: 'as', en: 'Assamese', aliases: '印度 india' },
+    { name: '僧伽罗语', display: '僧伽罗语 (斯里兰卡)', code: 'si', en: 'Sinhala', aliases: '斯里兰卡 sri lanka' },
+    { name: '尼泊尔语', display: '尼泊尔语', code: 'ne', en: 'Nepali', aliases: '尼泊尔 nepal' },
+    { name: '蒙古语', display: '蒙古语', code: 'mn', en: 'Mongolian', aliases: '蒙古 mongolia' },
+    { name: '藏语', display: '藏语', code: 'bo', en: 'Tibetan', aliases: '藏文 西藏' },
+    { name: '宿务语', display: '宿务语 (菲律宾)', code: 'ceb', en: 'Cebuano', aliases: '菲律宾 philippines' },
+    { name: '爪哇语', display: '爪哇语 (印尼)', code: 'jw', en: 'Javanese', aliases: '印尼 jv' },
+    { name: '巽他语', display: '巽他语 (印尼)', code: 'su', en: 'Sundanese', aliases: '印尼' },
+    { name: '荷兰语', display: '荷兰语', code: 'nl', en: 'Dutch', aliases: '荷兰 netherlands' },
+    { name: '波兰语', display: '波兰语', code: 'pl', en: 'Polish', aliases: '波兰 poland' },
+    { name: '土耳其语', display: '土耳其语', code: 'tr', en: 'Turkish', aliases: '土耳其 turkey' },
+    { name: '瑞典语', display: '瑞典语', code: 'sv', en: 'Swedish', aliases: '瑞典 sweden' },
+    { name: '芬兰语', display: '芬兰语', code: 'fi', en: 'Finnish', aliases: '芬兰 finland' },
+    { name: '丹麦语', display: '丹麦语', code: 'da', en: 'Danish', aliases: '丹麦 denmark' },
+    { name: '挪威语', display: '挪威语', code: 'no', en: 'Norwegian', aliases: '挪威 norway' },
+    { name: '新挪威语', display: '新挪威语', code: 'nn', en: 'Nynorsk', aliases: '挪威' },
+    { name: '捷克语', display: '捷克语', code: 'cs', en: 'Czech', aliases: '捷克' },
+    { name: '斯洛伐克语', display: '斯洛伐克语', code: 'sk', en: 'Slovak', aliases: '斯洛伐克' },
+    { name: '匈牙利语', display: '匈牙利语', code: 'hu', en: 'Hungarian', aliases: '匈牙利 hungary' },
+    { name: '罗马尼亚语', display: '罗马尼亚语', code: 'ro', en: 'Romanian', aliases: '罗马尼亚 romania' },
+    { name: '保加利亚语', display: '保加利亚语', code: 'bg', en: 'Bulgarian', aliases: '保加利亚' },
+    { name: '希腊语', display: '希腊语', code: 'el', en: 'Greek', aliases: '希腊 greece' },
+    { name: '白俄罗斯语', display: '白俄罗斯语', code: 'be', en: 'Belarusian', aliases: '白俄罗斯' },
+    { name: '克罗地亚语', display: '克罗地亚语', code: 'hr', en: 'Croatian', aliases: '克罗地亚' },
+    { name: '塞尔维亚语', display: '塞尔维亚语', code: 'sr', en: 'Serbian', aliases: '塞尔维亚' },
+    { name: '斯洛文尼亚语', display: '斯洛文尼亚语', code: 'sl', en: 'Slovenian', aliases: '斯洛文尼亚' },
+    { name: '立陶宛语', display: '立陶宛语', code: 'lt', en: 'Lithuanian', aliases: '立陶宛' },
+    { name: '拉脱维亚语', display: '拉脱维亚语', code: 'lv', en: 'Latvian', aliases: '拉脱维亚' },
+    { name: '爱沙尼亚语', display: '爱沙尼亚语', code: 'et', en: 'Estonian', aliases: '爱沙尼亚' },
+    { name: '马其顿语', display: '马其顿语', code: 'mk', en: 'Macedonian', aliases: '马其顿' },
+    { name: '波斯尼亚语', display: '波斯尼亚语', code: 'bs', en: 'Bosnian', aliases: '波黑' },
+    { name: '阿尔巴尼亚语', display: '阿尔巴尼亚语', code: 'sq', en: 'Albanian', aliases: '阿尔巴尼亚' },
+    { name: '冰岛语', display: '冰岛语', code: 'is', en: 'Icelandic', aliases: '冰岛' },
+    { name: '爱尔兰语', display: '爱尔兰语', code: 'ga', en: 'Irish', aliases: '爱尔兰 ireland' },
+    { name: '马耳他语', display: '马耳他语', code: 'mt', en: 'Maltese', aliases: '马耳他' },
+    { name: '卢森堡语', display: '卢森堡语', code: 'lb', en: 'Luxembourgish', aliases: '卢森堡' },
+    { name: '法罗语', display: '法罗语', code: 'fo', en: 'Faroese', aliases: '法罗' },
+    { name: '加泰罗尼亚语', display: '加泰罗尼亚语', code: 'ca', en: 'Catalan', aliases: '加泰' },
+    { name: '加利西亚语', display: '加利西亚语', code: 'gl', en: 'Galician', aliases: '加利西亚' },
+    { name: '巴斯克语', display: '巴斯克语', code: 'eu', en: 'Basque', aliases: '巴斯克' },
+    { name: '奥克语', display: '奥克语', code: 'oc', en: 'Occitan', aliases: '奥克' },
+    { name: '布列塔尼语', display: '布列塔尼语', code: 'br', en: 'Breton', aliases: '布列塔尼' },
+    { name: '威尔士语', display: '威尔士语', code: 'cy', en: 'Welsh', aliases: '威尔士' },
+    { name: '波斯语', display: '波斯语 (伊朗)', code: 'fa', en: 'Persian / Farsi', aliases: '伊朗 波斯 iran farsi' },
+    { name: '希伯来语', display: '希伯来语 (以色列)', code: 'he', en: 'Hebrew', aliases: '以色列 israel' },
+    { name: '库尔德语', display: '库尔德语', code: 'ku', en: 'Kurdish', aliases: '库尔德' },
+    { name: '亚美尼亚语', display: '亚美尼亚语', code: 'hy', en: 'Armenian', aliases: '亚美尼亚' },
+    { name: '格鲁吉亚语', display: '格鲁吉亚语', code: 'ka', en: 'Georgian', aliases: '格鲁吉亚' },
+    { name: '阿塞拜疆语', display: '阿塞拜疆语', code: 'az', en: 'Azerbaijani', aliases: '阿塞拜疆' },
+    { name: '哈萨克语', display: '哈萨克语', code: 'kk', en: 'Kazakh', aliases: '哈萨克斯坦 kazakhstan' },
+    { name: '乌兹别克语', display: '乌兹别克语', code: 'uz', en: 'Uzbek', aliases: '乌兹别克斯坦 uzbekistan' },
+    { name: '吉尔吉斯语', display: '吉尔吉斯语', code: 'ky', en: 'Kyrgyz', aliases: '吉尔吉斯斯坦' },
+    { name: '土库曼语', display: '土库曼语', code: 'tk', en: 'Turkmen', aliases: '土库曼斯坦' },
+    { name: '塔吉克语', display: '塔吉克语', code: 'tg', en: 'Tajik', aliases: '塔吉克斯坦' },
+    { name: '普什图语', display: '普什图语 (阿富汗)', code: 'ps', en: 'Pashto', aliases: '阿富汗 afghanistan' },
+    { name: '信德语', display: '信德语', code: 'sd', en: 'Sindhi', aliases: '巴基斯坦 印度' },
+    { name: '鞑靼语', display: '鞑靼语', code: 'tt', en: 'Tatar', aliases: '鞑靼' },
+    { name: '巴什基尔语', display: '巴什基尔语', code: 'ba', en: 'Bashkir', aliases: '巴什基尔' },
+    { name: '斯瓦希里语', display: '斯瓦希里语 (东非)', code: 'sw', en: 'Swahili', aliases: '东非 肯尼亚 坦桑尼亚 kenya' },
+    { name: '阿姆哈拉语', display: '阿姆哈拉语 (埃塞俄比亚)', code: 'am', en: 'Amharic', aliases: '埃塞俄比亚 ethiopia' },
+    { name: '南非荷兰语', display: '南非荷兰语 (南非)', code: 'af', en: 'Afrikaans', aliases: '南非 south africa' },
+    { name: '祖鲁语', display: '祖鲁语 (南非)', code: 'zu', en: 'Zulu', aliases: '南非 south africa' },
+    { name: '约鲁巴语', display: '约鲁巴语 (尼日利亚)', code: 'yo', en: 'Yoruba', aliases: '尼日利亚 nigeria' },
+    { name: '豪萨语', display: '豪萨语 (西非/尼日利亚)', code: 'ha', en: 'Hausa', aliases: '尼日利亚 nigeria' },
+    { name: '伊博语', display: '伊博语 (尼日利亚)', code: 'ig', en: 'Igbo', aliases: '尼日利亚 nigeria' },
+    { name: '卢旺达语', display: '卢旺达语', code: 'rw', en: 'Kinyarwanda', aliases: '卢旺达 rwanda' },
+    { name: '索马里语', display: '索马里语', code: 'so', en: 'Somali', aliases: '索马里 somalia' },
+    { name: '绍纳语', display: '绍纳语 (津巴布韦)', code: 'sn', en: 'Shona', aliases: '津巴布韦' },
+    { name: '林加拉语', display: '林加拉语 (刚果)', code: 'ln', en: 'Lingala', aliases: '刚果 congo' },
+    { name: '马达加斯加语', display: '马达加斯加语', code: 'mg', en: 'Malagasy', aliases: '马达加斯加' },
+    { name: '拉丁语', display: '拉丁语', code: 'la', en: 'Latin', aliases: '拉丁文' },
+    { name: '梵语', display: '梵语', code: 'sa', en: 'Sanskrit', aliases: '梵文 印度' },
+    { name: '毛利语', display: '毛利语 (新西兰)', code: 'mi', en: 'Maori', aliases: '新西兰' },
+    { name: '夏威夷语', display: '夏威夷语', code: 'haw', en: 'Hawaiian', aliases: '夏威夷' },
+    { name: '意第绪语', display: '意第绪语', code: 'yi', en: 'Yiddish', aliases: '意第绪' },
 ];
+
+function _getReelsLanguages() {
+    return (typeof window !== 'undefined' && Array.isArray(window.VIDEOKIT_ALL_LANGUAGES) && window.VIDEOKIT_ALL_LANGUAGES.length)
+        ? window.VIDEOKIT_ALL_LANGUAGES
+        : REELS_FALLBACK_LANGUAGES;
+}
 
 function _initLangPicker(container) {
     const btn = container.querySelector('#rbt-lang-picker-btn');
@@ -4198,86 +4206,146 @@ function _initLangPicker(container) {
     const hiddenInput = container.querySelector('#rbt-align-lang');
     if (!btn || !dropdown || !listEl || !hiddenInput) return;
 
-    // Restore saved language
+    const allLangs = _getReelsLanguages();
+    if (searchInput) {
+        searchInput.placeholder = '🔍 搜语种/国家 (柬埔寨/海地/缅甸/印度)...';
+    }
+
+    const getRecents = () => {
+        try {
+            const raw = JSON.parse(localStorage.getItem(RBT_RECENT_LANGS_KEY) || '[]');
+            return Array.isArray(raw) ? raw.filter(Boolean).slice(0, 6) : [];
+        } catch (_) {
+            return [];
+        }
+    };
+    const pushRecent = (code) => {
+        if (!code || code === 'auto') return;
+        try {
+            const next = [code, ...getRecents().filter(c => c !== code)].slice(0, 6);
+            localStorage.setItem(RBT_RECENT_LANGS_KEY, JSON.stringify(next));
+        } catch (_) {}
+    };
+
     const savedLang = localStorage.getItem(REELS_LANG_STORAGE_KEY);
     if (savedLang) {
-        const found = REELS_ALL_LANGUAGES.find(l => l.name === savedLang);
-        if (found) {
-            hiddenInput.value = found.name;
-            btn.textContent = found.name + ' ▾';
+        if (savedLang === 'auto' || savedLang === '自动识别') {
+            hiddenInput.value = 'auto';
+            btn.textContent = '🌐 自动识别 ▾';
+        } else {
+            const found = allLangs.find(l => l.name === savedLang || l.display === savedLang || l.code === savedLang);
+            if (found) {
+                hiddenInput.value = found.name;
+                btn.textContent = (found.display || found.name) + ' ▾';
+            }
         }
     }
 
+    const matchQuery = (l, q) => (
+        l.name.toLowerCase().includes(q) ||
+        (l.display && l.display.toLowerCase().includes(q)) ||
+        l.en.toLowerCase().includes(q) ||
+        l.code.toLowerCase().includes(q) ||
+        (l.aliases && l.aliases.toLowerCase().includes(q))
+    );
+
     const renderList = (filter = '') => {
         const q = filter.toLowerCase().trim();
-        const filtered = q
-            ? REELS_ALL_LANGUAGES.filter(l =>
-                l.name.includes(q) || l.en.toLowerCase().includes(q) || l.code.includes(q))
-            : REELS_ALL_LANGUAGES;
+        const filtered = q ? allLangs.filter(l => matchQuery(l, q)) : allLangs;
+        const recentCodes = getRecents();
+        const recentSet = new Set(recentCodes);
+        const recentItems = !q ? recentCodes.map(c => filtered.find(l => l.code === c)).filter(Boolean) : [];
+        const pinned = filtered.filter(l => l.pinned && (!recentSet.has(l.code) || q));
+        const rest = filtered.filter(l => !l.pinned && (!recentSet.has(l.code) || q));
 
-        // Pinned first, then the rest
-        const pinned = filtered.filter(l => l.pinned);
-        const rest = filtered.filter(l => !l.pinned);
-        const sorted = [...pinned, ...rest];
+        let html = '';
+        if (!q || 'auto 自动识别 自动检测'.includes(q)) {
+            const isAutoSel = hiddenInput.value === 'auto';
+            html += `
+                <div class="rbt-lang-item" data-value="auto" data-label="🌐 自动识别" data-code="auto"
+                     style="padding:6px 12px;cursor:pointer;font-size:12px;color:#ccc;
+                            border-bottom:1px solid rgba(255,255,255,0.08);
+                            display:flex;justify-content:space-between;align-items:center;
+                            ${isAutoSel ? 'background:rgba(0,212,255,0.14);color:var(--accent);' : ''}
+                            font-weight:600;">
+                    <span>🌐 自动识别</span>
+                    <span style="font-size:10px;color:#666;">Auto</span>
+                </div>
+            `;
+        }
 
-        listEl.innerHTML = sorted.map(l => `
-            <div class="rbt-lang-item" data-name="${l.name}"
-                 style="padding:6px 12px;cursor:pointer;font-size:12px;color:#ccc;
-                        border-bottom:1px solid rgba(255,255,255,0.04);
-                        display:flex;justify-content:space-between;align-items:center;
-                        ${hiddenInput.value === l.name ? 'background:rgba(0,212,255,0.12);color:var(--accent);' : ''}
-                        ${l.pinned ? 'font-weight:600;' : ''}">
-                <span>${l.name}</span>
-                <span style="font-size:10px;color:#666;">${l.en}</span>
-            </div>
-        `).join('');
+        const renderRow = (l, badge = '') => {
+            const label = l.display || l.name;
+            const isSel = hiddenInput.value === l.name;
+            return `
+                <div class="rbt-lang-item" data-value="${l.name}" data-label="${label}" data-code="${l.code}"
+                     style="padding:6px 12px;cursor:pointer;font-size:12px;color:#ccc;
+                            border-bottom:1px solid rgba(255,255,255,0.04);
+                            display:flex;justify-content:space-between;align-items:center;gap:6px;
+                            ${isSel ? 'background:rgba(0,212,255,0.12);color:var(--accent);' : ''}
+                            ${(l.pinned || badge) ? 'font-weight:600;' : ''}">
+                    <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${badge ? `<span style="margin-right:3px;">${badge}</span>` : ''}${label}</span>
+                    <span style="font-size:10px;color:#666;white-space:nowrap;">${l.code}</span>
+                </div>
+            `;
+        };
 
-        if (sorted.length === 0) {
-            listEl.innerHTML = '<div style="padding:12px;text-align:center;color:#555;font-size:11px;">未找到匹配语言</div>';
+        if (recentItems.length > 0) {
+            html += `<div style="padding:3px 12px;font-size:10px;color:#7dd3fc;background:rgba(56,189,248,0.08);">🕒 最近切换</div>`;
+            html += recentItems.map(l => renderRow(l, '⭐')).join('');
+            html += `<div style="padding:3px 12px;font-size:10px;color:#888;background:rgba(255,255,255,0.03);">🌍 全部语种 (${allLangs.length})</div>`;
+        }
+
+        html += [...pinned, ...rest].map(l => renderRow(l)).join('');
+        listEl.innerHTML = html;
+
+        if (filtered.length === 0 && q && !'auto 自动识别'.includes(q)) {
+            listEl.innerHTML = '<div style="padding:12px;text-align:center;color:#777;font-size:11px;">未找到，可输入国家名（如 柬埔寨/海地/缅甸/印度）</div>';
         }
     };
 
-    // Toggle dropdown
     btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const isOpen = dropdown.style.display !== 'none';
         dropdown.style.display = isOpen ? 'none' : 'block';
         if (!isOpen) {
-            searchInput.value = '';
+            if (searchInput) searchInput.value = '';
             renderList();
-            setTimeout(() => searchInput.focus(), 30);
+            setTimeout(() => searchInput?.focus(), 30);
         }
     });
 
-    // Search filter
-    searchInput.addEventListener('input', () => {
-        renderList(searchInput.value);
-    });
-    searchInput.addEventListener('click', (e) => e.stopPropagation());
+    if (searchInput) {
+        searchInput.addEventListener('input', () => {
+            renderList(searchInput.value);
+        });
+        searchInput.addEventListener('click', (e) => e.stopPropagation());
+    }
 
-    // Click item
     listEl.addEventListener('click', (e) => {
         const item = e.target.closest('.rbt-lang-item');
         if (!item) return;
-        const name = item.dataset.name;
-        hiddenInput.value = name;
-        btn.textContent = name + ' ▾';
+        const val = item.dataset.value;
+        const label = item.dataset.label || val;
+        const code = item.dataset.code;
+        hiddenInput.value = val;
+        btn.textContent = label + ' ▾';
         dropdown.style.display = 'none';
-        // Persist
-        localStorage.setItem(REELS_LANG_STORAGE_KEY, name);
+        localStorage.setItem(REELS_LANG_STORAGE_KEY, val);
+        if (code && code !== 'auto') pushRecent(code);
+        const alignLangSel = document.getElementById('reels-align-lang');
+        if (alignLangSel) alignLangSel.value = val;
     });
 
-    // Hover effect
     listEl.addEventListener('mouseover', (e) => {
         const item = e.target.closest('.rbt-lang-item');
         if (item) item.style.background = 'rgba(255,255,255,0.08)';
     });
     listEl.addEventListener('mouseout', (e) => {
         const item = e.target.closest('.rbt-lang-item');
-        if (item) item.style.background = hiddenInput.value === item.dataset.name ? 'rgba(0,212,255,0.12)' : '';
+        if (item) item.style.background = hiddenInput.value === item.dataset.value ? 'rgba(0,212,255,0.12)' : '';
     });
 
-    // Click outside to close
     document.addEventListener('click', (e) => {
         if (!container.querySelector('#rbt-lang-picker-wrap')?.contains(e.target)) {
             dropdown.style.display = 'none';
@@ -4650,13 +4718,13 @@ function _renderBatchTable() {
                             <option value="scroll_body">选列：[滚动字幕正文]</option>
                             <option value="scroll_title">选列：[滚动标题]</option>
                         </select>
-                        <div style="position:relative;display:flex;align-items:center;">
-                            <button class="rbt-btn" id="rbt-lang-picker-btn" style="padding:2px 8px;font-size:11px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);color:#ccc;width:90px;display:flex;justify-content:space-between;align-items:center;height:24px;">英语 ▾</button>
-                            <div id="rbt-lang-dropdown" style="display:none;position:absolute;top:100%;left:0;margin-top:4px;width:180px;background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:4px;z-index:9999;box-shadow:0 8px 32px rgba(0,0,0,0.8);">
-                                <div style="padding:4px;border-bottom:1px solid rgba(255,255,255,0.05);background:rgba(0,0,0,0.2);">
-                                    <input type="text" id="rbt-lang-search" placeholder="搜索语种..." style="width:100%;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.1);color:#fff;padding:2px 6px;font-size:11px;border-radius:2px;box-sizing:border-box;">
+                        <div id="rbt-lang-picker-wrap" style="position:relative;display:flex;align-items:center;">
+                            <button class="rbt-btn" id="rbt-lang-picker-btn" style="padding:2px 8px;font-size:11px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);color:#ccc;min-width:96px;max-width:155px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;justify-content:space-between;align-items:center;height:24px;">英语 ▾</button>
+                            <div id="rbt-lang-dropdown" style="display:none;position:absolute;top:100%;left:0;margin-top:4px;width:245px;background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:6px;z-index:9999;box-shadow:0 8px 32px rgba(0,0,0,0.8);">
+                                <div style="padding:5px;border-bottom:1px solid rgba(255,255,255,0.06);background:rgba(0,0,0,0.2);">
+                                    <input type="text" id="rbt-lang-search" placeholder="🔍 搜语种/国家 (柬埔寨/海地/缅甸/印度)..." style="width:100%;background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.12);color:#fff;padding:4px 7px;font-size:11px;border-radius:4px;box-sizing:border-box;">
                                 </div>
-                                <div id="rbt-lang-list" style="max-height:220px;overflow-y:auto;"></div>
+                                <div id="rbt-lang-list" style="max-height:280px;overflow-y:auto;"></div>
                             </div>
                             <input type="hidden" id="rbt-align-lang" value="英语">
                         </div>

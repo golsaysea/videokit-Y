@@ -25457,3 +25457,144 @@ test('performance optimizations: preload hash-before-parse, system font catalog 
     assert.strictEqual(saveCalls, 1, 'Unchanged workspace state must not re-invoke saveBatchWorkspace repeatedly');
     assert.strictEqual(lsCalls, 1, 'Unchanged workspace state must not re-invoke localStorage.setItem repeatedly');
 });
+
+test('visual review screening: filenames with apostrophes (don\'t / you\'ll), %, and () allow clicking 合格 / 勉强 and card actions without SyntaxError', async () => {
+    const vm = require('node:vm');
+    const appSrc = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+
+    // Extract the visual review helpers + card/status functions from src/app.js
+    const encStart = appSrc.indexOf('function visualReviewEncodePath(');
+    const encEnd = appSrc.indexOf('function visualReviewStateSnapshot(');
+    assert.ok(encStart > 0 && encEnd > encStart, 'visualReviewEncodePath/DecodePath must exist in src/app.js');
+
+    const cardStart = appSrc.indexOf('function visualReviewCard(');
+    const cardEnd = appSrc.indexOf('function visualReviewSuiteSection(');
+    assert.ok(cardStart > 0 && cardEnd > cardStart, 'visualReviewCard/UpdateCard must exist in src/app.js');
+
+    const applyStart = appSrc.indexOf('function visualReviewApplyStatus(');
+    const applyEnd = appSrc.indexOf('function visualReviewGroupIsChosen(');
+    assert.ok(applyStart > 0 && applyEnd > applyStart, 'visualReviewApplyStatus must exist in src/app.js');
+
+    const copyStart = appSrc.indexOf('async function visualReviewCopyImage(');
+    const copyEnd = appSrc.indexOf('function visualReviewShowContextMenu(');
+    assert.ok(copyStart > 0 && copyEnd > copyStart, 'visualReviewCopyImage must exist in src/app.js');
+
+    const trickyPath = "C:\\素材\\天使飞行祝福-2-1-Are you ready_ Three, two, one... Those who don't need God will scroll past, but you'll stay (100%!) (1).png";
+    const trickyFile = {
+        path: trickyPath,
+        name: "天使飞行祝福-2-1-Are you ready_ Three, two, one... Those who don't need God will scroll past, but you'll stay (100%!) (1).png",
+        type: 'image',
+    };
+
+    const cardBtnPass = { style: {} };
+    const cardBtnUsable = { style: {} };
+    const cardEl = {
+        dataset: { reviewCard: '' },
+        style: {},
+        querySelector: (sel) => sel === '[data-review-status="pass"]' ? cardBtnPass : (sel === '[data-review-status="usable"]' ? cardBtnUsable : null),
+    };
+    const countEls = { pass: { textContent: '0' }, usable: { textContent: '0' }, reject: { textContent: '0' } };
+    let clipboardPath = '';
+
+    const sandbox = {
+        console, String, Number, Boolean, Array, Object, Set, Map, RegExp, Error,
+        encodeURIComponent, decodeURIComponent,
+        mtbEsc: (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'),
+        showToast: () => {},
+        visualReviewIsImage: () => true,
+        visualReviewPersist: () => {},
+        visualReviewUpdateGroupBadges: () => {},
+        visualReviewState: {
+            root: 'C:\\素材',
+            suites: [{ key: '套1', groups: [{ key: '组1', files: [trickyFile] }] }],
+            statuses: {},
+            newlyAddedPaths: [],
+            activePath: '',
+            cardWidth: 210,
+        },
+        document: {
+            querySelector: (sel) => sel === `[data-review-card="${cardEl.dataset.reviewCard}"]` ? cardEl : null,
+            querySelectorAll: (sel) => {
+                if (sel === '[data-review-card]') return [cardEl];
+                const m = sel.match(/^\[data-review-count="(\w+)"\]$/);
+                return m && countEls[m[1]] ? [countEls[m[1]]] : [];
+            },
+        },
+        window: {
+            electronAPI: {
+                toFileUrl: (p) => 'file:///' + String(p).replace(/\\/g, '/'),
+                writeClipboardImage: async (p) => { clipboardPath = p; return { success: true }; },
+            },
+        },
+    };
+    sandbox.window.window = sandbox.window;
+    sandbox.globalThis = sandbox;
+    vm.createContext(sandbox);
+
+    vm.runInContext(
+        appSrc.slice(encStart, encEnd) + '\n'
+        + appSrc.slice(copyStart, copyEnd) + '\n'
+        + appSrc.slice(applyStart, applyEnd) + '\n'
+        + appSrc.slice(cardStart, cardEnd) + '\n'
+        + 'function visualReviewSetStatus(encodedPath, status) { return visualReviewApplyStatus(visualReviewDecodePath(encodedPath), status); }\n'
+        + 'function visualReviewActivate(ep) { visualReviewState.activePath = visualReviewDecodePath(ep); }\n'
+        + 'function visualReviewShowContextMenu(ev, ep) { return visualReviewDecodePath(ep); }\n'
+        + 'function visualReviewOpenImagePreview(ep) { return visualReviewDecodePath(ep); }\n'
+        + 'window.visualReviewSetStatus = visualReviewSetStatus;\n'
+        + 'window.visualReviewActivate = visualReviewActivate;\n'
+        + 'window.visualReviewShowContextMenu = visualReviewShowContextMenu;\n'
+        + 'window.visualReviewOpenImagePreview = visualReviewOpenImagePreview;\n',
+        sandbox
+    );
+
+    const html = sandbox.visualReviewCard(trickyFile);
+    const dataCardMatch = html.match(/data-review-card="([^"]+)"/);
+    assert.ok(dataCardMatch, 'Card HTML must carry data-review-card attribute');
+    cardEl.dataset.reviewCard = dataCardMatch[1];
+    assert.ok(!dataCardMatch[1].includes("'"), 'Encoded review card attribute must not contain raw single quote');
+
+    // Compile and execute every inline handler generated on the card (would throw SyntaxError before fix)
+    const passOnclick = html.match(/data-review-status="pass"[^>]*onclick="([^"]+)"/)?.[1];
+    const usableOnclick = html.match(/data-review-status="usable"[^>]*onclick="([^"]+)"/)?.[1];
+    const articleOnclick = html.match(/<article[^>]*onclick="([^"]+)"/)?.[1];
+    const articleCtx = html.match(/<article[^>]*oncontextmenu="([^"]+)"/)?.[1];
+    const imgDblclick = html.match(/ondblclick="([^"]+)"/)?.[1];
+    assert.ok(passOnclick && usableOnclick && articleOnclick && articleCtx && imgDblclick, 'All inline card handlers must be present');
+
+    const fakeEvent = { stopPropagation() {}, preventDefault() {} };
+
+    // Click ✓ 合格
+    vm.runInContext(`(function(event){ ${passOnclick} })`, sandbox)(fakeEvent);
+    assert.strictEqual(sandbox.visualReviewState.statuses[trickyPath], 'pass', 'Clicking 合格 must mark apostrophe filename as pass');
+    assert.strictEqual(countEls.pass.textContent, 1);
+    assert.strictEqual(cardEl.style.borderColor, '#00ff66');
+
+    // Click △ 勉强
+    vm.runInContext(`(function(event){ ${usableOnclick} })`, sandbox)(fakeEvent);
+    assert.strictEqual(sandbox.visualReviewState.statuses[trickyPath], 'usable', 'Clicking 勉强 must mark apostrophe filename as usable');
+    assert.strictEqual(countEls.usable.textContent, 1);
+    assert.strictEqual(cardEl.style.borderColor, '#facc15');
+
+    // Click △ 勉强 again -> toggle back to pending
+    vm.runInContext(`(function(event){ ${usableOnclick} })`, sandbox)(fakeEvent);
+    assert.strictEqual(sandbox.visualReviewState.statuses[trickyPath], undefined, 'Second click on 勉强 must toggle back to pending');
+    assert.strictEqual(countEls.usable.textContent, 0);
+
+    // Card click, right-click, and double-click must also parse & decode cleanly without throwing
+    vm.runInContext(`(function(event){ ${articleOnclick} })`, sandbox)(fakeEvent);
+    assert.strictEqual(sandbox.visualReviewState.activePath, trickyPath);
+    assert.strictEqual(vm.runInContext(`(function(event){ return (function(){ ${articleCtx} })(); })`, sandbox)(fakeEvent), undefined);
+    assert.strictEqual(vm.runInContext(`(function(){ return ${imgDblclick}; })`, sandbox)(), trickyPath);
+
+    // visualReviewCopyImage must decode encoded paths AND preserve raw paths containing %
+    await sandbox.visualReviewCopyImage(sandbox.visualReviewEncodePath(trickyPath));
+    assert.strictEqual(clipboardPath, trickyPath, 'visualReviewCopyImage must decode encoded modal path');
+    clipboardPath = '';
+    await sandbox.visualReviewCopyImage(trickyPath);
+    assert.strictEqual(clipboardPath, trickyPath, 'visualReviewCopyImage must keep raw path containing % intact');
+
+    // Ensure no raw encodeURIComponent remains inside visualReview inline handlers
+    assert.ok(!appSrc.includes("const encoded = encodeURIComponent(file.path);"));
+    assert.ok(!appSrc.includes("const encodedPath = encodeURIComponent(it.file.path);"));
+    assert.ok(!appSrc.includes("const encodedFolderKey = encodeURIComponent(it.suiteKey || '未分套');"));
+});

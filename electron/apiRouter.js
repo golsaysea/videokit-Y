@@ -133,9 +133,11 @@ function normalizeForStrictTextMatch(text) {
         .replace(INLINE_MUSIC_TAG_REGEX, ' ')
         .replace(/[♪♫♬♩]+/g, ' ')
         .toLowerCase()
-        .normalize('NFKC');
+        .normalize('NFKC')
+        .replace(/[\u0640\u064B-\u065F\u0670\u06D6-\u06ED]/gu, '')
+        .replace(/[أإآٱ]/g, 'ا');
     clean = normalizeNumbers(clean);
-    return clean.replace(/[^\p{L}\p{N}]/gu, '');
+    return clean.replace(/[^\p{L}\p{M}\p{N}]/gu, '');
 }
 
 
@@ -2623,14 +2625,11 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
                 || hasMusicLyricsTags(data.source_text || '');
             const transcriptionConfig = buildEffectiveTranscriptionConfig(baseTranscriptionConfig, preferredProvider, musicMode);
 
-            // 确定语言
+            // 确定语言（支持 ISO 代码、中文名、通俗国名别名及 auto 自动识别）
             const langInput = data.language || 'english';
-            let currentLanguage = langInput;
-            // 如果传入中文名称，转为语言代码
-            for (const [code, info] of Object.entries(subtitleUtils.LANGUAGES)) {
-                if (info.name === langInput) { currentLanguage = code; break; }
-            }
-            const langEnName = subtitleUtils.getLanguage(currentLanguage);
+            const resolvedLangCode = subtitleUtils.resolveLanguageCode(langInput, { fallback: 'en' });
+            const currentLanguage = String(resolvedLangCode || 'en').replace(/[^a-zA-Z0-9_-]/g, '') || 'auto';
+            const langEnName = subtitleUtils.getLanguage(resolvedLangCode);
 
             // 构建日志路径
             const fileName = path.parse(audioPath).name;
@@ -3142,11 +3141,9 @@ async function routeUpload(endpoint, fileBuffer, fileName, formData) {
                 const langInput = formData.language || 'en';
 
                 // 确定语言
-                let currentLanguage = String(langInput || 'en').replace(/[^a-zA-Z0-9_-]/g, '') || 'en';
-                for (const [code, info] of Object.entries(subtitleUtils.LANGUAGES)) {
-                    if (info.name === langInput || info.code === langInput) { currentLanguage = code; break; }
-                }
-                const langEnName = subtitleUtils.getLanguage(currentLanguage);
+                const resolvedUploadLang = subtitleUtils.resolveLanguageCode(langInput || 'en', { fallback: 'en' });
+                const currentLanguage = String(resolvedUploadLang || 'en').replace(/[^a-zA-Z0-9_-]/g, '') || 'auto';
+                const langEnName = subtitleUtils.getLanguage(resolvedUploadLang);
 
                 // 构建日志路径
                 const baseName = path.parse(safeFileName).name;

@@ -364,117 +364,185 @@ function organizeReelsExportLayout() {
 const SUBTITLE_LANG_STORAGE_KEY = 'subtitle_align_language';
 
 /**
- * 所有支持的语言列表 — 与 reels-batch-table.js 的 REELS_ALL_LANGUAGES 保持同步
- * 直接内嵌以避免脚本加载顺序依赖
+ * 所有支持的语言列表（107 种大小语种 + 国家/俗称搜索别名 + 最近使用记忆）
+ * 与 reels-batch-table.js 的 REELS_ALL_LANGUAGES 保持同步
  */
+const RECENT_ASR_LANGS_STORAGE_KEY = 'videokit_recent_asr_langs_v1';
+
 const SUBTITLE_ALL_LANGUAGES = [
-    // ── 常用 (pinned) ──
-    { name: '英语', code: 'en', en: 'English', pinned: true },
-    { name: '中文', code: 'zh', en: 'Chinese', pinned: true },
-    { name: '日语', code: 'ja', en: 'Japanese', pinned: true },
-    { name: '韩语', code: 'ko', en: 'Korean', pinned: true },
-    { name: '西班牙语', code: 'es', en: 'Spanish', pinned: true },
-    { name: '法语', code: 'fr', en: 'French', pinned: true },
-    { name: '德语', code: 'de', en: 'German', pinned: true },
-    { name: '葡萄牙语', code: 'pt', en: 'Portuguese', pinned: true },
-    { name: '俄语', code: 'ru', en: 'Russian', pinned: true },
-    { name: '阿拉伯语', code: 'ar', en: 'Arabic', pinned: true },
-    { name: '粤语', code: 'yue', en: 'Cantonese', pinned: true },
-    { name: '意大利语', code: 'it', en: 'Italian', pinned: true },
-    // ── 亚洲 ──
-    { name: '印地语', code: 'hi', en: 'Hindi' },
-    { name: '泰语', code: 'th', en: 'Thai' },
-    { name: '越南语', code: 'vi', en: 'Vietnamese' },
-    { name: '印尼语', code: 'id', en: 'Indonesian' },
-    { name: '马来语', code: 'ms', en: 'Malay' },
-    { name: '泰米尔语', code: 'ta', en: 'Tamil' },
-    { name: '泰卢固语', code: 'te', en: 'Telugu' },
-    { name: '孟加拉语', code: 'bn', en: 'Bengali' },
-    { name: '卡纳达语', code: 'kn', en: 'Kannada' },
-    { name: '马拉雅拉姆语', code: 'ml', en: 'Malayalam' },
-    { name: '马拉地语', code: 'mr', en: 'Marathi' },
-    { name: '古吉拉特语', code: 'gu', en: 'Gujarati' },
-    { name: '旁遮普语', code: 'pa', en: 'Punjabi' },
-    { name: '僧伽罗语', code: 'si', en: 'Sinhala' },
-    { name: '尼泊尔语', code: 'ne', en: 'Nepali' },
-    { name: '乌尔都语', code: 'ur', en: 'Urdu' },
-    { name: '高棉语', code: 'km', en: 'Khmer' },
-    { name: '老挝语', code: 'lo', en: 'Lao' },
-    { name: '蒙古语', code: 'mn', en: 'Mongolian' },
-    { name: '缅甸语', code: 'my', en: 'Myanmar' },
-    { name: '藏语', code: 'bo', en: 'Tibetan' },
-    { name: '他加禄语', code: 'tl', en: 'Tagalog' },
-    { name: '爪哇语', code: 'jw', en: 'Javanese' },
-    { name: '巽他语', code: 'su', en: 'Sundanese' },
-    { name: '阿萨姆语', code: 'as', en: 'Assamese' },
+    // ── 高频常用 & 重点多语种 (pinned) ──
+    { name: '英语', display: '英语', code: 'en', en: 'English', aliases: '英文 美国 英国 加拿大 澳大利亚 usa uk', pinned: true },
+    { name: '中文', display: '中文 (普通话)', code: 'zh', en: 'Chinese', aliases: '汉语 国语 简体 繁体 中国 台湾 mandarin zh-cn zh-tw', pinned: true },
+    { name: '法语', display: '法语', code: 'fr', en: 'French', aliases: '法国 加拿大法语 非洲法语 france français francais', pinned: true },
+    { name: '阿拉伯语', display: '阿拉伯语', code: 'ar', en: 'Arabic', aliases: '阿语 阿拉伯 中东 沙特 阿联酋 埃及 摩洛哥 伊拉克 arab', pinned: true },
+    { name: '乌克兰语', display: '乌克兰语', code: 'uk', en: 'Ukrainian', aliases: '乌克兰 乌语 ukraine', pinned: true },
+    { name: '越南语', display: '越南语', code: 'vi', en: 'Vietnamese', aliases: '越南 越语 越文 vietnam', pinned: true },
+    { name: '泰语', display: '泰语 (泰国)', code: 'th', en: 'Thai', aliases: '泰国 泰文 泰国语 thailand', pinned: true },
+    { name: '缅甸语', display: '缅甸语', code: 'my', en: 'Myanmar / Burmese', aliases: '缅甸 缅语 缅文 burma burmese', pinned: true },
+    { name: '高棉语', display: '柬埔寨语 (高棉语)', code: 'km', en: 'Khmer / Cambodian', aliases: '柬埔寨 柬埔寨语 柬语 高棉文 cambodia cambodian', pinned: true },
+    { name: '海地克里奥尔语', display: '海地语 (克里奥尔语)', code: 'ht', en: 'Haitian Creole', aliases: '海地 海地语 海底语 克里奥尔 haiti haitian kreyol', pinned: true },
+    { name: '印地语', display: '印地语 (印度)', code: 'hi', en: 'Hindi', aliases: '印度 印度语 印地文 北印度 india', pinned: true },
+    { name: '西班牙语', display: '西班牙语', code: 'es', en: 'Spanish', aliases: '西语 西班牙 拉美 墨西哥 spain mexico español', pinned: true },
+    { name: '葡萄牙语', display: '葡萄牙语', code: 'pt', en: 'Portuguese', aliases: '葡语 葡萄牙 巴西 brazil portugal pt-br', pinned: true },
+    { name: '俄语', display: '俄语', code: 'ru', en: 'Russian', aliases: '俄罗斯 俄文 russia', pinned: true },
+    { name: '德语', display: '德语', code: 'de', en: 'German', aliases: '德国 德文 奥地利 germany deutsch', pinned: true },
+    { name: '日语', display: '日语', code: 'ja', en: 'Japanese', aliases: '日本 日文 japan', pinned: true },
+    { name: '韩语', display: '韩语', code: 'ko', en: 'Korean', aliases: '韩国 韩文 朝鲜语 korea', pinned: true },
+    { name: '印尼语', display: '印尼语', code: 'id', en: 'Indonesian', aliases: '印度尼西亚 印尼 indonesia', pinned: true },
+    { name: '他加禄语', display: '菲律宾语 (他加禄语)', code: 'tl', en: 'Filipino / Tagalog', aliases: '菲律宾 菲律宾语 菲语 filipino philippines fil', pinned: true },
+    { name: '粤语', display: '粤语 (广东话)', code: 'yue', en: 'Cantonese', aliases: '广东话 白话 香港 澳门 hong kong', pinned: true },
+    { name: '意大利语', display: '意大利语', code: 'it', en: 'Italian', aliases: '意语 意大利 italy', pinned: true },
+    // ── 亚洲 & 印度次大陆多语种 ──
+    { name: '马来语', display: '马来语 (马来西亚)', code: 'ms', en: 'Malay', aliases: '马来西亚 大马 文莱 malaysia' },
+    { name: '老挝语', display: '老挝语', code: 'lo', en: 'Lao', aliases: '老挝 寮国 laos' },
+    { name: '孟加拉语', display: '孟加拉语 (孟加拉/印度)', code: 'bn', en: 'Bengali', aliases: '孟加拉 印度 bangladesh bangla india' },
+    { name: '泰米尔语', display: '泰米尔语 (印度/新加坡)', code: 'ta', en: 'Tamil', aliases: '印度 南印度 新加坡 斯里兰卡 india sri lanka' },
+    { name: '泰卢固语', display: '泰卢固语 (印度)', code: 'te', en: 'Telugu', aliases: '印度 india' },
+    { name: '马拉地语', display: '马拉地语 (印度)', code: 'mr', en: 'Marathi', aliases: '印度 孟买 india' },
+    { name: '古吉拉特语', display: '古吉拉特语 (印度)', code: 'gu', en: 'Gujarati', aliases: '印度 india' },
+    { name: '卡纳达语', display: '卡纳达语 (印度)', code: 'kn', en: 'Kannada', aliases: '印度 班加罗尔 india' },
+    { name: '马拉雅拉姆语', display: '马拉雅拉姆语 (印度)', code: 'ml', en: 'Malayalam', aliases: '印度 喀拉拉 india' },
+    { name: '旁遮普语', display: '旁遮普语 (印度/巴基斯坦)', code: 'pa', en: 'Punjabi', aliases: '印度 巴基斯坦 india pakistan' },
+    { name: '乌尔都语', display: '乌尔都语 (巴基斯坦/印度)', code: 'ur', en: 'Urdu', aliases: '巴基斯坦 巴基斯坦语 印度 pakistan india' },
+    { name: '阿萨姆语', display: '阿萨姆语 (印度)', code: 'as', en: 'Assamese', aliases: '印度 india' },
+    { name: '僧伽罗语', display: '僧伽罗语 (斯里兰卡)', code: 'si', en: 'Sinhala', aliases: '斯里兰卡 斯里兰卡语 sri lanka' },
+    { name: '尼泊尔语', display: '尼泊尔语', code: 'ne', en: 'Nepali', aliases: '尼泊尔 nepal' },
+    { name: '蒙古语', display: '蒙古语', code: 'mn', en: 'Mongolian', aliases: '蒙古 外蒙 mongolia' },
+    { name: '藏语', display: '藏语', code: 'bo', en: 'Tibetan', aliases: '藏文 西藏' },
+    { name: '宿务语', display: '宿务语 (菲律宾)', code: 'ceb', en: 'Cebuano', aliases: '菲律宾 philippines' },
+    { name: '爪哇语', display: '爪哇语 (印尼)', code: 'jw', en: 'Javanese', aliases: '印尼 jv indonesia' },
+    { name: '巽他语', display: '巽他语 (印尼)', code: 'su', en: 'Sundanese', aliases: '印尼 indonesia' },
     // ── 欧洲 ──
-    { name: '荷兰语', code: 'nl', en: 'Dutch' },
-    { name: '波兰语', code: 'pl', en: 'Polish' },
-    { name: '土耳其语', code: 'tr', en: 'Turkish' },
-    { name: '瑞典语', code: 'sv', en: 'Swedish' },
-    { name: '芬兰语', code: 'fi', en: 'Finnish' },
-    { name: '丹麦语', code: 'da', en: 'Danish' },
-    { name: '挪威语', code: 'no', en: 'Norwegian' },
-    { name: '新挪威语', code: 'nn', en: 'Nynorsk' },
-    { name: '捷克语', code: 'cs', en: 'Czech' },
-    { name: '斯洛伐克语', code: 'sk', en: 'Slovak' },
-    { name: '匈牙利语', code: 'hu', en: 'Hungarian' },
-    { name: '罗马尼亚语', code: 'ro', en: 'Romanian' },
-    { name: '保加利亚语', code: 'bg', en: 'Bulgarian' },
-    { name: '希腊语', code: 'el', en: 'Greek' },
-    { name: '乌克兰语', code: 'uk', en: 'Ukrainian' },
-    { name: '白俄罗斯语', code: 'be', en: 'Belarusian' },
-    { name: '克罗地亚语', code: 'hr', en: 'Croatian' },
-    { name: '塞尔维亚语', code: 'sr', en: 'Serbian' },
-    { name: '斯洛文尼亚语', code: 'sl', en: 'Slovenian' },
-    { name: '立陶宛语', code: 'lt', en: 'Lithuanian' },
-    { name: '拉脱维亚语', code: 'lv', en: 'Latvian' },
-    { name: '爱沙尼亚语', code: 'et', en: 'Estonian' },
-    { name: '马其顿语', code: 'mk', en: 'Macedonian' },
-    { name: '波斯尼亚语', code: 'bs', en: 'Bosnian' },
-    { name: '阿尔巴尼亚语', code: 'sq', en: 'Albanian' },
-    { name: '冰岛语', code: 'is', en: 'Icelandic' },
-    { name: '马耳他语', code: 'mt', en: 'Maltese' },
-    { name: '卢森堡语', code: 'lb', en: 'Luxembourgish' },
-    { name: '法罗语', code: 'fo', en: 'Faroese' },
-    { name: '加泰罗尼亚语', code: 'ca', en: 'Catalan' },
-    { name: '加利西亚语', code: 'gl', en: 'Galician' },
-    { name: '巴斯克语', code: 'eu', en: 'Basque' },
-    { name: '奥克语', code: 'oc', en: 'Occitan' },
-    { name: '布列塔尼语', code: 'br', en: 'Breton' },
-    { name: '威尔士语', code: 'cy', en: 'Welsh' },
-    // ── 中东/中亚 ──
-    { name: '波斯语', code: 'fa', en: 'Persian' },
-    { name: '希伯来语', code: 'he', en: 'Hebrew' },
-    { name: '亚美尼亚语', code: 'hy', en: 'Armenian' },
-    { name: '格鲁吉亚语', code: 'ka', en: 'Georgian' },
-    { name: '阿塞拜疆语', code: 'az', en: 'Azerbaijani' },
-    { name: '哈萨克语', code: 'kk', en: 'Kazakh' },
-    { name: '乌兹别克语', code: 'uz', en: 'Uzbek' },
-    { name: '土库曼语', code: 'tk', en: 'Turkmen' },
-    { name: '塔吉克语', code: 'tg', en: 'Tajik' },
-    { name: '普什图语', code: 'ps', en: 'Pashto' },
-    { name: '信德语', code: 'sd', en: 'Sindhi' },
-    { name: '鞑靼语', code: 'tt', en: 'Tatar' },
-    { name: '巴什基尔语', code: 'ba', en: 'Bashkir' },
+    { name: '荷兰语', display: '荷兰语', code: 'nl', en: 'Dutch', aliases: '荷兰 比利时 netherlands holland' },
+    { name: '波兰语', display: '波兰语', code: 'pl', en: 'Polish', aliases: '波兰 poland' },
+    { name: '土耳其语', display: '土耳其语', code: 'tr', en: 'Turkish', aliases: '土耳其 土语 turkey' },
+    { name: '瑞典语', display: '瑞典语', code: 'sv', en: 'Swedish', aliases: '瑞典 sweden' },
+    { name: '芬兰语', display: '芬兰语', code: 'fi', en: 'Finnish', aliases: '芬兰 finland' },
+    { name: '丹麦语', display: '丹麦语', code: 'da', en: 'Danish', aliases: '丹麦 denmark' },
+    { name: '挪威语', display: '挪威语', code: 'no', en: 'Norwegian', aliases: '挪威 norway nb' },
+    { name: '新挪威语', display: '新挪威语', code: 'nn', en: 'Nynorsk', aliases: '挪威' },
+    { name: '捷克语', display: '捷克语', code: 'cs', en: 'Czech', aliases: '捷克 czechia' },
+    { name: '斯洛伐克语', display: '斯洛伐克语', code: 'sk', en: 'Slovak', aliases: '斯洛伐克 slovakia' },
+    { name: '匈牙利语', display: '匈牙利语', code: 'hu', en: 'Hungarian', aliases: '匈牙利 hungary' },
+    { name: '罗马尼亚语', display: '罗马尼亚语', code: 'ro', en: 'Romanian', aliases: '罗马尼亚 摩尔多瓦 romania' },
+    { name: '保加利亚语', display: '保加利亚语', code: 'bg', en: 'Bulgarian', aliases: '保加利亚 bulgaria' },
+    { name: '希腊语', display: '希腊语', code: 'el', en: 'Greek', aliases: '希腊 greece' },
+    { name: '白俄罗斯语', display: '白俄罗斯语', code: 'be', en: 'Belarusian', aliases: '白俄罗斯 belarus' },
+    { name: '克罗地亚语', display: '克罗地亚语', code: 'hr', en: 'Croatian', aliases: '克罗地亚 croatia' },
+    { name: '塞尔维亚语', display: '塞尔维亚语', code: 'sr', en: 'Serbian', aliases: '塞尔维亚 serbia' },
+    { name: '斯洛文尼亚语', display: '斯洛文尼亚语', code: 'sl', en: 'Slovenian', aliases: '斯洛文尼亚 slovenia' },
+    { name: '立陶宛语', display: '立陶宛语', code: 'lt', en: 'Lithuanian', aliases: '立陶宛 lithuania' },
+    { name: '拉脱维亚语', display: '拉脱维亚语', code: 'lv', en: 'Latvian', aliases: '拉脱维亚 latvia' },
+    { name: '爱沙尼亚语', display: '爱沙尼亚语', code: 'et', en: 'Estonian', aliases: '爱沙尼亚 estonia' },
+    { name: '马其顿语', display: '马其顿语', code: 'mk', en: 'Macedonian', aliases: '北马其顿 macedonia' },
+    { name: '波斯尼亚语', display: '波斯尼亚语', code: 'bs', en: 'Bosnian', aliases: '波黑 bosnia' },
+    { name: '阿尔巴尼亚语', display: '阿尔巴尼亚语', code: 'sq', en: 'Albanian', aliases: '阿尔巴尼亚 科索沃 albania' },
+    { name: '冰岛语', display: '冰岛语', code: 'is', en: 'Icelandic', aliases: '冰岛 iceland' },
+    { name: '爱尔兰语', display: '爱尔兰语', code: 'ga', en: 'Irish', aliases: '爱尔兰 ireland' },
+    { name: '马耳他语', display: '马耳他语', code: 'mt', en: 'Maltese', aliases: '马耳他 malta' },
+    { name: '卢森堡语', display: '卢森堡语', code: 'lb', en: 'Luxembourgish', aliases: '卢森堡 luxembourg' },
+    { name: '法罗语', display: '法罗语', code: 'fo', en: 'Faroese', aliases: '法罗群岛' },
+    { name: '加泰罗尼亚语', display: '加泰罗尼亚语', code: 'ca', en: 'Catalan', aliases: '加泰 巴塞罗那' },
+    { name: '加利西亚语', display: '加利西亚语', code: 'gl', en: 'Galician', aliases: '加利西亚' },
+    { name: '巴斯克语', display: '巴斯克语', code: 'eu', en: 'Basque', aliases: '巴斯克' },
+    { name: '奥克语', display: '奥克语', code: 'oc', en: 'Occitan', aliases: '奥克' },
+    { name: '布列塔尼语', display: '布列塔尼语', code: 'br', en: 'Breton', aliases: '布列塔尼' },
+    { name: '威尔士语', display: '威尔士语', code: 'cy', en: 'Welsh', aliases: '威尔士 wales' },
+    // ── 中东 & 中亚 ──
+    { name: '波斯语', display: '波斯语 (伊朗)', code: 'fa', en: 'Persian / Farsi', aliases: '伊朗 伊朗语 波斯 iran farsi' },
+    { name: '希伯来语', display: '希伯来语 (以色列)', code: 'he', en: 'Hebrew', aliases: '以色列 犹太 israel iw' },
+    { name: '库尔德语', display: '库尔德语', code: 'ku', en: 'Kurdish', aliases: '库尔德 伊拉克' },
+    { name: '亚美尼亚语', display: '亚美尼亚语', code: 'hy', en: 'Armenian', aliases: '亚美尼亚 armenia' },
+    { name: '格鲁吉亚语', display: '格鲁吉亚语', code: 'ka', en: 'Georgian', aliases: '格鲁吉亚 georgia' },
+    { name: '阿塞拜疆语', display: '阿塞拜疆语', code: 'az', en: 'Azerbaijani', aliases: '阿塞拜疆 azerbaijan' },
+    { name: '哈萨克语', display: '哈萨克语', code: 'kk', en: 'Kazakh', aliases: '哈萨克斯坦 哈萨克 kazakhstan' },
+    { name: '乌兹别克语', display: '乌兹别克语', code: 'uz', en: 'Uzbek', aliases: '乌兹别克斯坦 乌兹别克 uzbekistan' },
+    { name: '吉尔吉斯语', display: '吉尔吉斯语', code: 'ky', en: 'Kyrgyz', aliases: '吉尔吉斯斯坦 kyrgyzstan' },
+    { name: '土库曼语', display: '土库曼语', code: 'tk', en: 'Turkmen', aliases: '土库曼斯坦 turkmenistan' },
+    { name: '塔吉克语', display: '塔吉克语', code: 'tg', en: 'Tajik', aliases: '塔吉克斯坦 tajikistan' },
+    { name: '普什图语', display: '普什图语 (阿富汗)', code: 'ps', en: 'Pashto', aliases: '阿富汗 阿富汗语 afghanistan' },
+    { name: '信德语', display: '信德语', code: 'sd', en: 'Sindhi', aliases: '巴基斯坦 印度' },
+    { name: '鞑靼语', display: '鞑靼语', code: 'tt', en: 'Tatar', aliases: '鞑靼' },
+    { name: '巴什基尔语', display: '巴什基尔语', code: 'ba', en: 'Bashkir', aliases: '巴什基尔' },
     // ── 非洲 ──
-    { name: '南非荷兰语', code: 'af', en: 'Afrikaans' },
-    { name: '斯瓦希里语', code: 'sw', en: 'Swahili' },
-    { name: '约鲁巴语', code: 'yo', en: 'Yoruba' },
-    { name: '豪萨语', code: 'ha', en: 'Hausa' },
-    { name: '索马里语', code: 'so', en: 'Somali' },
-    { name: '绍纳语', code: 'sn', en: 'Shona' },
-    { name: '阿姆哈拉语', code: 'am', en: 'Amharic' },
-    { name: '林加拉语', code: 'ln', en: 'Lingala' },
-    { name: '马达加斯加语', code: 'mg', en: 'Malagasy' },
+    { name: '斯瓦希里语', display: '斯瓦希里语 (东非)', code: 'sw', en: 'Swahili', aliases: '东非 肯尼亚 坦桑尼亚 乌干达 kenya tanzania' },
+    { name: '阿姆哈拉语', display: '阿姆哈拉语 (埃塞俄比亚)', code: 'am', en: 'Amharic', aliases: '埃塞俄比亚 ethiopia' },
+    { name: '南非荷兰语', display: '南非荷兰语 (南非)', code: 'af', en: 'Afrikaans', aliases: '南非 南非语 south africa' },
+    { name: '祖鲁语', display: '祖鲁语 (南非)', code: 'zu', en: 'Zulu', aliases: '南非 south africa' },
+    { name: '约鲁巴语', display: '约鲁巴语 (尼日利亚)', code: 'yo', en: 'Yoruba', aliases: '尼日利亚 nigeria' },
+    { name: '豪萨语', display: '豪萨语 (西非/尼日利亚)', code: 'ha', en: 'Hausa', aliases: '尼日利亚 西非 nigeria' },
+    { name: '伊博语', display: '伊博语 (尼日利亚)', code: 'ig', en: 'Igbo', aliases: '尼日利亚 nigeria' },
+    { name: '卢旺达语', display: '卢旺达语', code: 'rw', en: 'Kinyarwanda', aliases: '卢旺达 rwanda' },
+    { name: '索马里语', display: '索马里语', code: 'so', en: 'Somali', aliases: '索马里 somalia' },
+    { name: '绍纳语', display: '绍纳语 (津巴布韦)', code: 'sn', en: 'Shona', aliases: '津巴布韦 zimbabwe' },
+    { name: '林加拉语', display: '林加拉语 (刚果)', code: 'ln', en: 'Lingala', aliases: '刚果 congo' },
+    { name: '马达加斯加语', display: '马达加斯加语', code: 'mg', en: 'Malagasy', aliases: '马达加斯加 madagascar' },
     // ── 其他 ──
-    { name: '拉丁语', code: 'la', en: 'Latin' },
-    { name: '梵语', code: 'sa', en: 'Sanskrit' },
-    { name: '毛利语', code: 'mi', en: 'Maori' },
-    { name: '夏威夷语', code: 'haw', en: 'Hawaiian' },
-    { name: '海地克里奥尔语', code: 'ht', en: 'Haitian Creole' },
-    { name: '意第绪语', code: 'yi', en: 'Yiddish' },
+    { name: '拉丁语', display: '拉丁语', code: 'la', en: 'Latin', aliases: '拉丁文' },
+    { name: '梵语', display: '梵语', code: 'sa', en: 'Sanskrit', aliases: '梵文 印度' },
+    { name: '毛利语', display: '毛利语 (新西兰)', code: 'mi', en: 'Maori', aliases: '新西兰 new zealand' },
+    { name: '夏威夷语', display: '夏威夷语', code: 'haw', en: 'Hawaiian', aliases: '夏威夷 hawaii' },
+    { name: '意第绪语', display: '意第绪语', code: 'yi', en: 'Yiddish', aliases: '意第绪' },
 ];
+
+if (typeof window !== 'undefined') {
+    window.VIDEOKIT_ALL_LANGUAGES = SUBTITLE_ALL_LANGUAGES;
+}
+
+function getRecentAsrLangCodes() {
+    try {
+        const raw = JSON.parse(localStorage.getItem(RECENT_ASR_LANGS_STORAGE_KEY) || '[]');
+        return Array.isArray(raw) ? raw.filter(Boolean).slice(0, 6) : [];
+    } catch (_) {
+        return [];
+    }
+}
+
+function recordRecentAsrLangCode(code) {
+    if (!code || code === 'auto') return;
+    try {
+        const next = [code, ...getRecentAsrLangCodes().filter(c => c !== code)].slice(0, 6);
+        localStorage.setItem(RECENT_ASR_LANGS_STORAGE_KEY, JSON.stringify(next));
+    } catch (_) {}
+}
+
+function matchSubtitleLanguageQuery(langItem, query) {
+    if (!query) return true;
+    const q = query.toLowerCase().trim();
+    if (!q) return true;
+    return (
+        langItem.name.toLowerCase().includes(q) ||
+        (langItem.display && langItem.display.toLowerCase().includes(q)) ||
+        langItem.en.toLowerCase().includes(q) ||
+        langItem.code.toLowerCase().includes(q) ||
+        (langItem.aliases && langItem.aliases.toLowerCase().includes(q))
+    );
+}
+
+function populateStaticLanguageSelects() {
+    if (typeof document === 'undefined') return;
+    const reelsAlignSel = document.getElementById('reels-align-lang');
+    if (reelsAlignSel && !reelsAlignSel.dataset.multilingualHydrated) {
+        const prev = reelsAlignSel.value || '英语';
+        reelsAlignSel.innerHTML = [
+            '<option value="auto">🌐 自动识别 (Auto)</option>',
+            ...SUBTITLE_ALL_LANGUAGES.map(l => `<option value="${l.name}">${l.display || l.name} (${l.code})</option>`),
+        ].join('');
+        reelsAlignSel.value = prev;
+        if (!reelsAlignSel.value) reelsAlignSel.value = '英语';
+        reelsAlignSel.dataset.multilingualHydrated = '1';
+    }
+    const replaceLangSel = document.getElementById('replace-language');
+    if (replaceLangSel && !replaceLangSel.dataset.multilingualHydrated) {
+        const prev = replaceLangSel.value || '英语';
+        replaceLangSel.innerHTML = SUBTITLE_ALL_LANGUAGES
+            .map(l => `<option value="${l.name}">${l.display || l.name} (${l.code})</option>`)
+            .join('');
+        replaceLangSel.value = prev;
+        if (!replaceLangSel.value) replaceLangSel.value = '英语';
+        replaceLangSel.dataset.multilingualHydrated = '1';
+    }
+}
 
 function initSearchableLangPicker({
     btnId,
@@ -485,8 +553,11 @@ function initSearchableLangPicker({
     storageKey,
     defaultText = '自动识别',
     defaultValue = 'auto',
-    hasAuto = true
+    hasAuto = true,
+    autoText = '🌐 自动识别语言',
+    autoValue = 'auto',
 }) {
+    populateStaticLanguageSelects();
     const btn = document.getElementById(btnId);
     const dropdown = document.getElementById(dropdownId);
     const searchInput = document.getElementById(searchId);
@@ -494,69 +565,101 @@ function initSearchableLangPicker({
     const hiddenInput = document.getElementById(hiddenInputId);
     if (!btn || !dropdown || !listEl || !hiddenInput) return;
 
+    if (searchInput) {
+        searchInput.placeholder = '🔍 搜语种/国家 (如 柬埔寨/海地/缅甸/印度/法语)...';
+    }
+
+    const setBtnLabel = (txt) => {
+        const span = btn.querySelector('span');
+        if (span) span.textContent = txt;
+        else btn.textContent = txt;
+    };
+
+    const effectiveAutoLabel = defaultValue === 'auto' ? defaultText : autoText;
+
     // Restore saved language
     const savedLang = localStorage.getItem(storageKey);
     if (savedLang) {
-        if (hasAuto && savedLang === defaultValue) {
-            hiddenInput.value = defaultValue;
-            btn.querySelector('span').textContent = defaultText;
+        if (hasAuto && (savedLang === autoValue || savedLang === 'auto' || savedLang === '自动识别')) {
+            hiddenInput.value = autoValue;
+            setBtnLabel(effectiveAutoLabel);
         } else {
-            const found = SUBTITLE_ALL_LANGUAGES.find(l => l.name === savedLang || l.code === savedLang);
+            const found = SUBTITLE_ALL_LANGUAGES.find(l => l.name === savedLang || l.display === savedLang || l.code === savedLang);
             if (found) {
                 hiddenInput.value = found.name;
-                btn.querySelector('span').textContent = found.name;
+                setBtnLabel(found.display || found.name);
             }
         }
     } else {
-        hiddenInput.value = defaultValue;
-        btn.querySelector('span').textContent = defaultText;
+        if (defaultValue === 'auto') {
+            hiddenInput.value = autoValue;
+            setBtnLabel(effectiveAutoLabel);
+        } else {
+            const defFound = SUBTITLE_ALL_LANGUAGES.find(l => l.name === defaultValue || l.code === defaultValue);
+            hiddenInput.value = defFound ? defFound.name : defaultValue;
+            setBtnLabel(defFound ? (defFound.display || defFound.name) : defaultText);
+        }
     }
 
     const renderList = (filter = '') => {
         const q = filter.toLowerCase().trim();
         const filtered = q
-            ? SUBTITLE_ALL_LANGUAGES.filter(l =>
-                l.name.includes(q) || l.en.toLowerCase().includes(q) || l.code.includes(q))
+            ? SUBTITLE_ALL_LANGUAGES.filter(l => matchSubtitleLanguageQuery(l, q))
             : SUBTITLE_ALL_LANGUAGES;
 
-        // Pinned first, then the rest
-        const pinned = filtered.filter(l => l.pinned);
-        const rest = filtered.filter(l => !l.pinned);
-        const sorted = [...pinned, ...rest];
+        const recentCodes = getRecentAsrLangCodes();
+        const recentSet = new Set(recentCodes);
+        const recentItems = !q
+            ? recentCodes.map(c => filtered.find(l => l.code === c)).filter(Boolean)
+            : [];
+        const pinned = filtered.filter(l => l.pinned && (!recentSet.has(l.code) || q));
+        const rest = filtered.filter(l => !l.pinned && (!recentSet.has(l.code) || q));
 
         let html = '';
-        if (hasAuto && (!q || defaultText.includes(q))) {
+        if (hasAuto && (!q || effectiveAutoLabel.toLowerCase().includes(q) || 'auto 自动识别 自动检测'.includes(q))) {
             html += `
-                <div class="subtitle-lang-item" data-value="${defaultValue}" data-name="${defaultText}"
+                <div class="subtitle-lang-item" data-value="${autoValue}" data-name="${effectiveAutoLabel}" data-code="auto"
                      style="padding:8px 14px;cursor:pointer;font-size:13px;color:var(--text-primary, #ccc);
-                            border-bottom:1px solid rgba(255,255,255,0.04);
+                            border-bottom:1px solid rgba(255,255,255,0.08);
                             display:flex;justify-content:space-between;align-items:center;
                             transition:background 0.15s;
-                            ${hiddenInput.value === defaultValue ? 'background:rgba(76,158,255,0.12);color:#4c9eff;' : ''}
+                            ${hiddenInput.value === autoValue ? 'background:rgba(76,158,255,0.14);color:#4c9eff;' : ''}
                             font-weight:600;">
-                    <span>${defaultText}</span>
+                    <span>${effectiveAutoLabel}</span>
                     <span style="font-size:11px;color:var(--text-muted, #666);">Auto</span>
                 </div>
             `;
         }
 
-        html += sorted.map(l => `
-            <div class="subtitle-lang-item" data-value="${l.name}" data-name="${l.name}"
-                 style="padding:8px 14px;cursor:pointer;font-size:13px;color:var(--text-primary, #ccc);
-                        border-bottom:1px solid rgba(255,255,255,0.04);
-                        display:flex;justify-content:space-between;align-items:center;
-                        transition:background 0.15s;
-                        ${hiddenInput.value === l.name ? 'background:rgba(76,158,255,0.12);color:#4c9eff;' : ''}
-                        ${l.pinned ? 'font-weight:600;' : ''}">
-                <span>${l.name}</span>
-                <span style="font-size:11px;color:var(--text-muted, #666);">${l.en}</span>
-            </div>
-        `).join('');
+        const renderRow = (l, badge = '') => {
+            const label = l.display || l.name;
+            const isSelected = hiddenInput.value === l.name;
+            return `
+                <div class="subtitle-lang-item" data-value="${l.name}" data-name="${label}" data-code="${l.code}"
+                     style="padding:8px 14px;cursor:pointer;font-size:13px;color:var(--text-primary, #ccc);
+                            border-bottom:1px solid rgba(255,255,255,0.04);
+                            display:flex;justify-content:space-between;align-items:center;gap:8px;
+                            transition:background 0.15s;
+                            ${isSelected ? 'background:rgba(76,158,255,0.12);color:#4c9eff;' : ''}
+                            ${(l.pinned || badge) ? 'font-weight:600;' : ''}">
+                    <span>${badge ? `<span style="font-size:11px;margin-right:4px;opacity:0.85;">${badge}</span>` : ''}${label}</span>
+                    <span style="font-size:11px;color:var(--text-muted, #666);white-space:nowrap;">${l.en} · ${l.code}</span>
+                </div>
+            `;
+        };
+
+        if (recentItems.length > 0) {
+            html += `<div style="padding:4px 14px;font-size:10px;color:#7dd3fc;background:rgba(56,189,248,0.08);letter-spacing:0.5px;">🕒 最近切换</div>`;
+            html += recentItems.map(l => renderRow(l, '⭐')).join('');
+            html += `<div style="padding:4px 14px;font-size:10px;color:var(--text-muted, #888);background:rgba(255,255,255,0.03);letter-spacing:0.5px;">🌍 常用与全球语种 (${SUBTITLE_ALL_LANGUAGES.length})</div>`;
+        }
+
+        html += [...pinned, ...rest].map(l => renderRow(l)).join('');
 
         listEl.innerHTML = html;
 
-        if (sorted.length === 0 && (!hasAuto || (q && !defaultText.includes(q)))) {
-            listEl.innerHTML = '<div style="padding:16px;text-align:center;color:var(--text-muted, #555);font-size:12px;">未找到匹配语言</div>';
+        if (filtered.length === 0 && (!hasAuto || (q && !effectiveAutoLabel.toLowerCase().includes(q) && !'auto 自动识别'.includes(q)))) {
+            listEl.innerHTML = '<div style="padding:16px;text-align:center;color:var(--text-muted, #555);font-size:12px;">未找到匹配语种，可试试输入国家名（如：柬埔寨 / 海地 / 缅甸 / 印度）</div>';
         }
     };
 
@@ -566,26 +669,26 @@ function initSearchableLangPicker({
         e.preventDefault();
         const isOpen = dropdown.style.display !== 'none';
 
-        // Close all other lang dropdowns to avoid overlap
         document.querySelectorAll('[id$="-lang-dropdown"]').forEach(d => {
             if (d !== dropdown) d.style.display = 'none';
         });
 
         dropdown.style.display = isOpen ? 'none' : 'block';
         if (!isOpen) {
-            searchInput.value = '';
+            if (searchInput) searchInput.value = '';
             renderList();
-            setTimeout(() => searchInput.focus(), 30);
+            setTimeout(() => searchInput?.focus(), 30);
         }
     };
 
     btn.addEventListener('click', toggleHandler);
 
-    // Search filter
-    searchInput.addEventListener('input', () => {
-        renderList(searchInput.value);
-    });
-    searchInput.addEventListener('click', (e) => e.stopPropagation());
+    if (searchInput) {
+        searchInput.addEventListener('input', () => {
+            renderList(searchInput.value);
+        });
+        searchInput.addEventListener('click', (e) => e.stopPropagation());
+    }
 
     // Click item
     listEl.addEventListener('click', (e) => {
@@ -593,12 +696,13 @@ function initSearchableLangPicker({
         if (!item) return;
         const val = item.dataset.value;
         const txt = item.dataset.name;
+        const code = item.dataset.code;
         hiddenInput.value = val;
-        btn.querySelector('span').textContent = txt;
+        setBtnLabel(txt);
         dropdown.style.display = 'none';
         localStorage.setItem(storageKey, val);
+        if (code && code !== 'auto') recordRecentAsrLangCode(code);
 
-        // Trigger change event
         const event = new Event('change', { bubbles: true });
         hiddenInput.dispatchEvent(event);
     });
@@ -613,7 +717,6 @@ function initSearchableLangPicker({
         if (item) item.style.background = hiddenInput.value === item.dataset.value ? 'rgba(76,158,255,0.12)' : '';
     });
 
-    // Click outside to close
     const outsideClickHandler = (e) => {
         if (!btn.contains(e.target) && !dropdown.contains(e.target)) {
             dropdown.style.display = 'none';
@@ -632,7 +735,9 @@ function initSubtitleLangPicker() {
         storageKey: SUBTITLE_LANG_STORAGE_KEY,
         defaultText: '英语',
         defaultValue: '英语',
-        hasAuto: false
+        hasAuto: true,
+        autoText: '🌐 自动识别语言',
+        autoValue: 'auto',
     });
 }
 
@@ -646,14 +751,13 @@ function initAutoEditLangPicker() {
         storageKey: 'autoedit_align_language',
         defaultText: '自动识别',
         defaultValue: 'auto',
-        hasAuto: true
+        hasAuto: true,
     });
 }
 
 function initVoiceoverWorkflowLangPicker() {
     const storageKey = 'voiceover_workflow_align_language';
     const migrationKey = 'voiceover_workflow_align_language_default_en_v1';
-    // 旧版本把中文误设为默认值。迁移一次旧默认，之后仍尊重用户的手动选择。
     if (!localStorage.getItem(migrationKey)) {
         if (!localStorage.getItem(storageKey) || localStorage.getItem(storageKey) === '中文') {
             localStorage.setItem(storageKey, '英语');
@@ -669,7 +773,9 @@ function initVoiceoverWorkflowLangPicker() {
         storageKey,
         defaultText: '英语',
         defaultValue: '英语',
-        hasAuto: false
+        hasAuto: true,
+        autoText: '🌐 自动识别语言',
+        autoValue: 'auto',
     });
 }
 
@@ -5135,6 +5241,24 @@ function mtbRenderFileList() {
 const visualReviewState = { root: '', suites: [], suiteIndex: 0, current: 0, statuses: {}, batchName: '', activePath: '', filter: 'all', view: 'review', numericSuffix: false, hoverRate: 2, hoverAudio: true, cardWidth: 210, suiteQuery: '', suiteNeedsReviewOnly: false, groupNeedsReviewOnly: false, newlyAddedPaths: [], groupingMode: 'name' };
 const visualReviewTabs = [];
 let visualReviewActiveTabId = '';
+function visualReviewEncodePath(value) {
+    // encodeURIComponent 默认不转义单引号 ' 及 !()*，嵌入 onclick="fn('${encoded}')" 时会导致含撇号（如 don't / you'll）的文件名语法报错失效
+    return encodeURIComponent(String(value ?? '')).replace(/[!'()*]/g, ch => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`);
+}
+function visualReviewDecodePath(value) {
+    const raw = String(value ?? '');
+    if (!raw) return '';
+    // 若传入的已是已知原始文件路径（例如从右键菜单直接传入含 % 的文件名），避免二次 decodeURIComponent 破坏路径或抛出 URIError
+    const isKnownRaw = visualReviewState.suites?.some(suite =>
+        suite?.groups?.some(group => group?.files?.some(f => f?.path === raw))
+    );
+    if (isKnownRaw) return raw;
+    try {
+        return decodeURIComponent(raw);
+    } catch (_) {
+        return raw;
+    }
+}
 function visualReviewStateSnapshot() {
     return { root: visualReviewState.root, suites: visualReviewState.suites, suiteIndex: visualReviewState.suiteIndex, current: visualReviewState.current, statuses: { ...(visualReviewState.statuses || {}) }, batchName: visualReviewState.batchName, activePath: visualReviewState.activePath, filter: visualReviewState.filter, view: visualReviewState.view, numericSuffix: visualReviewState.numericSuffix, hoverRate: visualReviewState.hoverRate, hoverAudio: visualReviewState.hoverAudio, groupHoverPreview: visualReviewState.groupHoverPreview !== false, cardWidth: visualReviewState.cardWidth, suiteQuery: visualReviewState.suiteQuery, suiteNeedsReviewOnly: visualReviewState.suiteNeedsReviewOnly === true, groupNeedsReviewOnly: visualReviewState.groupNeedsReviewOnly === true, newlyAddedPaths: visualReviewState.newlyAddedPaths, groupingMode: visualReviewState.groupingMode || 'name' };
 }
@@ -5371,7 +5495,8 @@ function visualReviewCloseContextMenu() {
     if (menu) menu.remove();
 }
 
-async function visualReviewCopyImage(filePath) {
+async function visualReviewCopyImage(rawOrEncodedPath) {
+    const filePath = visualReviewDecodePath(rawOrEncodedPath);
     if (!filePath) return;
     try {
         if (window.electronAPI?.writeClipboardImage) {
@@ -5394,7 +5519,7 @@ async function visualReviewCopyImage(filePath) {
 function visualReviewShowContextMenu(event, encodedPath) {
     visualReviewEnsureStyles();
     visualReviewCloseContextMenu();
-    const filePath = decodeURIComponent(encodedPath || '');
+    const filePath = visualReviewDecodePath(encodedPath);
     if (!filePath) return;
 
     let targetFile = null;
@@ -5609,10 +5734,7 @@ function visualReviewOpenImagePreview(rawOrEncodedPath) {
     const existing = document.getElementById('visual-review-image-modal');
     if (existing) existing.remove();
 
-    let filePath = String(rawOrEncodedPath || '');
-    try {
-        if (filePath.includes('%')) filePath = decodeURIComponent(filePath);
-    } catch (_) { }
+    const filePath = visualReviewDecodePath(rawOrEncodedPath);
 
     const src = window.electronAPI?.toFileUrl ? window.electronAPI.toFileUrl(filePath) : filePath;
     const name = filePath.replace(/.*[/\\]/, '');
@@ -5636,7 +5758,7 @@ function visualReviewOpenImagePreview(rawOrEncodedPath) {
         user-select: none;
     `;
 
-    const encoded = encodeURIComponent(filePath);
+    const encoded = visualReviewEncodePath(filePath);
 
     modal.innerHTML = `
         <!-- Top Toolbar -->
@@ -5795,27 +5917,28 @@ function visualReviewOpenImagePreview(rawOrEncodedPath) {
     zoomLevelEl?.addEventListener('click', (e) => { e.stopPropagation(); resetZoom(); });
 
     function updateStatusUI(newStatus) {
-        currentStatus = newStatus;
         visualReviewApplyStatus(filePath, newStatus);
+        const appliedStatus = visualReviewState.statuses[filePath] || 'pending';
+        currentStatus = appliedStatus;
         const passBtn = modal.querySelector('#vr-status-pass-btn');
         const usableBtn = modal.querySelector('#vr-status-usable-btn');
         const rejectBtn = modal.querySelector('#vr-status-reject-btn');
         if (passBtn) {
-            passBtn.style.background = newStatus === 'pass' ? 'linear-gradient(180deg, #16a34a, #15803d)' : '#143d28';
-            passBtn.style.borderColor = newStatus === 'pass' ? '#00ff66' : 'rgba(0,255,102,0.3)';
+            passBtn.style.background = appliedStatus === 'pass' ? 'linear-gradient(180deg, #16a34a, #15803d)' : '#143d28';
+            passBtn.style.borderColor = appliedStatus === 'pass' ? '#00ff66' : 'rgba(0,255,102,0.3)';
             passBtn.style.borderWidth = '2px';
-            passBtn.style.boxShadow = newStatus === 'pass' ? '0 0 14px rgba(0,255,102,0.6)' : 'none';
-            passBtn.innerHTML = `✓ 合格 ${newStatus === 'pass' ? '●' : ''}`;
+            passBtn.style.boxShadow = appliedStatus === 'pass' ? '0 0 14px rgba(0,255,102,0.6)' : 'none';
+            passBtn.innerHTML = `✓ 合格 ${appliedStatus === 'pass' ? '●' : ''}`;
         }
         if (usableBtn) {
-            usableBtn.style.background = newStatus === 'usable' ? '#ca8a04' : '#713f12';
-            usableBtn.style.borderColor = newStatus === 'usable' ? '#facc15' : 'rgba(250,204,21,0.3)';
-            usableBtn.innerHTML = `△ 勉强 ${newStatus === 'usable' ? '●' : ''}`;
+            usableBtn.style.background = appliedStatus === 'usable' ? '#ca8a04' : '#713f12';
+            usableBtn.style.borderColor = appliedStatus === 'usable' ? '#facc15' : 'rgba(250,204,21,0.3)';
+            usableBtn.innerHTML = `△ 勉强 ${appliedStatus === 'usable' ? '●' : ''}`;
         }
         if (rejectBtn) {
-            rejectBtn.style.background = newStatus === 'reject' ? '#dc2626' : '#7f1d1d';
-            rejectBtn.style.borderColor = newStatus === 'reject' ? '#f87171' : 'rgba(248,113,113,0.3)';
-            rejectBtn.innerHTML = `✕ 淘汰 ${newStatus === 'reject' ? '●' : ''}`;
+            rejectBtn.style.background = appliedStatus === 'reject' ? '#dc2626' : '#7f1d1d';
+            rejectBtn.style.borderColor = appliedStatus === 'reject' ? '#f87171' : 'rgba(248,113,113,0.3)';
+            rejectBtn.innerHTML = `✕ 淘汰 ${appliedStatus === 'reject' ? '●' : ''}`;
         }
     }
 
@@ -5862,8 +5985,7 @@ function visualReviewOpenImagePreview(rawOrEncodedPath) {
 
 // 批量重命名表的缩略图悬浮预览：保持原始比例，不影响行内“保留”勾选。
 function visualReviewShowBatchRenameHoverPreview(anchor, encodedPath) {
-    let filePath = String(encodedPath || '');
-    try { filePath = decodeURIComponent(filePath); } catch (_) {}
+    const filePath = visualReviewDecodePath(encodedPath);
     const src = window.electronAPI?.toFileUrl ? window.electronAPI.toFileUrl(filePath) : filePath;
     let preview = document.getElementById('vr-batch-rename-hover-preview');
     if (!preview) {
@@ -5986,12 +6108,7 @@ function disperseItemsWithoutAdjacentDuplicates(items) {
 }
 
 async function visualReviewDuplicateCard(encodedOrRawPath) {
-    let filePath = String(encodedOrRawPath || '');
-    try {
-        if (filePath.includes('%')) {
-            filePath = decodeURIComponent(filePath);
-        }
-    } catch (_) {}
+    const filePath = visualReviewDecodePath(encodedOrRawPath);
     if (!filePath) return;
 
     let targetFile = null;
@@ -6096,7 +6213,7 @@ function visualReviewDisperseDuplicates() {
 }
 
 function visualReviewMoveFileToGroup(filePath, targetSuiteIndex, targetGroupIndex) {
-    filePath = decodeURIComponent(filePath);
+    filePath = visualReviewDecodePath(filePath);
     let sourceSuite = null;
     let sourceGroup = null;
     let sourceFileIndex = -1;
@@ -6160,7 +6277,7 @@ function visualReviewMoveFileToGroup(filePath, targetSuiteIndex, targetGroupInde
 }
 
 function visualReviewOpenMoveGroupModal(filePath) {
-    filePath = decodeURIComponent(filePath);
+    filePath = visualReviewDecodePath(filePath);
     let currentSuiteIndex = -1;
     let currentGroupIndex = -1;
     let currentFile = null;
@@ -6198,7 +6315,7 @@ function visualReviewOpenMoveGroupModal(filePath) {
         padding: 20px;
     `;
 
-    const encoded = encodeURIComponent(filePath);
+    const encoded = visualReviewEncodePath(filePath);
     const currSuite = visualReviewState.suites[currentSuiteIndex];
     const currGroup = currSuite?.groups[currentGroupIndex];
 
@@ -6529,7 +6646,7 @@ function visualReviewGetBatchRenameCandidates() {
 }
 
 function visualReviewSetBatchRenamePosition(encodedPath, oneBasedPosition) {
-    const path = decodeURIComponent(encodedPath);
+    const path = visualReviewDecodePath(encodedPath);
     const files = visualReviewGetBatchRenameCandidates();
     const from = files.findIndex(item => item.file.path === path);
     if (from < 0) return;
@@ -6542,7 +6659,7 @@ function visualReviewSetBatchRenamePosition(encodedPath, oneBasedPosition) {
 
 function visualReviewMoveBatchRenameItem(encodedPath, direction) {
     const files = visualReviewGetBatchRenameCandidates();
-    const path = decodeURIComponent(encodedPath);
+    const path = visualReviewDecodePath(encodedPath);
     const current = files.findIndex(item => item.file.path === path);
     if (current < 0) return;
     visualReviewSetBatchRenamePosition(encodedPath, current + 1 + Number(direction || 0));
@@ -6558,8 +6675,8 @@ function visualReviewDropBatchRenameItem(targetEncodedPath, event) {
     const sourceEncodedPath = event.dataTransfer.getData('text/plain');
     if (!sourceEncodedPath || sourceEncodedPath === targetEncodedPath) return;
     const files = visualReviewGetBatchRenameCandidates();
-    const sourcePath = decodeURIComponent(sourceEncodedPath);
-    const targetPath = decodeURIComponent(targetEncodedPath);
+    const sourcePath = visualReviewDecodePath(sourceEncodedPath);
+    const targetPath = visualReviewDecodePath(targetEncodedPath);
     const from = files.findIndex(item => item.file.path === sourcePath);
     const to = files.findIndex(item => item.file.path === targetPath);
     if (from < 0 || to < 0) return;
@@ -6602,7 +6719,7 @@ function visualReviewSetOnlySelected(enabled) {
 }
 
 function visualReviewToggleBatchRenameFile(encodedPath) {
-    const path = decodeURIComponent(encodedPath);
+    const path = visualReviewDecodePath(encodedPath);
     const selected = new Set(visualReviewBatchRenameState.selectedPaths || []);
     if (selected.has(path)) selected.delete(path);
     else selected.add(path);
@@ -6618,7 +6735,7 @@ function visualReviewSetAllBatchRenameFiles(selected) {
 }
 
 function visualReviewSetGroupBatchRenameSelection(encodedFolderKey, mode) {
-    const folderKey = decodeURIComponent(encodedFolderKey);
+    const folderKey = visualReviewDecodePath(encodedFolderKey);
     const candidates = visualReviewGetBatchRenameCandidates().filter(item => item.suiteKey === folderKey);
     const selected = new Set(visualReviewBatchRenameState.selectedPaths || []);
     if (mode === 'all') candidates.forEach(item => selected.add(item.file.path));
@@ -6639,14 +6756,14 @@ function visualReviewSortBatchRenameByName(direction = 'asc') {
 }
 
 function visualReviewSetFolderOperationMode(encodedFolderKey, mode) {
-    const folderKey = decodeURIComponent(encodedFolderKey);
+    const folderKey = visualReviewDecodePath(encodedFolderKey);
     if (mode === 'default') delete visualReviewBatchRenameState.folderOperationModes[folderKey];
     else visualReviewBatchRenameState.folderOperationModes[folderKey] = mode;
     visualReviewUpdateBatchRenamePreview();
 }
 
 function visualReviewSetFileOperationMode(encodedPath, mode) {
-    const path = decodeURIComponent(encodedPath);
+    const path = visualReviewDecodePath(encodedPath);
     if (mode === 'default') delete visualReviewBatchRenameState.fileOperationModes[path];
     else visualReviewBatchRenameState.fileOperationModes[path] = mode;
     visualReviewUpdateBatchRenamePreview();
@@ -6955,7 +7072,7 @@ function visualReviewSetQuotaStrategy(val) {
 }
 
 function visualReviewToggleQuotaManualFile(encodedPath) {
-    const path = decodeURIComponent(encodedPath);
+    const path = visualReviewDecodePath(encodedPath);
     const candidate = visualReviewGetBatchRenameCandidates().find(item => item.file.path === path);
     if (!candidate) return;
     const key = candidate.suiteKey || '未分套';
@@ -7408,7 +7525,7 @@ function visualReviewUpdateBatchRenamePreview() {
     displayItems.forEach((it, idx) => {
         const pal = folderPalettes.get(it.folderName) || VR_GROUP_PALETTES[0];
         const stats = folderStats.get(it.folderName) || { count: 1, firstIdx: idx };
-        const encodedFolderKey = encodeURIComponent(it.suiteKey || '未分套');
+        const encodedFolderKey = visualReviewEncodePath(it.suiteKey || '未分套');
 
         if (!visualReviewBatchRenameState.ignoreFoldersForOrdering && it.folderName !== lastFolderName) {
             lastFolderName = it.folderName;
@@ -7443,7 +7560,7 @@ function visualReviewUpdateBatchRenamePreview() {
             `);
         }
 
-        const encodedPath = encodeURIComponent(it.file.path);
+        const encodedPath = visualReviewEncodePath(it.file.path);
         const isSelected = it.selected !== false;
         const isRenameSelected = it.renameSelected !== false;
         const previewSrc = window.electronAPI?.toFileUrl ? window.electronAPI.toFileUrl(it.file.path) : it.file.path;
@@ -8149,7 +8266,7 @@ function visualReviewCard(file) {
     const isNew = visualReviewState.newlyAddedPaths.includes(file.path);
     const src = window.electronAPI?.toFileUrl ? window.electronAPI.toFileUrl(file.path) : file.path;
     const isImg = file.type === 'image' || visualReviewIsImage(file);
-    const encoded = encodeURIComponent(file.path);
+    const encoded = visualReviewEncodePath(file.path);
     const isCopy = Boolean(file.isCopy || /[\(_（]副本\d*[\)_）]/i.test(file.name));
 
     const shadows = [];
@@ -8194,8 +8311,8 @@ function visualReviewCard(file) {
 }
 
 function visualReviewUpdateCard(filePath, status) {
-    const encoded = encodeURIComponent(filePath);
-    const card = document.querySelector(`[data-review-card="${encoded}"]`);
+    const encoded = visualReviewEncodePath(filePath);
+    const card = Array.from(document.querySelectorAll('[data-review-card]')).find(el => el.dataset.reviewCard === encoded) || document.querySelector(`[data-review-card="${encoded}"]`);
     if (card) {
         const isPass = status === 'pass';
         const isUsable = status === 'usable';
@@ -8588,7 +8705,8 @@ function visualReviewLocateReportTarget(suiteIndex, groupIndex, filePath) {
     visualReviewRender();
     requestAnimationFrame(() => {
         const groupElement = document.getElementById(`visual-review-group-${suiteIndex}-${groupIndex}`);
-        const target = filePath ? Array.from(groupElement?.querySelectorAll('[data-review-card]') || []).find(card => card.dataset.reviewCard === encodeURIComponent(filePath)) : groupElement;
+        const targetEncoded = filePath ? visualReviewEncodePath(filePath) : '';
+        const target = filePath ? Array.from(groupElement?.querySelectorAll('[data-review-card]') || []).find(card => card.dataset.reviewCard === targetEncoded) : groupElement;
         if (!target) return showToast('未找到对应卡片，请重新打开报告', 'info');
         target.scrollIntoView({ behavior: 'smooth', block: 'center' });
         target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true });
@@ -8603,7 +8721,7 @@ async function visualReviewOpenFolder(folderPath) {
     if (!result?.success) showToast('打开文件夹失败', 'error');
 }
 function visualReviewOpenVideoFolder(encodedPath) {
-    const filePath = decodeURIComponent(encodedPath || '');
+    const filePath = visualReviewDecodePath(encodedPath);
     const folderPath = filePath.replace(/[\\/][^\\/]*$/, '');
     if (folderPath) visualReviewOpenFolder(folderPath);
 }
@@ -8643,7 +8761,7 @@ function visualReviewRejectSuite(suiteIndex = visualReviewState.suiteIndex) {
     visualReviewRender();
 }
 function visualReviewOpenGroup(index) { const groups = visualReviewCurrentGroups(); visualReviewState.current = Math.max(0, Math.min(groups.length - 1, Number(index) || 0)); visualReviewRender(); }
-function visualReviewActivate(encodedPath) { visualReviewState.activePath = decodeURIComponent(encodedPath); visualReviewRender(); }
+function visualReviewActivate(encodedPath) { visualReviewState.activePath = visualReviewDecodePath(encodedPath); visualReviewRender(); }
 function visualReviewSessionData() {
     return { version: 1, root: visualReviewState.root, savedAt: new Date().toISOString(), suites: visualReviewState.suites, statuses: visualReviewState.statuses, batchName: visualReviewState.batchName, groupHoverPreview: visualReviewState.groupHoverPreview !== false, groupingMode: visualReviewState.groupingMode || 'name' };
 }
@@ -8761,7 +8879,7 @@ window.visualReviewCloseTab = visualReviewCloseTab;
 window.visualReviewHandleFolderDrop = visualReviewHandleFolderDrop;
 window.visualReviewSetDropActive = visualReviewSetDropActive;
 window.visualReviewToggleNumericSuffix = visualReviewToggleNumericSuffix;
-window.visualReviewSetStatus = (encodedPath, status) => visualReviewApplyStatus(decodeURIComponent(encodedPath), status);
+window.visualReviewSetStatus = (encodedPath, status) => visualReviewApplyStatus(visualReviewDecodePath(encodedPath), status);
 window.visualReviewOpenGroup = visualReviewOpenGroup;
 window.visualReviewOpenSuite = visualReviewOpenSuite;
 window.visualReviewSetView = visualReviewSetView;

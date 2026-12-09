@@ -491,35 +491,32 @@ async function uploadAudio(apiKey, filePath, signal = null) {
  * 发起转录请求 (v2)
  */
 async function startTranscription(apiKey, audioUrl, language = 'english', signal = null) {
-    // Gladia v2 使用 language_config.languages 数组，且需要语言代码（如 'en'）
-    // 如果传入的是英文名，尝试映射到代码
-    const { LANGUAGES } = require('./subtitleUtils');
-    let langCode = language;
-    for (const [code, info] of Object.entries(LANGUAGES)) {
-        if (info.language === language || info.name === language) {
-            langCode = code;
-            break;
-        }
-    }
+    // Gladia v2 使用 language_config.languages 数组，且需要语言代码（如 'en' / 'ht' / 'km' / 'ar'）
+    const { resolveLanguageCode } = require('./subtitleUtils');
+    const langCode = resolveLanguageCode(language);
 
-    const payloadObj = {
-        audio_url: audioUrl,
+    const postGladiaPreRecorded = async (includeLangConfig) => {
+        const payloadObj = { audio_url: audioUrl };
+        if (includeLangConfig && langCode && langCode !== 'auto') {
+            payloadObj.language_config = { languages: [langCode] };
+        }
+        const payload = JSON.stringify(payloadObj);
+        return gladiaRequest('POST', `${GLADIA_API_URL}/v2/pre-recorded`, {
+            'x-gladia-key': apiKey,
+            'Content-Type': 'application/json',
+            'Content-Length': Buffer.byteLength(payload),
+        }, payload, 30000, signal);
     };
 
-    // 只在非自动检测时设置语言
-    if (langCode && langCode !== 'auto') {
-        payloadObj.language_config = {
-            languages: [langCode],
-        };
+    let res = await postGladiaPreRecorded(true);
+    // 若个别极冷门 3 字母语言代码被 Gladia language_config 校验拒绝 (400/422)，自动退回 Gladia 原生多语种自动检测
+    if ((res.status === 400 || res.status === 422) && langCode && langCode !== 'auto') {
+        const errPreview = parseGladiaErrorText(res.body).toLowerCase();
+        if (errPreview.includes('language')) {
+            console.warn(`[Gladia] 语言参数 ${langCode} 未被显式枚举接受，自动切换 Gladia 多语种自动检测模式重试`);
+            res = await postGladiaPreRecorded(false);
+        }
     }
-
-    const payload = JSON.stringify(payloadObj);
-
-    const res = await gladiaRequest('POST', `${GLADIA_API_URL}/v2/pre-recorded`, {
-        'x-gladia-key': apiKey,
-        'Content-Type': 'application/json',
-        'Content-Length': Buffer.byteLength(payload),
-    }, payload, 30000, signal);
 
     if (res.status !== 200 && res.status !== 201) {
         const errText = parseGladiaErrorText(res.body);
@@ -603,12 +600,11 @@ async function pollResult(apiKey, resultUrl, maxAttempts = 60, interval = 3000, 
 function getJsonResult(transcribeResult, lastResult, fullTextList, startTime) {
     if (!transcribeResult) return false;
 
+    const { segmentMultilingualWords, refineNoSpaceWordTimestamps } = require('./subtitleUtils');
     const synthesizeWords = (text, audioStart, audioEnd) => {
         const cleanText = String(text || '').trim();
         if (!cleanText) return [];
-        const tokens = /[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(cleanText)
-            ? Array.from(cleanText).filter(char => char.trim())
-            : cleanText.split(/\s+/).filter(Boolean);
+        const tokens = segmentMultilingualWords(cleanText, 'auto');
         const safeEnd = audioEnd > audioStart ? audioEnd : audioStart + Math.max(0.4, tokens.length * 0.25);
         const step = (safeEnd - audioStart) / Math.max(1, tokens.length);
         return tokens.map((word, index) => ({
@@ -664,16 +660,20 @@ function getJsonResult(transcribeResult, lastResult, fullTextList, startTime) {
             };
 
             const apiWords = item.words || [];
+            const rawPartWords = [];
             for (const wordInfo of apiWords) {
                 const word = (wordInfo.word || '').trim();
                 if (!word) continue;
-                fullTextList.push(word);
-                part.words.push({
+                rawPartWords.push({
                     word,
                     start: (wordInfo.start !== undefined ? wordInfo.start : wordInfo.time_begin || 0) + startTime,
                     end: (wordInfo.end !== undefined ? wordInfo.end : wordInfo.time_end || 0) + startTime,
                     score: wordInfo.confidence !== undefined ? wordInfo.confidence : wordInfo.score || 0,
                 });
+            }
+            part.words = refineNoSpaceWordTimestamps(rawPartWords, 'auto');
+            if (part.words.length > 0) {
+                fullTextList.push(...part.words.map(w => w.word));
             }
             if (part.words.length === 0 && part.text.trim()) {
                 part.words = synthesizeWords(part.text, audioStart, audioEnd);

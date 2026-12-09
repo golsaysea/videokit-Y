@@ -1,6 +1,21 @@
+const { resolveLanguageCode } = require('./subtitleUtils');
+
 const ENGINE_ID = 'multilingual_v2';
 const COMPARE_ENGINE_ID = 'compare_v2';
 const ENGINE_VERSION = 2;
+
+// 仅剥离阿拉伯语/波斯语/乌尔都语中“文案常带、ASR常省略”的可选短元音音标(Tashkeel)与拉长符(Tatweel)，
+// 绝不剥离柬埔寨高棉文、缅文、泰文、印地天城文等东南亚/南亚文字的必选组合元音 (\p{M})！
+const OPTIONAL_ARABIC_DIACRITICS_RE = /[\u0640\u064B-\u065F\u0670\u06D6-\u06ED]/gu;
+
+function normalizeArabicVariants(str) {
+    return str
+        .replace(OPTIONAL_ARABIC_DIACRITICS_RE, '')
+        .replace(/[أإآٱ]/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/ؤ/g, 'و')
+        .replace(/ئ/g, 'ي');
+}
 
 function normalizeEngine(value) {
     if (value === ENGINE_ID || value === COMPARE_ENGINE_ID) return value;
@@ -8,8 +23,10 @@ function normalizeEngine(value) {
 }
 
 function localeForLanguage(language) {
-    const value = String(language || '').trim().toLowerCase();
-    return value && value !== 'auto' ? value : 'en';
+    const code = resolveLanguageCode(language);
+    if (!code || code === 'auto') return 'en';
+    if (code === 'jw') return 'jv';
+    return /^[a-z]{2,3}(?:-[a-z0-9]{2,8})?$/i.test(code) ? code.toLowerCase() : 'en';
 }
 
 function normalizeToken(value, language = 'en') {
@@ -20,14 +37,23 @@ function normalizeToken(value, language = 'en') {
     } catch (_) {
         lowered = String(value || '').normalize('NFKC').toLowerCase();
     }
+    lowered = normalizeArabicVariants(lowered);
     return lowered
         .replace(/[\p{Pd}'’`´]/gu, '')
-        .replace(/[^\p{L}\p{N}]/gu, '');
+        .replace(/[^\p{L}\p{M}\p{N}]/gu, '');
 }
 
 function segmentWords(text, language = 'en') {
     const source = String(text || '');
-    const locale = localeForLanguage(language);
+    let locale = localeForLanguage(language);
+    if (locale === 'en') {
+        if (/[\u1780-\u17FF]/.test(source)) locale = 'km';
+        else if (/[\u1000-\u109F]/.test(source)) locale = 'my';
+        else if (/[\u0E00-\u0E7F]/.test(source)) locale = 'th';
+        else if (/[\u0E80-\u0EFF]/.test(source)) locale = 'lo';
+        else if (/[\u0600-\u06FF]/.test(source)) locale = 'ar';
+        else if (/[\u0900-\u097F]/.test(source)) locale = 'hi';
+    }
     try {
         const segmenter = new Intl.Segmenter(locale, { granularity: 'word' });
         return Array.from(segmenter.segment(source))
@@ -35,7 +61,7 @@ function segmentWords(text, language = 'en') {
             .map(item => normalizeToken(item.segment, locale))
             .filter(Boolean);
     } catch (_) {
-        return (source.match(/[\p{L}\p{N}]+(?:[\p{Pd}'’`´][\p{L}\p{N}]+)*/gu) || [])
+        return (source.match(/[\p{L}\p{M}\p{N}]+(?:[\p{Pd}'’`´][\p{L}\p{M}\p{N}]+)*/gu) || [])
             .map(token => normalizeToken(token, locale))
             .filter(Boolean);
     }

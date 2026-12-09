@@ -12664,7 +12664,7 @@ function _renderTaskList(options = {}) {
             const groupSelected = groupTasks.filter(item => item._exportSelected !== false).length;
             const groupIndeterminate = groupSelected > 0 && groupSelected < groupTasks.length;
             const incompleteInGroup = groupTasks.filter(_isReelsTaskIncomplete).length;
-            const encodedGroupId = encodeURIComponent(batchGroupId);
+            const encodedGroupId = encodeURIComponent(batchGroupId).replace(/[!'()*]/g, ch => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`);
             const groupThumbUrl = !isLegacyTask ? _reelsGetBatchGroupThumb(groupTasks, batchGroupId) : '';
             const groupThumbHtml = groupThumbUrl
                 ? `<img class="reels-batch-group-thumb" src="${escapeTaskText(groupThumbUrl)}" alt="" draggable="false" />`
@@ -12705,7 +12705,7 @@ function _renderTaskList(options = {}) {
             const queueCount = queueTasks.length;
             const queueSelected = queueTasks.filter(item => item._exportSelected !== false).length;
             const queueIndeterminate = queueSelected > 0 && queueSelected < queueCount;
-            const encodedQueueId = encodeURIComponent(queueId);
+            const encodedQueueId = encodeURIComponent(queueId).replace(/[!'()*]/g, ch => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`);
             folderHeader = `
                 <div class="reels-folder-queue-header" data-queue-id="${escapeTaskText(queueId)}" data-queue-name="${queueName}" onclick="reelsToggleFolderQueue(decodeURIComponent('${encodedQueueId}'))"
                     style="display:flex;align-items:center;gap:6px;padding:7px 6px;margin:5px 0 3px;

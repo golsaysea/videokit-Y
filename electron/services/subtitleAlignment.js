@@ -631,7 +631,30 @@ function audioSubtitleSearchDifferentStrong(
             if (op === 0) equalLen += text.length;
         }
         const maxLen = Math.max(cleanedGenText.length, cleanedSourceText.length);
-        const similarity = maxLen === 0 ? 1 : equalLen / maxLen;
+        let similarity = maxLen === 0 ? 1 : equalLen / maxLen;
+
+        // 针对无空格语言（柬埔寨高棉文/泰文/缅文/老挝文/中日韩）以及带可选短元音音标(Tashkeel)的阿拉伯文，
+        // 转录词间空格与可选声调符号会拉低原始带空格字符比对分值；补充去空白+阿语变体归一化的复核分值，避免真实全匹配音频被误判为不匹配。
+        if (similarity < 0.85) {
+            const normForCompare = (s) => String(s || '')
+                .normalize('NFKC')
+                .replace(/[\u0640\u064B-\u065F\u0670\u06D6-\u06ED]/gu, '')
+                .replace(/[أإآٱ]/g, 'ا')
+                .replace(/[\s.]+/g, '');
+            const compactGen = normForCompare(cleanedGenText);
+            const compactSrc = normForCompare(cleanedSourceText);
+            if (compactGen && compactSrc) {
+                const compactDiffs = dmp.diff_main(compactGen, compactSrc);
+                let compactEqual = 0;
+                for (const [op, t] of compactDiffs) {
+                    if (op === 0) compactEqual += t.length;
+                }
+                const compactMax = Math.max(compactGen.length, compactSrc.length);
+                if (compactMax > 0) {
+                    similarity = Math.max(similarity, compactEqual / compactMax);
+                }
+            }
+        }
 
         if (similarity < 0.85) {
             // 构建带换行的原始识别文案，方便前端展示或替换

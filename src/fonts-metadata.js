@@ -3066,6 +3066,168 @@ window.FONTS_METADATA = {
       "popularity": 94,
       "source": "google",
       "aliases": ["马克笔", "粗斜体", "漫画刷字", "爆款口播"]
+    },
+    {
+      "family": "Noto Sans Khmer",
+      "category": "sans",
+      "regions": ["southeast_asia"],
+      "useCases": ["subtitle", "news", "viral"],
+      "popularity": 95,
+      "source": "google",
+      "aliases": ["柬埔寨", "柬埔寨语", "高棉语", "Khmer", "字幕"]
+    },
+    {
+      "family": "Kantumruy Pro",
+      "category": "sans",
+      "regions": ["southeast_asia"],
+      "useCases": ["subtitle", "viral"],
+      "popularity": 94,
+      "source": "google",
+      "aliases": ["柬埔寨", "高棉语", "现代口播", "Khmer"]
+    },
+    {
+      "family": "Battambang",
+      "category": "sans",
+      "regions": ["southeast_asia"],
+      "useCases": ["subtitle", "news"],
+      "popularity": 92,
+      "source": "google",
+      "aliases": ["柬埔寨", "马德望", "高棉语", "Khmer"]
+    },
+    {
+      "family": "Noto Sans Myanmar",
+      "category": "sans",
+      "regions": ["southeast_asia"],
+      "useCases": ["subtitle", "news", "viral"],
+      "popularity": 95,
+      "source": "google",
+      "aliases": ["缅甸", "缅甸语", "缅语", "Myanmar", "Burmese"]
+    },
+    {
+      "family": "Padauk",
+      "category": "sans",
+      "regions": ["southeast_asia"],
+      "useCases": ["subtitle", "documentary"],
+      "popularity": 92,
+      "source": "google",
+      "aliases": ["缅甸", "缅甸语", "缅语", "Padauk"]
+    },
+    {
+      "family": "Noto Sans Thai",
+      "category": "sans",
+      "regions": ["southeast_asia"],
+      "useCases": ["subtitle", "news", "viral"],
+      "popularity": 96,
+      "source": "google",
+      "aliases": ["泰国", "泰语", "泰文", "Thai"]
+    },
+    {
+      "family": "Sarabun",
+      "category": "sans",
+      "regions": ["southeast_asia"],
+      "useCases": ["subtitle", "viral"],
+      "popularity": 95,
+      "source": "google",
+      "aliases": ["泰国", "泰语", "现代口播", "Thai"]
+    },
+    {
+      "family": "Noto Sans Lao",
+      "category": "sans",
+      "regions": ["southeast_asia"],
+      "useCases": ["subtitle", "news"],
+      "popularity": 91,
+      "source": "google",
+      "aliases": ["老挝", "老挝语", "Lao"]
+    },
+    {
+      "family": "Noto Sans Bengali",
+      "category": "sans",
+      "regions": ["india"],
+      "useCases": ["subtitle", "news", "viral"],
+      "popularity": 94,
+      "source": "google",
+      "aliases": ["印度", "孟加拉", "孟加拉语", "Bengali"]
+    },
+    {
+      "family": "Hind Siliguri",
+      "category": "sans",
+      "regions": ["india"],
+      "useCases": ["subtitle", "viral"],
+      "popularity": 93,
+      "source": "google",
+      "aliases": ["印度", "孟加拉语", "现代无衬线", "Bengali"]
+    },
+    {
+      "family": "Noto Sans Tamil",
+      "category": "sans",
+      "regions": ["india"],
+      "useCases": ["subtitle", "news", "viral"],
+      "popularity": 94,
+      "source": "google",
+      "aliases": ["印度", "泰米尔语", "Tamil"]
+    },
+    {
+      "family": "Noto Sans Telugu",
+      "category": "sans",
+      "regions": ["india"],
+      "useCases": ["subtitle", "news"],
+      "popularity": 93,
+      "source": "google",
+      "aliases": ["印度", "泰卢固语", "Telugu"]
+    },
+    {
+      "family": "Noto Sans Malayalam",
+      "category": "sans",
+      "regions": ["india"],
+      "useCases": ["subtitle", "news"],
+      "popularity": 92,
+      "source": "google",
+      "aliases": ["印度", "马拉雅拉姆语", "Malayalam"]
+    },
+    {
+      "family": "Noto Sans Kannada",
+      "category": "sans",
+      "regions": ["india"],
+      "useCases": ["subtitle", "news"],
+      "popularity": 92,
+      "source": "google",
+      "aliases": ["印度", "卡纳达语", "Kannada"]
+    },
+    {
+      "family": "Noto Sans Gujarati",
+      "category": "sans",
+      "regions": ["india"],
+      "useCases": ["subtitle", "news"],
+      "popularity": 92,
+      "source": "google",
+      "aliases": ["印度", "古吉拉特语", "Gujarati"]
+    },
+    {
+      "family": "Noto Sans Gurmukhi",
+      "category": "sans",
+      "regions": ["india"],
+      "useCases": ["subtitle", "news"],
+      "popularity": 91,
+      "source": "google",
+      "aliases": ["印度", "旁遮普语", "Punjabi", "Gurmukhi"]
+    },
+    {
+      "family": "Noto Sans Sinhala",
+      "category": "sans",
+      "regions": ["india"],
+      "useCases": ["subtitle", "news"],
+      "popularity": 90,
+      "source": "google",
+      "aliases": ["斯里兰卡", "僧伽罗语", "Sinhala"]
+    },
+    {
+      "family": "Noto Sans Ethiopic",
+      "category": "sans",
+      "regions": ["africa"],
+      "useCases": ["subtitle", "news"],
+      "popularity": 90,
+      "source": "google",
+      "aliases": ["埃塞俄比亚", "阿姆哈拉语", "Amharic"]
     }
   ]
 };
