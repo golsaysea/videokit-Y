@@ -304,6 +304,13 @@ function createTextCardOverlay(opts = {}) {
         cta_phone_color: opts.cta_phone_color || '#E60039',
         auto_color_rules: Array.isArray(opts.auto_color_rules) ? opts.auto_color_rules : null,
         fixed_text: Boolean(opts.fixed_text),
+        // ── 🇵🇭 菲律宾爆款标题卡装饰与多层立体/彩色荧光扩展 ──
+        ph_card_deco: opts.ph_card_deco || 'none', // 'none' | 'orange_quote_lframe' (PH-27) | 'dual_glow_cloud' (PH-29)
+        title_outer_stroke_width: opts.title_outer_stroke_width ?? 0,
+        title_outer_stroke_color: opts.title_outer_stroke_color || '',
+        title_outer_glow_blur: opts.title_outer_glow_blur ?? 0,
+        ph_title_line_colors: opts.ph_title_line_colors || '',
+        ph_title_line_glows: opts.ph_title_line_glows || '',
         // ── 富文本样式范围 ──
         title_styled_ranges: opts.title_styled_ranges || null,
         body_styled_ranges: opts.body_styled_ranges || null,
@@ -1146,6 +1153,8 @@ function createScrollOverlay(opts = {}) {
         scroll_body_bg_pad_top: opts.scroll_body_bg_pad_top ?? 10,
         scroll_body_bg_pad_bottom: opts.scroll_body_bg_pad_bottom ?? 10,
         scroll_body_bg_radius: opts.scroll_body_bg_radius ?? 12,
+        scroll_body_bg_border_color: opts.scroll_body_bg_border_color || '',
+        scroll_body_bg_border_width: opts.scroll_body_bg_border_width ?? 0,
         scroll_title_bg_style: opts.scroll_title_bg_style || 'solid',
         // ── 出字效果（朗诵打字机/手写跟读）──
         scroll_typewriter_enabled: opts.scroll_typewriter_enabled === true,
@@ -1188,6 +1197,20 @@ function createScrollOverlay(opts = {}) {
         scroll_tw_underline_offset_y: opts.scroll_tw_underline_offset_y ?? 14, // 基线下方偏移 px
         scroll_tw_underline_opacity: opts.scroll_tw_underline_opacity ?? 92, // 0~100 (%)
         scroll_tw_line_track_mode: opts.scroll_tw_line_track_mode || 'speech_or_progress', // 'speech_or_progress' | 'focus_zone'
+        scroll_tw_read_opacity: opts.scroll_tw_read_opacity ?? 100, // 已读上方行不透明度 10~100 (%) (PH-09)
+        // ── 🇵🇭 菲律宾爆款跟读高亮色块 / 空心方框圈词 & 逐行跟随小图标 (PH-05~09, PH-16) ──
+        scroll_tw_active_box_enabled: Boolean(opts.scroll_tw_active_box_enabled),
+        scroll_tw_active_box_mode: opts.scroll_tw_active_box_mode || 'word_fill', // 'word_fill' | 'word_hollow_rect' | 'line_fill'
+        scroll_tw_active_box_color: opts.scroll_tw_active_box_color || '#FACC15',
+        scroll_tw_active_box_opacity: opts.scroll_tw_active_box_opacity ?? 95,
+        scroll_tw_active_box_radius: opts.scroll_tw_active_box_radius ?? 10,
+        scroll_tw_active_box_border_color: opts.scroll_tw_active_box_border_color || '',
+        scroll_tw_active_box_border_width: opts.scroll_tw_active_box_border_width ?? 3,
+        scroll_tw_active_box_glow: opts.scroll_tw_active_box_glow ?? 0,
+        scroll_tw_row_icon_enabled: Boolean(opts.scroll_tw_row_icon_enabled),
+        scroll_tw_row_icon_kind: opts.scroll_tw_row_icon_kind || 'christmas_tree',
+        scroll_tw_row_icon_side: opts.scroll_tw_row_icon_side || 'right', // 'right' | 'left'
+        scroll_tw_row_icon_scale: opts.scroll_tw_row_icon_scale ?? 100,
         scroll_focus_flow_enabled: opts.scroll_focus_flow_enabled ?? false, // 首行从卡片中部焦点区起滚、末行停在焦点区
         scroll_focus_start_pct: opts.scroll_focus_start_pct ?? 42, // 首行起滚高度位置 (占正文区高度 %)
         scroll_focus_end_pct: opts.scroll_focus_end_pct ?? 54,     // 末行停止高度位置 (占正文区高度 %)
@@ -5001,7 +5024,7 @@ function drawOverlay(ctx, origOv, currentTime = 0, canvasW = 1920, canvasH = 108
             _drawDecorOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH);
         } else if (ov.type === 'intro_countdown') {
             _drawIntroCountdownOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH);
-        } else if (ov.type === 'sticker') {
+        } else if (ov.type === 'sticker' || ov.type === 'holiday_sticker') {
             _drawStickerOverlay(ctx, ov, x, y, w, h, currentTime);
         } else if (ov.type === 'video') {
             _drawVideoOverlay(ctx, ov, x, y, w, h, currentTime);
@@ -5702,7 +5725,7 @@ function _drawStickerOverlay(ctx, ov, x, y, w, h, currentTime = 0) {
                 from: ov.sticker_from,
                 to: ov.sticker_to,
                 tailOnly: ov.sticker_tail_only !== false,
-                glowColor: ov.sticker_color,
+                glowColor: ov.sticker_color || ov.sticker_glow_color,
                 tailColor: ov.sticker_tail_color,
                 particles: ov.sticker_particles !== false,
                 pausedPreview: !isLivePlaying,
@@ -6715,6 +6738,58 @@ function _drawTextCardOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime
         ctx.restore();
     }
 
+    // ── 🇵🇭 菲律宾爆款标题卡专属装饰层 (橙色巨型引号+左L竖框 PH-27 / 双层暖橙白发光云团胶囊 PH-29，颜色直接跟随面板卡片底色与边框色可调) ──
+    if (ov.ph_card_deco === 'dual_glow_cloud' && !isFullMask) {
+        const outerHex = ov.card_border_color || '#FB923C';
+        const innerHex = ov.card_color || '#FFFFFF';
+        const [or, og, ob] = _parseHexOrRgbColor(outerHex, [251, 146, 60]);
+        const [ir, ig, ib] = _parseHexOrRgbColor(innerHex, [255, 255, 255]);
+        const cloudOp = Math.max(0.15, Math.min(1, (ov.card_opacity ?? 92) / 100));
+        const ccx = x + w * 0.5;
+        const ccy = cardY + cardH * 0.5;
+        const rxOuter = Math.max(120, w * 0.62);
+        const ryOuter = Math.max(70, cardH * 0.88);
+        ctx.save();
+        ctx.translate(ccx, ccy);
+        ctx.scale(rxOuter / 200, ryOuter / 200);
+        const gOut = ctx.createRadialGradient(0, 0, 12, 0, 0, 200);
+        gOut.addColorStop(0, `rgba(${ir}, ${ig}, ${ib}, ${Math.min(1, cloudOp).toFixed(3)})`);
+        gOut.addColorStop(0.46, `rgba(${ir}, ${ig}, ${ib}, ${(cloudOp * 0.90).toFixed(3)})`);
+        gOut.addColorStop(0.72, `rgba(${or}, ${og}, ${ob}, ${(cloudOp * 0.72).toFixed(3)})`);
+        gOut.addColorStop(1, `rgba(${or}, ${og}, ${ob}, 0)`);
+        ctx.fillStyle = gOut;
+        ctx.beginPath();
+        ctx.arc(0, 0, 200, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    } else if (ov.ph_card_deco === 'orange_quote_lframe' && !isFullMask) {
+        const accentColor = ov.card_border_color || '#F97316';
+        const frameThick = Math.max(4, parseFloat(ov.card_border_width ?? 6));
+        const frameX = x + Math.max(6, padL * 0.32);
+        const quoteSize = Math.max(88, Math.round((titleFontSize || 52) * 2.05));
+        const topFrameY = cardY + Math.max(14, quoteSize * 0.42);
+        const botFrameY = cardY + Math.max(topFrameY + 60, cardH - Math.max(18, padB * 0.45));
+        ctx.save();
+        ctx.strokeStyle = accentColor;
+        ctx.fillStyle = accentColor;
+        ctx.lineWidth = frameThick;
+        ctx.lineCap = 'square';
+        ctx.lineJoin = 'miter';
+        // Left vertical L-bracket line + bottom short foot
+        ctx.beginPath();
+        ctx.moveTo(frameX, topFrameY + quoteSize * 0.24);
+        ctx.lineTo(frameX, botFrameY);
+        ctx.lineTo(frameX + Math.min(110, w * 0.16), botFrameY);
+        ctx.stroke();
+        // Giant decorative double quotation mark at top-left
+        ctx.font = `900 ${quoteSize}px Georgia, "Playfair Display", serif`;
+        ctx.textBaseline = 'top';
+        ctx.shadowColor = 'rgba(0,0,0,0.38)';
+        ctx.shadowBlur = 8;
+        ctx.fillText('”', frameX - quoteSize * 0.14, cardY - quoteSize * 0.12);
+        ctx.restore();
+    }
+
     // ── 文字内部锚点 ──
     // absolute 布局必须固定锚点，避免 footer 调整反向影响 title/body。
     // flow 布局保留原有“内容居中”行为。
@@ -7037,6 +7112,15 @@ function _drawTextCardOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime
                 }
                 _drawInlineBgGroup(ctx, 'title', boxes, titleFM.ascent, titleFM.descent, titleFontSize, fx);
             }
+            const phTitleLineColors = ov.ph_title_line_colors
+                ? String(ov.ph_title_line_colors).split(',').map(s => s.trim()).filter(Boolean)
+                : null;
+            const phTitleLineGlows = ov.ph_title_line_glows
+                ? String(ov.ph_title_line_glows).split(',').map(s => s.trim()).filter(Boolean)
+                : null;
+            const outerStrokeW = Math.max(0, parseFloat(ov.title_outer_stroke_width ?? 0));
+            const outerStrokeC = ov.title_outer_stroke_color || '';
+            const outerGlowBlur = Math.max(0, parseFloat(ov.title_outer_glow_blur ?? 0));
             if (typeof _drawRichLine !== 'undefined') _drawRichLine._searchFrom = 0;
             for (let _tli = 0; _tli < drawTitleLines.length; _tli++) {
                 const line = drawTitleLines[_tli];
@@ -7045,6 +7129,27 @@ function _drawTextCardOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime
                 const drawTy = ty + _tSplit.dy;
                 ctx.save();
                 ctx.globalAlpha = (ctx.globalAlpha || 1) * _tSplit.alpha;
+                const lineGlowColor = (phTitleLineGlows && phTitleLineGlows.length > 0)
+                    ? (phTitleLineGlows[Math.min(_tli, phTitleLineGlows.length - 1)] || '')
+                    : '';
+                if (lineGlowColor) {
+                    ctx.shadowColor = lineGlowColor;
+                    ctx.shadowBlur = Math.max(fx.shadowBlur || 24, outerGlowBlur || 28);
+                    ctx.shadowOffsetX = 0;
+                    ctx.shadowOffsetY = 0;
+                }
+                if (outerStrokeW > 0 && outerStrokeC) {
+                    ctx.save();
+                    if (outerGlowBlur > 0) {
+                        ctx.shadowColor = lineGlowColor || outerStrokeC;
+                        ctx.shadowBlur = outerGlowBlur;
+                    }
+                    ctx.strokeStyle = outerStrokeC;
+                    ctx.lineWidth = outerStrokeW;
+                    ctx.lineJoin = 'round';
+                    ctx.strokeText(line, lx, drawTy);
+                    ctx.restore();
+                }
                 if (fx.strokeW > 0) {
                     ctx.strokeStyle = fx.strokeC;
                     ctx.lineWidth = fx.strokeW;
@@ -7054,15 +7159,18 @@ function _drawTextCardOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime
                 // ── 富文本检测 (含自动着色) ──
                 const _titleMerged = _getAutoColorMergedRanges(ov, 'title', ov.title_text);
                 const _titleRanges = _titleMerged || ov.title_styled_ranges;
+                const resolvedLineTitleColor = (phTitleLineColors && phTitleLineColors.length > 0)
+                    ? (phTitleLineColors[Math.min(_tli, phTitleLineColors.length - 1)] || ov.title_color || '#1A1A1A')
+                    : (ov.title_color || '#1A1A1A');
                 if (_titleRanges && _titleRanges.length > 0 && typeof ReelsRichText !== 'undefined') {
                     _drawRichLine(ctx, line, ov.title_text, _titleRanges, lx, drawTy,
-                        ov.title_color || '#1A1A1A', titleFontSize, titleFamily, titleFallback, titleWeight, ov.title_letter_spacing || 0,
+                        resolvedLineTitleColor, titleFontSize, titleFamily, titleFallback, titleWeight, ov.title_letter_spacing || 0,
                         _sectionX(tW, customX), tW, ov.title_align || 'center', ov.title_gradient_direction || 'horizontal');
                 } else {
                     if (!indep && ov.title_color_from_style) {
                         ctx.fillStyle = _resolveTitleColor(ov.title_color_from_style);
                     } else {
-                        ctx.fillStyle = _resolveOverlayTextFill(ctx, ov.title_color || '#1A1A1A', lx, drawTy, titleFontSize, ctx.measureText(line).width, ov.title_gradient_direction || 'horizontal');
+                        ctx.fillStyle = _resolveOverlayTextFill(ctx, resolvedLineTitleColor, lx, drawTy, titleFontSize, ctx.measureText(line).width, ov.title_gradient_direction || 'horizontal');
                     }
                     ctx.fillText(line, lx, drawTy);
                 }
@@ -11858,11 +11966,16 @@ function _renderScrollTypewriterBody(ctx, ov, lines, textX, drawY, textW, lineHe
         }
     }
 
-    // Resolve the currently active line index (for 'line' reveal mode & following reading underline)
+    // Resolve the currently active line index (for 'line' reveal mode, following reading underline, row-following icon, line-fill highlight & read-line dimming)
     let activeLineIdx = -1;
     const lineRanges = lineTokensList._lineTimeRanges || [];
     const lineTrackMode = ov.scroll_tw_line_track_mode || 'speech_or_progress';
-    if (revealType === 'line' || ov.scroll_tw_underline_enabled) {
+    const needsActiveLineIdx = revealType === 'line'
+        || Boolean(ov.scroll_tw_underline_enabled)
+        || Boolean(ov.scroll_tw_row_icon_enabled)
+        || (Boolean(ov.scroll_tw_active_box_enabled) && ov.scroll_tw_active_box_mode === 'line_fill')
+        || Number(ov.scroll_tw_read_opacity ?? 100) < 100;
+    if (needsActiveLineIdx) {
         if (lineTrackMode === 'focus_zone' && Number.isFinite(Number(twContext?.bodyClipTop)) && Number.isFinite(Number(twContext?.bodyClipBot))) {
             const clipTop = Number(twContext.bodyClipTop);
             const clipBot = Number(twContext.bodyClipBot);
@@ -11947,6 +12060,7 @@ function _renderScrollTypewriterBody(ctx, ov, lines, textX, drawY, textW, lineHe
         }
 
         // Build contiguous runs on this line with identical (state, opacity, color, scale)
+        const readLineOpacity = Math.max(0.08, Math.min(1, Number(ov.scroll_tw_read_opacity ?? 100) / 100));
         const runs = [];
         for (const tok of lineTokens) {
             let state = 'unread';
@@ -11962,7 +12076,7 @@ function _renderScrollTypewriterBody(ctx, ov, lines, textX, drawY, textW, lineHe
                     scale = activeScale;
                 } else if (li < activeLineIdx) {
                     state = 'read';
-                    opacity = 1.0;
+                    opacity = readLineOpacity;
                     if (keepReadColor && activeHighlight) color = activeColor;
                 } else {
                     state = 'unread';
@@ -11971,7 +12085,7 @@ function _renderScrollTypewriterBody(ctx, ov, lines, textX, drawY, textW, lineHe
             } else if (revealType === 'sentence') {
                 if (currentTime >= tok.end) {
                     state = 'read';
-                    opacity = 1.0;
+                    opacity = li < activeLineIdx ? readLineOpacity : 1.0;
                     if (keepReadColor && activeHighlight) color = activeColor;
                 } else if (currentTime >= tok.start && currentTime < tok.end) {
                     state = 'active';
@@ -11998,7 +12112,7 @@ function _renderScrollTypewriterBody(ctx, ov, lines, textX, drawY, textW, lineHe
                     }
                 } else if (isBeforeActiveWord || currentTime >= tok.end) {
                     state = 'read';
-                    opacity = 1.0;
+                    opacity = li < activeLineIdx ? readLineOpacity : 1.0;
                     if (keepReadColor && activeHighlight && !/^\s+$/.test(tok.text)) color = activeColor;
                 } else if (currentTime >= tok.start && currentTime < tok.end) {
                     state = 'active';
@@ -12139,6 +12253,91 @@ function _renderScrollTypewriterBody(ctx, ov, lines, textX, drawY, textW, lineHe
         }
     }
 
+    // ── 🇵🇭 菲律宾爆款跟读高亮框 / 发光行胶囊 / 空心红框圈词 (PH-05~09, 颜色与圆角面板自由可调) ──
+    if (ov.scroll_tw_active_box_enabled && preparedLines.length > 0) {
+        const boxMode = ov.scroll_tw_active_box_mode || 'word_fill';
+        const boxColor = ov.scroll_tw_active_box_color || '#FACC15';
+        const boxAlpha = Math.max(0.05, Math.min(1, Number(ov.scroll_tw_active_box_opacity ?? 95) / 100));
+        const boxRad = Math.max(0, parseFloat(ov.scroll_tw_active_box_radius ?? 10));
+        const boxBorderC = ov.scroll_tw_active_box_border_color || '';
+        const boxBorderW = Math.max(0, parseFloat(ov.scroll_tw_active_box_border_width ?? 3));
+        const boxGlow = Math.max(0, parseFloat(ov.scroll_tw_active_box_glow ?? 0));
+        if (boxMode === 'line_fill' && activeLineIdx >= 0 && activeLineIdx < preparedLines.length) {
+            const apl = preparedLines[activeLineIdx];
+            if (apl && apl.line && apl.line.trim()) {
+                const padH = parseFloat(ov.scroll_body_bg_pad_h ?? 24);
+                const padT = parseFloat(ov.scroll_body_bg_pad_top ?? 8);
+                const padB = parseFloat(ov.scroll_body_bg_pad_bottom ?? 8);
+                const by = drawY + apl.li * lineHeight;
+                const glyphTop = by + fontSize * 0.16;
+                const glyphH = fontSize * 1.08;
+                const pillW = apl.lineW + padH * 2;
+                const pillH = glyphH + padT + padB;
+                const effR = Math.max(0, Math.min(boxRad, pillW * 0.5, pillH * 0.5));
+                ctx.save();
+                ctx.globalAlpha *= boxAlpha;
+                if (boxGlow > 0) {
+                    ctx.shadowColor = boxColor;
+                    ctx.shadowBlur = boxGlow;
+                }
+                _roundRect(ctx, apl.lx - padH, glyphTop - padT, pillW, pillH, effR);
+                ctx.fillStyle = boxColor;
+                ctx.fill();
+                if (boxBorderW > 0 && boxBorderC) {
+                    ctx.shadowBlur = 0;
+                    ctx.strokeStyle = boxBorderC;
+                    ctx.lineWidth = boxBorderW;
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+        } else {
+            for (const pl of preparedLines) {
+                for (const run of pl.runs) {
+                    if (run.state !== 'active' || run.opacity <= 0.01 || !run.text || !run.text.trim()) continue;
+                    const trimmedLead = run.text.length - run.text.trimStart().length;
+                    const trimmedTrail = run.text.length - run.text.trimEnd().length;
+                    const c0 = run.charStart + trimmedLead;
+                    const c1 = Math.max(c0, run.charEnd - trimmedTrail);
+                    if (c1 <= c0) continue;
+                    const p0 = _measureScrollSubstrWidth(ctx, pl.line, 0, c0, bLetterSpacing);
+                    const p1 = _measureScrollSubstrWidth(ctx, pl.line, 0, c1, bLetterSpacing);
+                    const wW = Math.max(4, p1 - p0);
+                    const wX = isRtl ? (pl.lx + pl.lineW - p1) : (pl.lx + p0);
+                    const padX = Math.max(8, fontSize * 0.16);
+                    const padY = Math.max(4, fontSize * 0.10);
+                    const bx = wX - padX;
+                    const by = pl.yc - fontSize * 0.86 - padY;
+                    const bw = wW + padX * 2;
+                    const bh = fontSize * 1.06 + padY * 2;
+                    const effR = Math.max(0, Math.min(boxRad, bw * 0.5, bh * 0.5));
+                    ctx.save();
+                    ctx.globalAlpha *= boxAlpha * run.opacity;
+                    if (boxGlow > 0) {
+                        ctx.shadowColor = boxColor;
+                        ctx.shadowBlur = boxGlow;
+                    }
+                    _roundRect(ctx, bx, by, bw, bh, effR);
+                    if (boxMode === 'word_hollow_rect') {
+                        ctx.strokeStyle = boxColor;
+                        ctx.lineWidth = Math.max(2, boxBorderW || 3.5);
+                        ctx.stroke();
+                    } else {
+                        ctx.fillStyle = boxColor;
+                        ctx.fill();
+                        if (boxBorderW > 0 && boxBorderC) {
+                            ctx.shadowBlur = 0;
+                            ctx.strokeStyle = boxBorderC;
+                            ctx.lineWidth = boxBorderW;
+                            ctx.stroke();
+                        }
+                    }
+                    ctx.restore();
+                }
+            }
+        }
+    }
+
     for (const pl of preparedLines) {
         const { line, yc, lx, lineW, runs } = pl;
         // Draw non-active runs first, then active runs on top so active word stroke/fill/scale never gets clipped by adjacent run strokes
@@ -12196,11 +12395,18 @@ function _renderScrollTypewriterBody(ctx, ov, lines, textX, drawY, textW, lineHe
             if (run.state !== 'active' && !(keepReadColor && run.state === 'read') && _scrollBodyRanges && _scrollBodyRanges.length > 0 && typeof ReelsRichText !== 'undefined') {
                 _drawRichLine(ctx, run.text, rawContent, _scrollBodyRanges, runX, yc, run.color, fontSize, bodyFamily, bodyFallback, bodyWeight, bLetterSpacing, undefined, undefined, undefined, gradDir);
             } else {
-                const isSingleWordGrad = (run.state === 'active' && !keepReadColor && typeof run.color === 'string' && run.color.includes(','));
+                let effectiveActiveRunColor = run.color;
+                if (run.state === 'active' && !activeHighlight && Array.isArray(ov.auto_color_rules) && ov.auto_color_rules.length > 0 && typeof ReelsRichText !== 'undefined') {
+                    const quickAuto = ReelsRichText.getCachedAutoColor(run.text, ov.auto_color_rules);
+                    if (Array.isArray(quickAuto) && quickAuto.length > 0 && quickAuto[0]?.color) {
+                        effectiveActiveRunColor = quickAuto[0].color;
+                    }
+                }
+                const isSingleWordGrad = (run.state === 'active' && !keepReadColor && typeof effectiveActiveRunColor === 'string' && effectiveActiveRunColor.includes(','));
                 const fillSpanX = isSingleWordGrad ? runX : lx;
                 const fillSpanW = isSingleWordGrad ? Math.max(1, runW) : lineW;
                 const fillGradDir = isSingleWordGrad ? 'horizontal' : gradDir;
-                ctx.fillStyle = _resolveOverlayTextFill(ctx, run.color, fillSpanX, yc, fontSize, fillSpanW, fillGradDir);
+                ctx.fillStyle = _resolveOverlayTextFill(ctx, effectiveActiveRunColor, fillSpanX, yc, fontSize, fillSpanW, fillGradDir);
                 if (typeof _fillTextWithLetterSpacing !== 'undefined' && bLetterSpacing !== 0 && typeof ctx.letterSpacing === 'undefined') {
                     _fillTextWithLetterSpacing(ctx, run.text, runX, yc, bLetterSpacing);
                 } else {
@@ -12280,6 +12486,35 @@ function _renderScrollTypewriterBody(ctx, ov, lines, textX, drawY, textW, lineHe
 
             ctx.setLineDash([]);
             ctx.restore();
+        }
+    }
+
+    // ── 🇵🇭 菲律宾爆款逐行跟随小图标 (读到哪一行，小圣诞树🎄/红玫瑰🌹/十字架就跳到哪一行 PH-09 / PH-16) ──
+    if (ov.scroll_tw_row_icon_enabled && activeLineIdx >= 0 && activeLineIdx < preparedLines.length) {
+        const activePl = preparedLines[activeLineIdx];
+        if (activePl && activePl.line && activePl.line.trim()) {
+            const rKind = ov.scroll_tw_row_icon_kind || 'christmas_tree';
+            const rScale = Math.max(0.4, Math.min(2.4, (Number(ov.scroll_tw_row_icon_scale) || 100) / 100));
+            const iconSz = Math.round(fontSize * 0.96 * rScale);
+            const padH = ov.scroll_body_bg_enabled ? Math.max(12, parseFloat(ov.scroll_body_bg_pad_h ?? 22)) : 10;
+            const sideClearance = padH + iconSz * 0.56;
+            const iconCx = ov.scroll_tw_row_icon_side === 'left'
+                ? (activePl.lx - sideClearance)
+                : (activePl.lx + activePl.lineW + sideClearance);
+            const hopBob = Math.sin(((Number(currentTime) || 0.35) * 6.0) + activeLineIdx * 1.5) * Math.max(2, fontSize * 0.045);
+            const iconCy = activePl.yc - fontSize * 0.34 + hopBob;
+            const drawIconFn = (typeof drawHolidayStickerIcon === 'function')
+                ? drawHolidayStickerIcon
+                : (typeof window !== 'undefined' && typeof window.drawHolidayStickerIcon === 'function' ? window.drawHolidayStickerIcon : null);
+            if (drawIconFn) {
+                ctx.save();
+                drawIconFn(ctx, rKind, iconCx, iconCy, iconSz, {
+                    time: currentTime || 0.35,
+                    timeSec: currentTime || 0.35,
+                    shadow: true,
+                });
+                ctx.restore();
+            }
         }
     }
 
@@ -13012,6 +13247,14 @@ function _drawScrollTextBlock(ctx, ov, lines, textX, textY, textW, lineHeight, f
                             _roundRect(ctx, lx - bbgPadH, glyphTop - bbgPadTop, pillW, pillH, effRad);
                         }
                         ctx.fill();
+                        const bbgBorderW = parseFloat(ov.scroll_body_bg_border_width ?? 0);
+                        if (bbgBorderW > 0 && ov.scroll_body_bg_border_color) {
+                            ctx.save();
+                            ctx.strokeStyle = ov.scroll_body_bg_border_color;
+                            ctx.lineWidth = bbgBorderW;
+                            ctx.stroke();
+                            ctx.restore();
+                        }
                     }
                     by += lineHeight;
                 }

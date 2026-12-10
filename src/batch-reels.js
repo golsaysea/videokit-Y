@@ -3768,6 +3768,24 @@ function _readStyleFromUI() {
         scatter_max_scale: num('reels-scatter-max-scale', 1.5),
         scatter_min_rotate: num('reels-scatter-min-rotate', 0),
         scatter_max_rotate: num('reels-scatter-max-rotate', 0),
+        // 🇵🇭 Philippine adjustable parameters
+        ph_halo_mask_enabled: chk('reels-ph-halo-enabled', existingStyle.ph_halo_mask_enabled ?? false),
+        ph_halo_mask_mode: val('reels-ph-halo-mode', existingStyle.ph_halo_mask_mode || 'cloud'),
+        ph_halo_mask_color: val('reels-ph-halo-color', existingStyle.ph_halo_mask_color || '#FFFFFF'),
+        ph_halo_mask_opacity: num('reels-ph-halo-opacity', existingStyle.ph_halo_mask_opacity ?? 88),
+        ph_halo_mask_radius: num('reels-ph-halo-radius', existingStyle.ph_halo_mask_radius ?? 260),
+        ph_divine_color_enabled: chk('reels-ph-divine-enabled', existingStyle.ph_divine_color_enabled ?? false),
+        ph_divine_color: val('reels-ph-divine-color', existingStyle.ph_divine_color || '#DC2626'),
+        ph_divine_keywords: val('reels-ph-divine-keywords', existingStyle.ph_divine_keywords || 'Diyos, Panginoon, Panginoong, Hesus, Jesus, Kristo, Ama, Dios, Señor, God, Lord, Christ, Amen'),
+        color_high_outline: val('reels-color-high-outline', existingStyle.color_high_outline ?? ''),
+        ph_row_follower_enabled: chk('reels-ph-row-follower-enabled', existingStyle.ph_row_follower_enabled ?? false),
+        ph_row_follower_kind: val('reels-ph-row-follower-kind', existingStyle.ph_row_follower_kind || 'christmas_tree'),
+        ph_row_follower_side: val('reels-ph-row-follower-side', existingStyle.ph_row_follower_side || 'right'),
+        ph_row_follower_scale: num('reels-ph-row-follower-scale', existingStyle.ph_row_follower_scale ?? 100),
+        ph_unread_blur_px: num('reels-ph-unread-blur', existingStyle.ph_unread_blur_px ?? 0),
+        ph_line_colors: val('reels-ph-line-colors', existingStyle.ph_line_colors ?? ''),
+        ph_line_glow_colors: val('reels-ph-line-glow-colors', existingStyle.ph_line_glow_colors ?? ''),
+        ph_line_scales: val('reels-ph-line-scales', existingStyle.ph_line_scales ?? ''),
     };
 
     // === Merge with existing hidden state (auto_color_rules etc.) ===
@@ -4378,6 +4396,29 @@ function _writeStyleToUI(style) {
     set('reels-scatter-max-scale', style.scatter_max_scale ?? 1.5);
     set('reels-scatter-min-rotate', style.scatter_min_rotate ?? 0);
     set('reels-scatter-max-rotate', style.scatter_max_rotate ?? 0);
+
+    // 🇵🇭 Philippine adjustable parameters sync
+    setChk('reels-ph-halo-enabled', style.ph_halo_mask_enabled);
+    set('reels-ph-halo-mode', style.ph_halo_mask_mode || 'cloud');
+    set('reels-ph-halo-color', style.ph_halo_mask_color || '#FFFFFF');
+    set('reels-ph-halo-opacity', style.ph_halo_mask_opacity ?? 88);
+    set('reels-ph-halo-opacity-range', style.ph_halo_mask_opacity ?? 88);
+    set('reels-ph-halo-radius', style.ph_halo_mask_radius ?? 260);
+    set('reels-ph-halo-radius-range', style.ph_halo_mask_radius ?? 260);
+    setChk('reels-ph-divine-enabled', style.ph_divine_color_enabled);
+    set('reels-ph-divine-color', style.ph_divine_color || '#DC2626');
+    set('reels-ph-divine-keywords', style.ph_divine_keywords || 'Diyos, Panginoon, Panginoong, Hesus, Jesus, Kristo, Ama, Dios, Señor, God, Lord, Christ, Amen');
+    set('reels-color-high-outline', style.color_high_outline || '');
+    setChk('reels-ph-row-follower-enabled', style.ph_row_follower_enabled);
+    set('reels-ph-row-follower-kind', style.ph_row_follower_kind || 'christmas_tree');
+    set('reels-ph-row-follower-side', style.ph_row_follower_side || 'right');
+    set('reels-ph-row-follower-scale', style.ph_row_follower_scale ?? 100);
+    set('reels-ph-row-follower-scale-range', style.ph_row_follower_scale ?? 100);
+    set('reels-ph-unread-blur', style.ph_unread_blur_px ?? 0);
+    set('reels-ph-unread-blur-range', style.ph_unread_blur_px ?? 0);
+    set('reels-ph-line-colors', style.ph_line_colors || '');
+    set('reels-ph-line-glow-colors', style.ph_line_glow_colors || '');
+    set('reels-ph-line-scales', style.ph_line_scales || '');
 
     // 当前 UI 缓存必须属于“刚载入的这一套样式”。此前用 merge 保留上一套
     // 未出现在新对象中的字段（自动着色、动效等），切换全部/独立后再保存时
@@ -5362,6 +5403,7 @@ window.reelsInitChristmasIconPickers = function() {
             catBar.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;';
             const cats = [
                 { val: 'all', label: `全部 (${catalog.length})` },
+                { val: '菲律宾圣像', label: '🇵🇭 菲律宾效果' },
                 { val: '高清写实', label: '✨ 高清实拍' },
                 { val: '飞羽红雀', label: '🪶 红雀羽毛' },
                 { val: '圣诞经典', label: '🔔 圣诞经典' },

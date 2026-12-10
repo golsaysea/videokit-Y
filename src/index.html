@@ -5220,6 +5220,7 @@
                           <span style="font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">-- 改全部样式 --</span>
                           <span style="font-size:10px;">▼</span>
                       </div>
+                      <button type="button" class="btn btn-secondary" style="padding:3px 9px;font-size:11px;white-space:nowrap;border-color:rgba(56,189,248,0.65);background:rgba(14,165,233,0.16);color:#bae6fd;font-weight:700;" title="一键打开「🇵🇭 菲律宾效果」专属文件夹（全部 29 款爆贴模板，蒙版颜色/神圣词/小树跟随全可调）" onclick="typeof reelsOpenSubtitlePresetLibrary === 'function' && reelsOpenSubtitlePresetLibrary({ initialGroup: '__philippines__' })">📂 🇵🇭 菲律宾效果</button>
                       <button type="button" class="btn btn-secondary" style="padding:3px 9px;font-size:11px;white-space:nowrap;border-color:rgba(56,189,248,0.45);color:#bae6fd;" title="打开字幕效果独立可视化预览窗（支持实时动画播放、对比与联网读取免费/爆款效果）" onclick="typeof reelsOpenSubtitlePresetLibrary === 'function' && reelsOpenSubtitlePresetLibrary()">🎬 效果预览窗</button>
                       <input type="hidden" id="reels-preset-select" value="">
                     </div>
@@ -7157,6 +7158,78 @@
                           <input type="number" id="reels-global-mask-opacity" class="input input-small" value="128" min="0" max="255"
                             style="width: 45px;" oninput="document.getElementById('reels-global-mask-opacity-range').value=this.value; reelsUpdatePreview()">
                         </div>
+                      </div>
+                    </div>
+                  </details>
+
+                  <!-- 8. 🇵🇭 菲律宾爆款效果可调参数中心 -->
+                  <details style="margin-bottom: 10px;">
+                    <summary style="cursor: pointer; font-size: 12px; color: #bae6fd; font-weight: 600;">8. 🇵🇭 菲律宾效果可调参数（光晕蒙版 / 神圣词色 / 逐行小树跟随）</summary>
+                    <div style="padding: 8px; background: var(--bg-tertiary); border-radius: 6px; margin-top: 4px; display: flex; flex-direction: column; gap: 8px;">
+                      <!-- (A) 光晕云团 / 聚光白晕跟随蒙版 -->
+                      <div class="param-row" style="flex-wrap: wrap; gap: 8px;">
+                        <label class="checkbox-label"><input type="checkbox" id="reels-ph-halo-enabled" onchange="reelsUpdatePreview()"><span>光晕蒙版</span></label>
+                        <select id="reels-ph-halo-mode" class="select" style="font-size:11px; min-width:130px;" onchange="reelsUpdatePreview()">
+                          <option value="cloud">☁️ 柔和云晕托底 (PH-01~03)</option>
+                          <option value="spotlight_follow">🔦 聚光晕球跟随出字 (PH-04)</option>
+                        </select>
+                        <label style="font-size:11px;">蒙版色:</label>
+                        <input type="color" id="reels-ph-halo-color" value="#FFFFFF" style="width:32px; height:24px; border:none; cursor:pointer;" onchange="reelsUpdatePreview()">
+                      </div>
+                      <div class="param-row" style="flex-wrap: wrap; gap: 6px;">
+                        <label style="width:72px; font-size:11px;">光晕浓度%:</label>
+                        <input type="range" id="reels-ph-halo-opacity-range" min="0" max="100" value="88" style="flex:1; min-width:60px;" oninput="document.getElementById('reels-ph-halo-opacity').value=this.value; reelsUpdatePreview()">
+                        <input type="number" id="reels-ph-halo-opacity" class="input input-small" min="0" max="100" value="88" style="width:46px;" oninput="document.getElementById('reels-ph-halo-opacity-range').value=this.value; reelsUpdatePreview()">
+                        <label style="width:54px; font-size:11px;">光晕半径:</label>
+                        <input type="range" id="reels-ph-halo-radius-range" min="80" max="680" value="260" style="flex:1; min-width:60px;" oninput="document.getElementById('reels-ph-halo-radius').value=this.value; reelsUpdatePreview()">
+                        <input type="number" id="reels-ph-halo-radius" class="input input-small" min="80" max="680" value="260" style="width:50px;" oninput="document.getElementById('reels-ph-halo-radius-range').value=this.value; reelsUpdatePreview()">
+                      </div>
+
+                      <!-- (B) 菲律宾神圣词自动标色 -->
+                      <div class="param-row" style="flex-wrap: wrap; gap: 8px;">
+                        <label class="checkbox-label"><input type="checkbox" id="reels-ph-divine-enabled" onchange="reelsUpdatePreview()"><span>神圣词自动变色</span></label>
+                        <label style="font-size:11px;">词色:</label>
+                        <input type="color" id="reels-ph-divine-color" value="#DC2626" style="width:32px; height:24px; border:none; cursor:pointer;" onchange="reelsUpdatePreview()">
+                        <label style="font-size:11px;">高亮词换描边色(PH-12):</label>
+                        <input type="text" id="reels-color-high-outline" class="input input-small" placeholder="留空不换 如 #991B1B" style="width:110px; font-size:11px;" oninput="reelsUpdatePreview()">
+                      </div>
+                      <div class="param-row" style="gap: 6px;">
+                        <label style="width:72px; font-size:11px;">神圣词库:</label>
+                        <input type="text" id="reels-ph-divine-keywords" class="input input-small" value="Diyos, Panginoon, Panginoong, Hesus, Jesus, Kristo, Ama, Dios, Señor, God, Lord, Christ, Amen" style="flex:1; font-size:11px;" oninput="reelsUpdatePreview()">
+                      </div>
+
+                      <!-- (C) 逐行跟随小图标 (读到哪一行，小圣诞树就跳到哪一行 PH-09) -->
+                      <div class="param-row" style="flex-wrap: wrap; gap: 8px;">
+                        <label class="checkbox-label"><input type="checkbox" id="reels-ph-row-follower-enabled" onchange="reelsUpdatePreview()"><span>逐行跟随图标</span></label>
+                        <select id="reels-ph-row-follower-kind" class="select" style="font-size:11px; min-width:128px;" onchange="reelsUpdatePreview()">
+                          <option value="christmas_tree">🎄 金星小圣诞树 (PH-09)</option>
+                          <option value="rose">🌹 红玫瑰花 (PH-16)</option>
+                          <option value="ph_cross_red_candle">🕯️ 燃烧十字红蜡烛</option>
+                          <option value="golden_cross_halo_rays">✝️ 圣光金十字架</option>
+                          <option value="white_dove_flap_olive">🕊️ 和平白鸽</option>
+                          <option value="ph_praying_rosary_amen">🙏 合十念珠AMEN</option>
+                        </select>
+                        <select id="reels-ph-row-follower-side" class="select" style="font-size:11px; width:74px;" onchange="reelsUpdatePreview()">
+                          <option value="right">居右</option>
+                          <option value="left">居左</option>
+                        </select>
+                        <input type="range" id="reels-ph-row-follower-scale-range" min="50" max="220" value="100" style="width:70px;" oninput="document.getElementById('reels-ph-row-follower-scale').value=this.value; reelsUpdatePreview()">
+                        <input type="number" id="reels-ph-row-follower-scale" class="input input-small" min="50" max="220" value="100" style="width:46px;" oninput="document.getElementById('reels-ph-row-follower-scale-range').value=this.value; reelsUpdatePreview()">
+                      </div>
+
+                      <!-- (D) 未读词迷雾模糊 & 按行分层色/荧光色 -->
+                      <div class="param-row" style="flex-wrap: wrap; gap: 6px;">
+                        <label style="width:84px; font-size:11px;">未读迷雾模糊:</label>
+                        <input type="range" id="reels-ph-unread-blur-range" min="0" max="24" value="0" style="flex:1; min-width:60px;" oninput="document.getElementById('reels-ph-unread-blur').value=this.value; reelsUpdatePreview()">
+                        <input type="number" id="reels-ph-unread-blur" class="input input-small" min="0" max="24" value="0" style="width:44px;" oninput="document.getElementById('reels-ph-unread-blur-range').value=this.value; reelsUpdatePreview()">
+                        <label style="font-size:11px;">按行字色:</label>
+                        <input type="text" id="reels-ph-line-colors" class="input input-small" placeholder="如 #FFFFFF,#22C55E" style="width:128px; font-size:11px;" oninput="reelsUpdatePreview()">
+                      </div>
+                      <div class="param-row" style="flex-wrap: wrap; gap: 6px;">
+                        <label style="width:84px; font-size:11px;">按行荧光色:</label>
+                        <input type="text" id="reels-ph-line-glow-colors" class="input input-small" placeholder="如 #38BDF8,#84CC16,#F97316" style="flex:1; font-size:11px;" oninput="reelsUpdatePreview()">
+                        <label style="font-size:11px;">按行字号倍率:</label>
+                        <input type="text" id="reels-ph-line-scales" class="input input-small" placeholder="如 1.0,1.26" style="width:95px; font-size:11px;" oninput="reelsUpdatePreview()">
                       </div>
                     </div>
                   </details>

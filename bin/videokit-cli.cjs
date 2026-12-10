@@ -651,6 +651,7 @@ function resolveSingleFontFamily(fontFamilyRaw, taskId = null) {
             patrickhand: { dirRe: /^handlee$/i, assFamily: 'Handlee' },
             encodesanscondensed: { dirRe: /^asap_condensed$/i, assFamily: 'Asap Condensed' },
             jost: { dirRe: /^josefin\s*sans$/i, assFamily: 'Josefin Sans' },
+            plusjakartasans: { dirRe: /^montserrat$/i, assFamily: 'Montserrat' },
         };
         const fb = bundledFallbackMap[requestedKey];
         if (fb) {
@@ -852,7 +853,16 @@ function resolveTaskEngine(task, subConfig = {}, overlays = [], cliArgs = {}, ta
         subConfig.bg_gradient_enabled === true ||
         hasGradientColor(subConfig.color_shadow) ||
         subConfig.use_box === true ||
-        Math.abs(Number(subConfig.text_arch_curve) || 0) >= 1
+        Math.abs(Number(subConfig.text_arch_curve) || 0) >= 1 ||
+        Boolean(subConfig.ae_typo_mode && subConfig.ae_typo_mode !== 'none') ||
+        subConfig.ph_halo_mask_enabled === true ||
+        subConfig.ph_divine_color_enabled === true ||
+        subConfig.ph_row_follower_enabled === true ||
+        Number(subConfig.ph_unread_blur_px) > 0 ||
+        Boolean(subConfig.ph_line_colors && String(subConfig.ph_line_colors).trim()) ||
+        subConfig.ph_alternating_glass_chip === true ||
+        Boolean(subConfig.color_high_outline && String(subConfig.color_high_outline).trim()) ||
+        (Array.isArray(subConfig.auto_color_rules) && subConfig.auto_color_rules.length > 0)
     ) {
         wysiwygReasons.push('canvas_layout_mode');
     }
@@ -865,7 +875,7 @@ function resolveTaskEngine(task, subConfig = {}, overlays = [], cliArgs = {}, ta
                 break;
             }
             const ovType = String(ov.type || '').toLowerCase();
-            if (ovType === 'scroll' || ovType === 'flipper' || ovType === 'textcard' || ovType === 'sticker') {
+            if (ovType === 'scroll' || ovType === 'flipper' || ovType === 'textcard' || ovType === 'sticker' || ovType === 'holiday_sticker') {
                 wysiwygReasons.push(`overlay_type=${ovType}`);
                 break;
             }

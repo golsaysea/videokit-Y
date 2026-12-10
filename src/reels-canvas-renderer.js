@@ -898,6 +898,32 @@ for (const xfItem of _XMAS_FB_PERIMETER_STICKER_SPECS) {
 }
 const _XMAS_FB_PERIMETER_SPEC_MAP = Object.fromEntries(_XMAS_FB_PERIMETER_STICKER_SPECS.map((s) => [s.id, s]));
 
+// ── 🇵🇭 菲律宾爆款宗教圣像与倒数贴纸库 (常规reels表格 1:1 复刻 · 支持发光色自由改色) ──
+const _PHILIPPINE_SACRED_STICKER_SPECS = [
+    { id: 'ph_cross_red_candle', emoji: '🕯️', label: '燃烧十字红蜡烛 (PH-04)', category: '菲律宾圣像', accent: '#DC2626' },
+    { id: 'ph_praying_rosary_amen', emoji: '🙏', label: '合十念珠闪金AMEN (PH-04)', category: '菲律宾圣像', accent: '#FACC15' },
+    { id: 'ph_dove_gift_box', emoji: '🕊️', label: '白鸽叼红结绿礼盒 (PH-02)', category: '菲律宾圣像', accent: '#16A34A' },
+    { id: 'ph_jesus_gold_medallion', emoji: '✝️', label: '金边耶稣素描圣像 (PH-06)', category: '菲律宾圣像', accent: '#EAB308' },
+    { id: 'ph_neon_kneel_lime', emoji: '🧎', label: '黄绿霓虹线条跪祷人 (PH-07)', category: '菲律宾圣像', accent: '#A3E635' },
+    { id: 'ph_chalk_prostrate_white', emoji: '🤍', label: '粉白线条俯伏跪祷人 (PH-08)', category: '菲律宾圣像', accent: '#F8FAFC' },
+    { id: 'ph_neon_prostrate_magenta', emoji: '💜', label: '紫粉霓虹俯伏祈祷女 (PH-09)', category: '菲律宾圣像', accent: '#E879F9' },
+    { id: 'ph_beach_blue_kneel_boy', emoji: '🌊', label: '宝蓝紫线条跪祷少年 (PH-21)', category: '菲律宾圣像', accent: '#3B82F6' },
+    { id: 'ph_floral_pink_num_4', emoji: '🌸', label: '粉花立体倒数数字 4 (PH-01)', category: '菲律宾圣像', accent: '#F472B6' },
+    { id: 'ph_emerald_weave_num_3', emoji: '🌿', label: '翠绿金丝倒数数字 3 (PH-03)', category: '菲律宾圣像', accent: '#10B981' },
+];
+for (const phItem of _PHILIPPINE_SACRED_STICKER_SPECS) {
+    HOLIDAY_ICON_CATALOG.push({
+        id: phItem.id,
+        emoji: phItem.emoji,
+        label: phItem.label,
+        category: phItem.category,
+        isPhilippineSacredIcon: true,
+        defaultGlow: phItem.accent,
+        accent: phItem.accent,
+    });
+}
+const _PHILIPPINE_SACRED_SPEC_MAP = Object.fromEntries(_PHILIPPINE_SACRED_STICKER_SPECS.map((s) => [s.id, s]));
+
 const HOLIDAY_ICON_SET = new Set(HOLIDAY_ICON_CATALOG.map((item) => item.id));
 const HOLIDAY_ICON_MAP = Object.fromEntries(HOLIDAY_ICON_CATALOG.map((item) => [item.id, item]));
 
@@ -4234,6 +4260,11 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
                 _drawXmasFbPerimeterStickerCanvas(ctx, xmasFbSpec, opts, t, size);
                 break;
             }
+            const phSacredSpec = _PHILIPPINE_SACRED_SPEC_MAP[kind];
+            if (phSacredSpec) {
+                _drawPhilippineSacredStickerCanvas(ctx, phSacredSpec, opts, t, size);
+                break;
+            }
             // Sync any classic T-subtitle / scroll-subtitle writing-tip ID directly into centered animated sticker
             if (typeof _drawClassicWritingTipLocal === 'function') {
                 const isTall = kind === 'quill' || kind === 'feather_gold';
@@ -7044,6 +7075,387 @@ function _drawWarningApocalypseStickerCanvas(ctx, spec, opts = {}, rawTime = 0, 
     ctx.restore();
 }
 
+function _drawPhKneelingLineArt(ctx, mode, strokeHex, secondaryHex, t, isThumb) {
+    const breathe = Math.sin(t * 2.6) * 0.012;
+    ctx.save();
+    ctx.translate(0, breathe);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const grad = secondaryHex
+        ? _holidayLinGrad(ctx, -0.35, -0.32, 0.35, 0.36, [[0, strokeHex], [1, secondaryHex]], strokeHex)
+        : strokeHex;
+    const passes = isThumb ? [[0.068, 0.28], [0.032, 1.0]] : [[0.095, 0.22], [0.056, 0.42], [0.028, 1.0]];
+    for (const [lw, alpha] of passes) {
+        ctx.save();
+        ctx.globalAlpha *= alpha;
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = lw;
+        if (!isThumb && alpha < 0.5) {
+            ctx.shadowColor = strokeHex;
+            ctx.shadowBlur = 14;
+        }
+        ctx.beginPath();
+        if (mode === 'prostrate') {
+            // Prostrate bowing figure in humble prayer (PH-08 / PH-09 / PH-10)
+            ctx.arc(-0.18, 0.10, 0.085, 0, Math.PI * 2);
+            if (secondaryHex === '#F472B6') {
+                // Flowing veil / long hair curve for praying woman (PH-09)
+                ctx.moveTo(-0.17, 0.015);
+                ctx.quadraticCurveTo(-0.02, -0.08, 0.12, 0.03);
+            }
+            // Forearms & folded hands stretched forward on ground
+            ctx.moveTo(-0.24, 0.17);
+            ctx.quadraticCurveTo(-0.37, 0.24, -0.40, 0.20);
+            ctx.quadraticCurveTo(-0.35, 0.13, -0.25, 0.15);
+            // Curved back arch -> kneeling hip -> tucked legs & feet
+            ctx.moveTo(-0.10, 0.06);
+            ctx.bezierCurveTo(0.05, -0.10, 0.26, -0.05, 0.32, 0.14);
+            ctx.quadraticCurveTo(0.35, 0.25, 0.18, 0.26);
+            ctx.lineTo(-0.08, 0.26);
+            // Subtle ground reflection line
+            ctx.moveTo(-0.42, 0.30);
+            ctx.lineTo(0.38, 0.30);
+        } else {
+            // Upright kneeling worshiper with bowed head & folded praying hands (PH-07 / PH-21)
+            ctx.arc(-0.04, -0.24, 0.092, 0, Math.PI * 2);
+            // Bowed neck & curved back down to heels
+            ctx.moveTo(-0.06, -0.15);
+            ctx.bezierCurveTo(-0.18, -0.02, -0.22, 0.16, -0.14, 0.28);
+            ctx.quadraticCurveTo(-0.02, 0.34, -0.28, 0.33);
+            // Chest & folded hands raised in prayer
+            ctx.moveTo(-0.02, -0.13);
+            ctx.quadraticCurveTo(0.06, 0.02, 0.19, -0.09);
+            ctx.lineTo(0.23, -0.16);
+            ctx.lineTo(0.14, -0.01);
+            // Kneeling leg & robe hem
+            ctx.moveTo(-0.05, 0.09);
+            ctx.quadraticCurveTo(0.14, 0.16, 0.12, 0.30);
+            ctx.lineTo(-0.14, 0.30);
+        }
+        ctx.stroke();
+        ctx.restore();
+    }
+    if (!isThumb) {
+        for (let i = 0; i < 5; i++) {
+            const ang = t * 1.6 + i * 1.25;
+            const sx = Math.cos(ang) * 0.34;
+            const sy = -0.06 + Math.sin(ang * 1.3) * 0.22;
+            ctx.fillStyle = strokeHex;
+            ctx.globalAlpha = 0.45 + 0.35 * Math.sin(t * 4 + i);
+            ctx.beginPath();
+            ctx.arc(sx, sy, 0.014, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+    ctx.restore();
+}
+
+function _drawPhilippineSacredStickerCanvas(ctx, spec, opts = {}, rawTime = 0, drawSize = 120) {
+    const t = Math.max(0, Number(rawTime) || 0);
+    const isThumb = Boolean(opts.thumbnail || (drawSize > 0 && drawSize <= 48));
+    const customHex = /^#[0-9a-f]{3,8}$/i.test(String(opts.glowColor || '').trim())
+        ? String(opts.glowColor).trim()
+        : '';
+    const accent = customHex || spec.accent || '#FACC15';
+
+    ctx.save();
+    switch (spec.id) {
+        case 'ph_cross_red_candle': {
+            // Warm flame radial aura
+            const flicker = 1 + Math.sin(t * 11) * 0.07 + Math.cos(t * 17) * 0.04;
+            const halo = _holidayRadGrad(ctx, 0, -0.26, 0.01, 0, -0.26, 0.34 * flicker, [
+                [0, 'rgba(254, 240, 138, 0.85)'],
+                [0.45, 'rgba(251, 146, 60, 0.38)'],
+                [1, 'rgba(251, 146, 60, 0)'],
+            ], 'rgba(254, 240, 138, 0.35)');
+            ctx.fillStyle = halo;
+            ctx.beginPath(); ctx.arc(0, -0.26, 0.34, 0, Math.PI * 2); ctx.fill();
+
+            // Red wax pillar body
+            const bodyColor = customHex || '#B91C1C';
+            const waxGrad = _holidayLinGrad(ctx, -0.18, 0, 0.18, 0, [
+                [0, '#7F1D1D'], [0.35, bodyColor], [0.7, '#EF4444'], [1, '#7F1D1D'],
+            ], bodyColor);
+            _warnRoundRectPath(ctx, -0.17, -0.10, 0.34, 0.50, 0.05);
+            ctx.fillStyle = waxGrad;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(254, 202, 202, 0.45)';
+            ctx.lineWidth = 0.014;
+            ctx.stroke();
+
+            // Melted wax crown drips
+            ctx.fillStyle = '#FCA5A5';
+            ctx.beginPath();
+            ctx.ellipse(0, -0.10, 0.17, 0.042, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Embossed glowing Golden Cross on candle front
+            ctx.save();
+            ctx.shadowColor = '#FDE047';
+            ctx.shadowBlur = isThumb ? 4 : 10;
+            ctx.fillStyle = '#FACC15';
+            _warnRoundRectPath(ctx, -0.026, 0.01, 0.052, 0.27, 0.015);
+            ctx.fill();
+            _warnRoundRectPath(ctx, -0.095, 0.08, 0.19, 0.050, 0.015);
+            ctx.fill();
+            ctx.restore();
+
+            // Wick & animated teardrop flame
+            ctx.strokeStyle = '#1C1917';
+            ctx.lineWidth = 0.016;
+            ctx.beginPath(); ctx.moveTo(0, -0.11); ctx.lineTo(0, -0.16); ctx.stroke();
+
+            const swayX = Math.sin(t * 8.5) * 0.018;
+            ctx.beginPath();
+            ctx.moveTo(0, -0.15);
+            ctx.bezierCurveTo(-0.085, -0.22, -0.055, -0.35 * flicker, swayX, -0.41 * flicker);
+            ctx.bezierCurveTo(0.055, -0.35 * flicker, 0.085, -0.22, 0, -0.15);
+            ctx.fillStyle = '#F97316';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(0, -0.16);
+            ctx.bezierCurveTo(-0.045, -0.22, -0.03, -0.31 * flicker, swayX * 0.6, -0.35 * flicker);
+            ctx.bezierCurveTo(0.03, -0.31 * flicker, 0.045, -0.22, 0, -0.16);
+            ctx.fillStyle = '#FEF08A';
+            ctx.fill();
+            break;
+        }
+        case 'ph_praying_rosary_amen': {
+            // Golden radiance behind praying hands
+            const pulse = 0.92 + Math.sin(t * 3.4) * 0.08;
+            const gHalo = _holidayRadGrad(ctx, 0, -0.05, 0.02, 0, -0.05, 0.42 * pulse, [
+                [0, 'rgba(253, 224, 71, 0.62)'],
+                [0.6, 'rgba(245, 158, 11, 0.20)'],
+                [1, 'rgba(245, 158, 11, 0)'],
+            ], 'rgba(253, 224, 71, 0.3)');
+            ctx.fillStyle = gHalo;
+            ctx.beginPath(); ctx.arc(0, -0.05, 0.42, 0, Math.PI * 2); ctx.fill();
+
+            // Folded praying hands
+            ctx.fillStyle = '#FDBA74';
+            ctx.strokeStyle = '#7C2D12';
+            ctx.lineWidth = 0.020;
+            // Left hand
+            ctx.beginPath();
+            ctx.moveTo(-0.01, -0.34);
+            ctx.quadraticCurveTo(-0.14, -0.18, -0.16, 0.05);
+            ctx.lineTo(-0.03, 0.14);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            // Right hand
+            ctx.beginPath();
+            ctx.moveTo(0.01, -0.34);
+            ctx.quadraticCurveTo(0.14, -0.18, 0.16, 0.05);
+            ctx.lineTo(0.03, 0.14);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            // Draped rosary bead chain + dangling golden cross
+            const beadColor = customHex || '#D97706';
+            for (let i = 0; i <= 10; i++) {
+                const u = i / 10;
+                const bx = -0.15 + u * 0.30;
+                const by = -0.02 + Math.sin(u * Math.PI) * 0.16;
+                ctx.fillStyle = i % 2 === 0 ? '#FEF08A' : beadColor;
+                ctx.beginPath(); ctx.arc(bx, by, 0.019, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.fillStyle = '#FACC15';
+            _warnRoundRectPath(ctx, -0.016, 0.13, 0.032, 0.11, 0.008); ctx.fill();
+            _warnRoundRectPath(ctx, -0.045, 0.155, 0.090, 0.028, 0.008); ctx.fill();
+
+            // Sparkling 3D Gold "AMEN" plaque at bottom
+            _warnRoundRectPath(ctx, -0.34, 0.21, 0.68, 0.19, 0.06);
+            ctx.fillStyle = 'rgba(28, 25, 23, 0.86)';
+            ctx.fill();
+            ctx.strokeStyle = accent;
+            ctx.lineWidth = 0.024;
+            ctx.stroke();
+            if (typeof ctx.fillText === 'function') {
+                ctx.font = '900 0.15px "Montserrat", "Arial Black", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#FEF08A';
+                ctx.fillText('AMEN', 0, 0.312);
+            }
+            break;
+        }
+        case 'ph_dove_gift_box': {
+            const flap = Math.sin(t * 7.5) * 0.12;
+            ctx.save();
+            ctx.translate(0, Math.sin(t * 3.2) * 0.02);
+            // Green gift box with red ribbon suspended below dove
+            const boxC = customHex || '#16A34A';
+            _warnRoundRectPath(ctx, -0.13, 0.08, 0.26, 0.24, 0.03);
+            ctx.fillStyle = boxC; ctx.fill();
+            ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 0.015; ctx.stroke();
+            ctx.fillStyle = '#DC2626';
+            ctx.fillRect(-0.028, 0.08, 0.056, 0.24);
+            ctx.fillRect(-0.13, 0.175, 0.26, 0.050);
+            // Red ribbon bow loops
+            ctx.beginPath();
+            ctx.ellipse(-0.055, 0.065, 0.055, 0.03, -0.35, 0, Math.PI * 2);
+            ctx.ellipse(0.055, 0.065, 0.055, 0.03, 0.35, 0, Math.PI * 2);
+            ctx.fill();
+
+            // White flying dove body & wings
+            ctx.fillStyle = '#FFFFFF';
+            ctx.strokeStyle = '#94A3B8';
+            ctx.lineWidth = 0.014;
+            // Far wing
+            ctx.beginPath();
+            ctx.moveTo(-0.02, -0.14);
+            ctx.quadraticCurveTo(-0.24, -0.38 + flap, -0.34, -0.22 + flap);
+            ctx.quadraticCurveTo(-0.18, -0.10, -0.02, -0.10);
+            ctx.fill(); ctx.stroke();
+            // Near wing
+            ctx.beginPath();
+            ctx.moveTo(0.04, -0.14);
+            ctx.quadraticCurveTo(0.24, -0.40 - flap * 0.8, 0.35, -0.22 - flap * 0.8);
+            ctx.quadraticCurveTo(0.20, -0.09, 0.04, -0.10);
+            ctx.fill(); ctx.stroke();
+            // Body & head
+            ctx.beginPath();
+            ctx.ellipse(0, -0.11, 0.16, 0.08, -0.12, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(-0.14, -0.16, 0.062, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+            // Beak holding red ribbon string
+            ctx.fillStyle = '#F59E0B';
+            ctx.beginPath();
+            ctx.moveTo(-0.20, -0.16); ctx.lineTo(-0.26, -0.14); ctx.lineTo(-0.19, -0.13);
+            ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = '#DC2626'; ctx.lineWidth = 0.016;
+            ctx.beginPath(); ctx.moveTo(-0.22, -0.14); ctx.quadraticCurveTo(-0.14, -0.02, 0, 0.07); ctx.stroke();
+            ctx.restore();
+            break;
+        }
+        case 'ph_jesus_gold_medallion': {
+            // Double golden halo medallion frame + warm parchment sepia sketch portrait (PH-06)
+            const ringC = customHex || '#EAB308';
+            ctx.save();
+            if (!isThumb) {
+                ctx.shadowColor = ringC;
+                ctx.shadowBlur = 16;
+            }
+            ctx.fillStyle = '#FAF3E0';
+            ctx.beginPath(); ctx.arc(0, 0, 0.39, 0, Math.PI * 2); ctx.fill();
+            ctx.lineWidth = 0.042;
+            ctx.strokeStyle = ringC;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            ctx.lineWidth = 0.014;
+            ctx.strokeStyle = '#FEF08A';
+            ctx.beginPath(); ctx.arc(0, 0, 0.34, 0, Math.PI * 2); ctx.stroke();
+
+            // Inner radiant halo behind head
+            ctx.strokeStyle = 'rgba(217, 119, 6, 0.45)';
+            ctx.lineWidth = 0.014;
+            ctx.beginPath(); ctx.arc(0, -0.05, 0.18, 0, Math.PI * 2); ctx.stroke();
+
+            // Reverent sepia sketch lines (shoulders, flowing hair, beard, gentle eyes)
+            ctx.strokeStyle = '#451A03';
+            ctx.fillStyle = '#78350F';
+            ctx.lineWidth = 0.022;
+            // Shoulders / robe
+            ctx.beginPath();
+            ctx.moveTo(-0.26, 0.27);
+            ctx.quadraticCurveTo(0, 0.13, 0.26, 0.27);
+            ctx.stroke();
+            // Hair waves
+            ctx.beginPath();
+            ctx.moveTo(-0.14, 0.13);
+            ctx.bezierCurveTo(-0.17, -0.08, -0.11, -0.22, 0, -0.22);
+            ctx.bezierCurveTo(0.11, -0.22, 0.17, -0.08, 0.14, 0.13);
+            ctx.stroke();
+            // Face oval & beard
+            ctx.fillStyle = '#FDE6C4';
+            ctx.beginPath();
+            ctx.ellipse(0, -0.04, 0.095, 0.125, 0, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-0.075, 0.01);
+            ctx.quadraticCurveTo(0, 0.14, 0.075, 0.01);
+            ctx.stroke();
+            // Gentle closed/serene eyes
+            ctx.lineWidth = 0.015;
+            ctx.beginPath();
+            ctx.moveTo(-0.05, -0.05); ctx.quadraticCurveTo(-0.03, -0.065, -0.015, -0.05);
+            ctx.moveTo(0.015, -0.05); ctx.quadraticCurveTo(0.03, -0.065, 0.05, -0.05);
+            ctx.stroke();
+            ctx.restore();
+            break;
+        }
+        case 'ph_neon_kneel_lime': {
+            _drawPhKneelingLineArt(ctx, 'kneel', customHex || '#A3E635', '#FDE047', t, isThumb);
+            break;
+        }
+        case 'ph_chalk_prostrate_white': {
+            _drawPhKneelingLineArt(ctx, 'prostrate', customHex || '#FFFFFF', '', t, isThumb);
+            break;
+        }
+        case 'ph_neon_prostrate_magenta': {
+            _drawPhKneelingLineArt(ctx, 'prostrate', customHex || '#E879F9', '#F472B6', t, isThumb);
+            break;
+        }
+        case 'ph_beach_blue_kneel_boy': {
+            _drawPhKneelingLineArt(ctx, 'kneel', customHex || '#2563EB', '#7C3AED', t, isThumb);
+            break;
+        }
+        case 'ph_floral_pink_num_4':
+        case 'ph_emerald_weave_num_3': {
+            const isFour = spec.id === 'ph_floral_pink_num_4';
+            const digit = isFour ? '4' : '3';
+            const mainC = customHex || (isFour ? '#F472B6' : '#10B981');
+            const rimC = isFour ? '#FFF1F2' : '#FDE047';
+            const deepC = isFour ? '#9D174D' : '#064E3B';
+            const bob = Math.sin(t * 3.0) * 0.018;
+            ctx.save();
+            ctx.translate(0, bob);
+            if (typeof ctx.fillText === 'function') {
+                ctx.font = '900 0.68px "Montserrat", "Arial Black", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                // 3D extruded shadow
+                ctx.fillStyle = deepC;
+                ctx.fillText(digit, 0.03, 0.05);
+                if (typeof ctx.strokeText === 'function') {
+                    ctx.lineWidth = 0.075;
+                    ctx.strokeStyle = rimC;
+                    ctx.strokeText(digit, 0, 0.02);
+                }
+                ctx.fillStyle = mainC;
+                ctx.fillText(digit, 0, 0.02);
+            } else {
+                _warnRoundRectPath(ctx, -0.20, -0.26, 0.40, 0.52, 0.08);
+                ctx.fillStyle = mainC;
+                ctx.fill();
+            }
+            // Decorative flowers (PH-01) or golden filigree threads (PH-03/05)
+            const spots = [[-0.16, -0.20], [0.17, -0.14], [-0.14, 0.18], [0.16, 0.20]];
+            for (const [fx, fy] of spots) {
+                if (isFour) {
+                    for (let p = 0; p < 5; p++) {
+                        const pa = (p * Math.PI * 2) / 5 + t * 0.6;
+                        ctx.fillStyle = '#FCE7F3';
+                        ctx.beginPath();
+                        ctx.arc(fx + Math.cos(pa) * 0.032, fy + Math.sin(pa) * 0.032, 0.024, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.fillStyle = '#FACC15';
+                    ctx.beginPath(); ctx.arc(fx, fy, 0.018, 0, Math.PI * 2); ctx.fill();
+                } else {
+                    ctx.fillStyle = '#FDE047';
+                    ctx.beginPath(); ctx.arc(fx, fy, 0.022, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+            ctx.restore();
+            break;
+        }
+    }
+    ctx.restore();
+}
+
 if (typeof window !== 'undefined') {
     window.HOLIDAY_ICON_CATALOG = HOLIDAY_ICON_CATALOG;
     window.HOLIDAY_ICON_SET = HOLIDAY_ICON_SET;
@@ -7866,7 +8278,9 @@ class ReelsCanvasRenderer {
                 // Scrolling mode: disable ALL animations — scroll handles transitions
                 targetStyle.anim_in_type = 'none';
                 targetStyle.anim_out_type = 'none';
-                targetStyle.dynamic_box = false;
+                targetStyle.dynamic_box = Boolean(s.dynamic_box && isPlaying);
+                targetStyle.ph_row_follower_enabled = Boolean(s.ph_row_follower_enabled && isPlaying);
+                targetStyle.ph_halo_mask_enabled = Boolean(s.ph_halo_mask_enabled && isPlaying);
 
                 // Apply opacity through style so renderSubtitle respects it
                 targetStyle.opacity_text_global = lineAlpha;
@@ -8008,8 +8422,15 @@ class ReelsCanvasRenderer {
         // edited_text 与 text 可能不同；此前仍以 text 建立范围，会让命中词
         // 后面的富文本切片错位，进而造成该句排版重叠/混乱。
         const renderedText = segmentText;
-        let finalStyledRanges = Array.isArray(segment.styled_ranges) ? segment.styled_ranges : [];
-        if (s.auto_color_rules && s.auto_color_rules.length > 0 && typeof ReelsRichText !== 'undefined') {
+        const hasManualStyledRanges = Array.isArray(segment.styled_ranges) && segment.styled_ranges.length > 0;
+        const preferAnimatedPhWordEngine = !hasManualStyledRanges && Boolean(
+            s.ph_divine_color_enabled || s.ph_halo_mask_enabled || s.ph_row_follower_enabled
+            || Number(s.ph_unread_blur_px) > 0 || s.ph_line_colors || s.ph_line_glow_colors
+            || s.ph_line_scales || s.ph_alternating_glass_chip || s.color_high_outline
+            || s.dynamic_box_glow_blur || s.dynamic_box_border_width
+        );
+        let finalStyledRanges = hasManualStyledRanges ? segment.styled_ranges : [];
+        if (!preferAnimatedPhWordEngine && s.auto_color_rules && s.auto_color_rules.length > 0 && typeof ReelsRichText !== 'undefined') {
             const autoRanges = ReelsRichText.getCachedAutoColor(renderedText, s.auto_color_rules);
             finalStyledRanges = ReelsRichText.mergeAutoAndManual(autoRanges, finalStyledRanges);
         }
@@ -8276,21 +8697,34 @@ class ReelsCanvasRenderer {
             ? anim.computeActiveLineFocusScales(lineWordRanges, activeSpokenIdx, 1.0, Number(s.inactive_line_scale ?? 0.62))
             : null;
 
+        const phLineScaleList = s.ph_line_scales
+            ? String(s.ph_line_scales).split(',').map(v => parseFloat(v.trim())).map(v => (Number.isFinite(v) && v > 0.2 ? Math.min(2.6, v) : 1.0))
+            : null;
+        const phLineColorList = s.ph_line_colors
+            ? String(s.ph_line_colors).split(',').map(v => v.trim()).filter(Boolean)
+            : null;
+        const phLineGlowList = s.ph_line_glow_colors
+            ? String(s.ph_line_glow_colors).split(',').map(v => v.trim()).filter(Boolean)
+            : null;
+
         const lineScales = lineWidths.map((w, lineIndex) => {
+            const customPhScale = phLineScaleList && phLineScaleList.length > 0
+                ? (phLineScaleList[Math.min(lineIndex, phLineScaleList.length - 1)] || 1.0)
+                : 1.0;
             const lineTokens = visibleLines[lineIndex].split(/\s+/).filter(Boolean);
             let maxAnimatedTokenW = 0;
             for (const token of lineTokens) {
                 maxAnimatedTokenW = Math.max(
                     maxAnimatedTokenW,
-                    this._measureTextWithSpacing(ctx, token, letterSpacing) * popMaxScaleGlobal,
+                    this._measureTextWithSpacing(ctx, token, letterSpacing) * popMaxScaleGlobal * customPhScale,
                 );
             }
             const overflowFit = maxAnimatedTokenW > maxWidth ? maxWidth / maxAnimatedTokenW : 1.0;
             const focusScale = lineFocusState ? (lineFocusState.scales[lineIndex] ?? 1.0) : 1.0;
-            if (!blockTypography) return Math.min(1.0, overflowFit) * focusScale;
+            if (!blockTypography) return Math.min(1.0, overflowFit) * focusScale * customPhScale;
             const safeW = Math.max(1, w);
             const fit = blockTargetWidth / safeW;
-            return Math.min(overflowFit, Math.max(blockScaleMin, Math.min(blockScaleMax, fit))) * focusScale;
+            return Math.min(overflowFit, Math.max(blockScaleMin, Math.min(blockScaleMax, fit))) * focusScale * customPhScale;
         });
         const lineHeights = lineScales.map(sc => lineH * sc * popMaxScaleGlobal);
         const lineSpacings = visibleLines.map((_, i) => {
@@ -9401,6 +9835,7 @@ class ReelsCanvasRenderer {
         const archBlockHalfSpan = isArchedText ? Math.max(1, maxLineW / 2) : 0;
         const useUnifiedStrokeFillPasses = Boolean(
             useStroke && !s.stroke_expand_enabled && !s.dynamic_box && !s.ambient_glow_enabled
+            && !(Number(s.ph_unread_blur_px) > 0) && !s.ph_alternating_glass_chip
             && borderW >= 3 && !isTypewriter && !isExtendedCharAnim && !isUnderlineSweepScanning && !isArchedText
         );
         const deferredFillPasses = [];
@@ -9408,6 +9843,85 @@ class ReelsCanvasRenderer {
         let subCursorX = null;
         let subCursorY = null;
         let subCursorSize = fontSize;
+        const phRenderedLineGeoms = [];
+        let phSpotlightCenter = null;
+
+        // ── 🇵🇭 菲律宾白光晕云团蒙版 / 聚光白晕球跟随蒙版 (蒙版颜色/大小/透明度面板可调) ──
+        if (s.ph_halo_mask_enabled && !style?._ambient_text_final_pass) {
+            const [hr, hg, hb] = this._parseColor(s.ph_halo_mask_color || '#FFFFFF');
+            const haloAlpha = Math.max(0, Math.min(1, Number(s.ph_halo_mask_opacity ?? 88) / 100)) * globalAlpha;
+            const haloRadius = Math.max(60, Number(s.ph_halo_mask_radius) || 260);
+            if (haloAlpha > 0.005) {
+                if (s.ph_halo_mask_mode === 'spotlight_follow') {
+                    // Pre-locate active spoken/revealed word center so the spotlight ball glides smoothly with speech
+                    let targetWIdx = activeSpokenIdx >= 0 ? activeSpokenIdx : 0;
+                    if (currentTime != null && activeSpokenIdx < 0) {
+                        for (let k = resolvedWordTimings.length - 1; k >= 0; k--) {
+                            if (currentTime >= resolvedWordTimings[k].start - 1e-6) { targetWIdx = k; break; }
+                        }
+                    }
+                    let scanCounter = 0;
+                    for (let li = 0; li < visibleLines.length; li++) {
+                        const lWords = visibleLines[li].split(/\s+/).filter(Boolean);
+                        const lScale = lineScales[li] || 1.0;
+                        const lW = lineWidths[li] * lScale;
+                        const effLW = (actualLineWidths[li] != null && actualLineWidths[li] > lineWidths[li]) ? actualLineWidths[li] : lW;
+                        const xSt = computeAlignedLineX(li, effLW);
+                        const ly = startY + (lineTextTopOffsets[li] || 0);
+                        let lx = textDirection === 'rtl' ? xSt + effLW : xSt;
+                        for (const lwStr of lWords) {
+                            const wPx = this._measureTextWithSpacing(ctx, lwStr, letterSpacing) * lScale;
+                            const wTiming = resolvedWordTimings[scanCounter] || { start: segStart, end: segEnd };
+                            if (scanCounter === targetWIdx) {
+                                const frac = (currentTime != null && wTiming.end > wTiming.start)
+                                    ? Math.max(0, Math.min(1, (currentTime - wTiming.start) / (wTiming.end - wTiming.start)))
+                                    : 0.5;
+                                const sx = textDirection === 'rtl' ? (lx - wPx * frac) : (lx + wPx * (0.25 + 0.55 * frac));
+                                phSpotlightCenter = { x: sx, y: ly + (lineH * lScale) * 0.5 };
+                                break;
+                            }
+                            const rGap = this._computeRandomWordSpacing(s, scanCounter, segStart, wTiming.start);
+                            const adv = wPx + (safeBaseSpaceW_ + rGap) * lScale;
+                            lx += textDirection === 'rtl' ? -adv : adv;
+                            scanCounter++;
+                        }
+                        if (phSpotlightCenter) break;
+                    }
+                    const spX = phSpotlightCenter ? phSpotlightCenter.x : cx;
+                    const spY = phSpotlightCenter ? phSpotlightCenter.y : (startY + totalH * 0.5);
+                    ctx.save();
+                    const spGrad = ctx.createRadialGradient(spX, spY, 0, spX, spY, haloRadius);
+                    spGrad.addColorStop(0, `rgba(${hr}, ${hg}, ${hb}, ${Math.min(1, haloAlpha).toFixed(3)})`);
+                    spGrad.addColorStop(0.38, `rgba(${hr}, ${hg}, ${hb}, ${(haloAlpha * 0.78).toFixed(3)})`);
+                    spGrad.addColorStop(0.70, `rgba(${hr}, ${hg}, ${hb}, ${(haloAlpha * 0.28).toFixed(3)})`);
+                    spGrad.addColorStop(1, `rgba(${hr}, ${hg}, ${hb}, 0)`);
+                    ctx.fillStyle = spGrad;
+                    ctx.beginPath();
+                    ctx.arc(spX, spY, haloRadius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                } else {
+                    // Wide elliptical luminous cloud cushion behind the subtitle block
+                    const cloudCx = cx;
+                    const cloudCy = startY + totalH * 0.5;
+                    const rx = Math.max(haloRadius * 1.25, maxLineW * 0.62 + haloRadius * 0.48);
+                    const ry = Math.max(haloRadius * 0.68, totalH * 0.65 + haloRadius * 0.34);
+                    ctx.save();
+                    ctx.translate(cloudCx, cloudCy);
+                    ctx.scale(rx / haloRadius, ry / haloRadius);
+                    const clGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, haloRadius);
+                    clGrad.addColorStop(0, `rgba(${hr}, ${hg}, ${hb}, ${Math.min(1, haloAlpha).toFixed(3)})`);
+                    clGrad.addColorStop(0.42, `rgba(${hr}, ${hg}, ${hb}, ${(haloAlpha * 0.80).toFixed(3)})`);
+                    clGrad.addColorStop(0.74, `rgba(${hr}, ${hg}, ${hb}, ${(haloAlpha * 0.26).toFixed(3)})`);
+                    clGrad.addColorStop(1, `rgba(${hr}, ${hg}, ${hb}, 0)`);
+                    ctx.fillStyle = clGrad;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, haloRadius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+        }
 
         for (let i = 0; i < visibleLines.length; i++) {
             const line = visibleLines[i];
@@ -9455,6 +9969,14 @@ class ReelsCanvasRenderer {
                 w: Math.max(1, effectiveLineW || anchorLineW || lineW),
                 h: Math.max(1, lineHScaled),
             };
+            phRenderedLineGeoms.push({
+                lineIdx: i,
+                xStart,
+                y,
+                w: Math.max(1, effectiveLineW || anchorLineW || lineW),
+                h: Math.max(1, lineHScaled),
+                hasActiveWord: Boolean(lineRange && activeSpokenIdx >= lineRange.startWordIdx && activeSpokenIdx < lineRange.endWordIdx),
+            });
 
             // Bullet reveal: per-line alpha
             let lineAlpha = 1.0;
@@ -9563,6 +10085,30 @@ class ReelsCanvasRenderer {
                     );
                 }
 
+                // ── Alternating warm frosted-glass word chip (PH-15 G11) ──
+                if (s.ph_alternating_glass_chip && (wordIdx % 2 === 1) && isWordActive && (currentTime == null || currentTime >= wordStart - 0.02)) {
+                    const chipPadX = Math.max(12, fontSize * 0.22) * lineScale;
+                    const chipPadY = Math.max(6, fontSize * 0.11) * lineScale;
+                    const chipW = wordW * lineScale + chipPadX * 2;
+                    const chipH = lineHScaled + chipPadY * 2;
+                    const chipX = wordCenterX - chipW / 2;
+                    const chipY = wordCenterY - chipH / 2;
+                    const [gr, gg, gb] = this._parseColor(s.color_bg || '#FFFBEB');
+                    const chipOp = Math.max(0.18, Math.min(0.95, Number(s.opacity_bg ?? 115) / 255));
+                    ctx.save();
+                    ctx.globalAlpha = globalAlpha * lineAlpha;
+                    ctx.shadowColor = `rgba(${gr}, ${gg}, ${gb}, 0.55)`;
+                    ctx.shadowBlur = 18;
+                    this._roundRect(ctx, chipX, chipY, chipW, chipH, s.box_radius ?? 14);
+                    ctx.fillStyle = `rgba(${gr}, ${gg}, ${gb}, ${chipOp.toFixed(3)})`;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(0.9, chipOp + 0.28).toFixed(3)})`;
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
                 // ── Dynamic highlight box ──
                 if (isActiveSpoken && s.dynamic_box && isWordActive) {
                     const dynPad = s.high_padding || 4;
@@ -9594,17 +10140,29 @@ class ReelsCanvasRenderer {
 
                     ctx.save();
                     const dynColor = s.color_high_bg || '#FFD700';
-                    const dynAlpha = (s.opacity_high_bg || 200) / 255;
+                    const dynAlpha = (s.opacity_high_bg ?? 200) / 255;
                     ctx.globalAlpha = globalAlpha * dynAlpha * lineAlpha;
-                    const dynRad = s.dynamic_radius || 6;
+                    const dynGlow = Number(s.dynamic_box_glow_blur) || 0;
+                    if (dynGlow > 0) {
+                        ctx.shadowColor = dynColor;
+                        ctx.shadowBlur = dynGlow;
+                    }
+                    const dynRad = s.dynamic_radius ?? 6;
                     this._roundRect(ctx, boxX, boxY, boxW, boxH, dynRad);
                     if (s.dynamic_box_stroke) {
                         ctx.strokeStyle = dynColor;
-                        ctx.lineWidth = s.dynamic_box_stroke_width || 2;
+                        ctx.lineWidth = s.dynamic_box_stroke_width || 3;
                         ctx.stroke();
                     } else {
                         ctx.fillStyle = dynColor;
                         ctx.fill();
+                        const extBorderW = Number(s.dynamic_box_border_width) || 0;
+                        if (extBorderW > 0) {
+                            ctx.shadowBlur = 0;
+                            ctx.strokeStyle = s.dynamic_box_border_color || '#FFFFFF';
+                            ctx.lineWidth = extBorderW;
+                            ctx.stroke();
+                        }
                     }
                     ctx.restore();
                 }
@@ -9622,16 +10180,42 @@ class ReelsCanvasRenderer {
                     ? twWordSentenceGroup[wordIdx].start
                     : wordStart;
                 let wordOpacity = lineAlpha;
+                let phWordBlurPx = 0;
+                const phCfgBlur = Math.max(0, Number(s.ph_unread_blur_px) || 0);
                 if (s.only_show_active_word && currentTime != null && !isWordActive) {
                     wordOpacity = 0.0;
+                } else if (s.ph_halo_mask_enabled && s.ph_halo_mask_mode === 'spotlight_follow' && currentTime != null) {
+                    if (currentTime < effectiveWordGateStart) {
+                        wordOpacity = 0.0;
+                    } else if (currentTime < effectiveWordGateStart + 0.14) {
+                        wordOpacity *= Math.max(0.08, (currentTime - effectiveWordGateStart) / 0.14);
+                    }
                 } else if ((s.ambient_glow_enabled || style?._ambient_text_final_pass)
                     && currentTime != null && currentTime < effectiveWordGateStart) {
                     wordOpacity = 0.0;
+                } else if (phCfgBlur > 0 && currentTime != null) {
+                    if (currentTime < effectiveWordGateStart) {
+                        phWordBlurPx = phCfgBlur;
+                        wordOpacity *= Math.max(0.28, unreadOpacityFactor > 0 ? unreadOpacityFactor : 0.42);
+                    } else if (currentTime < effectiveWordGateStart + 0.24) {
+                        const clearP = (currentTime - effectiveWordGateStart) / 0.24;
+                        phWordBlurPx = phCfgBlur * (1 - clearP);
+                        const baseMistOp = Math.max(0.28, unreadOpacityFactor > 0 ? unreadOpacityFactor : 0.42);
+                        wordOpacity *= (baseMistOp + (1 - baseMistOp) * clearP);
+                    }
                 } else if (hideUntilSpoken && currentTime != null && currentTime < effectiveWordGateStart && !isActiveSpoken) {
                     wordOpacity *= unreadOpacityFactor;
                 }
-                let wordColor = isHighlight ? highColor : textColor;
-                let wordStrokeColor = outlineColor;
+                const lineTextColor = (phLineColorList && phLineColorList.length > 0)
+                    ? (phLineColorList[Math.min(i, phLineColorList.length - 1)] || textColor)
+                    : textColor;
+                const divineMatch = this._resolvePhDivineWordMatch(wordStr, s);
+                let wordColor = isHighlight
+                    ? ((divineMatch.matched && String(highColor).toLowerCase() === String(textColor).toLowerCase()) ? divineMatch.color : highColor)
+                    : (divineMatch.matched ? divineMatch.color : lineTextColor);
+                let wordStrokeColor = (isHighlight && s.color_high_outline)
+                    ? s.color_high_outline
+                    : (divineMatch.matched && divineMatch.outlineColor ? divineMatch.outlineColor : outlineColor);
                 if (s.dim_to_white_karaoke && !isTypewriter && !isMetronome && currentTime != null) {
                     const dimBase = textColor || '#6E6E6E';
                     const dimTarget = highlightEnabled ? (highColor || '#FFFFFF') : dimBase;
@@ -9856,10 +10440,16 @@ class ReelsCanvasRenderer {
                     }
 
                     let currentShadowBlur = shadowBlur;
-                    let currentShadowColor = shadowColor;
-                    if (shadowColor && shadowColor.includes(',')) {
+                    let currentShadowColor = (phLineGlowList && phLineGlowList.length > 0)
+                        ? (phLineGlowList[Math.min(i, phLineGlowList.length - 1)] || shadowColor)
+                        : shadowColor;
+                    if (shadowColor && shadowColor.includes(',') && !(phLineGlowList && phLineGlowList.length > 0)) {
                         const shadowColors = shadowColor.split(',').map(c => c.trim());
                         currentShadowColor = isHighlight ? (shadowColors[1] || shadowColors[0]) : shadowColors[0];
+                    }
+                    if (phWordBlurPx > 0.2 && 'filter' in ctx) {
+                        const prevF = ctx.filter && ctx.filter !== 'none' ? `${ctx.filter} ` : '';
+                        ctx.filter = `${prevF}blur(${phWordBlurPx.toFixed(1)}px)`;
                     }
 
                     const wordGradBounds = {
@@ -10216,6 +10806,32 @@ class ReelsCanvasRenderer {
             }
         }
 
+        // ── 🇵🇭 菲律宾逐行跟随小图标 (读到哪一行，小圣诞树🎄/红玫瑰🌹/十字架就跳到哪一行 PH-09 / PH-16) ──
+        if (s.ph_row_follower_enabled && phRenderedLineGeoms.length > 0 && !style?._ambient_text_final_pass) {
+            const activeRowGeom = phRenderedLineGeoms.find(g => g.hasActiveWord) || phRenderedLineGeoms[0];
+            if (activeRowGeom) {
+                const rowIconKind = s.ph_row_follower_kind || 'christmas_tree';
+                const rowIconScale = Math.max(0.4, Math.min(2.4, (Number(s.ph_row_follower_scale) || 100) / 100));
+                const iconSz = Math.round(fontSize * 0.92 * rowIconScale);
+                const sidePad = (s.use_box ? Math.max(padLeft, padRight, 14) : 10) + iconSz * 0.56;
+                const iconCx = s.ph_row_follower_side === 'left'
+                    ? (activeRowGeom.xStart - sidePad)
+                    : (activeRowGeom.xStart + activeRowGeom.w + sidePad);
+                const bobY = Math.sin(((Number(currentTime) || 0.35) * 6.2) + activeRowGeom.lineIdx * 1.4) * Math.max(2, fontSize * 0.045);
+                const iconCy = activeRowGeom.y + activeRowGeom.h * 0.5 + bobY;
+                if (typeof drawHolidayStickerIcon === 'function') {
+                    ctx.save();
+                    ctx.globalAlpha = globalAlpha;
+                    drawHolidayStickerIcon(ctx, rowIconKind, iconCx, iconCy, iconSz, {
+                        time: currentTime ?? 0.35,
+                        timeSec: currentTime ?? 0.35,
+                        shadow: true,
+                    });
+                    ctx.restore();
+                }
+            }
+        }
+
         // ── Standard T-Subtitle Emerging Word/Char Writing Tip Icon (🇺🇸 星条盾 / 🎖️ 紫心勋章 / 🪶 羽毛笔等) ──
         if (subtitleCursorEnabled && isBoxWipe && boxWipeCursorX !== null && boxWipeCursorY !== null) {
             subCursorX = boxWipeCursorX;
@@ -10287,6 +10903,43 @@ class ReelsCanvasRenderer {
             this.renderSubtitle({ ...s, ambient_glow_enabled: false, _ambient_text_final_pass: true },
                 segment, currentTime, videoW, videoH, true);
         }
+    }
+
+    _resolvePhDivineWordMatch(wordStr, s) {
+        if (!s || !wordStr) return { matched: false, color: '', outlineColor: '' };
+        const cleaned = String(wordStr)
+            .normalize('NFKC')
+            .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+            .toLowerCase();
+        if (!cleaned) return { matched: false, color: '', outlineColor: '' };
+        if (s.ph_divine_color_enabled) {
+            const rawKw = String(s.ph_divine_keywords ?? 'Diyos, Panginoon, Panginoong, Hesus, Jesus, Kristo, Ama, Dios, Señor, God, Lord, Christ, Amen');
+            const list = rawKw.split(/[,，\n|]+/).map(w => w.trim().normalize('NFKC').toLowerCase()).filter(Boolean);
+            if (list.includes(cleaned)) {
+                return {
+                    matched: true,
+                    color: s.ph_divine_color || '#DC2626',
+                    outlineColor: s.ph_divine_outline_color || '',
+                };
+            }
+        }
+        if (Array.isArray(s.auto_color_rules) && s.auto_color_rules.length > 0) {
+            for (const rule of s.auto_color_rules) {
+                if (!rule || (rule.type && rule.type !== 'keyword' && rule.type !== 'custom')) continue;
+                const kws = Array.isArray(rule.keywords) ? rule.keywords : [];
+                for (const kw of kws) {
+                    const normKw = String(kw || '').trim().normalize('NFKC');
+                    if (!normKw) continue;
+                    const hit = rule.case_sensitive
+                        ? String(wordStr).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') === normKw
+                        : cleaned === normKw.toLowerCase();
+                    if (hit) {
+                        return { matched: true, color: rule.color || '#DC2626', outlineColor: '' };
+                    }
+                }
+            }
+        }
+        return { matched: false, color: '', outlineColor: '' };
     }
 
     _resolveSubtitlePhraseEmojis(rawText = '') {
@@ -14441,13 +15094,20 @@ class ReelsCanvasRenderer {
                 wordScaleX *= hlZoom;
                 wordScaleY *= hlZoom;
             }
+            const mixedPhLineColors = s.ph_line_colors
+                ? String(s.ph_line_colors).split(',').map(v => v.trim()).filter(Boolean)
+                : null;
+            const rowBaseColor = (mixedPhLineColors && mixedPhLineColors.length > 0)
+                ? (mixedPhLineColors[Math.min(item.rowIndex || 0, mixedPhLineColors.length - 1)] || mixedTextColor)
+                : mixedTextColor;
+            const divineMixed = this._resolvePhDivineWordMatch(item.text, s);
             let wordColor = (useHighlightColor && isHighlightedSpoken)
                 ? mixedHighColor
-                : mixedTextColor;
+                : (divineMixed.matched ? divineMixed.color : rowBaseColor);
             if (animInType === 'metronome') {
                 wordColor = isUnreadMetronome
                     ? (s.metro_unread_color || '#808080')
-                    : ((useHighlightColor && isHighlightedSpoken) ? mixedHighColor : (s.metro_read_color || mixedTextColor));
+                    : ((useHighlightColor && isHighlightedSpoken) ? mixedHighColor : (s.metro_read_color || rowBaseColor));
             } else if (flashIntensity > 0.35 && s.flash_color) {
                 wordColor = s.flash_color;
             }
@@ -14466,6 +15126,24 @@ class ReelsCanvasRenderer {
                 ctx.filter = `blur(${blurPx}px)`;
             }
             ctx.font = font(item.size, item.isEmphasis);
+
+            if (s.ph_alternating_glass_chip && (item.wordIndex % 2 === 1) && typeof this._roundRect === 'function') {
+                const chipPadX = Math.max(10, item.size * 0.22);
+                const chipPadY = Math.max(5, item.size * 0.10);
+                const [gr, gg, gb] = this._parseColor(s.color_bg || '#FFFBEB');
+                const chipOp = Math.max(0.22, Math.min(0.95, Number(s.opacity_bg ?? 120) / 255));
+                ctx.save();
+                ctx.shadowColor = `rgba(${gr}, ${gg}, ${gb}, 0.52)`;
+                ctx.shadowBlur = 16;
+                this._roundRect(ctx, item.x - chipPadX, item.y - chipPadY * 0.6, item.width + chipPadX * 2, item.height + chipPadY * 1.2, Number(s.box_radius) || 14);
+                ctx.fillStyle = `rgba(${gr}, ${gg}, ${gb}, ${chipOp.toFixed(3)})`;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.restore();
+            }
 
             // Optional dynamic word box when enabled
             if (isCurrentSpoken && s.dynamic_box && typeof this._roundRect === 'function' && typeof ctx.fill === 'function') {

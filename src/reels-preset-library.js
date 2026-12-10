@@ -196,6 +196,25 @@
                 ] },
             ],
         },
+        {
+            id: 'ph_tagalog',
+            label: '🇵🇭 菲律宾语',
+            text: 'Pinapaboran ng Diyos ngayong araw',
+            segments: [
+                { start: 0, end: 3, text: 'Pinapaboran ng Diyos ngayon', words: [
+                    { word: 'Pinapaboran', start: 0, end: 0.85 }, { word: 'ng', start: 0.85, end: 1.35 },
+                    { word: 'Diyos', start: 1.35, end: 2.15 }, { word: 'ngayon', start: 2.15, end: 3 },
+                ] },
+                { start: 3, end: 6, text: 'Magbubukas ang Panginoon ng biyaya', words: [
+                    { word: 'Magbubukas', start: 3, end: 3.75 }, { word: 'ang', start: 3.75, end: 4.15 },
+                    { word: 'Panginoon', start: 4.15, end: 4.95 }, { word: 'ng', start: 4.95, end: 5.35 }, { word: 'biyaya', start: 5.35, end: 6 },
+                ] },
+                { start: 6, end: 9, text: 'Salamat Panginoong Hesus Amen', words: [
+                    { word: 'Salamat', start: 6, end: 6.75 }, { word: 'Panginoong', start: 6.75, end: 7.55 },
+                    { word: 'Hesus', start: 7.55, end: 8.25 }, { word: 'Amen', start: 8.25, end: 9 },
+                ] },
+            ],
+        },
     ];
 
     function _esc(str) {
@@ -1085,6 +1104,7 @@
         modal.className = 'reels-subtitle-preset-library';
 
         const countAll = items.length;
+        const countPhilippines = items.filter(it => it.category.includes('菲律宾') || it.name.includes('🇵🇭') || /^sub-(38[89]|39\d|40\d|41[0-6])$/i.test(it.code)).length;
         const countThanksgiving = items.filter(it => it.category.includes('感恩节') || /^sub-(229|23\d|24[0-4])$/i.test(it.code)).length;
         const countNew = items.filter(it => it.isNewViral).length;
         const countFav = items.filter(it => favorites.has(it.name)).length;
@@ -1137,6 +1157,7 @@
                 <aside>
                     <div class="rsp-aside-label">⚡ 快速筛选</div>
                     <button type="button" class="rsp-nav-btn active" data-group="all"><span>全部字幕效果</span><small>${countAll}</small></button>
+                    <button type="button" class="rsp-nav-btn" data-group="__philippines__" style="border-color:rgba(56,189,248,0.45);background:rgba(14,165,233,0.12);"><span style="color:#bae6fd;font-weight:700;">📂 🇵🇭 菲律宾效果专区</span><small>${countPhilippines}</small></button>
                     <button type="button" class="rsp-nav-btn" data-group="__thanksgiving__"><span>🍂 感恩节 · 极简秋日与祈祷</span><small>${countThanksgiving}</small></button>
                     <button type="button" class="rsp-nav-btn" data-group="__new_viral__"><span>✨ 2026新增100款爆款</span><small>${countNew}</small></button>
                     <button type="button" class="rsp-nav-btn" data-group="__favorites__"><span>⭐ 我的收藏</span><small class="rsp-fav-count">${countFav}</small></button>
@@ -1193,6 +1214,7 @@
                         <input type="text" class="rsp-custom-text" placeholder="输入自定义测试台词 (实时预览)..." value="">
                         <div class="rsp-script-pills">
                             <button type="button" data-script="bilingual" class="active">中英双语</button>
+                            <button type="button" data-script="ph_tagalog">🇵🇭 菲律宾语</button>
                             <button type="button" data-script="en_viral">英文爆款</button>
                             <button type="button" data-script="zh_hook">中文金句</button>
                             <button type="button" data-script="faith">信仰金句</button>
@@ -1257,7 +1279,11 @@
         const buildStaticCardStyle = (style) => {
             const isBoxWipe = Boolean(style.box_wipe_enabled || style.anim_in_type === 'box_wipe');
             const isLineFocus = Boolean(style.active_line_focus_enabled || style.anim_in_type === 'line_focus');
-            const preserve = isBoxWipe || isLineFocus || [
+            const isPhDynamic = Boolean(
+                style.ph_halo_mask_enabled || style.ph_divine_color_enabled || style.ph_row_follower_enabled
+                || Number(style.ph_unread_blur_px) > 0 || style.ph_alternating_glass_chip
+            );
+            const preserve = isBoxWipe || isLineFocus || isPhDynamic || [
                 'underline_sweep', 'three_word_focus_stack', 'kinetic_glow_stack',
                 'rolling_rainbow_karaoke', 'rolling_quill_karaoke', 'rolling_word_escalator', 'feather_wipe', 'speech_feather_wipe',
             ].includes(style.anim_in_type);
@@ -1265,7 +1291,7 @@
                 ...style,
                 anim_in_type: isBoxWipe ? 'box_wipe' : (isLineFocus ? 'line_focus' : (preserve ? style.anim_in_type : 'none')),
                 anim_out_type: 'none',
-                dynamic_box: false,
+                dynamic_box: isPhDynamic ? Boolean(style.dynamic_box) : false,
                 karaoke_highlight: (preserve || style.highlight_cumulative) ? Boolean(style.karaoke_highlight ?? true) : false,
                 highlight_enabled: (preserve || style.highlight_cumulative) ? Boolean(style.highlight_enabled ?? true) : style.highlight_enabled,
                 highlight_cumulative: Boolean(style.highlight_cumulative),
@@ -1499,6 +1525,7 @@
                 if (!it) return;
                 let matchGroup = true;
                 if (activeGroup === '__favorites__') matchGroup = favorites.has(it.name);
+                else if (activeGroup === '__philippines__') matchGroup = it.category.includes('菲律宾') || it.name.includes('🇵🇭') || /^sub-(38[89]|39\d|40\d|41[0-6])$/i.test(it.code);
                 else if (activeGroup === '__thanksgiving__') matchGroup = it.category.includes('感恩节') || /^sub-(229|23\d|24[0-4])$/i.test(it.code);
                 else if (activeGroup === '__new_viral__') matchGroup = it.isNewViral;
                 else if (activeGroup === '__online_imported__') matchGroup = it.isOnlineImported;
@@ -1632,6 +1659,15 @@
                 selectedItem = items[Number(card.dataset.index)] || selectedItem;
                 modal.querySelectorAll('.rsp-card').forEach(c => c.classList.remove('is-selected'));
                 card.classList.add('is-selected');
+                if (selectedItem && (selectedItem.category.includes('菲律宾') || selectedItem.name.includes('🇵🇭'))) {
+                    const phScript = QUICK_TEXT_SCRIPTS.find(s => s.id === 'ph_tagalog');
+                    const customTxt = modal.querySelector('.rsp-custom-text');
+                    if (phScript && (!customTxt || !customTxt.value.trim())) {
+                        stageSegments = phScript.segments;
+                        if (stageRenderer) stageRenderer.setContextSegments(stageSegments);
+                        modal.querySelectorAll('.rsp-script-pills button').forEach(b => b.classList.toggle('active', b.dataset.script === 'ph_tagalog'));
+                    }
+                }
                 stageTime = 0.05;
                 stagePlaying = true;
                 modal.querySelector('.rsp-play-toggle').textContent = '⏸ 暂停';

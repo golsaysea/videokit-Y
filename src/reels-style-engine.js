@@ -441,6 +441,33 @@ const DEFAULT_SUBTITLE_STYLE = {
     sentence_faith_icon_size: 126,
     sentence_faith_icon_offset_y: -12,
     sentence_faith_box_fade_in: false,
+
+    // ── Auto-color keyword/regex rules (preserved across extractStyleKeys & preset import/export) ──
+    auto_color_rules: [],
+
+    // ── 🇵🇭 Philippine Viral Editable Mask, Divine Word, Dynamic Box & Row-Follower Extensions ──
+    ph_halo_mask_enabled: false,
+    ph_halo_mask_mode: 'cloud',         // 'cloud' (柔和发光云团托底) | 'spotlight_follow' (聚光白晕球跟随出字 PH-04)
+    ph_halo_mask_color: '#FFFFFF',
+    ph_halo_mask_opacity: 88,           // 0~100 (%)
+    ph_halo_mask_radius: 260,           // 80~680 (px)
+    ph_divine_color_enabled: false,
+    ph_divine_color: '#DC2626',
+    ph_divine_outline_color: '',
+    ph_divine_keywords: 'Diyos, Panginoon, Panginoong, Hesus, Jesus, Kristo, Ama, Dios, Señor, God, Lord, Christ, Amen',
+    color_high_outline: '',             // 朗读高亮词独立切换描边色 (PH-12)
+    dynamic_box_border_color: '',       // 动态跟读色块独立外边框色 (PH-08 白外框)
+    dynamic_box_border_width: 0,
+    dynamic_box_glow_blur: 0,           // 动态跟读色块荧光外发光半径 (PH-07)
+    ph_row_follower_enabled: false,     // 读到哪一行，小圣诞树/玫瑰/十字架就跳到哪一行 (PH-09 / PH-16)
+    ph_row_follower_kind: 'christmas_tree',
+    ph_row_follower_side: 'right',      // 'right' | 'left'
+    ph_row_follower_scale: 100,         // 50~220 (%)
+    ph_unread_blur_px: 0,               // 未读词高斯迷雾模糊半径 (PH-11 逐词由雾转清)
+    ph_line_colors: '',                 // 按行独立文字色 (PH-02 上白下翠绿 / PH-24,25 白+薄荷绿 / PH-28 三色)
+    ph_line_glow_colors: '',            // 按行独立荧光外晕色 (PH-28 冰蓝/青柠/暖橙分层荧光)
+    ph_line_scales: '',                 // 按行独立缩放倍率 (PH-24,25 左对齐重音放大快闪)
+    ph_alternating_glass_chip: false,   // 交替暖白发光磨砂玻璃方片包底词 (PH-15)
 };
 
 // All style keys list (for iteration / validation)
@@ -4728,6 +4755,45 @@ const BUILTIN_PRESETS = {
 
 // Category mapping for collapsible preset picker (每个预设唯一归属一个分类，严禁跨分类重复)
 const PRESET_CATEGORIES = {
+    '🇵🇭 菲律宾效果 · 常用白光晕显字': [
+        '🇵🇭 PH-01_白荧光云晕_黑衬线+Diyos红光边 (G1-B3)',
+        '🇵🇭 PH-02_白鸽柔雾光_上白斜体+下翠绿厚黑边 (G1-C3)',
+        '🇵🇭 PH-03_暖白强光云团_经典厚黑衬线显字 (G1-D3)',
+        '🇵🇭 PH-04_聚光白晕球跟随_字随光出+上帝词变红 (G1-E3)',
+    ],
+    '🇵🇭 菲律宾效果 · 祈祷滚动胶囊与行树跟随': [
+        '🇵🇭 PH-05_酒红金边滚动条_黄底深蓝跟读块 (G2-B7)',
+        '🇵🇭 PH-06_纯白胶囊滚动_Diyos深红+冰蓝跟读块 (G2-C7)',
+        '🇵🇭 PH-07_磨砂米白胶囊_荧光翠绿发光跟读框 (G2-D7)',
+        '🇵🇭 PH-08_高对比白胶囊_翠绿实心底鲜红跟读词 (G2-E7)',
+        '🇵🇭 PH-09_墨绿白胶囊_空心红框圈词+圣诞树逐行跟随 (G2-F7)',
+        '🇵🇭 PH-10_连体云朵白底_深墨绿衬线+明黄色块跳动 (G2-G7)',
+    ],
+    '🇵🇭 菲律宾效果 · 宗派爆贴立体与笔刷': [
+        '🇵🇭 PH-11_柔白辉光雾团_藏青白边+未读迷雾渐清 (G3-C11)',
+        '🇵🇭 PH-12_纯白贴纸云朵底_跟读词动态换色换描边 (G3-D11)',
+        '🇵🇭 PH-13_金边翠绿3D泡泡标题风_纯白圆体Q弹跳字 (G3-E11)',
+        '🇵🇭 PH-14_日出丁达尔圣光_镂空双细线半透衬线字 (G3-F11)',
+        '🇵🇭 PH-15_阶梯错落排版_暖白磨砂玻璃方片交替弹词 (G3-G11)',
+        '🇵🇭 PH-16_深蓝灰磨砂圆角条_玫粉霓虹词+红玫瑰跟随 (G3-H11)',
+        '🇵🇭 PH-17_手绘水彩毛边白笔刷条_潇洒黑手写连笔体 (G3-I11)',
+        '🇵🇭 PH-18_极夜超强白霓虹外发光_3D微倾旋转甩入字 (G3-J11)',
+    ],
+    '🇵🇭 菲律宾效果 · 新颖出字与重音快闪': [
+        '🇵🇭 PH-19_比索爆款圆体_黑内边+电光翠绿多层霓虹晕 (G4-B16)',
+        '🇵🇭 PH-20_电光紫连体卡配款_亮黄黑边斜体逐词弹跳 (G4-C16)',
+        '🇵🇭 PH-21_海滩撕纸祈祷配款_白字浓烈金橙外发光打字 (G4-D16)',
+        '🇵🇭 PH-22_梦幻彩斑氛围_白字深红晕+鲜红圆角跳动块 (G4-E16)',
+        '🇵🇭 PH-23_暖阳金晕卡通体_深棕粗边+太阳金荧光柔显 (G4-F16)',
+        '🇵🇭 PH-24_左对齐双色大小重音A_白粗圆体+薄荷绿放大词 (G4-G16)',
+        '🇵🇭 PH-25_左对齐三行递进重音B_首白二绿三行重音放大 (G4-H16)',
+        '🇵🇭 PH-26_三层立体金光字_暖金黄棕红内框黄霓虹外晕 (G4-I16)',
+    ],
+    '🇵🇭 菲律宾效果 · 爆款标题与彩色荧光': [
+        '🇵🇭 PH-27_橙引号三白条配款_明黄斜体厚黑边冲击大写 (G5-B21)',
+        '🇵🇭 PH-28_三色分层彩色荧光字_冰蓝青柠暖橙多层发光 (G5-C21)',
+        '🇵🇭 PH-29_暖橙白发光云配款_荧光柠檬黄厚黑边大写字 (G5-D21)',
+    ],
     '🇺🇸 美国退伍军人节 & 星条旗出字': [
         '🇺🇸 星条旗荣耀绶带_星盾出字 (退伍军人节)',
         '🎖️ 老兵金章礼服带_勋章跟读 (退伍军人节)',

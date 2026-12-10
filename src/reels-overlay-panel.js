@@ -613,11 +613,23 @@ class ReelsOverlayPanel {
                         <div class="rop-slider-combo"><input type="range" id="rop-card-border-opacity" class="rop-range rop-defaultable" data-default="100" min="0" max="100" value="100"><input type="number" class="rop-num-readout" data-link="rop-card-border-opacity" min="0" max="100" value="100"><button class="rop-reset-btn" data-target="rop-card-border-opacity" title="恢复默认">↺</button></div>
                     </div>
 
-                    <div style="grid-column: span 2; font-size:11px; color:var(--accent); margin-top:6px; margin-bottom:2px; border-bottom: 1px solid var(--border-color); padding-bottom: 4px;">磨砂模糊</div>
+                    <div style="grid-column: span 2; font-size:11px; color:var(--accent); margin-top:6px; margin-bottom:2px; border-bottom: 1px solid var(--border-color); padding-bottom: 4px;">磨砂模糊 & 🇵🇭 菲律宾爆款装饰</div>
                     <div id="rop-card-blur-grid" class="rop-grid" style="margin-top:6px;">
                         <label>开启磨砂</label><input type="checkbox" id="rop-card-blur-enabled" class="rop-defaultable" data-default="false">
                         <label>模糊强度</label>
                         <div class="rop-slider-combo"><input type="range" id="rop-card-blur-amount" class="rop-range rop-defaultable" data-default="10" min="1" max="40" value="10"><input type="number" class="rop-num-readout" data-link="rop-card-blur-amount" min="1" max="40" value="10"><button class="rop-reset-btn" data-target="rop-card-blur-amount" title="恢复默认">↺</button></div>
+                        <label title="菲律宾爆款装饰层（颜色直接由上方卡片底色与边框颜色拾色器调节）">🇵🇭 爆款装饰</label>
+                        <select id="rop-ph-card-deco" class="rop-select rop-defaultable" data-default="none">
+                            <option value="none">关闭</option>
+                            <option value="orange_quote_lframe">” 巨型引号+左L竖框 (PH-27·改边框色可调)</option>
+                            <option value="dual_glow_cloud">☁️ 双层发光云团胶囊 (PH-29·改底色/边框色可调)</option>
+                        </select>
+                        <label title="三层立体泡泡字/霓虹字外扩描边色与宽度 (PH-13/21/26)">三层外框色/宽</label>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <input type="color" id="rop-title-outer-stroke-color" class="rop-color" value="#FACC15" style="width:36px;">
+                            <input type="number" id="rop-title-outer-stroke-width" class="rop-num-readout" min="0" max="60" step="1" value="0" style="width:54px;" title="外层立体包边粗细(0=关闭)">
+                            <input type="number" id="rop-title-outer-glow-blur" class="rop-num-readout" min="0" max="80" step="1" value="0" style="width:54px;" title="外层霓虹光晕模糊半径">
+                        </div>
                     </div>
 
                     <div id="rop-textcard-only-text-layout-inner" style="display:contents;">
@@ -1813,6 +1825,49 @@ class ReelsOverlayPanel {
                                     <div class="rop-slider-combo">
                                         <input type="range" id="rop-scroll-tw-underline-opacity" class="rop-range" min="0" max="100" step="1" value="95">
                                         <input type="number" class="rop-num-readout" data-link="rop-scroll-tw-underline-opacity" min="0" max="100" step="1" value="95">
+                                    </div>
+
+                                    <div style="grid-column: span 2; font-size:11px; color:#bae6fd; margin-top:4px; margin-bottom:2px; border-bottom: 1px solid var(--border-color); padding-bottom: 4px;">🇵🇭 菲律宾跟读色块 / 空心红框圈词 / 小圣诞树逐行跟随</div>
+                                    <label title="开启当前朗读词/行的动态高亮色块或空心方框 (PH-05~09)">跟读高亮框</label>
+                                    <div style="display:flex;align-items:center;gap:6px;">
+                                        <input type="checkbox" id="rop-scroll-tw-active-box-enabled">
+                                        <input type="color" id="rop-scroll-tw-active-box-color" class="rop-color" value="#FACC15" style="flex:1;" title="高亮框/色块颜色（可自由改色）">
+                                    </div>
+                                    <label>高亮框模式</label>
+                                    <select id="rop-scroll-tw-active-box-mode" class="rop-select">
+                                        <option value="word_fill">🟨 实心跟读词色块 (PH-05黄块 / PH-06冰蓝块)</option>
+                                        <option value="word_hollow_rect">🟥 空心方框圈住当前词 (PH-09红框圈词)</option>
+                                        <option value="line_fill">🟩 整行胶囊变色/发光 (PH-07荧光绿 / PH-08实心绿)</option>
+                                    </select>
+                                    <label>高亮框浓度%</label>
+                                    <div class="rop-slider-combo">
+                                        <input type="range" id="rop-scroll-tw-active-box-opacity" class="rop-range" min="10" max="100" step="1" value="95">
+                                        <input type="number" class="rop-num-readout" data-link="rop-scroll-tw-active-box-opacity" min="10" max="100" step="1" value="95">
+                                    </div>
+                                    <label title="已读上方行的保留不透明度（PH-09 设为 46% 突出当前朗读行）">已读行透明%</label>
+                                    <div class="rop-slider-combo">
+                                        <input type="range" id="rop-scroll-tw-read-opacity" class="rop-range" min="10" max="100" step="1" value="100">
+                                        <input type="number" class="rop-num-readout" data-link="rop-scroll-tw-read-opacity" min="10" max="100" step="1" value="100">
+                                    </div>
+                                    <label title="读到哪一行，小圣诞树/玫瑰/十字架就自动跳到哪一行跟随 (PH-09 / PH-16)">逐行跟随图标</label>
+                                    <div style="display:flex;align-items:center;gap:6px;">
+                                        <input type="checkbox" id="rop-scroll-tw-row-icon-enabled">
+                                        <select id="rop-scroll-tw-row-icon-kind" class="rop-select" style="flex:1;">
+                                            <option value="christmas_tree">🎄 小圣诞树 (PH-09)</option>
+                                            <option value="rose">🌹 红玫瑰 (PH-16)</option>
+                                            <option value="ph_cross_red_candle">🕯️ 十字红蜡烛</option>
+                                            <option value="golden_cross_halo_rays">✝️ 圣光金十字</option>
+                                            <option value="white_dove_flap_olive">🕊️ 和平白鸽</option>
+                                            <option value="ph_praying_rosary_amen">🙏 合十念珠AMEN</option>
+                                        </select>
+                                    </div>
+                                    <label>跟随位置/大小%</label>
+                                    <div style="display:flex;align-items:center;gap:6px;">
+                                        <select id="rop-scroll-tw-row-icon-side" class="rop-select" style="width:82px;">
+                                            <option value="right">行右侧</option>
+                                            <option value="left">行左侧</option>
+                                        </select>
+                                        <input type="number" id="rop-scroll-tw-row-icon-scale" class="rop-num-readout" min="40" max="240" step="5" value="100" style="flex:1;">
                                     </div>
 
                                     <div style="grid-column: span 2; font-size:11px; color:var(--accent); margin-top:4px; margin-bottom:2px; border-bottom: 1px solid var(--border-color); padding-bottom: 4px;">跟随笔尖 / 光标</div>
@@ -3557,6 +3612,7 @@ class ReelsOverlayPanel {
             'rop-card-color', 'rop-card-opacity', 'rop-radius-all', 'rop-card-feather-enabled', 'rop-card-feather-dir', 'rop-card-feather-start', 'rop-card-feather-end',
             'rop-card-border-enabled', 'rop-card-border-sides', 'rop-card-border-color', 'rop-card-border-width', 'rop-card-border-style', 'rop-card-border-opacity',
             'rop-card-blur-enabled', 'rop-card-blur-amount',
+            'rop-ph-card-deco', 'rop-title-outer-stroke-color', 'rop-title-outer-stroke-width', 'rop-title-outer-glow-blur',
             'rop-title-text', 'rop-title-font', 'rop-title-fontsize',
             'rop-title-color', 'rop-title-uppercase', 'rop-title-align', 'rop-title-valign',
             'rop-title-offset-x', 'rop-title-offset-y', 'rop-title-linespacing', 'rop-title-letterspacing',
@@ -3655,6 +3711,9 @@ class ReelsOverlayPanel {
             'rop-scroll-tw-underline-enabled', 'rop-scroll-tw-underline-color', 'rop-scroll-tw-underline-style',
             'rop-scroll-tw-underline-width-mode', 'rop-scroll-tw-underline-width-ratio', 'rop-scroll-tw-underline-thickness',
             'rop-scroll-tw-underline-offset-y', 'rop-scroll-tw-underline-opacity',
+            'rop-scroll-tw-active-box-enabled', 'rop-scroll-tw-active-box-color', 'rop-scroll-tw-active-box-mode',
+            'rop-scroll-tw-active-box-opacity', 'rop-scroll-tw-read-opacity',
+            'rop-scroll-tw-row-icon-enabled', 'rop-scroll-tw-row-icon-kind', 'rop-scroll-tw-row-icon-side', 'rop-scroll-tw-row-icon-scale',
             'rop-scroll-tw-cursor-enabled', 'rop-scroll-tw-cursor-kind', 'rop-scroll-tw-cursor-image',
             'rop-scroll-tw-cursor-anchor-x', 'rop-scroll-tw-cursor-anchor-y',
             'rop-scroll-tw-cursor-scale', 'rop-scroll-tw-cursor-offset-x', 'rop-scroll-tw-cursor-offset-y',
@@ -7705,6 +7764,10 @@ class ReelsOverlayPanel {
             this._val('rop-card-border-opacity', ov.card_border_opacity ?? 100);
             this._val('rop-card-blur-enabled', ov.card_blur_enabled ?? false);
             this._val('rop-card-blur-amount', ov.card_blur_amount ?? 10);
+            this._val('rop-ph-card-deco', ov.ph_card_deco || 'none');
+            this._val('rop-title-outer-stroke-color', ov.title_outer_stroke_color || '#FACC15');
+            this._val('rop-title-outer-stroke-width', ov.title_outer_stroke_width ?? 0);
+            this._val('rop-title-outer-glow-blur', ov.title_outer_glow_blur ?? 0);
             this._val('rop-radius-all', ov.radius_tl ?? 33);
 
             const fullMask = (ov.fullscreen_mask === true || ov.fullscreen_mask === 1 || ov.fullscreen_mask === '1');
@@ -8118,6 +8181,15 @@ class ReelsOverlayPanel {
             this._val('rop-scroll-tw-underline-thickness', ov.scroll_tw_underline_thickness ?? 3.5);
             this._val('rop-scroll-tw-underline-offset-y', ov.scroll_tw_underline_offset_y ?? 10);
             this._val('rop-scroll-tw-underline-opacity', ov.scroll_tw_underline_opacity ?? 95);
+            this._val('rop-scroll-tw-active-box-enabled', ov.scroll_tw_active_box_enabled === true);
+            this._val('rop-scroll-tw-active-box-color', ov.scroll_tw_active_box_color || '#FACC15');
+            this._val('rop-scroll-tw-active-box-mode', ov.scroll_tw_active_box_mode || 'word_fill');
+            this._val('rop-scroll-tw-active-box-opacity', ov.scroll_tw_active_box_opacity ?? 95);
+            this._val('rop-scroll-tw-read-opacity', ov.scroll_tw_read_opacity ?? 100);
+            this._val('rop-scroll-tw-row-icon-enabled', ov.scroll_tw_row_icon_enabled === true);
+            this._val('rop-scroll-tw-row-icon-kind', ov.scroll_tw_row_icon_kind || 'christmas_tree');
+            this._val('rop-scroll-tw-row-icon-side', ov.scroll_tw_row_icon_side || 'right');
+            this._val('rop-scroll-tw-row-icon-scale', ov.scroll_tw_row_icon_scale ?? 100);
             this._val('rop-scroll-tw-cursor-enabled', ov.scroll_tw_cursor_enabled !== false);
             this._val('rop-scroll-tw-cursor-kind', ov.scroll_tw_cursor_kind || 'quill');
             this._val('rop-scroll-tw-cursor-image', ov.scroll_tw_cursor_image || '');
@@ -8410,6 +8482,10 @@ class ReelsOverlayPanel {
             ov.card_border_opacity = this._get('rop-card-border-opacity');
             ov.card_blur_enabled = this._get('rop-card-blur-enabled');
             ov.card_blur_amount = this._get('rop-card-blur-amount');
+            ov.ph_card_deco = this._get('rop-ph-card-deco') || 'none';
+            ov.title_outer_stroke_color = this._get('rop-title-outer-stroke-color') || '';
+            ov.title_outer_stroke_width = Number(this._get('rop-title-outer-stroke-width') ?? 0);
+            ov.title_outer_glow_blur = Number(this._get('rop-title-outer-glow-blur') ?? 0);
             const radius = this._get('rop-radius-all');
             ov.radius_tl = radius;
             ov.radius_tr = radius;
@@ -8824,6 +8900,15 @@ class ReelsOverlayPanel {
             ov.scroll_tw_underline_thickness = Number(this._get('rop-scroll-tw-underline-thickness') ?? 3.5);
             ov.scroll_tw_underline_offset_y = Number(this._get('rop-scroll-tw-underline-offset-y') ?? 10);
             ov.scroll_tw_underline_opacity = Number(this._get('rop-scroll-tw-underline-opacity') ?? 95);
+            ov.scroll_tw_active_box_enabled = !!this._get('rop-scroll-tw-active-box-enabled');
+            ov.scroll_tw_active_box_color = this._get('rop-scroll-tw-active-box-color') || '#FACC15';
+            ov.scroll_tw_active_box_mode = this._get('rop-scroll-tw-active-box-mode') || 'word_fill';
+            ov.scroll_tw_active_box_opacity = Number(this._get('rop-scroll-tw-active-box-opacity') ?? 95);
+            ov.scroll_tw_read_opacity = Number(this._get('rop-scroll-tw-read-opacity') ?? 100);
+            ov.scroll_tw_row_icon_enabled = !!this._get('rop-scroll-tw-row-icon-enabled');
+            ov.scroll_tw_row_icon_kind = this._get('rop-scroll-tw-row-icon-kind') || 'christmas_tree';
+            ov.scroll_tw_row_icon_side = this._get('rop-scroll-tw-row-icon-side') || 'right';
+            ov.scroll_tw_row_icon_scale = Number(this._get('rop-scroll-tw-row-icon-scale') ?? 100);
             ov.scroll_tw_cursor_enabled = !!this._get('rop-scroll-tw-cursor-enabled');
             ov.scroll_tw_cursor_kind = this._get('rop-scroll-tw-cursor-kind') || 'quill';
             ov.scroll_tw_cursor_image = this._get('rop-scroll-tw-cursor-image') || ov.scroll_tw_cursor_image || '';
@@ -9762,7 +9847,14 @@ class ReelsOverlayPanel {
             if (!groups.has(cat)) groups.set(cat, []);
             groups.get(cat).push({ id: style.preset_id || name, name, style });
         }
-        for (const [catName, list] of groups.entries()) {
+        const orderedGroupEntries = [...groups.entries()].sort(([catA], [catB]) => {
+            const phA = catA.includes('菲律宾') || catA.includes('🇵🇭');
+            const phB = catB.includes('菲律宾') || catB.includes('🇵🇭');
+            if (phA && !phB) return -1;
+            if (!phA && phB) return 1;
+            return 0;
+        });
+        for (const [catName, list] of orderedGroupEntries) {
             const og = document.createElement('optgroup');
             og.label = `📂 ${catName} (${list.length})`;
             for (const item of list) {
@@ -11580,6 +11672,7 @@ class ReelsOverlayPanel {
         }
 
         let customHtml = '';
+        let phBuiltInHtml = '';
         let builtInHtml = '';
         const builtInKeys = window.REELS_BUILTIN_OVERLAY_GROUP_PRESETS ? Object.keys(window.REELS_BUILTIN_OVERLAY_GROUP_PRESETS) : [];
 
@@ -11590,11 +11683,13 @@ class ReelsOverlayPanel {
             const isBuiltin = builtInKeys.includes(name);
             const safeName = this._esc(name);
             const optHtml = `<option value="${safeName}">${safeName} (${count}层)</option>`;
-            if (isBuiltin) builtInHtml += optHtml;
+            if (isBuiltin && (name.includes('🇵🇭') || name.startsWith('PH-'))) phBuiltInHtml += optHtml;
+            else if (isBuiltin) builtInHtml += optHtml;
             else customHtml += optHtml;
         }
 
         let finalHtml = '<option value="">-- 选择预设 --</option>';
+        if (phBuiltInHtml) finalHtml += `<optgroup label="📂 🇵🇭 菲律宾效果">${phBuiltInHtml}</optgroup>`;
         if (builtInHtml) finalHtml += `<optgroup label="内置预设">${builtInHtml}</optgroup>`;
         if (customHtml) finalHtml += `<optgroup label="我的预设">${customHtml}</optgroup>`;
         
@@ -12405,7 +12500,11 @@ class ReelsOverlayPanel {
 
     _detectPresetCategory(name, presetData) {
         const layers = Array.isArray(presetData) ? presetData : (presetData?.layers || []);
-        const nameMatch = String(name || '').match(/^【(.*?)】/);
+        const nameStr = String(name || '');
+        if (nameStr.includes('🇵🇭') || /^PH-\d+/i.test(nameStr) || presetData?.category === '🇵🇭 菲律宾效果' || presetData?.meta?.category === '🇵🇭 菲律宾效果') {
+            return '🇵🇭 菲律宾效果';
+        }
+        const nameMatch = nameStr.match(/^【(.*?)】/);
         const bracketTag = nameMatch ? nameMatch[1] : '';
 
         // 1. 优先检测艺术笔刷（图层含笔刷背景/自定义笔刷，或名称/分类含画笔、水彩、笔刷）
@@ -12489,6 +12588,7 @@ class ReelsOverlayPanel {
 
     _getCategoryMeta(category) {
         const MAP = {
+            '🇵🇭 菲律宾效果': { key: 'ph', icon: '🇵🇭', shortLabel: '🇵🇭菲律宾' },
             '纯文本': { key: 'text', icon: '', shortLabel: '纯文本' },
             '文字卡片': { key: 'card', icon: '', shortLabel: '卡片' },
             '艺术笔刷': { key: 'brush', icon: '', shortLabel: '笔刷' },
@@ -12712,6 +12812,7 @@ class ReelsOverlayPanel {
 
                             <!-- 类型分类 -->
                             <div class="rop-tab-group">
+                                ${(catStats['🇵🇭 菲律宾效果'] || 0) > 0 ? `<button class="rop-gallery-tab" data-filter="cat-ph" style="border-color:rgba(56,189,248,0.55);color:#bae6fd;font-weight:700;">📂 🇵🇭 菲律宾效果 <span class="rop-tab-num">${catStats['🇵🇭 菲律宾效果']}</span></button>` : ''}
                                 <button class="rop-gallery-tab" data-filter="cat-card">文字卡片 <span class="rop-tab-num">${catStats['文字卡片'] || 0}</span></button>
                                 <button class="rop-gallery-tab" data-filter="cat-brush">艺术笔刷 <span class="rop-tab-num">${catStats['艺术笔刷'] || 0}</span></button>
                                 <button class="rop-gallery-tab" data-filter="cat-text">纯文本 <span class="rop-tab-num">${catStats['纯文本'] || 0}</span></button>
@@ -12746,6 +12847,7 @@ class ReelsOverlayPanel {
                         <div class="rop-sidebar-group-header">
                             <select class="rop-sidebar-group-select" id="rop-sidebar-group-select" title="按分组筛选左侧列表与右侧预设">
                                 <option value="all">全部分组 (${Object.keys(presets).length})</option>
+                                ${(catStats['🇵🇭 菲律宾效果'] || 0) > 0 ? `<option value="cat-ph">📂 🇵🇭 菲律宾效果 (${catStats['🇵🇭 菲律宾效果']}套)</option>` : ''}
                                 <option value="builtin">内置预设 (${builtinTotalCount})</option>
                                 <option value="custom">全部我的预设 (${customTotalCount})</option>
                                 ${userDefinedGroups.map(g => `<option value="group-${escAttr(g)}">📁 ${escAttr(g)} (${customGroupsMap[g]}套)</option>`).join('')}
@@ -19816,13 +19918,14 @@ class ReelsStickerPanel {
             : [];
         const visibleCatalog = rawCatalog.filter(item => item && !item.hiddenFromStickerPicker);
         const catalog = [
+            ...visibleCatalog.filter(item => item.category === '菲律宾圣像'),
             ...visibleCatalog.filter(item => item.isRealCardinalIcon),
             ...visibleCatalog.filter(item => item.category === '萌宠标题卡'),
             ...visibleCatalog.filter(item => item.category === '爆款蜕变'),
             ...visibleCatalog.filter(item => item.category === '灾难启示'),
             ...visibleCatalog.filter(item => item.category === '节日霓虹字'),
             ...visibleCatalog.filter(item => item.category === '高奢光影'),
-            ...visibleCatalog.filter(item => !item.isRealCardinalIcon && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
+            ...visibleCatalog.filter(item => !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
         ];
         if (!catalog.length) {
             grid.innerHTML = '<div style="grid-column:1/-1;font-size:11px;color:#94a3b8;padding:8px;">正在加载圣诞/节日小图标库...</div>';
@@ -19874,6 +19977,9 @@ class ReelsStickerPanel {
         this._repaintCatalogThumbnails(grid);
         const allChip = this.container.querySelector('.rsp-cat-chip[data-cat="all"]');
         if (allChip) allChip.textContent = `全部 (${catalog.length})`;
+        const phSacredCount = catalog.filter(i => i.category === '菲律宾圣像').length;
+        const phSacredChip = this.container.querySelector('.rsp-cat-chip[data-cat="菲律宾圣像"]');
+        if (phSacredChip && phSacredCount > 0) phSacredChip.textContent = `🇵🇭 菲律宾效果 (${phSacredCount})`;
         const petCount = catalog.filter(i => i.category === '萌宠标题卡').length;
         const petChip = this.container.querySelector('.rsp-cat-chip[data-cat="萌宠标题卡"]');
         if (petChip && petCount > 0) petChip.textContent = `🐱 萌宠标题卡 (${petCount})`;
@@ -20236,7 +20342,8 @@ class ReelsStickerPanel {
                     </summary>
                     <div class="rop-scroll-acc-body" style="gap:6px;">
                         <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="all" style="font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(250,204,21,0.22);border:1px solid #facc15;color:#fef08a;cursor:pointer;">全部 (215)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="all" style="font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(250,204,21,0.22);border:1px solid #facc15;color:#fef08a;cursor:pointer;">全部 (225)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="菲律宾圣像" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid rgba(56,189,248,0.8);background:rgba(14,165,233,0.22);color:#bae6fd;font-weight:700;cursor:pointer;">🇵🇭 菲律宾效果 (10)</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="萌宠标题卡" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid rgba(244,114,182,0.75);background:rgba(236,72,153,0.18);color:#fbcfe8;font-weight:700;cursor:pointer;">🐱 萌宠标题卡 (8)</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="爆款蜕变" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid rgba(251,191,36,0.75);background:rgba(245,158,11,0.22);color:#fef08a;font-weight:700;cursor:pointer;">🔄 爆款蜕变 (16)</button>
                             <button type="button" class="rop-btn rsp-cat-chip" data-cat="灾难启示" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid rgba(248,113,113,0.68);background:rgba(220,38,38,0.18);color:#fecaca;font-weight:700;cursor:pointer;">🚨 灾难/启示录 (15)</button>
