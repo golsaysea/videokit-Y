@@ -96,45 +96,6 @@
     // 1. 分支 1：💬 小话视频 内置专属单句模板库 (1:1 还原截图奶油白紧贴连体圆角框 + 关键词深红)
     // ═══════════════════════════════════════════════════════════════════════════
     const BUILTIN_XIAOHUA_PRESETS = {
-        '🇵🇭 菲律宾_连体白云朵底_墨绿衬线+Diyos深红 (PH-10)': {
-            _branch_kind: 'xiaohua',
-            type: 'textcard',
-            x: 60, y: 1020, w: 960, h: 0,
-            rotation: 0, opacity: 255, start: 0, end: 9999,
-            title_text: '',
-            body_text: 'Isa ka sa pinapaboran\nng Diyos ngayong araw.\nMagbubukas ang Panginoon\nng malaking biyaya. Amen.',
-            footer_text: '',
-            fixed_text: false, card_enabled: false,
-            body_font_family: 'Playfair Display', body_fontsize: 58, body_font_weight: 800, body_bold: true,
-            body_color: '#064E3B', body_align: 'center', body_valign: 'top', body_line_spacing: 12,
-            body_bg_enabled: true, body_bg_mode: 'inline-joined', body_bg_color: '#FFFFFF', body_bg_opacity: 98,
-            body_bg_radius: 24, body_bg_pad_h: 28, body_bg_pad_top: 14, body_bg_pad_bottom: 14,
-            independent_effects: true, auto_fit: true, auto_center_v: false,
-            padding_top: 16, padding_bottom: 16, padding_left: 20, padding_right: 20,
-            auto_color_targets: ['body'],
-            auto_color_rules: _buildKeywordRules(['Diyos', 'Panginoon', 'Hesus', 'Jesus', 'God', 'Lord', 'Amen'], '#B91C1C', true),
-            anim_in_type: 'fade', anim_in_duration: 0.25, anim_out_type: 'none',
-        },
-        '🇵🇭 菲律宾_12万赞橙色大引号+左竖框三白条 (PH-27)': {
-            _branch_kind: 'xiaohua',
-            type: 'textcard',
-            x: 65, y: 240, w: 950, h: 0,
-            rotation: 0, opacity: 255, start: 0, end: 9999,
-            title_text: '',
-            body_text: 'Huwag mo itong i-skip\nmay darating na biyaya\nmula sa Diyos ngayon ✨🙏',
-            footer_text: '',
-            fixed_text: false, card_enabled: false, ph_card_deco: 'orange_quote_lframe',
-            card_border_color: '#F97316', card_border_width: 7,
-            body_font_family: 'Montserrat', body_fontsize: 54, body_font_weight: 900, body_bold: true,
-            body_color: '#0F172A', body_align: 'left', body_valign: 'top', body_line_spacing: 16,
-            body_bg_enabled: true, body_bg_mode: 'inline', body_bg_color: '#FFFFFF', body_bg_opacity: 98,
-            body_bg_radius: 4, body_bg_pad_h: 22, body_bg_pad_top: 10, body_bg_pad_bottom: 10,
-            independent_effects: true, auto_fit: true, auto_center_v: false,
-            padding_top: 56, padding_bottom: 28, padding_left: 52, padding_right: 24,
-            auto_color_targets: ['body'],
-            auto_color_rules: _buildKeywordRules(['Diyos', 'Panginoon', 'Hesus', 'biyaya', 'Amen'], '#B91C1C', true),
-            anim_in_type: 'fade', anim_in_duration: 0.25, anim_out_type: 'none',
-        },
         '01-FB爆款同款_奶油紧贴连体框+关键词深红': {
             _branch_kind: 'xiaohua',
             type: 'textcard',
@@ -419,6 +380,163 @@
             anim_in_type: 'fade',
             anim_in_duration: 0.25,
             anim_out_type: 'none',
+        },
+        '🎄 北美圣诞01_奶油紧贴连体云朵_深松绿衬线+Jesus圣诞红': {
+            _branch_kind: 'xiaohua',
+            type: 'textcard',
+            x: 60, y: 1040, w: 960, h: 0,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: '',
+            body_text: 'Before December ends,\nGod is sending a Christmas miracle\nstraight to your home.\nClaim it in faith. Amen.',
+            footer_text: '',
+            fixed_text: false, card_enabled: false,
+            body_font_family: 'Playfair Display', body_fontsize: 56, body_font_weight: 800, body_bold: true,
+            body_color: '#064E3B', body_align: 'center', body_valign: 'top', body_line_spacing: 12,
+            body_bg_enabled: true, body_bg_mode: 'inline-joined', body_bg_color: '#FFFFFF', body_bg_opacity: 98,
+            body_bg_radius: 24, body_bg_pad_h: 28, body_bg_pad_top: 14, body_bg_pad_bottom: 14,
+            independent_effects: true, auto_fit: true, auto_center_v: false,
+            padding_top: 16, padding_bottom: 16, padding_left: 20, padding_right: 20,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['God', 'Jesus', 'Lord', 'Christmas', 'miracle', 'Amen'], '#B91C1C', true),
+            anim_in_type: 'fade', anim_in_duration: 0.25, anim_out_type: 'none',
+        },
+        '🎄 北美圣诞02_皇家红丝绒烫金连体框_香槟金重点词': {
+            _branch_kind: 'xiaohua',
+            type: 'textcard',
+            x: 60, y: 1050, w: 960, h: 0,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: '',
+            body_text: 'This Christmas Eve,\nmay Jesus wrap your family\nin peace, warmth, and\nunexpected joy. Amen.',
+            footer_text: '',
+            fixed_text: false, card_enabled: false,
+            body_font_family: 'Playfair Display', body_fontsize: 56, body_font_weight: 800, body_bold: true,
+            body_color: '#FFFBEB', body_align: 'center', body_valign: 'top', body_line_spacing: 12,
+            body_bg_enabled: true, body_bg_mode: 'inline-joined', body_bg_color: '#7F1D1D', body_bg_opacity: 95,
+            body_bg_radius: 22, body_bg_pad_h: 28, body_bg_pad_top: 14, body_bg_pad_bottom: 14,
+            independent_effects: true, auto_fit: true, auto_center_v: false,
+            padding_top: 16, padding_bottom: 16, padding_left: 20, padding_right: 20,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['Christmas', 'Jesus', 'God', 'Lord', 'peace', 'joy', 'Amen'], '#FDE047', true),
+            anim_in_type: 'fade', anim_in_duration: 0.25, anim_out_type: 'none',
+        },
+        '🎄 北美圣诞03_雪夜木屋毛玻璃居中治愈卡_冰蓝重点词': {
+            _branch_kind: 'xiaohua',
+            type: 'textcard',
+            x: 70, y: 740, w: 940, h: 0,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: '',
+            body_text: 'If this Christmas feels heavy,\nremember Emmanuel means\nGod is right here with you.\nYou are deeply loved. Amen.',
+            footer_text: '',
+            fixed_text: false,
+            card_enabled: true, card_color: '#0F172A', card_opacity: 68, card_radius: 34,
+            card_blur_enabled: true, card_blur_amount: 16,
+            card_border_enabled: true, card_border_color: '#BAE6FD', card_border_width: 3, card_border_opacity: 85,
+            body_font_family: 'Plus Jakarta Sans', body_fontsize: 50, body_font_weight: 700, body_bold: true,
+            body_color: '#F8FAFC', body_align: 'center', body_valign: 'center', body_line_spacing: 16,
+            body_bg_enabled: false,
+            independent_effects: true, auto_fit: true, auto_center_v: true,
+            padding_top: 44, padding_bottom: 44, padding_left: 40, padding_right: 40,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['Christmas', 'Emmanuel', 'God', 'Jesus', 'loved', 'Amen'], '#7DD3FC', true),
+            anim_in_type: 'fade', anim_in_duration: 0.3, anim_out_type: 'none',
+        },
+        '🎄 北美圣诞04_天堂火漆羊皮金框_手写感温情短句': {
+            _branch_kind: 'xiaohua',
+            type: 'textcard',
+            x: 75, y: 980, w: 930, h: 0,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: '',
+            body_text: 'A Christmas whisper from Heaven:\nEvery empty chair at your table\nis held in God’s eternal love.\nPeace be with your heart. Amen.',
+            footer_text: '',
+            fixed_text: false,
+            card_enabled: true, card_color: '#FAF3E0', card_opacity: 96, card_radius: 26,
+            card_border_enabled: true, card_border_color: '#B45309', card_border_width: 4, card_border_opacity: 88,
+            body_font_family: 'Lora', body_fontsize: 48, body_font_weight: 700, body_bold: true,
+            body_color: '#291D12', body_align: 'center', body_valign: 'center', body_line_spacing: 16,
+            body_bg_enabled: false,
+            independent_effects: true, auto_fit: true, auto_center_v: true,
+            padding_top: 40, padding_bottom: 40, padding_left: 38, padding_right: 38,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['Christmas', 'Heaven', 'God’s', 'God', 'Jesus', 'Peace', 'Amen'], '#991B1B', true),
+            anim_in_type: 'fade', anim_in_duration: 0.3, anim_out_type: 'none',
+        },
+        '🎄 北美圣诞05_美式大引号左竖框三白条_圣诞金句钩子': {
+            _branch_kind: 'xiaohua',
+            type: 'textcard',
+            x: 65, y: 260, w: 950, h: 0,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: '',
+            body_text: 'Don’t scroll past this blessing:\nGod is crowning your year\nwith a Christmas miracle ✨🎄',
+            footer_text: '',
+            fixed_text: false, card_enabled: false, ph_card_deco: 'orange_quote_lframe',
+            card_border_color: '#DC2626', card_border_width: 7,
+            body_font_family: 'Montserrat', body_fontsize: 52, body_font_weight: 900, body_bold: true,
+            body_color: '#0F172A', body_align: 'left', body_valign: 'top', body_line_spacing: 16,
+            body_bg_enabled: true, body_bg_mode: 'inline', body_bg_color: '#FFFFFF', body_bg_opacity: 98,
+            body_bg_radius: 6, body_bg_pad_h: 22, body_bg_pad_top: 10, body_bg_pad_bottom: 10,
+            independent_effects: true, auto_fit: true, auto_center_v: false,
+            padding_top: 56, padding_bottom: 28, padding_left: 52, padding_right: 24,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['God', 'Jesus', 'Christmas', 'miracle', 'blessing', 'Amen'], '#B91C1C', true),
+            anim_in_type: 'fade', anim_in_duration: 0.25, anim_out_type: 'none',
+        },
+        '🎄 北美圣诞06_暖金白双层发光云团_圣诞家庭祝福签': {
+            _branch_kind: 'xiaohua',
+            type: 'textcard',
+            x: 60, y: 980, w: 960, h: 0,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: '',
+            body_text: 'May the light of Bethlehem\nfill your home with laughter,\nhealing, and God’s favor\nthis Christmas season. Amen.',
+            footer_text: '',
+            fixed_text: false, card_enabled: false, ph_card_deco: 'dual_glow_cloud',
+            card_color: '#FFFFFF', card_border_color: '#F59E0B', card_opacity: 95,
+            body_font_family: 'Playfair Display', body_fontsize: 54, body_font_weight: 800, body_bold: true,
+            body_color: '#1C1008', body_align: 'center', body_valign: 'top', body_line_spacing: 14,
+            body_bg_enabled: false,
+            independent_effects: true, auto_fit: true, auto_center_v: false,
+            padding_top: 38, padding_bottom: 38, padding_left: 36, padding_right: 36,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['Bethlehem', 'God’s', 'God', 'Jesus', 'Christmas', 'Amen'], '#B91C1C', true),
+            anim_in_type: 'fade', anim_in_duration: 0.28, anim_out_type: 'none',
+        },
+        '🇵🇭 菲律宾_连体白云朵底_墨绿衬线+Diyos深红 (PH-10)': {
+            _branch_kind: 'xiaohua',
+            type: 'textcard',
+            x: 60, y: 1020, w: 960, h: 0,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: '',
+            body_text: 'Isa ka sa pinapaboran\nng Diyos ngayong araw.\nMagbubukas ang Panginoon\nng malaking biyaya. Amen.',
+            footer_text: '',
+            fixed_text: false, card_enabled: false,
+            body_font_family: 'Playfair Display', body_fontsize: 58, body_font_weight: 800, body_bold: true,
+            body_color: '#064E3B', body_align: 'center', body_valign: 'top', body_line_spacing: 12,
+            body_bg_enabled: true, body_bg_mode: 'inline-joined', body_bg_color: '#FFFFFF', body_bg_opacity: 98,
+            body_bg_radius: 24, body_bg_pad_h: 28, body_bg_pad_top: 14, body_bg_pad_bottom: 14,
+            independent_effects: true, auto_fit: true, auto_center_v: false,
+            padding_top: 16, padding_bottom: 16, padding_left: 20, padding_right: 20,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['Diyos', 'Panginoon', 'Hesus', 'Jesus', 'God', 'Lord', 'Amen'], '#B91C1C', true),
+            anim_in_type: 'fade', anim_in_duration: 0.25, anim_out_type: 'none',
+        },
+        '🇵🇭 菲律宾_12万赞橙色大引号+左竖框三白条 (PH-27)': {
+            _branch_kind: 'xiaohua',
+            type: 'textcard',
+            x: 65, y: 240, w: 950, h: 0,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: '',
+            body_text: 'Huwag mo itong i-skip\nmay darating na biyaya\nmula sa Diyos ngayon ✨🙏',
+            footer_text: '',
+            fixed_text: false, card_enabled: false, ph_card_deco: 'orange_quote_lframe',
+            card_border_color: '#F97316', card_border_width: 7,
+            body_font_family: 'Montserrat', body_fontsize: 54, body_font_weight: 900, body_bold: true,
+            body_color: '#0F172A', body_align: 'left', body_valign: 'top', body_line_spacing: 16,
+            body_bg_enabled: true, body_bg_mode: 'inline', body_bg_color: '#FFFFFF', body_bg_opacity: 98,
+            body_bg_radius: 4, body_bg_pad_h: 22, body_bg_pad_top: 10, body_bg_pad_bottom: 10,
+            independent_effects: true, auto_fit: true, auto_center_v: false,
+            padding_top: 56, padding_bottom: 28, padding_left: 52, padding_right: 24,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['Diyos', 'Panginoon', 'Hesus', 'biyaya', 'Amen'], '#B91C1C', true),
+            anim_in_type: 'fade', anim_in_duration: 0.25, anim_out_type: 'none',
         },
     };
 
@@ -752,6 +870,162 @@
             anim_in_type: 'fade',
             anim_in_duration: 0.3,
             anim_out_type: 'none',
+        },
+        '🎄 圣诞祷告01_松绿烫金标题+雪白连体家庭平安夜祷告卡': {
+            _branch_kind: 'reels_prayer',
+            type: 'textcard',
+            x: 60, y: 230, w: 960, h: 1360,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: 'CHRISTMAS EVE\nFAMILY BLESSING',
+            body_text: 'Heavenly Father,\nThank You for the gift of Jesus tonight. Wrap our home in Your peace, protect every loved one near and far, and fill our hearts with Christmas joy and gratitude.\nIn Jesus’ holy name, Amen.',
+            footer_text: 'Type AMEN to bless your family 🎄🙏',
+            fixed_text: false,
+            card_enabled: true, card_color: '#FFFFFF', card_opacity: 95, card_radius: 36,
+            card_border_enabled: true, card_border_color: '#D97706', card_border_width: 4, card_border_opacity: 90,
+            title_font_family: 'Cinzel', title_fontsize: 58, title_font_weight: 900, title_bold: true, title_uppercase: true,
+            title_color: '#FDE68A', title_align: 'center', title_line_spacing: 10,
+            title_bg_enabled: true, title_bg_mode: 'block', title_bg_color: '#064E3B', title_bg_opacity: 100,
+            title_bg_radius: 22, title_bg_pad_h: 28, title_bg_pad_top: 16, title_bg_pad_bottom: 16,
+            body_font_family: 'Merriweather', body_fontsize: 45, body_font_weight: 700, body_bold: true,
+            body_color: '#1E293B', body_align: 'center', body_line_spacing: 16, body_bg_enabled: false,
+            footer_font_family: 'Inter', footer_fontsize: 35, footer_font_weight: 800, footer_bold: true,
+            footer_color: '#991B1B', footer_align: 'center', footer_bg_enabled: false,
+            independent_effects: true, auto_fit: true, auto_shrink: true, auto_center_v: true,
+            max_height: 1360, min_fontsize: 22, title_body_gap: 38, body_footer_gap: 32,
+            padding_top: 50, padding_bottom: 50, padding_left: 46, padding_right: 46,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['Heavenly Father', 'Jesus’', 'Jesus', 'Christmas', 'peace', 'Amen'], '#B91C1C', true),
+            anim_in_type: 'fade', anim_in_duration: 0.3, anim_out_type: 'none',
+        },
+        '🎄 圣诞祷告02_皇家红丝绒横幅+奶油连体三段式圣诞祝福卡': {
+            _branch_kind: 'reels_prayer',
+            type: 'textcard',
+            x: 55, y: 230, w: 970, h: 0,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: 'A CHRISTMAS MIRACLE\nPRAYER FOR YOUR HOME',
+            body_text: 'Lord Jesus, step into our home\nthis Christmas season.\nHeal every weary heart, restore\nour joy, and bless our new year.',
+            footer_text: 'Whisper AMEN & Share the Joy ✨',
+            fixed_text: false, card_enabled: false,
+            title_font_family: 'Montserrat', title_fontsize: 56, title_font_weight: 900, title_bold: true, title_uppercase: true,
+            title_color: '#FFFBEB', title_align: 'center', title_line_spacing: 10,
+            title_bg_enabled: true, title_bg_mode: 'inline-joined', title_bg_color: '#991B1B', title_bg_opacity: 98,
+            title_bg_radius: 22, title_bg_pad_h: 28, title_bg_pad_top: 14, title_bg_pad_bottom: 14,
+            body_font_family: 'Playfair Display', body_fontsize: 48, body_font_weight: 800, body_bold: true,
+            body_color: '#1C1008', body_align: 'center', body_line_spacing: 13,
+            body_bg_enabled: true, body_bg_mode: 'inline-joined', body_bg_color: '#FFFBEB', body_bg_opacity: 97,
+            body_bg_radius: 22, body_bg_pad_h: 26, body_bg_pad_top: 13, body_bg_pad_bottom: 13,
+            footer_font_family: 'Inter', footer_fontsize: 38, footer_font_weight: 800, footer_bold: true,
+            footer_color: '#FFFBEB', footer_align: 'center',
+            footer_bg_enabled: true, footer_bg_mode: 'inline-joined', footer_bg_color: '#14532D', footer_bg_opacity: 96,
+            footer_bg_radius: 18, footer_bg_pad_h: 22, footer_bg_pad_top: 10, footer_bg_pad_bottom: 10,
+            independent_effects: true, auto_fit: true, auto_center_v: true,
+            title_body_gap: 32, body_footer_gap: 28,
+            padding_top: 24, padding_bottom: 24, padding_left: 20, padding_right: 20,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['Lord Jesus', 'Jesus', 'Christmas', 'Heal', 'joy', 'Amen'], '#B91C1C', true),
+            anim_in_type: 'fade', anim_in_duration: 0.25, anim_out_type: 'none',
+        },
+        '🎄 圣诞祷告03_天堂火漆羊皮金框_圣诞守夜庇护代祷卡': {
+            _branch_kind: 'reels_prayer',
+            type: 'textcard',
+            x: 75, y: 245, w: 930, h: 1340,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: 'CHRISTMAS PRAYER\nOF COMFORT & HOPE',
+            body_text: 'Loving Father,\nHold close everyone missing someone at the Christmas table this year. Replace every tear with gentle comfort, surround us with Your angels, and remind us that Emmanuel is near.\nAmen.',
+            footer_text: 'Luke 2:14 · Peace on Earth 🕯️',
+            fixed_text: false,
+            card_enabled: true, card_color: '#FAF3E0', card_opacity: 96, card_radius: 28,
+            card_border_enabled: true, card_border_color: '#991B1B', card_border_width: 4, card_border_opacity: 88,
+            title_font_family: 'Cinzel', title_fontsize: 54, title_font_weight: 800, title_bold: true,
+            title_color: '#7F1D1D', title_align: 'center', title_line_spacing: 12, title_bg_enabled: false,
+            body_font_family: 'Lora', body_fontsize: 45, body_font_weight: 700, body_bold: true,
+            body_color: '#291D12', body_align: 'center', body_line_spacing: 18, body_bg_enabled: false,
+            footer_font_family: 'Cinzel', footer_fontsize: 34, footer_font_weight: 700, footer_bold: true,
+            footer_color: '#92400E', footer_align: 'center', footer_bg_enabled: false,
+            independent_effects: true, auto_fit: true, auto_shrink: true, auto_center_v: true,
+            max_height: 1340, min_fontsize: 22, title_body_gap: 40, body_footer_gap: 34,
+            padding_top: 54, padding_bottom: 54, padding_left: 48, padding_right: 48,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['Loving Father', 'Christmas', 'angels', 'Emmanuel', 'Jesus', 'Amen'], '#991B1B', true),
+            anim_in_type: 'fade', anim_in_duration: 0.3, anim_out_type: 'none',
+        },
+        '🎄 圣诞祷告04_圣夜教堂毛玻璃金边_以马内利恩典祷告卡': {
+            _branch_kind: 'reels_prayer',
+            type: 'textcard',
+            x: 75, y: 250, w: 930, h: 1340,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: 'SILENT NIGHT\nPRAYER OF PEACE',
+            body_text: 'Prince of Peace,\nAs Christmas lights glow softly tonight, calm every anxious mind in this house. Let the light of Bethlehem guide our steps and guard our sleep until morning.\nAmen.',
+            footer_text: 'Share this Christmas Peace 🌟',
+            fixed_text: false,
+            card_enabled: true, card_color: '#0B132B', card_opacity: 68, card_radius: 38,
+            card_blur_enabled: true, card_blur_amount: 16,
+            card_border_enabled: true, card_border_color: '#FBBF24', card_border_width: 3, card_border_opacity: 88,
+            title_font_family: 'Playfair Display', title_fontsize: 58, title_font_weight: 800, title_bold: true,
+            title_color: '#FDE68A', title_align: 'center', title_line_spacing: 12, title_bg_enabled: false,
+            body_font_family: 'Plus Jakarta Sans', body_fontsize: 45, body_font_weight: 600, body_bold: false,
+            body_color: '#F8FAFC', body_align: 'center', body_line_spacing: 18, body_bg_enabled: false,
+            footer_font_family: 'Inter', footer_fontsize: 34, footer_font_weight: 700, footer_bold: true,
+            footer_color: '#FCD34D', footer_align: 'center', footer_bg_enabled: false,
+            independent_effects: true, auto_fit: true, auto_shrink: true, auto_center_v: true,
+            max_height: 1340, min_fontsize: 22, title_body_gap: 40, body_footer_gap: 34,
+            padding_top: 54, padding_bottom: 54, padding_left: 48, padding_right: 48,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['Prince of Peace', 'Christmas', 'Bethlehem', 'Jesus', 'Amen'], '#FDE047', true),
+            anim_in_type: 'fade', anim_in_duration: 0.3, anim_out_type: 'none',
+        },
+        '🎄 圣诞祷告05_美式高赞钩子红标+紧贴白条快读圣诞祷告': {
+            _branch_kind: 'reels_prayer',
+            type: 'textcard',
+            x: 55, y: 215, w: 970, h: 0,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: 'STOP & PRAY THIS\nBEFORE CHRISTMAS DAY',
+            body_text: 'Father God, thank You for carrying us\nthrough every storm this year.\nOpen doors of favor, health, and\nabundant grace for my family. Amen.',
+            footer_text: 'Comment AMEN if you believe 🙏🎄',
+            fixed_text: false, card_enabled: false,
+            title_font_family: 'Montserrat', title_fontsize: 56, title_font_weight: 900, title_bold: true, title_uppercase: true,
+            title_color: '#FFFFFF', title_align: 'center', title_line_spacing: 10,
+            title_bg_enabled: true, title_bg_mode: 'inline-joined', title_bg_color: '#DC2626', title_bg_opacity: 98,
+            title_bg_radius: 22, title_bg_pad_h: 28, title_bg_pad_top: 14, title_bg_pad_bottom: 14,
+            body_font_family: 'Inter', body_fontsize: 46, body_font_weight: 800, body_bold: true,
+            body_color: '#0F172A', body_align: 'center', body_line_spacing: 14,
+            body_bg_enabled: true, body_bg_mode: 'inline', body_bg_color: '#FFFFFF', body_bg_opacity: 97,
+            body_bg_radius: 24, body_bg_pad_h: 24, body_bg_pad_top: 8, body_bg_pad_bottom: 8,
+            footer_font_family: 'Kalam', footer_fontsize: 38, footer_font_weight: 700, footer_bold: true,
+            footer_color: '#FDE047', footer_align: 'center', footer_bg_enabled: false,
+            footer_shadow_color: '#000000', footer_shadow_blur: 8,
+            independent_effects: true, auto_fit: true, auto_shrink: true, auto_center_v: true,
+            max_height: 1380, min_fontsize: 22, title_body_gap: 36, body_footer_gap: 30,
+            padding_top: 30, padding_bottom: 30, padding_left: 30, padding_right: 30,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['Father God', 'God', 'Jesus', 'favor', 'grace', 'Amen'], '#B91C1C', true),
+            anim_in_type: 'fade', anim_in_duration: 0.28, anim_out_type: 'none',
+        },
+        '🎄 圣诞祷告06_主教紫金将临期与新年盼望祝福祷告卡': {
+            _branch_kind: 'reels_prayer',
+            type: 'textcard',
+            x: 75, y: 250, w: 930, h: 1340,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: 'ADVENT & NEW YEAR\nBLESSING PRAYER',
+            body_text: 'Almighty God,\nCrown the closing days of this year with Your goodness. Let the Star of Bethlehem lead our household into a brand-new season of hope, healing, and divine protection.\nIn Jesus’ name, Amen.',
+            footer_text: 'Declare AMEN for 2027 Blessings ✨👑',
+            fixed_text: false,
+            card_enabled: true, card_color: '#1E1035', card_opacity: 90, card_radius: 34,
+            card_border_enabled: true, card_border_color: '#F59E0B', card_border_width: 3, card_border_opacity: 92,
+            title_font_family: 'Cinzel', title_fontsize: 54, title_font_weight: 900, title_bold: true, title_uppercase: true,
+            title_color: '#1E1035', title_align: 'center', title_line_spacing: 10,
+            title_bg_enabled: true, title_bg_mode: 'block', title_bg_color: '#FACC15', title_bg_opacity: 100,
+            title_bg_radius: 20, title_bg_pad_h: 26, title_bg_pad_top: 14, title_bg_pad_bottom: 14,
+            body_font_family: 'Lora', body_fontsize: 45, body_font_weight: 700, body_bold: true,
+            body_color: '#FEF3C7', body_align: 'center', body_line_spacing: 17, body_bg_enabled: false,
+            footer_font_family: 'Inter', footer_fontsize: 35, footer_font_weight: 700, footer_bold: true,
+            footer_color: '#FDE047', footer_align: 'center', footer_bg_enabled: false,
+            independent_effects: true, auto_fit: true, auto_shrink: true, auto_center_v: true,
+            max_height: 1340, min_fontsize: 22, title_body_gap: 38, body_footer_gap: 32,
+            padding_top: 50, padding_bottom: 50, padding_left: 46, padding_right: 46,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['Almighty God', 'Star of Bethlehem', 'Jesus’', 'Jesus', 'hope', 'Amen'], '#FDE047', true),
+            anim_in_type: 'fade', anim_in_duration: 0.3, anim_out_type: 'none',
         },
     };
 
@@ -1176,7 +1450,10 @@
                                 <option value="all">🌐 全部标签页</option>
                             </select>
                         </div>
-                        <div class="rop-group-title">🎨 小话专属样式模板</div>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;flex-wrap:wrap;">
+                            <div class="rop-group-title" style="margin:0;">🎨 小话专属样式模板</div>
+                            <button type="button" class="btn btn-secondary rop-btn" id="xh-quick-xmas" style="padding:2px 8px;font-size:10.5px;font-weight:700;background:linear-gradient(135deg,rgba(185,28,28,0.28),rgba(21,128,61,0.28));color:#fde68a;border:1px solid rgba(251,191,36,0.5);" title="一键切换并套用北美圣诞节大爆贴小话模板（连续点击可轮换6款）">🎄 圣诞节大爆贴</button>
+                        </div>
                         <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
                             <select id="xh-preset-select" class="rop-select" style="flex:1;min-width:140px;"></select>
                             <button type="button" class="btn btn-primary rop-btn" id="xh-apply-preset" style="padding:4px 10px;font-weight:700;" title="将所选小话模板应用到作用范围（自动保留各视频已有文案）">套用模板</button>
@@ -1344,15 +1621,27 @@
             const custom = _loadCustomPresets(XIAOHUA_STORAGE_KEY);
             sel.innerHTML = '';
 
-            const grpBuiltin = document.createElement('optgroup');
-            grpBuiltin.label = '✨ 内置爆款小话模板';
-            for (const name of Object.keys(BUILTIN_XIAOHUA_PRESETS)) {
-                const opt = document.createElement('option');
-                opt.value = name;
-                opt.textContent = name;
-                grpBuiltin.appendChild(opt);
-            }
-            sel.appendChild(grpBuiltin);
+            const allBuiltinKeys = Object.keys(BUILTIN_XIAOHUA_PRESETS);
+            const xmasKeys = allBuiltinKeys.filter(k => k.startsWith('🎄'));
+            const globalAbsorbedKeys = allBuiltinKeys.filter(k => k.startsWith('🇵🇭'));
+            const coreKeys = allBuiltinKeys.filter(k => !k.startsWith('🎄') && !k.startsWith('🇵🇭'));
+
+            const appendGroup = (label, keys) => {
+                if (!keys.length) return;
+                const grp = document.createElement('optgroup');
+                grp.label = label;
+                for (const name of keys) {
+                    const opt = document.createElement('option');
+                    opt.value = name;
+                    opt.textContent = name;
+                    grp.appendChild(opt);
+                }
+                sel.appendChild(grp);
+            };
+
+            appendGroup('✨ 北美爆款经典小话模板', coreKeys);
+            appendGroup(`🎄 圣诞节大爆贴 · 北美小话专区 (${xmasKeys.length}款)`, xmasKeys);
+            appendGroup(`🌍 海外高赞视觉吸收专区 (${globalAbsorbedKeys.length}款)`, globalAbsorbedKeys);
 
             const customKeys = Object.keys(custom);
             if (customKeys.length) {
@@ -1480,6 +1769,15 @@
             });
 
             q('#xh-apply-preset')?.addEventListener('click', () => this.applySelectedPresetToScope());
+
+            q('#xh-quick-xmas')?.addEventListener('click', () => {
+                const sel = q('#xh-preset-select');
+                const xmasKeys = Object.keys(BUILTIN_XIAOHUA_PRESETS).filter(k => k.startsWith('🎄'));
+                if (!sel || !xmasKeys.length) return;
+                const curIdx = xmasKeys.indexOf(sel.value);
+                sel.value = xmasKeys[(curIdx + 1) % xmasKeys.length];
+                this.applySelectedPresetToScope();
+            });
 
             q('#xh-save-preset')?.addEventListener('click', () => {
                 const ov = this._ensureCurrentTaskOverlay({ createIfMissing: true });
@@ -1952,7 +2250,10 @@
                                 <option value="all">🌐 全部标签页</option>
                             </select>
                         </div>
-                        <div class="rop-group-title">🙏 Reels 标题+正文祷告卡模板</div>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;flex-wrap:wrap;">
+                            <div class="rop-group-title" style="margin:0;">🙏 Reels 标题+正文祷告卡模板</div>
+                            <button type="button" class="btn btn-secondary rop-btn" id="rpc-quick-xmas" style="padding:2px 8px;font-size:10.5px;font-weight:700;background:linear-gradient(135deg,rgba(185,28,28,0.28),rgba(21,128,61,0.28));color:#fde68a;border:1px solid rgba(251,191,36,0.5);" title="一键切换并套用北美圣诞节大爆贴祷告卡模板（连续点击可轮换6款）">🎄 圣诞节大爆贴</button>
+                        </div>
                         <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
                             <select id="rpc-preset-select" class="rop-select" style="flex:1;min-width:140px;"></select>
                             <button type="button" class="btn btn-primary rop-btn" id="rpc-apply-preset" style="padding:4px 10px;font-weight:700;" title="套用祷告卡外观模板，自动保留每条视频各自的标题与正文文案">套用卡片</button>
@@ -2175,15 +2476,27 @@
             const custom = _loadCustomPresets(PRAYER_STORAGE_KEY);
             sel.innerHTML = '';
 
-            const grpCore = document.createElement('optgroup');
-            grpCore.label = '🙏 精选标题+正文祷告卡';
-            for (const name of Object.keys(BUILTIN_REELS_PRAYER_PRESETS)) {
-                const opt = document.createElement('option');
-                opt.value = name;
-                opt.textContent = name;
-                grpCore.appendChild(opt);
-            }
-            sel.appendChild(grpCore);
+            const allBuiltinKeys = Object.keys(BUILTIN_REELS_PRAYER_PRESETS);
+            const xmasKeys = allBuiltinKeys.filter(k => k.startsWith('🎄'));
+            const globalAbsorbedKeys = allBuiltinKeys.filter(k => k.startsWith('🇵🇭'));
+            const coreKeys = allBuiltinKeys.filter(k => !k.startsWith('🎄') && !k.startsWith('🇵🇭'));
+
+            const appendGroup = (label, keys) => {
+                if (!keys.length) return;
+                const grp = document.createElement('optgroup');
+                grp.label = label;
+                for (const name of keys) {
+                    const opt = document.createElement('option');
+                    opt.value = name;
+                    opt.textContent = name;
+                    grp.appendChild(opt);
+                }
+                sel.appendChild(grp);
+            };
+
+            appendGroup('🙏 北美精选标题+正文祷告卡', coreKeys);
+            appendGroup(`🎄 圣诞节大爆贴 · 北美圣诞祷告卡专区 (${xmasKeys.length}款)`, xmasKeys);
+            appendGroup(`🌍 海外高赞视觉吸收专区 (${globalAbsorbedKeys.length}款)`, globalAbsorbedKeys);
 
             const customKeys = Object.keys(custom);
             if (customKeys.length) {
@@ -2299,6 +2612,15 @@
             });
 
             q('#rpc-apply-preset')?.addEventListener('click', () => this.applySelectedPresetToScope());
+
+            q('#rpc-quick-xmas')?.addEventListener('click', () => {
+                const sel = q('#rpc-preset-select');
+                const xmasKeys = Object.keys(BUILTIN_REELS_PRAYER_PRESETS).filter(k => k.startsWith('🎄'));
+                if (!sel || !xmasKeys.length) return;
+                const curIdx = xmasKeys.indexOf(sel.value);
+                sel.value = xmasKeys[(curIdx + 1) % xmasKeys.length];
+                this.applySelectedPresetToScope();
+            });
 
             q('#rpc-save-preset')?.addEventListener('click', () => {
                 const ov = this._ensureCurrentTaskOverlay({ createIfMissing: true });

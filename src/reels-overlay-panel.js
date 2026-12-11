@@ -981,7 +981,11 @@ class ReelsOverlayPanel {
                                 <option value="warm_sunset_bokeh">🌇 落日暖阳大光斑漂浮</option>
                                 <option value="prismatic_glass_refraction">💎 幻彩棱镜光学色散光斑 (Ins极简爆款)</option>
                             </optgroup>
-                            <optgroup label="🎄 圣诞节限定点缀 (8款)">
+                            <optgroup label="🎄 圣诞节限定点缀 (12款)">
+                                <option value="xmas_frosted_cabin_window">🪟 北美木屋结霜雪窗框 + 暖琥珀烛光晕角 (不挡脸秒变平安夜)</option>
+                                <option value="xmas_hearth_fire_stockings">🔥 美式客厅壁炉暖焰 + 顶部松枝挂圣诞袜串灯框</option>
+                                <option value="xmas_advent_four_candles">🕯️ 将临期四支平安烛随进度逐一点亮框 (Hope·Peace·Joy·Love)</option>
+                                <option value="xmas_amen_cta_velvet_bar">🔔 底部美式圣诞 Amen 评论引导呼吸丝绒条 (文字可改)</option>
                                 <option value="xmas_corners_santa_gifts_lights">🎁 四角圣诞帽+金挂饰+双绿礼盒+底串灯 (FB 17314655同款)</option>
                                 <option value="xmas_garland_santa_hats_header">🎅 顶部圣诞松枝+双帽+Merry Christmas金标框 (FB 13415392同款)</option>
                                 <option value="xmas_garland_candy_lights">🎄 圣诞松枝暖灯顶饰+拐杖糖角花 (FB同款)</option>
@@ -1131,9 +1135,12 @@ class ReelsOverlayPanel {
 
                     <!-- 🎨 滚动字幕样式预设（全量 sc-01 ~ sc-214） -->
                     <div class="rop-scroll-preset-card">
-                        <div style="font-size:11px;font-weight:700;color:#7dd3fc;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;">
-                            <span id="rop-scroll-style-preset-heading">🎨 滚动字幕样式预设 (sc-01 ~ sc-214)</span>
-                            <button type="button" id="rop-scroll-style-picker-btn" class="rop-btn" style="padding:2px 8px;font-size:11px;font-weight:700;background:linear-gradient(135deg,#0284c7,#2563eb);color:#ffffff;border:1px solid rgba(125,211,252,0.45);border-radius:5px;cursor:pointer;" title="打开大气全景滚动字幕样式预览弹窗库">🎨 样式库预览</button>
+                        <div style="font-size:11px;font-weight:700;color:#7dd3fc;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
+                            <span id="rop-scroll-style-preset-heading">🎨 滚动字幕样式预设 (sc-01 ~ sc-304)</span>
+                            <div style="display:flex;gap:4px;align-items:center;">
+                                <button type="button" class="rop-btn rop-scroll-style-xmas-btn" style="padding:2px 8px;font-size:11px;font-weight:700;background:linear-gradient(135deg,rgba(185,28,28,0.42),rgba(21,128,61,0.38));color:#fef08a;border:1px solid rgba(248,113,113,0.65);border-radius:5px;cursor:pointer;" title="一键打开「🎄 圣诞滚动专区」（含圣诞船/圣诞羊/圣诞糖/圣诞帽逐行跟随胶囊与40+款圣诞长卡）">🎄 圣诞滚动专区</button>
+                                <button type="button" id="rop-scroll-style-picker-btn" class="rop-btn" style="padding:2px 8px;font-size:11px;font-weight:700;background:linear-gradient(135deg,#0284c7,#2563eb);color:#ffffff;border:1px solid rgba(125,211,252,0.45);border-radius:5px;cursor:pointer;" title="打开大气全景滚动字幕样式预览弹窗库">🎨 样式库预览</button>
+                            </div>
                         </div>
                         <div style="display:flex;gap:4px;align-items:center;">
                             <select id="rop-scroll-style-preset-select" class="rop-select" style="flex:1;min-width:0;font-size:11px;">
@@ -1853,7 +1860,27 @@ class ReelsOverlayPanel {
                                     <div style="display:flex;align-items:center;gap:6px;">
                                         <input type="checkbox" id="rop-scroll-tw-row-icon-enabled">
                                         <select id="rop-scroll-tw-row-icon-kind" class="rop-select" style="flex:1;">
-                                            <option value="christmas_tree">🎄 小圣诞树 (PH-09)</option>
+                                            <option value="christmas_tree">🎄 小圣诞树 (PH-09/圣诞)</option>
+                                            <option value="jingle_bell">🔔 鎏金双铃结 (圣诞爆贴)</option>
+                                            <option value="xmas_gingerbread">🍪 糖霜姜饼人 (圣诞爆贴)</option>
+                                            <option value="xmas_snowman_scarf">⛄ 红围巾雪人 (圣诞爆贴)</option>
+                                            <option value="santa_feather">🎅 红丝绒圣诞帽 (圣诞爆贴)</option>
+                                            <option value="snowflake_wand">❄️ 冰晶雪花魔棒 (圣诞爆贴)</option>
+                                            <option value="xmas_bethlehem_star">🌟 伯利恒圣星 (平安夜)</option>
+                                            <option value="xmas_grace_sailboat">⛵ 圣夜彩灯恩典帆船 (圣诞船)</option>
+                                            <option value="xmas_noah_peace_ark">🚢 诺亚圣诞和平灯船 (圣诞船)</option>
+                                            <option value="xmas_santa_bell_lamb">🐑 圣诞红帽金铃小绵羊 (圣诞羊)</option>
+                                            <option value="xmas_bethlehem_scarf_lamb">🐑 伯利恒围巾牧羊小羔羊 (圣诞羊)</option>
+                                            <option value="xmas_swirl_lollipop">🍭 圣诞红绿漩涡棒棒糖 (圣诞糖)</option>
+                                            <option value="xmas_double_candy_heart">🍬 冬青蝴蝶结双拐杖糖 (圣诞糖)</option>
+                                            <option value="xmas_pom_bell_santa_hat">🎅 金铃摇摆毛球大圣诞帽 (圣诞帽)</option>
+                                            <option value="xmas_candy_surprise_sack">🎁 圣诞帽惊喜糖果礼袋 (圣诞礼)</option>
+                                            <option value="xmas_na_cathedral_star_lantern">🌟 北美教堂彩窗星灯 (北美圣夜)</option>
+                                            <option value="xmas_na_nativity_holy_manger">👶 伯利恒圣婴圣光马槽 (北美圣夜)</option>
+                                            <option value="xmas_na_magi_gold_chest">👑 三博士黄金圣礼宝盒 (主显节)</option>
+                                            <option value="xmas_na_polar_express_train">🚂 极地圣诞蒸汽小火车 (北美家庭)</option>
+                                            <option value="xmas_na_heaven_wax_letter">💌 天堂火漆圣诞来信 (北美爆款)</option>
+                                            <option value="xmas_na_golden_retriever_pup">🐶 圣诞鹿角小金毛犬 (北美萌宠)</option>
                                             <option value="rose">🌹 红玫瑰 (PH-16)</option>
                                             <option value="ph_cross_red_candle">🕯️ 十字红蜡烛</option>
                                             <option value="golden_cross_halo_rays">✝️ 圣光金十字</option>
@@ -1900,6 +1927,20 @@ class ReelsOverlayPanel {
                                         <option value="snowflake_wand">❄️ 晶莹冰雪魔杖</option>
                                         <option value="santa_feather">🎅 圣诞红金绒毛笔</option>
                                         <option value="jingle_bell">🔔 圣诞金铃铛</option>
+                                        <option value="xmas_grace_sailboat">⛵ 圣夜彩灯恩典帆船</option>
+                                        <option value="xmas_noah_peace_ark">🚢 诺亚圣诞和平灯船</option>
+                                        <option value="xmas_santa_bell_lamb">🐑 圣诞红帽金铃小绵羊</option>
+                                        <option value="xmas_bethlehem_scarf_lamb">🐑 伯利恒围巾牧羊小羔羊</option>
+                                        <option value="xmas_swirl_lollipop">🍭 圣诞红绿漩涡棒棒糖</option>
+                                        <option value="xmas_double_candy_heart">🍬 冬青蝴蝶结双拐杖糖</option>
+                                        <option value="xmas_pom_bell_santa_hat">🎅 金铃摇摆毛球大圣诞帽</option>
+                                        <option value="xmas_candy_surprise_sack">🎁 圣诞帽惊喜糖果礼袋</option>
+                                        <option value="xmas_na_cathedral_star_lantern">🌟 北美教堂彩窗伯利恒星灯</option>
+                                        <option value="xmas_na_nativity_holy_manger">👶 伯利恒圣婴圣光马槽</option>
+                                        <option value="xmas_na_magi_gold_chest">👑 东方三博士黄金圣礼宝盒</option>
+                                        <option value="xmas_na_polar_express_train">🚂 北美极地圣诞蒸汽小火车</option>
+                                        <option value="xmas_na_heaven_wax_letter">💌 天堂火漆金十字圣诞来信</option>
+                                        <option value="xmas_na_golden_retriever_pup">🐶 圣诞鹿角金铃小金毛犬</option>
                                         <option value="us_flag_shield">🇺🇸 美国星条旗荣耀盾徽</option>
                                         <option value="purple_heart_medal">🎖️ 紫心英勇勋章笔</option>
                                         <option value="bald_eagle_crest">🦅 美国白头海雕金章</option>
@@ -4460,6 +4501,13 @@ class ReelsOverlayPanel {
             scrollStylePickerBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 this._openScrollStylePresetPicker(scrollStylePickerBtn);
+            });
+        }
+        const scrollStyleXmasBtn = this.container.querySelector('.rop-scroll-style-xmas-btn');
+        if (scrollStyleXmasBtn) {
+            scrollStyleXmasBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this._openScrollStylePresetPicker(scrollStyleXmasBtn, '__christmas__');
             });
         }
         if (scrollStyleSaveBtn) {
@@ -10081,7 +10129,7 @@ class ReelsOverlayPanel {
         this._refreshScrollStylePresetSelect('');
     }
 
-    _openScrollStylePresetPicker(anchorEl) {
+    _openScrollStylePresetPicker(anchorEl, initialGroup = 'all') {
         const existing = document.getElementById('rop-scroll-style-picker-popover');
         if (existing) {
             if (typeof existing._disposeScrollPicker === 'function') existing._disposeScrollPicker();
@@ -10104,7 +10152,7 @@ class ReelsOverlayPanel {
         const favorites = loadFavs();
 
         const deriveItemMeta = (id, name, category, st) => {
-            const hay = `${id} ${name} ${category} ${st.bg_style || ''} ${st.bg_bookmark_style || ''} ${st.bg_top_mascot || ''}`.toLowerCase();
+            const hay = `${id} ${name} ${category} ${st.bg_style || ''} ${st.bg_bookmark_style || ''} ${st.bg_top_mascot || ''} ${st.scroll_tw_row_icon_kind || ''}`.toLowerCase();
             const numMatch = String(id).match(/^sc-(\d+)$/i);
             const num = numMatch ? Number(numMatch[1]) : 0;
             const flags = new Set();
@@ -10229,15 +10277,18 @@ class ReelsOverlayPanel {
         };
 
         const currentActiveKey = this._selectedOv?.scroll_style_preset_id || '';
-        let selectedItem = items.find(it => it.key === currentActiveKey)
-            || items.find(it => it.id === 'sc-49')
-            || items[0]
-            || null;
-        let activeGroup = 'all';
+        let selectedItem = items.find(it => it.key === currentActiveKey) || null;
+        let activeGroup = initialGroup || 'all';
+        if (activeGroup === '__christmas__' && (!selectedItem || !selectedItem.isChristmas)) {
+            selectedItem = items.find(it => it.id === 'sc-297') || items.find(it => it.isChristmas) || selectedItem;
+        }
+        if (!selectedItem) {
+            selectedItem = items.find(it => it.id === 'sc-49') || items[0] || null;
+        }
         let activeFlag = '';
         let searchQuery = '';
         let stageScene = 'sanctuary';
-        let activeScriptKey = 'prayer_en';
+        let activeScriptKey = activeGroup === '__christmas__' ? 'christmas_en' : 'prayer_en';
         let customTitleText = this._selectedOv?.scroll_title || '';
         let customBodyText = '';
         let titleOnlyMode = false;
@@ -10729,6 +10780,11 @@ class ReelsOverlayPanel {
             closeModal();
         });
 
+        if (activeGroup !== 'all') {
+            modal.querySelectorAll('.rsl-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.group === activeGroup));
+            modal.querySelectorAll('[data-script]').forEach(b => b.classList.toggle('active', b.dataset.script === activeScriptKey));
+            applyFilterAndSearch();
+        }
         syncStageDetails();
         if (typeof requestAnimationFrame === 'function') {
             const loopStage = (now) => {
@@ -11673,6 +11729,7 @@ class ReelsOverlayPanel {
 
         let customHtml = '';
         let phBuiltInHtml = '';
+        let xmasBuiltInHtml = '';
         let builtInHtml = '';
         const builtInKeys = window.REELS_BUILTIN_OVERLAY_GROUP_PRESETS ? Object.keys(window.REELS_BUILTIN_OVERLAY_GROUP_PRESETS) : [];
 
@@ -11684,17 +11741,36 @@ class ReelsOverlayPanel {
             const safeName = this._esc(name);
             const optHtml = `<option value="${safeName}">${safeName} (${count}层)</option>`;
             if (isBuiltin && (name.includes('🇵🇭') || name.startsWith('PH-'))) phBuiltInHtml += optHtml;
+            else if (isBuiltin && this._isChristmasOverlayPreset(name, data)) xmasBuiltInHtml += optHtml;
             else if (isBuiltin) builtInHtml += optHtml;
             else customHtml += optHtml;
         }
 
         let finalHtml = '<option value="">-- 选择预设 --</option>';
         if (phBuiltInHtml) finalHtml += `<optgroup label="📂 🇵🇭 菲律宾效果">${phBuiltInHtml}</optgroup>`;
+        if (xmasBuiltInHtml) finalHtml += `<optgroup label="🎄 圣诞节大爆贴">${xmasBuiltInHtml}</optgroup>`;
         if (builtInHtml) finalHtml += `<optgroup label="内置预设">${builtInHtml}</optgroup>`;
         if (customHtml) finalHtml += `<optgroup label="我的预设">${customHtml}</optgroup>`;
         
         select.innerHTML = finalHtml;
         if (current && presets[current]) select.value = current;
+    }
+
+    _isChristmasOverlayPreset(name, data) {
+        const titleStr = String(name || '');
+        if (/(圣诞|平安夜|圣夜|冬青|姜饼|拐杖糖|伯利恒)/.test(titleStr) || /[🎄🎅⛄🦌🍪]/.test(titleStr)) {
+            return true;
+        }
+        const layers = Array.isArray(data) ? data : (Array.isArray(data?.layers) ? data.layers : []);
+        return layers.some(l => {
+            if (!l || typeof l !== 'object') return false;
+            const iconId = String(l.sticker_icon || '');
+            const rowIconId = String(l.scroll_tw_row_icon_enabled ? (l.scroll_tw_row_icon_kind || '') : '');
+            const boardId = String(l.scroll_board_style || l.card_brush_style || '');
+            return /^(christmas_|xmas_|santa_|jingle_bell|snowflake_wand)/i.test(iconId)
+                || /^(christmas_|xmas_|santa_|jingle_bell|snowflake_wand)/i.test(rowIconId)
+                || /(xmas|christmas)/i.test(boardId);
+        });
     }
 
     async _updateOverlayGroupPreset() {
@@ -12717,6 +12793,7 @@ class ReelsOverlayPanel {
         const catStats = { '文字卡片': 0, '艺术笔刷': 0, '纯文本': 0, '滚动字幕': 0, '媒体覆层': 0, '双栏对比': 0, '遮罩蒙版': 0 };
         let fullCount = 0;
         let noFullCount = 0;
+        let xmasCount = 0;
         const customGroupsMap = {};
         let customTotalCount = 0;
         let builtinTotalCount = 0;
@@ -12729,6 +12806,9 @@ class ReelsOverlayPanel {
                 customTotalCount++;
                 const g = String(data?.meta?.category || data?.category || '我的预设').trim() || '我的预设';
                 customGroupsMap[g] = (customGroupsMap[g] || 0) + 1;
+            }
+            if (this._isChristmasOverlayPreset(name, data)) {
+                xmasCount++;
             }
 
             const cat = this._detectPresetCategory(name, data);
@@ -12813,6 +12893,7 @@ class ReelsOverlayPanel {
                             <!-- 类型分类 -->
                             <div class="rop-tab-group">
                                 ${(catStats['🇵🇭 菲律宾效果'] || 0) > 0 ? `<button class="rop-gallery-tab" data-filter="cat-ph" style="border-color:rgba(56,189,248,0.55);color:#bae6fd;font-weight:700;">📂 🇵🇭 菲律宾效果 <span class="rop-tab-num">${catStats['🇵🇭 菲律宾效果']}</span></button>` : ''}
+                                ${xmasCount > 0 ? `<button class="rop-gallery-tab" data-filter="xmas-all" style="border-color:rgba(248,113,113,0.55);color:#fef08a;font-weight:700;">🎄 圣诞节大爆贴 <span class="rop-tab-num">${xmasCount}</span></button>` : ''}
                                 <button class="rop-gallery-tab" data-filter="cat-card">文字卡片 <span class="rop-tab-num">${catStats['文字卡片'] || 0}</span></button>
                                 <button class="rop-gallery-tab" data-filter="cat-brush">艺术笔刷 <span class="rop-tab-num">${catStats['艺术笔刷'] || 0}</span></button>
                                 <button class="rop-gallery-tab" data-filter="cat-text">纯文本 <span class="rop-tab-num">${catStats['纯文本'] || 0}</span></button>
@@ -12848,6 +12929,7 @@ class ReelsOverlayPanel {
                             <select class="rop-sidebar-group-select" id="rop-sidebar-group-select" title="按分组筛选左侧列表与右侧预设">
                                 <option value="all">全部分组 (${Object.keys(presets).length})</option>
                                 ${(catStats['🇵🇭 菲律宾效果'] || 0) > 0 ? `<option value="cat-ph">📂 🇵🇭 菲律宾效果 (${catStats['🇵🇭 菲律宾效果']}套)</option>` : ''}
+                                ${xmasCount > 0 ? `<option value="xmas-all">🎄 圣诞节大爆贴 (${xmasCount}套)</option>` : ''}
                                 <option value="builtin">内置预设 (${builtinTotalCount})</option>
                                 <option value="custom">全部我的预设 (${customTotalCount})</option>
                                 ${userDefinedGroups.map(g => `<option value="group-${escAttr(g)}">📁 ${escAttr(g)} (${customGroupsMap[g]}套)</option>`).join('')}
@@ -13013,6 +13095,7 @@ class ReelsOverlayPanel {
                 else if (filter === 'builtin') card.style.display = card.classList.contains('builtin-card') ? '' : 'none';
                 else if (filter === 'fullscreen-yes') card.style.display = card.getAttribute('data-fullscreen') === 'yes' ? '' : 'none';
                 else if (filter === 'fullscreen-no') card.style.display = card.getAttribute('data-fullscreen') === 'no' ? '' : 'none';
+                else if (filter === 'xmas-all') card.style.display = card.getAttribute('data-xmas') === 'yes' ? '' : 'none';
                 else if (filter.startsWith('cat-')) card.style.display = card.getAttribute('data-category') === filter ? '' : 'none';
                 else if (isGroupFilter) card.style.display = (card.getAttribute('data-group') === targetGroup) ? '' : 'none';
                 else card.style.display = 'none';
@@ -13023,6 +13106,7 @@ class ReelsOverlayPanel {
                 else if (filter === 'builtin') item.style.display = item.classList.contains('builtin-item') ? '' : 'none';
                 else if (filter === 'fullscreen-yes') item.style.display = item.getAttribute('data-fullscreen') === 'yes' ? '' : 'none';
                 else if (filter === 'fullscreen-no') item.style.display = item.getAttribute('data-fullscreen') === 'no' ? '' : 'none';
+                else if (filter === 'xmas-all') item.style.display = item.getAttribute('data-xmas') === 'yes' ? '' : 'none';
                 else if (filter.startsWith('cat-')) item.style.display = item.getAttribute('data-category') === filter ? '' : 'none';
                 else if (isGroupFilter) item.style.display = (item.getAttribute('data-group') === targetGroup) ? '' : 'none';
                 else item.style.display = 'none';
@@ -13107,6 +13191,7 @@ class ReelsOverlayPanel {
             const catInfo = this._getCategoryMeta(category);
             
             const isFullscreen = this._hasFullscreenOverlay(name, data);
+            const isXmas = this._isChristmasOverlayPreset(name, data);
             
             const presetGroup = isBuiltin ? '内置预设' : (String(meta.category || data.category || '我的预设').trim() || '我的预设');
             
@@ -13116,12 +13201,14 @@ class ReelsOverlayPanel {
             card.className = `rop-gallery-card ${isBuiltin ? 'builtin-card' : 'custom-card'}`;
             card.setAttribute('data-category', `cat-${catInfo.key}`);
             card.setAttribute('data-fullscreen', isFullscreen ? 'yes' : 'no');
+            card.setAttribute('data-xmas', isXmas ? 'yes' : 'no');
             card.setAttribute('data-group', presetGroup);
             
             const sideItem = document.createElement('div');
             sideItem.className = `rop-gallery-sidebar-item ${isBuiltin ? 'builtin-item' : 'custom-item'}`;
             sideItem.setAttribute('data-category', `cat-${catInfo.key}`);
             sideItem.setAttribute('data-fullscreen', isFullscreen ? 'yes' : 'no');
+            sideItem.setAttribute('data-xmas', isXmas ? 'yes' : 'no');
             sideItem.setAttribute('data-group', presetGroup);
             sideItem.innerHTML = `<span class="rop-sidebar-cat-pill cat-${catInfo.key}">${catInfo.shortLabel}</span><span style="overflow:hidden;text-overflow:ellipsis;">${escAttr(name)}</span>`;
             sideItem.title = name;
@@ -14931,7 +15018,7 @@ function _ensureIntroOverlayOnCanvas(videoCanvas, linkedOverlayPanel, opts = {})
 }
 const INTRO_REVEAL_LAYOUT_SET = new Set([
     'curtain_reveal', 'blinds_reveal', 'doors_reveal', 'frost_wipe', 'iris_spotlight', 'gift_scroll_reveal', 'black_reveal', 'eagle_ink_reveal', 'flag_reveal', 'cardinal_reveal', 'dove_flight_reveal', 'paper_reveal',
-    'glitch_reveal', 'film_burn_reveal', 'polaroid_reveal', 'prism_reveal', 'cloud_reveal',
+    'glitch_reveal', 'film_burn_reveal', 'polaroid_reveal', 'prism_reveal', 'cloud_reveal', 'xmas_story_reveal',
 ]);
 const INTRO_REVEAL_STYLE_TO_LAYOUT = {
     part_center: 'curtain_reveal',
@@ -15000,6 +15087,14 @@ const INTRO_REVEAL_STYLE_TO_LAYOUT = {
     cloud_part_golden: 'cloud_reveal',
     cloud_part_rose: 'cloud_reveal',
     cloud_part_iris_fast: 'cloud_reveal',
+    xmas_boat_voyage: 'xmas_story_reveal',
+    xmas_lamb_meadow: 'xmas_story_reveal',
+    xmas_candy_unbox: 'xmas_story_reveal',
+    xmas_hat_lift: 'xmas_story_reveal',
+    xmas_polar_train: 'xmas_story_reveal',
+    xmas_heaven_letter: 'xmas_story_reveal',
+    xmas_advent_door: 'xmas_story_reveal',
+    xmas_cathedral_star: 'xmas_story_reveal',
 };
 const INTRO_REVEAL_CAT_BY_LAYOUT = {
     curtain_reveal: 'curtain',
@@ -15019,6 +15114,7 @@ const INTRO_REVEAL_CAT_BY_LAYOUT = {
     polaroid_reveal: 'polaroid',
     prism_reveal: 'prism',
     cloud_reveal: 'clouds',
+    xmas_story_reveal: 'xmas_story',
 };
 const INTRO_BADGE_BY_LAYOUT = {
     kinetic_stack: '⚡白黄斜体',
@@ -15039,6 +15135,7 @@ const INTRO_BADGE_BY_LAYOUT = {
     polaroid_reveal: '📸拍立得/杂志',
     prism_reveal: '💎水晶棱镜',
     cloud_reveal: '☁️穿云而出',
+    xmas_story_reveal: '🎄圣诞主题揭幕',
     neon_bulb_digit: '💡霓虹发光数字',
     luxury_light_show: '✨高定光影秀',
     nye_kinetic_reveal: '🎇跨年2027创意',
@@ -15064,7 +15161,9 @@ function _applyIntroCategoryFilterOnContainer(container, cat = 'all', searchQuer
     container.querySelectorAll('.rdp-intro-preset-btn').forEach(btn => {
         const btnCat = btn.dataset.introCat || 'curtain';
         const isNew = btn.dataset.introNew === '1';
-        const catOk = activeCat === 'all' || (activeCat === 'featured_new' ? isNew : btnCat === activeCat);
+        const isXmas = btn.dataset.introXmas === '1';
+        const catOk = activeCat === 'all'
+            || (activeCat === 'featured_new' ? isNew : (activeCat === 'christmas_all' ? isXmas : btnCat === activeCat));
         const haystack = (btn.dataset.introSearch || btn.textContent || '').toLowerCase();
         const searchOk = tokens.length === 0 || tokens.every(tok => haystack.includes(tok));
         const visible = catOk && searchOk;
@@ -16208,6 +16307,14 @@ const FEATURED_NEW_INTRO_ORDER = new Map([
     'faith_cathedral_rose_stain_2027',
     'nye_interstellar_halo_lens_2027',
     'xmas_swarovski_chandelier_2027',
+    'xmas_polar_train_reveal',
+    'xmas_heaven_letter_reveal',
+    'xmas_advent_door_today_reveal',
+    'xmas_cathedral_star_reveal',
+    'xmas_boat_harbor_reveal',
+    'xmas_lamb_snow_reveal',
+    'xmas_candy_ribbon_reveal',
+    'xmas_santa_hat_pop_reveal',
     'nye_chanel_gold_embroidery_2027',
     'nye_kintsugi_gold_veins_2027',
     'nye_silk_chiffon_veil_2027',
@@ -16259,14 +16366,23 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
     const visibleIntroEntries = _sortIntroEntriesForPicker(
         Object.entries(introPresets).filter(([, cfg]) => cfg && !cfg.hiddenFromIntroPicker)
     );
-    const catCounts = { all: visibleIntroEntries.length, featured_new: 0 };
-    visibleIntroEntries.forEach(([, cfg]) => {
+    const isChristmasIntroEntry = (id, cfg) => Boolean(
+        cfg && (
+            cfg.intro_category === 'xmas_story'
+            || /(?:xmas|christmas|圣诞|平安夜|冬青|雪橇|伯利恒)/i.test(`${id} ${cfg.name || ''} ${cfg.tag || ''} ${cfg.intro_curtain_theme || ''}`)
+        )
+    );
+    const catCounts = { all: visibleIntroEntries.length, featured_new: 0, christmas_all: 0 };
+    visibleIntroEntries.forEach(([id, cfg]) => {
         if (cfg.intro_is_new) catCounts.featured_new += 1;
+        if (isChristmasIntroEntry(id, cfg)) catCounts.christmas_all += 1;
         const cat = cfg.intro_category || (cfg.intro_layout === 'ring' ? 'ring' : 'curtain');
         catCounts[cat] = (catCounts[cat] || 0) + 1;
     });
     const introCategories = [
         ['all', '✨ 全部'],
+        ['christmas_all', '🎄 圣诞开场'],
+        ['xmas_story', '🎅 糖/帽/船/羊'],
         ['featured_new', '🆕 近期上新'],
         ['nye_2027', '✨ 高奢光影·跨年圣诞'],
         ['black', '🖤 黑场开场'],
@@ -16331,12 +16447,13 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
         const pairedTitle = pairedId ? (audioTrackNameById[pairedId] || '') : '';
         const titleAttr = pairedTitle ? ` title="推荐配乐: ${pairedTitle.replace(/"/g, '&quot;')}"` : '';
         const isNewFlag = cfg.intro_is_new ? '1' : '0';
+        const isXmasFlag = isChristmasIntroEntry(id, cfg) ? '1' : '0';
         const newBadge = cfg.intro_is_new ? '<span class="rdp-intro-new-pill">NEW</span>' : '';
-        const catAlias = cat === 'dove' ? '鸽子 扑翅飞过 dove' : (cat === 'black' ? '黑场 遮罩 剪映' : '');
+        const catAlias = cat === 'dove' ? '鸽子 扑翅飞过 dove' : (cat === 'black' ? '黑场 遮罩 剪映' : (cat === 'xmas_story' ? '圣诞糖 圣诞帽 圣诞船 圣诞羊 帆船 小绵羊 拐杖糖' : ''));
         const searchStr = [id, cfg.name, cfg.tag, cfg.intro_curtain_style, cfg.intro_center_text, cat, introCatLabelById[cat], catAlias, pairedTitle]
             .filter(Boolean).join(' ').replace(/"/g, '&quot;');
         return `
-        <button type="button" class="rdp-intro-preset-btn" data-intro-preset="${id}" data-intro-cat="${cat}" data-intro-new="${isNewFlag}" data-intro-search="${searchStr}"${titleAttr}>
+        <button type="button" class="rdp-intro-preset-btn" data-intro-preset="${id}" data-intro-cat="${cat}" data-intro-new="${isNewFlag}" data-intro-xmas="${isXmasFlag}" data-intro-search="${searchStr}"${titleAttr}>
             <span class="rdp-intro-preset-title">${cfg.name}${newBadge}</span>
             <span class="rdp-intro-preset-tag">${cfg.tag || ''}${pairedTitle ? ` · ♪` : ''}</span>
         </button>
@@ -16528,6 +16645,16 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
                                     <option value="flag_usa_sweep">🇺🇸 美国星条旗迎风拂开</option>
                                     <option value="flag_usa_part">🗽 美国双开星条旗礼堂揭幕</option>
                                     <option value="flag_canada_sweep">🇨🇦 加拿大红枫国旗迎风拂开</option>
+                                </optgroup>
+                                <optgroup label="🎄 圣诞船 / 圣诞羊 / 圣诞糖 / 圣诞帽 / 北美特快 (主题揭幕)">
+                                    <option value="xmas_polar_train">🚂 极地特快蒸汽小火车破雪拉幕开场</option>
+                                    <option value="xmas_heaven_letter">💌 天堂火漆圣诞来信拆封飞金粉开场</option>
+                                    <option value="xmas_advent_door">🗓️ 北美降临节日历烫金门开场 (自动当天日期)</option>
+                                    <option value="xmas_cathedral_star">🌟 北美教堂彩窗伯利恒星灯绽放揭幕</option>
+                                    <option value="xmas_boat_voyage">⛵ 圣夜彩灯圣诞船破雾驶来揭幕</option>
+                                    <option value="xmas_lamb_meadow">🐑 圣诞红帽小羊踏雪摇铃揭幕</option>
+                                    <option value="xmas_candy_unbox">🍬 双拐杖糖丝带旋开甜蜜揭幕</option>
+                                    <option value="xmas_hat_lift">🎅 绒球大圣诞帽掀开金雪揭幕</option>
                                 </optgroup>
                                 <optgroup label="🕊️ 圣诞信鸽 / 圣洁白鸽 (真扑翅)">
                                     <option value="dove_xmas_mail">🕊️ 圣诞帽子叼信白鸽扑翅飞过 (真扑翅)</option>

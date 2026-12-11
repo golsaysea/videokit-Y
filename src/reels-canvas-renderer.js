@@ -743,6 +743,22 @@ const _XMAS_2026_TREND_ICONS = [
     { id: 'xmas_snowy_cabin', emoji: '🏔️', label: '雪顶暖灯小木屋', category: '萌物人物', accent: '#F97316' },
     { id: 'xmas_nutcracker_drum', emoji: '🥁', label: '胡桃夹子金红军鼓', category: '圣诞经典', accent: '#B91C1C' },
     { id: 'santa_hat', emoji: '🎅', label: '绒边圣诞帽游标', category: '萌物人物', accent: '#E11D48' },
+    // ── ⛵ 圣诞船 / 🐑 圣诞羊 / 🍬 圣诞糖 / 🎅 圣诞帽 全新 8 款动态爆贴图标（贴纸+笔尖+逐行跟随+开场四模块互通） ──
+    { id: 'xmas_grace_sailboat', emoji: '⛵', label: '圣夜彩灯恩典帆船', category: '圣夜信仰', accent: '#FACC15' },
+    { id: 'xmas_noah_peace_ark', emoji: '🚢', label: '诺亚圣诞和平灯船', category: '圣夜信仰', accent: '#38BDF8' },
+    { id: 'xmas_santa_bell_lamb', emoji: '🐑', label: '圣诞红帽金铃小绵羊', category: '萌物人物', accent: '#EF4444' },
+    { id: 'xmas_bethlehem_scarf_lamb', emoji: '🐑', label: '伯利恒围巾牧羊小羔羊', category: '圣夜信仰', accent: '#FDE047' },
+    { id: 'xmas_swirl_lollipop', emoji: '🍭', label: '圣诞红绿漩涡棒棒糖', category: '冬日美食', accent: '#EC4899' },
+    { id: 'xmas_double_candy_heart', emoji: '🍬', label: '冬青蝴蝶结双拐杖糖', category: '圣诞经典', accent: '#DC2626' },
+    { id: 'xmas_pom_bell_santa_hat', emoji: '🎅', label: '金铃摇摆毛球大圣诞帽', category: '圣诞经典', accent: '#DC2626' },
+    { id: 'xmas_candy_surprise_sack', emoji: '🎁', label: '圣诞帽惊喜糖果礼袋', category: '圣诞经典', accent: '#F59E0B' },
+    // ── 🇺🇸🇨🇦 北美圣诞家庭与信仰爆款吸收包 (6款：教堂彩窗星灯 / 圣婴马槽 / 三博士金宝盒 / 极地蒸汽小火车 / 天堂火漆来信 / 鹿角金毛犬) ──
+    { id: 'xmas_na_cathedral_star_lantern', emoji: '🌟', label: '北美教堂彩窗伯利恒星灯', category: '圣夜信仰', accent: '#FACC15' },
+    { id: 'xmas_na_nativity_holy_manger', emoji: '👶', label: '伯利恒圣婴圣光马槽', category: '圣夜信仰', accent: '#FDE047' },
+    { id: 'xmas_na_magi_gold_chest', emoji: '👑', label: '东方三博士黄金圣礼宝盒', category: '圣夜信仰', accent: '#EAB308' },
+    { id: 'xmas_na_polar_express_train', emoji: '🚂', label: '北美极地圣诞蒸汽小火车', category: '圣诞经典', accent: '#DC2626' },
+    { id: 'xmas_na_heaven_wax_letter', emoji: '💌', label: '天堂火漆金十字圣诞来信', category: '圣夜信仰', accent: '#B91C1C' },
+    { id: 'xmas_na_golden_retriever_pup', emoji: '🐶', label: '圣诞鹿角金铃小金毛犬', category: '萌物人物', accent: '#F59E0B' },
 ];
 for (const xItem of _XMAS_2026_TREND_ICONS) {
     HOLIDAY_ICON_CATALOG.push(xItem);
@@ -4227,6 +4243,769 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
             // Cream top & bottom rims
             roundBox(-0.28, -0.13, 0.56, 0.06, 0.025, '#fffdf7', '#d97706', 0.014);
             roundBox(-0.28, 0.22, 0.56, 0.06, 0.025, '#fffdf7', '#d97706', 0.014);
+            break;
+        }
+        case 'xmas_grace_sailboat': {
+            // ⛵ 圣夜彩灯恩典帆船：星光水波摇曳 + 船帆圣诞冬青花环 + 桅顶伯利恒八芒金星 + 闪烁暖金圣诞串灯
+            const rock = Math.sin(t * 2.2) * 0.065;
+            const waveShift = Math.sin(t * 3.1) * 0.03;
+            // Shimmering starlight water ripples below hull
+            ctx.strokeStyle = 'rgba(125, 211, 252, 0.78)';
+            ctx.lineWidth = 0.022;
+            ctx.beginPath();
+            ctx.moveTo(-0.38 + waveShift, 0.31);
+            ctx.quadraticCurveTo(-0.18, 0.26, 0, 0.31);
+            ctx.quadraticCurveTo(0.18, 0.36, 0.38 + waveShift, 0.30);
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.62)';
+            ctx.lineWidth = 0.016;
+            ctx.beginPath();
+            ctx.moveTo(-0.28 - waveShift, 0.37);
+            ctx.quadraticCurveTo(0, 0.33, 0.28 - waveShift, 0.37);
+            ctx.stroke();
+
+            ctx.save();
+            ctx.rotate(rock);
+            // Golden mast
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 0.028;
+            ctx.beginPath(); ctx.moveTo(-0.02, -0.34); ctx.lineTo(-0.02, 0.16); ctx.stroke();
+            // Billowing cream-gold main sail + ruby jib sail
+            ctx.fillStyle = _holidayLinGrad(ctx, -0.02, -0.30, 0.30, 0.10, [
+                [0, '#fffdf7'], [0.65, '#fef3c7'], [1, '#fde68a'],
+            ], '#fffbeb');
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 0.015;
+            ctx.beginPath();
+            ctx.moveTo(0, -0.30);
+            ctx.quadraticCurveTo(0.32, -0.10, 0.27, 0.11);
+            ctx.lineTo(0, 0.11);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = _holidayLinGrad(ctx, -0.30, 0.08, -0.04, -0.24, [
+                [0, '#fecdd3'], [0.55, '#fff1f2'], [1, '#ffffff'],
+            ], '#fff1f2');
+            ctx.beginPath();
+            ctx.moveTo(-0.04, -0.25);
+            ctx.quadraticCurveTo(-0.27, -0.06, -0.29, 0.11);
+            ctx.lineTo(-0.04, 0.11);
+            ctx.closePath();
+            ctx.fill();
+
+            // Holly wreath on main sail
+            circle(0.11, -0.05, 0.062, null, '#15803d', 0.028);
+            _holidayGlossyBerry(ctx, 0.11, -0.11, 0.024);
+            _holidayGlossyBerry(ctx, 0.16, -0.03, 0.022);
+
+            // Mahogany & crimson-gold hull
+            ctx.fillStyle = _holidayLinGrad(ctx, -0.34, 0.12, 0.34, 0.28, [
+                [0, '#991b1b'], [0.5, '#b91c1c'], [1, '#78350f'],
+            ], '#991b1b');
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 0.02;
+            ctx.beginPath();
+            ctx.moveTo(-0.36, 0.13);
+            ctx.lineTo(0.36, 0.13);
+            ctx.quadraticCurveTo(0.26, 0.28, 0, 0.28);
+            ctx.quadraticCurveTo(-0.26, 0.28, -0.36, 0.13);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Twinkling Christmas fairy lights strung along hull & rigging
+            const bulbPalette = ['#fde047', '#ef4444', '#22c55e', '#38bdf8', '#fde047'];
+            for (let b = 0; b < 5; b++) {
+                const bx = -0.24 + b * 0.12;
+                const by = 0.18 + Math.sin(b * 1.1) * 0.015;
+                const pulse = 0.8 + 0.25 * Math.sin(t * 7 + b * 1.4);
+                circle(bx, by, 0.026 * pulse, bulbPalette[b], '#ffffff', 0.008);
+            }
+
+            // Radiant Bethlehem 8-point star at masthead
+            const starPulse = 0.92 + 0.14 * Math.sin(t * 5.2);
+            ctx.save();
+            ctx.translate(-0.02, -0.37);
+            ctx.scale(starPulse, starPulse);
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.moveTo(0, -0.10); ctx.lineTo(0.024, -0.024); ctx.lineTo(0.10, 0);
+            ctx.lineTo(0.024, 0.024); ctx.lineTo(0, 0.10); ctx.lineTo(-0.024, 0.024);
+            ctx.lineTo(-0.10, 0); ctx.lineTo(-0.024, -0.024);
+            ctx.closePath();
+            ctx.fill();
+            circle(0, 0, 0.028, '#ffffff');
+            ctx.restore();
+            ctx.restore();
+            break;
+        }
+        case 'xmas_noah_peace_ark': {
+            // 🚢 诺亚圣诞和平灯船：暖窗木方舟 + 船头松枝红丝绒结 + 金色彩虹圣约弧 + 衔冬青白鸽伴飞
+            const bob = Math.sin(t * 2.0) * 0.02;
+            const rock = Math.cos(t * 1.8) * 0.045;
+            // Golden promise rainbow halo behind ark
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+            ctx.lineWidth = 0.026;
+            ctx.beginPath(); ctx.arc(0, 0.08, 0.36, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+            ctx.lineWidth = 0.02;
+            ctx.beginPath(); ctx.arc(0, 0.08, 0.325, Math.PI * 1.14, Math.PI * 1.86); ctx.stroke();
+
+            ctx.save();
+            ctx.translate(0, bob);
+            ctx.rotate(rock);
+            // Cozy wooden cabin + snowy red pitched roof
+            roundBox(-0.22, -0.10, 0.44, 0.22, 0.03, '#92400e', '#451a03', 0.016);
+            ctx.fillStyle = '#b91c1c';
+            ctx.beginPath(); ctx.moveTo(-0.27, -0.08); ctx.lineTo(0, -0.25); ctx.lineTo(0.27, -0.08); ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 0.038;
+            ctx.beginPath(); ctx.moveTo(-0.26, -0.08); ctx.lineTo(0, -0.25); ctx.lineTo(0.26, -0.08); ctx.stroke();
+            // Warm glowing cabin porthole windows
+            for (const wx of [-0.12, 0, 0.12]) {
+                circle(wx, 0.01, 0.042, '#fef08a', '#78350f', 0.014);
+            }
+            // Ark curved hull with pine garland
+            ctx.fillStyle = _holidayLinGrad(ctx, -0.38, 0.08, 0.38, 0.28, [
+                [0, '#78350f'], [0.5, '#b45309'], [1, '#451a03'],
+            ], '#78350f');
+            ctx.strokeStyle = '#fde68a';
+            ctx.lineWidth = 0.018;
+            ctx.beginPath();
+            ctx.moveTo(-0.39, 0.08);
+            ctx.quadraticCurveTo(0, 0.13, 0.39, 0.08);
+            ctx.quadraticCurveTo(0.29, 0.29, 0, 0.29);
+            ctx.quadraticCurveTo(-0.29, 0.29, -0.39, 0.08);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Festive green pine swag & red bow at bow
+            ctx.strokeStyle = '#15803d';
+            ctx.lineWidth = 0.032;
+            ctx.beginPath();
+            ctx.moveTo(-0.28, 0.15); ctx.quadraticCurveTo(-0.14, 0.22, 0, 0.16); ctx.quadraticCurveTo(0.14, 0.22, 0.28, 0.15);
+            ctx.stroke();
+            _holidayGlossyBerry(ctx, 0, 0.16, 0.032);
+            _holidayGlossyBerry(ctx, -0.14, 0.20, 0.024);
+            _holidayGlossyBerry(ctx, 0.14, 0.20, 0.024);
+            ctx.restore();
+
+            // Fluttering tiny white peace dove above roof
+            const flap = Math.sin(t * 9.0) * 0.05;
+            ctx.save();
+            ctx.translate(0.18, -0.30 + Math.sin(t * 3.5) * 0.02);
+            circle(0, 0, 0.048, '#ffffff', '#bae6fd', 0.01);
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.moveTo(-0.01, -0.01);
+            ctx.quadraticCurveTo(-0.09, -0.10 - flap, -0.02, -0.09);
+            ctx.quadraticCurveTo(0.05, -0.11 + flap, 0.04, -0.01);
+            ctx.fill();
+            circle(0.045, -0.01, 0.018, '#22c55e');
+            ctx.restore();
+            break;
+        }
+        case 'xmas_santa_bell_lamb': {
+            // 🐑 圣诞红帽金铃小绵羊：蓬松奶油羊毛云团 + 弹跳白绒球圣诞红帽 + 颈间摇摆金铃铛
+            const hop = Math.abs(Math.sin(t * 2.8)) * -0.025;
+            const bellSwing = Math.sin(t * 6.0) * 0.16;
+            ctx.save();
+            ctx.translate(0, hop);
+            // Little hooves
+            roundBox(-0.15, 0.24, 0.065, 0.11, 0.025, '#451a03');
+            roundBox(0.085, 0.24, 0.065, 0.11, 0.025, '#451a03');
+            // Fluffy scalloped wool body cloud
+            const woolPts = [
+                [-0.18, 0.10, 0.11], [0.18, 0.10, 0.11], [-0.12, 0.20, 0.105], [0.12, 0.20, 0.105],
+                [0, 0.21, 0.115], [-0.14, -0.01, 0.105], [0.14, -0.01, 0.105], [0, 0.08, 0.15],
+            ];
+            for (const [wx, wy, wr] of woolPts) {
+                circle(wx, wy, wr, '#fffdf7', '#fde68a', 0.012);
+            }
+            // Cute droopy lamb ears
+            ctx.fillStyle = '#fed7aa';
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 0.012;
+            for (const dir of [-1, 1]) {
+                ctx.save();
+                ctx.translate(dir * 0.19, -0.05);
+                ctx.rotate(dir * 0.42);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 0.07, 0.036, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+            // Warm cream face + rosy cheeks + gentle smile
+            circle(0, -0.04, 0.145, '#ffedd5', '#f59e0b', 0.014);
+            for (const wx of [-0.07, 0, 0.07]) {
+                circle(wx, -0.16, 0.055, '#ffffff');
+            }
+            circle(-0.055, -0.04, 0.02, '#1e293b');
+            circle(0.055, -0.04, 0.02, '#1e293b');
+            circle(-0.09, 0.005, 0.026, 'rgba(251, 113, 133, 0.55)');
+            circle(0.09, 0.005, 0.026, 'rgba(251, 113, 133, 0.55)');
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 0.015;
+            ctx.beginPath();
+            ctx.moveTo(-0.03, 0.025); ctx.quadraticCurveTo(0, 0.055, 0.03, 0.025);
+            ctx.stroke();
+
+            // Red velvet Santa hat with fluffy brim & bouncing pom-pom
+            ctx.fillStyle = _holidayLinGrad(ctx, -0.16, -0.38, 0.22, -0.16, [
+                [0, '#ef4444'], [0.55, '#dc2626'], [1, '#991b1b'],
+            ], '#dc2626');
+            ctx.beginPath();
+            ctx.moveTo(-0.17, -0.18);
+            ctx.quadraticCurveTo(-0.02, -0.44, 0.23, -0.26);
+            ctx.lineTo(0.16, -0.18);
+            ctx.closePath();
+            ctx.fill();
+            roundBox(-0.19, -0.22, 0.38, 0.072, 0.036, '#ffffff', '#e2e8f0', 0.012);
+            circle(0.24, -0.25 + Math.sin(t * 5.2) * 0.018, 0.052, '#ffffff', '#cbd5e1', 0.01);
+
+            // Red ribbon collar + swaying golden jingle bell
+            roundBox(-0.12, 0.085, 0.24, 0.042, 0.02, '#dc2626', '#fde047', 0.01);
+            ctx.save();
+            ctx.translate(0, 0.125);
+            ctx.rotate(bellSwing);
+            circle(0, 0.038, 0.052, _holidayRadGrad(ctx, -0.015, 0.02, 0.01, 0, 0.038, 0.055, [
+                [0, '#fef9c3'], [0.55, '#facc15'], [1, '#b45309'],
+            ], '#facc15'), '#78350f', 0.012);
+            circle(0, 0.055, 0.014, '#78350f');
+            ctx.restore();
+            ctx.restore();
+            break;
+        }
+        case 'xmas_bethlehem_scarf_lamb': {
+            // 🐑 伯利恒围巾牧羊小羔羊：神圣金光环 + 红绿针织暖围巾 + 顶部伯利恒圣星芒
+            const breathe = Math.sin(t * 2.4) * 0.015;
+            // Sacred golden Nativity halo ring
+            circle(0, -0.08, 0.25, 'rgba(254, 240, 138, 0.16)', '#fde047', 0.022);
+            ctx.save();
+            ctx.translate(0, breathe);
+            // Lying cozy wool body
+            for (const [wx, wy, wr] of [[-0.17, 0.16, 0.11], [0.17, 0.16, 0.11], [0, 0.18, 0.135], [-0.09, 0.08, 0.11], [0.09, 0.08, 0.11]]) {
+                circle(wx, wy, wr, '#fffbeb', '#fcd34d', 0.012);
+            }
+            // Gentle head & ears
+            for (const dir of [-1, 1]) {
+                ctx.save();
+                ctx.translate(dir * 0.17, -0.05);
+                ctx.rotate(dir * 0.35);
+                ctx.fillStyle = '#fde68a';
+                ctx.beginPath(); ctx.ellipse(0, 0, 0.062, 0.032, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+            circle(0, -0.04, 0.132, '#fff7ed', '#d97706', 0.013);
+            circle(-0.05, -0.15, 0.05, '#ffffff');
+            circle(0.05, -0.15, 0.05, '#ffffff');
+            circle(0, -0.17, 0.056, '#ffffff');
+            // Peaceful closed praying eyes
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 0.016;
+            ctx.beginPath();
+            ctx.arc(-0.05, -0.04, 0.024, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(0.05, -0.04, 0.024, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.stroke();
+
+            // Red & pine-green striped Christmas knit scarf + fluttering tail
+            roundBox(-0.145, 0.055, 0.29, 0.062, 0.028, '#dc2626', '#ffffff', 0.01);
+            roundBox(-0.07, 0.055, 0.055, 0.062, 0.01, '#15803d');
+            roundBox(0.035, 0.055, 0.055, 0.062, 0.01, '#15803d');
+            ctx.save();
+            ctx.translate(0.09, 0.11);
+            ctx.rotate(Math.sin(t * 3.8) * 0.10);
+            roundBox(-0.035, 0, 0.07, 0.17, 0.02, '#dc2626', '#fde047', 0.01);
+            roundBox(-0.035, 0.06, 0.07, 0.045, 0.006, '#15803d');
+            ctx.restore();
+            ctx.restore();
+
+            // Overhead Bethlehem star
+            const sp = 0.9 + 0.15 * Math.sin(t * 4.8);
+            ctx.save();
+            ctx.translate(0, -0.34);
+            ctx.scale(sp, sp);
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.moveTo(0, -0.095); ctx.lineTo(0.022, -0.022); ctx.lineTo(0.095, 0);
+            ctx.lineTo(0.022, 0.022); ctx.lineTo(0, 0.095); ctx.lineTo(-0.022, 0.022);
+            ctx.lineTo(-0.095, 0); ctx.lineTo(-0.022, -0.022);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+            break;
+        }
+        case 'xmas_swirl_lollipop': {
+            // 🍭 圣诞红绿漩涡棒棒糖：旋转薄荷红白绿风车糖盘 + 琉璃高光 + 丝带金结
+            // Candy stick
+            roundBox(-0.026, 0.04, 0.052, 0.36, 0.024, '#ffffff', '#cbd5e1', 0.01);
+            // Spinning peppermint pinwheel disc
+            ctx.save();
+            ctx.translate(0, -0.09);
+            ctx.rotate(t * 1.15);
+            const r = 0.245;
+            const wedgeColors = ['#dc2626', '#ffffff', '#16a34a', '#ffffff', '#dc2626', '#ffffff', '#16a34a', '#ffffff'];
+            for (let w = 0; w < 8; w++) {
+                const a0 = (w * Math.PI) / 4;
+                const a1 = a0 + Math.PI / 4;
+                ctx.fillStyle = wedgeColors[w];
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.arc(0, 0, r, a0, a1);
+                ctx.closePath();
+                ctx.fill();
+            }
+            circle(0, 0, r, null, '#fde047', 0.02);
+            circle(0, 0, 0.052, '#fffbeb', '#dc2626', 0.014);
+            ctx.restore();
+            // Glossy glass highlight arc
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+            ctx.lineWidth = 0.028;
+            ctx.beginPath();
+            ctx.arc(0, -0.09, 0.19, Math.PI * 1.15, Math.PI * 1.62);
+            ctx.stroke();
+            // Festive red-gold bow on stick
+            for (const dir of [-1, 1]) {
+                ctx.fillStyle = '#e11d48';
+                ctx.strokeStyle = '#fde047';
+                ctx.lineWidth = 0.012;
+                ctx.beginPath();
+                ctx.moveTo(0, 0.17);
+                ctx.quadraticCurveTo(dir * 0.16, 0.09, dir * 0.14, 0.22);
+                ctx.quadraticCurveTo(dir * 0.08, 0.26, 0, 0.19);
+                ctx.fill();
+                ctx.stroke();
+            }
+            circle(0, 0.18, 0.034, '#facc15', '#991b1b', 0.01);
+            break;
+        }
+        case 'xmas_double_candy_heart': {
+            // 🍬 冬青蝴蝶结双拐杖糖：双拐杖糖拼成圣诞爱心 + 松枝红果 + 双金铃摇曳
+            const pulse = 1 + Math.sin(t * 3.0) * 0.03;
+            ctx.save();
+            ctx.scale(pulse, pulse);
+            for (const dir of [-1, 1]) {
+                ctx.save();
+                // Outer red cane heart half
+                ctx.strokeStyle = '#dc2626';
+                ctx.lineWidth = 0.082;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(0, 0.30);
+                ctx.bezierCurveTo(dir * 0.34, 0.08, dir * 0.38, -0.28, dir * 0.15, -0.30);
+                ctx.quadraticCurveTo(dir * 0.02, -0.30, dir * 0.02, -0.15);
+                ctx.stroke();
+                // Dashed white peppermint stripes
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 0.072;
+                if (typeof ctx.setLineDash === 'function') ctx.setLineDash([0.055, 0.065]);
+                ctx.stroke();
+                if (typeof ctx.setLineDash === 'function') ctx.setLineDash([]);
+                ctx.restore();
+            }
+            // Center holly sprigs, red bow & twin golden bells
+            _holidayPineSprig(ctx, -0.06, 0.04, -1.1, 0.22);
+            _holidayPineSprig(ctx, 0.06, 0.04, 1.1, 0.22);
+            for (const dir of [-1, 1]) {
+                circle(dir * 0.085, 0.03, 0.055, '#15803d', '#fde047', 0.012);
+            }
+            circle(-0.04, 0.09, 0.045, '#facc15', '#92400e', 0.012);
+            circle(0.04, 0.09, 0.045, '#facc15', '#92400e', 0.012);
+            _holidayGlossyBerry(ctx, 0, 0.02, 0.036);
+            _holidayGlossyBerry(ctx, -0.035, 0.04, 0.028);
+            _holidayGlossyBerry(ctx, 0.035, 0.04, 0.028);
+            ctx.restore();
+            break;
+        }
+        case 'xmas_pom_bell_santa_hat': {
+            // 🎅 金铃摇摆毛球大圣诞帽：饱满3D红丝绒帽身 + 冬青红果雪绒帽檐 + 帽尖大绒球与摇摆金铃铛
+            const nod = Math.sin(t * 3.4) * 0.055;
+            ctx.save();
+            ctx.rotate(nod);
+            // Rich crimson velvet cone drooping right
+            ctx.fillStyle = _holidayLinGrad(ctx, -0.28, -0.34, 0.30, 0.16, [
+                [0, '#f43f5e'], [0.45, '#dc2626'], [1, '#7f1d1d'],
+            ], '#dc2626');
+            ctx.strokeStyle = '#fde68a';
+            ctx.lineWidth = 0.016;
+            ctx.beginPath();
+            ctx.moveTo(-0.30, 0.14);
+            ctx.bezierCurveTo(-0.24, -0.36, 0.12, -0.40, 0.31, -0.06);
+            ctx.quadraticCurveTo(0.24, 0.04, 0.18, -0.08);
+            ctx.quadraticCurveTo(0.06, -0.16, 0.24, 0.14);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Puffy scalloped white fur brim
+            roundBox(-0.33, 0.10, 0.60, 0.13, 0.065, '#ffffff', '#e2e8f0', 0.016);
+            for (let p = 0; p < 5; p++) {
+                circle(-0.24 + p * 0.105, 0.165, 0.062, '#fffdf9');
+            }
+            // Holly sprig & ruby berries tucked into brim
+            _holidayPineSprig(ctx, -0.18, 0.13, -0.7, 0.18);
+            _holidayGlossyBerry(ctx, -0.20, 0.14, 0.032);
+            _holidayGlossyBerry(ctx, -0.155, 0.16, 0.026);
+
+            // Bouncy white fur pom-pom + dangling golden jingle bell
+            const pomBob = Math.sin(t * 6.0) * 0.022;
+            circle(0.31, -0.03 + pomBob, 0.072, '#ffffff', '#cbd5e1', 0.012);
+            circle(0.31 + Math.sin(t * 7.5) * 0.02, 0.065 + pomBob, 0.046, '#facc15', '#92400e', 0.012);
+            circle(0.31 + Math.sin(t * 7.5) * 0.02, 0.082 + pomBob, 0.013, '#78350f');
+            ctx.restore();
+            break;
+        }
+        case 'xmas_candy_surprise_sack': {
+            // 🎁 圣诞帽惊喜糖果礼袋：金绳束口红丝绒礼袋 + 冒出棒棒糖/拐杖糖/金礼盒 + 飞升星尘
+            const bounce = Math.abs(Math.sin(t * 3.2)) * -0.02;
+            ctx.save();
+            ctx.translate(0, bounce);
+            // Treats peeking out of sack mouth: mini gift box, candy cane & lollipop
+            roundBox(-0.18, -0.29, 0.15, 0.15, 0.02, '#16a34a', '#fde047', 0.016);
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 0.048;
+            ctx.beginPath();
+            ctx.moveTo(0.04, -0.10);
+            ctx.lineTo(0.04, -0.28);
+            ctx.arc(0.10, -0.28, 0.06, Math.PI, 0, false);
+            ctx.stroke();
+            circle(0.17, -0.22, 0.072, '#ec4899', '#ffffff', 0.016);
+
+            // Plump crimson velvet gift sack body
+            ctx.fillStyle = _holidayRadGrad(ctx, -0.08, 0.06, 0.04, 0, 0.12, 0.34, [
+                [0, '#ef4444'], [0.6, '#b91c1c'], [1, '#7f1d1d'],
+            ], '#b91c1c');
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 0.018;
+            ctx.beginPath();
+            ctx.moveTo(-0.16, -0.10);
+            ctx.bezierCurveTo(-0.34, 0.02, -0.34, 0.34, 0, 0.35);
+            ctx.bezierCurveTo(0.34, 0.34, 0.34, 0.02, 0.16, -0.10);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Ruffled velvet collar & golden tie cord + jingle bell
+            roundBox(-0.19, -0.13, 0.38, 0.065, 0.03, '#ffffff', '#e2e8f0', 0.012);
+            roundBox(-0.16, -0.08, 0.32, 0.042, 0.02, '#facc15', '#92400e', 0.01);
+            circle(0, -0.03, 0.048, '#fde047', '#92400e', 0.012);
+            // Sparkle star on sack belly
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.moveTo(0, 0.06); ctx.lineTo(0.024, 0.13); ctx.lineTo(0.095, 0.155);
+            ctx.lineTo(0.024, 0.18); ctx.lineTo(0, 0.25); ctx.lineTo(-0.024, 0.18);
+            ctx.lineTo(-0.095, 0.155); ctx.lineTo(-0.024, 0.13);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+            break;
+        }
+        case 'xmas_na_cathedral_star_lantern': {
+            // 🌟 北美哥特大教堂彩绘琉璃伯利恒星灯：旋转八芒彩窗花灯 + 暖金内芯光晕 + 摇曳红金流苏穗
+            const spin = t * 0.55;
+            const sway = Math.sin(t * 2.8) * 0.06;
+            // Warm radiant halo behind lantern
+            circle(0, -0.04, 0.34, _holidayRadGrad(ctx, 0, -0.04, 0.03, 0, -0.04, 0.34, [
+                [0, 'rgba(254, 240, 138, 0.85)'], [0.55, 'rgba(245, 158, 11, 0.32)'], [1, 'rgba(245, 158, 11, 0)'],
+            ], 'rgba(254, 240, 138, 0.28)'));
+            // Hanging crimson-gold silk tassels at bottom
+            for (const tx of [-0.08, 0.08]) {
+                ctx.save();
+                ctx.translate(tx, 0.18);
+                ctx.rotate(sway);
+                ctx.strokeStyle = '#dc2626';
+                ctx.lineWidth = 0.024;
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 0.19); ctx.stroke();
+                circle(0, 0.19, 0.024, '#facc15', '#92400e', 0.008);
+                ctx.restore();
+            }
+            // Rotating 8-point stained-glass star
+            ctx.save();
+            ctx.translate(0, -0.04);
+            ctx.rotate(spin);
+            const facetColors = ['#dc2626', '#16a34a', '#f59e0b', '#0284c7', '#dc2626', '#16a34a', '#f59e0b', '#0284c7'];
+            for (let i = 0; i < 8; i++) {
+                ctx.save();
+                ctx.rotate((i * Math.PI) / 4);
+                ctx.fillStyle = facetColors[i];
+                ctx.strokeStyle = '#fde047';
+                ctx.lineWidth = 0.016;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(-0.075, -0.11);
+                ctx.lineTo(0, -0.30);
+                ctx.lineTo(0.075, -0.11);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+            // Inner cathedral rose-window gold ring & glowing core
+            circle(0, 0, 0.115, '#fffbeb', '#d97706', 0.02);
+            circle(0, 0, 0.055, '#fde047', '#b45309', 0.014);
+            ctx.restore();
+            break;
+        }
+        case 'xmas_na_nativity_holy_manger': {
+            // 👶 伯利恒圣婴圣光马槽：顶射圣光束 + 暖金稻草木马槽 + 襁褓圣婴柔光环
+            const pulse = 0.92 + 0.12 * Math.sin(t * 3.4);
+            // Descending Bethlehem starlight beam
+            ctx.fillStyle = _holidayLinGrad(ctx, 0, -0.36, 0, 0.26, [
+                [0, 'rgba(254, 240, 138, 0.62)'], [0.6, 'rgba(253, 224, 71, 0.20)'], [1, 'rgba(253, 224, 71, 0)'],
+            ], 'rgba(254, 240, 138, 0.22)');
+            ctx.beginPath();
+            ctx.moveTo(-0.05, -0.34);
+            ctx.lineTo(0.05, -0.34);
+            ctx.lineTo(0.30, 0.24);
+            ctx.lineTo(-0.30, 0.24);
+            ctx.closePath();
+            ctx.fill();
+            // Overhead Bethlehem 8-point star
+            ctx.save();
+            ctx.translate(0, -0.33);
+            ctx.scale(pulse, pulse);
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.moveTo(0, -0.10); ctx.lineTo(0.024, -0.024); ctx.lineTo(0.10, 0);
+            ctx.lineTo(0.024, 0.024); ctx.lineTo(0, 0.10); ctx.lineTo(-0.024, 0.024);
+            ctx.lineTo(-0.10, 0); ctx.lineTo(-0.024, -0.024);
+            ctx.closePath();
+            ctx.fill();
+            circle(0, 0, 0.028, '#ffffff');
+            ctx.restore();
+            // Crossed rustic oak manger legs
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 0.044;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-0.24, 0.08); ctx.lineTo(0.20, 0.35);
+            ctx.moveTo(0.24, 0.08); ctx.lineTo(-0.20, 0.35);
+            ctx.stroke();
+            // Manger wooden cradle trough
+            ctx.fillStyle = '#92400e';
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 0.018;
+            ctx.beginPath();
+            ctx.moveTo(-0.32, 0.02);
+            ctx.lineTo(0.32, 0.02);
+            ctx.lineTo(0.22, 0.19);
+            ctx.lineTo(-0.22, 0.19);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Golden glowing straw wisps
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 0.022;
+            for (const sx of [-0.24, -0.14, -0.04, 0.06, 0.16, 0.24]) {
+                ctx.beginPath();
+                ctx.moveTo(sx, 0.03);
+                ctx.lineTo(sx * 1.18, -0.035);
+                ctx.stroke();
+            }
+            // Swaddled Baby Jesus & sacred halo
+            circle(-0.06, -0.03, 0.095, 'rgba(254, 240, 138, 0.32)', '#fde047', 0.016);
+            roundBox(-0.14, -0.05, 0.28, 0.10, 0.05, '#fffdf7', '#fde68a', 0.014);
+            circle(-0.07, -0.01, 0.048, '#ffedd5', '#d97706', 0.01);
+            break;
+        }
+        case 'xmas_na_magi_gold_chest': {
+            // 👑 东方三博士黄金圣礼宝盒：皇家紫金镶宝石宝箱微启 + 升腾乳香星光金尘 + 三尖皇冠徽记
+            const lidLift = Math.abs(Math.sin(t * 2.2)) * 0.045;
+            // Rising golden frankincense sparkles from open seam
+            for (let s = 0; s < 4; s++) {
+                const up = ((t * 0.45 + s * 0.25) % 1) * 0.26;
+                circle(-0.12 + s * 0.08, -0.06 - up, 0.022 * (1 - up * 2.2), '#fef08a');
+            }
+            // Arched royal gold & purple lid (lifts slightly to reveal inner light)
+            ctx.save();
+            ctx.translate(0, -lidLift);
+            roundBox(-0.28, -0.22, 0.56, 0.16, [0.10, 0.10, 0.02, 0.02], _holidayLinGrad(ctx, -0.28, -0.22, 0.28, -0.06, [
+                [0, '#b45309'], [0.5, '#facc15'], [1, '#92400e'],
+            ], '#eab308'), '#78350f', 0.018);
+            // Crown crest atop chest
+            ctx.fillStyle = '#fde047';
+            ctx.strokeStyle = '#92400e';
+            ctx.lineWidth = 0.014;
+            ctx.beginPath();
+            ctx.moveTo(-0.12, -0.22);
+            ctx.lineTo(-0.15, -0.34);
+            ctx.lineTo(-0.05, -0.27);
+            ctx.lineTo(0, -0.37);
+            ctx.lineTo(0.05, -0.27);
+            ctx.lineTo(0.15, -0.34);
+            ctx.lineTo(0.12, -0.22);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            circle(0, -0.37, 0.022, '#ef4444');
+            ctx.restore();
+
+            // Glowing inner treasure slit
+            roundBox(-0.25, -0.09, 0.50, 0.06, 0.02, '#fef9c3');
+
+            // Lower royal purple & gold chest body with ruby/emerald jewels
+            roundBox(-0.29, -0.05, 0.58, 0.33, 0.04, _holidayLinGrad(ctx, 0, -0.05, 0, 0.28, [
+                [0, '#581c87'], [0.5, '#7e22ce'], [1, '#3b0764'],
+            ], '#6b21a8'), '#facc15', 0.024);
+            roundBox(-0.055, -0.06, 0.11, 0.14, 0.025, '#facc15', '#78350f', 0.014);
+            circle(0, 0.01, 0.032, '#dc2626', '#fef08a', 0.01);
+            circle(-0.17, 0.11, 0.028, '#16a34a', '#fde047', 0.01);
+            circle(0.17, 0.11, 0.028, '#0284c7', '#fde047', 0.01);
+            break;
+        }
+        case 'xmas_na_polar_express_train': {
+            // 🚂 北美极地特快圣诞蒸汽小火车：红金复古蒸汽火车头 + 旋转金轮 + 喷薄白烟与暖黄车头灯束
+            const chugY = Math.abs(Math.sin(t * 7.0)) * -0.018;
+            // Drifting steam puffs from smokestack
+            for (let p = 0; p < 3; p++) {
+                const prog = (t * 0.55 + p * 0.33) % 1;
+                const px = 0.16 - prog * 0.36;
+                const py = -0.24 - prog * 0.16;
+                circle(px, py, 0.042 + prog * 0.035, `rgba(255, 255, 255, ${(0.82 * (1 - prog)).toFixed(2)})`);
+            }
+            ctx.save();
+            ctx.translate(0, chugY);
+            // Warm headlight beam projecting right
+            ctx.fillStyle = 'rgba(254, 240, 138, 0.35)';
+            ctx.beginPath();
+            ctx.moveTo(0.28, -0.04);
+            ctx.lineTo(0.44, -0.14);
+            ctx.lineTo(0.44, 0.08);
+            ctx.closePath();
+            ctx.fill();
+            // Engineer cab (left) + green holiday roof + golden window
+            roundBox(-0.33, -0.18, 0.25, 0.34, 0.025, '#b91c1c', '#fde047', 0.018);
+            roundBox(-0.36, -0.22, 0.31, 0.055, 0.025, '#15803d', '#fde047', 0.014);
+            roundBox(-0.27, -0.12, 0.13, 0.12, 0.02, '#fef08a', '#78350f', 0.014);
+            // Boiler barrel + brass bands + flared smokestack
+            roundBox(-0.08, -0.08, 0.34, 0.24, 0.03, '#dc2626', '#991b1b', 0.016);
+            roundBox(0.04, -0.08, 0.04, 0.24, 0.008, '#facc15');
+            roundBox(0.13, -0.23, 0.08, 0.15, 0.015, '#1e293b', '#facc15', 0.014);
+            // Front holly wreath & golden cowcatcher
+            circle(0.26, 0.03, 0.055, '#15803d', '#fde047', 0.014);
+            _holidayGlossyBerry(ctx, 0.26, -0.02, 0.022);
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.moveTo(0.24, 0.16); ctx.lineTo(0.37, 0.26); ctx.lineTo(0.24, 0.26);
+            ctx.closePath();
+            ctx.fill();
+            // Spinning golden wheels & connecting rod
+            for (const wx of [-0.21, -0.02, 0.15]) {
+                circle(wx, 0.23, 0.082, '#7f1d1d', '#facc15', 0.022);
+                circle(wx, 0.23, 0.026, '#fde047');
+            }
+            const rodX = Math.cos(t * 7.0) * 0.035;
+            const rodY = Math.sin(t * 7.0) * 0.022;
+            roundBox(-0.22 + rodX, 0.22 + rodY, 0.38, 0.024, 0.012, '#fef08a', '#92400e', 0.008);
+            ctx.restore();
+            break;
+        }
+        case 'xmas_na_heaven_wax_letter': {
+            // 💌 天堂火漆金十字圣诞来信：奶油羊皮金边信封 + 红丝绒火漆十字圣印 + 飞升恩典金星粉
+            const floatY = Math.sin(t * 2.5) * 0.024;
+            // Rising golden blessing sparkles above envelope
+            for (let k = 0; k < 4; k++) {
+                const u = (t * 0.42 + k * 0.25) % 1;
+                circle(-0.15 + k * 0.10, -0.16 - u * 0.20, 0.022 * (1 - u * 0.7), '#fde047');
+            }
+            ctx.save();
+            ctx.translate(0, floatY);
+            // Warm parchment envelope body
+            roundBox(-0.32, -0.14, 0.64, 0.42, 0.035, _holidayLinGrad(ctx, -0.32, -0.14, 0.32, 0.28, [
+                [0, '#fffdf7'], [0.6, '#fef3c7'], [1, '#fde68a'],
+            ], '#fffbeb'), '#d97706', 0.02);
+            // Bottom fold lines
+            ctx.strokeStyle = 'rgba(180, 83, 9, 0.38)';
+            ctx.lineWidth = 0.014;
+            ctx.beginPath();
+            ctx.moveTo(-0.31, 0.27); ctx.lineTo(0, 0.05); ctx.lineTo(0.31, 0.27);
+            ctx.stroke();
+            // Crimson-trimmed top triangular flap
+            ctx.fillStyle = '#fff7ed';
+            ctx.strokeStyle = '#b91c1c';
+            ctx.lineWidth = 0.018;
+            ctx.beginPath();
+            ctx.moveTo(-0.31, -0.13);
+            ctx.lineTo(0, 0.10);
+            ctx.lineTo(0.31, -0.13);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Holly sprig tucked at top-left corner
+            _holidayPineSprig(ctx, -0.22, -0.10, -0.65, 0.18);
+            _holidayGlossyBerry(ctx, -0.24, -0.11, 0.028);
+            // Embossed crimson wax seal with glowing golden cross
+            circle(0, 0.09, 0.092, _holidayRadGrad(ctx, -0.02, 0.07, 0.01, 0, 0.09, 0.095, [
+                [0, '#ef4444'], [0.65, '#b91c1c'], [1, '#7f1d1d'],
+            ], '#b91c1c'), '#fde047', 0.018);
+            roundBox(-0.013, 0.038, 0.026, 0.104, 0.008, '#fde047');
+            roundBox(-0.042, 0.068, 0.084, 0.024, 0.008, '#fde047');
+            ctx.restore();
+            break;
+        }
+        case 'xmas_na_golden_retriever_pup': {
+            // 🐶 圣诞鹿角金铃小金毛犬：北美家庭萌宠蜜金幼犬 + 红绒驯鹿角发箍 + 红绿项圈摇摆金铃铛
+            const tilt = Math.sin(t * 3.4) * 0.06;
+            const bellSwing = Math.sin(t * 6.4) * 0.16;
+            ctx.save();
+            ctx.rotate(tilt);
+            // Festive reindeer antlers headband with holly berries
+            ctx.strokeStyle = '#92400e';
+            ctx.lineWidth = 0.036;
+            ctx.lineCap = 'round';
+            for (const dir of [-1, 1]) {
+                ctx.beginPath();
+                ctx.moveTo(dir * 0.10, -0.18);
+                ctx.lineTo(dir * 0.21, -0.36);
+                ctx.moveTo(dir * 0.16, -0.28);
+                ctx.lineTo(dir * 0.26, -0.28);
+                ctx.moveTo(dir * 0.14, -0.23);
+                ctx.lineTo(dir * 0.08, -0.31);
+                ctx.stroke();
+            }
+            roundBox(-0.16, -0.20, 0.32, 0.045, 0.022, '#dc2626', '#fde047', 0.01);
+            _holidayGlossyBerry(ctx, 0, -0.19, 0.028);
+
+            // Floppy honey-gold puppy ears
+            for (const dir of [-1, 1]) {
+                ctx.save();
+                ctx.translate(dir * 0.21, -0.02);
+                ctx.rotate(dir * 0.22);
+                ctx.fillStyle = '#d97706';
+                ctx.strokeStyle = '#92400e';
+                ctx.lineWidth = 0.014;
+                ctx.beginPath();
+                ctx.ellipse(0, 0.04, 0.075, 0.14, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+            // Chubby golden retriever puppy head & cream muzzle
+            circle(0, -0.02, 0.195, _holidayRadGrad(ctx, -0.04, -0.06, 0.03, 0, -0.02, 0.20, [
+                [0, '#fde68a'], [0.6, '#f59e0b'], [1, '#d97706'],
+            ], '#f59e0b'), '#92400e', 0.015);
+            circle(0, 0.04, 0.095, '#fffbeb');
+            // Shiny dark eyes, cute nose & happy pink tongue
+            circle(-0.075, -0.045, 0.026, '#1e293b');
+            circle(0.075, -0.045, 0.026, '#1e293b');
+            circle(-0.082, -0.052, 0.009, '#ffffff');
+            circle(0.068, -0.052, 0.009, '#ffffff');
+            circle(0, 0.015, 0.034, '#292524');
+            roundBox(-0.024, 0.065, 0.048, 0.055, 0.022, '#fb7185', '#be123c', 0.008);
+
+            // Red & green Christmas collar + swaying golden jingle bell
+            roundBox(-0.15, 0.155, 0.30, 0.05, 0.024, '#15803d', '#fde047', 0.012);
+            ctx.save();
+            ctx.translate(0, 0.205);
+            ctx.rotate(bellSwing);
+            circle(0, 0.045, 0.056, '#facc15', '#92400e', 0.014);
+            circle(0, 0.062, 0.015, '#78350f');
+            ctx.restore();
+            ctx.restore();
             break;
         }
         default: {

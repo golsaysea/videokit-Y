@@ -1321,6 +1321,7 @@ function applyDecorStylePreset(ov, styleId) {
     if (preset.center_clear !== undefined) ov.decor_center_clear = preset.center_clear;
     if (preset.header_text !== undefined) ov.decor_header_text = preset.header_text;
     else if (styleId === 'xmas_garland_santa_hats_header' && !ov.decor_header_text) ov.decor_header_text = 'Merry Christmas';
+    else if (styleId === 'xmas_amen_cta_velvet_bar' && !ov.decor_header_text) ov.decor_header_text = '🎄 Type "AMEN" to claim this Christmas blessing';
     return ov;
 }
 
@@ -1708,6 +1709,16 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
     ['dove_xmas_mail_reveal', '🕊️ 圣诞红帽信鸽飞掠开场 (真扑翅)', '圣诞红帽信鸽四帧真扑翅叼信封飞掠屏前，伴金雪粒子揭晓正片', 'dove', 'dove_flight_reveal', 'ivory_linen', 'dove_xmas_mail', 2.1, 0, true, '', true],
     ['dove_grace_light_reveal', '🕊️ 圣洁白鸽展翅破雾开场', '高亮圣光白鸽凌空掠过晴空晨雾，纯净展开全屏正片', 'dove', 'dove_flight_reveal', 'frost_ice_blue', 'dove_grace_mist', 2.1, 0, true, '', true],
 
+    // —— 🎄 圣诞船 / 圣诞羊 / 圣诞糖 / 圣诞帽 主题故事揭幕开场 (4款 · 动态矢量主角 + 飘雪星尘破幕) ——
+    ['xmas_boat_harbor_reveal', '⛵ 圣夜彩灯圣诞船破雾驶来揭幕', '圣夜彩灯恩典帆船踏星海破雾驶过，暖金串灯与伯利恒星芒拨开夜幕揭晓正片', 'xmas_story', 'xmas_story_reveal', 'midnight_star', 'xmas_boat_voyage', 2.3, 0, true, '', true],
+    ['xmas_lamb_snow_reveal', '🐑 圣诞红帽小羊踏雪摇铃揭幕', '戴绒球圣诞帽的金铃小绵羊欢快踏雪跃过，蓬松绒雪云幕向两侧温柔散开', 'xmas_story', 'xmas_story_reveal', 'ivory_linen', 'xmas_lamb_meadow', 2.2, 0, true, '', true],
+    ['xmas_candy_ribbon_reveal', '🍬 双拐杖糖丝带旋开甜蜜揭幕', '红白绿漩涡棒棒糖与冬青双拐杖糖爱心解封旋开，伴金红彩带星尘露出主画面', 'xmas_story', 'xmas_story_reveal', 'crimson_velvet', 'xmas_candy_unbox', 2.1, 0, true, '', true],
+    ['xmas_santa_hat_pop_reveal', '🎅 绒球大圣诞帽掀开金雪揭幕', '金铃摇摆毛球大圣诞帽从画面中央Q弹掀起，漫天金雪星火飞散亮出正片', 'xmas_story', 'xmas_story_reveal', 'emerald_xmas', 'xmas_hat_lift', 2.1, 0, true, '', true],
+    ['xmas_polar_train_reveal', '🚂 极地特快蒸汽小火车破雪拉幕开场', '北美复古红金蒸汽小火车喷着星光白烟横穿雪幕，带动双侧丝绒帷幕敞开', 'xmas_story', 'xmas_story_reveal', 'crimson_velvet', 'xmas_polar_train', 2.3, 0, true, '', true],
+    ['xmas_heaven_letter_reveal', '💌 天堂火漆圣诞来信拆封飞金粉开场', '盖着金色十字火漆印的圣诞羊皮信封在圣光中开启，伴漫天恩典金粉揭晓画面', 'xmas_story', 'xmas_story_reveal', 'ivory_linen', 'xmas_heaven_letter', 2.2, 0, true, '', true],
+    ['xmas_advent_door_today_reveal', '🗓️ 北美降临节日历烫金门开场 (自动当天日期)', '自动读取当天日期(如 DEC 11→DEC 25)印在松枝花环圣诞木门上，双门推开进入今日祝福', 'xmas_story', 'xmas_story_reveal', 'emerald_xmas', 'xmas_advent_door', 2.3, 0, true, '', true],
+    ['xmas_cathedral_star_reveal', '🌟 北美教堂彩窗伯利恒星灯绽放揭幕', '旋转哥特大教堂彩绘琉璃八芒星灯迸发暖金圣光，拨开星夜帷幕呈现正片', 'xmas_story', 'xmas_story_reveal', 'midnight_star', 'xmas_cathedral_star', 2.2, 0, true, '', true],
+
     // —— 🐦 北美红雀开场 (5款) ——
     ['cardinal_snow_pine', '🐦 雪落红雀振翅划开开场', '绯红北美红雀携冬雪冰晶笔锋掠屏现出正片', 'cardinal', 'cardinal_reveal', 'frost_ice_blue', 'cardinal_snow_slash', 2.4, 0, true],
     ['cardinal_gold_angel', '✨ 红雀信使金粉双分揭幕', '北美“天使来访”红雀展翅劈开暖金柔雾现画面', 'cardinal', 'cardinal_reveal', 'ivory_linen', 'cardinal_wings_split', 2.4, 0, true],
@@ -1790,6 +1801,11 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
         intro_category,
         intro_layout,
         ...(introIsNew ? { intro_is_new: true } : {}),
+        ...(intro_layout === 'xmas_story_reveal' ? {
+            intro_audio_preset: intro_curtain_style === 'xmas_lamb_meadow'
+                ? 'winter_crystal_bells'
+                : (intro_curtain_style === 'xmas_candy_unbox' ? 'holiday_gift_sparkle' : 'xmas_wonder_glockenspiel'),
+        } : {}),
         duration,
         intro_delay_body: delayBody !== undefined ? Boolean(delayBody) : true,
         intro_curtain_theme,
@@ -24377,6 +24393,53 @@ const DECOR_OVERLAY_STYLES = {
         dark_vignette: 28,
         dark_tint: '#0A0604',
     },
+    xmas_frosted_cabin_window: {
+        name: '🪟 北美木屋结霜雪窗框 + 暖琥珀烛光晕角 (不挡脸秒变平安夜大片)',
+        category: 'xmas',
+        color1: '#E0F2FE',
+        color2: '#F59E0B',
+        glow_stars: true,
+        snowflakes: true,
+        corner_ornaments: true,
+        edge_garland: true,
+        dark_vignette: 24,
+        dark_tint: '#0B1320',
+    },
+    xmas_hearth_fire_stockings: {
+        name: '🔥 美式客厅壁炉暖焰 + 顶部松枝挂圣诞袜串灯框 (不挡脸家庭温馨)',
+        category: 'xmas',
+        color1: '#DC2626',
+        color2: '#FACC15',
+        glow_stars: true,
+        snowflakes: false,
+        corner_ornaments: false,
+        edge_garland: true,
+        layout: 'top_bottom',
+        dark_vignette: 22,
+        dark_tint: '#140804',
+    },
+    xmas_advent_four_candles: {
+        name: '🕯️ 将临期四支平安烛随进度逐一点亮框 (Hope·Peace·Joy·Love 完播神器)',
+        category: 'xmas',
+        color1: '#9333EA',
+        color2: '#FDE047',
+        glow_stars: true,
+        snowflakes: true,
+        corner_ornaments: false,
+        edge_garland: true,
+        layout: 'top_bottom',
+    },
+    xmas_amen_cta_velvet_bar: {
+        name: '🔔 底部美式圣诞 Amen 评论引导呼吸丝绒条 (文字可改 · 提升评论率)',
+        category: 'xmas',
+        color1: '#88131B',
+        color2: '#FDE047',
+        glow_stars: true,
+        snowflakes: true,
+        corner_ornaments: false,
+        edge_garland: true,
+        layout: 'top_bottom',
+    },
 
     // ── E. ⚜️ 复古画框 & 边缘装饰 (5款) ──
     vintage_gold_filigree: {
@@ -26358,6 +26421,147 @@ function _drawDecorOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH) {
             ctx.restore();
         }
 
+        // ── 🇺🇸🇨🇦 北美圣诞不挡脸氛围四件套 (雪窗框 / 壁炉挂袜 / 四烛点亮 / Amen评论呼吸条) ──
+        if (styleId === 'xmas_frosted_cabin_window') {
+            ctx.save();
+            // Warm cabin wooden window outer frame & subtle frost corner glow
+            ctx.strokeStyle = 'rgba(120, 53, 15, 0.72)';
+            ctx.lineWidth = 22 * sizeMul;
+            ctx.strokeRect(x + 11 * sizeMul, y + 11 * sizeMul, w - 22 * sizeMul, h - 22 * sizeMul);
+            ctx.strokeStyle = _withAlpha(color1 || '#E0F2FE', 0.65);
+            ctx.lineWidth = 3.5 * sizeMul;
+            ctx.strokeRect(x + 24 * sizeMul, y + 24 * sizeMul, w - 48 * sizeMul, h - 48 * sizeMul);
+            for (const [cx0, cy0, dx, dy] of [
+                [x + 26 * sizeMul, y + 26 * sizeMul, 1, 1],
+                [x + w - 26 * sizeMul, y + 26 * sizeMul, -1, 1],
+                [x + 26 * sizeMul, y + h - 26 * sizeMul, 1, -1],
+                [x + w - 26 * sizeMul, y + h - 26 * sizeMul, -1, -1],
+            ]) {
+                if (typeof ctx.createRadialGradient === 'function') {
+                    const fg = ctx.createRadialGradient(cx0, cy0, 4, cx0, cy0, 175 * sizeMul);
+                    fg.addColorStop(0, _withAlpha(dy < 0 ? (color2 || '#F59E0B') : (color1 || '#E0F2FE'), dy < 0 ? 0.34 : 0.48));
+                    fg.addColorStop(1, 'rgba(255,255,255,0)');
+                    ctx.fillStyle = fg;
+                    ctx.beginPath();
+                    ctx.arc(cx0, cy0, 175 * sizeMul, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                // Delicate frost fern crystal branches in corners
+                ctx.strokeStyle = 'rgba(240, 249, 255, 0.78)';
+                ctx.lineWidth = 2.2 * sizeMul;
+                for (let b = 0; b < 3; b++) {
+                    const ang = (b * 0.42 + 0.16);
+                    const len = (72 - b * 12) * sizeMul;
+                    ctx.beginPath();
+                    ctx.moveTo(cx0, cy0);
+                    ctx.lineTo(cx0 + dx * Math.cos(ang) * len, cy0 + dy * Math.sin(ang) * len);
+                    ctx.stroke();
+                }
+            }
+            ctx.restore();
+        } else if (styleId === 'xmas_hearth_fire_stockings') {
+            ctx.save();
+            // Top pine swag + 3 gently swaying Christmas stockings & warm lights
+            ctx.strokeStyle = '#14532D';
+            ctx.lineWidth = 14 * sizeMul;
+            ctx.beginPath();
+            ctx.moveTo(x, y + 24 * sizeMul);
+            ctx.quadraticCurveTo(x + w * 0.25, y + 66 * sizeMul, x + w * 0.5, y + 28 * sizeMul);
+            ctx.quadraticCurveTo(x + w * 0.75, y + 66 * sizeMul, x + w, y + 24 * sizeMul);
+            ctx.stroke();
+            const drawIconFn = typeof drawHolidayStickerIcon === 'function'
+                ? drawHolidayStickerIcon
+                : (typeof window !== 'undefined' ? window.drawHolidayStickerIcon : null);
+            if (drawIconFn) {
+                for (const [sxFrac, iconId] of [[0.18, 'xmas_stocking_plush'], [0.50, 'xmas_wreath_gold'], [0.82, 'xmas_stocking_plush']]) {
+                    drawIconFn(ctx, iconId, x + w * sxFrac, y + 78 * sizeMul, Math.round(96 * sizeMul), { time: t, shadow: true });
+                }
+            }
+            // Bottom cozy hearth fireplace amber glow & dancing flame tongues (bottom 7% only, never blocks subtitles!)
+            if (typeof ctx.createLinearGradient === 'function') {
+                const hg = ctx.createLinearGradient(0, y + h, 0, y + h - 190 * sizeMul);
+                hg.addColorStop(0, 'rgba(234, 88, 12, 0.52)');
+                hg.addColorStop(0.55, 'rgba(251, 191, 36, 0.18)');
+                hg.addColorStop(1, 'rgba(251, 191, 36, 0)');
+                ctx.fillStyle = hg;
+                ctx.fillRect(x, y + h - 190 * sizeMul, w, 190 * sizeMul);
+            }
+            for (let f = 0; f < 11; f++) {
+                const fx = x + w * (0.10 + f * 0.08);
+                const fh = (34 + 18 * Math.sin(t * 7.5 + f * 1.7)) * sizeMul;
+                ctx.fillStyle = f % 2 === 0 ? 'rgba(251, 146, 60, 0.72)' : 'rgba(254, 240, 138, 0.68)';
+                ctx.beginPath();
+                ctx.moveTo(fx - 20 * sizeMul, y + h);
+                ctx.quadraticCurveTo(fx, y + h - fh, fx + 20 * sizeMul, y + h);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+        } else if (styleId === 'xmas_advent_four_candles') {
+            ctx.save();
+            // Progressive 4-candle Advent wreath header (Hope, Peace, Joy, Love light up sequentially!)
+            const durSpan = (Number(ov.end) > Number(ov.start) && Number(ov.end) < 9000) ? (Number(ov.end) - Number(ov.start)) : 12;
+            const prog = Math.max(0, Math.min(1, (t - (Number(ov.start) || 0)) / Math.max(1, durSpan)));
+            const litCount = prog >= 0.72 ? 4 : (prog >= 0.46 ? 3 : (prog >= 0.20 ? 2 : 1));
+            const pillW = Math.min(w * 0.84, 620 * sizeMul);
+            const pillH = 110 * sizeMul;
+            const px0 = x + (w - pillW) * 0.5;
+            const py0 = y + 36 * sizeMul;
+            ctx.fillStyle = 'rgba(6, 78, 59, 0.78)';
+            ctx.strokeStyle = '#FDE047';
+            ctx.lineWidth = 2.6 * sizeMul;
+            _roundRect(ctx, px0, py0, pillW, pillH, 28 * sizeMul);
+            ctx.fill();
+            ctx.stroke();
+            const labels = ['HOPE', 'PEACE', 'JOY', 'LOVE'];
+            const bodyCols = ['#7E22CE', '#7E22CE', '#EC4899', '#7E22CE'];
+            for (let ci = 0; ci < 4; ci++) {
+                const cxC = px0 + pillW * (0.17 + ci * 0.22);
+                const cyC = py0 + 46 * sizeMul;
+                ctx.fillStyle = bodyCols[ci];
+                _roundRect(ctx, cxC - 13 * sizeMul, cyC, 26 * sizeMul, 38 * sizeMul, 5 * sizeMul);
+                ctx.fill();
+                if (ci < litCount) {
+                    const flk = 0.88 + 0.16 * Math.sin(t * 9 + ci * 2.1);
+                    ctx.fillStyle = '#FEF08A';
+                    ctx.beginPath();
+                    ctx.arc(cxC, cyC - 10 * sizeMul, 9 * sizeMul * flk, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                if (typeof ctx.fillText === 'function') {
+                    ctx.font = `800 ${Math.round(15 * sizeMul)}px "Montserrat", sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = ci < litCount ? '#FEF08A' : 'rgba(226,232,240,0.55)';
+                    ctx.fillText(labels[ci], cxC, py0 + pillH - 10 * sizeMul);
+                }
+            }
+            ctx.restore();
+        } else if (styleId === 'xmas_amen_cta_velvet_bar') {
+            ctx.save();
+            const pulse = 1 + Math.sin(t * 3.2) * 0.018;
+            const ctaText = String(ov.decor_header_text || '🎄 Type "AMEN" to claim this Christmas blessing').trim();
+            const barW = Math.min(w * 0.90, 820 * sizeMul);
+            const barH = 74 * sizeMul;
+            const bxC = x + w * 0.5;
+            const byC = y + h - 118 * sizeMul;
+            ctx.translate(bxC, byC);
+            ctx.scale(pulse, pulse);
+            ctx.fillStyle = _withAlpha(color1 || '#88131B', 0.94);
+            ctx.strokeStyle = color2 || '#FDE047';
+            ctx.lineWidth = 3 * sizeMul;
+            _roundRect(ctx, -barW * 0.5, -barH * 0.5, barW, barH, barH * 0.5);
+            ctx.fill();
+            ctx.stroke();
+            if (typeof ctx.fillText === 'function') {
+                ctx.font = `800 ${Math.round(27 * sizeMul)}px "Montserrat", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#FFFBEB';
+                ctx.fillText(ctaText, 0, 1 * sizeMul);
+            }
+            ctx.restore();
+        }
+
         if (styleId === 'xmas_garland_candy_lights' || styleId === 'xmas_garland_santa_hats_header') {
             const isSantaHeader = styleId === 'xmas_garland_santa_hats_header';
             // 🎄 FB 1788406768888599 / 1341539294764375 同款顶部圣诞松枝波浪花环 + 垂挂暖灯串
@@ -27815,7 +28019,8 @@ function _drawIntroCountdownOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, c
         layoutMode === 'film_burn_reveal' ||
         layoutMode === 'polaroid_reveal' ||
         layoutMode === 'prism_reveal' ||
-        layoutMode === 'cloud_reveal'
+        layoutMode === 'cloud_reveal' ||
+        layoutMode === 'xmas_story_reveal'
     ) {
         return _drawIntroRevealEngineOverlay(
             ctx, ov, dur, rawElapsed, isSnapshotPausedAtZero, baseOpacity, canvasW || 1080, canvasH || 1920
@@ -33834,6 +34039,244 @@ function _drawIntroInkHaloAlong(ctx, x0, y0, x1, y1, radius, alphaVal, steps, wa
 }
 
 /**
+ * 🎄 圣诞主题故事揭幕引擎（⛵圣诞船破雾 / 🐑圣诞羊踏雪 / 🍬圣诞糖旋开 / 🎅圣诞帽掀开）
+ */
+function _drawXmasStoryReveal(ctx, ov, subStyle, dur, rawElapsed, isSnapshotPausedAtZero, theme, baseOpacity, canvasW, canvasH) {
+    const mode = subStyle || 'xmas_boat_voyage';
+    const halfW = canvasW * 0.5;
+    const halfH = canvasH * 0.5;
+    const u = canvasW / 1080;
+    const isZeroDelayFade = ov?.intro_delay_body === false;
+
+    const rawT = isSnapshotPausedAtZero ? 0.38 : Math.max(0, Math.min(1, rawElapsed / Math.max(0.1, dur)));
+    const openP = isSnapshotPausedAtZero ? 0.34 : Math.max(0, Math.min(1, (rawT - 0.06) / 0.88));
+    const easeP = openP * openP * (3 - 2 * openP);
+    const fadeEnv = isZeroDelayFade ? Math.pow(Math.max(0, 1 - rawT * 0.92), 1.25) : 1;
+    const panelAlpha = baseOpacity * fadeEnv * Math.max(0, 1 - Math.max(0, (rawT - 0.82) / 0.18));
+
+    const hasCustomPrimary = Boolean(ov?.intro_color1 && String(ov.intro_color1).startsWith('#'));
+    const hasCustomSecondary = Boolean(ov?.intro_color2 && String(ov.intro_color2).startsWith('#'));
+
+    let bgPrimary = hasCustomPrimary ? ov.intro_color1 : (theme?.mid || '#0B1D3A');
+    let bgHighlight = theme?.highlight || '#1E3A8A';
+    let trimHex = hasCustomSecondary ? ov.intro_color2 : (theme?.trimColor || '#FACC15');
+    if (!hasCustomPrimary) {
+        if (mode === 'xmas_boat_voyage') {
+            bgPrimary = '#07192F';
+            bgHighlight = '#0F3460';
+            if (!hasCustomSecondary) trimHex = '#FDE047';
+        } else if (mode === 'xmas_lamb_meadow') {
+            bgPrimary = '#F8F4EC';
+            bgHighlight = '#FFFFFF';
+            if (!hasCustomSecondary) trimHex = '#DC2626';
+        } else if (mode === 'xmas_candy_unbox') {
+            bgPrimary = '#88131B';
+            bgHighlight = '#DC2626';
+            if (!hasCustomSecondary) trimHex = '#FEF08A';
+        } else if (mode === 'xmas_hat_lift') {
+            bgPrimary = '#064E3B';
+            bgHighlight = '#15803D';
+            if (!hasCustomSecondary) trimHex = '#FACC15';
+        } else if (mode === 'xmas_polar_train') {
+            bgPrimary = '#7F1D1D';
+            bgHighlight = '#B91C1C';
+            if (!hasCustomSecondary) trimHex = '#FACC15';
+        } else if (mode === 'xmas_heaven_letter') {
+            bgPrimary = '#FAF3E0';
+            bgHighlight = '#FFFDF9';
+            if (!hasCustomSecondary) trimHex = '#B91C1C';
+        } else if (mode === 'xmas_advent_door') {
+            bgPrimary = '#064E3B';
+            bgHighlight = '#047857';
+            if (!hasCustomSecondary) trimHex = '#FDE047';
+        } else if (mode === 'xmas_cathedral_star') {
+            bgPrimary = '#0B132B';
+            bgHighlight = '#1E1B4B';
+            if (!hasCustomSecondary) trimHex = '#FACC15';
+        }
+    }
+
+    ctx.save();
+    ctx.globalAlpha = panelAlpha;
+
+    // 1. Parting / lifting festive backdrop panels
+    if (mode === 'xmas_hat_lift') {
+        // Rising scalloped velvet curtain with golden tassel hem
+        const liftY = canvasH * (1 - easeP * 1.08);
+        if (liftY > 2) {
+            const grad = ctx.createLinearGradient(0, 0, 0, liftY);
+            grad.addColorStop(0, bgPrimary);
+            grad.addColorStop(0.7, bgHighlight);
+            grad.addColorStop(1, bgPrimary);
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(canvasW, 0);
+            ctx.lineTo(canvasW, liftY);
+            const scallops = 9;
+            const sw = canvasW / scallops;
+            for (let i = scallops; i >= 1; i--) {
+                const x1 = (i - 1) * sw;
+                const xm = x1 + sw * 0.5;
+                ctx.quadraticCurveTo(xm, liftY + 38 * u, x1, liftY);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = trimHex;
+            ctx.lineWidth = Math.max(3, 7 * u);
+            ctx.stroke();
+        }
+    } else {
+        // Left & right parting panels (starry wave curtains / snowy wool clouds / candy ribbon doors)
+        const gapHalf = easeP * halfW * 1.16;
+        const sideW = Math.max(0, halfW - gapHalf);
+        if (sideW > 2) {
+            for (const isRight of [false, true]) {
+                const edgeX = isRight ? (canvasW - sideW) : sideW;
+                const x0 = isRight ? edgeX : 0;
+                const grad = ctx.createLinearGradient(x0, 0, isRight ? canvasW : sideW, canvasH);
+                grad.addColorStop(0, bgHighlight);
+                grad.addColorStop(1, bgPrimary);
+                ctx.save();
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                if (isRight) {
+                    ctx.moveTo(canvasW, 0);
+                    ctx.lineTo(edgeX, 0);
+                    const waves = 10;
+                    const stepH = canvasH / waves;
+                    for (let i = 0; i < waves; i++) {
+                        const ym = (i + 0.5) * stepH;
+                        const y1 = (i + 1) * stepH;
+                        const bulge = (mode === 'xmas_lamb_meadow' ? -34 : -22) * u;
+                        ctx.quadraticCurveTo(edgeX + bulge, ym, edgeX, y1);
+                    }
+                    ctx.lineTo(canvasW, canvasH);
+                } else {
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(edgeX, 0);
+                    const waves = 10;
+                    const stepH = canvasH / waves;
+                    for (let i = 0; i < waves; i++) {
+                        const ym = (i + 0.5) * stepH;
+                        const y1 = (i + 1) * stepH;
+                        const bulge = (mode === 'xmas_lamb_meadow' ? 34 : 22) * u;
+                        ctx.quadraticCurveTo(edgeX + bulge, ym, edgeX, y1);
+                    }
+                    ctx.lineTo(0, canvasH);
+                }
+                ctx.closePath();
+                ctx.fill();
+
+                // Candy stripe accent for xmas_candy_unbox
+                if (mode === 'xmas_candy_unbox') {
+                    ctx.clip();
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.20)';
+                    ctx.lineWidth = 34 * u;
+                    for (let sy = -canvasW; sy < canvasH + canvasW; sy += 96 * u) {
+                        ctx.beginPath();
+                        ctx.moveTo(x0 - 40 * u, sy);
+                        ctx.lineTo(x0 + sideW + 40 * u, sy + (isRight ? -sideW : sideW));
+                        ctx.stroke();
+                    }
+                }
+                ctx.restore();
+
+                // Glowing golden/crimson seam trim
+                ctx.strokeStyle = trimHex;
+                ctx.lineWidth = Math.max(2.5, 6 * u);
+                ctx.beginPath();
+                ctx.moveTo(edgeX, 0);
+                ctx.lineTo(edgeX, canvasH);
+                ctx.stroke();
+            }
+        }
+    }
+
+    // 2. Festive falling snow & golden starlight motes
+    _drawIntroSnowFlakes(ctx, 0, 0, canvasW, canvasH, rawElapsed + 0.6, 42, u, panelAlpha * 0.9);
+
+    // 3. Hero Animated Vector Christmas Mascot (Boat / Lamb / Candy / Hat)
+    const drawIconFn = (typeof drawHolidayStickerIcon === 'function')
+        ? drawHolidayStickerIcon
+        : (typeof window !== 'undefined' && typeof window.drawHolidayStickerIcon === 'function' ? window.drawHolidayStickerIcon : null);
+    if (drawIconFn) {
+        const animSec = isSnapshotPausedAtZero ? 0.65 : Math.max(0, rawElapsed);
+        const heroAlpha = Math.max(0, 1 - Math.max(0, (rawT - 0.78) / 0.22));
+        ctx.save();
+        ctx.globalAlpha = baseOpacity * fadeEnv * heroAlpha;
+        if (mode === 'xmas_boat_voyage') {
+            const boatX = canvasW * (0.20 + rawT * 0.64);
+            const boatY = halfH + Math.sin(animSec * 3.2) * 18 * u;
+            drawIconFn(ctx, 'xmas_grace_sailboat', boatX, boatY, Math.round(350 * u), { time: animSec, shadow: true, glowColor: trimHex });
+        } else if (mode === 'xmas_lamb_meadow') {
+            const lambX = canvasW * (0.24 + rawT * 0.56);
+            const hopY = Math.abs(Math.sin(animSec * 5.2)) * -36 * u;
+            drawIconFn(ctx, 'xmas_santa_bell_lamb', lambX, halfH + 20 * u + hopY, Math.round(330 * u), { time: animSec, shadow: true, glowColor: trimHex });
+            drawIconFn(ctx, 'xmas_bethlehem_star', halfW, halfH - 250 * u, Math.round(130 * u), { time: animSec, shadow: true });
+        } else if (mode === 'xmas_candy_unbox') {
+            const spread = easeP * 300 * u;
+            drawIconFn(ctx, 'xmas_double_candy_heart', halfW, halfH - spread * 0.35, Math.round((320 + easeP * 40) * u), { time: animSec, shadow: true, glowColor: trimHex });
+            drawIconFn(ctx, 'xmas_swirl_lollipop', halfW - 180 * u - spread * 0.75, halfH + 60 * u, Math.round(185 * u), { time: animSec, shadow: true });
+            drawIconFn(ctx, 'xmas_swirl_lollipop', halfW + 180 * u + spread * 0.75, halfH + 60 * u, Math.round(185 * u), { time: animSec + 1.2, shadow: true });
+        } else if (mode === 'xmas_hat_lift') {
+            const hatY = halfH - easeP * halfH * 0.92;
+            const popScale = 1 + Math.sin(Math.min(1, rawT * 1.4) * Math.PI) * 0.14;
+            drawIconFn(ctx, 'xmas_pom_bell_santa_hat', halfW, hatY - 40 * u, Math.round(340 * popScale * u), { time: animSec, shadow: true, glowColor: trimHex });
+            drawIconFn(ctx, 'xmas_candy_surprise_sack', halfW, halfH + 170 * u + easeP * 220 * u, Math.round(210 * u), { time: animSec, shadow: true });
+        } else if (mode === 'xmas_polar_train') {
+            const trainX = canvasW * (0.14 + rawT * 0.74);
+            drawIconFn(ctx, 'xmas_na_polar_express_train', trainX, halfH + 10 * u, Math.round(360 * u), { time: animSec, shadow: true, glowColor: trimHex });
+        } else if (mode === 'xmas_heaven_letter') {
+            const envScale = 1 + easeP * 0.28;
+            drawIconFn(ctx, 'xmas_na_heaven_wax_letter', halfW, halfH - easeP * 110 * u, Math.round(340 * envScale * u), { time: animSec, shadow: true, glowColor: trimHex });
+        } else if (mode === 'xmas_advent_door') {
+            const doorShift = easeP * halfW * 0.85;
+            drawIconFn(ctx, 'xmas_wreath_gold', halfW - doorShift, halfH - 40 * u, Math.round(290 * u), { time: animSec, shadow: true });
+            const now = new Date();
+            const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+            const autoDateLabel = String(ov?.intro_center_text || '').trim() || `${months[now.getMonth()]} ${String(now.getDate()).padStart(2, '0')}`;
+            if (typeof ctx.fillText === 'function') {
+                ctx.save();
+                ctx.font = `900 ${Math.round(72 * u)}px "Cinzel", serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.lineWidth = Math.max(4, 9 * u);
+                ctx.strokeStyle = '#052E16';
+                ctx.fillStyle = '#FDE047';
+                ctx.strokeText(autoDateLabel, halfW - doorShift, halfH - 36 * u);
+                ctx.fillText(autoDateLabel, halfW - doorShift, halfH - 36 * u);
+                ctx.restore();
+            }
+        } else if (mode === 'xmas_cathedral_star') {
+            const starScale = 1 + easeP * 0.34;
+            drawIconFn(ctx, 'xmas_na_cathedral_star_lantern', halfW, halfH - easeP * 80 * u, Math.round(360 * starScale * u), { time: animSec, shadow: true, glowColor: trimHex });
+        }
+        ctx.restore();
+    }
+
+    // 4. Optional custom opening title text (if user entered #rdp-intro-curtain-text)
+    const customTitle = String(ov?.intro_center_text || '').trim();
+    if (customTitle && rawT < 0.85) {
+        const textAlpha = Math.max(0, 1 - Math.max(0, (rawT - 0.52) / 0.33));
+        ctx.save();
+        ctx.globalAlpha = panelAlpha * textAlpha;
+        const fontFam = ov?.intro_center_font_family || 'Playfair Display';
+        ctx.font = `900 ${Math.round(74 * u)}px "${fontFam}", serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = Math.max(4, 10 * u);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.82)';
+        ctx.fillStyle = ov?.intro_center_color || '#FEF08A';
+        ctx.strokeText(customTitle, halfW, halfH + 255 * u);
+        ctx.fillText(customTitle, halfW, halfH + 255 * u);
+        ctx.restore();
+    }
+
+    ctx.restore();
+}
+
+/**
  * 动物水墨/冰雪划屏揭幕通用引擎（支持：白头鹰 eagle_ink_reveal 与 北美红雀 cardinal_reveal）
  */
 function _drawWildlifeInkReveal(ctx, ov, layout, subStyle, dur, rawElapsed, isSnapshotPausedAtZero, theme, baseOpacity, canvasW, canvasH) {
@@ -34900,6 +35343,8 @@ function _drawIntroRevealEngineOverlay(ctx, ov, dur, rawElapsed, isSnapshotPause
         }
     } else if (layout === 'doors_reveal') {
         _drawPhotorealDoorsReveal(ctx, ov, subStyle, dur, rawElapsed, isSnapshotPausedAtZero, theme, baseOpacity, canvasW, canvasH);
+    } else if (layout === 'xmas_story_reveal') {
+        _drawXmasStoryReveal(ctx, ov, subStyle, dur, rawElapsed, isSnapshotPausedAtZero, theme, baseOpacity, canvasW, canvasH);
     } else if (layout === 'eagle_ink_reveal' || layout === 'cardinal_reveal' || layout === 'dove_flight_reveal') {
         _drawWildlifeInkReveal(ctx, ov, layout, subStyle, dur, rawElapsed, isSnapshotPausedAtZero, theme, baseOpacity, canvasW, canvasH);
     } else if (layout === 'flag_reveal') {

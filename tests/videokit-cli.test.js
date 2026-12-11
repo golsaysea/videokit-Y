@@ -551,10 +551,10 @@ test('A20: All 114 preset IDs (se-*, sub-*, scroll-*, ov-*), Canvas style routin
     const subIds = Object.keys(REELS_PRESET_ID_MAP);
     const ovIds = Object.keys(REELS_OVERLAY_PRESET_ID_MAP);
     const scIds = Object.keys(REELS_SCROLL_PRESET_ID_MAP);
-    assert.equal(subIds.length, 449, 'Expected 449 subtitle/scroll preset IDs (including sub-388..sub-416 Philippine presets)');
-    assert.equal(ovIds.length, 58, 'Expected 58 overlay preset IDs (including ov-46..ov-58 Philippine suites)');
-    assert.equal(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 296, 'Expected all 296 builtin scroll style presets');
-    assert.equal(scIds.length, 592, 'Expected all 592 scroll style ID mappings (sc-01..sc-296 & scroll-01..scroll-296)');
+    assert.equal(subIds.length, 475, 'Expected 475 subtitle/scroll preset IDs (including sub-417..sub-442 Christmas viral presets)');
+    assert.equal(ovIds.length, 62, 'Expected 62 overlay preset IDs (including ov-59..ov-62 Christmas suites)');
+    assert.equal(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 304, 'Expected all 304 builtin scroll style presets');
+    assert.equal(scIds.length, 608, 'Expected all 608 scroll style ID mappings (sc-01..sc-304 & scroll-01..scroll-304)');
     for (const id of [...subIds, ...ovIds, ...scIds]) {
         const resolved = resolveBuiltinPreset(id);
         assert.ok(resolved, `Preset ID ${id} must resolve`);
@@ -579,7 +579,7 @@ test('A20: All 114 preset IDs (se-*, sub-*, scroll-*, ov-*), Canvas style routin
     // 3. Validate preset IDs and Canvas-exclusive engine routing + real Electron WYSIWYG render
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-cli-a20-'));
     try {
-        for (const presetId of ['se-01', 'se-12', 'sub-03', 'sub-25', 'sub-27', 'sub-35', 'sub-36', 'sub-39', 'sub-40', 'sub-53', 'sub-55', 'sub-68', 'sub-70', 'sub-228', 'sub-229', 'sub-235', 'sub-240', 'sub-244', 'sub-245', 'sub-246', 'sub-248', 'sub-250', 'sub-251', 'sub-255', 'sub-278', 'sub-279', 'sub-280', 'sub-281', 'sub-282', 'sub-283', 'sub-284', 'sub-285', 'sub-286', 'sub-287', 'sub-288', 'sub-289', 'sub-290', 'sub-291', 'sub-292', 'sub-293', 'sub-294', 'sub-295', 'sub-296', 'sub-297', 'sub-298', 'sub-299', 'sub-300', 'sub-301', 'sub-302', 'sub-303', 'sub-304', 'sub-305', 'sub-306', 'sub-307', 'sub-308', 'sub-309', 'sub-310', 'sub-311', 'sub-312', 'sub-313', 'sub-314', 'sub-315', 'sub-316', 'sub-317', 'sub-318', 'sub-319', 'sub-320', 'sub-321', 'sub-322', 'sub-323', 'sub-324', 'sub-345', 'sub-346', 'sub-347', 'sub-348', 'sub-349', 'sub-350', 'sub-351', 'sub-352', 'sub-353', 'sub-354', 'sub-355', 'sub-356', 'sub-357', 'sub-358', 'sub-388', 'sub-391', 'sub-401', 'sub-402', 'sub-409', 'sub-410', 'sub-416', 'scroll-blessed-grace', 'scroll-lyrics-pink', 'ov-01', 'ov-15', 'ov-16', 'ov-17', 'ov-19', 'ov-21', 'ov-23', 'ov-27', 'ov-28', 'ov-30', 'ov-33', 'ov-34', 'ov-35', 'ov-36', 'ov-46', 'ov-56', 'ov-58', 'sc-01', 'sc-13', 'sc-25', 'sc-26', 'sc-30', 'sc-34', 'sc-35', 'sc-38', 'sc-39', 'sc-40', 'sc-41', 'sc-49', 'sc-65', 'sc-81', 'sc-97', 'sc-115', 'sc-133', 'sc-148', 'sc-149', 'sc-162', 'sc-175', 'sc-187', 'sc-198', 'sc-199', 'sc-206', 'sc-214', 'sc-241', 'sc-242', 'sc-243', 'sc-244', 'sc-245', 'sc-246', 'sc-247', 'sc-248', 'sc-249', 'sc-250', 'sc-251', 'sc-252', 'sc-253', 'sc-254', 'sc-255', 'sc-256', 'sc-257', 'sc-258', 'sc-259', 'sc-260', 'sc-261', 'sc-262', 'sc-263', 'sc-264', 'sc-265', 'sc-266', 'sc-267', 'sc-268', 'sc-269', 'sc-270', 'sc-271', 'sc-272', 'sc-273', 'sc-274', 'sc-275', 'sc-276', 'sc-277', 'sc-278', 'sc-291', 'sc-295', 'sc-296', 'scroll-15', 'scroll-49', 'scroll-148', 'scroll-149', 'scroll-198', 'scroll-199', 'scroll-214', 'scroll-241', 'scroll-248', 'scroll-249', 'scroll-256', 'scroll-257', 'scroll-260', 'scroll-261', 'scroll-266', 'scroll-267', 'scroll-278', 'scroll-291', 'scroll-296']) {
+        for (const presetId of ['se-01', 'se-12', 'sub-03', 'sub-25', 'sub-27', 'sub-35', 'sub-36', 'sub-39', 'sub-40', 'sub-53', 'sub-55', 'sub-68', 'sub-70', 'sub-228', 'sub-229', 'sub-235', 'sub-240', 'sub-244', 'sub-245', 'sub-246', 'sub-248', 'sub-250', 'sub-251', 'sub-255', 'sub-278', 'sub-279', 'sub-280', 'sub-281', 'sub-282', 'sub-283', 'sub-284', 'sub-285', 'sub-286', 'sub-287', 'sub-288', 'sub-289', 'sub-290', 'sub-291', 'sub-292', 'sub-293', 'sub-294', 'sub-295', 'sub-296', 'sub-297', 'sub-298', 'sub-299', 'sub-300', 'sub-301', 'sub-302', 'sub-303', 'sub-304', 'sub-305', 'sub-306', 'sub-307', 'sub-308', 'sub-309', 'sub-310', 'sub-311', 'sub-312', 'sub-313', 'sub-314', 'sub-315', 'sub-316', 'sub-317', 'sub-318', 'sub-319', 'sub-320', 'sub-321', 'sub-322', 'sub-323', 'sub-324', 'sub-345', 'sub-346', 'sub-347', 'sub-348', 'sub-349', 'sub-350', 'sub-351', 'sub-352', 'sub-353', 'sub-354', 'sub-355', 'sub-356', 'sub-357', 'sub-358', 'sub-388', 'sub-391', 'sub-401', 'sub-402', 'sub-409', 'sub-410', 'sub-416', 'sub-417', 'sub-420', 'sub-425', 'sub-428', 'scroll-blessed-grace', 'scroll-lyrics-pink', 'ov-01', 'ov-15', 'ov-16', 'ov-17', 'ov-19', 'ov-21', 'ov-23', 'ov-27', 'ov-28', 'ov-30', 'ov-33', 'ov-34', 'ov-35', 'ov-36', 'ov-46', 'ov-56', 'ov-58', 'sc-01', 'sc-13', 'sc-25', 'sc-26', 'sc-30', 'sc-34', 'sc-35', 'sc-38', 'sc-39', 'sc-40', 'sc-41', 'sc-49', 'sc-65', 'sc-81', 'sc-97', 'sc-115', 'sc-133', 'sc-148', 'sc-149', 'sc-162', 'sc-175', 'sc-187', 'sc-198', 'sc-199', 'sc-206', 'sc-214', 'sc-241', 'sc-242', 'sc-243', 'sc-244', 'sc-245', 'sc-246', 'sc-247', 'sc-248', 'sc-249', 'sc-250', 'sc-251', 'sc-252', 'sc-253', 'sc-254', 'sc-255', 'sc-256', 'sc-257', 'sc-258', 'sc-259', 'sc-260', 'sc-261', 'sc-262', 'sc-263', 'sc-264', 'sc-265', 'sc-266', 'sc-267', 'sc-268', 'sc-269', 'sc-270', 'sc-271', 'sc-272', 'sc-273', 'sc-274', 'sc-275', 'sc-276', 'sc-277', 'sc-278', 'sc-291', 'sc-295', 'sc-296', 'scroll-15', 'scroll-49', 'scroll-148', 'scroll-149', 'scroll-198', 'scroll-199', 'scroll-214', 'scroll-241', 'scroll-248', 'scroll-249', 'scroll-256', 'scroll-257', 'scroll-260', 'scroll-261', 'scroll-266', 'scroll-267', 'scroll-278', 'scroll-291', 'scroll-296']) {
             const p = path.join(tmpDir, `task-${presetId}.json`);
             fs.writeFileSync(p, JSON.stringify({
                 id: `check-${presetId}`,
@@ -830,9 +830,9 @@ test('A25: Canva bridge SSRF protection, preset catalog, async job queue, tokeni
 
     // 3. Preset catalog reflects restored 248 scroll styles + 311 subtitles + Cardinal feather cursor + sentence reveal
     const catalog = buildCanvaPresetCatalog();
-    assert.equal(catalog.scrolls.length, 296, 'Canva catalog must expose all 296 sc-* presets');
-    assert.equal(catalog.subtitles.length, 416, 'Canva catalog must expose all 416 sub-* presets');
-    assert.equal(catalog.overlays.length, 58, 'Canva catalog must expose all 58 ov-* presets');
+    assert.equal(catalog.scrolls.length, 304, 'Canva catalog must expose all 304 sc-* presets');
+    assert.equal(catalog.subtitles.length, 442, 'Canva catalog must expose all 442 sub-* presets');
+    assert.equal(catalog.overlays.length, 62, 'Canva catalog must expose all 62 ov-* presets');
     assert.ok(catalog.cursorIcons.some(c => c.id === 'cardinal_feather'), 'Canva catalog must include cardinal_feather');
     assert.ok(catalog.cursorIcons.some(c => c.id === 'real_cardinal_flying'), 'Canva catalog must include photorealistic real_cardinal_flying');
     assert.ok(catalog.revealTypes.some(r => r.id === 'sentence'), 'Canva catalog must include sentence reveal option');
@@ -884,7 +884,7 @@ test('A25: Canva bridge SSRF protection, preset catalog, async job queue, tokeni
         });
         assert.equal(presetsRes.status, 200);
         const presetsBody = await presetsRes.json();
-        assert.equal(presetsBody.scrolls.length, 296);
+        assert.equal(presetsBody.scrolls.length, 304);
 
         // Submit Canva render job with Cardinal feather & sentence reveal behind forwarded HTTPS proxy headers
         const renderRes = await fetch(`${base}/api/canva/render`, {
@@ -972,9 +972,11 @@ test('A26: Cloud CLI & HTTP servers recognize all 149 openers, auto-route to wys
     const presetsRes = runCliProcess(['presets']);
     assert.equal(presetsRes.status, 0, `presets failed: ${presetsRes.stderr}`);
     const presetsJson = JSON.parse(presetsRes.stdout.trim());
-    assert.equal(presetsJson.intro_count, 213);
-    assert.equal(Object.keys(presetsJson.intro_presets).length, 213);
+    assert.equal(presetsJson.intro_count, 221);
+    assert.equal(Object.keys(presetsJson.intro_presets).length, 221);
     for (const id of [
+        'xmas_boat_harbor_reveal', 'xmas_lamb_snow_reveal', 'xmas_candy_ribbon_reveal', 'xmas_santa_hat_pop_reveal',
+        'xmas_polar_train_reveal', 'xmas_heaven_letter_reveal', 'xmas_advent_door_today_reveal', 'xmas_cathedral_star_reveal',
         'curtain_red_reveal', 'doors_rustic_barn_cedar', 'black_slit_fb',
         'black_text_fly_through', 'black_mirror_slit', 'black_bw_five_panels', 'black_top_down_curtain',
         'dove_xmas_mail_reveal', 'dove_grace_light_reveal',
@@ -1101,7 +1103,7 @@ test('A26: Cloud CLI & HTTP servers recognize all 149 openers, auto-route to wys
 
         // 3. HTTP /api/presets + /api/canva/presets + /api/canva/render intro forwarding
         const canvaCatalog = buildCanvaPresetCatalog();
-        assert.equal(canvaCatalog.intros.length, 213);
+        assert.equal(canvaCatalog.intros.length, 221);
         assert.ok(Object.keys(canvaCatalog.introThemes).length >= 33);
 
         const recorded = [];
@@ -1138,7 +1140,9 @@ test('A26: Cloud CLI & HTTP servers recognize all 149 openers, auto-route to wys
         });
         assert.equal(webPresetsRes.status, 200);
         const webPresetsJson = await webPresetsRes.json();
-        assert.equal(webPresetsJson.intro_count, 213);
+        assert.equal(webPresetsJson.intro_count, 221);
+        assert.ok(webPresetsJson.intro_presets.xmas_boat_harbor_reveal);
+        assert.ok(webPresetsJson.intro_presets.xmas_lamb_snow_reveal);
         assert.ok(webPresetsJson.intro_presets.intro_en_gold_script_xmas);
         assert.ok(webPresetsJson.intro_presets.intro_en_v1_bulbs_xmas);
         assert.ok(webPresetsJson.intro_presets.black_text_fly_through);

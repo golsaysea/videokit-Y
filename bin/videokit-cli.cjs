@@ -875,7 +875,7 @@ function resolveTaskEngine(task, subConfig = {}, overlays = [], cliArgs = {}, ta
                 break;
             }
             const ovType = String(ov.type || '').toLowerCase();
-            if (ovType === 'scroll' || ovType === 'flipper' || ovType === 'textcard' || ovType === 'sticker' || ovType === 'holiday_sticker') {
+            if (ovType === 'scroll' || ovType === 'flipper' || ovType === 'textcard' || ovType === 'sticker' || ovType === 'holiday_sticker' || ovType === 'decor') {
                 wysiwygReasons.push(`overlay_type=${ovType}`);
                 break;
             }

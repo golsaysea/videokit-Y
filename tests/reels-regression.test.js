@@ -2197,7 +2197,7 @@ test('Christmas writing pens, subtitle ribbon bands, ornaments, and presets are 
     assert.equal(typeof sandbox.window.ReelsOverlay.createDecorOverlay, 'function', 'ReelsOverlay.createDecorOverlay must exist');
     assert.equal(typeof sandbox.window.ReelsOverlay.applyDecorStylePreset, 'function', 'ReelsOverlay.applyDecorStylePreset must exist');
     const decorStyles = sandbox.window.ReelsOverlay.DECOR_OVERLAY_STYLES;
-    assert.equal(Object.keys(decorStyles).length, 63, 'DECOR_OVERLAY_STYLES must provide 63 built-in embellishment, dynamic frame, sacred particle, cloud & grain styles');
+    assert.equal(Object.keys(decorStyles).length, 67, 'DECOR_OVERLAY_STYLES must provide 67 built-in embellishment, dynamic frame, sacred particle, cloud, grain & North America Christmas styles');
     for (const styleKey of Object.keys(decorStyles)) {
         const decorOv = sandbox.window.ReelsOverlay.createDecorOverlay({
             decor_style: styleKey,
@@ -7852,8 +7852,8 @@ test('All 256 scroll presets (sc-01..sc-256) + all boards & 78 emblems render cl
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, REELS_SCROLL_PRESET_ID_MAP, resolveBuiltinPreset } = sandbox.window;
 
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 296, 'Expected all 296 built-in scroll style presets');
-    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 592, 'Expected all 592 scroll preset ID mappings (sc-01..296 & scroll-01..296)');
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 304, 'Expected all 304 built-in scroll style presets');
+    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 608, 'Expected all 608 scroll preset ID mappings (sc-01..304 & scroll-01..304)');
 
     const newBoardIds = [
         'kraft_torn_note', 'kraft_stamped_letter', 'kraft_espresso_prayer',
@@ -8245,7 +8245,7 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     const modal = appendedById['rop-scroll-style-picker-popover'];
     assert.ok(modal && modal.classList.contains('rsl-backdrop'), 'Modal #rop-scroll-style-picker-popover must use rsl-backdrop class');
     assert.ok(modal.innerHTML.includes('rsl-dialog'), 'Modal must render centered .rsl-dialog');
-    assert.strictEqual(modal.querySelectorAll('.rsl-card').length, 296, 'All 296 scroll cards must render inside studio grid');
+    assert.strictEqual(modal.querySelectorAll('.rsl-card').length, 304, 'All 304 scroll cards must render inside studio grid');
     assert.ok(modal.querySelectorAll('.rsl-chip').length >= 12, 'Expected full material/element filter chips including life and christmas');
     assert.ok(rafQueue.length > 0, 'Lazy canvas thumbnail & stage RAF loops must be scheduled');
 
@@ -8259,8 +8259,8 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     assert.ok(oldPhotoChip, 'Expected 老照片 filter chip');
     oldPhotoChip.dispatchEvent({ type: 'click' });
     const visibleAfterChip = modal.querySelectorAll('.rsl-card').filter(c => c.style.display !== 'none');
-    assert.ok(visibleAfterChip.length > 0 && visibleAfterChip.length < 296, 'Selecting oldphoto chip should filter cards');
-    assert.ok(modal.querySelector('.rsl-count-readout').textContent.includes(`显示 ${visibleAfterChip.length} / 296`));
+    assert.ok(visibleAfterChip.length > 0 && visibleAfterChip.length < 304, 'Selecting oldphoto chip should filter cards');
+    assert.ok(modal.querySelector('.rsl-count-readout').textContent.includes(`显示 ${visibleAfterChip.length} / 304`));
 
     // Verify Christmas chip shows all 50 Christmas cards sc-149..sc-198 (and does NOT include sc-199..sc-214 Thanksgiving cards)
     oldPhotoChip.dispatchEvent({ type: 'click' });
@@ -11406,7 +11406,7 @@ test('Christian devotional creative card presets (ov-16..ov-35) & Muse template 
     const { resolveFontFamily } = require('../bin/videokit-cli.cjs');
 
     const ovKeys = Object.keys(REELS_OVERLAY_PRESET_ID_MAP);
-    assert.equal(ovKeys.length, 58);
+    assert.equal(ovKeys.length, 62);
     assert.ok(resolveBuiltinPreset('ov-41')?.overlays?.length === 1);
     const sigs = new Set();
     const newStructuralSigs = new Set();
@@ -15416,7 +15416,7 @@ test('Unified 91 animated sticker/cursor icons, pencil + line-by-line (逐行) a
     vm.runInContext(overlaySrc, sandbox);
 
     const catalog = sandbox.window.HOLIDAY_ICON_CATALOG;
-    assert.strictEqual(catalog.length, 269, `Expected unified 269-item icon catalog (259 + 10 Philippine sacred icons), got ${catalog.length}`);
+    assert.strictEqual(catalog.length, 283, `Expected unified 283-item icon catalog (277 + 6 North America Christmas icons), got ${catalog.length}`);
     const newAnimatedIds = [
         'us_patriotic_rose', 'us_texas_bluebonnet', 'us_sunflower_liberty', 'us_dogwood_blossom',
         'us_waving_flag', 'us_flag_heart', 'canada_maple_flag', 'us_canada_friendship_flags',
@@ -16046,7 +16046,7 @@ test('2026 Novel Viral Openers, Audio Tracks, Decor FX, T-Subtitles & Scroll Car
     const RO = sandbox.window.ReelsOverlay;
 
     const visibleIntros = Object.values(RO.INTRO_COUNTDOWN_PRESETS).filter(p => p && !p.hiddenFromIntroPicker);
-    assert.equal(visibleIntros.length, 213, 'Expected 213 visible intro presets including 36 Luxury Light Show + 12 English/Holiday + 16 Viral Morph + 6 Xmas Morph openers');
+    assert.equal(visibleIntros.length, 221, 'Expected 221 visible intro presets including 8 Christmas story openers');
 
     // Enforce pure physical Foley ONLY (zero piano/music) on all door, blinds, page-turn & scroll openers
     const PURE_FOLEY_TRACKS = new Set([
@@ -18350,7 +18350,7 @@ test('Breakthrough 3D-ornamented scroll cards (sc-233..sc-240) & sculpted card s
     loadBrowserScript('src/reels-presets-init.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 296);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 304);
 
     const newShapes = ['cathedral_pointed', 'baroque_cartouche', 'herald_shield', 'scallop_cloud'];
     const ctx = makeCtx();
@@ -18488,7 +18488,7 @@ test('Winter snow scenery ornaments (47 assets), sc-241..sc-248 scroll cards & w
     loadBrowserScript('src/reels-presets-init.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 296);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 304);
 
     const ctx = makeCtx();
     for (let n = 241; n <= 248; n++) {
@@ -18593,8 +18593,8 @@ test('NYE 2026->2027 viral suite: 4 baked ornaments (47 assets), 8 animated icon
     loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, ReelsCanvasRenderer, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset, HOLIDAY_ICON_CATALOG, drawHolidayStickerIcon, drawSpeechWritingTip } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 296);
-    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 269);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 304);
+    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 283);
 
     // Verify all 8 NYE 2026->2027 icons exist, render as both sticker & cursor, and animate across t=0 vs t=0.42
     const nyeIconIds = [
@@ -18819,9 +18819,9 @@ test('Wave-2 NYE 2026->2027 suite: 6 kinetic openers (145 visible), 4 animated i
     } = sandbox.window;
 
     const visibleIntros = Object.entries(ReelsOverlay.INTRO_COUNTDOWN_PRESETS).filter(([, v]) => !v.hiddenFromIntroPicker);
-    assert.strictEqual(visibleIntros.length, 213, 'Expected 213 visible intro openers including 36 Luxury Light Show + 12 English/Holiday + 16 Viral Morph + 6 Xmas Morph openers');
-    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 269, 'Expected 269 animated icons in catalog including 10 Philippine sacred icons');
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 296, 'Expected 296 built-in scroll cards');
+    assert.strictEqual(visibleIntros.length, 221, 'Expected 221 visible intro openers including 8 Christmas story openers');
+    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 283, 'Expected 283 animated icons in catalog including 14 new Christmas icons');
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 304, 'Expected 304 built-in scroll cards');
 
     // 1. All 6 Wave-2 openers render cleanly, animate across t=0.4 vs t=2.2, map audio & timeline label
     const wave2Openers = [
@@ -21005,7 +21005,7 @@ test('Photorealistic Northern Cardinal animated icons (8 sprites) + Facebook Ree
 
     // 1. Intro opener count matches total (213 = 207 + 6 Christmas 2026->2027 morph openers)
     const visibleIntros = Object.entries(ReelsOverlay.INTRO_COUNTDOWN_PRESETS).filter(([, v]) => !v.hiddenFromIntroPicker);
-    assert.strictEqual(visibleIntros.length, 213, 'Visible intro opener count must match 213');
+    assert.strictEqual(visibleIntros.length, 221, 'Visible intro opener count must match 221');
 
     // 2. All 8 photorealistic Northern Cardinal animated icons exist, animate, and work as stickers + cursors
     const realCardinalIds = [
@@ -22201,7 +22201,7 @@ test('Christmas 2026 Holiday Innovations: 10 animated icons (sticker+cursor), 6 
     }
 
     // 4. All 16 new Christmas 2026->2027 scroll presets sc-267..sc-282 & aliases scroll-267..scroll-282 render cleanly
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 296);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 304);
     const scCtx = makeCtx();
     for (let n = 267; n <= 282; n++) {
         const scId = `sc-${n}`;

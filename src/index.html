@@ -5221,6 +5221,7 @@
                           <span style="font-size:10px;">▼</span>
                       </div>
                       <button type="button" class="btn btn-secondary" style="padding:3px 9px;font-size:11px;white-space:nowrap;border-color:rgba(56,189,248,0.65);background:rgba(14,165,233,0.16);color:#bae6fd;font-weight:700;" title="一键打开「🇵🇭 菲律宾效果」专属文件夹（全部 29 款爆贴模板，蒙版颜色/神圣词/小树跟随全可调）" onclick="typeof reelsOpenSubtitlePresetLibrary === 'function' && reelsOpenSubtitlePresetLibrary({ initialGroup: '__philippines__' })">📂 🇵🇭 菲律宾效果</button>
+                      <button type="button" class="btn btn-secondary" style="padding:3px 9px;font-size:11px;white-space:nowrap;border-color:rgba(248,113,113,0.65);background:linear-gradient(135deg,rgba(185,28,28,0.24),rgba(21,128,61,0.22));color:#fef08a;font-weight:700;" title="一键打开「🎄 圣诞节字幕大爆贴」专属文件夹（汇聚全部 60+ 款圣诞/平安夜/冰雪爆贴字幕，蒙版色/圣名色/圣诞树·金铃铛跟随全可调）" onclick="typeof reelsOpenSubtitlePresetLibrary === 'function' && reelsOpenSubtitlePresetLibrary({ initialGroup: '__christmas__' })">🎄 圣诞节字幕大爆贴</button>
                       <button type="button" class="btn btn-secondary" style="padding:3px 9px;font-size:11px;white-space:nowrap;border-color:rgba(56,189,248,0.45);color:#bae6fd;" title="打开字幕效果独立可视化预览窗（支持实时动画播放、对比与联网读取免费/爆款效果）" onclick="typeof reelsOpenSubtitlePresetLibrary === 'function' && reelsOpenSubtitlePresetLibrary()">🎬 效果预览窗</button>
                       <input type="hidden" id="reels-preset-select" value="">
                     </div>
@@ -6353,6 +6354,20 @@
                                 <option value="santa_feather">🎅 圣诞红金绒毛笔</option>
 <option value="santa_hat">🎅 绒边圣诞帽游标 (独立红帽)</option>
                                 <option value="jingle_bell">🔔 圣诞金铃铛</option>
+                                <option value="xmas_grace_sailboat">⛵ 圣夜彩灯恩典帆船</option>
+                                <option value="xmas_noah_peace_ark">🚢 诺亚圣诞和平灯船</option>
+                                <option value="xmas_santa_bell_lamb">🐑 圣诞红帽金铃小绵羊</option>
+                                <option value="xmas_bethlehem_scarf_lamb">🐑 伯利恒围巾牧羊小羔羊</option>
+                                <option value="xmas_swirl_lollipop">🍭 圣诞红绿漩涡棒棒糖</option>
+                                <option value="xmas_double_candy_heart">🍬 冬青蝴蝶结双拐杖糖</option>
+                                <option value="xmas_pom_bell_santa_hat">🎅 金铃摇摆毛球大圣诞帽</option>
+                                <option value="xmas_candy_surprise_sack">🎁 圣诞帽惊喜糖果礼袋</option>
+                                <option value="xmas_na_cathedral_star_lantern">🌟 北美教堂彩窗伯利恒星灯</option>
+                                <option value="xmas_na_nativity_holy_manger">👶 伯利恒圣婴圣光马槽</option>
+                                <option value="xmas_na_magi_gold_chest">👑 东方三博士黄金圣礼宝盒</option>
+                                <option value="xmas_na_polar_express_train">🚂 北美极地圣诞蒸汽小火车</option>
+                                <option value="xmas_na_heaven_wax_letter">💌 天堂火漆金十字圣诞来信</option>
+                                <option value="xmas_na_golden_retriever_pup">🐶 圣诞鹿角金铃小金毛犬</option>
                                 <option value="us_flag_shield">🇺🇸 美国星条旗荣耀盾徽</option>
                                 <option value="purple_heart_medal">🎖️ 紫心英勇勋章笔</option>
                                 <option value="bald_eagle_crest">🦅 美国白头海雕金章</option>
@@ -7162,9 +7177,9 @@
                     </div>
                   </details>
 
-                  <!-- 8. 🇵🇭 菲律宾爆款效果可调参数中心 -->
+                  <!-- 8. 🇵🇭 / 🎄 菲律宾与圣诞爆款效果可调参数中心 -->
                   <details style="margin-bottom: 10px;">
-                    <summary style="cursor: pointer; font-size: 12px; color: #bae6fd; font-weight: 600;">8. 🇵🇭 菲律宾效果可调参数（光晕蒙版 / 神圣词色 / 逐行小树跟随）</summary>
+                    <summary style="cursor: pointer; font-size: 12px; color: #bae6fd; font-weight: 600;">8. 🇵🇭 / 🎄 菲律宾与圣诞爆贴可调参数（光晕蒙版 / 圣名变色 / 逐行图标跟随）</summary>
                     <div style="padding: 8px; background: var(--bg-tertiary); border-radius: 6px; margin-top: 4px; display: flex; flex-direction: column; gap: 8px;">
                       <!-- (A) 光晕云团 / 聚光白晕跟随蒙版 -->
                       <div class="param-row" style="flex-wrap: wrap; gap: 8px;">
@@ -7202,7 +7217,27 @@
                       <div class="param-row" style="flex-wrap: wrap; gap: 8px;">
                         <label class="checkbox-label"><input type="checkbox" id="reels-ph-row-follower-enabled" onchange="reelsUpdatePreview()"><span>逐行跟随图标</span></label>
                         <select id="reels-ph-row-follower-kind" class="select" style="font-size:11px; min-width:128px;" onchange="reelsUpdatePreview()">
-                          <option value="christmas_tree">🎄 金星小圣诞树 (PH-09)</option>
+                          <option value="christmas_tree">🎄 金星小圣诞树 (PH-09/圣诞)</option>
+                          <option value="jingle_bell">🔔 鎏金双铃结 (圣诞爆贴)</option>
+                          <option value="xmas_gingerbread">🍪 糖霜姜饼人 (圣诞爆贴)</option>
+                          <option value="xmas_snowman_scarf">⛄ 红围巾雪人 (圣诞爆贴)</option>
+                          <option value="santa_feather">🎅 红丝绒圣诞帽 (圣诞爆贴)</option>
+                          <option value="snowflake_wand">❄️ 冰晶雪花魔棒 (圣诞爆贴)</option>
+                          <option value="xmas_bethlehem_star">🌟 伯利恒圣星 (平安夜)</option>
+                          <option value="xmas_grace_sailboat">⛵ 圣夜彩灯恩典帆船 (圣诞船)</option>
+                          <option value="xmas_noah_peace_ark">🚢 诺亚圣诞和平灯船 (圣诞船)</option>
+                          <option value="xmas_santa_bell_lamb">🐑 圣诞红帽金铃小绵羊 (圣诞羊)</option>
+                          <option value="xmas_bethlehem_scarf_lamb">🐑 伯利恒围巾牧羊小羔羊 (圣诞羊)</option>
+                          <option value="xmas_swirl_lollipop">🍭 圣诞红绿漩涡棒棒糖 (圣诞糖)</option>
+                          <option value="xmas_double_candy_heart">🍬 冬青蝴蝶结双拐杖糖 (圣诞糖)</option>
+                          <option value="xmas_pom_bell_santa_hat">🎅 金铃摇摆毛球大圣诞帽 (圣诞帽)</option>
+                          <option value="xmas_candy_surprise_sack">🎁 圣诞帽惊喜糖果礼袋 (圣诞礼)</option>
+                          <option value="xmas_na_cathedral_star_lantern">🌟 北美教堂彩窗星灯 (北美圣夜)</option>
+                          <option value="xmas_na_nativity_holy_manger">👶 伯利恒圣婴圣光马槽 (北美圣夜)</option>
+                          <option value="xmas_na_magi_gold_chest">👑 三博士黄金圣礼宝盒 (主显节)</option>
+                          <option value="xmas_na_polar_express_train">🚂 极地圣诞蒸汽小火车 (北美家庭)</option>
+                          <option value="xmas_na_heaven_wax_letter">💌 天堂火漆圣诞来信 (北美爆款)</option>
+                          <option value="xmas_na_golden_retriever_pup">🐶 圣诞鹿角小金毛犬 (北美萌宠)</option>
                           <option value="rose">🌹 红玫瑰花 (PH-16)</option>
                           <option value="ph_cross_red_candle">🕯️ 燃烧十字红蜡烛</option>
                           <option value="golden_cross_halo_rays">✝️ 圣光金十字架</option>

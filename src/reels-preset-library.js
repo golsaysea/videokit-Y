@@ -215,6 +215,25 @@
                 ] },
             ],
         },
+        {
+            id: 'xmas_blessing',
+            label: '🎄 圣诞祝福',
+            text: 'Merry Christmas Jesus loves you',
+            segments: [
+                { start: 0, end: 3, text: 'Merry Christmas Jesus loves you', words: [
+                    { word: 'Merry', start: 0, end: 0.55 }, { word: 'Christmas', start: 0.55, end: 1.3 },
+                    { word: 'Jesus', start: 1.3, end: 1.95 }, { word: 'loves', start: 1.95, end: 2.5 }, { word: 'you', start: 2.5, end: 3 },
+                ] },
+                { start: 3, end: 6, text: 'May Emmanuel bless your home', words: [
+                    { word: 'May', start: 3, end: 3.45 }, { word: 'Emmanuel', start: 3.45, end: 4.35 },
+                    { word: 'bless', start: 4.35, end: 4.95 }, { word: 'your', start: 4.95, end: 5.45 }, { word: 'home', start: 5.45, end: 6 },
+                ] },
+                { start: 6, end: 9, text: 'Peace joy and grace Amen', words: [
+                    { word: 'Peace', start: 6, end: 6.6 }, { word: 'joy', start: 6.6, end: 7.15 },
+                    { word: 'and', start: 7.15, end: 7.6 }, { word: 'grace', start: 7.6, end: 8.3 }, { word: 'Amen', start: 8.3, end: 9 },
+                ] },
+            ],
+        },
     ];
 
     function _esc(str) {
@@ -1105,6 +1124,16 @@
 
         const countAll = items.length;
         const countPhilippines = items.filter(it => it.category.includes('菲律宾') || it.name.includes('🇵🇭') || /^sub-(38[89]|39\d|40\d|41[0-6])$/i.test(it.code)).length;
+        const isChristmasSubtitleItem = (it) => Boolean(
+            it && (
+                it.category.includes('圣诞')
+                || it.category.includes('冬天雪景')
+                || /(圣诞|平安夜|冬青|伯利恒|姜饼|拐杖糖|棒棒糖|帆船|灯船|小绵羊|小羔羊|小火车|火漆|马槽|三博士|金毛犬|雪球|雪人|驯鹿)/.test(it.name)
+                || /[🎄🎅⛄🦌🍪⛵🐑🍭🍬🚂💌👶👑🐶]/.test(it.name)
+                || /^sub-(5[4-8]|24[5-9]|250|28[89]|29\d|30\d|31[01]|34[5689]|35\d|36[0-27]|396|41[7-9]|42\d|43\d|44[0-2])$/i.test(it.code)
+            )
+        );
+        const countChristmas = items.filter(isChristmasSubtitleItem).length;
         const countThanksgiving = items.filter(it => it.category.includes('感恩节') || /^sub-(229|23\d|24[0-4])$/i.test(it.code)).length;
         const countNew = items.filter(it => it.isNewViral).length;
         const countFav = items.filter(it => favorites.has(it.name)).length;
@@ -1158,6 +1187,7 @@
                     <div class="rsp-aside-label">⚡ 快速筛选</div>
                     <button type="button" class="rsp-nav-btn active" data-group="all"><span>全部字幕效果</span><small>${countAll}</small></button>
                     <button type="button" class="rsp-nav-btn" data-group="__philippines__" style="border-color:rgba(56,189,248,0.45);background:rgba(14,165,233,0.12);"><span style="color:#bae6fd;font-weight:700;">📂 🇵🇭 菲律宾效果专区</span><small>${countPhilippines}</small></button>
+                    <button type="button" class="rsp-nav-btn" data-group="__christmas__" style="border-color:rgba(248,113,113,0.55);background:linear-gradient(135deg,rgba(185,28,28,0.18),rgba(21,128,61,0.16));"><span style="color:#fef08a;font-weight:700;">🎄 圣诞节字幕大爆贴</span><small>${countChristmas}</small></button>
                     <button type="button" class="rsp-nav-btn" data-group="__thanksgiving__"><span>🍂 感恩节 · 极简秋日与祈祷</span><small>${countThanksgiving}</small></button>
                     <button type="button" class="rsp-nav-btn" data-group="__new_viral__"><span>✨ 2026新增100款爆款</span><small>${countNew}</small></button>
                     <button type="button" class="rsp-nav-btn" data-group="__favorites__"><span>⭐ 我的收藏</span><small class="rsp-fav-count">${countFav}</small></button>
@@ -1215,6 +1245,7 @@
                         <div class="rsp-script-pills">
                             <button type="button" data-script="bilingual" class="active">中英双语</button>
                             <button type="button" data-script="ph_tagalog">🇵🇭 菲律宾语</button>
+                            <button type="button" data-script="xmas_blessing">🎄 圣诞祝福</button>
                             <button type="button" data-script="en_viral">英文爆款</button>
                             <button type="button" data-script="zh_hook">中文金句</button>
                             <button type="button" data-script="faith">信仰金句</button>
@@ -1232,15 +1263,29 @@
         document.body.appendChild(modal);
 
         // ── Runtime State & Renderers ──
-        let selectedItem = items.find(it => it.name === initialCurrentName) || items.find(it => it.code === 'sub-128') || items[0] || null;
-        let previewOverrideItem = null; // Allows live previewing un-imported community/ASS items!
         let activeGroup = options.initialGroup || 'all';
+        let selectedItem = items.find(it => it.name === initialCurrentName) || null;
+        if (activeGroup === '__christmas__' && (!selectedItem || !isChristmasSubtitleItem(selectedItem))) {
+            selectedItem = items.find(it => it.code === 'sub-417') || items.find(isChristmasSubtitleItem) || selectedItem;
+        } else if (activeGroup === '__philippines__' && (!selectedItem || !(selectedItem.category.includes('菲律宾') || selectedItem.name.includes('🇵🇭')))) {
+            selectedItem = items.find(it => it.code === 'sub-388') || selectedItem;
+        }
+        if (!selectedItem) {
+            selectedItem = items.find(it => it.code === 'sub-128') || items[0] || null;
+        }
+        modal.querySelectorAll('.rsp-card').forEach(c => c.classList.toggle('is-selected', Boolean(selectedItem && c.dataset.name === selectedItem.name)));
+        let previewOverrideItem = null; // Allows live previewing un-imported community/ASS items!
         let activeFeature = '';
         let stagePlaying = true;
         let stageTime = 1.4;
         let stageSpeed = 1.0;
         let stageScene = 'dark';
-        let stageSegments = QUICK_TEXT_SCRIPTS[1].segments;
+        const initialScriptId = activeGroup === '__christmas__'
+            ? 'xmas_blessing'
+            : (activeGroup === '__philippines__' ? 'ph_tagalog' : 'bilingual');
+        const initialScriptObj = QUICK_TEXT_SCRIPTS.find(s => s.id === initialScriptId) || QUICK_TEXT_SCRIPTS[1];
+        let stageSegments = initialScriptObj.segments;
+        modal.querySelectorAll('.rsp-script-pills button').forEach(b => b.classList.toggle('active', b.dataset.script === initialScriptObj.id));
         let comparingOriginal = false;
         let lastTick = performance.now();
         let stageRafId = null;
@@ -1526,6 +1571,7 @@
                 let matchGroup = true;
                 if (activeGroup === '__favorites__') matchGroup = favorites.has(it.name);
                 else if (activeGroup === '__philippines__') matchGroup = it.category.includes('菲律宾') || it.name.includes('🇵🇭') || /^sub-(38[89]|39\d|40\d|41[0-6])$/i.test(it.code);
+                else if (activeGroup === '__christmas__') matchGroup = isChristmasSubtitleItem(it);
                 else if (activeGroup === '__thanksgiving__') matchGroup = it.category.includes('感恩节') || /^sub-(229|23\d|24[0-4])$/i.test(it.code);
                 else if (activeGroup === '__new_viral__') matchGroup = it.isNewViral;
                 else if (activeGroup === '__online_imported__') matchGroup = it.isOnlineImported;
@@ -1666,6 +1712,14 @@
                         stageSegments = phScript.segments;
                         if (stageRenderer) stageRenderer.setContextSegments(stageSegments);
                         modal.querySelectorAll('.rsp-script-pills button').forEach(b => b.classList.toggle('active', b.dataset.script === 'ph_tagalog'));
+                    }
+                } else if (selectedItem && isChristmasSubtitleItem(selectedItem)) {
+                    const xmasScript = QUICK_TEXT_SCRIPTS.find(s => s.id === 'xmas_blessing');
+                    const customTxt = modal.querySelector('.rsp-custom-text');
+                    if (xmasScript && (!customTxt || !customTxt.value.trim())) {
+                        stageSegments = xmasScript.segments;
+                        if (stageRenderer) stageRenderer.setContextSegments(stageSegments);
+                        modal.querySelectorAll('.rsp-script-pills button').forEach(b => b.classList.toggle('active', b.dataset.script === 'xmas_blessing'));
                     }
                 }
                 stageTime = 0.05;
