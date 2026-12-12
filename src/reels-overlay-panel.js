@@ -2219,6 +2219,23 @@ class ReelsOverlayPanel {
                                     <input type="checkbox" id="rop-scroll-static">
                                     <span style="font-size:11px;color:var(--text-muted);">关闭滚动，全部文案固定显示</span>
                                 </div>
+                                <label title="仅在没有语音/配音的任务（如固定显示做小话）时生效，素材不够长会自动循环播放；有语音的任务仍跟随配音时长">无语音时长</label>
+                                <div style="display:flex;flex-direction:column;gap:4px;">
+                                    <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                                        <input type="number" id="rop-scroll-no-voice-duration" class="rop-input" min="0" max="600" step="0.5" placeholder="自动" style="width:58px;" title="无语音时自动播放的秒数（如 10 秒），素材时长不足自动循环；留空或 0 为自动跟随原素材">
+                                        <span style="font-size:11px;color:var(--text-muted);">秒</span>
+                                        <button type="button" class="btn btn-secondary rop-nv-dur-chip reels-nv-dur-chip" data-nv-dur="0" style="padding:1px 6px;font-size:10px;height:20px;">自动</button>
+                                        <button type="button" class="btn btn-secondary rop-nv-dur-chip reels-nv-dur-chip" data-nv-dur="8" style="padding:1px 6px;font-size:10px;height:20px;">8s</button>
+                                        <button type="button" class="btn btn-secondary rop-nv-dur-chip reels-nv-dur-chip" data-nv-dur="10" style="padding:1px 6px;font-size:10px;height:20px;">10s</button>
+                                        <button type="button" class="btn btn-secondary rop-nv-dur-chip reels-nv-dur-chip" data-nv-dur="15" style="padding:1px 6px;font-size:10px;height:20px;">15s</button>
+                                    </div>
+                                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                        <select id="rop-scroll-no-voice-duration-mode" class="rop-input" style="flex:1;min-width:140px;font-size:11px;padding:2px 4px;height:23px;">
+                                            <option value="fixed">固定时长（短素材循环 · 超出收尾）</option>
+                                            <option value="min">最少时长（短素材循环 · 长素材播完）</option>
+                                        </select>
+                                    </div>
+                                </div>
                                 <label>自动停止</label>
                                 <div style="display:flex;align-items:center;gap:6px;">
                                     <input type="checkbox" id="rop-scroll-auto-stop">
@@ -3835,6 +3852,44 @@ class ReelsOverlayPanel {
         }
 
         // Reset is a single-task undoable operation, regardless of shared style scope.
+        const nvDurInput = this.container.querySelector('#rop-scroll-no-voice-duration');
+        const nvModeSelect = this.container.querySelector('#rop-scroll-no-voice-duration-mode');
+        const syncScrollAutoEndPreview = () => {
+            const ov = this._selectedOv;
+            if (!ov || ov.type !== 'scroll' || ov.scroll_end_auto === false) return;
+            const task = this.videoCanvas?.scopedTask ||
+                (typeof _getSelectedTask === 'function' ? _getSelectedTask() : null);
+            if (!task) return;
+            const dur = window.ReelsScrollTiming?.duration(task, {
+                mediaDurations: window._reelsState?._mediaDurations || {},
+            }) || 9999;
+            this._val('rop-end', dur);
+            this._val('rop-scroll-end-time', dur);
+        };
+        nvDurInput?.addEventListener('input', () => {
+            window.reelsSetNoVoiceDuration?.(nvDurInput.value, undefined, { previewOnly: true });
+            syncScrollAutoEndPreview();
+            this._requestRender();
+        });
+        nvDurInput?.addEventListener('change', () => {
+            window.reelsSetNoVoiceDuration?.(nvDurInput.value);
+            syncScrollAutoEndPreview();
+            this._requestRender();
+        });
+        nvModeSelect?.addEventListener('change', () => {
+            window.reelsOnNoVoiceDurationModeChange?.(nvModeSelect.value);
+            syncScrollAutoEndPreview();
+            this._requestRender();
+        });
+        this.container.querySelectorAll('.rop-nv-dur-chip').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const targetVal = parseFloat(btn.dataset.nvDur || '0') || 0;
+                window.reelsSetNoVoiceDuration?.(targetVal);
+                syncScrollAutoEndPreview();
+                this._requestRender();
+            });
+        });
+
         this.container.querySelector('#rop-scroll-end-reset')?.addEventListener('click', () => {
             const ov = this._selectedOv;
             if (!ov || ov.type !== 'scroll') return;
@@ -8173,6 +8228,18 @@ class ReelsOverlayPanel {
             this._val('rop-scroll-auto-stop', ov.scroll_auto_stop === true);
             this._val('rop-scroll-auto-stop-lead', ov.scroll_auto_stop_lead ?? 0);
             this._val('rop-scroll-static', ov.scroll_static === true);
+            const nvCfg = typeof window.reelsGetNoVoiceDurationConfig === 'function'
+                ? window.reelsGetNoVoiceDurationConfig()
+                : { duration: 0, mode: 'fixed' };
+            this._val('rop-scroll-no-voice-duration', nvCfg.duration > 0 ? nvCfg.duration : '');
+            this._val('rop-scroll-no-voice-duration-mode', nvCfg.mode === 'min' ? 'min' : 'fixed');
+            this.container.querySelectorAll('.rop-nv-dur-chip').forEach((btn) => {
+                const chipVal = parseFloat(btn.dataset.nvDur || '0') || 0;
+                const active = (nvCfg.duration > 0 ? Math.abs(nvCfg.duration - chipVal) < 0.01 : chipVal === 0);
+                btn.classList.toggle('is-active', active);
+                btn.style.borderColor = active ? '#60a5fa' : '';
+                btn.style.color = active ? '#93c5fd' : '';
+            });
             this._val('rop-scroll-auto-fit', ov.scroll_auto_fit === true);
             this._val('rop-scroll-min-fontsize', ov.scroll_min_fontsize ?? 16);
             this._val('rop-scroll-focus-flow-enabled', ov.scroll_focus_flow_enabled === true);

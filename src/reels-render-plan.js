@@ -58,11 +58,22 @@
     }
 
     function taskDuration(task, options = {}) {
+        if (options.authoritativeDuration === true && finite(options.duration) > 0) {
+            return Math.max(finite(options.duration), 0.1);
+        }
         const lastSubtitleEnd = Array.isArray(task?.segments) && task.segments.length
             ? Math.max(...task.segments.map(segment => finite(segment.end)))
             : 0;
+        const hasVoice = Boolean(
+            String(task?.audioPath || task?.voicePath || '').trim()
+            || (typeof window !== 'undefined' && typeof window._isTaskUsingBgAsVoice === 'function' && window._isTaskUsingBgAsVoice(task))
+        );
+        const noVoiceCfg = (!hasVoice && typeof window !== 'undefined' && typeof window.reelsGetNoVoiceDurationConfig === 'function')
+            ? window.reelsGetNoVoiceDurationConfig(task)
+            : null;
+        const noVoiceMin = (!hasVoice && finite(noVoiceCfg?.duration) > 0) ? finite(noVoiceCfg.duration) : 0;
         return Math.max(
-            finite(options.duration), finite(task?.customDuration), finite(task?.duration), lastSubtitleEnd, 1
+            finite(options.duration), finite(task?.customDuration), noVoiceMin, finite(task?.duration), lastSubtitleEnd, 1
         );
     }
 

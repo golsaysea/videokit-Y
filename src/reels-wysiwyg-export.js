@@ -477,6 +477,8 @@ async function _reelsWysiwygExportAttempt(params) {
         loopFade = true,
         loopFadeDur = 1.0,
         customDuration = 0,  // 自定义输出时长（秒），0 = 自动
+        noVoiceDuration = 0, // 无配音任务目标时长（秒），0 = 自动跟随原素材
+        noVoiceDurationMode = 'fixed', // 'fixed' = 固定此时长(短循环/长截断) | 'min' = 最少此时长(短循环/长保留)
         expectedDuration = 0,
         alphaBgDuration = 0,
         isAutoEditTask = false,
@@ -704,12 +706,20 @@ async function _reelsWysiwygExportAttempt(params) {
         }
     }
 
+    const hasFixedNoVoiceDuration = !voicePath && Number(noVoiceDuration) > 0 && noVoiceDurationMode !== 'min';
+    const minNoVoiceDuration = (!voicePath && Number(noVoiceDuration) > 0 && noVoiceDurationMode === 'min')
+        ? Number(noVoiceDuration)
+        : 0;
+
     if (maxFlipperDuration > 0) {
         duration = maxFlipperDuration;
         log(`使用文字翻转器计算所得时长: ${duration}s`);
     } else if (customDuration > 0) {
         duration = customDuration;
         log(`使用自定义时长: ${duration}s`);
+    } else if (hasFixedNoVoiceDuration) {
+        duration = Number(noVoiceDuration);
+        log(`无语音固定时长模式: ${duration}s（素材不足将自动无缝循环）`);
     } else {
         if (voicePath) {
             log('正在获取音频时长...');
@@ -814,8 +824,15 @@ async function _reelsWysiwygExportAttempt(params) {
         } else if (introDelaySec > 0 && (maxFlipperDuration > 0 || customDuration > 0 || voicePath || contentVideoPath)) {
             duration += introDelaySec;
         }
+        if (minNoVoiceDuration > 0) {
+            const minWithIntro = minNoVoiceDuration + (introDelaySec > 0 ? introDelaySec : 0);
+            if (duration < minWithIntro) {
+                log(`无语音最短时长补齐: 原素材 ${duration.toFixed(2)}s → 自动循环补满 ${minWithIntro.toFixed(2)}s`);
+                duration = minWithIntro;
+            }
+        }
     }
-    if (maxFlipperDuration > 0 || customDuration > 0) {
+    if (maxFlipperDuration > 0 || customDuration > 0 || hasFixedNoVoiceDuration) {
         if (introDelaySec > 0) duration += introDelaySec;
     }
     if (introEndSec > 0 && duration < introEndSec) {

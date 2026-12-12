@@ -205,6 +205,8 @@ async function reelsLayeredExport(params) {
         loopFade = true,
         loopFadeDur = 1.0,
         customDuration = 0,
+        noVoiceDuration = 0,
+        noVoiceDurationMode = 'fixed',
         bgmPath = '',
         bgmVolume = 0.3,
         bgmStart = 0,
@@ -306,6 +308,9 @@ async function reelsLayeredExport(params) {
     if (customDuration > 0) {
         duration = customDuration;
         log(`自定义时长: ${duration}s`);
+    } else if (!voicePath && Number(noVoiceDuration) > 0 && noVoiceDurationMode !== 'min') {
+        duration = Number(noVoiceDuration);
+        log(`无语音固定时长: ${duration}s（短素材自动循环）`);
     } else {
         if (voicePath) {
             let rawAudioDur = await requireMediaDuration('配音/音频', voicePath);
@@ -364,6 +369,10 @@ async function reelsLayeredExport(params) {
         }
         if (!duration || duration <= 0) {
             duration = 5;
+        }
+        if (!voicePath && Number(noVoiceDuration) > 0 && noVoiceDurationMode === 'min' && duration < Number(noVoiceDuration)) {
+            duration = Number(noVoiceDuration);
+            log(`无语音最短时长补齐: ${duration}s`);
         }
     }
 

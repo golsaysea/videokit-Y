@@ -42,15 +42,37 @@ test('same name creates independent snapshots and malformed entries do not break
 });
 test('Groq adapter sends the documented model and word timestamp multipart fields', async () => {
     const file=path.resolve(__dirname,'../electron/services/cloudTranscription.js');
+    const sentBodies=[];
+    let failPrimaryOnce=false;
     const context={require:n=>n==='./gladia'?{}:n==='./settings'?{}:require(n),module:{exports:{}},Buffer,URL,setTimeout,clearTimeout,console:{log(){},warn(){}}};
     vm.createContext(context);
-    vm.runInContext(fs.readFileSync(file,'utf8')+'\nmodule.exports.segment=transcribeSegment; request=async (options)=>{globalThis.sent=options; return {status:200,body:Buffer.from(JSON.stringify({text:"Hello",words:[{word:"Hello",start:0,end:1}]}))}};',context);
+    vm.runInContext(fs.readFileSync(file,'utf8')+'\nmodule.exports.segment=transcribeSegment;',context);
+    context.globalThis=context;
+    vm.runInContext(`request=async (options)=>{
+        globalThis.sent=options;
+        globalThis.onSent(options.body.toString());
+        if (globalThis.shouldFailPrimary && options.body.toString().includes('name="model"\\r\\n\\r\\nwhisper-large-v3\\r\\n')) {
+            return {status:503,headers:{},body:Buffer.from(JSON.stringify({error:{message:"overloaded"}}))};
+        }
+        return {status:200,headers:{},body:Buffer.from(JSON.stringify({text:"Hello",words:[{word:"Hello",start:0,end:1}]}))};
+    };`,context);
+    context.onSent=(b)=>sentBodies.push(b);
+    context.shouldFailPrimary=false;
     const result=await context.module.exports.segment('groq',srt,'test-key-only','english');
     assert.equal(context.sent.url,'https://api.groq.com/openai/v1/audio/transcriptions');
     assert.equal(context.sent.headers.Authorization,'Bearer test-key-only');
-    assert.match(context.sent.body.toString(),/whisper-large-v3-turbo/);
+    assert.match(context.sent.body.toString(),/name="model"\r\n\r\nwhisper-large-v3\r\n/);
+    assert.match(context.sent.body.toString(),/name="temperature"\r\n\r\n0\r\n/);
     assert.match(context.sent.body.toString(),/name="timestamp_granularities\[\]"\r\n\r\nword/);
     assert.match(context.sent.body.toString(),/verbose_json/);
     assert.equal(result.words[0].start,0);
     assert.equal(result.words[0].end,1);
+
+    sentBodies.length=0;
+    context.shouldFailPrimary=true;
+    const fallbackResult=await context.module.exports.segment('groq',srt,'test-key-only','english');
+    assert.equal(sentBodies.length,2);
+    assert.match(sentBodies[0],/name="model"\r\n\r\nwhisper-large-v3\r\n/);
+    assert.match(sentBodies[1],/name="model"\r\n\r\nwhisper-large-v3-turbo\r\n/);
+    assert.equal(fallbackResult.words[0].end,1);
 });

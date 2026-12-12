@@ -3049,19 +3049,44 @@
         const audioDur = mediaDuration(state.audio) || (Number.isFinite(Number(cachedAudioDur)) && Number(cachedAudioDur) > 0 ? Number(cachedAudioDur) : 0);
         const audioScale = getAudioDurationScale(task);
         if (audioDur > 0) return (audioDur * Math.max(0.01, audioScale)) + bodyOffset;
+        const hasVoice = Boolean(
+            (task && String(task.audioPath || '').trim())
+            || usesBgAsVoice(task)
+        );
+        const noVoiceCfg = !hasVoice ? getEffectiveNoVoiceDurationConfig(task) : { duration: 0, mode: 'fixed' };
+        if (noVoiceCfg.duration > 0 && noVoiceCfg.mode !== 'min') {
+            return noVoiceCfg.duration + bodyOffset;
+        }
+        const minNoVoiceBody = (noVoiceCfg.duration > 0 && noVoiceCfg.mode === 'min') ? noVoiceCfg.duration : 0;
         const cvDur = mediaDuration(state.contentVideo);
         if (cvDur > 0) {
             const trimStart = parseFloat(task.contentVideoTrimStart) || 0;
             const trimEnd = parseFloat(task.contentVideoTrimEnd) || 0;
             const usable = trimEnd > trimStart ? trimEnd - trimStart : Math.max(0, cvDur - trimStart);
-            return Math.max(usable, subtitleDuration(task)) + bodyOffset;
+            return Math.max(usable, subtitleDuration(task), minNoVoiceBody) + bodyOffset;
         }
         const bgDur = mediaDuration(state.bgVideo);
         const isMultiBg = isMultiBackgroundTask(task);
         const multiDur = isMultiBg ? getMultiBackgroundDuration(task) : 0;
         const subDur = subtitleDuration(task);
         const shiftedSubDur = subDur > 0 ? subDur + introDelay : 0;
-        return Math.max(isMultiBg ? 0 : bgDur * getBgDurationScale(task), multiDur, shiftedSubDur, numberOr(task.duration, 0), introDelay, state.bgImage ? 5 : 0, state.contentImage ? 5 : 0) + offset;
+        const shiftedMinNoVoice = minNoVoiceBody > 0 ? minNoVoiceBody + introDelay : 0;
+        return Math.max(isMultiBg ? 0 : bgDur * getBgDurationScale(task), multiDur, shiftedSubDur, shiftedMinNoVoice, numberOr(task.duration, 0), introDelay, state.bgImage ? 5 : 0, state.contentImage ? 5 : 0) + offset;
+    }
+
+    function getEffectiveNoVoiceDurationConfig(task) {
+        const taskDur = parseFloat(task && task.noVoiceDuration || 0);
+        const globalEl = document.getElementById('reels-no-voice-duration');
+        const globalDur = parseFloat(globalEl ? globalEl.value : '0');
+        const duration = (Number.isFinite(taskDur) && taskDur > 0)
+            ? taskDur
+            : (Number.isFinite(globalDur) && globalDur > 0 ? globalDur : 0);
+        const modeEl = document.getElementById('reels-no-voice-duration-mode');
+        const rawMode = (task && task.noVoiceDurationMode) || (modeEl ? modeEl.value : 'fixed') || 'fixed';
+        return {
+            duration,
+            mode: rawMode === 'min' ? 'min' : 'fixed',
+        };
     }
 
     function getEffectiveCustomDuration(task) {
@@ -4371,6 +4396,9 @@
             task.cover && task.cover.enabled ? task.cover.bgPath || '' : '',
             task.cover && task.cover.enabled ? task.cover.duration || '' : '',
             task.customDuration || '',
+            getEffectiveCustomDuration(task) || '',
+            getEffectiveNoVoiceDurationConfig(task).duration || '',
+            getEffectiveNoVoiceDurationConfig(task).mode || '',
             segs,
             lastEnd,
             getTargetWidth(),

@@ -16,22 +16,38 @@
             flipper = Math.max(flipper, (Number(ov.start) || 0) + chunks * (Number(ov.flipper_duration) || 2));
         }
         if (flipper) return r(flipper);
-        const custom = valid(task.customDuration) || valid(task.durationOverride);
+        const custom = valid(task.customDuration) || valid(task.durationOverride) || valid(context.customDuration);
         if (custom) return r(custom);
 
         const cache = context.mediaDurations || {};
         const audio = valid(cache[task.audioPath]);
         const scale = valid(task.audioDurScale) / 100 || 1;
         if (audio) return r(audio * scale);
+        const hasVoice = Boolean(
+            context.hasVoice
+            || String(task.audioPath || '').trim()
+            || (typeof global._isTaskUsingBgAsVoice === 'function' && global._isTaskUsingBgAsVoice(task))
+        );
+        const globalNoVoiceCfg = (!hasVoice && typeof global.reelsGetNoVoiceDurationConfig === 'function')
+            ? global.reelsGetNoVoiceDurationConfig(task)
+            : null;
+        const noVoiceDur = !hasVoice
+            ? (valid(task.noVoiceDuration) || valid(context.noVoiceDuration) || valid(globalNoVoiceCfg?.duration))
+            : 0;
+        const noVoiceMode = (task.noVoiceDurationMode || context.noVoiceDurationMode || globalNoVoiceCfg?.mode || 'fixed') === 'min'
+            ? 'min'
+            : 'fixed';
+        if (noVoiceDur && noVoiceMode !== 'min') return r(noVoiceDur);
+
         const cv = task.contentVideoPath ? valid(cache[task.contentVideoPath]) : 0;
         const trimStart = Math.max(0, Number(task.contentVideoTrimStart) || 0);
         const trimEnd = Math.max(0, Number(task.contentVideoTrimEnd) || 0);
         const clip = cv ? Math.max(0, trimEnd > trimStart ? Math.min(cv, trimEnd) - trimStart : cv - trimStart) : 0;
         const seg = Array.isArray(task.segments) ? Math.max(0, ...task.segments.map(x => Number(x.end) || 0)) : 0;
-        if (clip) return r(Math.max(clip, seg));
+        if (clip) return r(Math.max(clip, seg, noVoiceDur));
         const background = task.bgPath || task.videoPath || '';
         const bg = valid(cache[background]) * (valid(task.bgDurScale) / 100 || 1);
-        const fallback = Math.max(bg, seg, valid(task.duration));
+        const fallback = Math.max(bg, seg, valid(task.duration), noVoiceDur);
         return fallback ? r(fallback) : 0;
     }
     function end(overlay, task, context = {}) {

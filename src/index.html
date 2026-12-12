@@ -7471,6 +7471,28 @@
                         </div>
                       </div>
 
+                      <!-- 无语音自动时长与短素材循环设置 -->
+                      <div style="border-top:1px dashed var(--border-color); padding-top:7px; display:flex; flex-direction:column; gap:5px;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+                          <label style="margin:0; font-size:11px; font-weight:600; color:#93c5fd;" title="仅对没有语音/人声的任务（如固定显示做小话、纯配乐卡点）生效；有配音的任务仍严格跟随配音时长">⏱️ 无语音时长 (短素材自动循环):</label>
+                          <div style="display:flex; gap:3px; align-items:center;">
+                            <button type="button" class="btn btn-secondary reels-nv-dur-chip" data-nv-dur="0" style="font-size:10px; padding:1px 6px; height:20px;" onclick="window.reelsSetNoVoiceDuration?.(0)">自动</button>
+                            <button type="button" class="btn btn-secondary reels-nv-dur-chip" data-nv-dur="8" style="font-size:10px; padding:1px 6px; height:20px;" onclick="window.reelsSetNoVoiceDuration?.(8)">8s</button>
+                            <button type="button" class="btn btn-secondary reels-nv-dur-chip" data-nv-dur="10" style="font-size:10px; padding:1px 6px; height:20px;" onclick="window.reelsSetNoVoiceDuration?.(10)">10s</button>
+                            <button type="button" class="btn btn-secondary reels-nv-dur-chip" data-nv-dur="15" style="font-size:10px; padding:1px 6px; height:20px;" onclick="window.reelsSetNoVoiceDuration?.(15)">15s</button>
+                          </div>
+                        </div>
+                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                          <input type="number" id="reels-bg-no-voice-duration" class="input input-small" min="0" max="600" step="0.5" value="" placeholder="自动" style="width:66px; height:24px; font-size:11px; padding:2px 5px;" oninput="window.reelsSetNoVoiceDuration?.(this.value, undefined, { previewOnly: true })" onchange="window.reelsSetNoVoiceDuration?.(this.value)">
+                          <span style="font-size:11px; color:var(--text-secondary);">秒</span>
+                          <select id="reels-bg-no-voice-duration-mode" class="select" style="flex:1; min-width:130px; height:24px; font-size:11px; padding:1px 5px;" onchange="window.reelsOnNoVoiceDurationModeChange?.(this.value)">
+                            <option value="fixed" selected>固定此时长（短素材循环 / 超出收尾）</option>
+                            <option value="min">最少此时长（短素材循环 / 长素材播完）</option>
+                          </select>
+                        </div>
+                        <div style="font-size:10px; color:var(--text-muted); line-height:1.4;">无配音做小话时自动生效（例如填 10 秒，5 秒短视频也会自动无缝循环播满 10 秒；有配音任务不受影响）。</div>
+                      </div>
+
                       <!-- 多素材模式容器 -->
                       <div id="reels-bg-multi-container" style="display:none; flex-direction:column; gap:8px;">
                         <div style="display:flex; flex-direction:column; gap:4px;">
@@ -8476,6 +8498,19 @@
                   <input type="number" id="reels-custom-duration" class="input input-small" min="0" max="600" step="0.5"
                     value="" placeholder="自动" style="width:58px;font-size:11px;" title="留空=自动跟随音频时长，输入数字=自定义秒数">
                   <span style="font-size:11px;color:var(--text-secondary);">s</span>
+                </label>
+                <span style="width:1px;height:16px;background:var(--border-color);margin:0 2px;display:inline-block;"></span>
+                <label style="display:flex;align-items:center;gap:4px;" title="仅在任务没有语音/配音（如固定显示做小话、纯配乐视频）时自动生效，背景素材时长不足会自动循环补齐；有语音的任务仍跟随配音时长">
+                  无语音时长:
+                  <input type="range" id="reels-no-voice-duration-range" min="0" max="120" step="0.5"
+                    value="0" style="width:74px;" title="0=自动跟随原素材">
+                  <input type="number" id="reels-no-voice-duration" class="input input-small" min="0" max="600" step="0.5"
+                    value="" placeholder="自动" style="width:54px;font-size:11px;" title="无语音时的播放秒数（如 10 = 播满 10s，素材不足自动循环）；留空=跟随原素材">
+                  <span style="font-size:11px;color:var(--text-secondary);">s</span>
+                  <select id="reels-no-voice-duration-mode" class="select select-small" style="width:92px;font-size:10px;padding:1px 3px;height:22px;" onchange="window.reelsOnNoVoiceDurationModeChange?.(this.value)" title="固定时长：短素材循环补齐、长素材按该秒数收尾；最少时长：短素材循环补齐、长素材保留原长">
+                    <option value="fixed" selected>固定(短循环)</option>
+                    <option value="min">最少(短循环)</option>
+                  </select>
                 </label>
                 <span style="width:1px;height:16px;background:var(--border-color);margin:0 2px;display:inline-block;"></span>
                 <label style="display:flex;align-items:center;gap:3px;" title="使用独立显卡进行视频编码硬件加速"><input type="checkbox" id="reels-use-gpu" checked>⚡GPU <span id="reels-gpu-name" style="font-size:10px; color:#aaa; font-style:italic; margin-left: -2px;">(检测中...)</span></label>

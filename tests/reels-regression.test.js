@@ -26019,3 +26019,106 @@ test('Cloud 日期贴 update banner & toolbar badge remain active after silent b
         try { fs.rmSync(tmpRoot, { recursive: true, force: true }); } catch (_) {}
     }
 });
+
+test('No-voice duration & automatic short-background loop supports fixed-display quote cards without affecting voiced tasks', () => {
+    const htmlSrc = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    const previewSrc = fs.readFileSync(path.join(ROOT, 'src/reels-preview-v2.js'), 'utf8');
+    const wysiwygSrc = fs.readFileSync(path.join(ROOT, 'src/reels-wysiwyg-export.js'), 'utf8');
+    const layeredSrc = fs.readFileSync(path.join(ROOT, 'src/reels-layered-export.js'), 'utf8');
+    const batchSrc = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
+    const scrollTimingSrc = fs.readFileSync(path.join(ROOT, 'src/reels-scroll-timing.js'), 'utf8');
+
+    // UI wiring across scroll fixed-display panel, background inspector, and bottom export bar
+    assert.ok(htmlSrc.includes('id="reels-no-voice-duration"') && htmlSrc.includes('id="reels-no-voice-duration-mode"'));
+    assert.ok(htmlSrc.includes('id="reels-bg-no-voice-duration"') && htmlSrc.includes('id="reels-bg-no-voice-duration-mode"'));
+    assert.ok(panelSrc.includes('id="rop-scroll-no-voice-duration"') && panelSrc.includes('id="rop-scroll-no-voice-duration-mode"'));
+    assert.ok(previewSrc.includes('getEffectiveNoVoiceDurationConfig'));
+    assert.ok(wysiwygSrc.includes('hasFixedNoVoiceDuration') && wysiwygSrc.includes('minNoVoiceDuration'));
+    assert.ok(layeredSrc.includes('noVoiceDuration'));
+
+    // Evaluate resolveReelsCustomDuration + resolveReelsNoVoiceDurationConfig + ReelsScrollTiming together
+    const startIdx = batchSrc.indexOf('function resolveReelsCustomDuration(');
+    const endIdx = batchSrc.indexOf('function reelsClearTasks()', startIdx);
+    assert.ok(startIdx > 0 && endIdx > startIdx);
+
+    const els = {
+        'reels-no-voice-duration': { value: '10' },
+        'reels-no-voice-duration-mode': { value: 'fixed' },
+    };
+    const sandbox = {
+        console,
+        Math,
+        Number,
+        String,
+        Boolean,
+        Array,
+        Object,
+        parseFloat,
+        isFinite,
+        document: {
+            activeElement: null,
+            getElementById: (id) => els[id] || null,
+            querySelectorAll: () => [],
+        },
+        _getWorkMode: () => 'srt',
+        _isSingleAutoEditTask: () => false,
+        _setExportSettingValue: (id, val) => { if (!els[id]) els[id] = {}; els[id].value = val; },
+        _saveReelsExportSettings: () => {},
+        _updateTimelineForTask: () => {},
+    };
+    sandbox.window = sandbox;
+    vm.createContext(sandbox);
+    vm.runInContext(batchSrc.slice(startIdx, endIdx), sandbox);
+    vm.runInContext(scrollTimingSrc, sandbox);
+
+    // 1) Bugfix regression: task.customDuration === 0 must NOT swallow globalCustomDuration (e.g. 10s)
+    assert.equal(sandbox.resolveReelsCustomDuration({ customDuration: 0 }, 10), 10);
+    assert.equal(sandbox.resolveReelsCustomDuration({ customDuration: 14 }, 10), 14);
+    assert.equal(sandbox.resolveReelsCustomDuration({ customDuration: 0 }, 0), 0);
+
+    // 2) Voiced task ignores noVoiceDuration=10 and strictly follows voiceover duration (16.4s)
+    const voiceMediaPath = path.join(os.tmpdir(), 'voice_0001.mp3');
+    const shortBgPath = path.join(os.tmpdir(), 'short_4s.mp4');
+    const longBgPath = path.join(os.tmpdir(), 'long_25s.mp4');
+    const mediaDurations = {
+        [voiceMediaPath]: 16.4,
+        [shortBgPath]: 4.2,
+        [longBgPath]: 25.0,
+    };
+    const voicedTask = {
+        audioPath: voiceMediaPath,
+        bgPath: shortBgPath,
+        customDuration: 0,
+        overlays: [{ type: 'scroll', scroll_static: true, start: 0, end: 9999 }],
+    };
+    assert.equal(sandbox.resolveReelsNoVoiceDurationConfig(voicedTask).enabled, false);
+    assert.equal(sandbox.ReelsScrollTiming.duration(voicedTask, { mediaDurations }), 16.4);
+
+    // 3) Unvoiced fixed-display quote task ("小话") with 4.2s short video loops & extends to 10s in fixed mode
+    const unvoicedShortTask = {
+        audioPath: '',
+        bgPath: shortBgPath,
+        customDuration: 0,
+        overlays: [{ type: 'scroll', scroll_static: true, start: 0, end: 9999 }],
+    };
+    const cfgFixed = sandbox.resolveReelsNoVoiceDurationConfig(unvoicedShortTask);
+    assert.equal(cfgFixed.enabled, true);
+    assert.equal(cfgFixed.duration, 10);
+    assert.equal(cfgFixed.mode, 'fixed');
+    assert.equal(sandbox.ReelsScrollTiming.duration(unvoicedShortTask, { mediaDurations }), 10);
+    const renderedOv = sandbox.ReelsScrollTiming.renderingOverlay(unvoicedShortTask.overlays[0], unvoicedShortTask, { mediaDurations });
+    assert.equal(renderedOv.end, 10);
+
+    // 4) Unvoiced task with 25s long video trims to 10s in 'fixed' mode, or preserves 25s in 'min' mode
+    const unvoicedLongTask = {
+        audioPath: '',
+        bgPath: longBgPath,
+        customDuration: 0,
+        overlays: [{ type: 'scroll', scroll_static: true, start: 0, end: 9999 }],
+    };
+    assert.equal(sandbox.ReelsScrollTiming.duration(unvoicedLongTask, { mediaDurations }), 10);
+    els['reels-no-voice-duration-mode'].value = 'min';
+    assert.equal(sandbox.ReelsScrollTiming.duration(unvoicedShortTask, { mediaDurations }), 10, 'Short 4.2s clip must still loop up to 10s in min mode');
+    assert.equal(sandbox.ReelsScrollTiming.duration(unvoicedLongTask, { mediaDurations }), 25, 'Long 25s clip preserves full 25s in min mode');
+});

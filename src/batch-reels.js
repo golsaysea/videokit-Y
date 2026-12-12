@@ -941,8 +941,16 @@ function _initReelsModule() {
             const subtitleDuration = Array.isArray(task.segments) && task.segments.length
                 ? Math.max(0, ...task.segments.map(s => Number(s.end) || 0))
                 : 0;
-            const outputDuration = Math.max(subtitleDuration, _getAudioDuration(task), _getVideoDuration(task), _getContentVideoDuration(task), Number(task.duration) || 0, task.customDuration || 0, 1);
-            if (window.ReelsRenderPlan?.fillBackgroundLoops(task, { duration: outputDuration })) {
+            const globalCustomVal = parseFloat((document.getElementById('reels-custom-duration') || {}).value || '0') || 0;
+            const effectiveCustom = resolveReelsCustomDuration(task, globalCustomVal);
+            const nvCfg = resolveReelsNoVoiceDurationConfig(task);
+            const naturalDur = Math.max(subtitleDuration, _getAudioDuration(task), _getVideoDuration(task), _getContentVideoDuration(task), Number(task.duration) || 0, 1);
+            const outputDuration = effectiveCustom > 0
+                ? effectiveCustom
+                : (nvCfg.enabled
+                    ? (nvCfg.mode === 'min' ? Math.max(naturalDur, nvCfg.duration) : nvCfg.duration)
+                    : naturalDur);
+            if (window.ReelsRenderPlan?.fillBackgroundLoops(task, { duration: outputDuration, authoritativeDuration: Boolean(effectiveCustom > 0 || (nvCfg.enabled && nvCfg.mode !== 'min')) })) {
                 _updateTimelineForTask(task);
                 if (typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
                 if (typeof window.reelsSaveHistory === 'function') window.reelsSaveHistory();
@@ -9817,6 +9825,12 @@ function _getPreviewDuration() {
         return scaledADur + bodyOffsetDur;
     }
 
+    const noVoiceCfg = resolveReelsNoVoiceDurationConfig(task);
+    if (noVoiceCfg.enabled && noVoiceCfg.mode !== 'min') {
+        return noVoiceCfg.duration + bodyOffsetDur;
+    }
+    const minNoVoiceDur = (noVoiceCfg.enabled && noVoiceCfg.mode === 'min') ? noVoiceCfg.duration : 0;
+
     // ── 内容视频 (Content Video) 时长优先于背景 ──
     const cvVideo = document.getElementById('reels-preview-contentvideo');
     let cvDur = 0;
@@ -9837,13 +9851,13 @@ function _getPreviewDuration() {
         }
     }
     if (cvDur > 0) {
-        return Math.max(cvDur, subDur) + bodyOffsetDur;
+        return Math.max(cvDur, subDur, minNoVoiceDur) + bodyOffsetDur;
     }
 
     if (task && task.bgMode === 'multi' && _getEffectiveBgClipPool(task).length > 0) {
         const isCardingMode = task.bgClipOrder === 'random_align' || task.bgClipOrder === 'sequence_align';
         if (isCardingMode && subDur > 0) {
-            return subDur + bodyOffsetDur;
+            return Math.max(subDur, minNoVoiceDur) + bodyOffsetDur;
         }
         const pool = _getPreviewMultiClipPool(task);
         const rawMultiDur = pool.reduce((sum, path) => {
@@ -9851,7 +9865,7 @@ function _getPreviewDuration() {
         }, 0);
         const transOverlap = task.bgTransition !== 'none' ? (parseFloat(task.bgTransDur) || 0.5) : 0;
         const multiDur = Math.max(0.5, rawMultiDur - transOverlap * Math.max(0, pool.length - 1));
-        if (multiDur > 0) return Math.max(multiDur, subDur > 0 ? subDur + introDelay : 0) + offsetDur;
+        if (multiDur > 0) return Math.max(multiDur, subDur > 0 ? subDur + introDelay : 0, minNoVoiceDur > 0 ? minNoVoiceDur + introDelay : 0) + offsetDur;
     }
 
     // 无音频、无覆层视频时以背景视频时长为准，若仍无时长则推算虚拟进度
@@ -9859,7 +9873,8 @@ function _getPreviewDuration() {
     // 由“文案自动剪辑”送入的任务会在接收时直接记录导出成片时长，避免
     // 媒体元数据尚未异步读取完成时，预览错误地退回到字幕最后一句的时间。
     const shiftedSubDur = subDur > 0 ? (subDur + introDelay) : 0;
-    const baseDur = Math.max(vDur * bDurScale, Number(task?.duration) || 0, shiftedSubDur, introDelay, 0);
+    const shiftedMinNoVoiceDur = minNoVoiceDur > 0 ? (minNoVoiceDur + introDelay) : 0;
+    const baseDur = Math.max(vDur * bDurScale, Number(task?.duration) || 0, shiftedSubDur, shiftedMinNoVoiceDur, introDelay, 0);
     if (baseDur <= 0 && !_getPreviewMasterElement()) {
         let maxOverlayEnd = 0;
         if (_reelsState.overlayProxy && _reelsState.overlayProxy.overlayMgr) {
@@ -9893,7 +9908,7 @@ function _setExportSettingValue(id, val) {
     const rangeEl = document.getElementById(id + '-range') || (id === 'reels-bg-volume' ? document.getElementById('reels-bg-volume-range-global') : null);
     const raw = val == null ? '' : String(val);
     if (el) el.value = raw;
-    if (rangeEl) rangeEl.value = (id === 'reels-custom-duration' && raw === '') ? '0' : raw;
+    if (rangeEl) rangeEl.value = ((id === 'reels-custom-duration' || id === 'reels-no-voice-duration') && raw === '') ? '0' : raw;
 }
 
 function _bindExportSliderNumber(id, opts = {}) {
@@ -9958,7 +9973,18 @@ function _initExportSettingSliders() {
     const refreshPreview = () => {
         if (typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
     };
-    _bindExportSliderNumber('reels-custom-duration', { blankOnZero: true });
+    _bindExportSliderNumber('reels-custom-duration', { blankOnZero: true, onChange: () => {
+        const sel = _getSelectedTask();
+        if (sel) _updateTimelineForTask(sel);
+        refreshPreview();
+    } });
+    _bindExportSliderNumber('reels-no-voice-duration', { blankOnZero: true, onChange: () => {
+        const rawVal = (document.getElementById('reels-no-voice-duration') || {}).value || '';
+        _syncNoVoiceDurationCompanionUI(rawVal);
+        const sel = _getSelectedTask();
+        if (sel) _updateTimelineForTask(sel);
+        refreshPreview();
+    } });
     _bindExportSliderNumber('reels-voice-volume', { onChange: refreshPreviewAudio });
     _bindExportSliderNumber('reels-bg-volume', { rangeId: 'reels-bg-volume-range-global', onChange: refreshPreviewAudio });
     _bindExportSliderNumber('reels-bgm-volume', { onChange: refreshPreviewAudio });
@@ -10000,6 +10026,8 @@ const REELS_EXPORT_SETTING_DEFAULTS = {
     'reels-export-engine': 'precise',
     'reels-suffix': '_subtitled',
     'reels-custom-duration': '',
+    'reels-no-voice-duration': '',
+    'reels-no-voice-duration-mode': 'fixed',
     'reels-use-gpu': true,
     'reels-use-memory-decoder': true,
     'reels-voice-volume': '100',
@@ -10023,6 +10051,7 @@ const REELS_EXPORT_SETTING_DEFAULTS = {
 const REELS_EXPORT_SETTING_LABELS = {
     'reels-quality': '画质', 'reels-custom-bitrate': '目标码率', 'reels-custom-max-bitrate': '最大码率',
     'reels-export-engine': '渲染引擎', 'reels-suffix': '文件后缀', 'reels-custom-duration': '成片时长',
+    'reels-no-voice-duration': '无语音时长', 'reels-no-voice-duration-mode': '无语音时长模式',
     'reels-use-gpu': 'GPU 编码', 'reels-use-memory-decoder': '极速内存渲染',
     'reels-voice-volume': '人声音量', 'reels-bg-volume': '背景音量', 'reels-bgm-volume': '配乐音量',
     'reels-reverb-enabled': '混响', 'reels-reverb-preset': '混响预设', 'reels-reverb-mix': '混响量',
@@ -10064,6 +10093,10 @@ function reelsResetExportSettings() {
 
     reelsUpdateCustomBitrateUI();
     reelsUpdateExportEngineUI();
+    _syncNoVoiceDurationCompanionUI(
+        (document.getElementById('reels-no-voice-duration') || {}).value || '',
+        (document.getElementById('reels-no-voice-duration-mode') || {}).value || 'fixed',
+    );
     if (typeof reelsHandleResolutionChange === 'function') {
         reelsHandleResolutionChange((document.getElementById('reels-resolution-select') || {}).value);
     }
@@ -10089,6 +10122,10 @@ function _initReelsExportSettingsPersistence() {
     // 还原后同步关联 UI（码率、引擎说明、分辨率与滑块）。
     reelsUpdateCustomBitrateUI();
     reelsUpdateExportEngineUI();
+    _syncNoVoiceDurationCompanionUI(
+        (document.getElementById('reels-no-voice-duration') || {}).value || '',
+        (document.getElementById('reels-no-voice-duration-mode') || {}).value || 'fixed',
+    );
     if (typeof reelsHandleResolutionChange === 'function') {
         reelsHandleResolutionChange((document.getElementById('reels-resolution-select') || {}).value);
     }
@@ -10979,6 +11016,17 @@ function _updateTimelineForTask(task) {
     const subTimelineDur = subtitleDuration > 0 ? (subtitleDuration + introDelayForTimeline) : 0;
     const previewV2Open = Boolean(window.ReelsPreviewV2?.isOpen?.());
     const previewV2TimelineDur = previewV2Open ? Number(window.ReelsPreviewV2.getTimelineDuration?.() || 0) : 0;
+    const globalCustomDurForTimeline = parseFloat((document.getElementById('reels-custom-duration') || {}).value || '0') || 0;
+    const effectiveCustomDurForTimeline = resolveReelsCustomDuration(task, globalCustomDurForTimeline);
+    const noVoiceCfgForTimeline = resolveReelsNoVoiceDurationConfig(task);
+    const fixedTimelineOverride = effectiveCustomDurForTimeline > 0
+        ? (effectiveCustomDurForTimeline + introDelayForTimeline)
+        : ((noVoiceCfgForTimeline.enabled && noVoiceCfgForTimeline.mode !== 'min')
+            ? (noVoiceCfgForTimeline.duration + introDelayForTimeline)
+            : 0);
+    const minNoVoiceTimelineDur = (noVoiceCfgForTimeline.enabled && noVoiceCfgForTimeline.mode === 'min')
+        ? (noVoiceCfgForTimeline.duration + introDelayForTimeline)
+        : 0;
     if (window.ReelsRenderPlan) {
         const hasManualBgTrim = Boolean(task.timelineBackgroundTrim) || Boolean(
             task.timeline?.tracks?.some(tr => (tr.clips || []).some(c => c?._extra?.role === 'background' && c?._extra?.manualTrim === true))
@@ -11001,7 +11049,9 @@ function _updateTimelineForTask(task) {
             const rawBackgroundDuration = isVoicedSingleVideo
                 ? Math.max(_getVideoDuration(task), Number(task.duration) || 0, subtitleDuration)
                 : _getVideoDuration(task);
-            const outputDuration = Math.max(subTimelineDur, voiceTimelineDur, _getContentVideoDuration(task) + introDelayForTimeline, Number(task.duration) || 0, task.customDuration ? Number(task.customDuration) + introDelayForTimeline : 0, rawBackgroundDuration || 0, previewV2TimelineDur, introDelayForTimeline, 1);
+            const outputDuration = fixedTimelineOverride > 0
+                ? fixedTimelineOverride
+                : Math.max(subTimelineDur, voiceTimelineDur, _getContentVideoDuration(task) + introDelayForTimeline, Number(task.duration) || 0, minNoVoiceTimelineDur, rawBackgroundDuration || 0, previewV2TimelineDur, introDelayForTimeline, 1);
             if (backgroundPath) {
                 const loopDuration = rawBackgroundDuration > 0.05 ? rawBackgroundDuration : outputDuration;
                 for (let start = 0, index = 0; start < outputDuration - 0.001; start += loopDuration, index++) {
@@ -11018,10 +11068,14 @@ function _updateTimelineForTask(task) {
                 }
             }
         }
+        const resolvedTracksDur = fixedTimelineOverride > 0
+            ? fixedTimelineOverride
+            : Math.max(voiceTimelineDur, _getVideoDuration(task), _getContentVideoDuration(task) + introDelayForTimeline, Number(task.duration) || 0, subTimelineDur, minNoVoiceTimelineDur, previewV2TimelineDur, introDelayForTimeline, 1);
         const tracks = window.ReelsRenderPlan.getEditorTracks(task, {
             // 媒体元数据还没读到时，字幕末尾仍能给出可靠的整片长度，避免
             // 主视频/人声在时间线中退化为 0 秒的细竖条。
-            duration: Math.max(voiceTimelineDur, _getVideoDuration(task), _getContentVideoDuration(task) + introDelayForTimeline, Number(task.duration) || 0, subTimelineDur, task.customDuration ? Number(task.customDuration) + introDelayForTimeline : 0, previewV2TimelineDur, introDelayForTimeline, 1),
+            duration: resolvedTracksDur,
+            authoritativeDuration: fixedTimelineOverride > 0,
             width: _reelsState.targetWidth || 1080,
             height: _reelsState.targetHeight || 1920,
             backgroundSegments,
@@ -11038,9 +11092,11 @@ function _updateTimelineForTask(task) {
     const vDur = _getVideoDuration(task);
     const cvDur = _getContentVideoDuration(task);
     const subDur = subtitleDuration;
-    let contentDur = Math.max(aDur, vDur, cvDur, Number(task.duration) || 0, subDur, 1);
-    if (task.customDuration && task.customDuration > 0) {
-        contentDur = Math.max(contentDur, task.customDuration);
+    let contentDur = fixedTimelineOverride > 0
+        ? fixedTimelineOverride
+        : Math.max(aDur, vDur, cvDur, Number(task.duration) || 0, subDur, minNoVoiceTimelineDur, 1);
+    if (effectiveCustomDurForTimeline > 0) {
+        contentDur = effectiveCustomDurForTimeline + introDelayForTimeline;
     }
     // V2 与时间线使用相同的时长来源：它已包含配音/背景变速、多背景、
     // 自定义时长和动态覆层等规则；时间线仍显示主内容时长（不含封面/Hook 偏移）。
@@ -12578,10 +12634,100 @@ function reelsAutoMatchFiles() {
 }
 
 function resolveReelsCustomDuration(task, globalDuration) {
-    const value = task?.customDuration ?? globalDuration;
-    const duration = Number(value);
-    return Number.isFinite(duration) && duration > 0 ? duration : 0;
+    const taskDur = Number(task?.customDuration);
+    if (Number.isFinite(taskDur) && taskDur > 0) return taskDur;
+    const globalDur = Number(globalDuration);
+    return Number.isFinite(globalDur) && globalDur > 0 ? globalDur : 0;
 }
+
+function _isReelsTaskVoiced(task) {
+    if (!task) return false;
+    if (String(task.audioPath || '').trim()) return true;
+    if (typeof window._isTaskUsingBgAsVoice === 'function' && window._isTaskUsingBgAsVoice(task)) return true;
+    if (task.bgMode !== 'multi') {
+        if (typeof _isSingleAutoEditTask === 'function' && _isSingleAutoEditTask(task)) return true;
+        if (_getWorkMode() === 'voiced_bg') {
+            const bgPath = task.bgPath || task.videoPath || '';
+            if (bgPath && !/\.(png|jpe?g|webp|bmp|gif)$/i.test(bgPath)) return true;
+        }
+    }
+    return false;
+}
+
+function resolveReelsNoVoiceDuration(task, globalNoVoiceDuration) {
+    const taskDur = Number(task?.noVoiceDuration);
+    if (Number.isFinite(taskDur) && taskDur > 0) return taskDur;
+    const fallbackGlobal = globalNoVoiceDuration !== undefined
+        ? Number(globalNoVoiceDuration)
+        : (parseFloat((document.getElementById('reels-no-voice-duration') || {}).value || '0') || 0);
+    return Number.isFinite(fallbackGlobal) && fallbackGlobal > 0 ? fallbackGlobal : 0;
+}
+
+function resolveReelsNoVoiceDurationConfig(task, globalNoVoiceDuration, globalMode) {
+    const hasVoice = _isReelsTaskVoiced(task);
+    const duration = resolveReelsNoVoiceDuration(task, globalNoVoiceDuration);
+    const rawMode = task?.noVoiceDurationMode
+        || globalMode
+        || (document.getElementById('reels-no-voice-duration-mode') || {}).value
+        || 'fixed';
+    const mode = rawMode === 'min' ? 'min' : 'fixed';
+    return {
+        hasVoice,
+        duration,
+        mode,
+        enabled: !hasVoice && duration > 0,
+    };
+}
+
+function _syncNoVoiceDurationCompanionUI(rawVal, rawMode) {
+    const numeric = parseFloat(String(rawVal ?? '').trim());
+    const cleanVal = Number.isFinite(numeric) && numeric > 0 ? String(numeric) : '';
+    const mode = (rawMode || (document.getElementById('reels-no-voice-duration-mode') || {}).value || 'fixed') === 'min' ? 'min' : 'fixed';
+    for (const id of ['reels-bg-no-voice-duration', 'rop-scroll-no-voice-duration']) {
+        const el = document.getElementById(id);
+        if (el && document.activeElement !== el) el.value = cleanVal;
+    }
+    for (const id of ['reels-no-voice-duration-mode', 'reels-bg-no-voice-duration-mode', 'rop-scroll-no-voice-duration-mode']) {
+        const el = document.getElementById(id);
+        if (el && el.value !== mode) el.value = mode;
+    }
+    const activeNum = cleanVal ? Number(cleanVal) : 0;
+    document.querySelectorAll('.reels-nv-dur-chip').forEach((btn) => {
+        const chipVal = parseFloat(btn.dataset.nvDur || '0') || 0;
+        const active = activeNum > 0 ? Math.abs(activeNum - chipVal) < 0.01 : chipVal === 0;
+        btn.classList.toggle('is-active', active);
+        btn.style.borderColor = active ? '#60a5fa' : '';
+        btn.style.color = active ? '#93c5fd' : '';
+    });
+}
+
+window.reelsGetNoVoiceDurationConfig = function (task = null) {
+    const targetTask = task || (typeof _getSelectedTask === 'function' ? _getSelectedTask() : null);
+    return resolveReelsNoVoiceDurationConfig(targetTask);
+};
+
+window.reelsSetNoVoiceDuration = function (val, mode, opts = {}) {
+    const num = parseFloat(String(val ?? '').trim());
+    const clean = Number.isFinite(num) && num > 0 ? String(Math.min(600, Math.max(0.5, num))) : '';
+    _setExportSettingValue('reels-no-voice-duration', clean);
+    const resolvedMode = mode
+        ? (mode === 'min' ? 'min' : 'fixed')
+        : ((document.getElementById('reels-no-voice-duration-mode') || {}).value === 'min' ? 'min' : 'fixed');
+    _syncNoVoiceDurationCompanionUI(clean, resolvedMode);
+    if (!opts.previewOnly) {
+        _saveReelsExportSettings();
+        if (typeof _batchAutoSave === 'function') _batchAutoSave();
+    }
+    const sel = typeof _getSelectedTask === 'function' ? _getSelectedTask() : null;
+    if (sel) _updateTimelineForTask(sel);
+    if (typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
+    window.ReelsPreviewV2?.requestRender?.();
+};
+
+window.reelsOnNoVoiceDurationModeChange = function (mode) {
+    const currentVal = (document.getElementById('reels-no-voice-duration') || {}).value || '';
+    window.reelsSetNoVoiceDuration(currentVal, mode === 'min' ? 'min' : 'fixed');
+};
 
 function reelsClearTasks() {
     delete _reelsState._overlayPresetPreviewBackground;
@@ -16929,6 +17075,9 @@ function _buildSingleTaskReelsProjectSnapshot(task) {
             quality: (document.getElementById('reels-quality') || {}).value || 'medium',
             exportEngine: (document.getElementById('reels-export-engine') || {}).value || 'precise',
             suffix: (document.getElementById('reels-suffix') || {}).value || '_subtitled',
+            customDuration: parseFloat((document.getElementById('reels-custom-duration') || {}).value || '0') || 0,
+            noVoiceDuration: parseFloat((document.getElementById('reels-no-voice-duration') || {}).value || '0') || 0,
+            noVoiceDurationMode: ((document.getElementById('reels-no-voice-duration-mode') || {}).value || 'fixed') === 'min' ? 'min' : 'fixed',
             namingMode: (document.getElementById('reels-export-naming-mode-outer') || {}).value || (document.getElementById('reels-naming-mode') || {}).value || 'text',
             voiceVolume: _getGlobalVoiceVolumePercent(),
             bgVolume: _getGlobalBgVolumePercent(),
@@ -17562,6 +17711,9 @@ async function _reelsStartExportImpl(options = {}) {
 
     let customDuration = parseFloat((document.getElementById('reels-custom-duration') || {}).value || '0');
     if (!Number.isFinite(customDuration) || customDuration < 0) customDuration = 0;
+    let noVoiceDuration = parseFloat((document.getElementById('reels-no-voice-duration') || {}).value || '0');
+    if (!Number.isFinite(noVoiceDuration) || noVoiceDuration < 0) noVoiceDuration = 0;
+    let noVoiceDurationMode = ((document.getElementById('reels-no-voice-duration-mode') || {}).value || 'fixed') === 'min' ? 'min' : 'fixed';
 
     // ── 仅导出已勾选的任务 ──
     if (selectedForExport.length === 0) {
@@ -17720,6 +17872,9 @@ async function _reelsStartExportImpl(options = {}) {
     loopFadeDur = Math.max(0.1, Math.min(3, loopFadeDur));
     customDuration = parseFloat((document.getElementById('reels-custom-duration') || {}).value || '0');
     if (!Number.isFinite(customDuration) || customDuration < 0) customDuration = 0;
+    noVoiceDuration = parseFloat((document.getElementById('reels-no-voice-duration') || {}).value || '0');
+    if (!Number.isFinite(noVoiceDuration) || noVoiceDuration < 0) noVoiceDuration = 0;
+    noVoiceDurationMode = ((document.getElementById('reels-no-voice-duration-mode') || {}).value || 'fixed') === 'min' ? 'min' : 'fixed';
 
     const exportFormat = (document.getElementById('reels-export-format') || {}).value || 'mp4';
     const doFcpxml = exportFormat === 'fcpxml' || exportFormat === 'fcpxml-compound';
@@ -17781,8 +17936,15 @@ async function _reelsStartExportImpl(options = {}) {
         const subtitleDuration = Array.isArray(task.segments) && task.segments.length
             ? Math.max(0, ...task.segments.map(s => Number(s.end) || 0))
             : 0;
-        const outputDuration = Math.max(subtitleDuration, _getAudioDuration(task), _getVideoDuration(task), _getContentVideoDuration(task), Number(task.duration) || 0, task.customDuration || 0, 1);
-        if (window.ReelsRenderPlan?.fillBackgroundLoops(task, { duration: outputDuration })) {
+        const effCustom = resolveReelsCustomDuration(task, customDuration);
+        const nvCfg = resolveReelsNoVoiceDurationConfig(task, noVoiceDuration, noVoiceDurationMode);
+        const naturalDur = Math.max(subtitleDuration, _getAudioDuration(task), _getVideoDuration(task), _getContentVideoDuration(task), Number(task.duration) || 0, 1);
+        const outputDuration = effCustom > 0
+            ? effCustom
+            : (nvCfg.enabled
+                ? (nvCfg.mode === 'min' ? Math.max(naturalDur, nvCfg.duration) : nvCfg.duration)
+                : naturalDur);
+        if (window.ReelsRenderPlan?.fillBackgroundLoops(task, { duration: outputDuration, authoritativeDuration: Boolean(effCustom > 0 || (nvCfg.enabled && nvCfg.mode !== 'min')) })) {
             _reelsAppendExportLogUI(`[前置检查] 任务 "${task.baseName || task.fileName || 'Reels'}" 背景画面已自动补齐循环至 ${outputDuration.toFixed(1)}s`);
         }
     }
@@ -18242,6 +18404,8 @@ async function _reelsStartExportImpl(options = {}) {
                     loopFade,
                     loopFadeDur,
                     customDuration: resolveReelsCustomDuration(task, customDuration),
+                    noVoiceDuration: !resolvedVoiceSource ? resolveReelsNoVoiceDuration(task, noVoiceDuration) : 0,
+                    noVoiceDurationMode: (task.noVoiceDurationMode || noVoiceDurationMode) === 'min' ? 'min' : 'fixed',
                     bgmPath: _getEffectiveBgmPath(task, i) || '',
                     bgmVolume: _getEffectiveBgmVolumePercent(task, bgmVolume) / 100,
                     bgmStart: Math.max(0, parseFloat(task.bgmStart) || 0),
@@ -18504,7 +18668,10 @@ async function _reelsStartExportImpl(options = {}) {
                     contentVideoTrimEnd: task.contentVideoTrimEnd != null ? task.contentVideoTrimEnd : null,
                     voicePath: resolvedVoiceSource || null,
                     bgmPath: _getEffectiveBgmPath(task, i) || '',
-                    customDuration: resolveReelsCustomDuration(task, customDuration),
+                    customDuration: resolveReelsCustomDuration(task, customDuration)
+                        || (!resolvedVoiceSource && (task.noVoiceDurationMode || noVoiceDurationMode) !== 'min'
+                            ? resolveReelsNoVoiceDuration(task, noVoiceDuration)
+                            : 0),
                     taskName: baseName,
                     subtitleTimeMode: task.subtitleTimeMode || 'full',
                     subtitleTimeSlices: task.subtitleTimeSlices || [],
@@ -18549,10 +18716,15 @@ async function _reelsStartExportImpl(options = {}) {
                             }
                         }
                     }
+                    const effCustomForEstimate = resolveReelsCustomDuration(task, customDuration);
+                    const effNoVoiceForEstimate = !resolvedVoiceSource ? resolveReelsNoVoiceDuration(task, noVoiceDuration) : 0;
+                    const effNoVoiceModeForEstimate = (task.noVoiceDurationMode || noVoiceDurationMode) === 'min' ? 'min' : 'fixed';
                     if (maxFlipperDuration > 0) {
                         estimatedDuration = maxFlipperDuration + introDelaySec;
-                    } else if (task.customDuration > 0) {
-                        estimatedDuration = task.customDuration + introDelaySec;
+                    } else if (effCustomForEstimate > 0) {
+                        estimatedDuration = effCustomForEstimate + introDelaySec;
+                    } else if (effNoVoiceForEstimate > 0 && effNoVoiceModeForEstimate !== 'min') {
+                        estimatedDuration = effNoVoiceForEstimate + introDelaySec;
                     } else if ((task.audioPath || resolvedVoiceSource) && window.electronAPI.getMediaDuration) {
                         estimatedDuration = (await window.electronAPI.getMediaDuration(task.audioPath || resolvedVoiceSource)) + introDelaySec;
                     }
@@ -18572,6 +18744,9 @@ async function _reelsStartExportImpl(options = {}) {
                         } else if (bgPath) {
                             estimatedDuration = await window.electronAPI.getMediaDuration(bgPath);
                         }
+                    }
+                    if (!resolvedVoiceSource && effNoVoiceForEstimate > 0 && effNoVoiceModeForEstimate === 'min') {
+                        estimatedDuration = Math.max(estimatedDuration || 0, effNoVoiceForEstimate + introDelaySec);
                     }
                 } catch(_) {}
                 const taskSubtitleEnd = _getTaskSubtitleEnd(task);
@@ -18762,6 +18937,8 @@ async function _reelsStartExportImpl(options = {}) {
                     loopFade,
                     loopFadeDur,
                     customDuration: resolveReelsCustomDuration(task, customDuration),
+                    noVoiceDuration: !resolvedVoiceSource ? resolveReelsNoVoiceDuration(task, noVoiceDuration) : 0,
+                    noVoiceDurationMode: (task.noVoiceDurationMode || noVoiceDurationMode) === 'min' ? 'min' : 'fixed',
                     bgmPath: _getEffectiveBgmPath(task, i) || '',
                     bgmVolume: _getEffectiveBgmVolumePercent(task, bgmVolume) / 100,
                     bgmStart: Math.max(0, parseFloat(task.bgmStart) || 0),
@@ -19518,6 +19695,9 @@ function collectCurrentProjectState() {
         customBitrateMbps: _readReelsCustomBitrate().target,
         customMaxBitrateMbps: _readReelsCustomBitrate().max,
         suffix: (document.getElementById('reels-suffix') || {}).value || '_subtitled',
+        customDuration: parseFloat((document.getElementById('reels-custom-duration') || {}).value || '0') || 0,
+        noVoiceDuration: parseFloat((document.getElementById('reels-no-voice-duration') || {}).value || '0') || 0,
+        noVoiceDurationMode: ((document.getElementById('reels-no-voice-duration-mode') || {}).value || 'fixed') === 'min' ? 'min' : 'fixed',
         namingMode: (document.getElementById('reels-export-naming-mode-outer') || {}).value || (document.getElementById('reels-naming-mode') || {}).value || localStorage.getItem('reels_naming_mode') || 'text',
         namingStartDate: localStorage.getItem('reels_naming_start_date') || '',
         namingVidsPerDay: parseInt(localStorage.getItem('reels_naming_vids_per_day') || '3') || 3,
@@ -19650,6 +19830,21 @@ function applyRestoredProject(result) {
         reelsUpdateCustomBitrateUI();
         reelsUpdateExportEngineUI();
         if (opts.suffix) setVal('reels-suffix', opts.suffix);
+        if (opts.customDuration !== undefined) {
+            const cd = parseFloat(opts.customDuration);
+            setVal('reels-custom-duration', Number.isFinite(cd) && cd > 0 ? String(cd) : '');
+        }
+        if (opts.noVoiceDuration !== undefined) {
+            const nvd = parseFloat(opts.noVoiceDuration);
+            setVal('reels-no-voice-duration', Number.isFinite(nvd) && nvd > 0 ? String(nvd) : '');
+        }
+        if (opts.noVoiceDurationMode !== undefined) {
+            setVal('reels-no-voice-duration-mode', opts.noVoiceDurationMode === 'min' ? 'min' : 'fixed');
+        }
+        _syncNoVoiceDurationCompanionUI(
+            (document.getElementById('reels-no-voice-duration') || {}).value || '',
+            (document.getElementById('reels-no-voice-duration-mode') || {}).value || 'fixed',
+        );
         if (opts.namingMode) {
             setVal('reels-naming-mode', opts.namingMode);
             setVal('reels-export-naming-mode-outer', opts.namingMode);
@@ -19815,6 +20010,9 @@ function reelsSaveProject(event) {
         customBitrateMbps: _readReelsCustomBitrate().target,
         customMaxBitrateMbps: _readReelsCustomBitrate().max,
         suffix: (document.getElementById('reels-suffix') || {}).value || '_subtitled',
+        customDuration: parseFloat((document.getElementById('reels-custom-duration') || {}).value || '0') || 0,
+        noVoiceDuration: parseFloat((document.getElementById('reels-no-voice-duration') || {}).value || '0') || 0,
+        noVoiceDurationMode: ((document.getElementById('reels-no-voice-duration-mode') || {}).value || 'fixed') === 'min' ? 'min' : 'fixed',
         namingMode: (document.getElementById('reels-export-naming-mode-outer') || {}).value || (document.getElementById('reels-naming-mode') || {}).value || localStorage.getItem('reels_naming_mode') || 'text',
         namingStartDate: localStorage.getItem('reels_naming_start_date') || '',
         namingVidsPerDay: parseInt(localStorage.getItem('reels_naming_vids_per_day') || '3') || 3,
@@ -19937,6 +20135,9 @@ function _captureReelsHistoryState() {
         customBitrateMbps: _readReelsCustomBitrate().target,
         customMaxBitrateMbps: _readReelsCustomBitrate().max,
         suffix: (document.getElementById('reels-suffix') || {}).value || '_subtitled',
+        customDuration: parseFloat((document.getElementById('reels-custom-duration') || {}).value || '0') || 0,
+        noVoiceDuration: parseFloat((document.getElementById('reels-no-voice-duration') || {}).value || '0') || 0,
+        noVoiceDurationMode: ((document.getElementById('reels-no-voice-duration-mode') || {}).value || 'fixed') === 'min' ? 'min' : 'fixed',
         namingMode: (document.getElementById('reels-export-naming-mode-outer') || {}).value || (document.getElementById('reels-naming-mode') || {}).value || localStorage.getItem('reels_naming_mode') || 'text',
         namingStartDate: localStorage.getItem('reels_naming_start_date') || '',
         namingVidsPerDay: parseInt(localStorage.getItem('reels_naming_vids_per_day') || '3') || 3,
