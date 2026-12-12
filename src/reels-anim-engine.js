@@ -138,6 +138,7 @@ const ANIM_TYPE_LABELS = [
     ['四行滚词(彩虹跟读)', 'rolling_rainbow_karaoke'],
     ['三行滚词(金羽跟读)', 'rolling_quill_karaoke'],
     ['三词上推递进(白绿放大)', 'rolling_word_escalator'],
+    ['✨ 环绕中心·满屏自由出字轮换', 'free_scatter_orbit'],
     ['闪光高亮', 'flash_highlight'],
     ['黄绿辉光逐词叠排', 'kinetic_glow_stack'],
     ['⚡ 中轴激光双帘揭幕 (AE)', 'ae_split_curtain'],
@@ -164,6 +165,7 @@ const CONTINUOUS_ROLLING_ANIMS = [
     'rolling_rainbow_karaoke',
     'rolling_quill_karaoke',
     'rolling_word_escalator',
+    'free_scatter_orbit',
 ];
 
 function isContinuousRollingAnim(type) {

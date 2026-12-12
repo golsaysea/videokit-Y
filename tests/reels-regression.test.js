@@ -2197,7 +2197,7 @@ test('Christmas writing pens, subtitle ribbon bands, ornaments, and presets are 
     assert.equal(typeof sandbox.window.ReelsOverlay.createDecorOverlay, 'function', 'ReelsOverlay.createDecorOverlay must exist');
     assert.equal(typeof sandbox.window.ReelsOverlay.applyDecorStylePreset, 'function', 'ReelsOverlay.applyDecorStylePreset must exist');
     const decorStyles = sandbox.window.ReelsOverlay.DECOR_OVERLAY_STYLES;
-    assert.equal(Object.keys(decorStyles).length, 67, 'DECOR_OVERLAY_STYLES must provide 67 built-in embellishment, dynamic frame, sacred particle, cloud, grain & North America Christmas styles');
+    assert.equal(Object.keys(decorStyles).length, 74, 'DECOR_OVERLAY_STYLES must provide 74 built-in embellishment, dynamic frame, sacred particle, cloud, grain, jumping doodle & North America Christmas styles');
     for (const styleKey of Object.keys(decorStyles)) {
         const decorOv = sandbox.window.ReelsOverlay.createDecorOverlay({
             decor_style: styleKey,
@@ -7852,8 +7852,8 @@ test('All 256 scroll presets (sc-01..sc-256) + all boards & 78 emblems render cl
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, REELS_SCROLL_PRESET_ID_MAP, resolveBuiltinPreset } = sandbox.window;
 
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 304, 'Expected all 304 built-in scroll style presets');
-    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 608, 'Expected all 608 scroll preset ID mappings (sc-01..304 & scroll-01..304)');
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 308, 'Expected all 308 built-in scroll style presets');
+    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 616, 'Expected all 616 scroll preset ID mappings (sc-01..308 & scroll-01..308)');
 
     const newBoardIds = [
         'kraft_torn_note', 'kraft_stamped_letter', 'kraft_espresso_prayer',
@@ -8245,7 +8245,7 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     const modal = appendedById['rop-scroll-style-picker-popover'];
     assert.ok(modal && modal.classList.contains('rsl-backdrop'), 'Modal #rop-scroll-style-picker-popover must use rsl-backdrop class');
     assert.ok(modal.innerHTML.includes('rsl-dialog'), 'Modal must render centered .rsl-dialog');
-    assert.strictEqual(modal.querySelectorAll('.rsl-card').length, 304, 'All 304 scroll cards must render inside studio grid');
+    assert.strictEqual(modal.querySelectorAll('.rsl-card').length, 308, 'All 308 scroll cards must render inside studio grid');
     assert.ok(modal.querySelectorAll('.rsl-chip').length >= 12, 'Expected full material/element filter chips including life and christmas');
     assert.ok(rafQueue.length > 0, 'Lazy canvas thumbnail & stage RAF loops must be scheduled');
 
@@ -8259,8 +8259,8 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     assert.ok(oldPhotoChip, 'Expected 老照片 filter chip');
     oldPhotoChip.dispatchEvent({ type: 'click' });
     const visibleAfterChip = modal.querySelectorAll('.rsl-card').filter(c => c.style.display !== 'none');
-    assert.ok(visibleAfterChip.length > 0 && visibleAfterChip.length < 304, 'Selecting oldphoto chip should filter cards');
-    assert.ok(modal.querySelector('.rsl-count-readout').textContent.includes(`显示 ${visibleAfterChip.length} / 304`));
+    assert.ok(visibleAfterChip.length > 0 && visibleAfterChip.length < 308, 'Selecting oldphoto chip should filter cards');
+    assert.ok(modal.querySelector('.rsl-count-readout').textContent.includes(`显示 ${visibleAfterChip.length} / 308`));
 
     // Verify Christmas chip shows all 50 Christmas cards sc-149..sc-198 (and does NOT include sc-199..sc-214 Thanksgiving cards)
     oldPhotoChip.dispatchEvent({ type: 'click' });
@@ -15416,7 +15416,7 @@ test('Unified 91 animated sticker/cursor icons, pencil + line-by-line (逐行) a
     vm.runInContext(overlaySrc, sandbox);
 
     const catalog = sandbox.window.HOLIDAY_ICON_CATALOG;
-    assert.strictEqual(catalog.length, 283, `Expected unified 283-item icon catalog (277 + 6 North America Christmas icons), got ${catalog.length}`);
+    assert.strictEqual(catalog.length, 293, `Expected unified 293-item icon catalog (283 + 10 North America Heritage & Nostalgia icons), got ${catalog.length}`);
     const newAnimatedIds = [
         'us_patriotic_rose', 'us_texas_bluebonnet', 'us_sunflower_liberty', 'us_dogwood_blossom',
         'us_waving_flag', 'us_flag_heart', 'canada_maple_flag', 'us_canada_friendship_flags',
@@ -16046,7 +16046,7 @@ test('2026 Novel Viral Openers, Audio Tracks, Decor FX, T-Subtitles & Scroll Car
     const RO = sandbox.window.ReelsOverlay;
 
     const visibleIntros = Object.values(RO.INTRO_COUNTDOWN_PRESETS).filter(p => p && !p.hiddenFromIntroPicker);
-    assert.equal(visibleIntros.length, 221, 'Expected 221 visible intro presets including 8 Christmas story openers');
+    assert.equal(visibleIntros.length, 225, 'Expected 225 visible intro presets including 12 Christmas story openers');
 
     // Enforce pure physical Foley ONLY (zero piano/music) on all door, blinds, page-turn & scroll openers
     const PURE_FOLEY_TRACKS = new Set([
@@ -18350,7 +18350,7 @@ test('Breakthrough 3D-ornamented scroll cards (sc-233..sc-240) & sculpted card s
     loadBrowserScript('src/reels-presets-init.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 304);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 308);
 
     const newShapes = ['cathedral_pointed', 'baroque_cartouche', 'herald_shield', 'scallop_cloud'];
     const ctx = makeCtx();
@@ -18488,7 +18488,7 @@ test('Winter snow scenery ornaments (47 assets), sc-241..sc-248 scroll cards & w
     loadBrowserScript('src/reels-presets-init.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 304);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 308);
 
     const ctx = makeCtx();
     for (let n = 241; n <= 248; n++) {
@@ -18593,8 +18593,8 @@ test('NYE 2026->2027 viral suite: 4 baked ornaments (47 assets), 8 animated icon
     loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, ReelsCanvasRenderer, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset, HOLIDAY_ICON_CATALOG, drawHolidayStickerIcon, drawSpeechWritingTip } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 304);
-    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 283);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 308);
+    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 293);
 
     // Verify all 8 NYE 2026->2027 icons exist, render as both sticker & cursor, and animate across t=0 vs t=0.42
     const nyeIconIds = [
@@ -18819,9 +18819,9 @@ test('Wave-2 NYE 2026->2027 suite: 6 kinetic openers (145 visible), 4 animated i
     } = sandbox.window;
 
     const visibleIntros = Object.entries(ReelsOverlay.INTRO_COUNTDOWN_PRESETS).filter(([, v]) => !v.hiddenFromIntroPicker);
-    assert.strictEqual(visibleIntros.length, 221, 'Expected 221 visible intro openers including 8 Christmas story openers');
-    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 283, 'Expected 283 animated icons in catalog including 14 new Christmas icons');
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 304, 'Expected 304 built-in scroll cards');
+    assert.strictEqual(visibleIntros.length, 225, 'Expected 225 visible intro openers including 12 Christmas story openers');
+    assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 293, 'Expected 293 animated icons in catalog including 24 new Christmas icons');
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 308, 'Expected 308 built-in scroll cards');
 
     // 1. All 6 Wave-2 openers render cleanly, animate across t=0.4 vs t=2.2, map audio & timeline label
     const wave2Openers = [
@@ -21005,7 +21005,7 @@ test('Photorealistic Northern Cardinal animated icons (8 sprites) + Facebook Ree
 
     // 1. Intro opener count matches total (213 = 207 + 6 Christmas 2026->2027 morph openers)
     const visibleIntros = Object.entries(ReelsOverlay.INTRO_COUNTDOWN_PRESETS).filter(([, v]) => !v.hiddenFromIntroPicker);
-    assert.strictEqual(visibleIntros.length, 221, 'Visible intro opener count must match 221');
+    assert.strictEqual(visibleIntros.length, 225, 'Visible intro opener count must match 225');
 
     // 2. All 8 photorealistic Northern Cardinal animated icons exist, animate, and work as stickers + cursors
     const realCardinalIds = [
@@ -22201,7 +22201,7 @@ test('Christmas 2026 Holiday Innovations: 10 animated icons (sticker+cursor), 6 
     }
 
     // 4. All 16 new Christmas 2026->2027 scroll presets sc-267..sc-282 & aliases scroll-267..scroll-282 render cleanly
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 304);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 308);
     const scCtx = makeCtx();
     for (let n = 267; n <= 282; n++) {
         const scId = `sc-${n}`;
@@ -25597,4 +25597,425 @@ test('visual review screening: filenames with apostrophes (don\'t / you\'ll), %,
     assert.ok(!appSrc.includes("const encoded = encodeURIComponent(file.path);"));
     assert.ok(!appSrc.includes("const encodedPath = encodeURIComponent(it.file.path);"));
     assert.ok(!appSrc.includes("const encodedFolderKey = encodeURIComponent(it.suiteKey || '未分套');"));
+});
+
+test('Light theme (亮色 · 纯净白瓷) delivers crisp porcelain contrast and dark/light adaptive --vk-* tokens across intro & branch panels', () => {
+    const appSrc = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+    const cssSrc = fs.readFileSync(path.join(ROOT, 'src/styles.css'), 'utf8');
+    const starryCssSrc = fs.readFileSync(path.join(ROOT, 'src/studio/starry-theme.css'), 'utf8');
+    const overlayPanelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    const branchPanelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-branch-panels.js'), 'utf8');
+
+    // 1. THEME_PRESETS.light uses clean porcelain white & deep slate ink (no muddy #f8f7f0 / #2e7d32 cast)
+    assert.match(appSrc, /light:\s*\{[\s\S]*?name:\s*'☀️ 亮色 · 纯净白瓷'/);
+    assert.match(appSrc, /'--bg-primary':\s*'#f4f6f9'[\s\S]*?'--bg-card':\s*'#ffffff'[\s\S]*?'--accent':\s*'#2563eb'[\s\S]*?'--text-primary':\s*'#0f172a'/);
+    assert.ok(!appSrc.includes("'--bg-primary': '#f8f7f0'"), 'Old yellowish light background #f8f7f0 must be replaced');
+
+    // 2. Semantic functional color variables exist in both :root (dark default) and body.theme-light (high-contrast dark ink)
+    for (const token of [
+        '--vk-amber-fg', '--vk-amber-text', '--vk-amber-bg', '--vk-amber-soft-bg', '--vk-amber-border',
+        '--vk-emerald-fg', '--vk-emerald-bg', '--vk-emerald-soft-bg', '--vk-emerald-border',
+        '--vk-sky-fg', '--vk-sky-bg', '--vk-sky-soft-bg', '--vk-sky-border',
+        '--vk-violet-fg', '--vk-violet-bg', '--vk-violet-border',
+        '--vk-rose-fg', '--vk-rose-bg', '--vk-rose-border',
+        '--vk-neutral-pill-fg', '--vk-neutral-pill-bg', '--vk-neutral-pill-border',
+    ]) {
+        assert.ok(cssSrc.includes(`${token}:`), `src/styles.css must define ${token}`);
+    }
+    const lightVarsBlock = cssSrc.slice(cssSrc.indexOf('body.theme-light {'), cssSrc.indexOf('body.theme-light {') + 1200);
+    assert.match(lightVarsBlock, /--vk-amber-fg:\s*#92400e/);
+    assert.match(lightVarsBlock, /--vk-amber-text:\s*#1e293b/);
+    assert.match(lightVarsBlock, /--vk-emerald-fg:\s*#065f46/);
+    assert.match(lightVarsBlock, /--vk-sky-fg:\s*#1d4ed8/);
+
+    // 3. Intro card audio/delay section (from user's light-mode screenshot) uses adaptive var(--vk-*) in both HTML and dynamic JS sync
+    const introCardStart = overlayPanelSrc.indexOf('<div id="rdp-intro-card"');
+    const introCardEnd = overlayPanelSrc.indexOf('<div id="rdp-intro-kinetic-section"', introCardStart);
+    assert.ok(introCardStart > 0 && introCardEnd > introCardStart, 'Must locate #rdp-intro-card block');
+    const introCardBlock = overlayPanelSrc.slice(introCardStart, introCardEnd);
+    assert.ok(introCardBlock.includes('color:var(--vk-amber-text)'), '#rdp-intro-delay-body label must use var(--vk-amber-text)');
+    assert.ok(introCardBlock.includes('id="rdp-intro-audio-audition-btn"') && introCardBlock.includes('background:var(--vk-amber-bg);color:var(--vk-amber-fg)'), 'Audition button must use adaptive amber tokens');
+    assert.ok(introCardBlock.includes('id="rdp-intro-audio-upload-btn"') && introCardBlock.includes('background:var(--vk-sky-bg);color:var(--vk-sky-fg)'), 'Upload button must use adaptive sky tokens');
+    assert.ok(introCardBlock.includes('id="rdp-intro-audio-cloud-btn"') && introCardBlock.includes('background:var(--vk-emerald-bg);color:var(--vk-emerald-fg)'), 'Online library button must use adaptive emerald tokens');
+    assert.ok(!introCardBlock.includes('#fde68a') && !introCardBlock.includes('#fef3c7') && !introCardBlock.includes('#6ee7b7') && !introCardBlock.includes('#bae6fd'),
+        'Intro card header/delay/audio section must have zero hardcoded dark-mode pastel colors');
+
+    // Dynamic JS badge updates in _syncIntroUIOnPanel must also assign CSS variables, not raw pastel hex
+    const syncIntroStart = overlayPanelSrc.indexOf('function _syncIntroUIOnPanel(');
+    const syncIntroEnd = overlayPanelSrc.indexOf('const customRow = c.querySelector', syncIntroStart);
+    const syncIntroBlock = overlayPanelSrc.slice(syncIntroStart, syncIntroEnd);
+    assert.ok(syncIntroBlock.includes("'var(--vk-amber-fg)'") && syncIntroBlock.includes("'var(--vk-emerald-fg)'") && syncIntroBlock.includes("'var(--vk-sky-fg)'"));
+    assert.ok(!syncIntroBlock.includes("'#fde68a'") && !syncIntroBlock.includes("'#6ee7b7'") && !syncIntroBlock.includes("'#bae6fd'"));
+
+    // 4. Branch panels & theme popover also support high-contrast light mode
+    assert.ok(branchPanelSrc.includes('color:var(--vk-amber-fg)') && branchPanelSrc.includes('color:var(--vk-violet-fg)'));
+    assert.match(starryCssSrc, /body\.theme-light\s+\.vk-theme-opt\.is-active/);
+});
+
+test('Scroll subtitle word-level DP alignment, compound number matching, focus-flow speech tracking & blind ASR word segments stay locked to spoken audio', () => {
+    const Module = require('node:module');
+    const origLoad = Module._load;
+    let apiRouter;
+    let gladiaMod;
+    try {
+        Module._load = function patchedLoad(request, parent, isMain) {
+            if (request === 'electron') {
+                return {
+                    ipcMain: { handle() {}, on() {}, removeHandler() {} },
+                    app: { getPath: () => os.tmpdir(), isPackaged: false, getAppPath: () => ROOT },
+                    BrowserWindow: { getAllWindows: () => [] },
+                    shell: { openPath: async () => '' },
+                    dialog: {},
+                };
+            }
+            return origLoad.apply(this, arguments);
+        };
+        apiRouter = require('../electron/apiRouter');
+        gladiaMod = require('../electron/services/gladia');
+    } finally {
+        Module._load = origLoad;
+    }
+
+    // 1. Vocabulary term extraction & anti-BGM provider promotion for video / blind transcription
+    const vocab = gladiaMod.extractPromptVocabularyTerms('Psalm 23: The Lord is my Shepherd, Hallelujah and Amen!', 15);
+    assert.ok(vocab.includes('Psalm') && vocab.includes('23') && vocab.includes('Shepherd') && vocab.includes('Hallelujah') && vocab.includes('Amen'));
+    assert.ok(!vocab.includes('is') && !vocab.includes('my') && !vocab.includes('and'));
+
+    const cfgWithGroq = {
+        primary: 'deepgram',
+        fallback: 'groq',
+        rescue: 'gladia',
+        providers: {
+            deepgram: { keys: ['dg-key'] },
+            groq: { keys: ['gsk-key'] },
+            gladia: { keys: [] },
+        },
+    };
+    const blindVideoCfg = apiRouter.buildEffectiveTranscriptionConfig(cfgWithGroq, 'auto', false, { blindMode: true, alignSource: 'video' });
+    assert.equal(blindVideoCfg.primary, 'groq', 'Blind / video transcription in auto mode should promote anti-BGM Groq Whisper-Large-V3 when configured');
+    const dryAudioCfg = apiRouter.buildEffectiveTranscriptionConfig(cfgWithGroq, 'auto', false, { blindMode: false, alignSource: 'audio' });
+    assert.equal(dryAudioCfg.primary, 'deepgram', 'Clean dry audio alignment with script keeps Deepgram high-concurrency primary');
+
+    // 2. Blind transcription splits single 45s utterance into natural multi-sentence segments with exact millisecond words
+    const singleChunkUtterance = [{
+        audio_start: 0,
+        audio_end: 45.0,
+        text: 'Father God, protect my family. Psalm twenty three brings peace. Amen.',
+        words: [
+            { word: 'Father', start: 2.10, end: 2.55 },
+            { word: 'God,', start: 2.56, end: 3.05 },
+            { word: 'protect', start: 3.60, end: 4.10 },
+            { word: 'my', start: 4.12, end: 4.30 },
+            { word: 'family.', start: 4.32, end: 4.95 },
+            // 1.8s prayer breath pause here (4.95 -> 6.75)
+            { word: 'Psalm', start: 6.75, end: 7.20 },
+            { word: 'twenty', start: 7.22, end: 7.58 },
+            { word: 'three', start: 7.60, end: 7.95 },
+            { word: 'brings', start: 8.00, end: 8.40 },
+            { word: 'peace.', start: 8.42, end: 9.05 },
+            // 1.4s pause before closing Amen (9.05 -> 10.45), followed by 34s of BGM
+            { word: 'Amen.', start: 10.45, end: 11.10 },
+        ],
+    }];
+    const blindSegs = apiRouter.buildBlindSpeechSegmentsWithWords(singleChunkUtterance, singleChunkUtterance[0].text, 'en');
+    assert.ok(blindSegs.length >= 3, `Expected >= 3 natural speech segments instead of 1 giant 0..45s cue, got ${blindSegs.length}`);
+    assert.equal(blindSegs[0].start, 2.1, 'First segment must start at actual speech onset 2.1s, not 0.0s');
+    assert.equal(blindSegs[blindSegs.length - 1].end, 11.1, 'Last segment must end at "Amen." 11.1s, not 45.0s BGM end');
+    assert.ok(Array.isArray(blindSegs[0].words) && blindSegs[0].words[0].start === 2.1);
+
+    // 3. Forced alignment DP maps "Psalm 23" (1 number token) to "twenty" + "three" (2 ASR tokens) accurately
+    const srtItems = [
+        { index: 1, start: 2000, end: 5000, text: 'Father God, protect my family.' },
+        { index: 2, start: 6500, end: 9200, text: 'Psalm 23 brings peace.' },
+        { index: 3, start: 10300, end: 11200, text: 'Amen.' },
+    ];
+    const alignedWordSegs = apiRouter.alignSrtEntriesWithWordTimeline(srtItems, singleChunkUtterance, 'en');
+    assert.equal(alignedWordSegs.length, 3);
+    const psalm23Word = alignedWordSegs[1].words.find(w => w.word === '23');
+    assert.ok(psalm23Word, 'Must preserve "23" token in aligned words');
+    assert.equal(psalm23Word.start, 7.22, '"23" must inherit exact start of spoken "twenty" (7.22s)');
+    assert.equal(psalm23Word.end, 7.95, '"23" must inherit exact end of spoken "three" (7.95s)');
+    assert.equal(alignedWordSegs[2].words[0].word, 'Amen.');
+    assert.equal(alignedWordSegs[2].words[0].start, 10.45);
+
+    // 4. Sidecar hydration in ReelsSubtitleProcessor preserves real word timings & single-word "Amen."
+    const mockSrtPath = path.join(os.tmpdir(), 'prayer.srt');
+    const procSandbox = loadBrowserScript('src/reels-subtitle-processor.js', {
+        window: {
+            electronAPI: {
+                readFileText: (p) => p === `${mockSrtPath}.words.json`
+                    ? JSON.stringify({ version: 1, segments: alignedWordSegs })
+                    : '',
+            },
+        },
+    });
+    const proc = procSandbox.window.ReelsSubtitleProcessor;
+    const uniformFromSrt = [
+        { start: 2.0, end: 5.0, text: 'Father God, protect my family.', _timeUnit: 'sec' },
+        { start: 6.5, end: 9.2, text: 'Psalm 23 brings peace.', _timeUnit: 'sec' },
+        { start: 10.3, end: 11.2, text: 'Amen.', _timeUnit: 'sec' },
+    ];
+    const hydrated = proc.loadSegmentsFromSrtWithSidecar(uniformFromSrt, mockSrtPath);
+    assert.equal(hydrated[1].words.find(w => w.word === '23').start, 7.22, 'Sidecar must restore exact compound word timing');
+    assert.equal(hydrated[2].words[0].start, 10.45, 'Single-word "Amen." must retain real word timing 10.45s without synthetic overwrite');
+
+    // 5. Scroll overlay word-level DP + scroll_focus_flow_enabled camera tracks spoken line despite 34s trailing BGM
+    const fillDraws = [];
+    const makeScrollCtx = () => ({
+        canvas: { width: 1080, height: 1920 },
+        font: '700 42px Arial',
+        fillStyle: '#FFFFFF',
+        strokeStyle: '#000000',
+        lineWidth: 1,
+        globalAlpha: 1,
+        globalCompositeOperation: 'source-over',
+        save() {}, restore() {}, beginPath() {}, closePath() {},
+        moveTo() {}, lineTo() {}, quadraticCurveTo() {}, bezierCurveTo() {},
+        arc() {}, ellipse() {}, rect() {}, clip() {}, translate() {}, rotate() {}, scale() {},
+        setLineDash() {}, fill() {}, stroke() {}, fillRect() {}, strokeRect() {}, clearRect() {}, drawImage() {},
+        fillText(text, x, y) { fillDraws.push({ text: String(text), x, y, fillStyle: String(this.fillStyle) }); },
+        strokeText() {},
+        measureText: (txt) => ({ width: String(txt || '').length * 16, actualBoundingBoxAscent: 30, actualBoundingBoxDescent: 8 }),
+        createLinearGradient: () => ({ addColorStop() {} }),
+        createRadialGradient: () => ({ addColorStop() {} }),
+    });
+    const ovSandbox = loadBrowserScript('src/reels-overlay.js', { window: { addEventListener() {} } });
+    const ReelsOverlay = ovSandbox.window.ReelsOverlay;
+
+    const scrollOv = ReelsOverlay.createScrollOverlay({
+        content: 'Father God,\nprotect my family.\nPsalm 23\nbrings peace.\nAmen.',
+        scroll_uppercase: false,
+        h: 360,
+        fontsize: 42,
+        line_spacing: 18,
+        text_width: 900,
+        scroll_focus_flow_enabled: true,
+        scroll_focus_start_pct: 42,
+        scroll_focus_end_pct: 44,
+        scroll_typewriter_enabled: true,
+        scroll_tw_reveal_type: 'word',
+        scroll_tw_hide_unread: false,
+        scroll_tw_unrevealed_opacity: 100,
+        scroll_tw_active_highlight: true,
+        scroll_tw_active_color: '#FFD700',
+        color: '#FFFFFF',
+        feather_top: 0,
+        feather_bottom: 0,
+        start: 0,
+        end: 45,
+    });
+    // Pass blind ASR words ("twenty" "three") against scroll body ("23") across a 45s video where speech ends at 11.1s
+    scrollOv._taskSegments = blindSegs;
+    scrollOv._previewPlaying = true;
+
+    // At t = 7.50s (while narrator says "twenty three"), "23" on line 2 must be highlighted #FFD700
+    fillDraws.length = 0;
+    ReelsOverlay.drawOverlay(makeScrollCtx(), scrollOv, 7.50, 1080, 1920);
+    const active23 = fillDraws.find(d => d.text.trim() === '23');
+    assert.ok(active23 && active23.fillStyle.toUpperCase() === '#FFD700', '"23" must highlight while narrator speaks "twenty three" at t=7.50s');
+    const yDuringLine2 = scrollOv._scrollBodyFirstLineY;
+
+    // At t = 11.20s (speech finished at 11.10s, even though 33.8s of BGM remain!), scroll must already arrive at final focus position
+    fillDraws.length = 0;
+    ReelsOverlay.drawOverlay(makeScrollCtx(), scrollOv, 11.20, 1080, 1920);
+    const yAtSpeechEnd = scrollOv._scrollBodyFirstLineY;
+    fillDraws.length = 0;
+    ReelsOverlay.drawOverlay(makeScrollCtx(), scrollOv, 44.50, 1080, 1920);
+    const yAtVideoEnd = scrollOv._scrollBodyFirstLineY;
+    assert.ok(yAtSpeechEnd < yDuringLine2, 'Focus scroll must advance upward from line 2 to final line "Amen."');
+    assert.ok(Math.abs(yAtSpeechEnd - yAtVideoEnd) < 1.0, `Focus scroll must reach final "Amen." position when speech finishes at 11.2s (${yAtSpeechEnd}) instead of lagging until 45s (${yAtVideoEnd})`);
+});
+
+test('Cloud 日期贴 update banner & toolbar badge remain active after silent background auto-prefetch until user opens or dismisses, and background Notification never throws statusLine ReferenceError', async () => {
+    const Module = require('node:module');
+    const origLoad = Module._load;
+    const origFetch = global.fetch;
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-cloud-unread-banner-'));
+    const tmpUserData = path.join(tmpRoot, 'userData');
+    fs.mkdirSync(tmpUserData, { recursive: true });
+
+    const cloudHubResolved = require.resolve('../electron/services/cloud-hub');
+    const settingsResolved = require.resolve('../electron/services/settings');
+
+    try {
+        Module._load = function (request, parent, isMain) {
+            if (request === 'electron') {
+                return {
+                    app: { getPath: () => tmpUserData, isPackaged: false, getAppPath: () => ROOT },
+                    ipcMain: { handle() {}, on() {}, removeHandler() {} },
+                    BrowserWindow: { getAllWindows: () => [] },
+                    shell: { openPath: async () => '' },
+                    dialog: {},
+                };
+            }
+            return origLoad.apply(this, arguments);
+        };
+        delete require.cache[settingsResolved];
+        delete require.cache[cloudHubResolved];
+        const cloudHub = require('../electron/services/cloud-hub');
+
+        const projUrl = 'https://drive.google.com/file/d/1uIsfZ07fHjrT3mz-FT3nSLVAIZdfhCDJ/view';
+        const folderUrl = 'https://drive.google.com/drive/folders/1dNbcIJWuAf2AfuvmOgwBHim6E_C358bq';
+        const dailyPayload = {
+            version: '2.0',
+            name: '1212-日期贴',
+            tabs: [{ id: 'tab_1212', name: '1212 北美早安日期贴', tasks: [{ id: 't1', txtContent: 'God bless your day.' }] }],
+        };
+
+        global.fetch = async (reqUrl) => {
+            const u = String(reqUrl || '');
+            if (u.includes('1uIsfZ07fHjrT3mz-FT3nSLVAIZdfhCDJ')) {
+                if (u.includes('/view')) {
+                    return { ok: true, status: 200, headers: new Map([['content-type', 'text/html']]), text: async () => '<title>1212-日期贴.json - Google Drive</title>' };
+                }
+                return {
+                    ok: true,
+                    status: 200,
+                    headers: new Map([['content-type', 'application/json']]),
+                    text: async () => JSON.stringify(dailyPayload),
+                    arrayBuffer: async () => Buffer.from(JSON.stringify(dailyPayload), 'utf8'),
+                };
+            }
+            return { ok: true, status: 200, headers: new Map([['content-type', 'text/html']]), text: async () => '' };
+        };
+
+        cloudHub.saveCloudHubSettings({
+            auto_sync_projects_on_startup: true,
+            auto_check_updates: true,
+            daily_projects: [{
+                id: 'dp_gd_1uIsfZ07fHjr',
+                date: '2026-12-12',
+                title: '日期贴 · 100个任务',
+                category_id: 'daily_sticker',
+                category: '日期贴',
+                category_icon: '📅',
+                folder_path: '日期贴/1212-日期贴',
+                remote_modified: '1:20',
+                url: projUrl,
+                parent_folder_url: folderUrl,
+            }],
+        });
+
+        const elementsById = new Map();
+        const badgeEl = { id: 'rbt-cloud-hub-update-badge', textContent: '', style: { display: 'none' } };
+        elementsById.set('rbt-cloud-hub-update-badge', badgeEl);
+        let activeBanner = null;
+        const desktopNotifications = [];
+
+        function MockNotification(title, opts) {
+            desktopNotifications.push({ title, opts });
+        }
+        MockNotification.permission = 'granted';
+
+        const makeDomEl = () => ({
+            id: '',
+            style: { cssText: '', display: '' },
+            dataset: {},
+            textContent: '',
+            _html: '',
+            get innerHTML() { return this._html; },
+            set innerHTML(v) { this._html = String(v); },
+            children: [],
+            appendChild(child) { this.children.push(child); return child; },
+            addEventListener() {},
+            remove() { if (activeBanner === this) activeBanner = null; },
+            querySelector: () => ({ addEventListener() {} }),
+            querySelectorAll: () => [],
+            classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+        });
+
+        const sandbox = {
+            console, Math, Date, JSON, Set, Map, Array, Object, String, Number, Boolean, RegExp, Error, Promise,
+            Notification: MockNotification,
+            setTimeout, clearTimeout, setInterval: () => 1, clearInterval: () => {},
+            parseInt, parseFloat, isNaN, isFinite,
+            confirm: () => true, alert: () => {}, showToast: () => {},
+            API_BASE: 'http://127.0.0.1:0/api',
+            localStorage: { _m: new Map(), getItem(k) { return this._m.get(k) || null; }, setItem(k, v) { this._m.set(k, String(v)); }, removeItem(k) { this._m.delete(k); } },
+            document: {
+                hidden: true,
+                body: {
+                    appendChild(el) { if (el.id === 'vk-cloud-update-banner') activeBanner = el; return el; },
+                    contains: (el) => activeBanner === el,
+                    querySelector: () => null,
+                },
+                head: { appendChild() {} },
+                createElement: () => makeDomEl(),
+                getElementById: (id) => {
+                    if (id === 'vk-cloud-update-banner') return activeBanner;
+                    return elementsById.get(id) || null;
+                },
+                addEventListener() {},
+                querySelectorAll: () => [],
+            },
+            reelsSelectTask: () => {}, reelsUpdatePreview: () => {},
+            electronAPI: { toFileUrl: (p) => 'file:///' + String(p || '').replace(/\\/g, '/'), fileExists: (p) => fs.existsSync(p) },
+            apiFetch: async (ep, init = {}) => {
+                const body = init.body ? JSON.parse(init.body) : {};
+                if (ep === 'settings/cloud-hub') return { ok: true, json: async () => cloudHub.loadCloudHubSettings() };
+                if (ep === 'settings/cloud-hub/local-list') return { ok: true, json: async () => cloudHub.loadLocalCloudProjectsRegistry(body) };
+                if (ep === 'settings/cloud-hub/download-project') return { ok: true, json: async () => await cloudHub.downloadCloudProject(body) };
+                if (ep === 'settings/cloud-hub/local-get') return { ok: true, json: async () => cloudHub.readLocalCloudProject(body) };
+                return { ok: true, json: async () => ({ ok: true, items: [], folders: {} }) };
+            },
+            window: {
+                addEventListener() {},
+                removeEventListener() {},
+                location: { hash: '' },
+                _reelsState: { tasks: [], globalSubtitleStyle: {}, exportOpts: {}, watermarks: [] },
+                _reelsLibraryThumbCache: {},
+                ReelsProject: { collectProjectData: (opts) => ({ version: '2.0', tasks: opts.tasks || [] }) },
+                reelsCaptureProjectThumbnailFromData: async () => 'data:image/jpeg;base64,THUMB',
+            },
+        };
+        sandbox.window.window = sandbox.window;
+        sandbox.globalThis = sandbox;
+        vm.createContext(sandbox);
+        vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8'), sandbox);
+
+        // 1) Simulate 4:21 AM background interval poll while window is minimized (document.hidden = true):
+        //    auto-prefetches 1212-日期贴 AND fires desktop Notification cleanly without statusLine ReferenceError!
+        const pollRes = await sandbox.window.reelsCheckCloudProjectUpdates({ reason: 'interval', silentToast: true });
+        assert.equal(pollRes.autoDownloaded, 1, 'Background poll must auto-prefetch newest 1212 日期贴');
+        assert.equal(pollRes.unopenedReadyCount, 1, 'Auto-prefetched 日期贴 must remain marked unopenedReadyCount=1');
+        assert.equal(pollRes.pendingCount, 1, 'Pending unread count must stay 1 after background auto-prefetch');
+        assert.equal(desktopNotifications.length, 1, 'Minimized window must receive desktop Notification without statusLine ReferenceError');
+        assert.match(desktopNotifications[0].opts.body, /1212|日期贴/);
+
+        const regAfterPrefetch = cloudHub.loadLocalCloudProjectsRegistry();
+        assert.equal(regAfterPrefetch.items[0].last_action, 'auto_prefetched');
+        assert.ok(!regAfterPrefetch.items[0].user_opened_at, 'Silent background prefetch must NOT stamp user_opened_at');
+
+        // 2) Simulate user reopening / restarting VideoKit hours later (autoDownloaded === 0 because already cached!):
+        //    Banner & red badge MUST STILL APPEAR because user has NOT opened or dismissed 1212-日期贴 yet!
+        activeBanner = null;
+        sandbox.document.hidden = false;
+        const nextStartupRes = await sandbox.window.reelsCheckCloudProjectUpdates({ reason: 'startup' });
+        assert.equal(nextStartupRes.autoDownloaded, 0, 'Already-prefetched project is skipped on download');
+        assert.equal(nextStartupRes.unopenedReadyCount, 1, 'Unopened prefetched 日期贴 must still report unopenedReadyCount=1 on next startup');
+        assert.equal(nextStartupRes.pendingCount, 1);
+        assert.ok(activeBanner && activeBanner.innerHTML.includes('发现云端新日期贴更新'), 'Popup banner must appear on next startup even though project was pre-cached earlier');
+        assert.ok(activeBanner.innerHTML.includes('已后台预下载就绪'), 'Banner must tell user project is already pre-downloaded and ready');
+        assert.equal(badgeEl.textContent, '1', 'Toolbar red badge must display 1');
+        assert.equal(badgeEl.style.display, 'inline-block');
+
+        // 3) Also verify Google Drive flipping remote_modified from clock ("1:20") to day ("12月12日") at midnight does not cause false remote-update churn once user opens the project
+        const openedLocal = cloudHub.readLocalCloudProject({ url: projUrl });
+        assert.ok(openedLocal.entry.user_opened_at, 'Reading local cloud project for user open must stamp user_opened_at');
+        cloudHub.saveCloudHubSettings({
+            daily_projects: [{
+                ...cloudHub.loadCloudHubSettings().daily_projects[0],
+                remote_modified: '12月12日',
+            }],
+        });
+        const afterOpenBadge = await sandbox.window.reelsRefreshCloudUpdateBadgeFromState();
+        assert.equal(afterOpenBadge.pendingCount, 0, 'Once opened by user, badge must clear to 0 and ignore midnight clock->date display flip');
+        assert.equal(badgeEl.style.display, 'none');
+    } finally {
+        Module._load = origLoad;
+        global.fetch = origFetch;
+        delete require.cache[settingsResolved];
+        delete require.cache[cloudHubResolved];
+        try { fs.rmSync(tmpRoot, { recursive: true, force: true }); } catch (_) {}
+    }
 });

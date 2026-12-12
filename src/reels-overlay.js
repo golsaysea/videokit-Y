@@ -304,8 +304,8 @@ function createTextCardOverlay(opts = {}) {
         cta_phone_color: opts.cta_phone_color || '#E60039',
         auto_color_rules: Array.isArray(opts.auto_color_rules) ? opts.auto_color_rules : null,
         fixed_text: Boolean(opts.fixed_text),
-        // ── 🇵🇭 菲律宾爆款标题卡装饰与多层立体/彩色荧光扩展 ──
-        ph_card_deco: opts.ph_card_deco || 'none', // 'none' | 'orange_quote_lframe' (PH-27) | 'dual_glow_cloud' (PH-29)
+        // ── 🇵🇭 菲律宾 & 🎄 北美圣诞爆款卡片皮肤装饰与多层立体/彩色荧光扩展 ──
+        ph_card_deco: opts.ph_card_deco || 'none', // 'none' | 'orange_quote_lframe' | 'dual_glow_cloud' | 'xmas_tartan_plaid' | 'xmas_airmail_postmark' | 'xmas_washi_polaroid'
         title_outer_stroke_width: opts.title_outer_stroke_width ?? 0,
         title_outer_stroke_color: opts.title_outer_stroke_color || '',
         title_outer_glow_blur: opts.title_outer_glow_blur ?? 0,
@@ -1718,6 +1718,10 @@ const INTRO_REVEAL_THEMES = INTRO_CURTAIN_THEMES;
     ['xmas_heaven_letter_reveal', '💌 天堂火漆圣诞来信拆封飞金粉开场', '盖着金色十字火漆印的圣诞羊皮信封在圣光中开启，伴漫天恩典金粉揭晓画面', 'xmas_story', 'xmas_story_reveal', 'ivory_linen', 'xmas_heaven_letter', 2.2, 0, true, '', true],
     ['xmas_advent_door_today_reveal', '🗓️ 北美降临节日历烫金门开场 (自动当天日期)', '自动读取当天日期(如 DEC 11→DEC 25)印在松枝花环圣诞木门上，双门推开进入今日祝福', 'xmas_story', 'xmas_story_reveal', 'emerald_xmas', 'xmas_advent_door', 2.3, 0, true, '', true],
     ['xmas_cathedral_star_reveal', '🌟 北美教堂彩窗伯利恒星灯绽放揭幕', '旋转哥特大教堂彩绘琉璃八芒星灯迸发暖金圣光，拨开星夜帷幕呈现正片', 'xmas_story', 'xmas_story_reveal', 'midnight_star', 'xmas_cathedral_star', 2.2, 0, true, '', true],
+    ['xmas_red_truck_snow_reveal', '🛻 美式复古红皮卡载圣诞树破雪拉幕开场', '1950s美式复古大红皮卡车头亮起暖光大灯、载着闪烁松树横穿风雪拉出正片', 'xmas_story', 'xmas_story_reveal', 'crimson_velvet', 'xmas_red_truck', 2.3, 0, true, '', true],
+    ['xmas_gingerbread_house_reveal', '🏠 糖霜姜饼屋甜雾双门推开揭幕开场', '厚雪白糖霜彩虹瓦片圣诞姜饼屋冒着暖甜奶雾向两侧展开呈现温馨画面', 'xmas_story', 'xmas_story_reveal', 'ivory_linen', 'xmas_gingerbread_house', 2.2, 0, true, '', true],
+    ['xmas_streetlamp_light_reveal', '🏮 雪夜花环街灯点亮驱散风雪揭幕开场', '维多利亚铸铁雪夜街灯亮起丁达尔暖金光锥，照亮漫天飘雪温柔拨开夜幕', 'xmas_story', 'xmas_story_reveal', 'midnight_star', 'xmas_streetlamp_light', 2.2, 0, true, '', true],
+    ['xmas_open_bible_holly_reveal', '📖 冬青红丝带金光圣经翻页飞星揭幕开场', '夹着冬青红果书签的烫金古籍圣经在圣光中翻开，十字星尘飞升揭晓祝福画面', 'xmas_story', 'xmas_story_reveal', 'emerald_xmas', 'xmas_open_bible', 2.3, 0, true, '', true],
 
     // —— 🐦 北美红雀开场 (5款) ——
     ['cardinal_snow_pine', '🐦 雪落红雀振翅划开开场', '绯红北美红雀携冬雪冰晶笔锋掠屏现出正片', 'cardinal', 'cardinal_reveal', 'frost_ice_blue', 'cardinal_snow_slash', 2.4, 0, true],
@@ -6804,6 +6808,281 @@ function _drawTextCardOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime
         ctx.shadowBlur = 8;
         ctx.fillText('”', frameX - quoteSize * 0.14, cardY - quoteSize * 0.12);
         ctx.restore();
+    } else if (ov.ph_card_deco === 'xmas_tartan_plaid' && !isFullMask) {
+        // 🧣 Ralph Lauren 老钱风苏格兰红绿金格纹镶边皮肤 + 双圈金线压缝 + 顶部小丝绒结
+        const rOuter = Math.max(14, Math.min(44, Number(ov.card_radius) || 28));
+        const rim = Math.max(18, Math.min(30, Math.round(Math.min(w, Math.max(180, cardH)) * 0.032)));
+        const innerHex = ov.card_color && ov.card_color.toUpperCase() !== '#000000' ? ov.card_color : '#FAF6EE';
+        const cardAlpha = Math.max(0.25, Math.min(1, (ov.card_opacity ?? 96) / 100));
+        ctx.save();
+        ctx.globalAlpha = (ctx.globalAlpha ?? 1) * cardAlpha;
+        ctx.shadowColor = 'rgba(15, 10, 6, 0.42)';
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 8;
+        _roundRect(ctx, x, cardY, w, cardH, rOuter);
+        ctx.fillStyle = '#7F1D1D';
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+
+        // Clip to outer frame and weave authentic Royal Stewart / Black Watch tartan plaid
+        ctx.save();
+        _roundRect(ctx, x, cardY, w, cardH, rOuter);
+        ctx.clip();
+        const pitch = 46;
+        ctx.fillStyle = 'rgba(6, 78, 59, 0.78)';
+        for (let gx = x - 12; gx < x + w + pitch; gx += pitch) {
+            ctx.fillRect(gx, cardY, 20, cardH);
+        }
+        for (let gy = cardY - 12; gy < cardY + cardH + pitch; gy += pitch) {
+            ctx.fillRect(x, gy, w, 20);
+        }
+        ctx.fillStyle = 'rgba(30, 58, 138, 0.36)';
+        for (let gx = x + 6; gx < x + w + pitch; gx += pitch) {
+            ctx.fillRect(gx, cardY, 7, cardH);
+        }
+        for (let gy = cardY + 6; gy < cardY + cardH + pitch; gy += pitch) {
+            ctx.fillRect(x, gy, w, 7);
+        }
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.82)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let gx = x + 24; gx < x + w + pitch; gx += pitch) {
+            ctx.moveTo(gx, cardY);
+            ctx.lineTo(gx, cardY + cardH);
+        }
+        for (let gy = cardY + 24; gy < cardY + cardH + pitch; gy += pitch) {
+            ctx.moveTo(x, gy);
+            ctx.lineTo(x + w, gy);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Inner warm cream estate stationery panel + stitched gold piping
+        const rInner = Math.max(8, rOuter - rim * 0.55);
+        _roundRect(ctx, x + rim, cardY + rim, Math.max(40, w - rim * 2), Math.max(40, cardH - rim * 2), rInner);
+        ctx.fillStyle = innerHex;
+        ctx.fill();
+        ctx.strokeStyle = ov.card_border_color || '#D97706';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.setLineDash([6, 5]);
+        _roundRect(ctx, x + rim + 6, cardY + rim + 6, Math.max(28, w - (rim + 6) * 2), Math.max(28, cardH - (rim + 6) * 2), Math.max(6, rInner - 4));
+        ctx.strokeStyle = 'rgba(180, 83, 9, 0.52)';
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+        ctx.restore();
+
+        // Petite burgundy velvet bow crest at top center
+        const bcx = x + w * 0.5;
+        const bcy = cardY + rim * 0.72;
+        ctx.fillStyle = '#881337';
+        ctx.strokeStyle = '#FDE68A';
+        ctx.lineWidth = 1.6;
+        for (const dir of [-1, 1]) {
+            ctx.beginPath();
+            ctx.moveTo(bcx, bcy);
+            ctx.quadraticCurveTo(bcx + dir * 24, bcy - 13, bcx + dir * 28, bcy + 1);
+            ctx.quadraticCurveTo(bcx + dir * 22, bcy + 13, bcx, bcy + 2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(bcx, bcy + 1, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#FACC15';
+        ctx.fill();
+        ctx.restore();
+    } else if (ov.ph_card_deco === 'xmas_airmail_postmark' && !isFullMask) {
+        // 📮 北极航空信封斜纹边 + 圣诞邮票与 NORTH POLE · DEC 25 波浪邮戳明信片皮肤
+        const rOuter = Math.max(10, Math.min(34, Number(ov.card_radius) || 20));
+        const band = 15;
+        const paperHex = ov.card_color && ov.card_color.toUpperCase() !== '#000000' ? ov.card_color : '#FFFDF7';
+        const cardAlpha = Math.max(0.25, Math.min(1, (ov.card_opacity ?? 97) / 100));
+        ctx.save();
+        ctx.globalAlpha = (ctx.globalAlpha ?? 1) * cardAlpha;
+        ctx.shadowColor = 'rgba(20, 14, 8, 0.36)';
+        ctx.shadowBlur = 22;
+        ctx.shadowOffsetY = 7;
+        _roundRect(ctx, x, cardY, w, cardH, rOuter);
+        ctx.fillStyle = paperHex;
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+
+        // Angled crimson & hunter-green Air Mail chevrons along perimeter
+        ctx.save();
+        _roundRect(ctx, x, cardY, w, cardH, rOuter);
+        ctx.clip();
+        const step = 36;
+        let idx = 0;
+        for (let pos = -cardH; pos < w + cardH; pos += step, idx++) {
+            ctx.fillStyle = (idx % 2 === 0) ? '#B91C1C' : '#065F46';
+            ctx.beginPath();
+            ctx.moveTo(x + pos, cardY);
+            ctx.lineTo(x + pos + 18, cardY);
+            ctx.lineTo(x + pos - 18, cardY + band * 2.2);
+            ctx.lineTo(x + pos - 36, cardY + band * 2.2);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(x + pos, cardY + cardH - band * 2.2);
+            ctx.lineTo(x + pos + 18, cardY + cardH - band * 2.2);
+            ctx.lineTo(x + pos - 18, cardY + cardH);
+            ctx.lineTo(x + pos - 36, cardY + cardH);
+            ctx.closePath();
+            ctx.fill();
+        }
+        for (let sy = -w; sy < cardH + w; sy += step, idx++) {
+            ctx.fillStyle = (idx % 2 === 0) ? '#B91C1C' : '#065F46';
+            ctx.beginPath();
+            ctx.moveTo(x, cardY + sy);
+            ctx.lineTo(x + band, cardY + sy - 14);
+            ctx.lineTo(x + band, cardY + sy + 4);
+            ctx.lineTo(x, cardY + sy + 18);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(x + w - band, cardY + sy);
+            ctx.lineTo(x + w, cardY + sy - 14);
+            ctx.lineTo(x + w, cardY + sy + 4);
+            ctx.lineTo(x + w - band, cardY + sy + 18);
+            ctx.closePath();
+            ctx.fill();
+        }
+        // Clean inner postcard writing area
+        _roundRect(ctx, x + band, cardY + band, Math.max(40, w - band * 2), Math.max(40, cardH - band * 2), Math.max(6, rOuter - 8));
+        ctx.fillStyle = paperHex;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(180, 83, 9, 0.48)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+
+        // Top-right perforated Christmas tree postage stamp + circular DEC 25 wavy postmark
+        if (w >= 340 && cardH >= 150) {
+            const stW = 52, stH = 62;
+            const stX = x + w - band - stW - 14;
+            const stY = cardY + band + 12;
+            ctx.save();
+            ctx.fillStyle = '#FEF3C7';
+            ctx.strokeStyle = '#D97706';
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([3, 3]);
+            ctx.fillRect(stX, stY, stW, stH);
+            ctx.beginPath();
+            ctx.rect(stX, stY, stW, stH);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#065F46';
+            ctx.fillRect(stX + 5, stY + 5, stW - 10, stH - 10);
+            // Mini golden pine tree inside stamp
+            ctx.fillStyle = '#FDE047';
+            const tcx = stX + stW * 0.5;
+            ctx.beginPath();
+            ctx.moveTo(tcx, stY + 13);
+            ctx.lineTo(tcx - 13, stY + 42);
+            ctx.lineTo(tcx + 13, stY + 42);
+            ctx.closePath();
+            ctx.fill();
+
+            // Circular cancellation postmark overlapping stamp left edge
+            const pmX = stX - 18, pmY = stY + 32;
+            ctx.strokeStyle = 'rgba(153, 27, 27, 0.55)';
+            ctx.fillStyle = 'rgba(153, 27, 27, 0.62)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(pmX, pmY, 22, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(pmX, pmY, 17, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.font = '700 8px Montserrat, Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('DEC 25', pmX, pmY);
+            // 3 wavy cancellation lines
+            for (let wi = -1; wi <= 1; wi++) {
+                const wy = pmY + wi * 7;
+                ctx.beginPath();
+                ctx.moveTo(pmX - 66, wy);
+                ctx.quadraticCurveTo(pmX - 52, wy - 4, pmX - 40, wy);
+                ctx.quadraticCurveTo(pmX - 30, wy + 4, pmX - 22, wy);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+        ctx.restore();
+    } else if (ov.ph_card_deco === 'xmas_washi_polaroid' && !isFullMask) {
+        // 🩹 圣诞格纹和纸胶带 + 撕边拍立得暖白手账便签皮肤
+        const rOuter = Math.max(6, Math.min(24, Number(ov.card_radius) || 12));
+        const paperHex = ov.card_color && ov.card_color.toUpperCase() !== '#000000' ? ov.card_color : '#FCFBF7';
+        const cardAlpha = Math.max(0.25, Math.min(1, (ov.card_opacity ?? 97) / 100));
+        ctx.save();
+        ctx.globalAlpha = (ctx.globalAlpha ?? 1) * cardAlpha;
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.34)';
+        ctx.shadowBlur = 22;
+        ctx.shadowOffsetY = 8;
+        _roundRect(ctx, x, cardY, w, cardH, rOuter);
+        ctx.fillStyle = paperHex;
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+
+        // Subtle warm Polaroid inner frame rule
+        _roundRect(ctx, x + 10, cardY + 10, Math.max(30, w - 20), Math.max(30, cardH - 20), Math.max(4, rOuter - 4));
+        ctx.strokeStyle = 'rgba(180, 140, 95, 0.35)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // Draw two realistic semi-translucent Christmas tartan Washi tape strips at top-left & top-right corners
+        const drawWashiStrip = (cxTape, cyTape, angleRad, baseCol, stripeCol) => {
+            const tw = 122, th = 30;
+            ctx.save();
+            ctx.translate(cxTape, cyTape);
+            ctx.rotate(angleRad);
+            ctx.shadowColor = 'rgba(0,0,0,0.16)';
+            ctx.shadowBlur = 5;
+            ctx.shadowOffsetY = 2;
+            ctx.beginPath();
+            ctx.moveTo(-tw * 0.5, -th * 0.5);
+            ctx.lineTo(tw * 0.5, -th * 0.5);
+            for (let sy = -th * 0.5; sy < th * 0.5; sy += 6) {
+                ctx.lineTo(tw * 0.5 - 4, sy + 3);
+                ctx.lineTo(tw * 0.5, Math.min(th * 0.5, sy + 6));
+            }
+            ctx.lineTo(-tw * 0.5, th * 0.5);
+            for (let sy = th * 0.5; sy > -th * 0.5; sy -= 6) {
+                ctx.lineTo(-tw * 0.5 + 4, sy - 3);
+                ctx.lineTo(-tw * 0.5, Math.max(-th * 0.5, sy - 6));
+            }
+            ctx.closePath();
+            ctx.fillStyle = baseCol;
+            ctx.fill();
+            ctx.shadowColor = 'transparent';
+            ctx.clip();
+            ctx.fillStyle = stripeCol;
+            for (let sx = -tw * 0.5; sx < tw * 0.5; sx += 18) {
+                ctx.fillRect(sx, -th * 0.5, 8, th);
+            }
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(-tw * 0.5, 0);
+            ctx.lineTo(tw * 0.5, 0);
+            ctx.stroke();
+            ctx.restore();
+        };
+        drawWashiStrip(x + 56, cardY + 6, -0.26, 'rgba(185, 28, 28, 0.84)', 'rgba(6, 95, 70, 0.55)');
+        drawWashiStrip(x + w - 56, cardY + 6, 0.24, 'rgba(6, 95, 70, 0.84)', 'rgba(185, 28, 28, 0.52)');
+        ctx.restore();
     }
 
     // ── 文字内部锚点 ──
@@ -10519,19 +10798,25 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
         _scrollOriginFromY = effectiveFromY;
         curY = effectiveFromY + (effectiveToY - effectiveFromY) * progress;
 
-        // 当启用出字效果时，确保当前正在朗读/书写的行不会提前滚出顶部羽化区或滞留在底部羽化区外
-        if (ov.scroll_typewriter_enabled === true && !ov.scroll_focus_flow_enabled && lines.length > 0 && effectiveFromY >= effectiveToY) {
+        // 当启用出字/朗读高亮效果时，让滚动相机（含焦点起停模式与普通上滚模式）实时锚定真实朗读行，
+        // 避免按视频总时长机械匀速滚动导致片头静音抢跑、句间停顿漂移或片尾 BGM 拖慢
+        let _speechDrivenProgress = null;
+        if (ov.scroll_typewriter_enabled === true && lines.length > 0 && effectiveFromY >= effectiveToY) {
             const _twSegmentsEarly = Array.isArray(ov._taskSegments)
                 ? ov._taskSegments
                 : (typeof window !== 'undefined' && window._reelsState?.tasks?.[window._reelsState?.selectedIdx]?.segments) || null;
             const _twContextEarly = { currentTime, start, end, effectiveDuration, segments: _twSegmentsEarly };
             const earlyTokensList = _buildScrollTypewriterLines(ov, lines, bodyDirection, _twContextEarly);
             const lineRanges = earlyTokensList._lineTimeRanges || [];
+            const hasSpeechAlign = Boolean(earlyTokensList._hasSpeechAlignment);
             if (lineRanges.length === lines.length) {
-                let smoothActiveLine = 0;
-                const firstRange = lineRanges.find(Boolean);
+                let firstRangeIdx = -1;
                 let lastRangeIdx = lineRanges.length - 1;
+                for (let li = 0; li < lineRanges.length; li++) {
+                    if (lineRanges[li]) { firstRangeIdx = li; break; }
+                }
                 while (lastRangeIdx >= 0 && !lineRanges[lastRangeIdx]) lastRangeIdx--;
+                const firstRange = firstRangeIdx >= 0 ? lineRanges[firstRangeIdx] : null;
                 const lastRange = lastRangeIdx >= 0 ? lineRanges[lastRangeIdx] : null;
                 const _hideUnreadEarly = ov.scroll_tw_hide_unread !== undefined
                     ? Boolean(ov.scroll_tw_hide_unread)
@@ -10541,6 +10826,7 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
                     : 1.0;
                 const _isRealExportEarly = Boolean(ov._exporting && !ov._staticPreview);
                 const _isPlayingEarly = Boolean(ov._previewPlaying);
+                const _isInteractiveSeek = !_isRealExportEarly && !_isPlayingEarly && !ov._staticPreview && (currentTime - start) > 0.05;
                 let _evalTwTime = currentTime;
                 if (!_isRealExportEarly && !_isPlayingEarly && _hideUnreadEarly && _unrevealedOpEarly <= 0.05 && firstRange && currentTime <= Math.max(0.05, firstRange.start + 0.05)) {
                     const validRanges = lineRanges.filter(Boolean);
@@ -10549,46 +10835,79 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
                         _evalTwTime = demoRange.start + (demoRange.end - demoRange.start) * 0.65;
                     }
                 }
+
+                // 计算连续平滑朗读行位置 smoothActiveLine (0 .. lastRangeIdx)，呼吸停顿期间柔和过渡到下一行
+                let smoothActiveLine = 0;
                 if (firstRange && _evalTwTime <= firstRange.start) {
-                    smoothActiveLine = 0;
+                    const preSpan = Math.max(0.15, firstRange.start - start);
+                    const preFrac = Math.max(0, Math.min(1, (_evalTwTime - start) / preSpan));
+                    smoothActiveLine = firstRangeIdx * preFrac * 0.25;
                 } else if (lastRange && _evalTwTime >= lastRange.end) {
-                    smoothActiveLine = lastRangeIdx + 1;
-                } else {
-                    for (let li = 0; li < lineRanges.length; li++) {
+                    smoothActiveLine = lastRangeIdx;
+                } else if (firstRange && lastRange) {
+                    for (let li = firstRangeIdx; li <= lastRangeIdx; li++) {
                         const lr = lineRanges[li];
                         if (!lr) continue;
+                        let nextValidIdx = li + 1;
+                        while (nextValidIdx <= lastRangeIdx && !lineRanges[nextValidIdx]) nextValidIdx++;
+                        const nextLr = nextValidIdx <= lastRangeIdx ? lineRanges[nextValidIdx] : null;
                         if (_evalTwTime >= lr.start && _evalTwTime <= lr.end) {
                             const frac = (_evalTwTime - lr.start) / Math.max(0.05, lr.end - lr.start);
-                            smoothActiveLine = li + Math.max(0, Math.min(1, frac));
+                            const spanToNext = nextLr ? (nextValidIdx - li) : 0;
+                            smoothActiveLine = li + Math.max(0, Math.min(1, frac)) * (nextLr ? Math.min(0.82, spanToNext * 0.82) : 0);
                             break;
                         }
-                        const nextLr = lineRanges[li + 1];
                         if (nextLr && _evalTwTime > lr.end && _evalTwTime < nextLr.start) {
-                            smoothActiveLine = li + 1;
+                            const gapFrac = (_evalTwTime - lr.end) / Math.max(0.02, nextLr.start - lr.end);
+                            const easedGap = gapFrac * gapFrac * (3 - 2 * gapFrac);
+                            const basePos = li + Math.min(0.82, (nextValidIdx - li) * 0.82);
+                            smoothActiveLine = basePos + (nextValidIdx - basePos) * easedGap;
                             break;
                         }
                     }
                 }
-                const fTop = Math.max(0, parseFloat(ov.feather_top ?? 0));
-                const fTopOff = Math.max(0, parseFloat(ov.feather_top_offset ?? 0));
-                const fBot = Math.max(0, parseFloat(ov.feather_bottom ?? 0));
-                const fBotOff = Math.max(0, parseFloat(ov.feather_bottom_offset ?? 0));
-                const safeTopY = bodyClipTopBase + fTopOff + fTop * 0.55;
-                const safeBotY = bodyClipBotBase - fBotOff - fBot * 0.55 - lineHeight * 0.15;
-                if ((_isRealExportEarly || _isPlayingEarly) && safeBotY > safeTopY + lineHeight) {
-                    const topGuardLine = Math.max(0, smoothActiveLine - 0.8);
-                    const minCurYForSpeechNotCutTop = safeTopY - topGuardLine * lineHeight;
-                    const botGuardLine = Math.min(lines.length, smoothActiveLine + 1.15);
-                    const maxCurYForSpeechInBot = safeBotY - botGuardLine * lineHeight;
-                    if (curY < minCurYForSpeechNotCutTop) {
-                        curY = Math.min(Math.max(effectiveFromY, safeTopY), minCurYForSpeechNotCutTop);
+
+                const activeScrollFollow = _isRealExportEarly || _isPlayingEarly || _isInteractiveSeek;
+                if (ov.scroll_focus_flow_enabled) {
+                    if (hasSpeechAlign && activeScrollFollow && lastLineIndex > 0) {
+                        const speechLineProg = Math.max(0, Math.min(1, smoothActiveLine / Math.max(1, lastLineIndex)));
+                        _speechDrivenProgress = speechLineProg;
+                        curY = effectiveFromY + (effectiveToY - effectiveFromY) * speechLineProg;
                     }
-                    if (curY > maxCurYForSpeechInBot) {
-                        curY = Math.max(effectiveToY, maxCurYForSpeechInBot);
+                } else {
+                    if (hasSpeechAlign && activeScrollFollow && firstRange && lastRange && effectiveFromY > effectiveToY) {
+                        const speechWinStart = Math.max(start, firstRange.start - 0.35);
+                        const speechWinEnd = Math.min(end, Math.max(speechWinStart + 0.4, lastRange.end + 0.45));
+                        const winProg = Math.max(0, Math.min(1, (_evalTwTime - speechWinStart) / Math.max(0.2, speechWinEnd - speechWinStart)));
+                        const lineProg = lastLineIndex > 0
+                            ? Math.max(0, Math.min(1, smoothActiveLine / Math.max(1, lastLineIndex)))
+                            : winProg;
+                        const blendedProg = winProg * 0.35 + lineProg * 0.65;
+                        _speechDrivenProgress = blendedProg;
+                        curY = effectiveFromY + (effectiveToY - effectiveFromY) * blendedProg;
+                    }
+                    const fTop = Math.max(0, parseFloat(ov.feather_top ?? 0));
+                    const fTopOff = Math.max(0, parseFloat(ov.feather_top_offset ?? 0));
+                    const fBot = Math.max(0, parseFloat(ov.feather_bottom ?? 0));
+                    const fBotOff = Math.max(0, parseFloat(ov.feather_bottom_offset ?? 0));
+                    const safeTopY = bodyClipTopBase + fTopOff + fTop * 0.55;
+                    const safeBotY = bodyClipBotBase - fBotOff - fBot * 0.55 - lineHeight * 0.15;
+                    if (activeScrollFollow && safeBotY > safeTopY + lineHeight) {
+                        const topGuardLine = Math.max(0, smoothActiveLine - 0.8);
+                        const minCurYForSpeechNotCutTop = safeTopY - topGuardLine * lineHeight;
+                        const botGuardLine = Math.min(lines.length, smoothActiveLine + 1.15);
+                        const maxCurYForSpeechInBot = safeBotY - botGuardLine * lineHeight;
+                        if (curY < minCurYForSpeechNotCutTop) {
+                            curY = Math.min(Math.max(effectiveFromY, safeTopY), minCurYForSpeechNotCutTop);
+                        }
+                        if (curY > maxCurYForSpeechInBot) {
+                            curY = Math.max(effectiveToY, maxCurYForSpeechInBot);
+                        }
                     }
                 }
             }
         }
+        ov._effectiveScrollProgress = _speechDrivenProgress != null ? _speechDrivenProgress : progress;
     }
 
     // 将正文第一行的实时位置暴露出去，供媒体覆层「跟随滚动」绑定使用
@@ -11043,7 +11362,7 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
         const _twSegments = Array.isArray(ov._taskSegments)
             ? ov._taskSegments
             : (typeof window !== 'undefined' && window._reelsState?.tasks?.[window._reelsState?.selectedIdx]?.segments) || null;
-        const _twContext = { currentTime, start, end, effectiveDuration, progress, bodyClipTop: bodyClipTopBase, bodyClipBot: bodyClipBotBase, drawCurY: bodyStartY, segments: _twSegments };
+        const _twContext = { currentTime, start, end, effectiveDuration, progress: (ov._effectiveScrollProgress ?? progress), bodyClipTop: bodyClipTopBase, bodyClipBot: bodyClipBotBase, drawCurY: bodyStartY, segments: _twSegments };
         const _effFeatherTop = _isFramedCrispCard ? Math.min(featherTop, Math.min(34, Math.round(renderClipH * 0.06))) : featherTop;
         const _effFeatherBottom = _isFramedCrispCard ? Math.min(featherBottom, Math.min(34, Math.round(renderClipH * 0.06))) : featherBottom;
         const _effFeatherLeft = _isFramedCrispCard ? Math.min(featherLeft, Math.min(28, Math.round(renderClipW * 0.05))) : featherLeft;
@@ -11479,6 +11798,61 @@ function _drawScrollOverlay(ctx, ov, clipX, clipY, clipW, clipH, currentTime, ca
 
 const _scrollTwTokenCache = new Map();
 
+const _SCROLL_ENG_UNITS = {
+    one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+};
+const _SCROLL_ENG_TENS = {
+    twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+};
+const _SCROLL_ENG_SMALL = {
+    zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5',
+    six: '6', seven: '7', eight: '8', nine: '9', ten: '10',
+    eleven: '11', twelve: '12', thirteen: '13', fourteen: '14', fifteen: '15',
+    sixteen: '16', seventeen: '17', eighteen: '18', nineteen: '19',
+    twenty: '20', thirty: '30', forty: '40', fifty: '50',
+    sixty: '60', seventy: '70', eighty: '80', ninety: '90',
+};
+const _SCROLL_CN_NUMS = {
+    '零': '0', '一': '1', '二': '2', '两': '2', '三': '3', '四': '4',
+    '五': '5', '六': '6', '七': '7', '八': '8', '九': '9', '十': '10',
+};
+
+function _normalizeScrollMatchText(str) {
+    if (!str) return '';
+    let s = String(str)
+        .normalize('NFKC')
+        .toLowerCase()
+        .replace(/[\u0640\u064B-\u065F\u0670\u06D6-\u06ED]/gu, '')
+        .replace(/[أإآٱ]/g, 'ا');
+    if (/[a-z]/.test(s)) {
+        s = s.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[\s-]+(one|two|three|four|five|six|seven|eight|nine)\b/g,
+            (_, t, u) => String((_SCROLL_ENG_TENS[t] || 0) + (_SCROLL_ENG_UNITS[u] || 0)));
+        s = s.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b/g,
+            m => _SCROLL_ENG_SMALL[m] || m);
+    }
+    if (/[\u4e00-\u9fa5]/.test(s)) {
+        s = s.replace(/[零一二两三四五六七八九十]/g, m => _SCROLL_CN_NUMS[m] || m);
+    }
+    return s.replace(/[^\p{L}\p{N}\p{M}]/gu, '');
+}
+
+function _scrollWordSimilarity(a, b) {
+    if (!a || !b) return 0;
+    if (a === b) return 1;
+    const minL = Math.min(a.length, b.length);
+    const maxL = Math.max(a.length, b.length);
+    if (minL >= 3 && (a.startsWith(b) || b.startsWith(a) || a.endsWith(b) || b.endsWith(a))) {
+        return Math.max(0.68, minL / maxL);
+    }
+    if (maxL <= 2) return 0;
+    let common = 0;
+    for (let i = 0; i < minL; i++) {
+        if (a[i] === b[i]) common++;
+    }
+    const ratio = common / maxL;
+    return ratio >= 0.6 ? ratio : 0;
+}
+
 function _buildScrollTypewriterLines(ov, lines, textDirection, twContext) {
     const start = Number(twContext?.start) || 0;
     const effectiveDur = Math.max(0.1, Number(twContext?.effectiveDuration) || 10);
@@ -11502,7 +11876,7 @@ function _buildScrollTypewriterLines(ov, lines, textDirection, twContext) {
     const splitGraphemes = (str) => (typeof getWritingGraphemes === 'function')
         ? getWritingGraphemes(str)
         : Array.from(str || '');
-    const norm = (str) => String(str || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\p{M}]/gu, '');
+    const norm = _normalizeScrollMatchText;
 
     // 1. Build per-line tokens with charOffset within each line + word groups for active-word highlight/scale
     const lineTokensList = [];
@@ -11523,6 +11897,7 @@ function _buildScrollTypewriterLines(ov, lines, textDirection, twContext) {
                 charStart: wm.index,
                 charEnd: wm.index + wm[0].length,
                 text: wm[0],
+                norm: norm(wm[0]),
                 tokens: [],
                 start: start,
                 end: start,
@@ -11585,8 +11960,25 @@ function _buildScrollTypewriterLines(ov, lines, textDirection, twContext) {
         lineTokensList.push(lineTokens);
     }
 
-    // 2. Build speech character timings from aligned segments (if available)
-    const speechChars = [];
+    // 2. Build speech word timings from aligned segments (using word-level banded DP + number normalization)
+    const speechWords = [];
+    const pushTokenizedSpeechSpan = (rawStr, spanStart, spanEnd) => {
+        const str = String(rawStr || '').trim();
+        if (!str) return;
+        const subMatches = str.match(/[\u4e00-\u9fa5\u3040-\u30ff\uac00-\ud7af]|[^\s\u4e00-\u9fa5\u3040-\u30ff\uac00-\ud7af]+/g) || [];
+        const validSubs = subMatches.map(raw => ({ raw, norm: norm(raw) })).filter(item => item.norm.length > 0);
+        if (!validSubs.length) return;
+        const totalChars = validSubs.reduce((sum, item) => sum + Math.max(1, item.norm.length), 0);
+        const dur = Math.max(0.001, spanEnd - spanStart);
+        let acc = 0;
+        for (const item of validSubs) {
+            const weight = Math.max(1, item.norm.length);
+            const s = spanStart + dur * (acc / totalChars);
+            acc += weight;
+            const e = spanStart + dur * (acc / totalChars);
+            speechWords.push({ raw: item.raw, norm: item.norm, start: s, end: Math.max(s + 0.001, e) });
+        }
+    };
     if (rawSegments && rawSegments.length > 0) {
         const repairedSegs = (typeof repairCollapsedWritingSegments === 'function')
             ? repairCollapsedWritingSegments(rawSegments, start + effectiveDur)
@@ -11598,152 +11990,247 @@ function _buildScrollTypewriterLines(ov, lines, textDirection, twContext) {
             const segEnd = Math.max(segStart + 0.001, Number(seg.end) || (segStart + 0.1));
             if (Array.isArray(seg.words) && seg.words.length > 0) {
                 for (const w of seg.words) {
-                    const wText = norm(w.word ?? w.text ?? '');
-                    if (!wText) continue;
+                    const rawW = String(w.word ?? w.text ?? '').trim();
+                    if (!rawW) continue;
                     const wStart = Number.isFinite(Number(w.start)) ? Number(w.start) : segStart;
                     const wEnd = Number.isFinite(Number(w.end)) && Number(w.end) >= wStart ? Number(w.end) : segEnd;
-                    const wDur = Math.max(0.001, wEnd - wStart);
-                    for (let ci = 0; ci < wText.length; ci++) {
-                        speechChars.push({
-                            ch: wText[ci],
-                            start: wStart + wDur * (ci / wText.length),
-                            end: wStart + wDur * ((ci + 1) / wText.length),
-                        });
-                    }
+                    pushTokenizedSpeechSpan(rawW, wStart, Math.max(wStart + 0.001, wEnd));
                 }
             } else {
-                const sNorm = norm(segText);
-                if (!sNorm) continue;
-                const sDur = Math.max(0.001, segEnd - segStart);
-                for (let ci = 0; ci < sNorm.length; ci++) {
-                    speechChars.push({
-                        ch: sNorm[ci],
-                        start: segStart + sDur * (ci / sNorm.length),
-                        end: segStart + sDur * ((ci + 1) / sNorm.length),
-                    });
+                pushTokenizedSpeechSpan(segText, segStart, segEnd);
+            }
+        }
+    }
+
+    // 3. Map spoken body wordGroups to speechWords via global banded DP (eliminating character-pointer cascade drift)
+    let hasSpeechAlignment = false;
+    const spokenWgs = wordGroups.filter(wg => wg.norm.length > 0);
+    const M = bodySlots.length;
+    if (spokenWgs.length > 0 && speechWords.length > 0) {
+        // Detect and skip spoken scroll_title prefix if audio narrates fixed title before scroll body
+        let sWordOffset = 0;
+        const titleMatches = String(ov.scroll_title || '').match(/[\u4e00-\u9fa5\u3040-\u30ff\uac00-\ud7af]|[^\s\u4e00-\u9fa5\u3040-\u30ff\uac00-\ud7af]+/g) || [];
+        const titleNormWords = titleMatches.map(norm).filter(Boolean);
+        const firstBodyNorm = spokenWgs[0].norm;
+        if (titleNormWords.length > 0 && speechWords.length > titleNormWords.length && firstBodyNorm !== titleNormWords[0]) {
+            const exactTitlePrefix = titleNormWords.every((tw, idx) => speechWords[idx] && _scrollWordSimilarity(speechWords[idx].norm, tw) >= 0.8);
+            if (exactTitlePrefix) {
+                sWordOffset = titleNormWords.length;
+            } else {
+                const minSearch = Math.max(1, Math.floor(titleNormWords.length * 0.4));
+                const maxSearch = Math.min(speechWords.length - 1, Math.max(titleNormWords.length * 2 + 8, 22));
+                const anchorLen = Math.min(3, spokenWgs.length);
+                let bestIdx = -1;
+                let bestScore = 0;
+                for (let si = minSearch; si <= maxSearch; si++) {
+                    let sc = 0;
+                    for (let ai = 0; ai < anchorLen && si + ai < speechWords.length; ai++) {
+                        sc += _scrollWordSimilarity(spokenWgs[ai].norm, speechWords[si + ai].norm);
+                    }
+                    if (sc > bestScore && sc >= anchorLen * 0.75) {
+                        bestScore = sc;
+                        bestIdx = si;
+                        if (sc >= anchorLen * 0.98) break;
+                    }
+                }
+                if (bestIdx > 0) sWordOffset = bestIdx;
+            }
+        } else if (spokenWgs.length >= 3 && speechWords.length > spokenWgs.length + 2 && _scrollWordSimilarity(firstBodyNorm, speechWords[0].norm) < 0.5) {
+            const maxSearch = Math.min(speechWords.length - 2, 24);
+            const anchorLen = Math.min(3, spokenWgs.length);
+            for (let si = 1; si <= maxSearch; si++) {
+                let sc = 0;
+                for (let ai = 0; ai < anchorLen && si + ai < speechWords.length; ai++) {
+                    sc += _scrollWordSimilarity(spokenWgs[ai].norm, speechWords[si + ai].norm);
+                }
+                if (sc >= anchorLen * 0.85) {
+                    sWordOffset = si;
+                    break;
+                }
+            }
+        }
+
+        const activeSpeech = speechWords.slice(sWordOffset);
+        const W = spokenWgs.length;
+        const S = activeSpeech.length;
+        if (S > 0) {
+            const band = (W * S <= 90000) ? Math.max(W, S) + 4 : Math.max(140, Math.abs(S - W) + 120);
+            const NEG_INF = -1e9;
+            const rows = new Array(W + 1);
+            const ptrs = new Array(W + 1);
+            const jBounds = new Array(W + 1);
+            for (let i = 0; i <= W; i++) {
+                const center = Math.round((i / Math.max(1, W)) * S);
+                const jMin = Math.max(0, center - band);
+                const jMax = Math.min(S, center + band);
+                jBounds[i] = [jMin, jMax];
+                const len = jMax - jMin + 1;
+                rows[i] = new Float32Array(len).fill(NEG_INF);
+                ptrs[i] = new Uint8Array(len);
+            }
+            const getScore = (i, j) => {
+                const [jMin, jMax] = jBounds[i];
+                return (j < jMin || j > jMax) ? NEG_INF : rows[i][j - jMin];
+            };
+            const setCell = (i, j, val, op) => {
+                const [jMin, jMax] = jBounds[i];
+                if (j < jMin || j > jMax) return;
+                const off = j - jMin;
+                if (val > rows[i][off]) {
+                    rows[i][off] = val;
+                    ptrs[i][off] = op;
+                }
+            };
+
+            setCell(0, 0, 0, 0);
+            for (let j = 1; j <= jBounds[0][1]; j++) setCell(0, j, -0.35 * j, 3);
+            for (let i = 1; i <= W; i++) {
+                if (jBounds[i][0] === 0) setCell(i, 0, -0.45 * i, 2);
+                const [jMin, jMax] = jBounds[i];
+                const bNorm = spokenWgs[i - 1].norm;
+                for (let j = Math.max(1, jMin); j <= jMax; j++) {
+                    const sNorm = activeSpeech[j - 1].norm;
+                    const upVal = getScore(i - 1, j);
+                    if (upVal > NEG_INF / 2) setCell(i, j, upVal - 0.55, 2);
+                    const leftVal = getScore(i, j - 1);
+                    if (leftVal > NEG_INF / 2) setCell(i, j, leftVal - 0.45, 3);
+
+                    const diagVal = getScore(i - 1, j - 1);
+                    if (diagVal > NEG_INF / 2) {
+                        const sim = _scrollWordSimilarity(bNorm, sNorm);
+                        const delta = sim >= 0.999 ? 2.4 : (sim >= 0.68 ? 1.25 * sim : -0.85);
+                        setCell(i, j, diagVal + delta, 1);
+                    }
+                    if (j >= 2) {
+                        const prev12 = getScore(i - 1, j - 2);
+                        if (prev12 > NEG_INF / 2) {
+                            const mergedSpeech = norm(`${activeSpeech[j - 2].raw} ${activeSpeech[j - 1].raw}`);
+                            const sim12 = _scrollWordSimilarity(bNorm, mergedSpeech);
+                            if (sim12 >= 0.82) setCell(i, j, prev12 + 2.35 * sim12, 4);
+                        }
+                    }
+                    if (i >= 2) {
+                        const prev21 = getScore(i - 2, j - 1);
+                        if (prev21 > NEG_INF / 2) {
+                            const mergedBody = norm(`${spokenWgs[i - 2].text} ${spokenWgs[i - 1].text}`);
+                            const sim21 = _scrollWordSimilarity(mergedBody, sNorm);
+                            if (sim21 >= 0.82) setCell(i, j, prev21 + 2.35 * sim21, 5);
+                        }
+                    }
+                }
+            }
+
+            const matchedTiming = new Array(W).fill(null);
+            let matchedCount = 0;
+            let curI = W;
+            let curJ = S;
+            if (getScore(W, S) <= NEG_INF / 2) {
+                let bestJ = jBounds[W][0];
+                let bestV = NEG_INF;
+                for (let j = jBounds[W][0]; j <= jBounds[W][1]; j++) {
+                    const v = getScore(W, j);
+                    if (v > bestV) { bestV = v; bestJ = j; }
+                }
+                curJ = bestJ;
+            }
+            while (curI > 0 && curJ > 0) {
+                const [jMin, jMax] = jBounds[curI];
+                if (curJ < jMin || curJ > jMax) break;
+                const op = ptrs[curI][curJ - jMin];
+                if (op === 1) {
+                    if (_scrollWordSimilarity(spokenWgs[curI - 1].norm, activeSpeech[curJ - 1].norm) >= 0.55) {
+                        matchedTiming[curI - 1] = { start: activeSpeech[curJ - 1].start, end: activeSpeech[curJ - 1].end };
+                        matchedCount++;
+                    }
+                    curI--; curJ--;
+                } else if (op === 4 && curJ >= 2) {
+                    matchedTiming[curI - 1] = { start: activeSpeech[curJ - 2].start, end: activeSpeech[curJ - 1].end };
+                    matchedCount++;
+                    curI--; curJ -= 2;
+                } else if (op === 5 && curI >= 2) {
+                    const cs = activeSpeech[curJ - 1].start;
+                    const ce = Math.max(cs + 0.02, activeSpeech[curJ - 1].end);
+                    const mid = (cs + ce) * 0.5;
+                    matchedTiming[curI - 2] = { start: cs, end: Math.max(cs + 0.01, mid) };
+                    matchedTiming[curI - 1] = { start: mid, end: Math.max(mid + 0.01, ce) };
+                    matchedCount += 2;
+                    curI -= 2; curJ--;
+                } else if (op === 2) {
+                    curI--;
+                } else if (op === 3) {
+                    curJ--;
+                } else {
+                    break;
+                }
+            }
+
+            // If script and speech share very few words (<12%, e.g. completely different placeholder text), pair proportionally across speech window
+            if (matchedCount === 0 && W > 0) {
+                const totalWeight = spokenWgs.reduce((sum, wg) => sum + Math.max(1, wg.norm.length), 0);
+                const t0 = activeSpeech[0].start;
+                const t1 = Math.max(t0 + 0.05, activeSpeech[S - 1].end);
+                let acc = 0;
+                for (let i = 0; i < W; i++) {
+                    const w = Math.max(1, spokenWgs[i].norm.length);
+                    const ws = t0 + (t1 - t0) * (acc / totalWeight);
+                    acc += w;
+                    const we = t0 + (t1 - t0) * (acc / totalWeight);
+                    matchedTiming[i] = { start: ws, end: Math.max(ws + 0.01, we) };
+                }
+            } else {
+                // Interpolate unmatched word gaps proportionally by normalized character count
+                let idx = 0;
+                const firstSpeechStart = activeSpeech[0].start;
+                const lastSpeechEnd = activeSpeech[S - 1].end;
+                while (idx < W) {
+                    if (matchedTiming[idx]) { idx++; continue; }
+                    const gapStart = idx;
+                    while (idx < W && !matchedTiming[idx]) idx++;
+                    let gapWeight = 0;
+                    for (let g = gapStart; g < idx; g++) gapWeight += Math.max(1, spokenWgs[g].norm.length);
+                    const t0 = gapStart > 0 ? matchedTiming[gapStart - 1].end : firstSpeechStart;
+                    const t1 = idx < W && matchedTiming[idx]
+                        ? Math.max(t0 + 0.01 * (idx - gapStart), matchedTiming[idx].start)
+                        : Math.max(t0 + 0.04 * (idx - gapStart), lastSpeechEnd);
+                    const span = Math.max(0.005, t1 - t0);
+                    let accW = 0;
+                    for (let g = gapStart; g < idx; g++) {
+                        const w = Math.max(1, spokenWgs[g].norm.length);
+                        const ws = t0 + span * (accW / gapWeight);
+                        accW += w;
+                        const we = t0 + span * (accW / gapWeight);
+                        matchedTiming[g] = { start: ws, end: Math.max(ws + 0.005, we) };
+                    }
+                }
+            }
+
+            hasSpeechAlignment = true;
+            for (let i = 0; i < W; i++) {
+                const wg = spokenWgs[i];
+                const tm = matchedTiming[i];
+                wg.start = tm.start;
+                wg.end = Math.max(tm.start + 0.005, tm.end);
+                const wgSlots = [];
+                for (const tok of wg.tokens) {
+                    if (Array.isArray(tok.slots) && tok.slots.length > 0) {
+                        wgSlots.push(...tok.slots);
+                    }
+                }
+                if (wgSlots.length > 0) {
+                    const span = Math.max(0.001, wg.end - wg.start);
+                    for (let si = 0; si < wgSlots.length; si++) {
+                        wgSlots[si].start = wg.start + span * (si / wgSlots.length);
+                        wgSlots[si].end = wg.start + span * ((si + 1) / wgSlots.length);
+                    }
                 }
             }
         }
     }
 
-    // 3. Map bodySlots to speechChars or fallback to uniform timing
-    const M = bodySlots.length;
-    if (M > 0) {
-        if (speechChars.length > 0) {
-            // If speech starts with scroll_title (or hook) and body doesn't, skip title prefix in speechChars.
-            // Supports both exact match and anchor substring search when title has digits ("4") vs ASR words ("four").
-            let sOffset = 0;
-            const titleNorm = norm(ov.scroll_title || '');
-            const speechStr = speechChars.map(c => c.ch).join('');
-            const bodyStr = bodySlots.map(c => c.ch).join('');
-            if (titleNorm.length > 0 && speechChars.length > titleNorm.length) {
-                const speechPrefix = speechStr.slice(0, titleNorm.length);
-                const bodyPrefix = bodyStr.slice(0, titleNorm.length);
-                if (speechPrefix === titleNorm && bodyPrefix !== titleNorm) {
-                    sOffset = titleNorm.length;
-                } else if (bodyPrefix !== titleNorm && bodyStr.length >= 6) {
-                    const maxSearchEnd = Math.min(speechStr.length, Math.max(titleNorm.length * 2 + 60, 140));
-                    const minSearchStart = Math.max(0, Math.floor(titleNorm.length * 0.4));
-                    const searchRegion = speechStr.slice(0, maxSearchEnd);
-                    for (const anchorOff of [0, 3, 6, 10]) {
-                        if (anchorOff + 6 > bodyStr.length) break;
-                        const anchor = bodyStr.slice(anchorOff, Math.min(bodyStr.length, anchorOff + 12));
-                        if (anchor.length < 6) continue;
-                        const idx = searchRegion.indexOf(anchor, Math.max(0, minSearchStart - anchorOff));
-                        if (idx >= 0) {
-                            sOffset = Math.max(0, idx - anchorOff);
-                            break;
-                        }
-                    }
-                }
-            } else if (bodyStr.length >= 10 && speechStr.length > bodyStr.length + 8 && speechStr.slice(0, 8) !== bodyStr.slice(0, 8)) {
-                const searchRegion = speechStr.slice(0, Math.min(speechStr.length, 160));
-                const anchor = bodyStr.slice(0, Math.min(12, bodyStr.length));
-                const idx = searchRegion.indexOf(anchor);
-                if (idx > 4) {
-                    sOffset = idx;
-                }
-            }
-            const activeSpeech = speechChars.slice(sOffset);
-            const K = activeSpeech.length;
-            if (K > 0) {
-                // Two-pointer alignment with lookahead resync
-                const matched = new Array(M).fill(null);
-                let bi = 0, si = 0;
-                const lookahead = 40;
-                while (bi < M && si < K) {
-                    if (bodySlots[bi].ch === activeSpeech[si].ch) {
-                        matched[bi] = activeSpeech[si];
-                        bi++;
-                        si++;
-                        continue;
-                    }
-                    let foundB = -1, foundS = -1, bestDist = 999;
-                    for (let db = 0; db <= lookahead && bi + db < M; db++) {
-                        for (let ds = 0; ds <= lookahead && si + ds < K; ds++) {
-                            if (db === 0 && ds === 0) continue;
-                            if (db + ds >= bestDist) break;
-                            if (bodySlots[bi + db].ch === activeSpeech[si + ds].ch) {
-                                // Require consecutive matching chars when jumping across mismatches
-                                if (db + ds > 2 && bi + db + 1 < M && si + ds + 1 < K) {
-                                    if (bodySlots[bi + db + 1].ch !== activeSpeech[si + ds + 1].ch) continue;
-                                }
-                                if (db + ds > 10 && bi + db + 2 < M && si + ds + 2 < K) {
-                                    if (bodySlots[bi + db + 2].ch !== activeSpeech[si + ds + 2].ch) continue;
-                                }
-                                bestDist = db + ds;
-                                foundB = bi + db;
-                                foundS = si + ds;
-                                break;
-                            }
-                        }
-                    }
-                    if (foundB >= 0) {
-                        bi = foundB;
-                        si = foundS;
-                        matched[bi] = activeSpeech[si];
-                        bi++;
-                        si++;
-                    } else {
-                        // Pair 1-to-1 proportionally when no local match
-                        matched[bi] = activeSpeech[si];
-                        bi++;
-                        si++;
-                    }
-                }
-                // Interpolate any unmatched slots
-                let idx = 0;
-                const firstSpeechStart = activeSpeech[0].start;
-                const lastSpeechEnd = activeSpeech[K - 1].end;
-                while (idx < M) {
-                    if (matched[idx]) {
-                        bodySlots[idx].start = matched[idx].start;
-                        bodySlots[idx].end = matched[idx].end;
-                        idx++;
-                        continue;
-                    }
-                    const gapStartIdx = idx;
-                    while (idx < M && !matched[idx]) idx++;
-                    const gapCount = idx - gapStartIdx;
-                    const t0 = gapStartIdx > 0 ? bodySlots[gapStartIdx - 1].end : firstSpeechStart;
-                    const t1 = idx < M && matched[idx] ? matched[idx].start : Math.max(t0 + 0.02 * gapCount, lastSpeechEnd);
-                    const span = Math.max(0.001, t1 - t0);
-                    for (let g = 0; g < gapCount; g++) {
-                        bodySlots[gapStartIdx + g].start = t0 + span * (g / gapCount);
-                        bodySlots[gapStartIdx + g].end = t0 + span * ((g + 1) / gapCount);
-                    }
-                }
-            } else {
-                for (let i = 0; i < M; i++) {
-                    bodySlots[i].start = start + effectiveDur * (i / M);
-                    bodySlots[i].end = start + effectiveDur * ((i + 1) / M);
-                }
-            }
-        } else {
-            for (let i = 0; i < M; i++) {
-                bodySlots[i].start = start + effectiveDur * (i / M);
-                bodySlots[i].end = start + effectiveDur * ((i + 1) / M);
-            }
+    if (!hasSpeechAlignment && M > 0) {
+        for (let i = 0; i < M; i++) {
+            bodySlots[i].start = start + effectiveDur * (i / M);
+            bodySlots[i].end = start + effectiveDur * ((i + 1) / M);
         }
     }
 
@@ -11841,6 +12328,7 @@ function _buildScrollTypewriterLines(ov, lines, textDirection, twContext) {
     });
     lineTokensList._wordGroups = wordGroups;
     lineTokensList._lineTimeRanges = lineTimeRanges;
+    lineTokensList._hasSpeechAlignment = hasSpeechAlignment;
 
     if (_scrollTwTokenCache.size > 120) {
         const oldestKey = _scrollTwTokenCache.keys().next().value;
@@ -24440,6 +24928,83 @@ const DECOR_OVERLAY_STYLES = {
         edge_garland: true,
         layout: 'top_bottom',
     },
+    xmas_streetlamp_snow_beam: {
+        name: '🏮 单侧雪夜铸铁花环街灯 + 丁达尔暖光锥飘雪框 (不挡脸平安夜大片)',
+        category: 'xmas',
+        color1: '#FBBF24',
+        color2: '#FEF3C7',
+        glow_stars: true,
+        snowflakes: true,
+        corner_ornaments: false,
+        edge_garland: true,
+        layout: 'full_border',
+    },
+    xmas_candlelight_vigil_sea: {
+        name: '🕯️ 北美教会平安夜底部摇曳手持白烛海框 (不挡脸神圣代祷氛围)',
+        category: 'xmas',
+        color1: '#F59E0B',
+        color2: '#FFFBEB',
+        glow_stars: true,
+        snowflakes: true,
+        corner_ornaments: false,
+        edge_garland: true,
+        layout: 'top_bottom',
+    },
+    xmas_tartan_velvet_bow_frame: {
+        name: '🎀 Ralph老钱苏格兰格纹细边 + 顶部酒红长飘带大蝴蝶结框',
+        category: 'xmas',
+        color1: '#881337',
+        color2: '#064E3B',
+        glow_stars: true,
+        snowflakes: true,
+        corner_ornaments: false,
+        edge_garland: true,
+        layout: 'full_border',
+    },
+    xmas_retro_c9_ceramic_bulbs: {
+        name: '💡 美式屋檐复古 C9 五彩陶瓷大灯泡呼吸闪烁框',
+        category: 'xmas',
+        color1: '#EF4444',
+        color2: '#FACC15',
+        glow_stars: true,
+        snowflakes: true,
+        corner_ornaments: false,
+        edge_garland: true,
+        layout: 'full_border',
+    },
+    doodle_jump_chalk_white: {
+        name: '✨ 手绘定格跳跃白粉笔双线+四角放射芒框 (6.5w赞爆款同款)',
+        category: 'frame',
+        color1: '#FFFFFF',
+        color2: '#E2E8F0',
+        glow_stars: false,
+        snowflakes: false,
+        corner_ornaments: false,
+        edge_garland: true,
+        layout: 'full_border',
+    },
+    doodle_jump_sacred_gold: {
+        name: '🌟 手绘定格跳跃 24K 暖金星芒双线框 (祷告/治愈高赞)',
+        category: 'frame',
+        color1: '#FDE047',
+        color2: '#F59E0B',
+        glow_stars: true,
+        snowflakes: false,
+        corner_ornaments: false,
+        edge_garland: true,
+        layout: 'full_border',
+    },
+    doodle_jump_xmas_lights: {
+        name: '🎄 手绘定格跳跃圣诞彩灯雪花涂鸦框 (北美圣诞满屏绝配)',
+        category: 'xmas',
+        color1: '#FEF08A',
+        color2: '#22C55E',
+        glow_stars: true,
+        snowflakes: true,
+        corner_ornaments: false,
+        edge_garland: true,
+        layout: 'full_border',
+    },
 
     // ── E. ⚜️ 复古画框 & 边缘装饰 (5款) ──
     vintage_gold_filigree: {
@@ -26560,6 +27125,225 @@ function _drawDecorOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH) {
                 ctx.fillText(ctaText, 0, 1 * sizeMul);
             }
             ctx.restore();
+        } else if (styleId === 'xmas_streetlamp_snow_beam') {
+            // 🏮 左侧雪夜古典铸铁街灯 + 斜向丁达尔琥珀暖光锥 (完全避开中间人脸与字幕区)
+            ctx.save();
+            const flicker = 0.88 + 0.12 * Math.sin(t * 4.8);
+            const lx = x + 64 * sizeMul;
+            const lyTop = y + 170 * sizeMul;
+            const beamGrad = ctx.createRadialGradient(lx, lyTop + 26 * sizeMul, 12 * sizeMul, lx + 140 * sizeMul, lyTop + 380 * sizeMul, 560 * sizeMul);
+            beamGrad.addColorStop(0, _withAlpha(color2 || '#FEF3C7', 0.46 * flicker));
+            beamGrad.addColorStop(0.45, _withAlpha(color1 || '#FBBF24', 0.18 * flicker));
+            beamGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+            ctx.fillStyle = beamGrad;
+            ctx.beginPath();
+            ctx.moveTo(lx - 26 * sizeMul, lyTop + 30 * sizeMul);
+            ctx.lineTo(lx + 460 * sizeMul, lyTop + 720 * sizeMul);
+            ctx.lineTo(x, lyTop + 780 * sizeMul);
+            ctx.closePath();
+            ctx.fill();
+
+            // Wrought-iron post along left margin + hexagonal glowing lantern + mini wreath
+            ctx.fillStyle = '#0F172A';
+            _roundRect(ctx, lx - 7 * sizeMul, lyTop + 44 * sizeMul, 14 * sizeMul, h - 220 * sizeMul, 5 * sizeMul);
+            ctx.fill();
+            _roundRect(ctx, lx - 32 * sizeMul, lyTop + 76 * sizeMul, 64 * sizeMul, 8 * sizeMul, 4 * sizeMul);
+            ctx.fill();
+
+            ctx.fillStyle = _withAlpha('#FEF08A', 0.95 * flicker);
+            ctx.strokeStyle = '#1E293B';
+            ctx.lineWidth = 4 * sizeMul;
+            ctx.beginPath();
+            ctx.moveTo(lx - 26 * sizeMul, lyTop);
+            ctx.lineTo(lx + 26 * sizeMul, lyTop);
+            ctx.lineTo(lx + 19 * sizeMul, lyTop + 44 * sizeMul);
+            ctx.lineTo(lx - 19 * sizeMul, lyTop + 44 * sizeMul);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#0F172A';
+            ctx.beginPath();
+            ctx.moveTo(lx - 32 * sizeMul, lyTop);
+            ctx.lineTo(lx, lyTop - 28 * sizeMul);
+            ctx.lineTo(lx + 32 * sizeMul, lyTop);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = '#15803D';
+            ctx.lineWidth = 7 * sizeMul;
+            ctx.beginPath();
+            ctx.arc(lx, lyTop + 92 * sizeMul, 17 * sizeMul, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#DC2626';
+            ctx.beginPath();
+            ctx.arc(lx, lyTop + 75 * sizeMul, 6 * sizeMul, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        } else if (styleId === 'xmas_candlelight_vigil_sea') {
+            // 🕯️ 北美教会平安夜底部一排摇曳手持守夜白烛海 + 暖金柔焦散景
+            ctx.save();
+            const baseGrad = ctx.createLinearGradient(0, y + h - 220 * sizeMul, 0, y + h);
+            baseGrad.addColorStop(0, 'rgba(120, 53, 15, 0)');
+            baseGrad.addColorStop(1, 'rgba(120, 53, 15, 0.34)');
+            ctx.fillStyle = baseGrad;
+            ctx.fillRect(x, y + h - 220 * sizeMul, w, 220 * sizeMul);
+
+            const candleCount = 9;
+            const stepX = w / (candleCount + 1);
+            for (let ci = 1; ci <= candleCount; ci++) {
+                const cxC = x + ci * stepX + Math.sin(ci * 2.1) * 12 * sizeMul;
+                const ch = (66 + (ci % 3) * 18) * sizeMul;
+                const cyTop = y + h - ch;
+                const sway = Math.sin(t * 4.6 + ci * 1.3) * 3.2 * sizeMul;
+                // Soft bokeh halo
+                const halo = ctx.createRadialGradient(cxC + sway, cyTop - 16 * sizeMul, 3 * sizeMul, cxC, cyTop - 14 * sizeMul, 54 * sizeMul);
+                halo.addColorStop(0, 'rgba(254, 240, 138, 0.72)');
+                halo.addColorStop(0.5, 'rgba(245, 158, 11, 0.22)');
+                halo.addColorStop(1, 'rgba(245, 158, 11, 0)');
+                ctx.fillStyle = halo;
+                ctx.beginPath();
+                ctx.arc(cxC, cyTop - 14 * sizeMul, 54 * sizeMul, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Ivory vigil candle body + paper drip guard collar
+                ctx.fillStyle = '#FFFBEB';
+                ctx.strokeStyle = '#E2E8F0';
+                ctx.lineWidth = 1.5 * sizeMul;
+                _roundRect(ctx, cxC - 9 * sizeMul, cyTop, 18 * sizeMul, ch + 8 * sizeMul, 4 * sizeMul);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(254, 243, 199, 0.92)';
+                ctx.beginPath();
+                ctx.ellipse(cxC, cyTop + 34 * sizeMul, 20 * sizeMul, 6 * sizeMul, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Teardrop flickering flame
+                ctx.fillStyle = '#FDE047';
+                ctx.beginPath();
+                ctx.moveTo(cxC + sway, cyTop - 28 * sizeMul);
+                ctx.quadraticCurveTo(cxC + 10 * sizeMul + sway * 0.5, cyTop - 10 * sizeMul, cxC, cyTop - 2 * sizeMul);
+                ctx.quadraticCurveTo(cxC - 10 * sizeMul + sway * 0.5, cyTop - 10 * sizeMul, cxC + sway, cyTop - 28 * sizeMul);
+                ctx.fill();
+            }
+            ctx.restore();
+        } else if (styleId === 'xmas_tartan_velvet_bow_frame') {
+            // 🎀 Ralph老钱苏格兰格纹细边 + 顶部居中酒红天鹅绒长飘带大蝴蝶结框
+            ctx.save();
+            const rim = Math.max(12, 16 * sizeMul);
+            // Four perimeter tartan ribbon strips
+            ctx.fillStyle = _withAlpha(color1 || '#881337', 0.90);
+            ctx.fillRect(x, y, w, rim);
+            ctx.fillRect(x, y + h - rim, w, rim);
+            ctx.fillRect(x, y, rim, h);
+            ctx.fillRect(x + w - rim, y, rim, h);
+            ctx.fillStyle = _withAlpha(color2 || '#064E3B', 0.72);
+            for (let gx = x; gx < x + w; gx += 42 * sizeMul) {
+                ctx.fillRect(gx, y, 16 * sizeMul, rim);
+                ctx.fillRect(gx, y + h - rim, 16 * sizeMul, rim);
+            }
+            for (let gy = y; gy < y + h; gy += 42 * sizeMul) {
+                ctx.fillRect(x, gy, rim, 16 * sizeMul);
+                ctx.fillRect(x + w - rim, gy, rim, 16 * sizeMul);
+            }
+            ctx.strokeStyle = '#FACC15';
+            ctx.lineWidth = 2 * sizeMul;
+            ctx.beginPath();
+            ctx.rect(x + rim, y + rim, Math.max(20, w - rim * 2), Math.max(20, h - rim * 2));
+            ctx.stroke();
+
+            // Top-center oversized burgundy velvet bow with gently swaying cascading ribbons
+            const bcx = x + w * 0.5;
+            const bcy = y + 36 * sizeMul;
+            const sway = Math.sin(t * 2.8) * 8 * sizeMul;
+            ctx.fillStyle = color1 || '#881337';
+            ctx.strokeStyle = '#FDE68A';
+            ctx.lineWidth = 2.2 * sizeMul;
+            for (const dir of [-1, 1]) {
+                // Long cascading tail
+                ctx.beginPath();
+                ctx.moveTo(bcx + dir * 8 * sizeMul, bcy + 4 * sizeMul);
+                ctx.bezierCurveTo(bcx + dir * 48 * sizeMul, bcy + 48 * sizeMul, bcx + dir * 74 * sizeMul + sway, bcy + 118 * sizeMul, bcx + dir * 56 * sizeMul + sway, bcy + 158 * sizeMul);
+                ctx.lineTo(bcx + dir * 32 * sizeMul + sway, bcy + 138 * sizeMul);
+                ctx.bezierCurveTo(bcx + dir * 38 * sizeMul, bcy + 88 * sizeMul, bcx + dir * 20 * sizeMul, bcy + 36 * sizeMul, bcx, bcy + 8 * sizeMul);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Velvet bow loop
+                ctx.beginPath();
+                ctx.moveTo(bcx, bcy);
+                ctx.bezierCurveTo(bcx + dir * 46 * sizeMul, bcy - 44 * sizeMul, bcx + dir * 112 * sizeMul, bcy - 28 * sizeMul, bcx + dir * 98 * sizeMul, bcy + 10 * sizeMul);
+                ctx.bezierCurveTo(bcx + dir * 86 * sizeMul, bcy + 38 * sizeMul, bcx + dir * 32 * sizeMul, bcy + 24 * sizeMul, bcx, bcy + 4 * sizeMul);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+            _roundRect(ctx, bcx - 16 * sizeMul, bcy - 14 * sizeMul, 32 * sizeMul, 28 * sizeMul, 8 * sizeMul);
+            ctx.fillStyle = '#9F1239';
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        } else if (styleId === 'xmas_retro_c9_ceramic_bulbs') {
+            // 💡 美式屋檐经典复古 C9 五彩陶瓷大灯泡绕边呼吸闪烁框
+            ctx.save();
+            const pad = 22 * sizeMul;
+            ctx.strokeStyle = '#14532D';
+            ctx.lineWidth = 3.5 * sizeMul;
+            ctx.beginPath();
+            ctx.rect(x + pad, y + pad, Math.max(20, w - pad * 2), Math.max(20, h - pad * 2));
+            ctx.stroke();
+
+            const c9Palette = ['#EF4444', '#F59E0B', '#10B981', '#3B82F6', '#FEF08A'];
+            const drawBulb = (bxP, byP, idxB) => {
+                const colB = c9Palette[idxB % c9Palette.length];
+                const pulseB = 0.62 + 0.38 * Math.sin(t * 4.2 + idxB * 1.15);
+                const gB = ctx.createRadialGradient(bxP, byP, 2 * sizeMul, bxP, byP, 28 * sizeMul);
+                gB.addColorStop(0, _withAlpha(colB, 0.72 * pulseB));
+                gB.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = gB;
+                ctx.beginPath();
+                ctx.arc(bxP, byP, 28 * sizeMul, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = colB;
+                ctx.strokeStyle = '#064E3B';
+                ctx.lineWidth = 1.6 * sizeMul;
+                ctx.beginPath();
+                ctx.ellipse(bxP, byP, 9 * sizeMul, 14 * sizeMul, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            };
+            let bIdx = 0;
+            const spacing = Math.max(78, 96 * sizeMul);
+            for (let gx = x + pad; gx <= x + w - pad; gx += spacing) {
+                drawBulb(gx, y + pad, bIdx++);
+                drawBulb(gx, y + h - pad, bIdx++);
+            }
+            for (let gy = y + pad + spacing; gy <= y + h - pad - spacing; gy += spacing) {
+                drawBulb(x + pad, gy, bIdx++);
+                drawBulb(x + w - pad, gy, bIdx++);
+            }
+            ctx.restore();
+        } else if (styleId === 'doodle_jump_chalk_white' || styleId === 'doodle_jump_sacred_gold' || styleId === 'doodle_jump_xmas_lights') {
+            const jumpFn = (typeof drawJumpingDoodleBorder === 'function')
+                ? drawJumpingDoodleBorder
+                : (typeof window !== 'undefined' && typeof window.drawJumpingDoodleBorder === 'function' ? window.drawJumpingDoodleBorder : null);
+            const variant = styleId === 'doodle_jump_sacred_gold'
+                ? 'sacred_gold'
+                : (styleId === 'doodle_jump_xmas_lights' ? 'xmas_lights' : 'chalk_white');
+            if (jumpFn) {
+                jumpFn(ctx, x, y, w, h, t, { variant, color: color1 });
+            } else {
+                ctx.save();
+                ctx.strokeStyle = color1 || '#FFFFFF';
+                ctx.lineWidth = 4 * sizeMul;
+                ctx.beginPath();
+                ctx.rect(x + 32 * sizeMul, y + 32 * sizeMul, Math.max(20, w - 64 * sizeMul), Math.max(20, h - 64 * sizeMul));
+                ctx.stroke();
+                ctx.restore();
+            }
         }
 
         if (styleId === 'xmas_garland_candy_lights' || styleId === 'xmas_garland_santa_hats_header') {
@@ -34093,6 +34877,22 @@ function _drawXmasStoryReveal(ctx, ov, subStyle, dur, rawElapsed, isSnapshotPaus
             bgPrimary = '#0B132B';
             bgHighlight = '#1E1B4B';
             if (!hasCustomSecondary) trimHex = '#FACC15';
+        } else if (mode === 'xmas_red_truck') {
+            bgPrimary = '#7F1D1D';
+            bgHighlight = '#991B1B';
+            if (!hasCustomSecondary) trimHex = '#FEF08A';
+        } else if (mode === 'xmas_gingerbread_house') {
+            bgPrimary = '#78350F';
+            bgHighlight = '#B45309';
+            if (!hasCustomSecondary) trimHex = '#FFFFFF';
+        } else if (mode === 'xmas_streetlamp_light') {
+            bgPrimary = '#0F172A';
+            bgHighlight = '#1E293B';
+            if (!hasCustomSecondary) trimHex = '#FDE047';
+        } else if (mode === 'xmas_open_bible') {
+            bgPrimary = '#064E3B';
+            bgHighlight = '#065F46';
+            if (!hasCustomSecondary) trimHex = '#FACC15';
         }
     }
 
@@ -34251,6 +35051,18 @@ function _drawXmasStoryReveal(ctx, ov, subStyle, dur, rawElapsed, isSnapshotPaus
         } else if (mode === 'xmas_cathedral_star') {
             const starScale = 1 + easeP * 0.34;
             drawIconFn(ctx, 'xmas_na_cathedral_star_lantern', halfW, halfH - easeP * 80 * u, Math.round(360 * starScale * u), { time: animSec, shadow: true, glowColor: trimHex });
+        } else if (mode === 'xmas_red_truck') {
+            const truckX = canvasW * (0.14 + rawT * 0.76);
+            drawIconFn(ctx, 'xmas_red_truck_pine_tree', truckX, halfH + 14 * u, Math.round(370 * u), { time: animSec, shadow: true, glowColor: trimHex });
+        } else if (mode === 'xmas_gingerbread_house') {
+            const houseScale = 1 + easeP * 0.26;
+            drawIconFn(ctx, 'xmas_gingerbread_candy_house', halfW, halfH - easeP * 75 * u, Math.round(350 * houseScale * u), { time: animSec, shadow: true, glowColor: trimHex });
+        } else if (mode === 'xmas_streetlamp_light') {
+            const lampScale = 1 + easeP * 0.24;
+            drawIconFn(ctx, 'xmas_victorian_snow_streetlamp', halfW, halfH - easeP * 60 * u, Math.round(365 * lampScale * u), { time: animSec, shadow: true, glowColor: trimHex });
+        } else if (mode === 'xmas_open_bible') {
+            const bibleScale = 1 + easeP * 0.30;
+            drawIconFn(ctx, 'xmas_holly_open_bible', halfW, halfH - easeP * 85 * u, Math.round(355 * bibleScale * u), { time: animSec, shadow: true, glowColor: trimHex });
         }
         ctx.restore();
     }

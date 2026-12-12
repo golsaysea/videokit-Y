@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
-const { ReelsExportScheduler, estimateExportBytes } = require('../electron/services/reels-export-scheduler');
+const { ReelsExportScheduler, estimateExportBytes, computeExportMemoryBudgetBytes, getRecommendedExportConcurrency } = require('../electron/services/reels-export-scheduler');
 const { MediaProbeQueue } = require('../electron/services/media-probe-queue');
 const { ReelsExportService } = require('../electron/services/reels-export-service');
 const { probeGPUEncoder, _test: probeTest } = require('../electron/services/gpu-encoder-probe');
@@ -73,4 +73,26 @@ test('utility service forwards ports once, reports crashes and isolates cancella
     child.emit('exit', 9); await assert.rejects(waitingB, /后台编码服务意外退出/); assert.match(failure.message, /后台编码服务意外退出/);
     assert.equal(service.pending.size, 0); assert.equal(service.bindings.size, 0);
     await service.close();
+});
+
+test('32GB / 16-thread machine dynamically unlocks >3 concurrent 1080x1920 export slots via setRequestedConcurrency', async () => {
+    const ram32Gb = 32 * 1024 * 1024 * 1024;
+    const budget = computeExportMemoryBudgetBytes(ram32Gb);
+    assert.ok(budget >= 10 * 1024 * 1024 * 1024, `32GB RAM budget should exceed 10GB instead of legacy 1GB cap, got ${budget}`);
+
+    const rec = getRecommendedExportConcurrency({ cpuCount: 16, totalMemBytes: ram32Gb });
+    assert.equal(rec.cpuThreads, 16);
+    assert.equal(rec.recommendedMin, 4);
+    assert.equal(rec.recommendedMax, 6);
+    assert.equal(rec.maxAllowed, 10);
+
+    const scheduler = new ReelsExportScheduler({ cpuCount: 16, totalMemBytes: ram32Gb });
+    scheduler.setRequestedConcurrency(7);
+    assert.equal(scheduler.maxActive, 7);
+
+    const releases = await Promise.all(Array.from({ length: 7 }, () => scheduler.acquire({ width: 1080, height: 1920 })));
+    assert.equal(scheduler.active, 7, 'All 7 requested export jobs must run concurrently without stopping at 3');
+    for (const rel of releases) rel();
+    assert.equal(scheduler.active, 0);
+    assert.equal(scheduler.bytes, 0);
 });

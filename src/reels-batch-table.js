@@ -4699,11 +4699,11 @@ function _renderBatchTable() {
                     <div class="rbt-actions" id="rbt-primary-align-bar" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding-bottom:2px;">
                         <span class="rbt-batch-subgroup" style="background:rgba(168,85,247,0.18);border-color:rgba(192,132,252,0.45);color:#e9d5ff;">🎙️ 一键听译 / 对齐</span>
                         <select id="rbt-align-model" class="rbt-select" title="选择听译/字幕对齐模型（标注各模型适用场景与优点；做唱歌MV有歌词强烈推荐【🎸 音乐MV专享】）" style="width:auto;max-width:290px;height:24px;font-size:11px;padding:0 6px;background:rgba(168,85,247,0.16);border:1px solid rgba(168,85,247,0.45);color:#e9d5ff;font-weight:600;">
-                            <option value="music_mv" ${(localStorage.getItem('rbt_align_model') || 'auto') === 'music_mv' ? 'selected' : ''}>🎸 音乐MV专享 (Groq+歌词引导+人声提纯 · 唱歌伴奏首选)</option>
-                            <option value="groq" ${localStorage.getItem('rbt_align_model') === 'groq' ? 'selected' : ''}>🎵 Groq · Whisper-V3-Turbo (抗伴奏强 · 极速 · 支持歌词引导)</option>
+                            <option value="music_mv" ${(localStorage.getItem('rbt_align_model') || 'auto') === 'music_mv' ? 'selected' : ''}>🎸 音乐MV专享 (Groq满血V3+歌词引导+人声提纯 · 唱歌伴奏首选)</option>
+                            <option value="groq" ${localStorage.getItem('rbt_align_model') === 'groq' ? 'selected' : ''}>🎵 Groq · Whisper-Large-V3 满血版 (高精度抗BGM · 热词引导)</option>
                             <option value="gladia" ${localStorage.getItem('rbt_align_model') === 'gladia' ? 'selected' : ''}>🎤 Gladia · Whisper增强版 (歌曲/多语种稳健 · 时间戳高精)</option>
                             <option value="deepgram" ${localStorage.getItem('rbt_align_model') === 'deepgram' ? 'selected' : ''}>🎙️ Deepgram · Nova-3 (纯人声口播极速50并发 · 伴奏易吞词)</option>
-                            <option value="auto" ${(localStorage.getItem('rbt_align_model') || 'auto') === 'auto' ? 'selected' : ''}>⚙️ 跟随总设置默认平台</option>
+                            <option value="auto" ${(localStorage.getItem('rbt_align_model') || 'auto') === 'auto' ? 'selected' : ''}>⚙️ 智能自动优选 (视频/盲转优先抗BGM模型)</option>
                         </select>
                         <button class="rbt-btn" id="rbt-align-model-guide-btn" style="padding:2px 7px;font-size:11px;background:rgba(168,85,247,0.12);border:1px solid rgba(168,85,247,0.35);color:#d8b4fe;" title="查看各识别模型优缺点对比与唱歌MV最佳配置说明">💡 模型优点</button>
                         <select id="rbt-align-source" class="rbt-select" style="width:auto;height:24px;font-size:11px;padding:0 4px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);color:#ccc;">
@@ -4717,8 +4717,6 @@ function _renderBatchTable() {
                             <option value="overlay_body">选列：[覆层内容]</option>
                             <option value="scroll_body">选列：[滚动字幕正文]</option>
                             <option value="scroll_title">选列：[滚动标题]</option>
-                            <option value="xiaohua_body">选列：[💬 小话正文]</option>
-                            <option value="prayer_body">选列：[🙏 Reels正文]</option>
                         </select>
                         <div id="rbt-lang-picker-wrap" style="position:relative;display:flex;align-items:center;">
                             <button class="rbt-btn" id="rbt-lang-picker-btn" style="padding:2px 8px;font-size:11px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);color:#ccc;min-width:96px;max-width:155px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;justify-content:space-between;align-items:center;height:24px;">英语 ▾</button>
@@ -5106,11 +5104,6 @@ function _renderBatchTable() {
                                     <th class="rbt-col-scroll-body rbt-grp-ovl" data-scroll-id="${targetId}"><div class="rbt-th-wrap"><span>滚动内容-${_escHtml(scrollName)}</span><button class="rbt-th-paste" data-paste-col="scroll_body_${targetId}" title="从剪贴板粘贴到该列">📋</button><button class="rbt-th-clear" data-clear-col="scroll_body_${targetId}" title="清空该列">清</button></div></th>
                                 `;
                             }).join('')}
-                            <!-- 💬 小话视频 & 🙏 Reels 独立正文列 (与普通覆层完全独立) -->
-                            <th class="rbt-col-xiaohua-body rbt-grp-ovl"><div class="rbt-th-wrap"><span style="color:#fde68a;">💬 小话正文</span><button class="rbt-th-paste" data-paste-col="xiaohua_body" title="从剪贴板批量粘贴小话正文">📋</button><button class="rbt-th-clear" data-clear-col="xiaohua_body" title="清空小话正文列">清</button></div></th>
-                            <th class="rbt-col-prayer-title rbt-grp-ovl"><div class="rbt-th-wrap"><span style="color:#ddd6fe;">🙏 Reels标题</span><button class="rbt-th-paste" data-paste-col="prayer_title" title="从剪贴板批量粘贴 Reels 祷告标题">📋</button><button class="rbt-th-clear" data-clear-col="prayer_title" title="清空 Reels 标题列">清</button></div></th>
-                            <th class="rbt-col-prayer-body rbt-grp-ovl"><div class="rbt-th-wrap"><span style="color:#ddd6fe;">🙏 Reels正文</span><button class="rbt-th-paste" data-paste-col="prayer_body" title="从剪贴板批量粘贴 Reels 祷告正文">📋</button><button class="rbt-th-clear" data-clear-col="prayer_body" title="清空 Reels 正文列">清</button></div></th>
-                            <th class="rbt-col-prayer-footer rbt-grp-ovl"><div class="rbt-th-wrap"><span style="color:#c4b5fd;">🙏 Reels结尾</span><button class="rbt-th-paste" data-paste-col="prayer_footer" title="从剪贴板批量粘贴 Reels 结尾引导">📋</button><button class="rbt-th-clear" data-clear-col="prayer_footer" title="清空 Reels 结尾列">清</button></div></th>
                             <th class="rbt-col-subtime rbt-grp-ovl"><div class="rbt-th-wrap"><span>字幕时间</span><button class="rbt-th-clear" data-clear-col="subtitleTime" title="重置为全时段">清</button></div></th>
                         </tr>
                     </thead>
@@ -6615,28 +6608,6 @@ function _renderBatchRow(task, idx, subtitlePresets, cardTemplates, textcards, s
                     </td>
                 `;
             }).join('')}
-            ${(() => {
-                const xhOv = _findTaskBranchOverlay(task, 'xiaohua');
-                const prOv = _findTaskBranchOverlay(task, 'reels_prayer');
-                const xhBody = xhOv ? (xhOv.body_text || '') : '';
-                const prTitle = prOv ? (prOv.title_text || '') : '';
-                const prBody = prOv ? (prOv.body_text || '') : '';
-                const prFooter = prOv ? (prOv.footer_text || '') : '';
-                return `
-                    <td class="rbt-col-xiaohua-body rbt-grp-ovl">
-                        <textarea class="rbt-textarea rbt-xiaohua-body-input" data-idx="${idx}" rows="2" placeholder="输入小话单句文案..." title="小话视频独立正文（勾选“启用小话独立显示”时单独呈现）">${_escHtml(xhBody)}</textarea>
-                    </td>
-                    <td class="rbt-col-prayer-title rbt-grp-ovl">
-                        <textarea class="rbt-textarea rbt-prayer-title-input" data-idx="${idx}" rows="2" placeholder="祷告标题..." title="Reels 祷告卡独立标题">${_escHtml(prTitle)}</textarea>
-                    </td>
-                    <td class="rbt-col-prayer-body rbt-grp-ovl">
-                        <textarea class="rbt-textarea rbt-prayer-body-input" data-idx="${idx}" rows="2" placeholder="祷告正文..." title="Reels 祷告卡独立正文">${_escHtml(prBody)}</textarea>
-                    </td>
-                    <td class="rbt-col-prayer-footer rbt-grp-ovl">
-                        <textarea class="rbt-textarea rbt-prayer-footer-input" data-idx="${idx}" rows="2" placeholder="结尾引导(可选)..." title="Reels 祷告卡结尾阿门引导">${_escHtml(prFooter)}</textarea>
-                    </td>
-                `;
-            })()}
             <td class="rbt-col-subtime rbt-grp-ovl">
                 ${_renderSubtitleTimeCell(task, idx)}
             </td>
@@ -12097,10 +12068,6 @@ const _RBT_COLUMNS = [
     { key: 'flipper-transition-duration', label: '翻转过渡时长', default: true },
     { key: 'scroll-title', label: '滚动标题', default: true },
     { key: 'scroll-body', label: '滚动内容', default: true },
-    { key: 'xiaohua-body', label: '💬 小话正文', default: true },
-    { key: 'prayer-title', label: '🙏 Reels标题', default: true },
-    { key: 'prayer-body', label: '🙏 Reels正文', default: true },
-    { key: 'prayer-footer', label: '🙏 Reels结尾', default: true },
     { key: 'subtime', label: '字幕时间', default: true },
     { key: 'dur', label: '时长(s)', default: true },
     { key: 'tpl', label: '动态字幕模版与覆层预设', default: true },
@@ -12301,16 +12268,6 @@ const _RBT_SCENE_COL_PRESETS = [
         name: '加Hook版口播',
         desc: 'Hook + 封面 + 背景 + 全套人声/字幕 + 配乐',
         cols: ['hook', 'cover-media', 'cover-text', 'bg', 'bgscale', 'bgdurscale', 'ai_script', 'tts_text', 'tts_voice', 'audio', 'audiodurscale', 'bgm', 'srt', 'txtcontent', 'dur', 'tpl', 'exportname']
-    },
-    {
-        name: '💬 小话视频',
-        desc: '小话视频独立制作列：背景 + 配乐 + 人声 + 💬 小话正文 + 导出命名',
-        cols: ['bg', 'bgscale', 'bgdurscale', 'bgm', 'audio', 'voicevol', 'xiaohua-body', 'dur', 'exportname']
-    },
-    {
-        name: '🙏 Reels祷告卡',
-        desc: 'Reels 祷告卡片独立制作列：背景 + 配乐 + 人声 + 🙏 Reels标题/正文/结尾 + 导出命名',
-        cols: ['bg', 'bgscale', 'bgdurscale', 'bgm', 'audio', 'voicevol', 'prayer-title', 'prayer-body', 'prayer-footer', 'dur', 'exportname']
     }
 ];
 
@@ -12775,7 +12732,6 @@ function _showColumnSettingsPopup(anchor) {
         { label: '内容视频', keys: ['contentvideo', 'cvtrim', 'cvcrop', 'cvblurbg', 'cvscale', 'cvpos', 'cvvol'] },
         { label: '人声音轨', keys: ['ai_script', 'tts_text', 'txtcontent', 'tts_voice', 'srt', 'audio', 'voicevol', 'audiodurscale'] },
         { label: '文字覆层', keys: ['pip', 'title', 'body', 'footer', 'flipper-enabled', 'flipper-duration', 'flipper-lines', 'flipper-effect', 'flipper-loop', 'flipper-transition-duration', 'scroll-title', 'scroll-body', 'subtime'] },
-        { label: '小话与Reels卡片', keys: ['xiaohua-body', 'prayer-title', 'prayer-body', 'prayer-footer'] },
         { label: '基础配置', keys: ['insert', 'dur', 'tpl', 'exportname'] },
     ];
 
@@ -21723,7 +21679,7 @@ function _readSrtFileToTask(task, file) {
             const content = ev.target.result;
             console.log('[SRT] FileReader result, content length:', content?.length);
             if (!content) { console.warn('[SRT] FileReader returned empty'); return; }
-            _parseSrtContent(task, content);
+            _parseSrtContent(task, content, filePath);
             console.log('[SRT] ✅ loaded via FileReader, segments:', task.segments?.length);
             if (_batchTableState.visible) _renderBatchTable();
             if (typeof _renderTaskList === 'function') _renderTaskList();
@@ -21745,7 +21701,7 @@ function _readSrtViaElectronAPI(task, filePath) {
         try {
             const content = window.electronAPI.readFileText(filePath);
             if (content) {
-                _parseSrtContent(task, content);
+                _parseSrtContent(task, content, filePath);
                 console.log('[SRT] ✅ loaded via electronAPI:', filePath, 'segments:', task.segments?.length);
                 if (_batchTableState.visible) _renderBatchTable();
                 if (typeof _renderTaskList === 'function') _renderTaskList();
@@ -21758,13 +21714,14 @@ function _readSrtViaElectronAPI(task, filePath) {
     console.warn('[SRT] ❌ Failed to load SRT:', filePath);
 }
 
-function _parseSrtContent(task, content) {
+function _parseSrtContent(task, content, srtPath = '') {
     // parseSRT 定义在 reels-canvas-renderer.js，暴露在 window.parseSRT
     const parser = (typeof parseSRT === 'function') ? parseSRT : window.parseSRT;
     if (parser) {
         const rawSegs = parser(content).map(seg => ({ ...seg, _timeUnit: 'sec' }));
+        const effPath = srtPath || task?.srtPath || '';
         task.segments = window.ReelsSubtitleProcessor
-            ? ReelsSubtitleProcessor.srtToSegmentsWithWords(rawSegs)
+            ? (ReelsSubtitleProcessor.loadSegmentsFromSrtWithSidecar?.(rawSegs, effPath) || ReelsSubtitleProcessor.srtToSegmentsWithWords(rawSegs))
             : rawSegs;
         _rbtApplyPendingFirstSubtitleStyle(task);
     } else {
@@ -23000,8 +22957,29 @@ async function _batchAlignAllTasks(overrideForce = false) {
             console.log(`[BatchAlign] 实际送去识别的媒体源: ${taskName} -> ${audioPath}`);
             if (progressEl) progressEl.textContent = `🎙️ 识别源: ${taskName} · ${_shortName(audioPath)}`;
 
-            // 自动断行文案
+            // 自动断行文案 + 智能构建上下文提示热词（即使纯盲转听译也提取当前卡片标题与同行参考词汇引导 AI）
             const ownText = _rbtSmartLineBreak(getSourceText(task), lbMaxChars);
+            const _buildContextPromptHint = () => {
+                if (!strictRefind && ownText && ownText.trim()) return ownText.trim().slice(0, 500);
+                const hintParts = [];
+                const scrollTitle = _findBatchScrollOverlay(task)?.scroll_title || '';
+                const cardTitle = _findBatchTextCardOverlay(task)?.title_text || '';
+                const prayerTitle = _findTaskBranchOverlay(task, 'reels_prayer')?.title_text || '';
+                for (const piece of [scrollTitle, cardTitle, prayerTitle, task?.txtContent, task?.ttsText]) {
+                    const clean = String(piece || '').replace(/\s+/g, ' ').trim();
+                    if (clean && clean !== '滚动文字内容 第二行文字 第三行文字 第四行文字 第五行文字') {
+                        hintParts.push(clean);
+                    }
+                }
+                if (hintParts.length === 0 && Array.isArray(sourceTextCandidates) && sourceTextCandidates.length > 0) {
+                    for (let ci = 0; ci < Math.min(3, sourceTextCandidates.length); ci++) {
+                        const cText = String(sourceTextCandidates[ci]?.sourceText || '').replace(/\s+/g, ' ').trim();
+                        if (cText) hintParts.push(cText.slice(0, 140));
+                    }
+                }
+                return hintParts.join(' | ').slice(0, 500);
+            };
+            const smartPromptHint = _buildContextPromptHint();
             // “重新查找”时不能先拿本行文案继续生成。文案顺序可能已经乱了，
             // 必须把本行当作未知来源，只从整张表的候选池中重新命中。
             let sourceText = (strictRefind && autoDetect) ? '' : ownText;
@@ -23051,7 +23029,9 @@ async function _batchAlignAllTasks(overrideForce = false) {
                     body: JSON.stringify({
                         audio_path: audioPath,
                         source_text: sourceText,
-                        prompt_hint: (!strictRefind && ownText) ? ownText : undefined,
+                        prompt_hint: smartPromptHint || undefined,
+                        align_source: alignSource,
+                        blind_mode: !String(sourceText || '').trim() && !(useAutoCandidates && sourceTextCandidates.length > 0),
                         source_text_candidates: useAutoCandidates ? sourceTextCandidates : undefined,
                         require_auto_source_match: requireAutoSourceMatch,
                         language: language,
@@ -23567,9 +23547,16 @@ async function _batchAlignAllTasks(overrideForce = false) {
                 const srtPlainText = _extractPlainTextFromSrtContent(srtContent);
                 finalSrtPlainText = srtPlainText;
                 const rawSegs = (typeof parseSRT === 'function' ? parseSRT(srtContent) : []).map(seg => ({ ...seg, _timeUnit: 'sec' }));
-                task.segments = window.ReelsSubtitleProcessor
-                    ? ReelsSubtitleProcessor.srtToSegmentsWithWords(rawSegs)
-                    : rawSegs;
+                if (Array.isArray(data.word_segments) && data.word_segments.length > 0) {
+                    const wordSegs = data.word_segments.map(seg => ({ ...seg, _timeUnit: 'sec' }));
+                    task.segments = window.ReelsSubtitleProcessor
+                        ? ReelsSubtitleProcessor.srtToSegmentsWithWords(wordSegs)
+                        : wordSegs;
+                } else {
+                    task.segments = window.ReelsSubtitleProcessor
+                        ? (ReelsSubtitleProcessor.loadSegmentsFromSrtWithSidecar?.(rawSegs, srtFile) || ReelsSubtitleProcessor.srtToSegmentsWithWords(rawSegs))
+                        : rawSegs;
+                }
                 _rbtApplyPendingFirstSubtitleStyle(task);
 
                 // 当目标列（如滚动字幕正文）为空并走听译对齐时，自动将听译/SRT文案回填到所选列
@@ -23760,12 +23747,12 @@ window.showAlignModelGuideModal = function showAlignModelGuideModal() {
 
                 <div style="padding:12px 14px;border-radius:10px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.3);">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-                        <div style="font-weight:700;font-size:14px;color:#7dd3fc;">🎵 2. Groq · Whisper-Large-V3-Turbo（音乐/歌唱 & 通用极速）</div>
+                        <div style="font-weight:700;font-size:14px;color:#7dd3fc;">🎵 2. Groq · Whisper-Large-V3 满血版（高精度抗BGM / 滚动听译首选）</div>
                         <button data-pick="groq" style="background:rgba(56,189,248,0.2);color:#bae6fd;border:1px solid rgba(56,189,248,0.4);padding:5px 14px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">${currentModel === 'groq' ? '✅ 当前已选' : '选用此模型'}</button>
                     </div>
                     <div style="font-size:12px;color:#ddd;line-height:1.6;margin-top:6px;">
-                        • <b>核心优点</b>：OpenAI Whisper V3 Turbo 架构，<b>抗背景音乐/伴奏干扰能力极强</b>，支持歌词 Prompt 引导，响应速度极快（1~3 秒），每天免费 2,000 次额度。<br>
-                        • <b>适用场景</b>：唱歌 MV、带 BGM 的口播、多语言混合视频（建议并发 3~5 路）。
+                        • <b>核心优点</b>：完整 32 层 OpenAI Whisper Large-V3 满血解码器 + 零温度防幻觉，<b>抗背景音乐/钢琴圣咏/雨声干扰极强</b>，支持标题与热词引导，逐词毫秒级时间戳精准对齐。<br>
+                        • <b>适用场景</b>：滚动祷告卡听译、带 BGM 的口播、唱歌 MV、多语言视频（限流时自动平滑回退 Turbo）。
                     </div>
                 </div>
 
@@ -28971,6 +28958,13 @@ async function _applyDownloadedCloudProjectToBatchTable(rawProject, savedPath = 
     if (!rawProject || typeof rawProject !== 'object') {
         throw new Error('工程数据为空或格式无效');
     }
+    if (options && (options.cloudUrl || options.cloudKey)) {
+        _markCloudEntryAcknowledgedByUser({
+            url: options.cloudUrl || '',
+            key: options.cloudKey || '',
+            date: options.entryDate || '',
+        });
+    }
     const fallbackName = String(projectLabel || (savedPath ? savedPath.split(/[/\\]/).pop().replace(/\.(json|vktpl)$/i, '') : '云端每日工程')).trim() || '云端每日工程';
     const data = _normalizeImportedProjectPayload(rawProject, fallbackName);
     if (!data || !Array.isArray(data.tabs) || data.tabs.length === 0) {
@@ -30865,7 +30859,11 @@ function _isCloudEntryUpdatedRemotely(entry = {}, loc = null) {
     if (remHash && locHash && remHash !== locHash) return true;
     const remMod = String(entry.remote_modified || '').trim();
     const locMod = String(loc.remote_modified || '').trim();
-    if (remMod && locMod && remMod !== locMod) return true;
+    if (remMod && locMod && remMod !== locMod) {
+        const isClockOnly = s => /^\d{1,2}:\d{2}(?:\s*[AP]M)?$/i.test(s);
+        const isCalendarDayOnly = s => /^(?:\d{1,2}月\d{1,2}日|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2})$/i.test(s);
+        if (!(isClockOnly(locMod) && isCalendarDayOnly(remMod))) return true;
+    }
     const remUpdated = entry.updated_at ? Date.parse(entry.updated_at) : NaN;
     const locSynced = loc.synced_at ? Date.parse(loc.synced_at) : NaN;
     if (Number.isFinite(remUpdated) && Number.isFinite(locSynced) && remUpdated > locSynced + 2000) {
@@ -30897,6 +30895,72 @@ function _setCloudToolbarUpdateBadge(count = 0, newestLabel = '') {
     }
 }
 
+const _CLOUD_ACK_STORAGE_KEY = 'vk_cloud_acknowledged_keys_v1';
+
+function _resolveCloudAckKey(entry = {}, loc = null) {
+    const rawUrl = String(entry?.url || entry?.drive_url || loc?.resolved_url || loc?.url || '').trim();
+    if (rawUrl && typeof _extractCloudSourceKey === 'function') {
+        const k = _extractCloudSourceKey(rawUrl);
+        if (k) return k;
+    }
+    return String(entry?.key || loc?.key || entry?.id || rawUrl || '').trim();
+}
+
+function _resolveCloudAckRevision(entry = {}, loc = null) {
+    return String(entry?.content_hash || loc?.content_hash || entry?.date || loc?.date || '1').trim() || '1';
+}
+
+function _readCloudAckMap() {
+    try {
+        if (typeof localStorage === 'undefined') return {};
+        const raw = localStorage.getItem(_CLOUD_ACK_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+    } catch (_) {
+        return {};
+    }
+}
+
+function _markCloudEntryAcknowledgedByUser(entry = {}, loc = null) {
+    const k = _resolveCloudAckKey(entry, loc);
+    if (!k) return;
+    try {
+        if (typeof localStorage === 'undefined') return;
+        const map = _readCloudAckMap();
+        map[k] = _resolveCloudAckRevision(entry, loc);
+        const keys = Object.keys(map);
+        if (keys.length > 80) {
+            for (let i = 0; i < keys.length - 80; i++) delete map[keys[i]];
+        }
+        localStorage.setItem(_CLOUD_ACK_STORAGE_KEY, JSON.stringify(map));
+    } catch (_) {}
+}
+
+function _hasUserOpenedOrAcknowledgedCloudEntry(entry = {}, loc = null) {
+    if (!entry) return true;
+    if (loc && loc.user_opened_at && !_isCloudEntryUpdatedRemotely(entry, loc)) {
+        return true;
+    }
+    const rawUrl = String(entry?.url || entry?.drive_url || loc?.url || '').trim();
+    if (typeof _findExistingTabsForCloudEntry === 'function') {
+        const chk = _findExistingTabsForCloudEntry({ ...entry, ...(loc || {}), url: rawUrl });
+        if (Array.isArray(chk?.matchedTabs) && chk.matchedTabs.length > 0) {
+            return true;
+        }
+    }
+    const k = _resolveCloudAckKey(entry, loc);
+    if (k) {
+        const map = _readCloudAckMap();
+        if (map[k]) {
+            const curRev = _resolveCloudAckRevision(entry, loc);
+            if (map[k] === curRev || map[k] === '1' || (!entry?.content_hash && !loc?.content_hash)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 window.reelsRefreshCloudUpdateBadgeFromState = async function(cfgOverride = null, localRegOverride = null) {
     let cfg = cfgOverride && typeof cfgOverride === 'object' ? { ...cfgOverride } : null;
     let localItems = Array.isArray(localRegOverride?.items) ? localRegOverride.items : null;
@@ -30913,8 +30977,10 @@ window.reelsRefreshCloudUpdateBadgeFromState = async function(cfgOverride = null
         : [];
     const entries = rawEntries.filter(rem => rem && !_isIgnoredCloudPathUi(rem, cfg?.ignore_folder_keywords));
     const safeLocal = Array.isArray(localItems) ? localItems : [];
+    const newestDate = String(entries[0]?.date || '').trim();
     const unsyncedEntries = [];
     const updatedEntries = [];
+    const unopenedReadyEntries = [];
     for (const rem of entries) {
         if (!rem) continue;
         const loc = _matchCloudEntryToLocalRegistry(rem, safeLocal);
@@ -30922,17 +30988,24 @@ window.reelsRefreshCloudUpdateBadgeFromState = async function(cfgOverride = null
             unsyncedEntries.push(rem);
         } else if (_isCloudEntryUpdatedRemotely(rem, loc)) {
             updatedEntries.push(rem);
+        } else {
+            const isNewestBatch = (newestDate && String(rem.date || '').trim() === newestDate) || rem === entries[0];
+            const isPrefetchedUnopened = loc.last_action === 'auto_prefetched' || isNewestBatch;
+            if (isPrefetchedUnopened && !_hasUserOpenedOrAcknowledgedCloudEntry(rem, loc)) {
+                unopenedReadyEntries.push(rem);
+            }
         }
     }
-    const newestEntry = entries[0] || null;
+    const newestEntry = unopenedReadyEntries[0] || unsyncedEntries[0] || updatedEntries[0] || entries[0] || null;
     const newestLoc = newestEntry ? _matchCloudEntryToLocalRegistry(newestEntry, safeLocal) : null;
-    const pendingCount = unsyncedEntries.length + updatedEntries.length;
+    const pendingCount = unsyncedEntries.length + updatedEntries.length + unopenedReadyEntries.length;
     const newestLabel = newestEntry ? [newestEntry.date, newestEntry.title].filter(Boolean).join(' ') : '';
     _setCloudToolbarUpdateBadge(pendingCount, newestLabel);
     return {
         pendingCount,
         unsyncedEntries,
         updatedEntries,
+        unopenedReadyEntries,
         newestEntry,
         newestLoc,
         entries,
@@ -30945,9 +31018,11 @@ function _showCloudUpdateNotificationBanner({
     newestLoc = null,
     unsyncedEntries = [],
     updatedEntries = [],
+    unopenedReadyEntries = [],
     localItems = [],
     unsyncedCount = 0,
     updatedCount = 0,
+    unopenedReadyCount = 0,
     autoCachedNow = 0,
     cfg = {},
     forceBanner = false,
@@ -30991,6 +31066,7 @@ function _showCloudUpdateNotificationBanner({
         seenPoolUrls.add(u);
         poolCandidates.push(entry);
     };
+    for (const e of (Array.isArray(unopenedReadyEntries) ? unopenedReadyEntries : [])) pushPoolItem(e);
     for (const e of (Array.isArray(unsyncedEntries) ? unsyncedEntries : [])) pushPoolItem(e);
     for (const e of (Array.isArray(updatedEntries) ? updatedEntries : [])) pushPoolItem(e);
     if (poolCandidates.length === 0) pushPoolItem(newestEntry);
@@ -31013,7 +31089,7 @@ function _showCloudUpdateNotificationBanner({
         const chk = _findExistingTabsForCloudEntry({ ...g.items[0].entry, ...(g.items[0].loc || {}), url: u });
         return chk.matchedTabs.length > 0;
     });
-    if (allOpen && unsyncedCount === 0 && updatedCount === 0 && !forceBanner) {
+    if (allOpen && unsyncedCount === 0 && updatedCount === 0 && unopenedReadyCount === 0 && !forceBanner) {
         return false;
     }
 
@@ -31022,7 +31098,7 @@ function _showCloudUpdateNotificationBanner({
             const top = g.items[0];
             return `${g.id}:${top.entry.id || top.entry.url || ''}:${top.entry.date || ''}:${top.entry.content_hash || top.entry.remote_modified || top.entry.updated_at || ''}:${extractIntroNote(top.entry, top.loc)}`;
         }),
-        unsyncedCount,
+        unsyncedCount + unopenedReadyCount,
         updatedCount,
     ].join('|');
 
@@ -31052,6 +31128,7 @@ function _showCloudUpdateNotificationBanner({
             || '云端最新日期贴（点开自动还原原标签命名）';
         const statusParts = [];
         if (autoCachedNow > 0 || cached) statusParts.push('✨ 已后台预下载就绪（点开秒用）');
+        if (unopenedReadyCount > 0 && unsyncedCount === 0) statusParts.push(`${unopenedReadyCount} 个新日期贴待查看`);
         if (unsyncedCount > 0) statusParts.push(`${unsyncedCount} 个新项目待加载`);
         if (updatedCount > 0) statusParts.push(`${updatedCount} 个云端原版有更新`);
         const statusLine = statusParts.join(' · ') || '检测到云端发布了新工程';
@@ -31143,7 +31220,7 @@ function _showCloudUpdateNotificationBanner({
                 📁 存新文件夹打开(不改云端)
             </button>
             <button type="button" id="vk-cloud-banner-open-mgr" style="padding:5px 9px;font-size:11.5px;font-weight:600;background:rgba(14,165,233,0.2);border:1px solid rgba(56,189,248,0.5);color:#bae6fd;border-radius:6px;cursor:pointer;">
-                ☁️ 选稿(${Math.max(1, unsyncedCount + updatedCount)})
+                ☁️ 选稿(${Math.max(1, unsyncedCount + updatedCount + unopenedReadyCount)})
             </button>
             <button type="button" id="vk-cloud-banner-later" style="margin-left:auto;padding:5px 8px;font-size:11px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.15);color:#cbd5e1;border-radius:6px;cursor:pointer;">
                 稍后
@@ -31315,8 +31392,14 @@ function _showCloudUpdateNotificationBanner({
 
     if (document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
         try {
+            const notifyStatusParts = [];
+            const isTopCached = Boolean(newestLoc && newestLoc.local_json_path);
+            if (autoCachedNow > 0 || isTopCached) notifyStatusParts.push('已后台预下载就绪，点开秒用');
+            if (unsyncedCount + unopenedReadyCount > 0) notifyStatusParts.push(`${unsyncedCount + unopenedReadyCount} 个新日期贴待查看`);
+            if (updatedCount > 0) notifyStatusParts.push(`${updatedCount} 个云端有更新`);
+            const notifySummary = notifyStatusParts.join(' · ') || '检测到云端发布了新日期贴';
             const n = new Notification('☁️ VideoKit 云端日期贴更新', {
-                body: `${newestEntry.date ? `[${newestEntry.date}] ` : ''}${newestEntry.title || '最新每日工程'} · ${statusLine}`,
+                body: `${newestEntry.date ? `[${newestEntry.date}] ` : ''}${newestEntry.title || '最新每日工程'} · ${notifySummary}`,
                 silent: false,
             });
             n.onclick = () => {
@@ -31464,6 +31547,7 @@ window.reelsAutoSyncLatestCloudProjectToLibrary = async function(cfgOverride = n
                     local_material_root: matRoot,
                     persist_local: true,
                     force_reset: Boolean(remoteChanged),
+                    auto_prefetch: true,
                 }),
             });
             const dlData = await dlResp?.json?.().catch(() => null);
@@ -31649,15 +31733,18 @@ window.reelsCheckCloudProjectUpdates = async function(options = {}) {
 
             const badgeState = await window.reelsRefreshCloudUpdateBadgeFromState(cfg);
             const autoDownloaded = Number(autoSyncRes?.downloaded || 0);
+            const unopenedReadyCount = Array.isArray(badgeState.unopenedReadyEntries) ? badgeState.unopenedReadyEntries.length : 0;
             if ((cfg.auto_check_updates !== false || options.forceBanner) && badgeState.newestEntry && (badgeState.pendingCount > 0 || autoDownloaded > 0 || remoteSingleChanged)) {
                 _showCloudUpdateNotificationBanner({
                     newestEntry: badgeState.newestEntry,
                     newestLoc: badgeState.newestLoc,
                     unsyncedEntries: badgeState.unsyncedEntries,
                     updatedEntries: badgeState.updatedEntries,
+                    unopenedReadyEntries: badgeState.unopenedReadyEntries || [],
                     localItems: badgeState.localItems,
                     unsyncedCount: badgeState.unsyncedEntries.length,
                     updatedCount: badgeState.updatedEntries.length,
+                    unopenedReadyCount,
                     autoCachedNow: autoDownloaded,
                     cfg,
                     forceBanner: Boolean(options.forceBanner || remoteSingleChanged),
@@ -31671,6 +31758,7 @@ window.reelsCheckCloudProjectUpdates = async function(options = {}) {
                 pendingCount: badgeState.pendingCount,
                 unsyncedCount: badgeState.unsyncedEntries.length,
                 updatedCount: badgeState.updatedEntries.length,
+                unopenedReadyCount,
                 autoDownloaded,
                 newestDate: badgeState.newestEntry?.date || '',
             };
@@ -31680,6 +31768,34 @@ window.reelsCheckCloudProjectUpdates = async function(options = {}) {
     })();
 
     return _cloudUpdateCheckPromise;
+};
+
+window.reelsMaybeSurfaceUnreadCloudBanner = async function() {
+    try {
+        if (typeof document !== 'undefined' && document.getElementById('vk-cloud-update-banner')) return false;
+        if (typeof apiFetch !== 'function' || typeof window.reelsRefreshCloudUpdateBadgeFromState !== 'function') return false;
+        const resp = await apiFetch('settings/cloud-hub').catch(() => null);
+        const cfg = resp?.ok ? await resp.json().catch(() => null) : null;
+        if (!cfg || cfg.auto_check_updates === false) return false;
+        const badgeState = await window.reelsRefreshCloudUpdateBadgeFromState(cfg);
+        if (badgeState.newestEntry && badgeState.pendingCount > 0) {
+            return _showCloudUpdateNotificationBanner({
+                newestEntry: badgeState.newestEntry,
+                newestLoc: badgeState.newestLoc,
+                unsyncedEntries: badgeState.unsyncedEntries,
+                updatedEntries: badgeState.updatedEntries,
+                unopenedReadyEntries: badgeState.unopenedReadyEntries || [],
+                localItems: badgeState.localItems,
+                unsyncedCount: badgeState.unsyncedEntries.length,
+                updatedCount: badgeState.updatedEntries.length,
+                unopenedReadyCount: Array.isArray(badgeState.unopenedReadyEntries) ? badgeState.unopenedReadyEntries.length : 0,
+                autoCachedNow: 0,
+                cfg,
+                forceBanner: false,
+            });
+        }
+    } catch (_) {}
+    return false;
 };
 
 window.reelsMaybeCheckCloudUpdatesOnFocus = function() {

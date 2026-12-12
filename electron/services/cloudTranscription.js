@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const https = require('https');
-const { extractAudioFromVideo, splitAudioOnSilence } = require('./gladia');
+const { extractAudioFromVideo, splitAudioOnSilence, extractPromptVocabularyTerms } = require('./gladia');
 const gladiaService = require('./gladia');
 const settings = require('./settings');
 
@@ -382,13 +382,14 @@ async function transcribeSegment(provider, filePath, key, language, signal, meta
 
     const promptHint = String(meta.promptHint || '').trim().slice(0, 600);
     const musicMode = !!meta.musicMode;
-    const preferFullWhisperV3 = provider === 'groq' && Boolean(iso && LOW_RESOURCE_WHISPER_CODES.has(iso));
+    const isLowResourceLang = Boolean(iso && LOW_RESOURCE_WHISPER_CODES.has(iso));
+    const preferFullWhisperV3 = provider === 'groq' && meta.useTurboOnly !== true;
     const deepgramModel = DEEPGRAM_NOVA2_ONLY_CODES.has(iso) ? 'nova-2' : 'nova-3';
     const baseModelName = provider === 'deepgram'
         ? deepgramModel
         : (provider === 'groq' ? (preferFullWhisperV3 ? 'whisper-large-v3' : 'whisper-large-v3-turbo') : 'whisper');
-    const modelName = (provider === 'groq' && (musicMode || promptHint || preferFullWhisperV3))
-        ? `${baseModelName} (${[musicMode ? 'MV歌唱增强' : '', preferFullWhisperV3 ? '小语种高精度' : '', (!musicMode && promptHint) ? '词汇引导' : ''].filter(Boolean).join('·')})`
+    const modelName = (provider === 'groq' && (musicMode || promptHint || isLowResourceLang || preferFullWhisperV3))
+        ? `${baseModelName} (${[musicMode ? 'MV歌唱增强' : '高精度v3', isLowResourceLang ? '小语种增强' : '', promptHint ? '词汇引导' : ''].filter(Boolean).join('·')})`
         : baseModelName;
 
     const record = {
@@ -422,10 +423,11 @@ async function transcribeSegment(provider, filePath, key, language, signal, meta
             const whisperIso = (iso && WHISPER_OFFICIAL_CODES.has(iso)) ? iso : '';
             const runGroqWithModel = async (groqModel) => {
                 const form = multipart(filePath, {
-                    // Groq 已于 2025-08-23 下线 distil-whisper-large-v3-en；
-                    // 小语种优先调用完整 32 层解码器 whisper-large-v3，主流语种及回退使用 whisper-large-v3-turbo。
+                    // 默认全面优先调用完整 32 层高精度解码器 whisper-large-v3 + temperature=0 防幻觉；
+                    // 仅在满血模型限流或临时不可用时平滑回退 whisper-large-v3-turbo。
                     model: groqModel,
                     response_format: 'verbose_json',
+                    temperature: '0',
                     'timestamp_granularities[]': 'word',
                     ...(whisperIso ? { language: whisperIso } : {}),
                     ...(promptHint ? { prompt: promptHint } : {}),
@@ -471,16 +473,42 @@ async function transcribeSegment(provider, filePath, key, language, signal, meta
                 throw new Error(`Deepgram 暂不支持语种「${language || iso}」，请自动切换至 Groq Whisper 或 Gladia`);
             }
             const body = fs.readFileSync(filePath);
-            const query = new URLSearchParams({
-                model: deepgramModel,
-                ...(iso ? { language: iso } : { detect_language: 'true' }),
-                smart_format: 'true',
-                punctuate: 'true',
-            });
-            const data = parseResponse('deepgram', await request({
-                url: `https://api.deepgram.com/v1/listen?${query.toString()}`,
-                headers: { Authorization: `Token ${key}`, 'Content-Type': 'audio/wav', 'Content-Length': body.length }, body, signal,
-            }));
+            const dgKeyterms = typeof extractPromptVocabularyTerms === 'function'
+                ? extractPromptVocabularyTerms(promptHint, 25)
+                : [];
+            const runDeepgram = async (includeKeyterms) => {
+                const query = new URLSearchParams({
+                    model: deepgramModel,
+                    ...(iso ? { language: iso } : { detect_language: 'true' }),
+                    smart_format: 'true',
+                    punctuate: 'true',
+                });
+                if (includeKeyterms && dgKeyterms.length > 0) {
+                    if (deepgramModel === 'nova-3') {
+                        for (const term of dgKeyterms) query.append('keyterm', term);
+                    } else {
+                        for (const term of dgKeyterms) query.append('keywords', `${term}:1.5`);
+                    }
+                }
+                return parseResponse('deepgram', await request({
+                    url: `https://api.deepgram.com/v1/listen?${query.toString()}`,
+                    headers: { Authorization: `Token ${key}`, 'Content-Type': 'audio/wav', 'Content-Length': body.length }, body, signal,
+                }));
+            };
+            let data;
+            if (dgKeyterms.length > 0) {
+                try {
+                    data = await runDeepgram(true);
+                } catch (dgErr) {
+                    if (signal?.aborted || isRateLimitError(dgErr) || Number(dgErr?.status) === 401 || Number(dgErr?.status) === 403) {
+                        throw dgErr;
+                    }
+                    console.warn(`[云端转录] Deepgram 热词参数在该语种下不受支持 (${dgErr.message})，自动回退标准识别`);
+                    data = await runDeepgram(false);
+                }
+            } else {
+                data = await runDeepgram(false);
+            }
             const alternative = data.results?.channels?.[0]?.alternatives?.[0] || {};
             const { refineNoSpaceWordTimestamps } = _getSubtitleUtils();
             const dgWords = refineNoSpaceWordTimestamps(Array.isArray(alternative.words) ? alternative.words : [], iso || language);

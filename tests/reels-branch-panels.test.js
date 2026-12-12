@@ -8,7 +8,7 @@ const vm = require('node:vm');
 
 const branchMod = require('../src/reels-branch-panels');
 
-test('Inspector top bar exposes 💬 小话视频 and 🙏 Reels branch tabs while keeping 🖼️ 覆层 intact', () => {
+test('💬 小话视频 and 🙏 Reels branch tabs, preview toggles & batch-table columns are cleanly unmounted while keeping 🖼️ 覆层 and archived preset engine intact', () => {
     const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.html'), 'utf8');
     const batchReelsSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'batch-reels.js'), 'utf8');
     const previewV2Src = fs.readFileSync(path.join(__dirname, '..', 'src', 'reels-preview-v2.js'), 'utf8');
@@ -16,51 +16,36 @@ test('Inspector top bar exposes 💬 小话视频 and 🙏 Reels branch tabs whi
     const batchTableSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'reels-batch-table.js'), 'utf8');
 
     assert.ok(html.includes(`data-tab="overlay"`), 'Original 🖼️ 覆层 tab must remain');
-    assert.ok(html.includes(`data-tab="xiaohua"`), 'Branch 1 💬 小话视频 tab must be present');
-    assert.ok(html.includes(`data-tab="prayer"`), 'Branch 2 🙏 Reels tab must be present');
-    assert.ok(html.includes(`id="reels-xiaohua-panel-root"`), 'Xiaohua panel mount root must exist');
-    assert.ok(html.includes(`id="reels-prayer-panel-root"`), 'Prayer card panel mount root must exist');
-    assert.ok(html.includes(`<script src="reels-branch-panels.js"></script>`), 'reels-branch-panels.js script tag must be included');
-    assert.ok(batchReelsSrc.includes('new window.ReelsXiaohuaPanel('), 'batch-reels.js must instantiate ReelsXiaohuaPanel');
-    assert.ok(batchReelsSrc.includes('new window.ReelsPrayerCardPanel('), 'batch-reels.js must instantiate ReelsPrayerCardPanel');
+    assert.ok(!html.includes(`data-tab="xiaohua"`), '💬 小话视频 tab must be unmounted from top inspector bar');
+    assert.ok(!html.includes(`data-tab="prayer"`), '🙏 Reels tab must be unmounted from top inspector bar');
+    assert.ok(!html.includes(`id="reels-xiaohua-toggle"`), '#reels-xiaohua-toggle must be removed from preview bar');
+    assert.ok(!html.includes(`id="reels-prayer-toggle"`), '#reels-prayer-toggle must be removed from preview bar');
+    assert.ok(!/<input[^>]*data-role="xiaohua"/i.test(previewV2Src), 'PreviewV2 xiaohua toggle must be removed');
+    assert.ok(!/<input[^>]*data-role="prayer"/i.test(previewV2Src), 'PreviewV2 prayer toggle must be removed');
 
-    // 1) Independent display toggles MUST be unchecked by default ("默认不打勾显示，单独呈现")
-    const xhToggleMatch = html.match(/<input[^>]*id="reels-xiaohua-toggle"[^>]*>/);
-    const prToggleMatch = html.match(/<input[^>]*id="reels-prayer-toggle"[^>]*>/);
-    assert.ok(xhToggleMatch, '#reels-xiaohua-toggle must exist in preview bar');
-    assert.ok(prToggleMatch, '#reels-prayer-toggle must exist in preview bar');
-    assert.ok(!/\bchecked\b/i.test(xhToggleMatch[0]), '#reels-xiaohua-toggle MUST be unchecked by default');
-    assert.ok(!/\bchecked\b/i.test(prToggleMatch[0]), '#reels-prayer-toggle MUST be unchecked by default');
-
-    const v2XhMatch = previewV2Src.match(/<input[^>]*data-role="xiaohua"[^>]*>/);
-    const v2PrMatch = previewV2Src.match(/<input[^>]*data-role="prayer"[^>]*>/);
-    assert.ok(v2XhMatch && !/\bchecked\b/i.test(v2XhMatch[0]), 'PreviewV2 xiaohua toggle MUST be unchecked by default');
-    assert.ok(v2PrMatch && !/\bchecked\b/i.test(v2PrMatch[0]), 'PreviewV2 prayer toggle MUST be unchecked by default');
-
-    // 2) Filter isolation from regular 🖼️ 覆层 (showOverlay)
+    // Archived branch layers remain strictly suppressed in preview/export & hidden from 🖼️ 覆层 list
     assert.ok(
         batchReelsSrc.includes(`if (ov._branch_kind === 'xiaohua') return !ov.disabled && Boolean(showXiaohua);`) &&
         batchReelsSrc.includes(`if (ov._branch_kind === 'reels_prayer') return !ov.disabled && Boolean(showPrayer);`),
-        '_getTaskRenderOverlays must gate xiaohua & reels_prayer strictly by their own independent toggles, decoupled from showOverlay'
+        '_getTaskRenderOverlays must keep branch overlays gated off'
     );
     assert.ok(
         ovPanelSrc.includes(`ov._branch_kind !== 'xiaohua' && ov._branch_kind !== 'reels_prayer'`),
-        'ReelsOverlayPanel._refreshList must hide xiaohua & reels_prayer from 🖼️ 覆层 list'
+        'ReelsOverlayPanel._refreshList must keep archived branch overlays hidden from 🖼️ 覆层 list'
     );
 
-    // 3) Batch Table standalone body content columns ("批量表格也单独给他一个正文内容")
-    for (const token of [
-        'rbt-col-xiaohua-body',
-        'data-paste-col="xiaohua_body"',
-        'rbt-xiaohua-body-input',
-        'rbt-col-prayer-title',
-        'rbt-col-prayer-body',
-        'data-paste-col="prayer_body"',
-        'rbt-prayer-body-input',
+    // Batch Table headers, cells & scene presets no longer render the 4 archived branch columns
+    for (const removedToken of [
+        '<th class="rbt-col-xiaohua-body',
+        '<th class="rbt-col-prayer-title',
+        '<th class="rbt-col-prayer-body',
+        '<th class="rbt-col-prayer-footer',
+        '<td class="rbt-col-xiaohua-body',
+        '<td class="rbt-col-prayer-body',
         `name: '💬 小话视频'`,
         `name: '🙏 Reels祷告卡'`,
     ]) {
-        assert.ok(batchTableSrc.includes(token), `reels-batch-table.js must include standalone column / scene token: ${token}`);
+        assert.ok(!batchTableSrc.includes(removedToken), `reels-batch-table.js must not render removed branch column/preset: ${removedToken}`);
     }
 });
 

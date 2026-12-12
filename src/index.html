@@ -333,7 +333,7 @@
                 <label>听译/识别模型:</label>
                 <select id="subtitle-align-model" class="select" style="min-width:320px;max-width:100%;background:rgba(168,85,247,0.12);border-color:rgba(168,85,247,0.4);color:#e9d5ff;font-weight:600;" onchange="localStorage.setItem('rbt_align_model', this.value); var r=document.getElementById('rbt-align-model'); if(r)r.value=this.value;">
                   <option value="music_mv">🎸 音乐MV专享 (Groq+歌词引导+人声提纯 · 唱歌伴奏首选)</option>
-                  <option value="groq">🎵 Groq · Whisper-V3-Turbo (抗伴奏强 · 极速 · 支持歌词引导)</option>
+                  <option value="groq">🎵 Groq · Whisper-Large-V3 满血版 (高精度抗BGM · 支持热词引导)</option>
                   <option value="gladia">🎤 Gladia · Whisper增强版 (歌曲/多语种稳健 · 时间戳高精)</option>
                   <option value="deepgram">🎙️ Deepgram · Nova-3 (纯人声口播极速50并发 · 伴奏易吞词)</option>
                   <option value="auto" selected>⚙️ 跟随总设置默认平台</option>
@@ -5054,7 +5054,7 @@
                     <div class="reels-dropdown-item" onclick="reelsExportSRT()">💾 导出SRT</div>
                     <select id="reels-align-model" class="select" style="font-size:11px;width:calc(100% - 24px);margin:2px 12px;" onchange="localStorage.setItem('rbt_align_model', this.value); var r=document.getElementById('rbt-align-model'); if(r)r.value=this.value;">
                       <option value="music_mv">🎸 音乐MV专享 (Groq+歌词引导)</option>
-                      <option value="groq">🎵 Groq Whisper (抗伴奏·极速)</option>
+                      <option value="groq">🎵 Groq Whisper-V3 满血高精度 (抗伴奏)</option>
                       <option value="gladia">🎤 Gladia Whisper (歌曲稳健)</option>
                       <option value="deepgram">🎙️ Deepgram Nova-3 (纯人声口播)</option>
                       <option value="auto" selected>⚙️ 跟随设置默认</option>
@@ -5150,8 +5150,8 @@
                     <span style="font-size:10px;">全选导出</span>
                   </label>
                   <span style="flex:1;"></span>
-                  <button id="reels-batch-duplicate-btn" class="btn" style="font-size:10px;padding:2px 6px;background:rgba(124,92,255,0.15);color:#c4b5fd;border:1px solid rgba(124,92,255,0.35);border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;gap:2px;white-space:nowrap;" onclick="reelsDuplicateSelectedTasks()" title="将当前勾选的所有任务批量复制为副本新版本">📋 复制</button>
-                  <button id="reels-batch-delete-btn" class="btn" style="font-size:10px;padding:2px 6px;background:rgba(239,68,68,0.15);color:#fca5a5;border:1px solid rgba(239,68,68,0.35);border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;gap:2px;white-space:nowrap;" onclick="reelsRemoveSelectedTasks()" title="批量删除当前勾选的所有任务">🗑 删除已选</button>
+                  <button id="reels-batch-duplicate-btn" class="btn" style="font-size:10px;padding:2px 6px;background:var(--vk-violet-bg);color:var(--vk-violet-fg);border:1px solid var(--vk-violet-border);border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;gap:2px;white-space:nowrap;" onclick="reelsDuplicateSelectedTasks()" title="将当前勾选的所有任务批量复制为副本新版本">📋 复制</button>
+                  <button id="reels-batch-delete-btn" class="btn" style="font-size:10px;padding:2px 6px;background:var(--vk-rose-bg);color:var(--vk-rose-fg);border:1px solid var(--vk-rose-border);border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;gap:2px;white-space:nowrap;" onclick="reelsRemoveSelectedTasks()" title="批量删除当前勾选的所有任务">🗑 删除已选</button>
                   <span id="reels-export-selected-count" style="font-size:10px;color:var(--accent,#7b8bef);font-weight:600;" title="已选中导出的任务数"></span>
                 </div>
                 <div style="flex-shrink:0;display:flex;align-items:center;gap:5px;padding:4px 10px;border-bottom:1px solid var(--border-color);font-size:10px;background:rgba(0,0,0,.08);">
@@ -5190,9 +5190,7 @@
                 <!-- Inspector Tab 栏 -->
                 <div class="inspector-tabs" style="display:flex; flex-wrap:wrap; gap:2px 4px; padding:2px 4px 0; flex-shrink:0; background:var(--bg-titlebar); border-bottom:1px solid var(--border-color);">
                   <button class="inspector-tab active" data-tab="subtitle" onclick="reelsInspectorSwitch('subtitle',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:var(--text-secondary); font-size:11px; font-weight:600; cursor:pointer; border-bottom:2px solid var(--accent); white-space:nowrap;">T 字幕</button>
-                  <button class="inspector-tab" data-tab="overlay" onclick="reelsInspectorSwitch('overlay',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:var(--text-secondary); font-size:11px; font-weight:600; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="传统多层覆层与滚动字幕老项目专区">🖼️ 覆层</button>
-                  <button class="inspector-tab" data-tab="xiaohua" onclick="reelsInspectorSwitch('xiaohua',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#fbbf24; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="分支1：小话视频独立工作台（单句奶油连体圆角框、重点词深红高亮、一键套模板与自动配语音）">💬 小话视频</button>
-                  <button class="inspector-tab" data-tab="prayer" onclick="reelsInspectorSwitch('prayer',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#c4b5fd; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="分支2：Reels 祷告卡片独立工作台（标题+正文+结尾三段式结构化祈祷卡、专属卡片库与批量拆卡）">🙏 Reels</button>
+                  <button class="inspector-tab" data-tab="overlay" onclick="reelsInspectorSwitch('overlay',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:var(--text-secondary); font-size:11px; font-weight:600; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="多层覆层卡片与滚动字幕工作台">🖼️ 覆层</button>
                   <button class="inspector-tab" data-tab="decor" onclick="reelsInspectorSwitch('decor',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#fde68a; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="独立调节 63 款动态护脸边框、神圣光环粒子、黑色氛围模板、电影颗粒与圣诞装饰">✨ 点缀与颗粒</button>
                   <button class="inspector-tab" data-tab="sticker" onclick="reelsInspectorSwitch('sticker',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#86efac; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="独立调节 40 款节日/圣诞画面小图标、持续动效、显示时段与跨页同步">🎄 小图标</button>
                   <button class="inspector-tab" data-tab="intro" onclick="reelsInspectorSwitch('intro',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#fcd34d; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="独立调节光环倒计时、爆款白黄斜体与红色幕布拉开开场效果">🎬 开场效果</button>
@@ -5220,9 +5218,9 @@
                           <span style="font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">-- 改全部样式 --</span>
                           <span style="font-size:10px;">▼</span>
                       </div>
-                      <button type="button" class="btn btn-secondary" style="padding:3px 9px;font-size:11px;white-space:nowrap;border-color:rgba(56,189,248,0.65);background:rgba(14,165,233,0.16);color:#bae6fd;font-weight:700;" title="一键打开「🇵🇭 菲律宾效果」专属文件夹（全部 29 款爆贴模板，蒙版颜色/神圣词/小树跟随全可调）" onclick="typeof reelsOpenSubtitlePresetLibrary === 'function' && reelsOpenSubtitlePresetLibrary({ initialGroup: '__philippines__' })">📂 🇵🇭 菲律宾效果</button>
-                      <button type="button" class="btn btn-secondary" style="padding:3px 9px;font-size:11px;white-space:nowrap;border-color:rgba(248,113,113,0.65);background:linear-gradient(135deg,rgba(185,28,28,0.24),rgba(21,128,61,0.22));color:#fef08a;font-weight:700;" title="一键打开「🎄 圣诞节字幕大爆贴」专属文件夹（汇聚全部 60+ 款圣诞/平安夜/冰雪爆贴字幕，蒙版色/圣名色/圣诞树·金铃铛跟随全可调）" onclick="typeof reelsOpenSubtitlePresetLibrary === 'function' && reelsOpenSubtitlePresetLibrary({ initialGroup: '__christmas__' })">🎄 圣诞节字幕大爆贴</button>
-                      <button type="button" class="btn btn-secondary" style="padding:3px 9px;font-size:11px;white-space:nowrap;border-color:rgba(56,189,248,0.45);color:#bae6fd;" title="打开字幕效果独立可视化预览窗（支持实时动画播放、对比与联网读取免费/爆款效果）" onclick="typeof reelsOpenSubtitlePresetLibrary === 'function' && reelsOpenSubtitlePresetLibrary()">🎬 效果预览窗</button>
+                      <button type="button" class="btn btn-secondary" style="padding:3px 9px;font-size:11px;white-space:nowrap;border-color:var(--vk-sky-border);background:var(--vk-sky-bg);color:var(--vk-sky-fg);font-weight:700;" title="一键打开「🇵🇭 菲律宾效果」专属文件夹（全部 29 款爆贴模板，蒙版颜色/神圣词/小树跟随全可调）" onclick="typeof reelsOpenSubtitlePresetLibrary === 'function' && reelsOpenSubtitlePresetLibrary({ initialGroup: '__philippines__' })">📂 🇵🇭 菲律宾效果</button>
+                      <button type="button" class="btn btn-secondary" style="padding:3px 9px;font-size:11px;white-space:nowrap;border-color:var(--vk-amber-border);background:linear-gradient(135deg,rgba(185,28,28,0.18),rgba(21,128,61,0.16));color:var(--vk-amber-fg);font-weight:700;" title="一键打开「🎄 圣诞节字幕大爆贴」专属文件夹（汇聚全部 60+ 款圣诞/平安夜/冰雪爆贴字幕，蒙版色/圣名色/圣诞树·金铃铛跟随全可调）" onclick="typeof reelsOpenSubtitlePresetLibrary === 'function' && reelsOpenSubtitlePresetLibrary({ initialGroup: '__christmas__' })">🎄 圣诞节字幕大爆贴</button>
+                      <button type="button" class="btn btn-secondary" style="padding:3px 9px;font-size:11px;white-space:nowrap;border-color:var(--vk-sky-border);background:var(--vk-sky-soft-bg);color:var(--vk-sky-fg);" title="打开字幕效果独立可视化预览窗（支持实时动画播放、对比与联网读取免费/爆款效果）" onclick="typeof reelsOpenSubtitlePresetLibrary === 'function' && reelsOpenSubtitlePresetLibrary()">🎬 效果预览窗</button>
                       <input type="hidden" id="reels-preset-select" value="">
                     </div>
                     <div class="param-row" style="flex-wrap: wrap; gap: 8px; margin-top: 6px;">
@@ -5520,7 +5518,7 @@
                       </div>
                       <div style="grid-column:1 / -1; font-size:11px;color:var(--text-secondary);line-height:1.5;">💡 边缘透明越低，外光越自然；第2、3个颜色控制主光影，可直接改成蓝色等颜色。</div>
                       </div>
-                      <label style="margin:0; color:#fde68a; font-weight:600;" title="统一调节辉光字幕/环境光/背景黑色蒙版压暗强度，0% 为完全透明不压黑原视频">黑底蒙版:</label>
+                      <label style="margin:0; color:var(--vk-amber-fg); font-weight:600;" title="统一调节辉光字幕/环境光/背景黑色蒙版压暗强度，0% 为完全透明不压黑原视频">黑底蒙版:</label>
                       <div style="display:flex; flex-direction:column; gap:5px; min-width:0;">
                         <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                           <input type="range" id="reels-glow-backdrop-dim-range" min="0" max="100" step="1" value="0" style="flex:1; min-width:90px;"
@@ -5716,13 +5714,13 @@
                         style="width: 45px;" oninput="document.getElementById('reels-box-blur-range').value=this.value; reelsUpdatePreview()">
                     </div>
                     <div style="display: flex; align-items: center; gap: 4px;" title="调节底衬/报纸剪报条左右两端的伸出长度（支持负数收窄）">
-                      <label style="color:#fde68a;font-weight:600;">左右长度(内距X):</label>
+                      <label style="color:var(--vk-amber-fg);font-weight:600;">左右长度(内距X):</label>
                       <input type="range" id="reels-box-pad-x-range" min="-20" max="120" value="12" style="width: 65px;" oninput="document.getElementById('reels-box-pad-x').value=this.value; reelsUpdatePreview()">
                       <input type="number" id="reels-box-pad-x" class="input input-small" value="12" min="-20" max="200"
                         style="width: 48px;" oninput="document.getElementById('reels-box-pad-x-range').value=this.value; reelsUpdatePreview()">
                     </div>
                     <div style="display: flex; align-items: center; gap: 4px;" title="调节底衬/报纸剪报条上下的包裹宽度（支持负数变窄）">
-                      <label style="color:#fde68a;font-weight:600;">上下宽度(内距Y):</label>
+                      <label style="color:var(--vk-amber-fg);font-weight:600;">上下宽度(内距Y):</label>
                       <input type="range" id="reels-box-pad-y-range" min="-15" max="80" value="8" style="width: 65px;" oninput="document.getElementById('reels-box-pad-y').value=this.value; reelsUpdatePreview()">
                       <input type="number" id="reels-box-pad-y" class="input input-small" value="8" min="-20" max="200"
                         style="width: 48px;" oninput="document.getElementById('reels-box-pad-y-range').value=this.value; reelsUpdatePreview()">
@@ -5733,7 +5731,7 @@
                       <span>📰 <b>文字底部 / 报纸剪报底衬快速选择</b>（点击即切换底衬样式并匹配配色；可通过上方 <b>左右长度(内距X) / 上下宽度(内距Y)</b> 自由调节长宽）：</span>
                       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                         <label class="checkbox-label" style="font-size: 11px;" title="勾选后，点击下方样式将同时开启逐词出字效果"><input type="checkbox" id="reels-backing-quick-typewriter" checked><span>同步开启逐词出字</span></label>
-                        <label class="checkbox-label" style="font-size: 11px; color:#fde68a;" title="勾选后，点击下方样式将自动配对对应的跟读笔尖/美国星条旗盾等小图标跟随出字"><input type="checkbox" id="reels-backing-quick-cursor" checked><span>同步配对跟读图标(🇺🇸星条旗/羽毛笔等)</span></label>
+                        <label class="checkbox-label" style="font-size: 11px; color:var(--vk-amber-fg);" title="勾选后，点击下方样式将自动配对对应的跟读笔尖/美国星条旗盾等小图标跟随出字"><input type="checkbox" id="reels-backing-quick-cursor" checked><span>同步配对跟读图标(🇺🇸星条旗/羽毛笔等)</span></label>
                       </div>
                     </div>
                     <div style="display: flex; flex-wrap: wrap; gap: 6px;">
@@ -5819,8 +5817,8 @@
                       <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 8px; background:#0C0E14; color:#F59E0B; border:1px solid #F59E0B; font-weight:700;" onclick="window.reelsApplyTextBackingPreset && window.reelsApplyTextBackingPreset('nye_filmstrip_sprocket_card')">🎞️ 35mm电影齿孔</button>
                     </div>
                     <!-- ✍️ T字幕出字效果 + 美国星条旗/勋章/羽毛笔跟读小图标快速选择 -->
-                    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(251,191,36,0.28);">
-                      <div style="font-size: 11px; color: #fde68a; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
+                    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--vk-amber-border);">
+                      <div style="font-size: 11px; color: var(--vk-amber-fg); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
                         <span>✍️ <b>选择【跟读小图标 + 出字效果】一起开启</b>（点击下方图标即可让美国星条旗/勋章/羽毛笔跟随 T 字幕逐词或逐字显现）：</span>
                         <button type="button" class="btn btn-secondary btn-small" style="font-size:10px; padding:2px 7px;" onclick="window.reelsDisableSubtitleCursor && window.reelsDisableSubtitleCursor()">🚫 关闭跟读图标</button>
                       </div>
@@ -5855,28 +5853,28 @@
                       </div>
 
                       <!-- 🙏 逐句信仰配图结构化引擎（开场吸睛 + 中间文案匹配 + 结尾号召） -->
-                      <div style="margin-top: 9px; padding: 8px; border-radius: 8px; background: linear-gradient(135deg, rgba(16,18,22,0.88), rgba(180,83,9,0.18)); border: 1px solid rgba(251,191,36,0.42);">
-                        <div style="font-size: 11.5px; font-weight: 700; color: #fde68a; margin-bottom: 6px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+                      <div style="margin-top: 9px; padding: 8px; border-radius: 8px; background: var(--vk-amber-soft-bg); border: 1px solid var(--vk-amber-border);">
+                        <div style="font-size: 11.5px; font-weight: 700; color: var(--vk-amber-fg); margin-bottom: 6px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
                           <span>🙏 <b>说一句话自动配 3D 信仰图标（结构化）</b></span>
-                          <span style="font-size:10px; color:#bae6fd;">开场吸睛 → 文案匹配 → 结尾号召</span>
+                          <span style="font-size:10px; color:var(--vk-sky-fg);">开场吸睛 → 文案匹配 → 结尾号召</span>
                         </div>
                         <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:7px;">
                           <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 9px; background:#111318; color:#fff; border:1px solid #facc15; font-weight:700;" onclick="window.reelsApplySubtitlePresetByName && window.reelsApplySubtitlePresetByName('🙏 黑底胶囊_逐句信仰配图(结构爆款)')">🙏 一键黑底胶囊+逐句信仰配图(爆款)</button>
                           <button type="button" class="btn btn-secondary btn-small" style="font-size:11px; padding:3px 9px; background:#1e293b; color:#fde68a; border:1px solid #f59e0b; font-weight:700;" onclick="window.reelsApplySubtitlePresetByName && window.reelsApplySubtitlePresetByName('🕊️ 圣光金字_逐句信仰配图(无框净版)')">🕊️ 圣光净版+逐句配图</button>
                         </div>
                         <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:6px;">
-                          <label style="display:flex; align-items:center; gap:5px; cursor:pointer; font-size:11px; color:#fef08a; font-weight:600; margin:0;">
-                            <input type="checkbox" id="reels-sentence-faith-enabled" style="accent-color:#facc15;">
+                          <label style="display:flex; align-items:center; gap:5px; cursor:pointer; font-size:11px; color:var(--vk-amber-fg); font-weight:600; margin:0;">
+                            <input type="checkbox" id="reels-sentence-faith-enabled" style="accent-color:#f59e0b;">
                             <span>开启每句话自动配信仰图标</span>
                           </label>
-                          <label style="display:flex; align-items:center; gap:5px; cursor:pointer; font-size:10.5px; color:#cbd5e1; margin:0;">
-                            <input type="checkbox" id="reels-sentence-faith-duo" checked style="accent-color:#facc15;">
+                          <label style="display:flex; align-items:center; gap:5px; cursor:pointer; font-size:10.5px; color:var(--text-secondary); margin:0;">
+                            <input type="checkbox" id="reels-sentence-faith-duo" checked style="accent-color:#f59e0b;">
                             <span>允许双图标并排 (白鸽+礼盒/天门+圣光)</span>
                           </label>
                         </div>
-                        <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; font-size:10.5px; color:#cbd5e1;">
+                        <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; font-size:10.5px; color:var(--text-primary);">
                           <label style="display:flex; flex-direction:column; gap:2px; margin:0;">
-                            <span style="color:#94a3b8;">开场吸睛图标</span>
+                            <span style="color:var(--text-secondary);">开场吸睛图标</span>
                             <select id="reels-sentence-faith-hook" class="select select-small" style="font-size:10.5px; padding:2px 5px;">
                               <option value="auto_random">🎲 智能随机多样开场</option>
                               <option value="gold_starburst">🌟 璀璨八角金星</option>
@@ -5889,7 +5887,7 @@
                             </select>
                           </label>
                           <label style="display:flex; flex-direction:column; gap:2px; margin:0;">
-                            <span style="color:#94a3b8;">结尾号召 (CTA)</span>
+                            <span style="color:var(--text-secondary);">结尾号召 (CTA)</span>
                             <select id="reels-sentence-faith-cta" class="select select-small" style="font-size:10.5px; padding:2px 5px;">
                               <option value="auto">✨ 智能号召 (转发💌→号角📢/🙏)</option>
                               <option value="envelope_megaphone">💌 传递信封 → 📢 号角</option>
@@ -5901,12 +5899,12 @@
                           <label style="display:flex; align-items:center; gap:5px; margin:0;">
                             <span style="min-width:44px;">图标大小</span>
                             <input type="range" id="reels-sentence-faith-size" min="56" max="200" step="2" value="126" style="flex:1; min-width:0;">
-                            <span id="reels-sentence-faith-size-val" style="min-width:34px; text-align:right; color:#fef08a;">126</span>
+                            <span id="reels-sentence-faith-size-val" style="min-width:34px; text-align:right; color:var(--vk-amber-fg); font-weight:600;">126</span>
                           </label>
                           <label style="display:flex; align-items:center; gap:5px; margin:0;">
                             <span style="min-width:44px;">上下微调</span>
                             <input type="range" id="reels-sentence-faith-offset-y" min="-120" max="80" step="2" value="-12" style="flex:1; min-width:0;">
-                            <span id="reels-sentence-faith-offset-y-val" style="min-width:34px; text-align:right; color:#fef08a;">-12</span>
+                            <span id="reels-sentence-faith-offset-y-val" style="min-width:34px; text-align:right; color:var(--vk-amber-fg); font-weight:600;">-12</span>
                           </label>
                         </div>
                       </div>
@@ -6368,6 +6366,16 @@
                                 <option value="xmas_na_polar_express_train">🚂 北美极地圣诞蒸汽小火车</option>
                                 <option value="xmas_na_heaven_wax_letter">💌 天堂火漆金十字圣诞来信</option>
                                 <option value="xmas_na_golden_retriever_pup">🐶 圣诞鹿角金铃小金毛犬</option>
+                                <option value="xmas_red_truck_pine_tree">🛻 美式复古红皮卡载圣诞树</option>
+                                <option value="xmas_gingerbread_candy_house">🏠 厚糖霜彩糖圣诞姜饼屋</option>
+                                <option value="xmas_victorian_snow_streetlamp">🏮 雪夜花环铸铁暖光街灯</option>
+                                <option value="xmas_canadian_scarf_moose">🫎 加拿大红白围巾呆萌驼鹿</option>
+                                <option value="xmas_tartan_sweater_bear">🧸 格纹毛衣圣诞帽泰迪小熊</option>
+                                <option value="xmas_milk_cookies_plate">🍪 平安夜热牛奶与曲奇盘</option>
+                                <option value="xmas_oversized_cascading_bow">🎀 酒红丝绒长飘带大蝴蝶结</option>
+                                <option value="xmas_leather_brass_bells">🔔 复古棕皮带三联黄铜马铃</option>
+                                <option value="xmas_holly_open_bible">📖 冬青红丝带翻开金光圣经</option>
+                                <option value="xmas_spinning_music_box">🎶 发条旋转圣诞树水晶八音盒</option>
                                 <option value="us_flag_shield">🇺🇸 美国星条旗荣耀盾徽</option>
                                 <option value="purple_heart_medal">🎖️ 紫心英勇勋章笔</option>
                                 <option value="bald_eagle_crest">🦅 美国白头海雕金章</option>
@@ -6655,6 +6663,7 @@
                             <option value="rolling_rainbow_karaoke">🌈 四行滚词(彩虹跟读)</option>
                             <option value="rolling_quill_karaoke">🪶 三行滚词(金羽跟读)</option>
                             <option value="rolling_word_escalator">🟢 三词上推递进(白绿放大)</option>
+                            <option value="free_scatter_orbit">✨ 环绕中心·满屏自由出字轮换 (6.5w赞爆款)</option>
                             <option value="char_bounce">逐字弹跳</option>
                             <option value="letter_jump">逐字放大</option>
                             <option value="char_float_up">逐字上浮</option>
@@ -7077,6 +7086,81 @@
                           </div>
                         </div>
 
+                        <!-- 12. 环绕中心 · 满屏自由出字轮换参数 (FB 6.5w赞爆款升级) -->
+                        <div class="reels-anim-group-box" data-anim-types="free_scatter_orbit" style="display: none; padding: 7px 8px; background: var(--vk-amber-soft-bg); border: 1px solid var(--vk-amber-border); border-radius: 6px;">
+                          <div style="font-size: 11px; color: var(--vk-amber-fg); margin-bottom: 6px; font-weight: 600;">✨ 环绕中心图标 · 满屏自由出字轮换 (超出自动隐第1个出新词)</div>
+                          <div style="display: flex; flex-direction: column; gap: 6px;">
+                            <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; width: 100%;">
+                              <label style="margin:0; font-size:12px; flex:0 0 68px; white-space:nowrap;" title="画面最多同时保留多少组词；放不下时自动隐藏最早出的第1组腾位给新词">同屏组数:</label>
+                              <input type="range" id="reels-scatter-max-visible-range" min="6" max="20" step="1" value="14" style="flex:1; min-width:40px;" oninput="document.getElementById('reels-scatter-max-visible').value=this.value; reelsUpdatePreview()">
+                              <input type="number" id="reels-scatter-max-visible" class="input input-small" value="14" min="6" max="20" step="1" style="width:44px; flex:0 0 44px; padding:2px 2px; text-align:center;" oninput="document.getElementById('reels-scatter-max-visible-range').value=this.value; reelsUpdatePreview()">
+                              <span style="font-size:11px; color:var(--text-secondary); flex:0 0 16px;">组</span>
+                            </div>
+                            <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; width: 100%;">
+                              <label style="margin:0; font-size:12px; flex:0 0 68px; white-space:nowrap;" title="每组短词包含几个单词（自动双行均衡叠排）">每组词数:</label>
+                              <input type="range" id="reels-scatter-words-chunk-range" min="1" max="5" step="1" value="3" style="flex:1; min-width:40px;" oninput="document.getElementById('reels-scatter-words-chunk').value=this.value; reelsUpdatePreview()">
+                              <input type="number" id="reels-scatter-words-chunk" class="input input-small" value="3" min="1" max="5" step="1" style="width:44px; flex:0 0 44px; padding:2px 2px; text-align:center;" oninput="document.getElementById('reels-scatter-words-chunk-range').value=this.value; reelsUpdatePreview()">
+                              <span style="font-size:11px; color:var(--text-secondary); flex:0 0 16px;">词</span>
+                            </div>
+                            <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; width: 100%;">
+                              <label style="margin:0; font-size:12px; flex:0 0 68px; white-space:nowrap;" title="周围自由出字的自然手写微倾斜角度 (0°=完全水平)">手写倾角:</label>
+                              <input type="range" id="reels-scatter-tilt-deg-range" min="0" max="22" step="1" value="10" style="flex:1; min-width:40px;" oninput="document.getElementById('reels-scatter-tilt-deg').value=this.value; reelsUpdatePreview()">
+                              <input type="number" id="reels-scatter-tilt-deg" class="input input-small" value="10" min="0" max="22" step="1" style="width:44px; flex:0 0 44px; padding:2px 2px; text-align:center;" oninput="document.getElementById('reels-scatter-tilt-deg-range').value=this.value; reelsUpdatePreview()">
+                              <span style="font-size:11px; color:var(--text-secondary); flex:0 0 16px;">°</span>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                              <label class="checkbox-label" style="margin:0; font-size:11.5px;"><input type="checkbox" id="reels-scatter-center-icon-enabled" checked onchange="reelsUpdatePreview()"><span>中心图标(不放字):</span></label>
+                              <select id="reels-scatter-center-icon-kind" class="select" style="flex:1; min-width:130px; font-size:11px;" onchange="reelsUpdatePreview()">
+                                <option value="white_dove_flap_olive">🕊️ 圣洁展翅和平白鸽</option>
+                                <option value="christmas_tree">🎄 璀璨金星圣诞树</option>
+                                <option value="golden_cross_3d_spin">✝️ 3D旋转纯金十字架</option>
+                                <option value="xmas_bethlehem_star">🌟 伯利恒璀璨圣星</option>
+                                <option value="xmas_santa_bell_lamb">🐑 圣诞红帽金铃小绵羊</option>
+                                <option value="xmas_red_truck_pine_tree">🛻 美式复古红皮卡载圣诞树</option>
+                                <option value="xmas_gingerbread_candy_house">🏠 厚糖霜彩糖圣诞姜饼屋</option>
+                                <option value="xmas_victorian_snow_streetlamp">🏮 雪夜花环铸铁暖光街灯</option>
+                                <option value="xmas_canadian_scarf_moose">🫎 加拿大红白围巾呆萌驼鹿</option>
+                                <option value="xmas_tartan_sweater_bear">🧸 格纹毛衣圣诞帽泰迪小熊</option>
+                                <option value="xmas_oversized_cascading_bow">🎀 酒红丝绒长飘带大蝴蝶结</option>
+                                <option value="xmas_leather_brass_bells">🔔 复古棕皮带三联黄铜马铃</option>
+                                <option value="xmas_holly_open_bible">📖 冬青红丝带翻开金光圣经</option>
+                                <option value="xmas_spinning_music_box">🎶 发条旋转圣诞树水晶八音盒</option>
+                                <option value="xmas_na_cathedral_star_lantern">🌟 北美教堂彩窗伯利恒星灯</option>
+                                <option value="xmas_na_nativity_holy_manger">👶 伯利恒圣婴圣光马槽</option>
+                                <option value="xmas_na_polar_express_train">🚂 北美极地圣诞蒸汽小火车</option>
+                                <option value="xmas_na_heaven_wax_letter">💌 天堂火漆金十字圣诞来信</option>
+                                <option value="xmas_na_golden_retriever_pup">🐶 圣诞鹿角金铃小金毛犬</option>
+                                <option value="xmas_pom_bell_santa_hat">🎅 金铃摇摆毛球大圣诞帽</option>
+                                <option value="xmas_grace_sailboat">⛵ 圣夜彩灯恩典帆船</option>
+                                <option value="northern_cardinal">🐦 北美雪松红雀</option>
+                                <option value="faith_praying_hands">🙏 虔诚祈祷双手</option>
+                                <option value="heart">❤️ 立体发光红心</option>
+                              </select>
+                            </div>
+                            <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; width: 100%;">
+                              <label style="margin:0; font-size:12px; flex:0 0 68px; white-space:nowrap;">图标大小:</label>
+                              <input type="range" id="reels-scatter-center-icon-scale-range" min="45" max="180" step="5" value="100" style="flex:1; min-width:40px;" oninput="document.getElementById('reels-scatter-center-icon-scale').value=this.value; reelsUpdatePreview()">
+                              <input type="number" id="reels-scatter-center-icon-scale" class="input input-small" value="100" min="45" max="180" step="5" style="width:44px; flex:0 0 44px; padding:2px 2px; text-align:center;" oninput="document.getElementById('reels-scatter-center-icon-scale-range').value=this.value; reelsUpdatePreview()">
+                              <span style="font-size:11px; color:var(--text-secondary); flex:0 0 16px;">%</span>
+                            </div>
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+                              <label class="checkbox-label" style="margin:0; font-size:11.5px;"><input type="checkbox" id="reels-scatter-center-rays-enabled" checked onchange="reelsUpdatePreview()"><span>中心跳动放射芒</span></label>
+                              <input type="color" id="reels-scatter-center-rays-color" value="#FFFFFF" style="width:28px;height:22px;border:none;cursor:pointer;border-radius:3px;" oninput="reelsUpdatePreview()" onchange="reelsUpdatePreview()" title="中心跳动放射芒颜色">
+                              <label class="checkbox-label" style="margin:0; font-size:11.5px;"><input type="checkbox" id="reels-scatter-active-focus" checked onchange="reelsUpdatePreview()"><span>当前朗读词高亮</span></label>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                              <label style="margin:0; font-size:11.5px; white-space:nowrap;">跳跃边框:</label>
+                              <select id="reels-scatter-jump-border-style" class="select" style="flex:1; min-width:130px; font-size:11px;" onchange="reelsUpdatePreview()">
+                                <option value="chalk_white">✨ 手绘跳跃白粉笔框 (6.5w赞风)</option>
+                                <option value="sacred_gold">🌟 手绘跳跃24K暖金星芒框</option>
+                                <option value="xmas_lights">🎄 手绘跳跃圣诞彩灯雪花框</option>
+                                <option value="none">关闭边缘边框</option>
+                              </select>
+                              <input type="color" id="reels-scatter-jump-border-color" value="#FFFFFF" style="width:28px;height:22px;border:none;cursor:pointer;border-radius:3px;" oninput="reelsUpdatePreview()" onchange="reelsUpdatePreview()" title="跳跃边框主色">
+                            </div>
+                          </div>
+                        </div>
+
                       </div>
                     </div>
                   </details>
@@ -7179,7 +7263,7 @@
 
                   <!-- 8. 🇵🇭 / 🎄 菲律宾与圣诞爆款效果可调参数中心 -->
                   <details style="margin-bottom: 10px;">
-                    <summary style="cursor: pointer; font-size: 12px; color: #bae6fd; font-weight: 600;">8. 🇵🇭 / 🎄 菲律宾与圣诞爆贴可调参数（光晕蒙版 / 圣名变色 / 逐行图标跟随）</summary>
+                    <summary style="cursor: pointer; font-size: 12px; color: var(--vk-sky-fg); font-weight: 600;">8. 🇵🇭 / 🎄 菲律宾与圣诞爆贴可调参数（光晕蒙版 / 圣名变色 / 逐行图标跟随）</summary>
                     <div style="padding: 8px; background: var(--bg-tertiary); border-radius: 6px; margin-top: 4px; display: flex; flex-direction: column; gap: 8px;">
                       <!-- (A) 光晕云团 / 聚光白晕跟随蒙版 -->
                       <div class="param-row" style="flex-wrap: wrap; gap: 8px;">
@@ -7238,6 +7322,16 @@
                           <option value="xmas_na_polar_express_train">🚂 极地圣诞蒸汽小火车 (北美家庭)</option>
                           <option value="xmas_na_heaven_wax_letter">💌 天堂火漆圣诞来信 (北美爆款)</option>
                           <option value="xmas_na_golden_retriever_pup">🐶 圣诞鹿角小金毛犬 (北美萌宠)</option>
+                          <option value="xmas_red_truck_pine_tree">🛻 美式复古红皮卡载圣诞树 (北美国民)</option>
+                          <option value="xmas_gingerbread_candy_house">🏠 厚糖霜彩糖圣诞姜饼屋 (北美烘焙)</option>
+                          <option value="xmas_victorian_snow_streetlamp">🏮 雪夜花环铸铁暖光街灯 (平安夜真光)</option>
+                          <option value="xmas_canadian_scarf_moose">🫎 加拿大红围巾呆萌驼鹿 (美加冰雪)</option>
+                          <option value="xmas_tartan_sweater_bear">🧸 格纹毛衣圣诞泰迪小熊 (老钱格纹)</option>
+                          <option value="xmas_milk_cookies_plate">🍪 平安夜热牛奶与曲奇盘 (家庭仪式)</option>
+                          <option value="xmas_oversized_cascading_bow">🎀 酒红丝绒长飘带大蝴蝶结 (2026顶流)</option>
+                          <option value="xmas_leather_brass_bells">🔔 复古皮带三联黄铜马铃 (庄园复古)</option>
+                          <option value="xmas_holly_open_bible">📖 冬青书签翻开金光圣经 (教会守夜)</option>
+                          <option value="xmas_spinning_music_box">🎶 旋转圣诞树水晶八音盒 (治愈音符)</option>
                           <option value="rose">🌹 红玫瑰花 (PH-16)</option>
                           <option value="ph_cross_red_candle">🕯️ 燃烧十字红蜡烛</option>
                           <option value="golden_cross_halo_rays">✝️ 圣光金十字架</option>
@@ -7279,16 +7373,6 @@
                 <div id="inspector-tab-overlay" style="display:none; flex:1; overflow-y:scroll; scrollbar-gutter: stable; padding:10px;">
                   <h3 class="section-title">📐 覆层编辑</h3>
                   <div id="reels-overlay-panel-root"></div>
-                </div>
-
-                <!-- Tab: 分支1 小话视频 (单句奶油连体圆角框 + 重点词变色 + 自动配语音) -->
-                <div id="inspector-tab-xiaohua" style="display:none; flex:1; overflow-y:scroll; scrollbar-gutter: stable; padding:10px;">
-                  <div id="reels-xiaohua-panel-root"></div>
-                </div>
-
-                <!-- Tab: 分支2 Reels (标题 + 正文结构化祷告卡片专区) -->
-                <div id="inspector-tab-prayer" style="display:none; flex:1; overflow-y:scroll; scrollbar-gutter: stable; padding:10px;">
-                  <div id="reels-prayer-panel-root"></div>
                 </div>
 
                 <!-- Tab: 点缀与颗粒 (独立专属大面板: 30款黑色模板/粒子/电影颗粒/圣诞装饰) -->
@@ -8189,18 +8273,6 @@
                           style="accent-color:#f59e0b;"> 开场（关闭=导出不带）
                       </label>
                       <label
-                        style="display:flex;align-items:center;gap:3px;font-size:11px;color:#fde68a;cursor:pointer;white-space:nowrap;margin-left:2px;"
-                        title="小话视频独立显示总开关：默认不打勾显示；勾选后才单独呈现并导出小话文案（不受覆层开关影响）">
-                        <input type="checkbox" id="reels-xiaohua-toggle" onchange="reelsOnXiaohuaToggleChange(this)"
-                          style="accent-color:#fbbf24;"> 小话
-                      </label>
-                      <label
-                        style="display:flex;align-items:center;gap:3px;font-size:11px;color:#ddd6fe;cursor:pointer;white-space:nowrap;margin-left:2px;"
-                        title="Reels 祷告卡独立显示总开关：默认不打勾显示；勾选后才单独呈现并导出标题+正文祷告卡（不受覆层开关影响）">
-                        <input type="checkbox" id="reels-prayer-toggle" onchange="reelsOnPrayerToggleChange(this)"
-                          style="accent-color:#a78bfa;"> Reels卡
-                      </label>
-                      <label
                         style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-secondary);cursor:pointer;white-space:nowrap;margin-left:2px;"
                         title="循环播放预览（关闭后仅播放一次）">
                         <input type="checkbox" id="reels-preview-loop" checked onchange="reelsOnPreviewLoopModeChange()"
@@ -8273,7 +8345,7 @@
           <script>
           function reelsInspectorSwitch(tab, btn) {
             // 切换 Tab 内容可见性
-            var tabs = ['subtitle', 'overlay', 'xiaohua', 'prayer', 'decor', 'sticker', 'intro', 'bgm', 'watermark', 'background'];
+            var tabs = ['subtitle', 'overlay', 'decor', 'sticker', 'intro', 'bgm', 'watermark', 'background'];
             for (var i = 0; i < tabs.length; i++) {
               var el = document.getElementById('inspector-tab-' + tabs[i]);
               if (el) el.style.display = tabs[i] === tab ? '' : 'none';
@@ -8285,12 +8357,6 @@
                 buttons[j].style.borderBottomColor = buttons[j] === btn ? 'var(--accent)' : 'transparent';
                 buttons[j].classList.toggle('active', buttons[j] === btn);
               }
-            }
-            if (tab === 'xiaohua' && window._reelsState && window._reelsState.xiaohuaPanel && typeof window._reelsState.xiaohuaPanel.refresh === 'function') {
-              window._reelsState.xiaohuaPanel.refresh();
-            }
-            if (tab === 'prayer' && window._reelsState && window._reelsState.prayerPanel && typeof window._reelsState.prayerPanel.refresh === 'function') {
-              window._reelsState.prayerPanel.refresh();
             }
             if (tab === 'decor' && window._reelsState && window._reelsState.decorPanel && typeof window._reelsState.decorPanel.refresh === 'function') {
               window._reelsState.decorPanel.refresh();
@@ -8598,7 +8664,8 @@
                   并发数:
 
                   <input type="range" id="reels-export-concurrency-range" min="1" max="10" step="1" value="2" style="width:80px;">
-                  <input type="number" id="reels-export-concurrency" class="input input-small" min="1" max="10" value="2" style="width:44px;font-size:11px;" title="同时导出的任务数（长视频/多素材建议设为 1~2 更稳定）">
+                  <input type="number" id="reels-export-concurrency" class="input input-small" min="1" max="10" value="2" style="width:44px;font-size:11px;" title="同时并行导出的任务数（系统已按本机 CPU 与物理内存自动放宽 1~10 路并发预算）">
+                  <span id="reels-export-concurrency-hint" style="font-size:10px;color:var(--vk-emerald-fg, #10b981);padding:1px 6px;border-radius:999px;background:var(--vk-emerald-bg, rgba(16,185,129,0.12));border:1px solid var(--vk-emerald-border, rgba(16,185,129,0.28));" title="根据当前电脑 CPU 线程数与可用内存计算的甜点并发区间">推荐 4~6</span>
                 </label>
                 <label style="display:flex;align-items:center;gap:4px;font-size:11px;white-space:nowrap;">
                   刷新间隔:

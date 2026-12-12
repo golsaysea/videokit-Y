@@ -618,9 +618,12 @@ class ReelsOverlayPanel {
                         <label>开启磨砂</label><input type="checkbox" id="rop-card-blur-enabled" class="rop-defaultable" data-default="false">
                         <label>模糊强度</label>
                         <div class="rop-slider-combo"><input type="range" id="rop-card-blur-amount" class="rop-range rop-defaultable" data-default="10" min="1" max="40" value="10"><input type="number" class="rop-num-readout" data-link="rop-card-blur-amount" min="1" max="40" value="10"><button class="rop-reset-btn" data-target="rop-card-blur-amount" title="恢复默认">↺</button></div>
-                        <label title="菲律宾爆款装饰层（颜色直接由上方卡片底色与边框颜色拾色器调节）">🇵🇭 爆款装饰</label>
+                        <label title="卡片特殊皮肤与爆款装饰层（颜色直接由上方卡片底色与边框颜色拾色器调节）">🎄 卡片皮肤</label>
                         <select id="rop-ph-card-deco" class="rop-select rop-defaultable" data-default="none">
-                            <option value="none">关闭</option>
+                            <option value="none">关闭 (标准纯色/毛玻璃)</option>
+                            <option value="xmas_tartan_plaid">🧣 Ralph老钱苏格兰红绿金格纹镶边皮肤</option>
+                            <option value="xmas_airmail_postmark">📮 北极航空信封斜纹+邮票DEC25邮戳皮肤</option>
+                            <option value="xmas_washi_polaroid">🩹 圣诞格纹和纸胶带+拍立得手账便签皮肤</option>
                             <option value="orange_quote_lframe">” 巨型引号+左L竖框 (PH-27·改边框色可调)</option>
                             <option value="dual_glow_cloud">☁️ 双层发光云团胶囊 (PH-29·改底色/边框色可调)</option>
                         </select>
@@ -981,7 +984,14 @@ class ReelsOverlayPanel {
                                 <option value="warm_sunset_bokeh">🌇 落日暖阳大光斑漂浮</option>
                                 <option value="prismatic_glass_refraction">💎 幻彩棱镜光学色散光斑 (Ins极简爆款)</option>
                             </optgroup>
-                            <optgroup label="🎄 圣诞节限定点缀 (12款)">
+                            <optgroup label="🎄 圣诞节限定点缀 (17款)">
+                                <option value="doodle_jump_xmas_lights">🎄 手绘定格跳跃圣诞彩灯雪花涂鸦框 (6.5w赞圣诞满屏绝配)</option>
+                                <option value="doodle_jump_chalk_white">✨ 手绘定格跳跃白粉笔双线+四角放射芒框 (6.5w赞爆款同款)</option>
+                                <option value="doodle_jump_sacred_gold">🌟 手绘定格跳跃 24K 暖金星芒双线框 (祷告/治愈高赞)</option>
+                                <option value="xmas_streetlamp_snow_beam">🏮 单侧雪夜铸铁花环街灯 + 丁达尔暖光锥飘雪框 (不挡脸大片)</option>
+                                <option value="xmas_candlelight_vigil_sea">🕯️ 北美教会平安夜底部摇曳手持白烛海框 (不挡脸神圣代祷)</option>
+                                <option value="xmas_tartan_velvet_bow_frame">🎀 Ralph老钱苏格兰格纹细边 + 顶部酒红长飘带大蝴蝶结框</option>
+                                <option value="xmas_retro_c9_ceramic_bulbs">💡 美式屋檐复古 C9 五彩陶瓷大灯泡呼吸闪烁框</option>
                                 <option value="xmas_frosted_cabin_window">🪟 北美木屋结霜雪窗框 + 暖琥珀烛光晕角 (不挡脸秒变平安夜)</option>
                                 <option value="xmas_hearth_fire_stockings">🔥 美式客厅壁炉暖焰 + 顶部松枝挂圣诞袜串灯框</option>
                                 <option value="xmas_advent_four_candles">🕯️ 将临期四支平安烛随进度逐一点亮框 (Hope·Peace·Joy·Love)</option>
@@ -1136,7 +1146,7 @@ class ReelsOverlayPanel {
                     <!-- 🎨 滚动字幕样式预设（全量 sc-01 ~ sc-214） -->
                     <div class="rop-scroll-preset-card">
                         <div style="font-size:11px;font-weight:700;color:#7dd3fc;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
-                            <span id="rop-scroll-style-preset-heading">🎨 滚动字幕样式预设 (sc-01 ~ sc-304)</span>
+                            <span id="rop-scroll-style-preset-heading">🎨 滚动字幕样式预设 (sc-01 ~ sc-308)</span>
                             <div style="display:flex;gap:4px;align-items:center;">
                                 <button type="button" class="rop-btn rop-scroll-style-xmas-btn" style="padding:2px 8px;font-size:11px;font-weight:700;background:linear-gradient(135deg,rgba(185,28,28,0.42),rgba(21,128,61,0.38));color:#fef08a;border:1px solid rgba(248,113,113,0.65);border-radius:5px;cursor:pointer;" title="一键打开「🎄 圣诞滚动专区」（含圣诞船/圣诞羊/圣诞糖/圣诞帽逐行跟随胶囊与40+款圣诞长卡）">🎄 圣诞滚动专区</button>
                                 <button type="button" id="rop-scroll-style-picker-btn" class="rop-btn" style="padding:2px 8px;font-size:11px;font-weight:700;background:linear-gradient(135deg,#0284c7,#2563eb);color:#ffffff;border:1px solid rgba(125,211,252,0.45);border-radius:5px;cursor:pointer;" title="打开大气全景滚动字幕样式预览弹窗库">🎨 样式库预览</button>
@@ -1881,6 +1891,16 @@ class ReelsOverlayPanel {
                                             <option value="xmas_na_polar_express_train">🚂 极地圣诞蒸汽小火车 (北美家庭)</option>
                                             <option value="xmas_na_heaven_wax_letter">💌 天堂火漆圣诞来信 (北美爆款)</option>
                                             <option value="xmas_na_golden_retriever_pup">🐶 圣诞鹿角小金毛犬 (北美萌宠)</option>
+                                            <option value="xmas_red_truck_pine_tree">🛻 美式复古红皮卡载圣诞树 (北美国民)</option>
+                                            <option value="xmas_gingerbread_candy_house">🏠 厚糖霜彩糖圣诞姜饼屋 (北美烘焙)</option>
+                                            <option value="xmas_victorian_snow_streetlamp">🏮 雪夜花环铸铁暖光街灯 (平安夜真光)</option>
+                                            <option value="xmas_canadian_scarf_moose">🫎 加拿大红围巾呆萌驼鹿 (美加冰雪)</option>
+                                            <option value="xmas_tartan_sweater_bear">🧸 格纹毛衣圣诞泰迪小熊 (老钱格纹)</option>
+                                            <option value="xmas_milk_cookies_plate">🍪 平安夜热牛奶与曲奇盘 (家庭仪式)</option>
+                                            <option value="xmas_oversized_cascading_bow">🎀 酒红丝绒长飘带大蝴蝶结 (2026顶流)</option>
+                                            <option value="xmas_leather_brass_bells">🔔 复古皮带三联黄铜马铃 (庄园复古)</option>
+                                            <option value="xmas_holly_open_bible">📖 冬青书签翻开金光圣经 (教会守夜)</option>
+                                            <option value="xmas_spinning_music_box">🎶 旋转圣诞树水晶八音盒 (治愈音符)</option>
                                             <option value="rose">🌹 红玫瑰 (PH-16)</option>
                                             <option value="ph_cross_red_candle">🕯️ 十字红蜡烛</option>
                                             <option value="golden_cross_halo_rays">✝️ 圣光金十字</option>
@@ -1941,6 +1961,16 @@ class ReelsOverlayPanel {
                                         <option value="xmas_na_polar_express_train">🚂 北美极地圣诞蒸汽小火车</option>
                                         <option value="xmas_na_heaven_wax_letter">💌 天堂火漆金十字圣诞来信</option>
                                         <option value="xmas_na_golden_retriever_pup">🐶 圣诞鹿角金铃小金毛犬</option>
+                                        <option value="xmas_red_truck_pine_tree">🛻 美式复古红皮卡载圣诞树</option>
+                                        <option value="xmas_gingerbread_candy_house">🏠 厚糖霜彩糖圣诞姜饼屋</option>
+                                        <option value="xmas_victorian_snow_streetlamp">🏮 雪夜花环铸铁暖光街灯</option>
+                                        <option value="xmas_canadian_scarf_moose">🫎 加拿大红白围巾呆萌驼鹿</option>
+                                        <option value="xmas_tartan_sweater_bear">🧸 格纹毛衣圣诞帽泰迪小熊</option>
+                                        <option value="xmas_milk_cookies_plate">🍪 平安夜热牛奶与曲奇盘</option>
+                                        <option value="xmas_oversized_cascading_bow">🎀 酒红丝绒长飘带大蝴蝶结</option>
+                                        <option value="xmas_leather_brass_bells">🔔 复古棕皮带三联黄铜马铃</option>
+                                        <option value="xmas_holly_open_bible">📖 冬青红丝带翻开金光圣经</option>
+                                        <option value="xmas_spinning_music_box">🎶 发条旋转圣诞树水晶八音盒</option>
                                         <option value="us_flag_shield">🇺🇸 美国星条旗荣耀盾徽</option>
                                         <option value="purple_heart_medal">🎖️ 紫心英勇勋章笔</option>
                                         <option value="bald_eagle_crest">🦅 美国白头海雕金章</option>
@@ -14793,12 +14823,12 @@ function _updateMasterToggleBarUI(container, { checkId, badgeId, barId }, enable
     const badge = container?.querySelector('#' + badgeId);
     if (badge) {
         badge.textContent = isOn ? '已启用·参与导出' : '已关闭·导出不带';
-        badge.style.background = isOn ? 'rgba(16,185,129,0.28)' : 'rgba(239,68,68,0.24)';
-        badge.style.color = isOn ? '#6ee7b7' : '#fca5a5';
-        badge.style.borderColor = isOn ? 'rgba(52,211,153,0.5)' : 'rgba(248,113,113,0.5)';
+        badge.style.background = isOn ? 'var(--vk-emerald-bg)' : 'var(--vk-rose-bg)';
+        badge.style.color = isOn ? 'var(--vk-emerald-fg)' : 'var(--vk-rose-fg)';
+        badge.style.borderColor = isOn ? 'var(--vk-emerald-border)' : 'var(--vk-rose-border)';
     }
     const bar = container?.querySelector('#' + barId);
-    if (bar) bar.style.borderColor = isOn ? 'rgba(52,211,153,0.48)' : 'rgba(248,113,113,0.45)';
+    if (bar) bar.style.borderColor = isOn ? 'var(--vk-emerald-border)' : 'var(--vk-rose-border)';
 }
 function _updateScopeQuickBadgeUI(container, { pageBtnId, tabBtnId, badgeId, effectiveScope, count }) {
     if (!container) return;
@@ -14815,9 +14845,9 @@ function _updateScopeQuickBadgeUI(container, { pageBtnId, tabBtnId, badgeId, eff
             all: `🌐 全部标签 (${count}个)`,
         };
         badgeEl.textContent = badgeMap[effectiveScope] || `📂 当前队列 (${count}个)`;
-        badgeEl.style.background = effectiveScope === 'task' ? 'rgba(245, 158, 11, 0.18)' : 'rgba(16, 185, 129, 0.16)';
-        badgeEl.style.color = effectiveScope === 'task' ? '#fde68a' : '#6ee7b7';
-        badgeEl.style.borderColor = effectiveScope === 'task' ? 'rgba(251, 191, 36, 0.45)' : 'rgba(52, 211, 153, 0.35)';
+        badgeEl.style.background = effectiveScope === 'task' ? 'var(--vk-amber-bg)' : 'var(--vk-emerald-bg)';
+        badgeEl.style.color = effectiveScope === 'task' ? 'var(--vk-amber-fg)' : 'var(--vk-emerald-fg)';
+        badgeEl.style.borderColor = effectiveScope === 'task' ? 'var(--vk-amber-border)' : 'var(--vk-emerald-border)';
     }
 }
 function _stopIntroAudioAudition() {
@@ -14907,13 +14937,13 @@ function _buildMasterToggleBarHtml({
     return `
         <div id="${barId}" class="rdp-master-bar">
             <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;margin:0;">
-                <span style="display:flex;align-items:center;gap:7px;font-weight:800;font-size:12.5px;color:#ecfdf5;">
+                <span style="display:flex;align-items:center;gap:7px;font-weight:800;font-size:12.5px;color:var(--vk-emerald-fg);">
                     <input type="checkbox" id="${checkId}" checked style="width:15px;height:15px;accent-color:${accentColor};cursor:pointer;">
                     <span>${labelText}</span>
                 </span>
-                <span id="${badgeId}" style="font-size:10.5px;padding:2px 7px;border-radius:999px;background:rgba(16,185,129,0.28);color:#6ee7b7;border:1px solid rgba(52,211,153,0.5);font-weight:700;white-space:nowrap;">已启用·参与导出</span>
+                <span id="${badgeId}" style="font-size:10.5px;padding:2px 7px;border-radius:999px;background:var(--vk-emerald-bg);color:var(--vk-emerald-fg);border:1px solid var(--vk-emerald-border);font-weight:700;white-space:nowrap;">已启用·参与导出</span>
             </label>
-            <div style="font-size:10.5px;color:var(--text-muted,#94a3b8);line-height:1.35;">${descText}</div>
+            <div style="font-size:10.5px;color:var(--text-secondary,#94a3b8);line-height:1.35;">${descText}</div>
         </div>
     `;
 }
@@ -14924,7 +14954,7 @@ function _buildScopeCardHtml({
     return `
         <div class="rdp-layer-card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-                <div style="font-weight:800;font-size:12px;color:#fde68a;white-space:nowrap;">${titleText}</div>
+                <div style="font-weight:800;font-size:12px;color:var(--vk-amber-fg);white-space:nowrap;">${titleText}</div>
                 <div style="display:flex;align-items:center;gap:4px;">
                     <span style="font-size:10.5px;color:var(--text-secondary);white-space:nowrap;">范围:</span>
                     <select id="${scopeId}" class="rop-select" style="width:auto;padding:2px 5px;font-size:10.5px;">
@@ -14942,7 +14972,7 @@ function _buildScopeCardHtml({
             <div class="rdp-scope-quick-bar" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
                 <button type="button" id="${pageBtnId}" class="rop-btn rdp-scope-btn" style="flex:1;min-width:0;padding:3px 6px;font-size:10.5px;border-radius:6px;cursor:pointer;white-space:nowrap;" title="${pageTitle}">📄 仅应用本页</button>
                 <button type="button" id="${tabBtnId}" class="rop-btn rdp-scope-btn" style="flex:1;min-width:0;padding:3px 6px;font-size:10.5px;border-radius:6px;cursor:pointer;white-space:nowrap;" title="${tabTitle}">📑 应用本标签页</button>
-                <span id="${badgeId}" style="font-size:10px;padding:2px 6px;border-radius:999px;background:rgba(16,185,129,0.16);color:#6ee7b7;border:1px solid rgba(52,211,153,0.35);white-space:nowrap;">📂 队列同步</span>
+                <span id="${badgeId}" style="font-size:10px;padding:2px 6px;border-radius:999px;background:var(--vk-emerald-bg);color:var(--vk-emerald-fg);border:1px solid var(--vk-emerald-border);white-space:nowrap;">📂 队列同步</span>
             </div>
             ${extraHtml}
         </div>
@@ -15095,6 +15125,10 @@ const INTRO_REVEAL_STYLE_TO_LAYOUT = {
     xmas_heaven_letter: 'xmas_story_reveal',
     xmas_advent_door: 'xmas_story_reveal',
     xmas_cathedral_star: 'xmas_story_reveal',
+    xmas_red_truck: 'xmas_story_reveal',
+    xmas_gingerbread_house: 'xmas_story_reveal',
+    xmas_streetlamp_light: 'xmas_story_reveal',
+    xmas_open_bible: 'xmas_story_reveal',
 };
 const INTRO_REVEAL_CAT_BY_LAYOUT = {
     curtain_reveal: 'curtain',
@@ -15209,21 +15243,21 @@ function _syncIntroUIOnPanel(panel, ov = undefined) {
         if (badge) {
             if (!exists) {
                 badge.textContent = '未添加 (勾选或点模板启用)';
-                badge.style.background = 'rgba(148,163,184,0.18)';
-                badge.style.color = '#cbd5e1';
-                badge.style.borderColor = 'rgba(148,163,184,0.38)';
+                badge.style.background = 'var(--vk-neutral-pill-bg)';
+                badge.style.color = 'var(--vk-neutral-pill-fg)';
+                badge.style.borderColor = 'var(--vk-neutral-pill-border)';
             } else if (isEnabled) {
                 const dur = Math.max(0.4, Number(target.end ?? 3.0) || 3.0);
                 const modeNote = target.intro_delay_body !== false ? '朗读字幕后移' : '0s同步叠加';
                 badge.textContent = `已启用 · ${dur.toFixed(1)}s · ${modeNote}`;
-                badge.style.background = 'rgba(245,158,11,0.28)';
-                badge.style.color = '#fde68a';
-                badge.style.borderColor = 'rgba(251,191,36,0.6)';
+                badge.style.background = 'var(--vk-amber-bg)';
+                badge.style.color = 'var(--vk-amber-fg)';
+                badge.style.borderColor = 'var(--vk-amber-border)';
             } else {
                 badge.textContent = '已暂停·不显示';
-                badge.style.background = 'rgba(239,68,68,0.22)';
-                badge.style.color = '#fca5a5';
-                badge.style.borderColor = 'rgba(248,113,113,0.48)';
+                badge.style.background = 'var(--vk-rose-bg)';
+                badge.style.color = 'var(--vk-rose-fg)';
+                badge.style.borderColor = 'var(--vk-rose-border)';
             }
         }
 
@@ -15259,10 +15293,10 @@ function _syncIntroUIOnPanel(panel, ov = undefined) {
         c.querySelectorAll('.rdp-intro-dur-chip').forEach(btn => {
             const chipSec = parseFloat(btn.dataset.sec);
             const active = Math.abs(chipSec - dur) < 0.05;
-            btn.style.borderColor = active ? '#f59e0b' : '';
-            btn.style.color = active ? '#fde68a' : '';
+            btn.style.borderColor = active ? 'var(--vk-amber-border)' : '';
+            btn.style.color = active ? 'var(--vk-amber-fg)' : '';
             btn.style.fontWeight = active ? '700' : '';
-            btn.style.background = active ? 'rgba(245,158,11,0.22)' : '';
+            btn.style.background = active ? 'var(--vk-amber-bg)' : '';
         });
 
         setIntroVal('rdp-intro-delay-body', target.intro_delay_body !== false);
@@ -15287,43 +15321,43 @@ function _syncIntroUIOnPanel(panel, ov = undefined) {
         if (audioBadge) {
             if (selectVal === 'none') {
                 audioBadge.textContent = '🔕 无配乐';
-                audioBadge.style.background = 'rgba(148,163,184,0.18)';
-                audioBadge.style.color = '#cbd5e1';
-                audioBadge.style.borderColor = 'rgba(148,163,184,0.38)';
+                audioBadge.style.background = 'var(--vk-neutral-pill-bg)';
+                audioBadge.style.color = 'var(--vk-neutral-pill-fg)';
+                audioBadge.style.borderColor = 'var(--vk-neutral-pill-border)';
             } else if (selectVal === 'custom') {
                 audioBadge.textContent = '🎵 自定义音频';
-                audioBadge.style.background = 'rgba(56,189,248,0.20)';
-                audioBadge.style.color = '#bae6fd';
-                audioBadge.style.borderColor = 'rgba(56,189,248,0.45)';
+                audioBadge.style.background = 'var(--vk-sky-bg)';
+                audioBadge.style.color = 'var(--vk-sky-fg)';
+                audioBadge.style.borderColor = 'var(--vk-sky-border)';
             } else if (selectVal === defaultAudioPreset) {
                 audioBadge.textContent = '✨ 智能适配推荐';
-                audioBadge.style.background = 'rgba(245,158,11,0.22)';
-                audioBadge.style.color = '#fde68a';
-                audioBadge.style.borderColor = 'rgba(251,191,36,0.48)';
+                audioBadge.style.background = 'var(--vk-amber-bg)';
+                audioBadge.style.color = 'var(--vk-amber-fg)';
+                audioBadge.style.borderColor = 'var(--vk-amber-border)';
             } else {
                 audioBadge.textContent = '♪ 已换配乐';
-                audioBadge.style.background = 'rgba(16,185,129,0.20)';
-                audioBadge.style.color = '#a7f3d0';
-                audioBadge.style.borderColor = 'rgba(52,211,153,0.45)';
+                audioBadge.style.background = 'var(--vk-emerald-bg)';
+                audioBadge.style.color = 'var(--vk-emerald-fg)';
+                audioBadge.style.borderColor = 'var(--vk-emerald-border)';
             }
         }
         const introCc0Badge = c.querySelector('#rdp-intro-audio-cc0-badge');
         if (introCc0Badge) {
             if (selectVal === 'custom' && target.intro_audio_attribution?.requiresAttribution) {
                 introCc0Badge.textContent = '🟠 CC-BY 需署名';
-                introCc0Badge.style.background = 'rgba(245,158,11,0.22)';
-                introCc0Badge.style.color = '#fcd34d';
-                introCc0Badge.style.borderColor = 'rgba(251,191,36,0.5)';
+                introCc0Badge.style.background = 'var(--vk-amber-bg)';
+                introCc0Badge.style.color = 'var(--vk-amber-fg)';
+                introCc0Badge.style.borderColor = 'var(--vk-amber-border)';
             } else if (selectVal === 'custom') {
                 introCc0Badge.textContent = '📁 自备/免署名';
-                introCc0Badge.style.background = 'rgba(56,189,248,0.18)';
-                introCc0Badge.style.color = '#bae6fd';
-                introCc0Badge.style.borderColor = 'rgba(56,189,248,0.45)';
+                introCc0Badge.style.background = 'var(--vk-sky-bg)';
+                introCc0Badge.style.color = 'var(--vk-sky-fg)';
+                introCc0Badge.style.borderColor = 'var(--vk-sky-border)';
             } else {
                 introCc0Badge.textContent = '🟢 CC0 免署名';
-                introCc0Badge.style.background = 'rgba(16,185,129,0.22)';
-                introCc0Badge.style.color = '#6ee7b7';
-                introCc0Badge.style.borderColor = 'rgba(52,211,153,0.5)';
+                introCc0Badge.style.background = 'var(--vk-emerald-bg)';
+                introCc0Badge.style.color = 'var(--vk-emerald-fg)';
+                introCc0Badge.style.borderColor = 'var(--vk-emerald-border)';
             }
         }
         const customRow = c.querySelector('#rdp-intro-audio-custom-row');
@@ -16307,6 +16341,10 @@ const FEATURED_NEW_INTRO_ORDER = new Map([
     'faith_cathedral_rose_stain_2027',
     'nye_interstellar_halo_lens_2027',
     'xmas_swarovski_chandelier_2027',
+    'xmas_red_truck_snow_reveal',
+    'xmas_gingerbread_house_reveal',
+    'xmas_streetlamp_light_reveal',
+    'xmas_open_bible_holly_reveal',
     'xmas_polar_train_reveal',
     'xmas_heaven_letter_reveal',
     'xmas_advent_door_today_reveal',
@@ -16504,12 +16542,12 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
             <div class="rdp-cta-header">
                 <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin:0;min-width:0;flex:1;">
                     <input type="checkbox" id="rdp-intro-enable" style="width:15px;height:15px;accent-color:#f59e0b;cursor:pointer;flex-shrink:0;">
-                    <span style="font-weight:800;font-size:12px;color:#fde68a;white-space:nowrap;">🎬 开场 (${visibleIntroEntries.length}款)</span>
-                    <span id="rdp-intro-status-badge" style="font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(148,163,184,0.2);color:#cbd5e1;border:1px solid rgba(148,163,184,0.38);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">未添加 (勾选或点模板启用)</span>
+                    <span style="font-weight:800;font-size:12px;color:var(--vk-amber-fg);white-space:nowrap;">🎬 开场 (${visibleIntroEntries.length}款)</span>
+                    <span id="rdp-intro-status-badge" style="font-size:10px;padding:1px 6px;border-radius:999px;background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);border:1px solid var(--vk-neutral-pill-border);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">未添加 (勾选或点模板启用)</span>
                 </label>
                 <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-                    <button type="button" id="rdp-intro-preview-btn" class="rop-btn" style="padding:2px 7px;font-size:10.5px;font-weight:700;background:linear-gradient(135deg,#d97706,#f59e0b);color:#fff;border:1px solid #fde68a;border-radius:5px;cursor:pointer;" title="回到 0.00s 播放开场动画与音画衔接效果">▶ 预览开场</button>
-                    <button type="button" id="rdp-intro-delete-btn" class="rop-btn" style="padding:2px 6px;font-size:10.5px;background:rgba(239,68,68,0.16);color:#fca5a5;border:1px solid rgba(239,68,68,0.4);border-radius:5px;cursor:pointer;" title="从当前任务与同步队列中移除开场动效">🗑️</button>
+                    <button type="button" id="rdp-intro-preview-btn" class="rop-btn" style="padding:2px 7px;font-size:10.5px;font-weight:700;background:linear-gradient(135deg,#d97706,#f59e0b);color:#fff;border:1px solid #f59e0b;border-radius:5px;cursor:pointer;" title="回到 0.00s 播放开场动画与音画衔接效果">▶ 预览开场</button>
+                    <button type="button" id="rdp-intro-delete-btn" class="rop-btn" style="padding:2px 6px;font-size:10.5px;background:var(--vk-rose-bg);color:var(--vk-rose-fg);border:1px solid var(--vk-rose-border);border-radius:5px;cursor:pointer;" title="从当前任务与同步队列中移除开场动效">🗑️</button>
                 </div>
             </div>
 
@@ -16529,7 +16567,7 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
 
                     <div class="rdp-card-section">
                         <div class="rop-row rop-num-row">
-                            <label style="font-weight:700;color:#fde68a;">开场秒数</label>
+                            <label style="font-weight:700;color:var(--vk-amber-fg);">开场秒数</label>
                             <input type="range" id="rdp-intro-duration" class="rop-range" min="0.5" max="15" step="0.1" value="3.0">
                             <input type="number" class="rop-num-readout rop-num-short" data-intro-link="rdp-intro-duration" id="rdp-intro-duration-num" min="0.5" max="15" step="0.1" value="3.0">
                             <span style="font-size:10px;color:var(--text-muted);">秒</span>
@@ -16538,36 +16576,36 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
                             <span style="font-size:10.5px;color:var(--text-secondary);">快选:</span>
                             ${[0.8, 1.0, 1.2, 1.5, 2.0, 2.5, 3.0, 3.5].map(sec => `<button type="button" class="rop-btn rdp-intro-dur-chip" data-sec="${sec}" style="padding:2px 6px;font-size:10px;border-radius:4px;">${sec}s</button>`).join('')}
                         </div>
-                        <label style="display:flex;align-items:flex-start;gap:6px;font-size:11px;line-height:1.35;color:#fef3c7;cursor:pointer;margin-top:2px;">
+                        <label style="display:flex;align-items:flex-start;gap:6px;font-size:11px;line-height:1.35;color:var(--vk-amber-text);cursor:pointer;margin-top:2px;">
                             <input type="checkbox" id="rdp-intro-delay-body" checked style="margin-top:2px;accent-color:#f59e0b;cursor:pointer;flex-shrink:0;">
                             <span><b>开场后才开始朗读/字幕/滚动</b>（底片与BGM从0s连续播放；不勾选则0s直接叠加同步）</span>
                         </label>
                     </div>
 
-                    <div id="rdp-intro-audio-only-note" class="rdp-card-section" style="display:none;flex-direction:column;gap:4px;border:1px solid rgba(251,146,60,0.45);background:rgba(249,115,22,0.12);color:#fed7aa;font-size:11px;line-height:1.4;">
-                        <div style="font-weight:700;color:#fde68a;">💥 纯音效开场模式 · 零画面遮挡</div>
+                    <div id="rdp-intro-audio-only-note" class="rdp-card-section" style="display:none;flex-direction:column;gap:4px;border:1px solid var(--vk-amber-border);background:var(--vk-amber-soft-bg);color:var(--vk-amber-text);font-size:11px;line-height:1.4;">
+                        <div style="font-weight:700;color:var(--vk-amber-fg);">💥 纯音效开场模式 · 零画面遮挡</div>
                         <div>画面保持 100% 原片纯净透出（不加任何幕布、边框或文字）。先以冲击音效抓住注意力，上方默认已开启「开场后才开始朗读/字幕」，音效峰值一过即丝滑接入人声与字幕！下方可一键试听或自由切换 30 款音效/配乐。</div>
                     </div>
 
-                    <div id="rdp-intro-audio-section" class="rdp-card-section" style="border:1px solid rgba(251,191,36,0.32);background:rgba(245,158,11,0.08);gap:6px;">
+                    <div id="rdp-intro-audio-section" class="rdp-card-section" style="border:1px solid var(--vk-amber-border);background:var(--vk-amber-soft-bg);gap:6px;">
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;">
                             <div style="display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap;">
-                                <span style="font-weight:700;font-size:11.5px;color:#fde68a;white-space:nowrap;">🎵 开场配乐 / 音效</span>
-                                <span id="rdp-intro-audio-cc0-badge" style="font-size:9.5px;padding:1px 6px;border-radius:999px;background:rgba(16,185,129,0.22);color:#6ee7b7;border:1px solid rgba(52,211,153,0.5);font-weight:700;white-space:nowrap;" title="内置开场音效库全部采用 CC0 免署名音频，可无署名免费商用">🟢 CC0 免署名</span>
-                                <span id="rdp-intro-audio-badge" style="font-size:9.5px;padding:1px 6px;border-radius:999px;background:rgba(245,158,11,0.22);color:#fde68a;border:1px solid rgba(251,191,36,0.45);font-weight:700;white-space:nowrap;">✨ 智能适配推荐</span>
+                                <span style="font-weight:700;font-size:11.5px;color:var(--vk-amber-fg);white-space:nowrap;">🎵 开场配乐 / 音效</span>
+                                <span id="rdp-intro-audio-cc0-badge" style="font-size:9.5px;padding:1px 6px;border-radius:999px;background:var(--vk-emerald-bg);color:var(--vk-emerald-fg);border:1px solid var(--vk-emerald-border);font-weight:700;white-space:nowrap;" title="内置开场音效库全部采用 CC0 免署名音频，可无署名免费商用">🟢 CC0 免署名</span>
+                                <span id="rdp-intro-audio-badge" style="font-size:9.5px;padding:1px 6px;border-radius:999px;background:var(--vk-amber-bg);color:var(--vk-amber-fg);border:1px solid var(--vk-amber-border);font-weight:700;white-space:nowrap;">✨ 智能适配推荐</span>
                             </div>
                             <div style="display:flex;align-items:center;gap:4px;">
-                                <button type="button" id="rdp-intro-audio-audition-btn" class="rop-btn" style="padding:2px 7px;font-size:10px;font-weight:700;background:rgba(245,158,11,0.24);color:#fef3c7;border:1px solid rgba(251,191,36,0.5);border-radius:4px;cursor:pointer;" title="单独试听当前所选开场音乐或音效">🔊 试听</button>
-                                <button type="button" id="rdp-intro-audio-match-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;background:rgba(255,255,255,0.08);color:#fde68a;border:1px solid rgba(251,191,36,0.35);border-radius:4px;cursor:pointer;" title="一键恢复为当前开场效果的推荐配乐">✨ 推荐</button>
-                                <button type="button" id="rdp-intro-audio-upload-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;background:rgba(56,189,248,0.16);color:#bae6fd;border:1px solid rgba(56,189,248,0.42);border-radius:4px;cursor:pointer;" title="上传自己的 MP3 / WAV / M4A 开场音乐或音效">📤 上传</button>
-                                <button type="button" id="rdp-intro-audio-cloud-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;background:rgba(16,185,129,0.18);color:#6ee7b7;border:1px solid rgba(16,185,129,0.45);border-radius:4px;cursor:pointer;" title="从无版权在线云库下载扩展开场音效/配乐到本地">☁️ 在线库</button>
+                                <button type="button" id="rdp-intro-audio-audition-btn" class="rop-btn" style="padding:2px 7px;font-size:10px;font-weight:700;background:var(--vk-amber-bg);color:var(--vk-amber-fg);border:1px solid var(--vk-amber-border);border-radius:4px;cursor:pointer;" title="单独试听当前所选开场音乐或音效">🔊 试听</button>
+                                <button type="button" id="rdp-intro-audio-match-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;font-weight:600;background:var(--vk-amber-soft-bg);color:var(--vk-amber-fg);border:1px solid var(--vk-amber-border);border-radius:4px;cursor:pointer;" title="一键恢复为当前开场效果的推荐配乐">✨ 推荐</button>
+                                <button type="button" id="rdp-intro-audio-upload-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;font-weight:600;background:var(--vk-sky-bg);color:var(--vk-sky-fg);border:1px solid var(--vk-sky-border);border-radius:4px;cursor:pointer;" title="上传自己的 MP3 / WAV / M4A 开场音乐或音效">📤 上传</button>
+                                <button type="button" id="rdp-intro-audio-cloud-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;font-weight:600;background:var(--vk-emerald-bg);color:var(--vk-emerald-fg);border:1px solid var(--vk-emerald-border);border-radius:4px;cursor:pointer;" title="从无版权在线云库下载扩展开场音效/配乐到本地">☁️ 在线库</button>
                             </div>
                         </div>
                         <div class="rop-row">
                             <select id="rdp-intro-audio-preset" class="rop-select" style="flex:1;min-width:0;font-size:11px;" title="选择开场专属配乐（点击任意开场预设会自动匹配对应音效）">${groupedAudioHtml}</select>
                         </div>
                         <input type="file" id="rdp-intro-audio-file-input" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg" style="display:none;">
-                        <div id="rdp-intro-audio-custom-row" style="display:none;align-items:center;justify-content:space-between;gap:6px;padding:3px 6px;border-radius:4px;background:rgba(2,6,23,0.45);font-size:10px;color:#bae6fd;">
+                        <div id="rdp-intro-audio-custom-row" style="display:none;align-items:center;justify-content:space-between;gap:6px;padding:3px 6px;border-radius:4px;background:var(--vk-sky-soft-bg);border:1px solid var(--vk-sky-border);font-size:10px;color:var(--vk-sky-fg);">
                             <span id="rdp-intro-audio-custom-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">未选择自定义文件</span>
                             <button type="button" id="rdp-intro-audio-custom-clear" class="rop-btn" style="padding:1px 5px;font-size:9.5px;border-radius:3px;cursor:pointer;" title="清除自定义文件并恢复推荐配乐">✖</button>
                         </div>
@@ -16647,6 +16685,10 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
                                     <option value="flag_canada_sweep">🇨🇦 加拿大红枫国旗迎风拂开</option>
                                 </optgroup>
                                 <optgroup label="🎄 圣诞船 / 圣诞羊 / 圣诞糖 / 圣诞帽 / 北美特快 (主题揭幕)">
+                                    <option value="xmas_red_truck">🛻 美式复古红皮卡载圣诞树破雪拉幕开场</option>
+                                    <option value="xmas_gingerbread_house">🏠 糖霜姜饼屋甜雾双门推开揭幕开场</option>
+                                    <option value="xmas_streetlamp_light">🏮 雪夜花环街灯点亮驱散风雪揭幕开场</option>
+                                    <option value="xmas_open_bible">📖 冬青红丝带金光圣经翻页飞星揭幕开场</option>
                                     <option value="xmas_polar_train">🚂 极地特快蒸汽小火车破雪拉幕开场</option>
                                     <option value="xmas_heaven_letter">💌 天堂火漆圣诞来信拆封飞金粉开场</option>
                                     <option value="xmas_advent_door">🗓️ 北美降临节日历烫金门开场 (自动当天日期)</option>
@@ -17420,13 +17462,13 @@ class ReelsDecorPanel {
                 <!-- 顶部独立启用总开关 -->
                 <div id="rdp-master-bar" class="rdp-master-bar">
                     <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;margin:0;">
-                        <span style="display:flex;align-items:center;gap:7px;font-weight:800;font-size:12.5px;color:#ecfdf5;">
+                        <span style="display:flex;align-items:center;gap:7px;font-weight:800;font-size:12.5px;color:var(--vk-emerald-fg);">
                             <input type="checkbox" id="rdp-master-enable" checked style="width:15px;height:15px;accent-color:#10b981;cursor:pointer;">
                             <span>启用点缀与颗粒</span>
                         </span>
-                        <span id="rdp-master-status-badge" style="font-size:10.5px;padding:2px 7px;border-radius:999px;background:rgba(16,185,129,0.28);color:#6ee7b7;border:1px solid rgba(52,211,153,0.5);font-weight:700;white-space:nowrap;">已启用·参与导出</span>
+                        <span id="rdp-master-status-badge" style="font-size:10.5px;padding:2px 7px;border-radius:999px;background:var(--vk-emerald-bg);color:var(--vk-emerald-fg);border:1px solid var(--vk-emerald-border);font-weight:700;white-space:nowrap;">已启用·参与导出</span>
                     </label>
-                    <div style="font-size:10.5px;color:var(--text-muted,#94a3b8);line-height:1.35;">
+                    <div style="font-size:10.5px;color:var(--text-secondary,#94a3b8);line-height:1.35;">
                         📌 独立中间层（视频前、字幕与覆层后，绝不遮挡字幕；不勾选则不显示不导出）
                     </div>
                 </div>
@@ -17434,7 +17476,7 @@ class ReelsDecorPanel {
                 <!-- 顶部作用范围与多层管理栏 -->
                 <div class="rdp-layer-card">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-                        <div style="font-weight:800;font-size:12px;color:#fde68a;white-space:nowrap;">✨ 图层管理</div>
+                        <div style="font-weight:800;font-size:12px;color:var(--vk-amber-fg);white-space:nowrap;">✨ 图层管理</div>
                         <div style="display:flex;align-items:center;gap:4px;">
                             <span style="font-size:10.5px;color:var(--text-secondary);white-space:nowrap;">范围:</span>
                             <select id="rdp-style-scope" class="rop-select" style="width:auto;padding:2px 5px;font-size:10.5px;">
@@ -17453,14 +17495,14 @@ class ReelsDecorPanel {
                     <div class="rdp-scope-quick-bar" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
                         <button type="button" id="rdp-apply-page-btn" class="rop-btn rdp-scope-btn" style="flex:1;min-width:0;padding:3px 6px;font-size:10.5px;border-radius:6px;cursor:pointer;white-space:nowrap;" title="仅将当前点缀与电话设置应用到本页（当前选中这一条任务），不影响同标签页其他任务">📄 仅应用本页</button>
                         <button type="button" id="rdp-apply-tab-btn" class="rop-btn rdp-scope-btn" style="flex:1;min-width:0;padding:3px 6px;font-size:10.5px;border-radius:6px;cursor:pointer;white-space:nowrap;" title="立即将当前点缀与电话设置应用到本标签页的全部任务">📑 应用本标签页</button>
-                        <span id="rdp-scope-badge" style="font-size:10px;padding:2px 6px;border-radius:999px;background:rgba(16,185,129,0.16);color:#6ee7b7;border:1px solid rgba(52,211,153,0.35);white-space:nowrap;">📂 队列同步</span>
+                        <span id="rdp-scope-badge" style="font-size:10px;padding:2px 6px;border-radius:999px;background:var(--vk-emerald-bg);color:var(--vk-emerald-fg);border:1px solid var(--vk-emerald-border);white-space:nowrap;">📂 队列同步</span>
                     </div>
 
                     <div style="display:flex;gap:4px;flex-wrap:nowrap;">
                         <button type="button" id="rdp-add-layer-btn" class="rop-btn" style="flex:1;min-width:0;padding:4px 6px;font-size:10.5px;font-weight:700;background:linear-gradient(135deg,#059669,#10b981);color:#fff;border:1px solid #34d399;border-radius:6px;cursor:pointer;white-space:nowrap;">➕ 叠加图层</button>
-                        <button type="button" id="rdp-fit-full-btn" class="rop-btn" style="padding:4px 6px;font-size:10.5px;background:var(--bg-secondary,#252836);color:#e2e8f0;border:1px solid #475569;border-radius:6px;cursor:pointer;white-space:nowrap;" title="铺满 1080×1920 全画面">📐 全屏</button>
-                        <button type="button" id="rdp-fit-card-btn" class="rop-btn" style="padding:4px 6px;font-size:10.5px;background:var(--bg-secondary,#252836);color:#e2e8f0;border:1px solid #475569;border-radius:6px;cursor:pointer;white-space:nowrap;" title="贴合中间内容框 940×1260">🎯 贴合</button>
-                        <button type="button" id="rdp-clear-layers-btn" class="rop-btn" style="padding:4px 6px;font-size:10.5px;background:rgba(239,68,68,0.16);color:#fca5a5;border:1px solid rgba(239,68,68,0.4);border-radius:6px;cursor:pointer;white-space:nowrap;" title="清除当前任务的全部点缀/颗粒层">🗑️ 清空</button>
+                        <button type="button" id="rdp-fit-full-btn" class="rop-btn" style="padding:4px 6px;font-size:10.5px;background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);border:1px solid var(--vk-neutral-pill-border);border-radius:6px;cursor:pointer;white-space:nowrap;" title="铺满 1080×1920 全画面">📐 全屏</button>
+                        <button type="button" id="rdp-fit-card-btn" class="rop-btn" style="padding:4px 6px;font-size:10.5px;background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);border:1px solid var(--vk-neutral-pill-border);border-radius:6px;cursor:pointer;white-space:nowrap;" title="贴合中间内容框 940×1260">🎯 贴合</button>
+                        <button type="button" id="rdp-clear-layers-btn" class="rop-btn" style="padding:4px 6px;font-size:10.5px;background:var(--vk-rose-bg);color:var(--vk-rose-fg);border:1px solid var(--vk-rose-border);border-radius:6px;cursor:pointer;white-space:nowrap;" title="清除当前任务的全部点缀/颗粒层">🗑️ 清空</button>
                     </div>
 
                     <div id="rdp-layer-list" style="display:flex;flex-direction:column;gap:4px;"></div>
@@ -17483,17 +17525,17 @@ class ReelsDecorPanel {
                         </div>
                         <div class="rdp-custom-presets-box" id="rdp-custom-presets-box">
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-                                <span style="font-size:11.5px;font-weight:800;color:#e9d5ff;display:inline-flex;align-items:center;gap:5px;">
+                                <span style="font-size:11.5px;font-weight:800;color:var(--vk-violet-fg);display:inline-flex;align-items:center;gap:5px;">
                                     <span>⭐ 我的点缀预设</span>
-                                    <span id="rdp-custom-count-badge" style="font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(168,85,247,0.28);color:#f3e8ff;border:1px solid rgba(192,132,252,0.45);">0个</span>
+                                    <span id="rdp-custom-count-badge" style="font-size:10px;padding:1px 6px;border-radius:999px;background:var(--vk-violet-bg);color:var(--vk-violet-fg);border:1px solid var(--vk-violet-border);">0个</span>
                                 </span>
                                 <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
                                     <button type="button" id="rdp-custom-save-btn" class="rop-btn" style="padding:2px 7px;font-size:10.5px;font-weight:700;background:linear-gradient(135deg,#7c3aed,#9333ea);color:#fff;border:1px solid #c084fc;border-radius:5px;cursor:pointer;" title="把当前调好的点缀参数与叠加图层保存为我的预设">💾 保存当前</button>
-                                    <button type="button" id="rdp-custom-update-btn" class="rop-btn" style="padding:2px 6px;font-size:10.5px;background:rgba(148,163,184,0.16);color:#e2e8f0;border:1px solid rgba(148,163,184,0.35);border-radius:5px;cursor:pointer;" title="用当前参数覆盖更新已选中的我的预设">🔄 更新</button>
-                                    <button type="button" id="rdp-custom-rename-btn" class="rop-btn" style="padding:2px 5px;font-size:10.5px;background:rgba(148,163,184,0.12);color:#cbd5e1;border:1px solid rgba(148,163,184,0.3);border-radius:5px;cursor:pointer;" title="重命名选中的点缀预设">✏️</button>
-                                    <button type="button" id="rdp-custom-del-btn" class="rop-btn" style="padding:2px 5px;font-size:10.5px;background:rgba(239,68,68,0.16);color:#fca5a5;border:1px solid rgba(239,68,68,0.35);border-radius:5px;cursor:pointer;" title="删除选中的点缀预设">🗑️</button>
-                                    <button type="button" id="rdp-custom-import-btn" class="rop-btn" style="padding:2px 5px;font-size:10.5px;background:rgba(59,130,246,0.14);color:#93c5fd;border:1px solid rgba(59,130,246,0.35);border-radius:5px;cursor:pointer;" title="从 JSON 文件导入点缀预设">📥</button>
-                                    <button type="button" id="rdp-custom-export-btn" class="rop-btn" style="padding:2px 5px;font-size:10.5px;background:rgba(16,185,129,0.14);color:#6ee7b7;border:1px solid rgba(16,185,129,0.35);border-radius:5px;cursor:pointer;" title="导出全部我的点缀预设为 JSON 备份">📤</button>
+                                    <button type="button" id="rdp-custom-update-btn" class="rop-btn" style="padding:2px 6px;font-size:10.5px;background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);border:1px solid var(--vk-neutral-pill-border);border-radius:5px;cursor:pointer;" title="用当前参数覆盖更新已选中的我的预设">🔄 更新</button>
+                                    <button type="button" id="rdp-custom-rename-btn" class="rop-btn" style="padding:2px 5px;font-size:10.5px;background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);border:1px solid var(--vk-neutral-pill-border);border-radius:5px;cursor:pointer;" title="重命名选中的点缀预设">✏️</button>
+                                    <button type="button" id="rdp-custom-del-btn" class="rop-btn" style="padding:2px 5px;font-size:10.5px;background:var(--vk-rose-bg);color:var(--vk-rose-fg);border:1px solid var(--vk-rose-border);border-radius:5px;cursor:pointer;" title="删除选中的点缀预设">🗑️</button>
+                                    <button type="button" id="rdp-custom-import-btn" class="rop-btn" style="padding:2px 5px;font-size:10.5px;background:var(--vk-sky-bg);color:var(--vk-sky-fg);border:1px solid var(--vk-sky-border);border-radius:5px;cursor:pointer;" title="从 JSON 文件导入点缀预设">📥</button>
+                                    <button type="button" id="rdp-custom-export-btn" class="rop-btn" style="padding:2px 5px;font-size:10.5px;background:var(--vk-emerald-bg);color:var(--vk-emerald-fg);border:1px solid var(--vk-emerald-border);border-radius:5px;cursor:pointer;" title="导出全部我的点缀预设为 JSON 备份">📤</button>
                                 </div>
                             </div>
                             <select id="rdp-custom-preset-select" class="rop-select" style="font-size:11px;padding:3px 6px;">
@@ -17660,12 +17702,12 @@ class ReelsDecorPanel {
                     <div class="rdp-cta-header">
                         <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin:0;min-width:0;flex:1;">
                             <input type="checkbox" id="rdp-cta-enable" style="width:15px;height:15px;accent-color:#10b981;cursor:pointer;flex-shrink:0;">
-                            <span style="font-weight:800;font-size:12.5px;color:#6ee7b7;white-space:nowrap;">📞 邀约电话</span>
-                            <span id="rdp-cta-status-badge" style="font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(148,163,184,0.2);color:#cbd5e1;border:1px solid rgba(148,163,184,0.38);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">未启用</span>
+                            <span style="font-weight:800;font-size:12.5px;color:var(--vk-emerald-fg);white-space:nowrap;">📞 邀约电话</span>
+                            <span id="rdp-cta-status-badge" style="font-size:10px;padding:1px 6px;border-radius:999px;background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);border:1px solid var(--vk-neutral-pill-border);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">未启用</span>
                         </label>
                         <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-                            <button type="button" id="rdp-cta-preview-btn" class="rop-btn" style="padding:2px 7px;font-size:10.5px;font-weight:700;background:linear-gradient(135deg,#059669,#10b981);color:#fff;border:1px solid #6ee7b7;border-radius:5px;cursor:pointer;" title="在画布上立即演示邀约电话的出场动画与呼吸动态">▶ 预览动画</button>
-                            <button type="button" id="rdp-cta-delete-btn" class="rop-btn" style="padding:2px 6px;font-size:10.5px;background:rgba(239,68,68,0.16);color:#fca5a5;border:1px solid rgba(239,68,68,0.4);border-radius:5px;cursor:pointer;" title="从当前任务与同步队列中移除邀约电话">🗑️</button>
+                            <button type="button" id="rdp-cta-preview-btn" class="rop-btn" style="padding:2px 7px;font-size:10.5px;font-weight:700;background:linear-gradient(135deg,#059669,#10b981);color:#fff;border:1px solid #10b981;border-radius:5px;cursor:pointer;" title="在画布上立即演示邀约电话的出场动画与呼吸动态">▶ 预览动画</button>
+                            <button type="button" id="rdp-cta-delete-btn" class="rop-btn" style="padding:2px 6px;font-size:10.5px;background:var(--vk-rose-bg);color:var(--vk-rose-fg);border:1px solid var(--vk-rose-border);border-radius:5px;cursor:pointer;" title="从当前任务与同步队列中移除邀约电话">🗑️</button>
                         </div>
                     </div>
 
@@ -17678,11 +17720,11 @@ class ReelsDecorPanel {
                             <!-- 模式切换栏: 上传电话图片 vs 文字蒙版号码 -->
                             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
                                 <button type="button" id="rdp-cta-mode-image" class="rdp-cta-mode-btn" data-mode="image"
-                                    style="padding:5px 7px;font-size:11px;font-weight:700;border-radius:6px;border:1px solid #38bdf8;background:rgba(14,116,144,0.35);color:#e0f2fe;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;">
+                                    style="padding:5px 7px;font-size:11px;font-weight:700;border-radius:6px;border:1px solid var(--vk-sky-border);background:var(--vk-sky-bg);color:var(--vk-sky-fg);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;">
                                     🖼️ 上传电话图片
                                 </button>
                                 <button type="button" id="rdp-cta-mode-text" class="rdp-cta-mode-btn" data-mode="text"
-                                    style="padding:5px 7px;font-size:11px;font-weight:700;border-radius:6px;border:1px solid #10b981;background:rgba(16,185,129,0.28);color:#ecfdf5;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;">
+                                    style="padding:5px 7px;font-size:11px;font-weight:700;border-radius:6px;border:1px solid var(--vk-emerald-border);background:var(--vk-emerald-bg);color:var(--vk-emerald-fg);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;">
                                     📝 文字蒙版号码
                                 </button>
                             </div>
@@ -17691,36 +17733,36 @@ class ReelsDecorPanel {
                             <div id="rdp-cta-image-section" class="rdp-card-section" style="display:none;">
                                 <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                                     <button type="button" id="rdp-cta-upload-btn" class="rop-btn"
-                                        style="flex:1;padding:6px 10px;font-size:11.5px;font-weight:700;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border:1px solid #7dd3fc;border-radius:6px;cursor:pointer;">
+                                        style="flex:1;padding:6px 10px;font-size:11.5px;font-weight:700;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border:1px solid #38bdf8;border-radius:6px;cursor:pointer;">
                                         📁 上传电话图片 (PNG / JPG / WEBP / GIF)
                                     </button>
                                     <button type="button" id="rdp-cta-reuse-last-btn" class="rop-btn"
-                                        style="display:none;padding:6px 8px;font-size:11px;background:rgba(56,189,248,0.16);color:#bae6fd;border:1px solid rgba(56,189,248,0.45);border-radius:6px;cursor:pointer;"
+                                        style="display:none;padding:6px 8px;font-size:11px;background:var(--vk-sky-bg);color:var(--vk-sky-fg);border:1px solid var(--vk-sky-border);border-radius:6px;cursor:pointer;"
                                         title="一键加载上次上传过的电话图片">
                                         🕘 用上次电话图
                                     </button>
                                     <input type="file" id="rdp-cta-file-input" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/jpg" style="display:none;">
                                 </div>
 
-                                <div id="rdp-cta-img-dropzone" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:6px;background:rgba(2,6,23,0.65);border:1px dashed rgba(125,211,252,0.45);min-height:48px;">
+                                <div id="rdp-cta-img-dropzone" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:6px;background:var(--vk-sky-soft-bg);border:1px dashed var(--vk-sky-border);min-height:48px;">
                                     <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
-                                        <img id="rdp-cta-img-thumb" alt="电话图片预览" style="display:none;max-width:110px;max-height:46px;object-fit:contain;border-radius:4px;border:1px solid rgba(255,255,255,0.2);background:repeating-conic-gradient(#1e293b 0% 25%, #0f172a 0% 50%) 50% / 10px 10px;">
+                                        <img id="rdp-cta-img-thumb" alt="电话图片预览" style="display:none;max-width:110px;max-height:46px;object-fit:contain;border-radius:4px;border:1px solid rgba(148,163,184,0.35);background:repeating-conic-gradient(#1e293b 0% 25%, #0f172a 0% 50%) 50% / 10px 10px;">
                                         <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
-                                            <div id="rdp-cta-img-name" style="font-size:11px;font-weight:600;color:#e0f2fe;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">尚未上传电话图片（支持点击上传或直接拖入）</div>
-                                            <div style="font-size:10px;color:#94a3b8;">💡 支持画布直接拖拽调节位置，下方精调尺寸与出场时间</div>
+                                            <div id="rdp-cta-img-name" style="font-size:11px;font-weight:600;color:var(--vk-sky-fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">尚未上传电话图片（支持点击上传或直接拖入）</div>
+                                            <div style="font-size:10px;color:var(--text-secondary);">💡 支持画布直接拖拽调节位置，下方精调尺寸与出场时间</div>
                                         </div>
                                     </div>
-                                    <button type="button" id="rdp-cta-clear-img-btn" class="rop-btn" style="display:none;padding:3px 7px;font-size:10.5px;background:rgba(239,68,68,0.18);color:#fca5a5;border:1px solid rgba(239,68,68,0.4);border-radius:5px;cursor:pointer;flex-shrink:0;" title="清除已上传的电话图片并切回文字模式">✕ 清除图片</button>
+                                    <button type="button" id="rdp-cta-clear-img-btn" class="rop-btn" style="display:none;padding:3px 7px;font-size:10.5px;background:var(--vk-rose-bg);color:var(--vk-rose-fg);border:1px solid var(--vk-rose-border);border-radius:5px;cursor:pointer;flex-shrink:0;" title="清除已上传的电话图片并切回文字模式">✕ 清除图片</button>
                                 </div>
 
                                 <div class="rop-grid" style="gap:5px;">
-                                    <label style="color:#bae6fd;font-weight:600;">图片宽度(px)</label>
+                                    <label style="color:var(--vk-sky-fg);font-weight:600;">图片宽度(px)</label>
                                     <div class="rop-slider-combo">
                                         <input type="range" id="rdp-cta-img-width" class="rop-range" min="120" max="1080" step="10" value="880">
                                         <input type="number" class="rop-num-readout" data-cta-link="rdp-cta-img-width" min="80" max="1080" step="10" value="880">
                                     </div>
 
-                                    <label style="color:#bae6fd;font-weight:600;">图片缩放%</label>
+                                    <label style="color:var(--vk-sky-fg);font-weight:600;">图片缩放%</label>
                                     <div class="rop-slider-combo">
                                         <input type="range" id="rdp-cta-img-scale" class="rop-range" min="20" max="220" step="2" value="100">
                                         <input type="number" class="rop-num-readout" data-cta-link="rdp-cta-img-scale" min="10" max="300" step="2" value="100">
@@ -17731,18 +17773,18 @@ class ReelsDecorPanel {
                             <!-- 模式B: 📝 文字蒙版号码专区 -->
                             <div id="rdp-cta-text-section" class="rdp-card-section">
                                 <div class="rop-grid" style="gap:5px;">
-                                    <label style="color:#a7f3d0;font-weight:600;">样式模板</label>
+                                    <label style="color:var(--vk-emerald-fg);font-weight:600;">样式模板</label>
                                     <select id="rdp-cta-style" class="rop-select">
                                         ${ctaStyleOptionsHtml}
                                     </select>
 
-                                    <label style="color:#a7f3d0;font-weight:600;">邀约电话文案<br><span style="font-size:10px;color:#94a3b8;font-weight:400;">(支持多行回车)</span></label>
-                                    <textarea id="rdp-cta-body" class="rop-textarea" rows="3" placeholder="Message on Whats/App&#10;at +1 (315) 277-2179&#10;to join our Free Bible study." style="font-size:12.5px;font-weight:700;color:#fde047;line-height:1.35;">Message on Whats/App&#10;at +1 (315) 277-2179&#10;to join our Free Bible&#10;study.</textarea>
+                                    <label style="color:var(--vk-emerald-fg);font-weight:600;">邀约电话文案<br><span style="font-size:10px;color:var(--text-secondary);font-weight:400;">(支持多行回车)</span></label>
+                                    <textarea id="rdp-cta-body" class="rop-textarea" rows="3" placeholder="Message on Whats/App&#10;at +1 (315) 277-2179&#10;to join our Free Bible study." style="font-size:12.5px;font-weight:700;color:var(--vk-amber-fg);line-height:1.35;">Message on Whats/App&#10;at +1 (315) 277-2179&#10;to join our Free Bible&#10;study.</textarea>
 
                                     <label>顶部副标题(可选)</label>
                                     <input type="text" id="rdp-cta-title" class="rop-input" placeholder="默认留空，可填 CALL OR TEXT NOW">
 
-                                    <label style="color:#86efac;font-weight:600;">蒙版样式</label>
+                                    <label style="color:var(--vk-emerald-fg);font-weight:600;">蒙版样式</label>
                                     <select id="rdp-cta-mask-mode" class="rop-select">
                                         <option value="inline-joined">🟩 逐行紧贴连通蒙版 (WhatsApp同款推荐)</option>
                                         <option value="inline">💊 逐行独立圆角胶囊条</option>
@@ -17751,7 +17793,7 @@ class ReelsDecorPanel {
                                         <option value="none">🚫 无底框 (纯文字+描边)</option>
                                     </select>
 
-                                    <label style="color:#86efac;font-weight:600;">蒙版颜色 & 透明%</label>
+                                    <label style="color:var(--vk-emerald-fg);font-weight:600;">蒙版颜色 & 透明%</label>
                                     <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
                                         <input type="color" id="rdp-cta-mask-color" class="rop-color" value="#E0FF14" title="蒙版背景颜色">
                                         <button type="button" class="rdp-cta-mask-chip" data-color="#E0FF14" style="padding:1px 5px;font-size:10px;background:#E0FF14;color:#000;border:1px solid #65a30d;border-radius:4px;cursor:pointer;font-weight:700;">荧光黄绿</button>
@@ -18253,17 +18295,17 @@ class ReelsDecorPanel {
         if (dropzone) {
             dropzone.addEventListener('dragover', (e) => {
                 e.preventDefault();
-                dropzone.style.borderColor = '#38bdf8';
-                dropzone.style.background = 'rgba(14,116,144,0.28)';
+                dropzone.style.borderColor = 'var(--vk-sky-fg)';
+                dropzone.style.background = 'var(--vk-sky-bg)';
             });
             dropzone.addEventListener('dragleave', () => {
-                dropzone.style.borderColor = 'rgba(125,211,252,0.45)';
-                dropzone.style.background = 'rgba(2,6,23,0.65)';
+                dropzone.style.borderColor = 'var(--vk-sky-border)';
+                dropzone.style.background = 'var(--vk-sky-soft-bg)';
             });
             dropzone.addEventListener('drop', (e) => {
                 e.preventDefault();
-                dropzone.style.borderColor = 'rgba(125,211,252,0.45)';
-                dropzone.style.background = 'rgba(2,6,23,0.65)';
+                dropzone.style.borderColor = 'var(--vk-sky-border)';
+                dropzone.style.background = 'var(--vk-sky-soft-bg)';
                 const file = e.dataTransfer?.files?.[0];
                 if (file && file.type.startsWith('image/')) {
                     this._handlePhoneCtaImageFile(file);
@@ -18518,21 +18560,21 @@ class ReelsDecorPanel {
             if (badge) {
                 if (!exists) {
                     badge.textContent = '未添加 (勾选或上传图片即启用)';
-                    badge.style.background = 'rgba(148,163,184,0.18)';
-                    badge.style.color = '#cbd5e1';
-                    badge.style.borderColor = 'rgba(148,163,184,0.38)';
+                    badge.style.background = 'var(--vk-neutral-pill-bg)';
+                    badge.style.color = 'var(--vk-neutral-pill-fg)';
+                    badge.style.borderColor = 'var(--vk-neutral-pill-border)';
                 } else if (isEnabled) {
                     const startSec = Number(target.start ?? 30);
                     const modeTag = (target.cta_mode === 'image' && target.cta_image_src) ? '图片模式' : '文字模式';
                     badge.textContent = `已启用 · ${modeTag} · ${startSec}s弹出`;
-                    badge.style.background = 'rgba(16,185,129,0.26)';
-                    badge.style.color = '#6ee7b7';
-                    badge.style.borderColor = 'rgba(52,211,153,0.55)';
+                    badge.style.background = 'var(--vk-emerald-bg)';
+                    badge.style.color = 'var(--vk-emerald-fg)';
+                    badge.style.borderColor = 'var(--vk-emerald-border)';
                 } else {
                     badge.textContent = '已暂停·不显示';
-                    badge.style.background = 'rgba(239,68,68,0.22)';
-                    badge.style.color = '#fca5a5';
-                    badge.style.borderColor = 'rgba(248,113,113,0.48)';
+                    badge.style.background = 'var(--vk-rose-bg)';
+                    badge.style.color = 'var(--vk-rose-fg)';
+                    badge.style.borderColor = 'var(--vk-rose-border)';
                 }
             }
 
@@ -18549,17 +18591,17 @@ class ReelsDecorPanel {
             const txtBtn = this.container.querySelector('#rdp-cta-mode-text');
             if (imgBtn) {
                 const act = mode === 'image';
-                imgBtn.style.background = act ? 'linear-gradient(135deg,#0284c7,#2563eb)' : 'rgba(15,23,42,0.55)';
-                imgBtn.style.borderColor = act ? '#7dd3fc' : '#334155';
-                imgBtn.style.color = act ? '#ffffff' : '#94a3b8';
-                imgBtn.style.boxShadow = act ? '0 0 0 1px rgba(125,211,252,0.45)' : 'none';
+                imgBtn.style.background = act ? 'linear-gradient(135deg,#0284c7,#2563eb)' : 'var(--vk-neutral-pill-bg)';
+                imgBtn.style.borderColor = act ? '#38bdf8' : 'var(--vk-neutral-pill-border)';
+                imgBtn.style.color = act ? '#ffffff' : 'var(--vk-neutral-pill-fg)';
+                imgBtn.style.boxShadow = act ? '0 0 0 1px rgba(56,189,248,0.4)' : 'none';
             }
             if (txtBtn) {
                 const act = mode === 'text';
-                txtBtn.style.background = act ? 'linear-gradient(135deg,#059669,#10b981)' : 'rgba(15,23,42,0.55)';
-                txtBtn.style.borderColor = act ? '#6ee7b7' : '#334155';
-                txtBtn.style.color = act ? '#ffffff' : '#94a3b8';
-                txtBtn.style.boxShadow = act ? '0 0 0 1px rgba(110,231,183,0.45)' : 'none';
+                txtBtn.style.background = act ? 'linear-gradient(135deg,#059669,#10b981)' : 'var(--vk-neutral-pill-bg)';
+                txtBtn.style.borderColor = act ? '#10b981' : 'var(--vk-neutral-pill-border)';
+                txtBtn.style.color = act ? '#ffffff' : 'var(--vk-neutral-pill-fg)';
+                txtBtn.style.boxShadow = act ? '0 0 0 1px rgba(16,185,129,0.4)' : 'none';
             }
 
             const imgSec = this.container.querySelector('#rdp-cta-image-section');
@@ -18585,7 +18627,7 @@ class ReelsDecorPanel {
                 nameEl.textContent = imgSrc
                     ? `已加载电话图: ${target?.cta_image_name || (imgSrc.startsWith('data:') ? '自定义电话图片' : imgSrc.split(/[\\/]/).pop())}`
                     : '尚未上传电话图片（支持点击上方按钮或直接把图片拖进此处）';
-                nameEl.style.color = imgSrc ? '#6ee7b7' : '#e0f2fe';
+                nameEl.style.color = imgSrc ? 'var(--vk-emerald-fg)' : 'var(--vk-sky-fg)';
             }
             if (clearImgBtn) {
                 clearImgBtn.style.display = imgSrc ? 'inline-block' : 'none';
@@ -18636,10 +18678,10 @@ class ReelsDecorPanel {
             this.container.querySelectorAll('.rdp-cta-time-chip').forEach(btn => {
                 const chipSec = parseFloat(btn.dataset.sec);
                 const active = Math.abs(chipSec - startSec) < 0.01;
-                btn.style.borderColor = active ? '#10b981' : '';
-                btn.style.color = active ? '#6ee7b7' : '';
+                btn.style.borderColor = active ? 'var(--vk-emerald-border)' : '';
+                btn.style.color = active ? 'var(--vk-emerald-fg)' : '';
                 btn.style.fontWeight = active ? '700' : '';
-                btn.style.background = active ? 'rgba(16,185,129,0.2)' : '';
+                btn.style.background = active ? 'var(--vk-emerald-bg)' : '';
             });
 
             setCtaVal('rdp-cta-anim-in', target.anim_in_type || 'ring_shake');
@@ -19384,7 +19426,7 @@ class ReelsDecorPanel {
         const decors = this._getDecorOverlays();
         const styles = window.ReelsOverlay?.DECOR_OVERLAY_STYLES || {};
         if (!decors.length) {
-            listEl.innerHTML = `<div style="padding:5px 8px;border-radius:6px;background:rgba(99,102,241,0.12);border:1px dashed rgba(99,102,241,0.4);color:#c7d2fe;font-size:11px;">💡 暂未添加点缀层，点击下方 ${Object.keys(styles).length || 40} 款预设卡片即可一键叠加预览！</div>`;
+            listEl.innerHTML = `<div style="padding:5px 8px;border-radius:6px;background:var(--vk-violet-bg);border:1px dashed var(--vk-violet-border);color:var(--vk-violet-fg);font-size:11px;">💡 暂未添加点缀层，点击下方 ${Object.keys(styles).length || 40} 款预设卡片即可一键叠加预览！</div>`;
             return;
         }
         const selected = this._getSelectedDecor();
@@ -19394,16 +19436,16 @@ class ReelsDecorPanel {
             const isHidden = Boolean(d.disabled) || (d.opacity !== undefined && d.opacity <= 0);
             return `
                 <div class="rdp-layer-item" data-ov-id="${d.id}"
-                    style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:6px;cursor:pointer;background:${isSel ? 'rgba(79,70,229,0.28)' : 'rgba(255,255,255,0.04)'};border:1px solid ${isSel ? '#818cf8' : 'rgba(255,255,255,0.1)'};">
+                    style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:6px;cursor:pointer;background:${isSel ? 'var(--vk-violet-bg)' : 'var(--vk-neutral-pill-bg)'};border:1px solid ${isSel ? 'var(--vk-violet-border)' : 'var(--vk-neutral-pill-border)'};">
                     <label style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;cursor:pointer;margin:0;" onclick="event.stopPropagation()">
                         <input type="checkbox" class="rdp-layer-enable-check" data-ov-id="${d.id}" ${!isHidden ? 'checked' : ''} title="打勾启用该点缀层 / 取消勾选隐藏并跳过该层" style="width:14px;height:14px;accent-color:#10b981;cursor:pointer;flex-shrink:0;">
-                        <span class="rdp-layer-title-span" data-ov-id="${d.id}" style="font-size:11px;font-weight:${isSel ? '700' : '500'};color:${isHidden ? '#64748b' : '#f8fafc'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                        <span class="rdp-layer-title-span" data-ov-id="${d.id}" style="font-size:11px;font-weight:${isSel ? '700' : '500'};color:${isHidden ? 'var(--text-muted)' : 'var(--text-primary)'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
                             图层 ${idx + 1}: ${title}
                         </span>
                     </label>
                     <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-                        <button type="button" class="rdp-layer-vis-btn" data-ov-id="${d.id}" title="显示/隐藏该层" style="background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:12px;padding:0 3px;">${isHidden ? '🚫' : '👁️'}</button>
-                        <button type="button" class="rdp-layer-del-btn" data-ov-id="${d.id}" title="删除该点缀层" style="background:none;border:none;color:#fca5a5;cursor:pointer;font-size:12px;padding:0 3px;">✕</button>
+                        <button type="button" class="rdp-layer-vis-btn" data-ov-id="${d.id}" title="显示/隐藏该层" style="background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:12px;padding:0 3px;">${isHidden ? '🚫' : '👁️'}</button>
+                        <button type="button" class="rdp-layer-del-btn" data-ov-id="${d.id}" title="删除该点缀层" style="background:none;border:none;color:var(--vk-rose-fg);cursor:pointer;font-size:12px;padding:0 3px;">✕</button>
                     </div>
                 </div>
             `;
@@ -20152,7 +20194,7 @@ class ReelsStickerPanel {
         if (!listEl) return;
         const stickers = this._getStickerOverlays();
         if (!stickers.length) {
-            listEl.innerHTML = `<div style="padding:5px 8px;border-radius:6px;background:rgba(34,197,94,0.12);border:1px dashed rgba(74,222,128,0.4);color:#bbf7d0;font-size:11px;">💡 暂未添加画面小图标，点击下方图标或“➕ 放置图标”即可加入全部任务！</div>`;
+            listEl.innerHTML = `<div style="padding:5px 8px;border-radius:6px;background:var(--vk-emerald-soft-bg);border:1px dashed var(--vk-emerald-border);color:var(--vk-emerald-fg);font-size:11px;">💡 暂未添加画面小图标，点击下方图标或“➕ 放置图标”即可加入全部任务！</div>`;
             return;
         }
         const selected = this._getSelectedSticker();
@@ -20165,12 +20207,12 @@ class ReelsStickerPanel {
                 ? '全程'
                 : `${Number(s.start || 0).toFixed(1)}-${Number(s.end || 5).toFixed(1)}s`;
             return `
-                <div class="rsp-layer-item" data-ov-id="${s.id}" style="display:flex;align-items:center;justify-content:space-between;gap:5px;padding:4px 7px;border-radius:6px;cursor:pointer;border:1px solid ${isSel ? '#facc15' : '#334155'};background:${isSel ? 'rgba(250,204,21,0.15)' : 'rgba(15,23,42,0.45)'};">
+                <div class="rsp-layer-item" data-ov-id="${s.id}" style="display:flex;align-items:center;justify-content:space-between;gap:5px;padding:4px 7px;border-radius:6px;cursor:pointer;border:1px solid ${isSel ? 'var(--vk-amber-border)' : 'var(--vk-neutral-pill-border)'};background:${isSel ? 'var(--vk-amber-bg)' : 'var(--vk-neutral-pill-bg)'};">
                     <label style="display:flex;align-items:center;gap:5px;min-width:0;flex:1;cursor:pointer;margin:0;">
                         <input type="checkbox" class="rsp-layer-enable-chk" data-ov-id="${s.id}" ${isHidden ? '' : 'checked'} style="accent-color:#22c55e;flex-shrink:0;">
-                        <span class="rsp-layer-title" style="font-size:11px;font-weight:${isSel ? '700' : '500'};color:${isHidden ? '#94a3b8' : '#fef9c3'};text-decoration:${isHidden ? 'line-through' : 'none'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${label} <span style="opacity:0.65;font-size:10px;">(${Math.round(Number(s.w) || 250)}px · ${durText})</span></span>
+                        <span class="rsp-layer-title" style="font-size:11px;font-weight:${isSel ? '700' : '500'};color:${isHidden ? 'var(--text-muted)' : (isSel ? 'var(--vk-amber-fg)' : 'var(--text-primary)')};text-decoration:${isHidden ? 'line-through' : 'none'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${label} <span style="opacity:0.65;font-size:10px;">(${Math.round(Number(s.w) || 250)}px · ${durText})</span></span>
                     </label>
-                    <button type="button" class="rsp-layer-del-btn" data-ov-id="${s.id}" style="padding:1px 5px;font-size:10px;border:none;background:rgba(239,68,68,0.16);color:#fca5a5;border-radius:4px;cursor:pointer;" title="删除该图标">🗑️</button>
+                    <button type="button" class="rsp-layer-del-btn" data-ov-id="${s.id}" style="padding:1px 5px;font-size:10px;border:none;background:var(--vk-rose-bg);color:var(--vk-rose-fg);border-radius:4px;cursor:pointer;" title="删除该图标">🗑️</button>
                 </div>
             `;
         }).join('');
@@ -20384,12 +20426,12 @@ class ReelsStickerPanel {
             <div style="display:flex;gap:4px;flex-wrap:wrap;">
                 <button type="button" id="rsp-add-btn" class="rop-btn" style="flex:1;min-width:0;padding:4px 6px;font-size:10.5px;font-weight:700;background:linear-gradient(135deg,#15803d,#22c55e);color:#fff;border:1px solid #4ade80;border-radius:6px;cursor:pointer;white-space:nowrap;">➕ 放新小图标</button>
                 <button type="button" id="rsp-clone-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;font-weight:700;background:linear-gradient(135deg,#db2777,#ec4899);color:#fff;border:1px solid #f472b6;border-radius:6px;cursor:pointer;white-space:nowrap;" title="复制当前选中的小图标并错位生成一个新副本，方便连续改标题/换猫咪色翻版多个">📑 翻版+1</button>
-                <button type="button" id="rsp-import-media-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;font-weight:700;background:rgba(56,189,248,0.22);color:#bae6fd;border:1px solid #38bdf8;border-radius:6px;cursor:pointer;white-space:nowrap;" title="导入 Runway/可灵/即梦/CapCut 导出的 MP4/WebM/GIF/PNG 贴纸并自动去白底/黑底/绿幕">📁 导入视频/PNG</button>
-                <button type="button" id="rsp-clear-btn" class="rop-btn" style="padding:4px 8px;font-size:10.5px;background:rgba(239,68,68,0.16);color:#fca5a5;border:1px solid rgba(239,68,68,0.4);border-radius:6px;cursor:pointer;white-space:nowrap;" title="清空当前任务及同步范围中的全部小图标">🗑️ 清空</button>
+                <button type="button" id="rsp-import-media-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;font-weight:700;background:var(--vk-sky-bg);color:var(--vk-sky-fg);border:1px solid var(--vk-sky-border);border-radius:6px;cursor:pointer;white-space:nowrap;" title="导入 Runway/可灵/即梦/CapCut 导出的 MP4/WebM/GIF/PNG 贴纸并自动去白底/黑底/绿幕">📁 导入视频/PNG</button>
+                <button type="button" id="rsp-clear-btn" class="rop-btn" style="padding:4px 8px;font-size:10.5px;background:var(--vk-rose-bg);color:var(--vk-rose-fg);border:1px solid var(--vk-rose-border);border-radius:6px;cursor:pointer;white-space:nowrap;" title="清空当前任务及同步范围中的全部小图标">🗑️ 清空</button>
             </div>
-            <div id="rsp-custom-media-bar" style="display:none;flex-direction:column;gap:5px;padding:6px 8px;border-radius:6px;background:rgba(14,116,144,0.18);border:1px solid rgba(56,189,248,0.38);">
+            <div id="rsp-custom-media-bar" style="display:none;flex-direction:column;gap:5px;padding:6px 8px;border-radius:6px;background:var(--vk-sky-soft-bg);border:1px solid var(--vk-sky-border);">
                 <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;width:100%;">
-                    <span id="rsp-media-badge" style="font-size:10.5px;font-weight:600;color:#e0f2fe;flex:1;min-width:95px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🎬 自定义素材</span>
+                    <span id="rsp-media-badge" style="font-size:10.5px;font-weight:600;color:var(--vk-sky-fg);flex:1;min-width:95px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🎬 自定义素材</span>
                     <select id="rsp-key-mode" class="rop-select" style="width:152px;font-size:10.5px;padding:2px 5px;" title="WebGL GPU 实时抠像模式：支持自动绿幕识别、消绿边与纯色去底">
                         <option value="auto">✨ 智能识别抠图(推荐)</option>
                         <option value="green">🟩 绿幕专业抠像(GPU消绿)</option>
@@ -20397,20 +20439,20 @@ class ReelsStickerPanel {
                         <option value="white">⬜ 去纯白底(护白羽)</option>
                         <option value="none">🖼️ 保留原片/透明通道</option>
                     </select>
-                    <button type="button" id="rsp-clear-media-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;border-radius:5px;border:1px solid #475569;color:#e2e8f0;background:transparent;cursor:pointer;">↩️ 恢复内置</button>
+                    <button type="button" id="rsp-clear-media-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;border-radius:5px;border:1px solid var(--vk-neutral-pill-border);color:var(--vk-neutral-pill-fg);background:var(--vk-neutral-pill-bg);cursor:pointer;">↩️ 恢复内置</button>
                 </div>
                 <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;width:100%;">
-                    <span style="font-size:10px;color:#bae6fd;white-space:nowrap;">抠像容差</span>
+                    <span style="font-size:10px;color:var(--vk-sky-fg);white-space:nowrap;">抠像容差</span>
                     <input type="range" id="rsp-key-tol" class="rop-range" min="8" max="95" step="1" value="36" style="flex:1;min-width:65px;">
                     <input type="number" id="rsp-key-tol-num" class="rop-num-readout rop-num-short" min="8" max="95" step="1" value="36" style="width:44px;">
-                    <button type="button" id="rsp-fit-fullscreen-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;border-radius:5px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.55);color:#a7f3d0;cursor:pointer;white-space:nowrap;" title="将绿幕特效小视频一键铺满整个视频画布">⛶ 铺满全屏</button>
-                    <button type="button" id="rsp-fit-iconbox-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;border-radius:5px;background:rgba(15,23,42,0.55);border:1px solid #475569;color:#cbd5e1;cursor:pointer;white-space:nowrap;" title="恢复为小图标悬浮框尺寸">🔲 图标框</button>
+                    <button type="button" id="rsp-fit-fullscreen-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;border-radius:5px;background:var(--vk-emerald-bg);border:1px solid var(--vk-emerald-border);color:var(--vk-emerald-fg);cursor:pointer;white-space:nowrap;" title="将绿幕特效小视频一键铺满整个视频画布">⛶ 铺满全屏</button>
+                    <button type="button" id="rsp-fit-iconbox-btn" class="rop-btn" style="padding:2px 6px;font-size:10px;border-radius:5px;background:var(--vk-neutral-pill-bg);border:1px solid var(--vk-neutral-pill-border);color:var(--vk-neutral-pill-fg);cursor:pointer;white-space:nowrap;" title="恢复为小图标悬浮框尺寸">🔲 图标框</button>
                 </div>
             </div>
             <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;align-items:center;">
-                <button type="button" class="rop-btn rsp-builtin-dove-btn" data-dove-preset="dove_envelope_hover" style="padding:3px 7px;font-size:10px;font-weight:700;border-radius:6px;background:rgba(56,189,248,0.18);color:#e0f2fe;border:1px solid rgba(56,189,248,0.48);cursor:pointer;" title="一键添加 FB 1350050363840120 同款写实白鸽(含红丝带信封)飞入悬停透明 GIF">🕊️ 写实飞入信鸽GIF(FB同款)</button>
-                <button type="button" class="rop-btn rsp-builtin-dove-btn" data-dove-preset="dove_pure_hover" style="padding:3px 7px;font-size:10px;border-radius:6px;background:rgba(148,163,184,0.16);color:#f1f5f9;border:1px solid rgba(203,213,225,0.4);cursor:pointer;" title="纯净写实白鸽从左上角飞入悬停透明 GIF">🕊️ 纯净飞入白鸽GIF</button>
-                <button type="button" id="rsp-reveal-dove-gifs" class="rop-btn" style="padding:3px 7px;font-size:10px;border-radius:6px;background:rgba(15,23,42,0.55);color:#cbd5e1;border:1px solid #475569;cursor:pointer;" title="打开本地透明白鸽飞入 .gif 原文件目录">📂 领取GIF</button>
+                <button type="button" class="rop-btn rsp-builtin-dove-btn" data-dove-preset="dove_envelope_hover" style="padding:3px 7px;font-size:10px;font-weight:700;border-radius:6px;background:var(--vk-sky-bg);color:var(--vk-sky-fg);border:1px solid var(--vk-sky-border);cursor:pointer;" title="一键添加 FB 1350050363840120 同款写实白鸽(含红丝带信封)飞入悬停透明 GIF">🕊️ 写实飞入信鸽GIF(FB同款)</button>
+                <button type="button" class="rop-btn rsp-builtin-dove-btn" data-dove-preset="dove_pure_hover" style="padding:3px 7px;font-size:10px;border-radius:6px;background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);border:1px solid var(--vk-neutral-pill-border);cursor:pointer;" title="纯净写实白鸽从左上角飞入悬停透明 GIF">🕊️ 纯净飞入白鸽GIF</button>
+                <button type="button" id="rsp-reveal-dove-gifs" class="rop-btn" style="padding:3px 7px;font-size:10px;border-radius:6px;background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);border:1px solid var(--vk-neutral-pill-border);cursor:pointer;" title="打开本地透明白鸽飞入 .gif 原文件目录">📂 领取GIF</button>
             </div>
             <div id="rsp-layer-list" style="display:flex;flex-direction:column;gap:4px;"></div>
         `;
@@ -20443,16 +20485,16 @@ class ReelsStickerPanel {
                     </summary>
                     <div class="rop-scroll-acc-body" style="gap:6px;">
                         <div style="display:flex;gap:4px;align-items:center;">
-                            <input type="text" id="rsp-cloud-url-input" class="rop-input" placeholder="粘贴 Google Drive 文件夹或文件共享链接（不打包进安装包）..." style="flex:1;min-width:0;font-size:10.5px;padding:4px 7px;border-radius:6px;border:1px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.82);color:#f8fafc;">
-                            <button type="button" id="rsp-cloud-add-btn" class="rop-btn" style="padding:4px 8px;font-size:10.5px;font-weight:700;border-radius:6px;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;border:1px solid #7dd3fc;cursor:pointer;white-space:nowrap;">🔗 识别链接</button>
-                            <button type="button" id="rsp-cloud-refresh-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;border-radius:6px;background:rgba(15,23,42,0.6);color:#bae6fd;border:1px solid #334155;cursor:pointer;" title="重新扫描全部已绑定的谷歌云盘文件夹">↻</button>
-                            <button type="button" id="rsp-cloud-cache-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;border-radius:6px;background:rgba(15,23,42,0.6);color:#cbd5e1;border:1px solid #334155;cursor:pointer;" title="打开本地云端素材按需缓存文件夹">📂</button>
+                            <input type="text" id="rsp-cloud-url-input" class="rop-input" placeholder="粘贴 Google Drive 文件夹或文件共享链接（不打包进安装包）..." style="flex:1;min-width:0;font-size:10.5px;padding:4px 7px;border-radius:6px;border:1px solid var(--vk-sky-border);">
+                            <button type="button" id="rsp-cloud-add-btn" class="rop-btn" style="padding:4px 8px;font-size:10.5px;font-weight:700;border-radius:6px;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;border:1px solid #38bdf8;cursor:pointer;white-space:nowrap;">🔗 识别链接</button>
+                            <button type="button" id="rsp-cloud-refresh-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;border-radius:6px;background:var(--vk-sky-bg);color:var(--vk-sky-fg);border:1px solid var(--vk-sky-border);cursor:pointer;" title="重新扫描全部已绑定的谷歌云盘文件夹">↻</button>
+                            <button type="button" id="rsp-cloud-cache-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;border-radius:6px;background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);border:1px solid var(--vk-neutral-pill-border);cursor:pointer;" title="打开本地云端素材按需缓存文件夹">📂</button>
                         </div>
-                        <div id="rsp-cloud-status" style="display:none;font-size:10.5px;padding:4px 7px;border-radius:5px;background:rgba(15,23,42,0.65);color:#bae6fd;border:1px solid rgba(56,189,248,0.28);"></div>
+                        <div id="rsp-cloud-status" style="display:none;font-size:10.5px;padding:4px 7px;border-radius:5px;background:var(--vk-sky-soft-bg);color:var(--vk-sky-fg);border:1px solid var(--vk-sky-border);"></div>
                         <div id="rsp-cloud-sources-wrap" style="display:none;gap:4px;flex-wrap:wrap;align-items:center;"></div>
                         <div id="rsp-cloud-cats-wrap" style="display:none;gap:4px;flex-wrap:wrap;"></div>
                         <div id="rsp-cloud-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:230px;overflow-y:auto;padding-right:2px;">
-                            <div style="grid-column:1/-1;font-size:10.5px;color:#94a3b8;padding:6px 8px;border-radius:6px;background:rgba(15,23,42,0.45);border:1px dashed rgba(148,163,184,0.25);">
+                            <div style="grid-column:1/-1;font-size:10.5px;color:var(--text-secondary);padding:6px 8px;border-radius:6px;background:var(--vk-neutral-pill-bg);border:1px dashed var(--vk-neutral-pill-border);">
                                 💡 粘贴内部 Google Drive 共享文件夹链接（右键云盘文件夹 → 共享 → 知道链接的任何人），软件会自动识别子文件夹分类、绿幕小视频与图标；点击按需下载到本地缓存并自动启用 GPU 绿幕抠像叠加，内部素材绝不打包进软件！
                             </div>
                         </div>
@@ -20463,31 +20505,31 @@ class ReelsStickerPanel {
                     <summary>
                         <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span id="rsp-catalog-title-text">🎄 103款全库动画小图标 (霓虹数字/跨年翻牌/美加花卉/国旗/火鸡/红雀/白鸽/小羊/驯鹿/十字架)</span></span>
                         <div style="display:flex;gap:3px;" onclick="event.stopPropagation()">
-                            <button type="button" id="rsp-mode-replace" class="rop-btn is-active" style="padding:1px 6px;font-size:10px;border-radius:999px;border:1px solid #facc15;background:rgba(250,204,21,0.22);color:#fef08a;cursor:pointer;">切换当前</button>
-                            <button type="button" id="rsp-mode-add" class="rop-btn" style="padding:1px 6px;font-size:10px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">➕叠加新图标</button>
+                            <button type="button" id="rsp-mode-replace" class="rop-btn is-active" style="padding:1px 6px;font-size:10px;border-radius:999px;border:1px solid var(--vk-amber-border);background:var(--vk-amber-bg);color:var(--vk-amber-fg);cursor:pointer;">切换当前</button>
+                            <button type="button" id="rsp-mode-add" class="rop-btn" style="padding:1px 6px;font-size:10px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">➕叠加新图标</button>
                         </div>
                     </summary>
                     <div class="rop-scroll-acc-body" style="gap:6px;">
                         <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="all" style="font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(250,204,21,0.22);border:1px solid #facc15;color:#fef08a;cursor:pointer;">全部 (225)</button>
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="菲律宾圣像" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid rgba(56,189,248,0.8);background:rgba(14,165,233,0.22);color:#bae6fd;font-weight:700;cursor:pointer;">🇵🇭 菲律宾效果 (10)</button>
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="萌宠标题卡" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid rgba(244,114,182,0.75);background:rgba(236,72,153,0.18);color:#fbcfe8;font-weight:700;cursor:pointer;">🐱 萌宠标题卡 (8)</button>
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="爆款蜕变" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid rgba(251,191,36,0.75);background:rgba(245,158,11,0.22);color:#fef08a;font-weight:700;cursor:pointer;">🔄 爆款蜕变 (16)</button>
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="灾难启示" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid rgba(248,113,113,0.68);background:rgba(220,38,38,0.18);color:#fecaca;font-weight:700;cursor:pointer;">🚨 灾难/启示录 (15)</button>
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="节日霓虹字" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid rgba(251,113,133,0.6);background:rgba(244,63,94,0.16);color:#fecdd3;font-weight:700;cursor:pointer;">🎄 节日霓虹/英文 (20)</button>
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="高奢光影" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid rgba(250,204,21,0.55);background:rgba(245,158,11,0.14);color:#fde68a;font-weight:600;cursor:pointer;">✨ 高奢光影 (44)</button>
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="高清写实" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">✨ 高清实拍</button>
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="霓虹数字" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">💡 霓虹数字</button>
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="跨年2027" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">🎆 跨年2027</button>
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="飞羽红雀" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">🪶 红雀羽毛</button>
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="圣诞经典" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">🔔 圣诞经典</button>
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="萌物人物" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">⛄ 萌物人物</button>
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="圣夜信仰" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">🌟 圣夜信仰</button>
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="冬日美食" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">🍪 冬日美食</button>
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="美加国旗" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">🇺🇸 美加国旗</button>
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="美加花卉" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">🌹 美加花卉</button>
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="感恩秋日" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">🦃 感恩秋日</button>
-                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="书写笔尖" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">✏️ 书写笔尖</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="all" style="font-size:10px;padding:2px 7px;border-radius:999px;background:var(--vk-amber-bg);border:1px solid var(--vk-amber-border);color:var(--vk-amber-fg);cursor:pointer;">全部 (225)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="菲律宾圣像" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid var(--vk-sky-border);background:var(--vk-sky-bg);color:var(--vk-sky-fg);font-weight:700;cursor:pointer;">🇵🇭 菲律宾效果 (10)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="萌宠标题卡" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid var(--vk-rose-border);background:var(--vk-rose-bg);color:var(--vk-rose-fg);font-weight:700;cursor:pointer;">🐱 萌宠标题卡 (8)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="爆款蜕变" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid var(--vk-amber-border);background:var(--vk-amber-bg);color:var(--vk-amber-fg);font-weight:700;cursor:pointer;">🔄 爆款蜕变 (16)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="灾难启示" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid var(--vk-rose-border);background:var(--vk-rose-bg);color:var(--vk-rose-fg);font-weight:700;cursor:pointer;">🚨 灾难/启示录 (15)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="节日霓虹字" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid var(--vk-rose-border);background:var(--vk-rose-bg);color:var(--vk-rose-fg);font-weight:700;cursor:pointer;">🎄 节日霓虹/英文 (20)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="高奢光影" style="font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid var(--vk-amber-border);background:var(--vk-amber-soft-bg);color:var(--vk-amber-fg);font-weight:600;cursor:pointer;">✨ 高奢光影 (44)</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="高清写实" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">✨ 高清实拍</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="霓虹数字" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">💡 霓虹数字</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="跨年2027" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🎆 跨年2027</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="飞羽红雀" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🪶 红雀羽毛</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="圣诞经典" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🔔 圣诞经典</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="萌物人物" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">⛄ 萌物人物</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="圣夜信仰" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🌟 圣夜信仰</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="冬日美食" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🍪 冬日美食</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="美加国旗" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🇺🇸 美加国旗</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="美加花卉" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🌹 美加花卉</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="感恩秋日" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🦃 感恩秋日</button>
+                            <button type="button" class="rop-btn rsp-cat-chip" data-cat="书写笔尖" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">✏️ 书写笔尖</button>
                         </div>
                         <div id="rsp-catalog-grid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;max-height:240px;overflow-y:auto;padding-right:2px;"></div>
                     </div>
@@ -20499,37 +20541,37 @@ class ReelsStickerPanel {
                     </summary>
                     <div class="rop-scroll-acc-body" style="gap:6px;">
                         <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                            <button type="button" class="rop-btn rsp-pos-btn" data-pos="tree-top" style="font-size:10px;padding:3px 6px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.55);color:#e2e8f0;cursor:pointer;">🌲 树顶上方</button>
-                            <button type="button" class="rop-btn rsp-pos-btn" data-pos="above-sub" style="font-size:10px;padding:3px 6px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.55);color:#e2e8f0;cursor:pointer;">💬 字幕上方</button>
-                            <button type="button" class="rop-btn rsp-pos-btn" data-pos="sub-below" style="font-size:10px;padding:3px 6px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.55);color:#e2e8f0;cursor:pointer;">💬 字幕下方</button>
-                            <button type="button" class="rop-btn rsp-pos-btn" data-pos="bottom-center" style="font-size:10px;padding:3px 6px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.55);color:#e2e8f0;cursor:pointer;">⬇ 底部居中</button>
-                            <button type="button" class="rop-btn rsp-pos-btn" data-pos="center" style="font-size:10px;padding:3px 6px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.55);color:#e2e8f0;cursor:pointer;">🎯 画面中心</button>
+                            <button type="button" class="rop-btn rsp-pos-btn" data-pos="tree-top" style="font-size:10px;padding:3px 6px;border-radius:5px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🌲 树顶上方</button>
+                            <button type="button" class="rop-btn rsp-pos-btn" data-pos="above-sub" style="font-size:10px;padding:3px 6px;border-radius:5px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">💬 字幕上方</button>
+                            <button type="button" class="rop-btn rsp-pos-btn" data-pos="sub-below" style="font-size:10px;padding:3px 6px;border-radius:5px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">💬 字幕下方</button>
+                            <button type="button" class="rop-btn rsp-pos-btn" data-pos="bottom-center" style="font-size:10px;padding:3px 6px;border-radius:5px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">⬇ 底部居中</button>
+                            <button type="button" class="rop-btn rsp-pos-btn" data-pos="center" style="font-size:10px;padding:3px 6px;border-radius:5px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🎯 画面中心</button>
                         </div>
-                        <div id="rsp-neon-custom-row" style="display:none;flex-direction:column;gap:5px;padding:5px 7px;border-radius:6px;background:rgba(245,158,11,0.11);border:1px solid rgba(250,204,21,0.32);">
+                        <div id="rsp-neon-custom-row" style="display:none;flex-direction:column;gap:5px;padding:5px 7px;border-radius:6px;background:var(--vk-amber-soft-bg);border:1px solid var(--vk-amber-border);">
                             <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
-                                <span style="white-space:nowrap;font-size:10.5px;font-weight:700;color:#fef08a;">🎄 节日词/改字</span>
-                                <select id="rsp-holiday-quick" class="rop-select" style="flex:1;min-width:105px;font-size:10.5px;padding:2px 5px;border-color:rgba(250,204,21,0.45);" title="一键把当前数字或光影图标变成24种全年节日/日常英文祝福">${stickerHolidayOptionsHtml}</select>
-                                <span style="font-size:10px;color:#cbd5e1;white-space:nowrap;">主色</span>
-                                <input type="color" id="rsp-sticker-color" value="#f59e0b" title="前段词/主发光色" style="width:24px;height:22px;padding:0;border:1px solid #475569;border-radius:4px;background:transparent;cursor:pointer;">
-                                <span style="font-size:10px;color:#fda4af;white-space:nowrap;">尾色</span>
-                                <input type="color" id="rsp-sticker-tail-color" value="#ff2a5f" title="尾词后半程变色与烟花粒子高光色" style="width:24px;height:22px;padding:0;border:1px solid #475569;border-radius:4px;background:transparent;cursor:pointer;">
-                                <label style="display:flex;align-items:center;gap:2px;font-size:10px;color:#fde68a;cursor:pointer;margin:0;white-space:nowrap;" title="尾词变色瞬间绽放烟花火花粒子">
+                                <span style="white-space:nowrap;font-size:10.5px;font-weight:700;color:var(--vk-amber-fg);">🎄 节日词/改字</span>
+                                <select id="rsp-holiday-quick" class="rop-select" style="flex:1;min-width:105px;font-size:10.5px;padding:2px 5px;border-color:var(--vk-amber-border);" title="一键把当前数字或光影图标变成24种全年节日/日常英文祝福">${stickerHolidayOptionsHtml}</select>
+                                <span style="font-size:10px;color:var(--text-secondary);white-space:nowrap;">主色</span>
+                                <input type="color" id="rsp-sticker-color" value="#f59e0b" title="前段词/主发光色" style="width:24px;height:22px;padding:0;border:1px solid var(--vk-neutral-pill-border);border-radius:4px;background:transparent;cursor:pointer;">
+                                <span style="font-size:10px;color:var(--vk-rose-fg);white-space:nowrap;">尾色</span>
+                                <input type="color" id="rsp-sticker-tail-color" value="#ff2a5f" title="尾词后半程变色与烟花粒子高光色" style="width:24px;height:22px;padding:0;border:1px solid var(--vk-neutral-pill-border);border-radius:4px;background:transparent;cursor:pointer;">
+                                <label style="display:flex;align-items:center;gap:2px;font-size:10px;color:var(--vk-amber-fg);cursor:pointer;margin:0;white-space:nowrap;" title="尾词变色瞬间绽放烟花火花粒子">
                                     <input type="checkbox" id="rsp-sticker-particles" checked style="accent-color:#f59e0b;">✨粒子
                                 </label>
-                                <button type="button" id="rsp-sticker-color-reset" class="rop-btn" title="恢复当前图标默认文案与灯色" style="font-size:10px;padding:2px 6px;border-radius:5px;border:1px solid #475569;background:transparent;color:#cbd5e1;cursor:pointer;">重置</button>
+                                <button type="button" id="rsp-sticker-color-reset" class="rop-btn" title="恢复当前图标默认文案与灯色" style="font-size:10px;padding:2px 6px;border-radius:5px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">重置</button>
                             </div>
                             <div style="display:flex;gap:4px;align-items:center;min-width:0;">
-                                <input type="text" id="rsp-sticker-text" class="rop-input" maxlength="28" placeholder="自定义数字或双词祝福 (如 10 / Merry Xmas)" style="flex:1;min-width:0;font-size:11px;padding:3px 6px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.8);color:#fff;">
+                                <input type="text" id="rsp-sticker-text" class="rop-input" maxlength="28" placeholder="自定义数字或双词祝福 (如 10 / Merry Xmas)" style="flex:1;min-width:0;font-size:11px;padding:3px 6px;border-radius:5px;">
                                 <div id="rsp-sticker-phrase-wrap" style="display:none;flex:1;min-width:0;gap:4px;align-items:center;">
-                                    <input type="text" id="rsp-sticker-lead" class="rop-input" maxlength="24" placeholder="前段词 (如 Merry)" style="flex:1;min-width:0;font-size:11px;padding:3px 5px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.8);color:#fff;">
-                                    <span style="color:#fda4af;font-weight:700;font-size:10px;white-space:nowrap;">+尾变色</span>
-                                    <input type="text" id="rsp-sticker-tail" class="rop-input" maxlength="24" placeholder="尾词或 2026→2027 (如 Christmas)" style="flex:1.15;min-width:0;font-size:11px;padding:3px 5px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.8);color:#fff;">
+                                    <input type="text" id="rsp-sticker-lead" class="rop-input" maxlength="24" placeholder="前段词 (如 Merry)" style="flex:1;min-width:0;font-size:11px;padding:3px 5px;border-radius:5px;">
+                                    <span style="color:var(--vk-rose-fg);font-weight:700;font-size:10px;white-space:nowrap;">+尾变色</span>
+                                    <input type="text" id="rsp-sticker-tail" class="rop-input" maxlength="24" placeholder="尾词或 2026→2027 (如 Christmas)" style="flex:1.15;min-width:0;font-size:11px;padding:3px 5px;border-radius:5px;">
                                 </div>
                                 <div id="rsp-sticker-from-to-wrap" style="display:none;flex:1;min-width:0;gap:4px;align-items:center;">
-                                    <input type="text" id="rsp-sticker-from" class="rop-input" maxlength="24" value="2026" placeholder="起始 (如 2026 / PAIN)" style="flex:1;min-width:0;font-size:11px;padding:3px 5px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.8);color:#fff;text-align:center;">
-                                    <span style="color:#fde68a;font-weight:700;">→</span>
-                                    <input type="text" id="rsp-sticker-to" class="rop-input" maxlength="24" value="2027" placeholder="变为 (如 2027 / PEACE)" style="flex:1;min-width:0;font-size:11px;padding:3px 5px;border-radius:5px;border:1px solid #475569;background:rgba(15,23,42,0.8);color:#fff;text-align:center;">
-                                    <label title="当前缀相同时（如 2026→2027），前三位稳稳不动，仅末位数字做重锤/翻牌/破冰特效" style="display:flex;align-items:center;gap:2px;font-size:10px;color:#fde68a;cursor:pointer;margin:0;white-space:nowrap;">
+                                    <input type="text" id="rsp-sticker-from" class="rop-input" maxlength="24" value="2026" placeholder="起始 (如 2026 / PAIN)" style="flex:1;min-width:0;font-size:11px;padding:3px 5px;border-radius:5px;text-align:center;">
+                                    <span style="color:var(--vk-amber-fg);font-weight:700;">→</span>
+                                    <input type="text" id="rsp-sticker-to" class="rop-input" maxlength="24" value="2027" placeholder="变为 (如 2027 / PEACE)" style="flex:1;min-width:0;font-size:11px;padding:3px 5px;border-radius:5px;text-align:center;">
+                                    <label title="当前缀相同时（如 2026→2027），前三位稳稳不动，仅末位数字做重锤/翻牌/破冰特效" style="display:flex;align-items:center;gap:2px;font-size:10px;color:var(--vk-amber-fg);cursor:pointer;margin:0;white-space:nowrap;">
                                         <input type="checkbox" id="rsp-sticker-tail-only" checked style="accent-color:#f59e0b;">锁前位
                                     </label>
                                 </div>
@@ -20792,15 +20834,15 @@ class ReelsStickerPanel {
             const addBtn = q('#rsp-mode-add');
             if (repBtn) {
                 const act = this._clickMode === 'replace';
-                repBtn.style.borderColor = act ? '#facc15' : '#475569';
-                repBtn.style.background = act ? 'rgba(250,204,21,0.22)' : 'transparent';
-                repBtn.style.color = act ? '#fef08a' : '#cbd5e1';
+                repBtn.style.borderColor = act ? 'var(--vk-amber-border)' : 'var(--vk-neutral-pill-border)';
+                repBtn.style.background = act ? 'var(--vk-amber-bg)' : 'var(--vk-neutral-pill-bg)';
+                repBtn.style.color = act ? 'var(--vk-amber-fg)' : 'var(--vk-neutral-pill-fg)';
             }
             if (addBtn) {
                 const act = this._clickMode === 'add';
-                addBtn.style.borderColor = act ? '#4ade80' : '#475569';
-                addBtn.style.background = act ? 'rgba(34,197,94,0.22)' : 'transparent';
-                addBtn.style.color = act ? '#bbf7d0' : '#cbd5e1';
+                addBtn.style.borderColor = act ? 'var(--vk-emerald-border)' : 'var(--vk-neutral-pill-border)';
+                addBtn.style.background = act ? 'var(--vk-emerald-bg)' : 'var(--vk-neutral-pill-bg)';
+                addBtn.style.color = act ? 'var(--vk-emerald-fg)' : 'var(--vk-neutral-pill-fg)';
             }
         };
         q('#rsp-mode-replace')?.addEventListener('click', (e) => { e.preventDefault(); setClickMode('replace'); });
@@ -20812,9 +20854,9 @@ class ReelsStickerPanel {
                 this._activeCategory = chip.dataset.cat || 'all';
                 this.container.querySelectorAll('.rsp-cat-chip').forEach(b => {
                     const act = b === chip;
-                    b.style.borderColor = act ? '#facc15' : '#475569';
-                    b.style.background = act ? 'rgba(250,204,21,0.22)' : 'transparent';
-                    b.style.color = act ? '#fef08a' : '#cbd5e1';
+                    b.style.borderColor = act ? 'var(--vk-amber-border)' : 'var(--vk-neutral-pill-border)';
+                    b.style.background = act ? 'var(--vk-amber-bg)' : 'var(--vk-neutral-pill-bg)';
+                    b.style.color = act ? 'var(--vk-amber-fg)' : 'var(--vk-neutral-pill-fg)';
                 });
                 this._filterCatalogGrid();
             });
@@ -21037,17 +21079,17 @@ class ReelsStickerPanel {
         el.style.display = 'block';
         el.textContent = text;
         if (tone === 'error') {
-            el.style.background = 'rgba(127,29,29,0.35)';
-            el.style.borderColor = 'rgba(248,113,113,0.45)';
-            el.style.color = '#fecaca';
+            el.style.background = 'var(--vk-rose-bg)';
+            el.style.borderColor = 'var(--vk-rose-border)';
+            el.style.color = 'var(--vk-rose-fg)';
         } else if (tone === 'success') {
-            el.style.background = 'rgba(20,83,45,0.35)';
-            el.style.borderColor = 'rgba(74,222,128,0.45)';
-            el.style.color = '#bbf7d0';
+            el.style.background = 'var(--vk-emerald-bg)';
+            el.style.borderColor = 'var(--vk-emerald-border)';
+            el.style.color = 'var(--vk-emerald-fg)';
         } else {
-            el.style.background = 'rgba(15,23,42,0.65)';
-            el.style.borderColor = 'rgba(56,189,248,0.28)';
-            el.style.color = '#bae6fd';
+            el.style.background = 'var(--vk-sky-soft-bg)';
+            el.style.borderColor = 'var(--vk-sky-border)';
+            el.style.color = 'var(--vk-sky-fg)';
         }
     }
 
@@ -21176,9 +21218,9 @@ class ReelsStickerPanel {
             if (sources.length > 0) {
                 sourcesWrap.style.display = 'flex';
                 sourcesWrap.innerHTML = sources.map(s => `
-                    <span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;padding:2px 6px;border-radius:999px;background:rgba(14,116,144,0.24);border:1px solid rgba(56,189,248,0.4);color:#e0f2fe;">
+                    <span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;padding:2px 6px;border-radius:999px;background:var(--vk-sky-bg);border:1px solid var(--vk-sky-border);color:var(--vk-sky-fg);">
                         <span>📁 ${_esc(s.title)} (${Number(s.itemCount) || 0})</span>
-                        <button type="button" class="rsp-cloud-rm-src" data-source-id="${_esc(s.id)}" title="解绑该云端链接" style="border:none;background:transparent;color:#fca5a5;cursor:pointer;padding:0 2px;font-size:11px;line-height:1;">×</button>
+                        <button type="button" class="rsp-cloud-rm-src" data-source-id="${_esc(s.id)}" title="解绑该云端链接" style="border:none;background:transparent;color:var(--vk-rose-fg);cursor:pointer;padding:0 2px;font-size:11px;line-height:1;">×</button>
                     </span>
                 `).join('');
                 sourcesWrap.querySelectorAll('.rsp-cloud-rm-src').forEach(btn => {
@@ -21205,7 +21247,7 @@ class ReelsStickerPanel {
                 ];
                 catsWrap.innerHTML = chips.map(ch => {
                     const act = this._activeCloudCategory === ch.id;
-                    return `<button type="button" class="rop-btn rsp-cloud-cat-chip" data-cloud-cat="${_esc(ch.id)}" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid ${act ? '#38bdf8' : '#475569'};background:${act ? 'rgba(56,189,248,0.22)' : 'transparent'};color:${act ? '#e0f2fe' : '#cbd5e1'};cursor:pointer;">${_esc(ch.label)}</button>`;
+                    return `<button type="button" class="rop-btn rsp-cloud-cat-chip" data-cloud-cat="${_esc(ch.id)}" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid ${act ? 'var(--vk-sky-border)' : 'var(--vk-neutral-pill-border)'};background:${act ? 'var(--vk-sky-bg)' : 'var(--vk-neutral-pill-bg)'};color:${act ? 'var(--vk-sky-fg)' : 'var(--vk-neutral-pill-fg)'};cursor:pointer;">${_esc(ch.label)}</button>`;
                 }).join('');
                 catsWrap.querySelectorAll('.rsp-cloud-cat-chip').forEach(chip => {
                     chip.addEventListener('click', (e) => {
@@ -21222,7 +21264,7 @@ class ReelsStickerPanel {
 
         if (items.length === 0) {
             grid.innerHTML = `
-                <div style="grid-column:1/-1;font-size:10.5px;color:#94a3b8;padding:6px 8px;border-radius:6px;background:rgba(15,23,42,0.45);border:1px dashed rgba(148,163,184,0.25);">
+                <div style="grid-column:1/-1;font-size:10.5px;color:var(--text-secondary);padding:6px 8px;border-radius:6px;background:var(--vk-neutral-pill-bg);border:1px dashed var(--vk-neutral-pill-border);">
                     💡 粘贴内部 Google Drive 共享文件夹链接（右键云盘文件夹 → 共享 → 知道链接的任何人），软件会自动识别子文件夹分类、绿幕小视频与图标；点击按需下载到本地缓存并自动启用 GPU 绿幕抠像叠加，内部素材绝不打包进软件！
                 </div>
             `;

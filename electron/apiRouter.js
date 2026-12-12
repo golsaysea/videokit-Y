@@ -216,11 +216,15 @@ function hasMusicLyricsTags(text = '') {
     return INLINE_MUSIC_TAG_REGEX.test(text) || /[♪♫♬♩]/.test(text);
 }
 
-function buildEffectiveTranscriptionConfig(baseConfig = {}, preferredProviderRaw = 'auto', musicModeRaw = false) {
+function buildEffectiveTranscriptionConfig(baseConfig = {}, preferredProviderRaw = 'auto', musicModeRaw = false, extra = {}) {
     const preferred = String(preferredProviderRaw || 'auto').toLowerCase().trim();
     const musicMode = musicModeRaw === true || musicModeRaw === 'true' || preferred === 'music_mv';
+    const blindMode = extra?.blindMode === true || extra?.blindMode === 'true';
+    const alignSource = String(extra?.alignSource || '').toLowerCase().trim();
+    const hasGroqKey = Array.isArray(baseConfig?.providers?.groq?.keys) && baseConfig.providers.groq.keys.length > 0;
+    const hasGladiaKey = Array.isArray(baseConfig?.providers?.gladia?.keys) && baseConfig.providers.gladia.keys.length > 0;
     let order;
-    if (preferred === 'music_mv') {
+    if (preferred === 'music_mv' || preferred === 'high_accuracy') {
         order = ['groq', 'gladia', 'deepgram'];
     } else if (preferred === 'groq') {
         order = ['groq', 'gladia', 'deepgram'];
@@ -230,6 +234,10 @@ function buildEffectiveTranscriptionConfig(baseConfig = {}, preferredProviderRaw
         order = ['deepgram', 'groq', 'gladia'];
     } else if (musicMode) {
         order = ['groq', 'gladia', 'deepgram'];
+    } else if (preferred === 'auto' && (blindMode || alignSource === 'video') && (hasGroqKey || hasGladiaKey) && (!baseConfig.primary || baseConfig.primary === 'deepgram')) {
+        // 原视频音轨或无文案盲转听译极易混有背景音乐/环境声，Deepgram 强降噪容易吞词；
+        // 若已配置满血 Groq Whisper-Large-V3 或 Gladia，自动优先走抗伴奏更强的 Whisper 引擎。
+        order = hasGroqKey ? ['groq', 'gladia', 'deepgram'] : ['gladia', 'groq', 'deepgram'];
     } else {
         order = [...new Set([baseConfig.primary, baseConfig.fallback, baseConfig.rescue, 'deepgram', 'groq', 'gladia'].filter(p => ['deepgram', 'groq', 'gladia'].includes(p)))];
     }
@@ -523,6 +531,370 @@ function calibrateSrtTimingFromWordTimeline(sourceSrtPath, srtPaths, generationS
         last_match: !!lastMatch,
         files: uniqueSrtPaths,
     };
+}
+
+function extractCloudTimelineWords(generationSubtitleArray) {
+    const out = [];
+    for (const seg of (generationSubtitleArray || [])) {
+        const segStart = finiteNumber(seg?.audio_start) ?? finiteNumber(seg?.start) ?? 0;
+        const segEnd = finiteNumber(seg?.audio_end) ?? finiteNumber(seg?.end) ?? segStart;
+        if (Array.isArray(seg?.words) && seg.words.length > 0) {
+            for (const rw of seg.words) {
+                const rawWord = String(rw?.punctuated_word || rw?.word || '').trim();
+                if (!rawWord) continue;
+                const s = Math.max(0, finiteNumber(rw?.start) ?? segStart);
+                const e = Math.max(s + 0.01, finiteNumber(rw?.end) ?? Math.max(s + 0.08, segEnd));
+                out.push({
+                    word: rawWord,
+                    norm: normalizeForStrictTextMatch(rawWord),
+                    start: Math.round(s * 1000) / 1000,
+                    end: Math.round(e * 1000) / 1000,
+                });
+            }
+        } else if (String(seg?.text || '').trim()) {
+            const tokens = subtitleUtils.segmentMultilingualWords(String(seg.text).trim(), 'auto');
+            const dur = Math.max(0.12, segEnd - segStart);
+            const step = dur / Math.max(1, tokens.length);
+            tokens.forEach((tok, idx) => {
+                const s = Math.max(0, segStart + step * idx);
+                const e = Math.max(s + 0.02, segStart + step * (idx + 1));
+                out.push({
+                    word: tok,
+                    norm: normalizeForStrictTextMatch(tok),
+                    start: Math.round(s * 1000) / 1000,
+                    end: Math.round(e * 1000) / 1000,
+                });
+            });
+        }
+    }
+    return out;
+}
+
+function buildBlindSpeechSegmentsWithWords(wordTimeInfo, fullText = '', langCode = 'auto', options = {}) {
+    const pauseSplitSec = Number.isFinite(Number(options.pauseSplitSec)) ? Math.max(0.18, Number(options.pauseSplitSec)) : 0.42;
+    const maxSegmentDurSec = Number.isFinite(Number(options.maxSegmentDurSec)) ? Math.max(2.0, Number(options.maxSegmentDurSec)) : 7.2;
+    const minSegmentDurSec = Number.isFinite(Number(options.minSegmentDurSec)) ? Math.max(0.2, Number(options.minSegmentDurSec)) : 0.45;
+    const maxWordsPerSeg = Number.isFinite(Number(options.maxWordsPerSeg)) ? Math.max(4, Number(options.maxWordsPerSeg)) : 14;
+    const maxCharsPerSeg = Number.isFinite(Number(options.maxCharsPerSeg)) ? Math.max(16, Number(options.maxCharsPerSeg)) : 48;
+
+    const words = extractCloudTimelineWords(wordTimeInfo);
+    if (!words.length) {
+        const cleanFull = String(fullText || '').trim();
+        if (!cleanFull) return [];
+        const tokens = subtitleUtils.segmentMultilingualWords(cleanFull, langCode || 'auto');
+        const fallbackDur = Math.max(0.6, tokens.length * 0.32);
+        const step = fallbackDur / Math.max(1, tokens.length);
+        const synWords = tokens.map((w, idx) => ({
+            word: w,
+            start: Math.round(step * idx * 1000) / 1000,
+            end: Math.round(step * (idx + 1) * 1000) / 1000,
+        }));
+        return [{ start: 0, end: Math.round(fallbackDur * 1000) / 1000, text: cleanFull, words: synWords }];
+    }
+
+    const segments = [];
+    let curWords = [];
+    const flush = () => {
+        if (!curWords.length) return;
+        const text = joinBatchCutRecognizedTokens(curWords.map(w => w.word));
+        if (text) {
+            const s = Math.round(curWords[0].start * 1000) / 1000;
+            const e = Math.round(Math.max(s + 0.08, curWords[curWords.length - 1].end) * 1000) / 1000;
+            segments.push({
+                start: s,
+                end: e,
+                text,
+                words: curWords.map(w => ({ word: w.word, start: w.start, end: w.end })),
+            });
+        }
+        curWords = [];
+    };
+
+    for (let i = 0; i < words.length; i++) {
+        const cur = words[i];
+        const next = words[i + 1] || null;
+        curWords.push(cur);
+        if (!next) {
+            flush();
+            break;
+        }
+        const segStart = curWords[0].start;
+        const segEnd = cur.end;
+        const segDur = Math.max(0, segEnd - segStart);
+        const gap = Math.max(0, next.start - cur.end);
+        const charLen = curWords.reduce((sum, item) => sum + item.word.length, 0);
+
+        const isSentenceEnd = _BATCH_CUT_SENTENCE_END_RE.test(cur.word) && (segDur >= minSegmentDurSec || curWords.length >= 2 || gap >= 0.16);
+        const isPauseBreak = gap >= pauseSplitSec && (segDur >= minSegmentDurSec || curWords.length >= 2 || charLen >= 4);
+        const isClauseBreak = _BATCH_CUT_CLAUSE_END_RE.test(cur.word) && (segDur >= 2.8 || curWords.length >= 8 || charLen >= 22 || gap >= 0.24);
+        const isMaxCapBreak = segDur >= maxSegmentDurSec || curWords.length >= maxWordsPerSeg || charLen >= maxCharsPerSeg;
+
+        if (isSentenceEnd || isPauseBreak || isClauseBreak || isMaxCapBreak) {
+            flush();
+        }
+    }
+    return segments;
+}
+
+function _wordNormSimilarity(a, b) {
+    if (!a || !b) return 0;
+    if (a === b) return 1;
+    const minL = Math.min(a.length, b.length);
+    const maxL = Math.max(a.length, b.length);
+    if (minL >= 3 && (a.startsWith(b) || b.startsWith(a) || a.endsWith(b) || b.endsWith(a))) {
+        return Math.max(0.68, minL / maxL);
+    }
+    if (maxL <= 2) return 0;
+    let common = 0;
+    const lim = minL;
+    for (let i = 0; i < lim; i++) {
+        if (a[i] === b[i]) common++;
+    }
+    const prefixRatio = common / maxL;
+    return prefixRatio >= 0.6 ? prefixRatio : 0;
+}
+
+function alignSrtEntriesWithWordTimeline(srtItems, generationSubtitleArray, langCode = 'auto') {
+    if (!Array.isArray(srtItems) || !srtItems.length) return [];
+    const cloudWords = extractCloudTimelineWords(generationSubtitleArray);
+    if (!cloudWords.length) {
+        return srtItems.map(item => ({
+            start: Math.max(0, Number(item.start || 0) / 1000),
+            end: Math.max(0.05, Number(item.end || 0) / 1000),
+            text: String(item.text || '').trim(),
+        }));
+    }
+
+    const tokenizeLine = (text) => {
+        const clean = String(text || '').replace(/\r?\n/g, ' ').trim();
+        if (!clean) return [];
+        if (/\s/.test(clean) && !_BATCH_CUT_NO_SPACE_CHAR_RE.test(clean)) {
+            return clean.split(/\s+/).filter(Boolean);
+        }
+        const toks = subtitleUtils.segmentMultilingualWords(clean, langCode || 'auto');
+        return toks.length ? toks : clean.split(/\s+/).filter(Boolean);
+    };
+
+    const srtTokens = [];
+    const cueTokenRanges = [];
+    for (let ci = 0; ci < srtItems.length; ci++) {
+        const item = srtItems[ci];
+        const toks = tokenizeLine(item.text);
+        const startIdx = srtTokens.length;
+        const cueStart = Math.max(0, Number(item.start || 0) / 1000);
+        const cueEnd = Math.max(cueStart + 0.05, Number(item.end || 0) / 1000);
+        for (let ti = 0; ti < toks.length; ti++) {
+            srtTokens.push({
+                cueIdx: ci,
+                word: toks[ti],
+                norm: normalizeForStrictTextMatch(toks[ti]),
+                cueStart,
+                cueEnd,
+                start: null,
+                end: null,
+                matched: false,
+            });
+        }
+        cueTokenRanges.push({ startIdx, endIdx: srtTokens.length, cueStart, cueEnd, text: String(item.text || '').trim() });
+    }
+
+    const N = srtTokens.length;
+    const M = cloudWords.length;
+    if (N > 0 && M > 0) {
+        // Banded DP alignment supporting 1:1, 1:2 (e.g. "23" <-> "twenty"+"three"), and 2:1 compound merges
+        const band = (N * M <= 90000) ? Math.max(N, M) + 4 : Math.max(140, Math.abs(M - N) + 120);
+        const NEG_INF = -1e9;
+        const rows = new Array(N + 1);
+        const ptrs = new Array(N + 1);
+        const jBounds = new Array(N + 1);
+
+        for (let i = 0; i <= N; i++) {
+            const center = Math.round((i / Math.max(1, N)) * M);
+            const jMin = Math.max(0, center - band);
+            const jMax = Math.min(M, center + band);
+            jBounds[i] = [jMin, jMax];
+            const len = jMax - jMin + 1;
+            rows[i] = new Float32Array(len).fill(NEG_INF);
+            ptrs[i] = new Uint8Array(len); // 1=diag(1,1), 2=up(1,0), 3=left(0,1), 4=1:2(1,2), 5=2:1(2,1)
+        }
+        const getScore = (i, j) => {
+            const [jMin, jMax] = jBounds[i];
+            if (j < jMin || j > jMax) return NEG_INF;
+            return rows[i][j - jMin];
+        };
+        const setCell = (i, j, val, op) => {
+            const [jMin, jMax] = jBounds[i];
+            if (j < jMin || j > jMax) return;
+            const off = j - jMin;
+            if (val > rows[i][off]) {
+                rows[i][off] = val;
+                ptrs[i][off] = op;
+            }
+        };
+
+        setCell(0, 0, 0, 0);
+        for (let j = 1; j <= jBounds[0][1]; j++) setCell(0, j, -0.35 * j, 3);
+        for (let i = 1; i <= N; i++) {
+            if (jBounds[i][0] === 0) setCell(i, 0, -0.45 * i, 2);
+            const [jMin, jMax] = jBounds[i];
+            const sNorm = srtTokens[i - 1].norm;
+            for (let j = Math.max(1, jMin); j <= jMax; j++) {
+                const cNorm = cloudWords[j - 1].norm;
+                // Gap transitions
+                const upVal = getScore(i - 1, j);
+                if (upVal > NEG_INF / 2) setCell(i, j, upVal - (sNorm ? 0.55 : 0.08), 2);
+                const leftVal = getScore(i, j - 1);
+                if (leftVal > NEG_INF / 2) setCell(i, j, leftVal - (cNorm ? 0.45 : 0.08), 3);
+
+                // 1:1 match / substitution
+                const diagVal = getScore(i - 1, j - 1);
+                if (diagVal > NEG_INF / 2) {
+                    const sim = _wordNormSimilarity(sNorm, cNorm);
+                    const delta = sim >= 0.999 ? 2.4 : (sim >= 0.68 ? (1.25 * sim) : -0.85);
+                    setCell(i, j, diagVal + delta, 1);
+                }
+
+                // 1:2 compound match (e.g. SRT "23" vs ASR "twenty" + "three")
+                if (j >= 2 && sNorm) {
+                    const prev12 = getScore(i - 1, j - 2);
+                    if (prev12 > NEG_INF / 2) {
+                        const mergedCloudNorm = normalizeForStrictTextMatch(`${cloudWords[j - 2].word} ${cloudWords[j - 1].word}`);
+                        const sim12 = _wordNormSimilarity(sNorm, mergedCloudNorm);
+                        if (sim12 >= 0.82) {
+                            setCell(i, j, prev12 + 2.35 * sim12, 4);
+                        }
+                    }
+                }
+
+                // 2:1 compound match (e.g. SRT "twenty" + "three" vs ASR "23")
+                if (i >= 2 && cNorm) {
+                    const prev21 = getScore(i - 2, j - 1);
+                    if (prev21 > NEG_INF / 2) {
+                        const mergedSrtNorm = normalizeForStrictTextMatch(`${srtTokens[i - 2].word} ${srtTokens[i - 1].word}`);
+                        const sim21 = _wordNormSimilarity(mergedSrtNorm, cNorm);
+                        if (sim21 >= 0.82) {
+                            setCell(i, j, prev21 + 2.35 * sim21, 5);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Backtrack from (N, M) (or best reachable end column if M had trailing noise)
+        let curI = N;
+        let curJ = M;
+        if (getScore(N, M) <= NEG_INF / 2) {
+            let bestJ = jBounds[N][0];
+            let bestV = NEG_INF;
+            for (let j = jBounds[N][0]; j <= jBounds[N][1]; j++) {
+                const v = getScore(N, j);
+                if (v > bestV) { bestV = v; bestJ = j; }
+            }
+            curJ = bestJ;
+        }
+
+        while (curI > 0 && curJ > 0) {
+            const [jMin, jMax] = jBounds[curI];
+            if (curJ < jMin || curJ > jMax) break;
+            const op = ptrs[curI][curJ - jMin];
+            if (op === 1) {
+                const sim = _wordNormSimilarity(srtTokens[curI - 1].norm, cloudWords[curJ - 1].norm);
+                if (sim >= 0.55 || (!srtTokens[curI - 1].norm && !cloudWords[curJ - 1].norm)) {
+                    srtTokens[curI - 1].start = cloudWords[curJ - 1].start;
+                    srtTokens[curI - 1].end = cloudWords[curJ - 1].end;
+                    srtTokens[curI - 1].matched = true;
+                }
+                curI--; curJ--;
+            } else if (op === 4 && curJ >= 2) {
+                srtTokens[curI - 1].start = cloudWords[curJ - 2].start;
+                srtTokens[curI - 1].end = cloudWords[curJ - 1].end;
+                srtTokens[curI - 1].matched = true;
+                curI--; curJ -= 2;
+            } else if (op === 5 && curI >= 2) {
+                const cStart = cloudWords[curJ - 1].start;
+                const cEnd = Math.max(cStart + 0.04, cloudWords[curJ - 1].end);
+                const mid = Math.round(((cStart + cEnd) * 0.5) * 1000) / 1000;
+                srtTokens[curI - 2].start = cStart;
+                srtTokens[curI - 2].end = Math.max(cStart + 0.02, mid);
+                srtTokens[curI - 2].matched = true;
+                srtTokens[curI - 1].start = mid;
+                srtTokens[curI - 1].end = Math.max(mid + 0.02, cEnd);
+                srtTokens[curI - 1].matched = true;
+                curI -= 2; curJ--;
+            } else if (op === 2) {
+                curI--;
+            } else if (op === 3) {
+                curJ--;
+            } else {
+                break;
+            }
+        }
+
+        // Interpolate any unmatched SRT tokens between nearest matched neighbors
+        let idx = 0;
+        const globalFirstStart = cloudWords[0].start;
+        const globalLastEnd = cloudWords[M - 1].end;
+        while (idx < N) {
+            if (srtTokens[idx].matched) { idx++; continue; }
+            const gapStart = idx;
+            while (idx < N && !srtTokens[idx].matched) idx++;
+            const gapCount = idx - gapStart;
+            const prevMatched = gapStart > 0 ? srtTokens[gapStart - 1] : null;
+            const nextMatched = idx < N ? srtTokens[idx] : null;
+            const fallbackStart = prevMatched ? prevMatched.end : Math.min(srtTokens[gapStart].cueStart, globalFirstStart);
+            const fallbackEnd = nextMatched
+                ? Math.max(fallbackStart + 0.02 * gapCount, nextMatched.start)
+                : Math.max(fallbackStart + 0.06 * gapCount, Math.min(globalLastEnd + 0.35, srtTokens[idx - 1].cueEnd));
+            const span = Math.max(0.02 * gapCount, fallbackEnd - fallbackStart);
+            for (let g = 0; g < gapCount; g++) {
+                const s = fallbackStart + span * (g / gapCount);
+                const e = fallbackStart + span * ((g + 1) / gapCount);
+                srtTokens[gapStart + g].start = Math.round(s * 1000) / 1000;
+                srtTokens[gapStart + g].end = Math.round(Math.max(s + 0.02, e) * 1000) / 1000;
+            }
+        }
+    }
+
+    const segments = [];
+    let lastCueEnd = 0;
+    for (let ci = 0; ci < cueTokenRanges.length; ci++) {
+        const range = cueTokenRanges[ci];
+        const cueToks = srtTokens.slice(range.startIdx, range.endIdx);
+        if (!cueToks.length) continue;
+        let segStart = Math.max(lastCueEnd, cueToks[0].start ?? range.cueStart);
+        let segEnd = Math.max(segStart + 0.06, cueToks[cueToks.length - 1].end ?? range.cueEnd);
+        const words = cueToks.map(t => ({
+            word: t.word,
+            start: Math.round(Math.max(segStart, t.start ?? segStart) * 1000) / 1000,
+            end: Math.round(Math.max((t.start ?? segStart) + 0.02, t.end ?? segEnd) * 1000) / 1000,
+        }));
+        segStart = words[0].start;
+        segEnd = Math.max(segStart + 0.06, words[words.length - 1].end);
+        lastCueEnd = segEnd;
+        segments.push({
+            start: Math.round(segStart * 1000) / 1000,
+            end: Math.round(segEnd * 1000) / 1000,
+            text: range.text,
+            words,
+        });
+    }
+    return segments;
+}
+
+function writeWordSegmentsSidecar(srtPath, segments) {
+    if (!srtPath || !Array.isArray(segments) || !segments.length) return null;
+    try {
+        const sidecarPath = `${srtPath}.words.json`;
+        fs.writeFileSync(sidecarPath, JSON.stringify({
+            version: 1,
+            updated_at: new Date().toISOString(),
+            segments,
+        }), 'utf-8');
+        return sidecarPath;
+    } catch (err) {
+        console.warn('[字幕对齐] 写入逐词时间轴伴生文件失败:', err?.message || err);
+        return null;
+    }
 }
 
 /**
@@ -2916,7 +3288,13 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
             const musicMode = data.music_mode === true || data.music_mode === 'true'
                 || preferredProvider === 'music_mv'
                 || hasMusicLyricsTags(data.source_text || '');
-            const transcriptionConfig = buildEffectiveTranscriptionConfig(baseTranscriptionConfig, preferredProvider, musicMode);
+            const hasSourceCandidates = parseSourceTextCandidates(data.source_text_candidates).length > 0;
+            const blindMode = data.blind_mode === true || data.blind_mode === 'true'
+                || (!String(data.source_text || '').trim() && !hasSourceCandidates);
+            const transcriptionConfig = buildEffectiveTranscriptionConfig(baseTranscriptionConfig, preferredProvider, musicMode, {
+                blindMode,
+                alignSource: data.align_source || '',
+            });
 
             // 确定语言（支持 ISO 代码、中文名、通俗国名别名及 auto 自动识别）
             const langInput = data.language || 'english';
@@ -2929,10 +3307,10 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
             const logDir = settingsService.getSecureTmpDir('videokit_log');
             fs.mkdirSync(logDir, { recursive: true });
             const audioCacheKey = buildAudioCacheKey(audioPath);
-            // 字幕对齐缓存按首选平台与音乐MV模式隔离；切换模型后不应静默复用旧平台转录。
+            // 字幕对齐缓存按首选平台与音乐MV模式隔离；v3 启用人声清晰化增强与满血 Whisper-V3 逐词时间轴。
             const cacheProvider = String(transcriptionConfig.primary || 'auto').toLowerCase().replace(/[^a-z0-9_-]/g, '');
             const cacheModeSuffix = musicMode ? '_mv' : '';
-            const cacheVersion = `v2_${cacheProvider || 'auto'}${cacheModeSuffix}`;
+            const cacheVersion = `v3_${cacheProvider || 'auto'}${cacheModeSuffix}`;
             const jsonPath = path.join(logDir, `${currentLanguage}_${fileName}_${audioCacheKey}_${cacheVersion}_audio_text_whittime.json`);
             const txtPath = path.join(logDir, `${currentLanguage}_${fileName}_${audioCacheKey}_${cacheVersion}_finally.txt`);
             const forceTranscribe = data.force === true || data.force === 'true';
@@ -3139,7 +3517,21 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
                 if (fs.existsSync(fcpxmlFile)) generatedFiles.push(fcpxmlFile);
 
                 const timingCalibration = calibrateSrtTimingFromWordTimeline(sourceSrt, generatedFiles, generationSubtitleArray);
-                if (timingCalibration?.applied && exportFcpxml && fs.existsSync(sourceSrt)) {
+                let wordSegments = [];
+                if (fs.existsSync(sourceSrt)) {
+                    const parsedItems = subtitleService.parseSRT(fs.readFileSync(sourceSrt, 'utf-8'));
+                    wordSegments = alignSrtEntriesWithWordTimeline(parsedItems, generationSubtitleArray, currentLanguage);
+                    if (wordSegments.length === parsedItems.length && wordSegments.length > 0) {
+                        const refinedEntries = parsedItems.map((item, idx) => ({
+                            ...item,
+                            start: Math.max(0, Math.round(wordSegments[idx].start * 1000)),
+                            end: Math.max(Math.round(wordSegments[idx].start * 1000) + 40, Math.round(wordSegments[idx].end * 1000)),
+                        }));
+                        subtitleService.writeSRT(refinedEntries, sourceSrt);
+                    }
+                    writeWordSegmentsSidecar(sourceSrt, wordSegments);
+                }
+                if ((timingCalibration?.applied || wordSegments.length > 0) && exportFcpxml && fs.existsSync(sourceSrt)) {
                     const translateSrtList = Object.keys(translateTextDict)
                         .map(k => path.join(outputDir, `${fileName}_${currentLanguage}_${k.replace('.txt', '')}_translate.srt`))
                         .filter(p => fs.existsSync(p))
@@ -3160,6 +3552,8 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
                     transcription_source: transcriptionSource,
                     aligned_at: new Date().toISOString(),
                     timing_calibration: timingCalibration,
+                    word_segments: wordSegments,
+                    word_time_info: generationSubtitleArray,
                     recognized_text: buildRecognizedText(generationSubtitleArray, generationSubtitleText),
                     auto_matched_source: autoMatchedSource ? {
                         index: autoMatchedSource.index,
@@ -3168,41 +3562,39 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
                 };
             }
 
-            // 盲转模式 (无 source_text)：直接利用 AI 识别分句生成 SRT
+            // 盲转模式 (无 source_text)：按真实逐词时间轴、自然标点与呼吸停顿智能切句并保留毫秒级逐词时间码
             const dateStr = new Date().toISOString().replace(/[T:.]/g, '').slice(0, 15);
             const blindOutputDir = data.output_dir || path.join(os.homedir(), 'Desktop', `字幕输出_${dateStr}`);
-            fs.mkdirSync(blindOutputDir, { recursive: true });
+            if (!fs.existsSync(blindOutputDir)) {
+                fs.mkdirSync(blindOutputDir, { recursive: true });
+            }
             
             const sourceSrt = path.join(blindOutputDir, `${fileName}_${currentLanguage}_source.srt`);
-            
-            const srtEntries = [];
-            let srtIndex = 1;
-            for (const utt of generationSubtitleArray) {
-                let text = utt.text;
-                if (!text && Array.isArray(utt.words)) {
-                    text = utt.words.map(w => w.word).join(' ');
-                }
-                if (!text || !text.trim()) continue;
-                
-                srtEntries.push({
-                    index: srtIndex++,
-                    start: Math.round(utt.audio_start * 1000),
-                    end: Math.round(utt.audio_end * 1000),
-                    text: text.trim()
-                });
-            }
+            const blindWordSegments = buildBlindSpeechSegmentsWithWords(generationSubtitleArray, generationSubtitleText, currentLanguage);
+            const srtEntries = blindWordSegments.map((seg, idx) => ({
+                index: idx + 1,
+                start: Math.max(0, Math.round(seg.start * 1000)),
+                end: Math.max(Math.round(seg.start * 1000) + 40, Math.round(seg.end * 1000)),
+                text: seg.text.trim(),
+            })).filter(entry => entry.text);
             
             if (srtEntries.length > 0) {
                 const { writeSRT } = require('./services/subtitle');
                 writeSRT(srtEntries, sourceSrt);
+                writeWordSegmentsSidecar(sourceSrt, blindWordSegments);
             }
+            const blindRecognizedText = blindWordSegments.length > 0
+                ? blindWordSegments.map(s => s.text).join('\n')
+                : buildRecognizedText(generationSubtitleArray, generationSubtitleText);
 
             return {
                 message: '纯语音转录完成',
                 result: `生成了字幕文件（无文案校对模式）: ${sourceSrt}`,
                 files: fs.existsSync(sourceSrt) ? [sourceSrt] : [],
                 output_dir: blindOutputDir,
+                word_segments: blindWordSegments,
                 word_time_info: generationSubtitleArray,
+                recognized_text: blindRecognizedText,
                 full_text: generationSubtitleText,
                 transcription_source: transcriptionSource,
                 aligned_at: new Date().toISOString(),
@@ -3593,4 +3985,12 @@ async function routeUpload(endpoint, fileBuffer, fileName, formData) {
     }
 }
 
-module.exports = { registerAPIHandlers, routeAPI, routeUpload, buildBatchCutSpeechSegments };
+module.exports = {
+    registerAPIHandlers,
+    routeAPI,
+    routeUpload,
+    buildBatchCutSpeechSegments,
+    buildBlindSpeechSegmentsWithWords,
+    alignSrtEntriesWithWordTimeline,
+    buildEffectiveTranscriptionConfig,
+};

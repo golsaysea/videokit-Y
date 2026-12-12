@@ -53,6 +53,37 @@ function execFileWithSignal(command, args, options, signal) {
 
 const GLADIA_API_URL = 'https://api.gladia.io';
 
+const _PROMPT_VOCAB_STOP_WORDS = new Set([
+    'the', 'and', 'for', 'that', 'this', 'with', 'you', 'your', 'are', 'was', 'were', 'from', 'have', 'has', 'had',
+    'not', 'but', 'all', 'can', 'will', 'just', 'into', 'than', 'then', 'them', 'they', 'their', 'what', 'when',
+    'where', 'who', 'why', 'how', 'our', 'out', 'about', 'over', 'some', 'such', 'only', 'also', 'very', 'more',
+    'his', 'her', 'him', 'she', 'its', 'may', 'let', 'now', 'day', 'one', 'two', 'new', 'old', 'see', 'way',
+]);
+
+function extractPromptVocabularyTerms(promptHint, maxTerms = 35) {
+    const raw = String(promptHint || '').trim();
+    if (!raw) return [];
+    const tokens = raw.match(/[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N}'’-]{1,28}/gu) || [];
+    const seen = new Set();
+    const result = [];
+    for (const tok of tokens) {
+        const clean = tok.replace(/^['’-]+|['’-]+$/g, '').trim();
+        if (!clean) continue;
+        const lower = clean.toLowerCase();
+        const isAscii = /^[\x00-\x7F]+$/.test(clean);
+        const isDigits = /^\d+$/.test(clean);
+        const isCapitalized = isAscii && /^[A-Z]/.test(clean);
+        if (isAscii && clean.length < 3 && !isDigits) continue;
+        if (isAscii && !isCapitalized && !isDigits && clean.length < 4) continue;
+        if (_PROMPT_VOCAB_STOP_WORDS.has(lower)) continue;
+        if (seen.has(lower)) continue;
+        seen.add(lower);
+        result.push(clean);
+        if (result.length >= maxTerms) break;
+    }
+    return result;
+}
+
 function parseGladiaErrorText(body) {
     const text = Buffer.isBuffer(body) ? body.toString() : String(body || '');
     try {
@@ -220,11 +251,15 @@ async function extractAudioFromVideo(videoPath, outputDir, audioFormat = 'wav', 
 
     const ffmpegPath = resolveCmd('ffmpeg');
     const useMusicFilter = !!options?.musicMode;
+    const useSpeechClarityFilter = !useMusicFilter && options?.rawAudio !== true;
+    const filterChain = useMusicFilter
+        ? 'highpass=f=160,lowpass=f=4800,dynaudnorm=f=150:g=15'
+        : (useSpeechClarityFilter ? 'highpass=f=75,dynaudnorm=f=200:g=11' : '');
     const buildArgs = (withFilter) => {
         const a = ['-y', '-i', videoPath, '-vn'];
-        if (withFilter) {
-            // 音乐MV人声频段提纯：削减160Hz以下鼓点低频与4800Hz以上镲片高频伴奏干扰，并动态均衡人声响度
-            a.push('-af', 'highpass=f=160,lowpass=f=4800,dynaudnorm=f=150:g=15');
+        if (withFilter && filterChain) {
+            // 音乐MV提纯或普通口播/祷告人声清晰化（滤除75Hz以下嗡鸣底噪并动态均衡轻声人声响度）
+            a.push('-af', filterChain);
         }
         if (audioFormat === 'wav') {
             a.push('-ar', '32000', '-ac', '1');
@@ -237,10 +272,10 @@ async function extractAudioFromVideo(videoPath, outputDir, audioFormat = 'wav', 
 
     try {
         try {
-            await execFileWithSignal(ffmpegPath, buildArgs(useMusicFilter), { timeout: 300000 }, signal);
+            await execFileWithSignal(ffmpegPath, buildArgs(Boolean(filterChain)), { timeout: 300000 }, signal);
         } catch (filterErr) {
-            if (!useMusicFilter || signal?.aborted || filterErr?.message === '任务已停止') throw filterErr;
-            console.warn('[Gladia] 音乐人声滤波提取失败，回退标准提取:', filterErr?.message || '');
+            if (!filterChain || signal?.aborted || filterErr?.message === '任务已停止') throw filterErr;
+            console.warn('[Gladia] 人声滤波提取失败，回退标准提取:', filterErr?.message || '');
             await execFileWithSignal(ffmpegPath, buildArgs(false), { timeout: 300000 }, signal);
         }
         return audioPath;
@@ -268,20 +303,24 @@ async function normalizeMediaForTranscription(mediaPath, outputDir, signal = nul
     fs.mkdirSync(outputDir, { recursive: true });
     const outputPath = path.join(outputDir, 'transcription_input.wav');
     const useMusicFilter = !!options?.musicMode;
+    const useSpeechClarityFilter = !useMusicFilter && options?.rawAudio !== true;
+    const filterChain = useMusicFilter
+        ? 'highpass=f=160,lowpass=f=4800,dynaudnorm=f=150:g=15'
+        : (useSpeechClarityFilter ? 'highpass=f=75,dynaudnorm=f=200:g=11' : '');
     const buildArgs = (withFilter) => {
         const a = ['-y', '-v', 'error', '-i', cleanPath, '-map', '0:a:0?', '-vn'];
-        if (withFilter) {
-            a.push('-af', 'highpass=f=160,lowpass=f=4800,dynaudnorm=f=150:g=15');
+        if (withFilter && filterChain) {
+            a.push('-af', filterChain);
         }
         a.push('-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', outputPath);
         return a;
     };
     try {
         try {
-            await execFileWithSignal(resolveCmd('ffmpeg'), buildArgs(useMusicFilter), { timeout: 300000, maxBuffer: 4 * 1024 * 1024 }, signal);
+            await execFileWithSignal(resolveCmd('ffmpeg'), buildArgs(Boolean(filterChain)), { timeout: 300000, maxBuffer: 4 * 1024 * 1024 }, signal);
         } catch (filterErr) {
-            if (!useMusicFilter || signal?.aborted || filterErr?.message === '任务已停止') throw filterErr;
-            console.warn('[Gladia] 音乐人声滤波标准化失败，回退标准转换:', filterErr?.message || '');
+            if (!filterChain || signal?.aborted || filterErr?.message === '任务已停止') throw filterErr;
+            console.warn('[Gladia] 人声滤波标准化失败，回退标准转换:', filterErr?.message || '');
             await execFileWithSignal(resolveCmd('ffmpeg'), buildArgs(false), { timeout: 300000, maxBuffer: 4 * 1024 * 1024 }, signal);
         }
     } catch (failure) {
@@ -490,15 +529,19 @@ async function uploadAudio(apiKey, filePath, signal = null) {
 /**
  * 发起转录请求 (v2)
  */
-async function startTranscription(apiKey, audioUrl, language = 'english', signal = null) {
+async function startTranscription(apiKey, audioUrl, language = 'english', signal = null, options = {}) {
     // Gladia v2 使用 language_config.languages 数组，且需要语言代码（如 'en' / 'ht' / 'km' / 'ar'）
     const { resolveLanguageCode } = require('./subtitleUtils');
     const langCode = resolveLanguageCode(language);
+    const vocabTerms = extractPromptVocabularyTerms(options?.promptHint, 35);
 
-    const postGladiaPreRecorded = async (includeLangConfig) => {
+    const postGladiaPreRecorded = async (includeLangConfig, includeVocab) => {
         const payloadObj = { audio_url: audioUrl };
         if (includeLangConfig && langCode && langCode !== 'auto') {
             payloadObj.language_config = { languages: [langCode] };
+        }
+        if (includeVocab && vocabTerms.length > 0) {
+            payloadObj.custom_vocabulary = vocabTerms;
         }
         const payload = JSON.stringify(payloadObj);
         return gladiaRequest('POST', `${GLADIA_API_URL}/v2/pre-recorded`, {
@@ -508,13 +551,21 @@ async function startTranscription(apiKey, audioUrl, language = 'english', signal
         }, payload, 30000, signal);
     };
 
-    let res = await postGladiaPreRecorded(true);
+    let includeVocabFlag = vocabTerms.length > 0;
+    let res = await postGladiaPreRecorded(true, includeVocabFlag);
+    if ((res.status === 400 || res.status === 422) && includeVocabFlag) {
+        const errPreview = parseGladiaErrorText(res.body).toLowerCase();
+        if (errPreview.includes('vocab') || errPreview.includes('custom_vocabulary')) {
+            includeVocabFlag = false;
+            res = await postGladiaPreRecorded(true, false);
+        }
+    }
     // 若个别极冷门 3 字母语言代码被 Gladia language_config 校验拒绝 (400/422)，自动退回 Gladia 原生多语种自动检测
     if ((res.status === 400 || res.status === 422) && langCode && langCode !== 'auto') {
         const errPreview = parseGladiaErrorText(res.body).toLowerCase();
         if (errPreview.includes('language')) {
             console.warn(`[Gladia] 语言参数 ${langCode} 未被显式枚举接受，自动切换 Gladia 多语种自动检测模式重试`);
-            res = await postGladiaPreRecorded(false);
+            res = await postGladiaPreRecorded(false, includeVocabFlag);
         }
     }
 
@@ -792,7 +843,7 @@ async function transcribeAudioFull(mediaPath, apiKeys, language, jsonPath, txtPa
                     const audioUrl = await uploadAudio(apiKey, segPath, signal);
 
                     // 转录
-                    const resultUrl = await startTranscription(apiKey, audioUrl, language, signal);
+                    const resultUrl = await startTranscription(apiKey, audioUrl, language, signal, options);
 
                     // 轮询结果
                     const result = await pollResult(apiKey, resultUrl, 60, 3000, signal);
@@ -932,5 +983,6 @@ module.exports = {
     extractAudioFromVideo,
     splitAudioOnSilence,
     getJsonResult,
+    extractPromptVocabularyTerms,
     _test: { classifyGladiaError, parseGladiaErrorText },
 };

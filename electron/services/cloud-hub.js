@@ -2228,6 +2228,8 @@ function persistLocalCloudProjectEntry({
     contentHash,
     localMaterialRootUsed,
     forceReset,
+    autoPrefetch,
+    markUserOpened,
 } = {}) {
     const computedKey = computeCloudProjectKey(key || url || resolvedUrl || { date, title });
     const safeKey = computedKey.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80) || 'cloud_proj';
@@ -2262,6 +2264,12 @@ function persistLocalCloudProjectEntry({
         String(contentHash || '').trim(),
     ].join('|');
     const nowIso = new Date().toISOString();
+    const isAutoPrefetch = Boolean(autoPrefetch);
+    const resolvedUserOpenedAt = markUserOpened === true
+        ? nowIso
+        : (isAutoPrefetch
+            ? ((!forceReset && prevEntry?.user_opened_at) ? String(prevEntry.user_opened_at) : '')
+            : (prevEntry?.user_opened_at || nowIso));
     const entry = {
         key: safeKey,
         url: String(url || resolvedUrl || '').trim(),
@@ -2294,7 +2302,8 @@ function persistLocalCloudProjectEntry({
             ? { last_heal_sig: healSig, last_heal_missing: missingCount, last_heal_at: nowIso }
             : { last_heal_missing: 0 }),
         synced_at: nowIso,
-        last_action: forceReset ? 'reset_from_cloud' : 'downloaded',
+        ...(resolvedUserOpenedAt ? { user_opened_at: resolvedUserOpenedAt } : {}),
+        last_action: isAutoPrefetch ? 'auto_prefetched' : (forceReset ? 'reset_from_cloud' : 'downloaded'),
     };
     items[safeKey] = entry;
     settings.writeJSON(regPath, { version: 1, items });
@@ -2426,6 +2435,18 @@ function readLocalCloudProject(input = {}) {
     }
     if (!entry || !entry.local_json_path || !fs.existsSync(entry.local_json_path)) {
         throw new Error('该云端工程尚未下载到本地缓存，请先点击「⬇️ 下载到本地」');
+    }
+    if (input.mark_opened !== false && !entry.user_opened_at) {
+        try {
+            const regPath = getCloudProjectsRegistryPath();
+            const existing = settings.readJSON(regPath) || { version: 1, items: {} };
+            if (existing.items && existing.items[entry.key]) {
+                const openedIso = new Date().toISOString();
+                existing.items[entry.key].user_opened_at = openedIso;
+                settings.writeJSON(regPath, existing);
+                entry.user_opened_at = openedIso;
+            }
+        } catch (_) {}
     }
     const raw = JSON.parse(fs.readFileSync(entry.local_json_path, 'utf8'));
     const cfg = loadCloudHubSettings();
@@ -2627,6 +2648,7 @@ async function readLocalCloudProjectAsync(input = {}) {
                 contentHash: entry.content_hash,
                 localMaterialRootUsed: localMaterialRoot,
                 forceReset: false,
+                markUserOpened: input.mark_opened !== false,
             });
         } catch (err) {
             console.warn('[CloudHub] 更新已补全素材的本地缓存失败:', err?.message || err);
@@ -4005,6 +4027,8 @@ async function downloadCloudProject(input = {}) {
                 contentHash,
                 localMaterialRootUsed: localMaterialRoot,
                 forceReset: Boolean(input.force_reset),
+                autoPrefetch: Boolean(input.auto_prefetch),
+                markUserOpened: Boolean(input.mark_opened),
             });
             if (!savedPath && registryEntry?.local_json_path) {
                 savedPath = registryEntry.local_json_path;

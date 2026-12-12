@@ -1128,9 +1128,9 @@
             it && (
                 it.category.includes('圣诞')
                 || it.category.includes('冬天雪景')
-                || /(圣诞|平安夜|冬青|伯利恒|姜饼|拐杖糖|棒棒糖|帆船|灯船|小绵羊|小羔羊|小火车|火漆|马槽|三博士|金毛犬|雪球|雪人|驯鹿)/.test(it.name)
-                || /[🎄🎅⛄🦌🍪⛵🐑🍭🍬🚂💌👶👑🐶]/.test(it.name)
-                || /^sub-(5[4-8]|24[5-9]|250|28[89]|29\d|30\d|31[01]|34[5689]|35\d|36[0-27]|396|41[7-9]|42\d|43\d|44[0-2])$/i.test(it.code)
+                || /(圣诞|平安夜|冬青|伯利恒|姜饼|拐杖糖|棒棒糖|帆船|灯船|小绵羊|小羔羊|小火车|火漆|马槽|三博士|金毛犬|红皮卡|街灯|驼鹿|泰迪熊|八音盒|雪球|雪人|驯鹿)/.test(it.name)
+                || /[🎄🎅⛄🦌🍪⛵🐑🍭🍬🚂💌👶👑🐶🛻🏠🏮🫎🧸🎀🎶]/.test(it.name)
+                || /^sub-(5[4-8]|24[5-9]|250|28[89]|29\d|30\d|31[01]|34[5689]|35\d|36[0-27]|396|41[7-9]|42\d|43\d|44\d|45[0-4])$/i.test(it.code)
             )
         );
         const countChristmas = items.filter(isChristmasSubtitleItem).length;
@@ -1308,6 +1308,10 @@
         })();
 
         const getStaticPreviewTime = (style, seg) => {
+            if (style.anim_in_type === 'free_scatter_orbit') {
+                const lastSeg = stageSegments[stageSegments.length - 1] || seg;
+                return Math.max(0.2, (lastSeg.end || seg.end) - 0.05);
+            }
             const isBoxWipe = Boolean(style.box_wipe_enabled || style.anim_in_type === 'box_wipe');
             const isLineFocus = Boolean(style.active_line_focus_enabled || style.anim_in_type === 'line_focus');
             const isUnderline = style.anim_in_type === 'underline_sweep';
@@ -1330,7 +1334,7 @@
             );
             const preserve = isBoxWipe || isLineFocus || isPhDynamic || [
                 'underline_sweep', 'three_word_focus_stack', 'kinetic_glow_stack',
-                'rolling_rainbow_karaoke', 'rolling_quill_karaoke', 'rolling_word_escalator', 'feather_wipe', 'speech_feather_wipe',
+                'rolling_rainbow_karaoke', 'rolling_quill_karaoke', 'rolling_word_escalator', 'free_scatter_orbit', 'feather_wipe', 'speech_feather_wipe',
             ].includes(style.anim_in_type);
             return {
                 ...style,

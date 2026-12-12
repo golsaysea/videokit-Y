@@ -773,6 +773,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
         ipcRenderer.on('parallel-export-progress', handler);
         return () => ipcRenderer.removeListener('parallel-export-progress', handler);
     },
+    getExportSchedulerStatus: () => ipcRenderer.invoke('get-export-scheduler-status'),
     isolatedWysiwygExport: (opts) => ipcRenderer.invoke('isolated-wysiwyg-export', opts),
     showReelsExportError: (payload) => ipcRenderer.invoke('show-reels-export-error', payload),
     cancelIsolatedWysiwygExport: (requestId) => ipcRenderer.send('cancel-isolated-wysiwyg-export', requestId),

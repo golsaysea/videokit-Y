@@ -12079,22 +12079,22 @@ const THEME_PRESETS = {
         preview: ['#181818', '#1e1e1e', '#4c9eff', '#e4e4e4']
     },
     light: {
-        name: '☀️ 亮色',
-        desc: '清新薄荷绿',
+        name: '☀️ 亮色 · 纯净白瓷',
+        desc: '现代清爽纯白与深墨高对比',
         colors: {
-            '--bg-primary': '#f0f5f0', '--bg-secondary': '#f7faf6', '--bg-tertiary': '#e6ede5',
-            '--bg-card': '#edf3ec', '--bg-input': '#f7faf6', '--bg-titlebar': '#e2ebe0',
-            '--bg-hover': 'rgba(46,125,50,0.05)', '--bg-hover-strong': 'rgba(46,125,50,0.1)',
-            '--accent': '#2e7d32', '--accent-hover': '#388e3c',
-            '--accent-alpha': 'rgba(46,125,50,0.12)',
-            '--text-primary': '#1b2e1b', '--text-secondary': '#4a6548',
-            '--text-muted': '#7d9a7a', '--text-color': '#1b2e1b',
-            '--border-color': 'rgba(46,100,46,0.12)',
-            '--scrollbar-thumb': 'rgba(46,100,46,0.2)', '--scrollbar-thumb-hover': 'rgba(46,100,46,0.35)',
-            '--success': '#16a34a', '--warning': '#ca8a04', '--error': '#dc2626',
-            '--shadow': 'rgba(30,60,30,0.08)'
+            '--bg-primary': '#f4f6f9', '--bg-secondary': '#ffffff', '--bg-tertiary': '#eef2f6',
+            '--bg-card': '#ffffff', '--bg-input': '#ffffff', '--bg-titlebar': '#e9eef5',
+            '--bg-hover': 'rgba(15,23,42,0.045)', '--bg-hover-strong': 'rgba(37,99,235,0.09)',
+            '--accent': '#2563eb', '--accent-hover': '#1d4ed8',
+            '--accent-alpha': 'rgba(37,99,235,0.14)',
+            '--text-primary': '#0f172a', '--text-secondary': '#475569',
+            '--text-muted': '#64748b', '--text-color': '#0f172a',
+            '--border-color': 'rgba(15,23,42,0.12)',
+            '--scrollbar-thumb': 'rgba(15,23,42,0.20)', '--scrollbar-thumb-hover': 'rgba(15,23,42,0.34)',
+            '--success': '#059669', '--warning': '#b45309', '--error': '#dc2626',
+            '--shadow': 'rgba(15,23,42,0.07)'
         },
-        preview: ['#f0f5f0', '#f7faf6', '#2e7d32', '#1b2e1b']
+        preview: ['#f4f6f9', '#ffffff', '#2563eb', '#0f172a']
     },
     eyecare: {
         name: '🌿 护眼',
@@ -12208,10 +12208,10 @@ function applyTheme(themeId, customColors) {
     if (typeof window !== 'undefined' && window.electronAPI && typeof window.electronAPI.setTitlebarTheme === 'function') {
         const titleColor = /^#[0-9a-fA-F]{6}$/.test(colors['--bg-titlebar'] || '')
             ? colors['--bg-titlebar']
-            : (isLight ? '#e2ebe0' : '#050811');
+            : (isLight ? '#e9eef5' : '#050811');
         const symbolColor = /^#[0-9a-fA-F]{6}$/.test(colors['--text-primary'] || '')
             ? colors['--text-primary']
-            : (isLight ? '#1b2e1b' : '#eef2fb');
+            : (isLight ? '#0f172a' : '#eef2fb');
         try {
             Promise.resolve(window.electronAPI.setTitlebarTheme({ isLight, color: titleColor, symbolColor })).catch(() => {});
         } catch (_) {}

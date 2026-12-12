@@ -51,6 +51,7 @@ const CANVAS_EXCLUSIVE_ANIMATIONS = new Set([
     'rolling_rainbow_karaoke',
     'rolling_quill_karaoke',
     'rolling_word_escalator',
+    'free_scatter_orbit',
     'feather_wipe',
     'speech_feather_wipe',
     'char_fade',

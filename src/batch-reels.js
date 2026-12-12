@@ -1164,7 +1164,7 @@ function _initReelsModule() {
                             const srtContent = await window.electronAPI.readFileText(path);
                             const rawSegs = parseSRT(srtContent).map(seg => ({ ...seg, _timeUnit: 'sec' }));
                             task.segments = window.ReelsSubtitleProcessor
-                                ? ReelsSubtitleProcessor.srtToSegmentsWithWords(rawSegs)
+                                ? (ReelsSubtitleProcessor.loadSegmentsFromSrtWithSidecar?.(rawSegs, path) || ReelsSubtitleProcessor.srtToSegmentsWithWords(rawSegs))
                                 : rawSegs;
                             task.srtPath = path;
                         }
@@ -3768,6 +3768,18 @@ function _readStyleFromUI() {
         scatter_max_scale: num('reels-scatter-max-scale', 1.5),
         scatter_min_rotate: num('reels-scatter-min-rotate', 0),
         scatter_max_rotate: num('reels-scatter-max-rotate', 0),
+        // ✨ Free Scatter Orbit around Center Icon + Jumping Edge Border
+        scatter_max_visible: num('reels-scatter-max-visible', existingStyle.scatter_max_visible ?? 14),
+        scatter_words_per_chunk: num('reels-scatter-words-chunk', existingStyle.scatter_words_per_chunk ?? 3),
+        scatter_tilt_deg: num('reels-scatter-tilt-deg', existingStyle.scatter_tilt_deg ?? 10),
+        scatter_center_icon_enabled: chk('reels-scatter-center-icon-enabled', existingStyle.scatter_center_icon_enabled ?? true),
+        scatter_center_icon_kind: val('reels-scatter-center-icon-kind', existingStyle.scatter_center_icon_kind || 'white_dove_flap_olive'),
+        scatter_center_icon_scale: num('reels-scatter-center-icon-scale', existingStyle.scatter_center_icon_scale ?? 100),
+        scatter_center_rays_enabled: chk('reels-scatter-center-rays-enabled', existingStyle.scatter_center_rays_enabled ?? true),
+        scatter_center_rays_color: val('reels-scatter-center-rays-color', existingStyle.scatter_center_rays_color || '#FFFFFF'),
+        scatter_jump_border_style: val('reels-scatter-jump-border-style', existingStyle.scatter_jump_border_style || 'chalk_white'),
+        scatter_jump_border_color: val('reels-scatter-jump-border-color', existingStyle.scatter_jump_border_color || '#FFFFFF'),
+        scatter_active_focus: chk('reels-scatter-active-focus', existingStyle.scatter_active_focus ?? true),
         // 🇵🇭 Philippine adjustable parameters
         ph_halo_mask_enabled: chk('reels-ph-halo-enabled', existingStyle.ph_halo_mask_enabled ?? false),
         ph_halo_mask_mode: val('reels-ph-halo-mode', existingStyle.ph_halo_mask_mode || 'cloud'),
@@ -4419,6 +4431,23 @@ function _writeStyleToUI(style) {
     set('reels-ph-line-colors', style.ph_line_colors || '');
     set('reels-ph-line-glow-colors', style.ph_line_glow_colors || '');
     set('reels-ph-line-scales', style.ph_line_scales || '');
+
+    // ✨ Free Scatter Orbit parameters sync
+    set('reels-scatter-max-visible', style.scatter_max_visible ?? 14);
+    set('reels-scatter-max-visible-range', style.scatter_max_visible ?? 14);
+    set('reels-scatter-words-chunk', style.scatter_words_per_chunk ?? 3);
+    set('reels-scatter-words-chunk-range', style.scatter_words_per_chunk ?? 3);
+    set('reels-scatter-tilt-deg', style.scatter_tilt_deg ?? 10);
+    set('reels-scatter-tilt-deg-range', style.scatter_tilt_deg ?? 10);
+    setChk('reels-scatter-center-icon-enabled', style.scatter_center_icon_enabled !== false);
+    set('reels-scatter-center-icon-kind', style.scatter_center_icon_kind || 'white_dove_flap_olive');
+    set('reels-scatter-center-icon-scale', style.scatter_center_icon_scale ?? 100);
+    set('reels-scatter-center-icon-scale-range', style.scatter_center_icon_scale ?? 100);
+    setChk('reels-scatter-center-rays-enabled', style.scatter_center_rays_enabled !== false);
+    set('reels-scatter-center-rays-color', style.scatter_center_rays_color || '#FFFFFF');
+    set('reels-scatter-jump-border-style', style.scatter_jump_border_style || 'chalk_white');
+    set('reels-scatter-jump-border-color', style.scatter_jump_border_color || '#FFFFFF');
+    setChk('reels-scatter-active-focus', style.scatter_active_focus !== false);
 
     // 当前 UI 缓存必须属于“刚载入的这一套样式”。此前用 merge 保留上一套
     // 未出现在新对象中的字段（自动着色、动效等），切换全部/独立后再保存时
@@ -6238,7 +6267,7 @@ function _reelsUpdatePreviewInternal() {
         const s = segs.find(s => audioCycleTime >= s.start && audioCycleTime <= s.end);
         if (s) {
             activeSegment = s;
-        } else if ((style.scrolling_mode || style.fullpage_typewriter || style.anim_in_type === 'rolling_rainbow_karaoke' || style.anim_in_type === 'rolling_quill_karaoke' || style.anim_in_type === 'rolling_word_escalator') && segs.length > 0) {
+        } else if ((style.scrolling_mode || style.fullpage_typewriter || style.anim_in_type === 'rolling_rainbow_karaoke' || style.anim_in_type === 'rolling_quill_karaoke' || style.anim_in_type === 'rolling_word_escalator' || style.anim_in_type === 'free_scatter_orbit') && segs.length > 0) {
             // Scrolling/typewriter mode: find nearest segment so lines stay visible between gaps
             let best = segs[0];
             for (let i = 1; i < segs.length; i++) {
@@ -6554,12 +6583,14 @@ function _isReelsIntroToggleEnabled() {
 window._isReelsIntroToggleEnabled = _isReelsIntroToggleEnabled;
 
 function _isReelsXiaohuaToggleEnabled() {
-    return _readReelsLayerToggle('reels-xiaohua-toggle', 'xiaohua', 'xh-master-enable', false);
+    // 小话视频分支已按用户要求下架封存，预览与导出默认停用
+    return false;
 }
 window._isReelsXiaohuaToggleEnabled = _isReelsXiaohuaToggleEnabled;
 
 function _isReelsPrayerToggleEnabled() {
-    return _readReelsLayerToggle('reels-prayer-toggle', 'prayer', 'rpc-master-enable', false);
+    // Reels 祷告卡分支已按用户要求下架封存，预览与导出默认停用
+    return false;
 }
 window._isReelsPrayerToggleEnabled = _isReelsPrayerToggleEnabled;
 
@@ -9935,6 +9966,29 @@ function _initExportSettingSliders() {
     _bindExportSliderNumber('reels-stereo-width', { onChange: refreshPreviewAudio });
     _bindExportSliderNumber('reels-loop-fade-dur', { onChange: refreshPreview });
     _bindExportSliderNumber('reels-export-concurrency');
+    _refreshReelsExportConcurrencyHint();
+}
+
+async function _refreshReelsExportConcurrencyHint() {
+    const hintEl = document.getElementById('reels-export-concurrency-hint');
+    if (!hintEl) return;
+    try {
+        if (window.electronAPI?.getExportSchedulerStatus) {
+            const st = await window.electronAPI.getExportSchedulerStatus();
+            if (st && st.recommendedMin && st.recommendedMax) {
+                const rangeText = st.recommendedMin === st.recommendedMax
+                    ? `推荐 ${st.recommendedMax}`
+                    : `推荐 ${st.recommendedMin}~${st.recommendedMax}`;
+                hintEl.textContent = rangeText;
+                hintEl.title = `本机 ${st.cpuThreads || '?'} 线程 / ${st.totalRamGb || '?'}GB 内存 · 最高可开 ${st.hardwareMaxActive || 10} 路并行`;
+                return;
+            }
+        }
+    } catch (_) { }
+    const cores = Math.max(2, Number(navigator?.hardwareConcurrency) || 8);
+    const recMax = Math.max(2, Math.min(8, Math.floor(cores * 0.4)));
+    const recMin = Math.max(1, Math.min(recMax, Math.max(2, recMax - 2)));
+    hintEl.textContent = recMin === recMax ? `推荐 ${recMax}` : `推荐 ${recMin}~${recMax}`;
 }
 
 // 导出设置独立保存，重新打开 Reels 时恢复上次使用的组合。
@@ -12074,7 +12128,7 @@ function _importDroppedReelsTaskFolders(dirPaths) {
                 const srtContent = api.readFileText(srtPath) || '';
                 const rawSegs = parseSRT(srtContent).map(seg => ({ ...seg, _timeUnit: 'sec' }));
                 task.segments = window.ReelsSubtitleProcessor
-                    ? ReelsSubtitleProcessor.srtToSegmentsWithWords(rawSegs)
+                    ? (ReelsSubtitleProcessor.loadSegmentsFromSrtWithSidecar?.(rawSegs, srtPath) || ReelsSubtitleProcessor.srtToSegmentsWithWords(rawSegs))
                     : rawSegs;
                 task.aligned = task.segments.length > 0;
             }
@@ -12468,7 +12522,7 @@ function reelsAutoMatchFiles() {
             _timeUnit: 'sec',
         }));
         const segments = window.ReelsSubtitleProcessor
-            ? ReelsSubtitleProcessor.srtToSegmentsWithWords(rawSegs)
+            ? (ReelsSubtitleProcessor.loadSegmentsFromSrtWithSidecar?.(rawSegs, srt.path) || ReelsSubtitleProcessor.srtToSegmentsWithWords(rawSegs))
             : rawSegs;
         task.baseName = srt.baseName;
         task.srtPath = srt.path;
@@ -17305,14 +17359,14 @@ async function _runReelsWysiwygWithFallback({ wysiwygParams, tw, th, task, i, to
             const requestId = `reels-job-${Date.now()}-${i}-${attempt}-${Math.random().toString(36).slice(2, 8)}`;
             const unsubscribe = window.electronAPI.onIsolatedWysiwygProgress(
                 requestId,
-                data => wysiwygParams.onProgress?.(Number(data.pct) || 0),
+                data => wysiwygParams.onProgress?.(Number(data?.pct) || 0, data),
             );
             const cancelTimer = setInterval(() => {
                 if (wysiwygParams.isCancelled?.()) window.electronAPI.cancelIsolatedWysiwygExport(requestId);
             }, 250);
             try {
                 // Canvas 与回调不能跨进程；其余任务数据先移除 DOM/运行时缓存再发送。
-                return await window.electronAPI.isolatedWysiwygExport({ requestId, params: isolatedParams });
+                return await window.electronAPI.isolatedWysiwygExport({ requestId, concurrency, params: isolatedParams });
             } finally {
                 clearInterval(cancelTimer);
                 unsubscribe();
@@ -18647,7 +18701,11 @@ async function _reelsStartExportImpl(options = {}) {
 
                 // ═══ V2 单线程 WYSIWYG 导出（兜底 / 常规路径）═══
                 if (!wysiwygDone) {
-                const reportWysiwygProgress = (pct) => {
+                const reportWysiwygProgress = (pct, meta = null) => {
+                    if (meta && meta.stage === 'queued') {
+                        _reelsUpdateJobProgressUI(i, 0, '排队等待', 'pending');
+                        return;
+                    }
                     if (statusEl) statusEl.textContent = `导出中 ${i + 1}/${totalJobs}: ${task.fileName}${presetLabel} (${pct}%)`;
                     const stage = pct < 20 ? '准备素材' : (pct < 88 ? '渲染画面' : '编码混音');
                     _reelsUpdateJobProgressUI(i, pct, stage, 'running');
@@ -20133,6 +20191,7 @@ if (typeof MutationObserver !== 'undefined') {
         if (panel && panel.classList.contains('active')) {
             _fitPreviewWhenReady();
             reelsUpdatePreview();
+            window.reelsMaybeSurfaceUnreadCloudBanner?.();
         } else {
             if (_reelsState.previewRAF) {
                 cancelAnimationFrame(_reelsState.previewRAF);

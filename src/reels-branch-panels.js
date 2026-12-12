@@ -499,6 +499,63 @@
             auto_color_rules: _buildKeywordRules(['Bethlehem', 'God’s', 'God', 'Jesus', 'Christmas', 'Amen'], '#B91C1C', true),
             anim_in_type: 'fade', anim_in_duration: 0.28, anim_out_type: 'none',
         },
+        '🎄 北美圣诞07_Ralph老钱苏格兰红绿金格纹镶边卡': {
+            _branch_kind: 'xiaohua',
+            type: 'textcard',
+            x: 65, y: 950, w: 950, h: 0,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: '',
+            body_text: 'May old-fashioned peace,\nwarm candlelight, and God’s grace\nfill every corner of your home\nthis Christmas. Amen.',
+            footer_text: '',
+            fixed_text: false, card_enabled: false, ph_card_deco: 'xmas_tartan_plaid',
+            card_color: '#FAF6EE', card_border_color: '#D97706', card_opacity: 97, card_radius: 28,
+            body_font_family: 'Playfair Display', body_fontsize: 48, body_font_weight: 800, body_bold: true,
+            body_color: '#064E3B', body_align: 'center', body_valign: 'center', body_line_spacing: 15,
+            body_bg_enabled: false,
+            independent_effects: true, auto_fit: true, auto_center_v: true,
+            padding_top: 52, padding_bottom: 50, padding_left: 52, padding_right: 52,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['God’s', 'God', 'Jesus', 'Christmas', 'peace', 'grace', 'Amen'], '#991B1B', true),
+            anim_in_type: 'fade', anim_in_duration: 0.28, anim_out_type: 'none',
+        },
+        '🎄 北美圣诞08_北极航空信封邮票DEC25邮戳明信片': {
+            _branch_kind: 'xiaohua',
+            type: 'textcard',
+            x: 65, y: 950, w: 950, h: 0,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: '',
+            body_text: 'Special Delivery from Heaven:\nYour prayers were heard,\nand a Christmas blessing\nis on your doorstep. Amen.',
+            footer_text: '',
+            fixed_text: false, card_enabled: false, ph_card_deco: 'xmas_airmail_postmark',
+            card_color: '#FFFDF7', card_border_color: '#B45309', card_opacity: 98, card_radius: 20,
+            body_font_family: 'Lora', body_fontsize: 46, body_font_weight: 700, body_bold: true,
+            body_color: '#1E293B', body_align: 'center', body_valign: 'center', body_line_spacing: 15,
+            body_bg_enabled: false,
+            independent_effects: true, auto_fit: true, auto_center_v: true,
+            padding_top: 56, padding_bottom: 48, padding_left: 46, padding_right: 54,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['Heaven', 'Christmas', 'blessing', 'God', 'Jesus', 'Amen'], '#B91C1C', true),
+            anim_in_type: 'fade', anim_in_duration: 0.28, anim_out_type: 'none',
+        },
+        '🎄 北美圣诞09_圣诞格纹和纸胶带拍立得手账便签卡': {
+            _branch_kind: 'xiaohua',
+            type: 'textcard',
+            x: 70, y: 960, w: 940, h: 0,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: '',
+            body_text: 'Dear Lord, thank You for family,\nfor warm lights in December,\nand for carrying us safely\nthrough another year. Amen.',
+            footer_text: '',
+            fixed_text: false, card_enabled: false, ph_card_deco: 'xmas_washi_polaroid',
+            card_color: '#FCFBF7', card_opacity: 98, card_radius: 14,
+            body_font_family: 'Merriweather', body_fontsize: 46, body_font_weight: 700, body_bold: true,
+            body_color: '#291D12', body_align: 'center', body_valign: 'center', body_line_spacing: 16,
+            body_bg_enabled: false,
+            independent_effects: true, auto_fit: true, auto_center_v: true,
+            padding_top: 50, padding_bottom: 46, padding_left: 44, padding_right: 44,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['Dear Lord', 'Lord', 'God', 'Jesus', 'December', 'family', 'Amen'], '#991B1B', true),
+            anim_in_type: 'fade', anim_in_duration: 0.28, anim_out_type: 'none',
+        },
         '🇵🇭 菲律宾_连体白云朵底_墨绿衬线+Diyos深红 (PH-10)': {
             _branch_kind: 'xiaohua',
             type: 'textcard',
@@ -1027,6 +1084,82 @@
             auto_color_rules: _buildKeywordRules(['Almighty God', 'Star of Bethlehem', 'Jesus’', 'Jesus', 'hope', 'Amen'], '#FDE047', true),
             anim_in_type: 'fade', anim_in_duration: 0.3, anim_out_type: 'none',
         },
+        '🎄 圣诞祷告07_Ralph老钱苏格兰红绿金格纹庄园平安祷告卡': {
+            _branch_kind: 'reels_prayer',
+            type: 'textcard',
+            x: 60, y: 230, w: 960, h: 1360,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: 'HERITAGE CHRISTMAS\nHOUSEHOLD PRAYER',
+            body_text: 'Gracious Heavenly Father,\nAs candles glow and loved ones gather, crown our home with timeless peace. Guard every generation of our family, heal every weary heart, and let Christ remain the center of our joy.\nIn Jesus’ name, Amen.',
+            footer_text: 'Type AMEN to claim peace over your home 🎄',
+            fixed_text: false,
+            card_enabled: false, ph_card_deco: 'xmas_tartan_plaid',
+            card_color: '#FAF6EE', card_border_color: '#D97706', card_opacity: 97, card_radius: 30,
+            title_font_family: 'Cinzel', title_fontsize: 52, title_font_weight: 900, title_bold: true, title_uppercase: true,
+            title_color: '#FFFBEB', title_align: 'center', title_line_spacing: 10,
+            title_bg_enabled: true, title_bg_mode: 'block', title_bg_color: '#064E3B', title_bg_opacity: 100,
+            title_bg_radius: 18, title_bg_pad_h: 24, title_bg_pad_top: 14, title_bg_pad_bottom: 14,
+            body_font_family: 'Playfair Display', body_fontsize: 44, body_font_weight: 700, body_bold: true,
+            body_color: '#1C1008', body_align: 'center', body_line_spacing: 17, body_bg_enabled: false,
+            footer_font_family: 'Inter', footer_fontsize: 34, footer_font_weight: 800, footer_bold: true,
+            footer_color: '#881337', footer_align: 'center', footer_bg_enabled: false,
+            independent_effects: true, auto_fit: true, auto_shrink: true, auto_center_v: true,
+            max_height: 1360, min_fontsize: 22, title_body_gap: 36, body_footer_gap: 30,
+            padding_top: 64, padding_bottom: 60, padding_left: 60, padding_right: 60,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['Heavenly Father', 'Christ', 'Jesus’', 'Jesus', 'peace', 'joy', 'Amen'], '#991B1B', true),
+            anim_in_type: 'fade', anim_in_duration: 0.3, anim_out_type: 'none',
+        },
+        '🎄 圣诞祷告08_北极航空信封邮票邮戳圣诞明信片祷告卡': {
+            _branch_kind: 'reels_prayer',
+            type: 'textcard',
+            x: 60, y: 235, w: 960, h: 1350,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: 'A CHRISTMAS LETTER\nOF BLESSING FOR YOU',
+            body_text: 'Dear Lord Jesus,\nBless the person reading this Christmas card right now. Deliver fresh hope to their doorstep, lift every financial and emotional burden, and surprise their household with miracles before New Year’s Day.\nAmen.',
+            footer_text: 'Pass this Christmas card to someone you love 📮',
+            fixed_text: false,
+            card_enabled: false, ph_card_deco: 'xmas_airmail_postmark',
+            card_color: '#FFFDF7', card_border_color: '#B45309', card_opacity: 98, card_radius: 22,
+            title_font_family: 'Playfair Display', title_fontsize: 50, title_font_weight: 900, title_bold: true, title_uppercase: true,
+            title_color: '#991B1B', title_align: 'center', title_line_spacing: 10, title_bg_enabled: false,
+            body_font_family: 'Lora', body_fontsize: 44, body_font_weight: 700, body_bold: true,
+            body_color: '#1E293B', body_align: 'center', body_line_spacing: 17, body_bg_enabled: false,
+            footer_font_family: 'Inter', footer_fontsize: 34, footer_font_weight: 700, footer_bold: true,
+            footer_color: '#065F46', footer_align: 'center', footer_bg_enabled: false,
+            independent_effects: true, auto_fit: true, auto_shrink: true, auto_center_v: true,
+            max_height: 1350, min_fontsize: 22, title_body_gap: 36, body_footer_gap: 30,
+            padding_top: 72, padding_bottom: 58, padding_left: 56, padding_right: 64,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['Lord Jesus', 'Jesus', 'Christmas', 'hope', 'miracles', 'Amen'], '#B91C1C', true),
+            anim_in_type: 'fade', anim_in_duration: 0.3, anim_out_type: 'none',
+        },
+        '🎄 圣诞祷告09_圣诞和纸胶带拍立得手账家庭感恩祷告卡': {
+            _branch_kind: 'reels_prayer',
+            type: 'textcard',
+            x: 65, y: 240, w: 950, h: 1340,
+            rotation: 0, opacity: 255, start: 0, end: 9999,
+            title_text: 'DECEMBER GRATITUDE\n& FAMILY PROTECTION',
+            body_text: 'Loving Father,\nThank You for every memory we shared this year and for every storm You quietly carried us through. Keep our family safe on winter roads, warm our table with kindness, and lead us joyfully into a blessed new year.\nAmen.',
+            footer_text: 'Whisper AMEN in gratitude 🙏✨',
+            fixed_text: false,
+            card_enabled: false, ph_card_deco: 'xmas_washi_polaroid',
+            card_color: '#FCFBF7', card_opacity: 98, card_radius: 16,
+            title_font_family: 'Montserrat', title_fontsize: 50, title_font_weight: 900, title_bold: true, title_uppercase: true,
+            title_color: '#FFFBEB', title_align: 'center', title_line_spacing: 10,
+            title_bg_enabled: true, title_bg_mode: 'block', title_bg_color: '#991B1B', title_bg_opacity: 100,
+            title_bg_radius: 14, title_bg_pad_h: 22, title_bg_pad_top: 13, title_bg_pad_bottom: 13,
+            body_font_family: 'Merriweather', body_fontsize: 43, body_font_weight: 700, body_bold: true,
+            body_color: '#291D12', body_align: 'center', body_line_spacing: 17, body_bg_enabled: false,
+            footer_font_family: 'Inter', footer_fontsize: 34, footer_font_weight: 700, footer_bold: true,
+            footer_color: '#065F46', footer_align: 'center', footer_bg_enabled: false,
+            independent_effects: true, auto_fit: true, auto_shrink: true, auto_center_v: true,
+            max_height: 1340, min_fontsize: 22, title_body_gap: 36, body_footer_gap: 30,
+            padding_top: 62, padding_bottom: 56, padding_left: 52, padding_right: 52,
+            auto_color_targets: ['body'],
+            auto_color_rules: _buildKeywordRules(['Loving Father', 'family', 'blessed', 'Jesus', 'Amen'], '#991B1B', true),
+            anim_in_type: 'fade', anim_in_duration: 0.3, anim_out_type: 'none',
+        },
     };
 
     // ═══════════════════════════════════════════════════════════════════════════
@@ -1425,13 +1558,13 @@
             if (!this.container) return;
             this.container.innerHTML = `
             <div class="rop-panel" style="display:flex;flex-direction:column;gap:10px;">
-                <div style="padding:9px 10px;border-radius:8px;background:linear-gradient(135deg,rgba(245,158,11,0.18),rgba(239,68,68,0.12));border:1px solid rgba(245,158,11,0.42);">
+                <div style="padding:9px 10px;border-radius:8px;background:linear-gradient(135deg,rgba(245,158,11,0.16),rgba(239,68,68,0.09));border:1px solid var(--vk-amber-border);">
                     <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;margin:0;">
-                        <span style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:#fde68a;">
-                            <input type="checkbox" id="xh-master-enable" style="width:16px;height:16px;accent-color:#fbbf24;cursor:pointer;">
+                        <span style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--vk-amber-fg);">
+                            <input type="checkbox" id="xh-master-enable" style="width:16px;height:16px;accent-color:#f59e0b;cursor:pointer;">
                             <span>💬 启用小话独立显示（勾选才呈现）</span>
                         </span>
-                        <span id="xh-master-badge" style="font-size:10.5px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,0.45);color:#94a3b8;">默认关闭 · 未显示</span>
+                        <span id="xh-master-badge" style="font-size:10.5px;padding:2px 7px;border-radius:999px;background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);border:1px solid var(--vk-neutral-pill-border);">默认关闭 · 未显示</span>
                     </label>
                     <div style="font-size:11px;color:var(--text-secondary);margin-top:5px;line-height:1.45;">
                         默认不打勾不显示，与原「🖼️ 覆层」完全独立互不干扰；批量表格中已同步提供专属「💬 小话正文」列。
@@ -1452,7 +1585,7 @@
                         </div>
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;flex-wrap:wrap;">
                             <div class="rop-group-title" style="margin:0;">🎨 小话专属样式模板</div>
-                            <button type="button" class="btn btn-secondary rop-btn" id="xh-quick-xmas" style="padding:2px 8px;font-size:10.5px;font-weight:700;background:linear-gradient(135deg,rgba(185,28,28,0.28),rgba(21,128,61,0.28));color:#fde68a;border:1px solid rgba(251,191,36,0.5);" title="一键切换并套用北美圣诞节大爆贴小话模板（连续点击可轮换6款）">🎄 圣诞节大爆贴</button>
+                            <button type="button" class="btn btn-secondary rop-btn" id="xh-quick-xmas" style="padding:2px 8px;font-size:10.5px;font-weight:700;background:linear-gradient(135deg,rgba(185,28,28,0.18),rgba(21,128,61,0.18));color:var(--vk-amber-fg);border:1px solid var(--vk-amber-border);" title="一键切换并套用北美圣诞节大爆贴小话模板（连续点击可轮换6款）">🎄 圣诞节大爆贴</button>
                         </div>
                         <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
                             <select id="xh-preset-select" class="rop-select" style="flex:1;min-width:140px;"></select>
@@ -1464,7 +1597,7 @@
                             <button type="button" class="btn btn-secondary rop-btn" id="xh-delete-preset">删除模板</button>
                             <button type="button" class="btn btn-secondary rop-btn" id="xh-export-presets">导出</button>
                             <button type="button" class="btn btn-secondary rop-btn" id="xh-import-presets">导入</button>
-                            <button type="button" class="btn btn-secondary rop-btn" id="xh-remove-card" style="color:#fca5a5;">移除此层</button>
+                            <button type="button" class="btn btn-secondary rop-btn" id="xh-remove-card" style="color:var(--vk-rose-fg);">移除此层</button>
                         </div>
                     </div>
                 </div>
@@ -1476,19 +1609,19 @@
                             <span class="rop-group-title" style="margin:0;">✍️ 画面一句话文案（支持换行控制行宽）</span>
                             <div style="display:flex;gap:4px;">
                                 <button type="button" class="btn btn-secondary rop-btn" id="xh-pull-from-srt" style="padding:2px 7px;font-size:10.5px;" title="把当前视频的字幕合并带入这句话卡片">📝 从字幕带入</button>
-                                <button type="button" class="btn btn-secondary rop-btn" id="xh-toggle-batch-drawer" style="padding:2px 7px;font-size:10.5px;background:rgba(59,130,246,0.18);color:#93c5fd;border:1px solid rgba(59,130,246,0.4);">📋 批量分发多句</button>
+                                <button type="button" class="btn btn-secondary rop-btn" id="xh-toggle-batch-drawer" style="padding:2px 7px;font-size:10.5px;background:var(--vk-sky-bg);color:var(--vk-sky-fg);border:1px solid var(--vk-sky-border);">📋 批量分发多句</button>
                             </div>
                         </div>
                         <textarea id="xh-quote-text" class="rop-textarea" rows="4" placeholder="输入画面中展示的这一句话，例如：&#10;Death is hitting all&#10;families. If you feel that&#10;God is protecting you,&#10;Praise Him. Amen." style="font-size:13px;line-height:1.45;"></textarea>
 
-                        <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11.5px;color:#fde68a;cursor:pointer;">
+                        <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11.5px;color:var(--vk-amber-fg);cursor:pointer;">
                             <input type="checkbox" id="xh-only-show-card">
                             <span>同时隐藏底部动态 T 字幕（画面只留小话）</span>
                         </label>
 
                         <!-- 批量粘贴多句小话抽屉 -->
-                        <div id="xh-batch-drawer" style="display:none;margin-top:8px;padding:8px;border-radius:7px;background:rgba(15,23,42,0.75);border:1px solid rgba(59,130,246,0.4);">
-                            <div style="font-size:11px;color:#93c5fd;font-weight:600;margin-bottom:4px;">📋 批量粘贴多条小话（自动按顺序一对一分发给当前范围视频）</div>
+                        <div id="xh-batch-drawer" style="display:none;margin-top:8px;padding:8px;border-radius:7px;background:var(--vk-sky-soft-bg);border:1px solid var(--vk-sky-border);">
+                            <div style="font-size:11px;color:var(--vk-sky-fg);font-weight:600;margin-bottom:4px;">📋 批量粘贴多条小话（自动按顺序一对一分发给当前范围视频）</div>
                             <textarea id="xh-batch-input" class="rop-textarea" rows="5" placeholder="粘贴多条小话文案...&#10;• 按空行分段：每段（可含多行）分配给 1 个视频&#10;• 或切换“每行一条”：每 1 行分配给 1 个视频"></textarea>
                             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;flex-wrap:wrap;">
                                 <select id="xh-batch-split-mode" class="rop-select" style="font-size:11px;">
@@ -1550,6 +1683,16 @@
                                 <option value="none">无底框 (纯文字+描边阴影)</option>
                             </select>
 
+                            <label>圣诞新皮肤</label>
+                            <select id="xh-card-deco" class="rop-select" title="一键切换北美实体感圣诞卡片皮肤">
+                                <option value="none" selected>关闭 (使用上方底框样式)</option>
+                                <option value="xmas_tartan_plaid">🧣 Ralph老钱苏格兰红绿金格纹镶边卡</option>
+                                <option value="xmas_airmail_postmark">📮 北极航空信封斜纹+邮票DEC25邮戳卡</option>
+                                <option value="xmas_washi_polaroid">🩹 圣诞格纹和纸胶带+拍立得手账便签卡</option>
+                                <option value="orange_quote_lframe">” 美式大引号+左L竖框</option>
+                                <option value="dual_glow_cloud">☁️ 暖金双层发光柔雾云团</option>
+                            </select>
+
                             <label>底框颜色</label>
                             <div style="display:flex;align-items:center;gap:6px;">
                                 <input type="color" id="xh-bg-color" class="rop-color" value="#EFECE6">
@@ -1582,8 +1725,8 @@
 
                 <!-- 🎙️ 自动配语音 (免 Key 多语种 Edge Neural) -->
                 <div class="rop-section">
-                    <div class="rop-group" style="border:1px solid rgba(16,185,129,0.35);background:rgba(16,185,129,0.06);">
-                        <div class="rop-group-title" style="color:#6ee7b7;">🎙️ 自动配语音（免 Key 多语种朗读这句话）</div>
+                    <div class="rop-group" style="border:1px solid var(--vk-emerald-border);background:var(--vk-emerald-soft-bg);">
+                        <div class="rop-group-title" style="color:var(--vk-emerald-fg);">🎙️ 自动配语音（免 Key 多语种朗读这句话）</div>
                         <div class="rop-grid" style="margin-top:6px;">
                             <label>配音音色</label>
                             <select id="xh-tts-voice" class="rop-select"></select>
@@ -1600,7 +1743,7 @@
                             <button type="button" class="btn btn-secondary rop-btn" id="xh-tts-preview" style="padding:4px 9px;">🔊 试听这句</button>
                             <button type="button" class="btn btn-primary rop-btn" id="xh-tts-single" style="padding:4px 10px;background:#059669;border-color:#10b981;">🎙️ 当前视频配音</button>
                             <button type="button" class="btn btn-primary rop-btn" id="xh-tts-batch" style="padding:4px 10px;background:#0284c7;border-color:#38bdf8;" title="按上方“作用范围”为队列里每条视频的小话文案批量生成独立语音">⚡ 批量为队列配音</button>
-                            <button type="button" class="btn btn-secondary rop-btn" id="xh-tts-clear" style="padding:4px 8px;color:#fca5a5;" title="清除人声配音，只用背景音乐+小话卡片">🔇 纯配乐(清配音)</button>
+                            <button type="button" class="btn btn-secondary rop-btn" id="xh-tts-clear" style="padding:4px 8px;color:var(--vk-rose-fg);" title="清除人声配音，只用背景音乐+小话卡片">🔇 纯配乐(清配音)</button>
                         </div>
                         <div id="xh-tts-status" style="font-size:11px;color:var(--text-secondary);margin-top:6px;min-height:16px;"></div>
                     </div>
@@ -1671,8 +1814,9 @@
             if (box && box.checked !== isOn) box.checked = isOn;
             if (badge) {
                 badge.textContent = isOn ? '✅ 已启用 · 单独呈现中' : '默认关闭 · 未显示';
-                badge.style.color = isOn ? '#6ee7b7' : '#94a3b8';
-                badge.style.background = isOn ? 'rgba(16,185,129,0.2)' : 'rgba(0,0,0,0.45)';
+                badge.style.color = isOn ? 'var(--vk-emerald-fg)' : 'var(--vk-neutral-pill-fg)';
+                badge.style.background = isOn ? 'var(--vk-emerald-bg)' : 'var(--vk-neutral-pill-bg)';
+                badge.style.borderColor = isOn ? 'var(--vk-emerald-border)' : 'var(--vk-neutral-pill-border)';
             }
         }
 
@@ -2050,6 +2194,21 @@
             q('#xh-bg-opacity')?.addEventListener('change', syncBg);
             q('#xh-bg-radius')?.addEventListener('change', syncBg);
             q('#xh-line-spacing')?.addEventListener('change', syncBg);
+            q('#xh-card-deco')?.addEventListener('change', e => {
+                if (this._isSyncing) return;
+                const deco = e.target.value || 'none';
+                this._mutateStyleAcrossScope(ov => {
+                    ov.ph_card_deco = deco;
+                    if (deco === 'xmas_tartan_plaid' || deco === 'xmas_airmail_postmark' || deco === 'xmas_washi_polaroid') {
+                        ov.card_enabled = false;
+                        ov.body_bg_enabled = false;
+                        ov.padding_top = Math.max(50, Number(ov.padding_top) || 0);
+                        ov.padding_bottom = Math.max(46, Number(ov.padding_bottom) || 0);
+                        ov.padding_left = Math.max(46, Number(ov.padding_left) || 0);
+                        ov.padding_right = Math.max(46, Number(ov.padding_right) || 0);
+                    }
+                });
+            });
 
             const bindPosY = (val) => {
                 const py = Math.max(0, Math.min(1820, Number(val) || 1080));
@@ -2184,6 +2343,7 @@
                 if (q('#xh-bg-opacity')) q('#xh-bg-opacity').value = Number((bgMode === 'card' ? ref.card_opacity : ref.body_bg_opacity) ?? 96);
                 if (q('#xh-bg-radius')) q('#xh-bg-radius').value = Number((bgMode === 'card' ? ref.card_radius : ref.body_bg_radius) ?? 22);
                 if (q('#xh-line-spacing')) q('#xh-line-spacing').value = Number(ref.body_line_spacing ?? 12);
+                if (q('#xh-card-deco')) q('#xh-card-deco').value = ref.ph_card_deco || 'none';
 
                 const py = Number(ref.y ?? 1080);
                 if (q('#xh-pos-y')) q('#xh-pos-y').value = py;
@@ -2225,13 +2385,13 @@
             if (!this.container) return;
             this.container.innerHTML = `
             <div class="rop-panel" style="display:flex;flex-direction:column;gap:10px;">
-                <div style="padding:9px 10px;border-radius:8px;background:linear-gradient(135deg,rgba(139,92,246,0.2),rgba(217,119,6,0.14));border:1px solid rgba(167,139,250,0.45);">
+                <div style="padding:9px 10px;border-radius:8px;background:linear-gradient(135deg,rgba(139,92,246,0.15),rgba(217,119,6,0.10));border:1px solid var(--vk-violet-border);">
                     <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;margin:0;">
-                        <span style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:#ddd6fe;">
-                            <input type="checkbox" id="rpc-master-enable" style="width:16px;height:16px;accent-color:#a78bfa;cursor:pointer;">
+                        <span style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--vk-violet-fg);">
+                            <input type="checkbox" id="rpc-master-enable" style="width:16px;height:16px;accent-color:#7c3aed;cursor:pointer;">
                             <span>🙏 启用 Reels 祷告卡独立显示（勾选才呈现）</span>
                         </span>
-                        <span id="rpc-master-badge" style="font-size:10.5px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,0.45);color:#94a3b8;">默认关闭 · 未显示</span>
+                        <span id="rpc-master-badge" style="font-size:10.5px;padding:2px 7px;border-radius:999px;background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);border:1px solid var(--vk-neutral-pill-border);">默认关闭 · 未显示</span>
                     </label>
                     <div style="font-size:11px;color:var(--text-secondary);margin-top:5px;line-height:1.45;">
                         默认不打勾不显示，与原「🖼️ 覆层」完全独立互不干扰；批量表格中已同步提供专属「🙏 Reels标题 / Reels正文」列。
@@ -2252,7 +2412,7 @@
                         </div>
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;flex-wrap:wrap;">
                             <div class="rop-group-title" style="margin:0;">🙏 Reels 标题+正文祷告卡模板</div>
-                            <button type="button" class="btn btn-secondary rop-btn" id="rpc-quick-xmas" style="padding:2px 8px;font-size:10.5px;font-weight:700;background:linear-gradient(135deg,rgba(185,28,28,0.28),rgba(21,128,61,0.28));color:#fde68a;border:1px solid rgba(251,191,36,0.5);" title="一键切换并套用北美圣诞节大爆贴祷告卡模板（连续点击可轮换6款）">🎄 圣诞节大爆贴</button>
+                            <button type="button" class="btn btn-secondary rop-btn" id="rpc-quick-xmas" style="padding:2px 8px;font-size:10.5px;font-weight:700;background:linear-gradient(135deg,rgba(185,28,28,0.18),rgba(21,128,61,0.18));color:var(--vk-amber-fg);border:1px solid var(--vk-amber-border);" title="一键切换并套用北美圣诞节大爆贴祷告卡模板（连续点击可轮换6款）">🎄 圣诞节大爆贴</button>
                         </div>
                         <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
                             <select id="rpc-preset-select" class="rop-select" style="flex:1;min-width:140px;"></select>
@@ -2264,7 +2424,7 @@
                             <button type="button" class="btn btn-secondary rop-btn" id="rpc-delete-preset">删除卡片</button>
                             <button type="button" class="btn btn-secondary rop-btn" id="rpc-export-presets">导出</button>
                             <button type="button" class="btn btn-secondary rop-btn" id="rpc-import-presets">导入</button>
-                            <button type="button" class="btn btn-secondary rop-btn" id="rpc-remove-card" style="color:#fca5a5;">移除此卡</button>
+                            <button type="button" class="btn btn-secondary rop-btn" id="rpc-remove-card" style="color:var(--vk-rose-fg);">移除此卡</button>
                         </div>
                     </div>
                 </div>
@@ -2274,21 +2434,21 @@
                     <div class="rop-group">
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:4px;">
                             <span class="rop-group-title" style="margin:0;">📖 祷告词三段内容（当前视频）</span>
-                            <button type="button" class="btn btn-secondary rop-btn" id="rpc-toggle-batch-drawer" style="padding:2px 8px;font-size:10.5px;background:rgba(139,92,246,0.2);color:#c4b5fd;border:1px solid rgba(139,92,246,0.45);">📋 批量祷告词智能拆卡</button>
+                            <button type="button" class="btn btn-secondary rop-btn" id="rpc-toggle-batch-drawer" style="padding:2px 8px;font-size:10.5px;background:var(--vk-violet-bg);color:var(--vk-violet-fg);border:1px solid var(--vk-violet-border);">📋 批量祷告词智能拆卡</button>
                         </div>
 
-                        <label style="font-size:11.5px;font-weight:700;color:#fcd34d;display:block;margin-bottom:3px;">① 祷告标题 (Title)</label>
+                        <label style="font-size:11.5px;font-weight:700;color:var(--vk-amber-fg);display:block;margin-bottom:3px;">① 祷告标题 (Title)</label>
                         <textarea id="rpc-title-text" class="rop-textarea" rows="2" placeholder="例如：TODAY'S MIRACLE PRAYER"></textarea>
 
-                        <label style="font-size:11.5px;font-weight:700;color:#93c5fd;display:block;margin:7px 0 3px;">② 祷告正文 (Body)</label>
+                        <label style="font-size:11.5px;font-weight:700;color:var(--vk-sky-fg);display:block;margin:7px 0 3px;">② 祷告正文 (Body)</label>
                         <textarea id="rpc-body-text" class="rop-textarea" rows="5" placeholder="例如：Dear Heavenly Father, thank You for watching over my family today... Amen."></textarea>
 
                         <label style="font-size:11.5px;font-weight:600;color:var(--text-secondary);display:block;margin:7px 0 3px;">③ 结尾阿门引导 (Footer · 可留空)</label>
                         <input type="text" id="rpc-footer-text" class="rop-input" placeholder="例如：Type AMEN & Share with 3 people 🙏" style="width:100%;box-sizing:border-box;">
 
                         <!-- 批量祷告词拆卡抽屉 -->
-                        <div id="rpc-batch-drawer" style="display:none;margin-top:8px;padding:8px;border-radius:7px;background:rgba(15,23,42,0.8);border:1px solid rgba(139,92,246,0.45);">
-                            <div style="font-size:11px;color:#c4b5fd;font-weight:600;margin-bottom:4px;">📋 批量粘贴多篇祷告词（每篇之间用 <code>---</code> 或两个空行分隔；第 1 行自动作为标题，其余行作为祷告正文）</div>
+                        <div id="rpc-batch-drawer" style="display:none;margin-top:8px;padding:8px;border-radius:7px;background:var(--vk-violet-bg);border:1px solid var(--vk-violet-border);">
+                            <div style="font-size:11px;color:var(--vk-violet-fg);font-weight:600;margin-bottom:4px;">📋 批量粘贴多篇祷告词（每篇之间用 <code>---</code> 或两个空行分隔；第 1 行自动作为标题，其余行作为祷告正文）</div>
                             <textarea id="rpc-batch-input" class="rop-textarea" rows="6" placeholder="MORNING PRAYER&#10;Dear God, bless my family and guide my steps today. Amen.&#10;---&#10;NIGHTLY PRAYER&#10;Heavenly Father, grant us peaceful sleep tonight. Amen."></textarea>
                             <div style="display:flex;justify-content:flex-end;margin-top:6px;">
                                 <button type="button" class="btn btn-primary rop-btn" id="rpc-batch-apply-btn" style="padding:4px 10px;">⚡ 智能拆标题+正文并分发到队列</button>
@@ -2375,7 +2535,7 @@
                             </div>
                         </div>
 
-                        <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11.5px;color:#93c5fd;cursor:pointer;">
+                        <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11.5px;color:var(--vk-sky-fg);cursor:pointer;">
                             <input type="checkbox" id="rpc-auto-shrink" checked>
                             <span>长祷告词自动缩字防溢出卡片（自动适配高度）</span>
                         </label>
@@ -2426,6 +2586,15 @@
                                 <input type="number" id="rpc-border-width" class="rop-input" min="1" max="20" value="4" style="width:50px;">
                             </div>
 
+                            <label>圣诞新皮肤</label>
+                            <select id="rpc-card-deco" class="rop-select" title="一键切换北美实体感圣诞祷告卡皮肤">
+                                <option value="none" selected>关闭 (标准纯色/毛玻璃卡片)</option>
+                                <option value="xmas_tartan_plaid">🧣 Ralph老钱苏格兰红绿金格纹镶边卡</option>
+                                <option value="xmas_airmail_postmark">📮 北极航空信封斜纹+邮票DEC25邮戳卡</option>
+                                <option value="xmas_washi_polaroid">🩹 圣诞格纹和纸胶带+拍立得手账便签卡</option>
+                                <option value="dual_glow_cloud">☁️ 暖金双层发光柔雾云团</option>
+                            </select>
+
                             <label>卡片上下Y</label>
                             <div style="display:flex;align-items:center;gap:6px;">
                                 <input type="range" id="rpc-pos-y" class="rop-range" min="40" max="1200" value="260" style="flex:1;">
@@ -2437,8 +2606,8 @@
 
                 <!-- 🎙️ 祷告词自动配语音 -->
                 <div class="rop-section">
-                    <div class="rop-group" style="border:1px solid rgba(16,185,129,0.35);background:rgba(16,185,129,0.06);">
-                        <div class="rop-group-title" style="color:#6ee7b7;">🎙️ 祷告词自动配语音（可选朗读）</div>
+                    <div class="rop-group" style="border:1px solid var(--vk-emerald-border);background:var(--vk-emerald-soft-bg);">
+                        <div class="rop-group-title" style="color:var(--vk-emerald-fg);">🎙️ 祷告词自动配语音（可选朗读）</div>
                         <div class="rop-grid" style="margin-top:6px;">
                             <label>配音音色</label>
                             <select id="rpc-tts-voice" class="rop-select"></select>
@@ -2453,7 +2622,7 @@
                             <button type="button" class="btn btn-secondary rop-btn" id="rpc-tts-preview" style="padding:4px 9px;">🔊 试听</button>
                             <button type="button" class="btn btn-primary rop-btn" id="rpc-tts-single" style="padding:4px 10px;background:#059669;border-color:#10b981;">🎙️ 当前卡片配音</button>
                             <button type="button" class="btn btn-primary rop-btn" id="rpc-tts-batch" style="padding:4px 10px;background:#0284c7;border-color:#38bdf8;">⚡ 批量队列配音</button>
-                            <button type="button" class="btn btn-secondary rop-btn" id="rpc-tts-clear" style="padding:4px 8px;color:#fca5a5;">🔇 纯配乐(清配音)</button>
+                            <button type="button" class="btn btn-secondary rop-btn" id="rpc-tts-clear" style="padding:4px 8px;color:var(--vk-rose-fg);">🔇 纯配乐(清配音)</button>
                         </div>
                         <div id="rpc-tts-status" style="font-size:11px;color:var(--text-secondary);margin-top:6px;min-height:16px;"></div>
                     </div>
@@ -2539,8 +2708,9 @@
             if (box && box.checked !== isOn) box.checked = isOn;
             if (badge) {
                 badge.textContent = isOn ? '✅ 已启用 · 单独呈现中' : '默认关闭 · 未显示';
-                badge.style.color = isOn ? '#6ee7b7' : '#94a3b8';
-                badge.style.background = isOn ? 'rgba(16,185,129,0.2)' : 'rgba(0,0,0,0.45)';
+                badge.style.color = isOn ? 'var(--vk-emerald-fg)' : 'var(--vk-neutral-pill-fg)';
+                badge.style.background = isOn ? 'var(--vk-emerald-bg)' : 'var(--vk-neutral-pill-bg)';
+                badge.style.borderColor = isOn ? 'var(--vk-emerald-border)' : 'var(--vk-neutral-pill-border)';
             }
         }
 
@@ -2927,6 +3097,22 @@
             ['#rpc-card-color', '#rpc-border-color'].forEach(id => {
                 q(id)?.addEventListener('input', syncCardBox);
             });
+            q('#rpc-card-deco')?.addEventListener('change', e => {
+                if (this._isSyncing) return;
+                const deco = e.target.value || 'none';
+                this._mutateStyleAcrossScope(ov => {
+                    ov.ph_card_deco = deco;
+                    if (deco === 'xmas_tartan_plaid' || deco === 'xmas_airmail_postmark' || deco === 'xmas_washi_polaroid') {
+                        ov.card_enabled = false;
+                        ov.padding_top = Math.max(60, Number(ov.padding_top) || 0);
+                        ov.padding_bottom = Math.max(56, Number(ov.padding_bottom) || 0);
+                        ov.padding_left = Math.max(54, Number(ov.padding_left) || 0);
+                        ov.padding_right = Math.max(54, Number(ov.padding_right) || 0);
+                    } else if (deco === 'none' && Boolean(q('#rpc-card-enabled')?.checked)) {
+                        ov.card_enabled = true;
+                    }
+                });
+            });
 
             const bindPosY = (val) => {
                 const py = Math.max(0, Math.min(1650, Number(val) || 260));
@@ -3081,6 +3267,7 @@
                 if (q('#rpc-border-enabled')) q('#rpc-border-enabled').checked = Boolean(ref.card_border_enabled);
                 if (q('#rpc-border-color')) q('#rpc-border-color').value = ref.card_border_color || '#F59E0B';
                 if (q('#rpc-border-width')) q('#rpc-border-width').value = Number(ref.card_border_width ?? 4);
+                if (q('#rpc-card-deco')) q('#rpc-card-deco').value = ref.ph_card_deco || 'none';
 
                 const py = Number(ref.y ?? 260);
                 if (q('#rpc-pos-y')) q('#rpc-pos-y').value = py;

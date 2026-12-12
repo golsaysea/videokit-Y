@@ -759,6 +759,17 @@ const _XMAS_2026_TREND_ICONS = [
     { id: 'xmas_na_polar_express_train', emoji: '🚂', label: '北美极地圣诞蒸汽小火车', category: '圣诞经典', accent: '#DC2626' },
     { id: 'xmas_na_heaven_wax_letter', emoji: '💌', label: '天堂火漆金十字圣诞来信', category: '圣夜信仰', accent: '#B91C1C' },
     { id: 'xmas_na_golden_retriever_pup', emoji: '🐶', label: '圣诞鹿角金铃小金毛犬', category: '萌物人物', accent: '#F59E0B' },
+    // ── 🇺🇸🇨🇦 北美老钱格纹与国民级怀旧爆款第二波 (10款：复古红皮卡拉树 / 糖霜姜饼屋 / 雪夜暖光街灯 / 加拿大围巾驼鹿 / 格纹泰迪熊 / 牛奶曲奇盘 / 长飘带丝绒蝴蝶结 / 皮带黄铜马铃 / 冬青翻开圣经 / 旋转圣诞八音盒) ──
+    { id: 'xmas_red_truck_pine_tree', emoji: '🛻', label: '美式复古红皮卡载圣诞树', category: '圣诞经典', accent: '#DC2626' },
+    { id: 'xmas_gingerbread_candy_house', emoji: '🏠', label: '厚糖霜彩糖圣诞姜饼屋', category: '圣诞经典', accent: '#D97706' },
+    { id: 'xmas_victorian_snow_streetlamp', emoji: '🏮', label: '雪夜花环铸铁暖光街灯', category: '圣夜信仰', accent: '#FBBF24' },
+    { id: 'xmas_canadian_scarf_moose', emoji: '🫎', label: '加拿大红白围巾呆萌驼鹿', category: '萌物人物', accent: '#B91C1C' },
+    { id: 'xmas_tartan_sweater_bear', emoji: '🧸', label: '格纹毛衣圣诞帽泰迪小熊', category: '萌物人物', accent: '#991B1B' },
+    { id: 'xmas_milk_cookies_plate', emoji: '🍪', label: '平安夜热牛奶与曲奇盘', category: '圣诞经典', accent: '#F59E0B' },
+    { id: 'xmas_oversized_cascading_bow', emoji: '🎀', label: '酒红丝绒长飘带大蝴蝶结', category: '圣诞经典', accent: '#881337' },
+    { id: 'xmas_leather_brass_bells', emoji: '🔔', label: '复古棕皮带三联黄铜马铃', category: '圣诞经典', accent: '#EAB308' },
+    { id: 'xmas_holly_open_bible', emoji: '📖', label: '冬青红丝带翻开金光圣经', category: '圣夜信仰', accent: '#FACC15' },
+    { id: 'xmas_spinning_music_box', emoji: '🎶', label: '发条旋转圣诞树水晶八音盒', category: '圣诞经典', accent: '#38BDF8' },
 ];
 for (const xItem of _XMAS_2026_TREND_ICONS) {
     HOLIDAY_ICON_CATALOG.push(xItem);
@@ -5008,6 +5019,482 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
             ctx.restore();
             break;
         }
+        case 'xmas_red_truck_pine_tree': {
+            // 🛻 美式1950s复古大红皮卡车后斗载发光圣诞树：车体轻颠 + 车头暖金光束 + 后斗松树闪彩灯 + 排气雪雾
+            const chug = Math.sin(t * 9.0) * 0.012;
+            const wheelRot = t * 5.2;
+            ctx.save();
+            ctx.translate(0, chug);
+            // Warm headlight beam ahead (right side)
+            ctx.fillStyle = _holidayRadGrad(ctx, 0.30, 0.06, 0.01, 0.42, 0.07, 0.22, [
+                [0, 'rgba(254, 240, 138, 0.85)'], [1, 'rgba(254, 240, 138, 0)'],
+            ], 'rgba(254, 240, 138, 0.25)');
+            ctx.beginPath();
+            ctx.moveTo(0.28, 0.04);
+            ctx.lineTo(0.49, -0.05);
+            ctx.lineTo(0.49, 0.17);
+            ctx.closePath();
+            ctx.fill();
+
+            // Slanted pine tree in truck bed with twinkling fairy bulbs & golden star
+            ctx.save();
+            ctx.translate(-0.14, -0.09);
+            ctx.rotate(-0.34);
+            for (const [ty, tw, th] of [[-0.22, 0.14, 0.13], [-0.14, 0.20, 0.15], [-0.05, 0.26, 0.16]]) {
+                ctx.fillStyle = '#15803d';
+                ctx.strokeStyle = '#052e16';
+                ctx.lineWidth = 0.012;
+                ctx.beginPath();
+                ctx.moveTo(0, ty);
+                ctx.lineTo(-tw * 0.5, ty + th);
+                ctx.lineTo(tw * 0.5, ty + th);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+            circle(0, -0.24, 0.032, '#fde047', '#b45309', 0.008);
+            const bulbCols = ['#ef4444', '#fde047', '#38bdf8', '#f97316'];
+            for (let bi = 0; bi < 4; bi++) {
+                const on = 0.55 + 0.45 * Math.sin(t * 6 + bi * 1.6);
+                ctx.globalAlpha = on;
+                circle(-0.05 + (bi % 2) * 0.10, -0.12 + Math.floor(bi / 2) * 0.09, 0.020, bulbCols[bi]);
+            }
+            ctx.globalAlpha = 1;
+            ctx.restore();
+
+            // Vintage 1950s rounded red pickup cab & bed + chrome grille + snow roof cap
+            roundBox(-0.36, 0.01, 0.42, 0.15, 0.03, '#dc2626', '#7f1d1d', 0.015);
+            ctx.fillStyle = _holidayRadGrad(ctx, 0.08, -0.08, 0.03, 0.10, 0.02, 0.26, [
+                [0, '#ef4444'], [0.7, '#b91c1c'], [1, '#7f1d1d'],
+            ], '#b91c1c');
+            ctx.strokeStyle = '#7f1d1d';
+            ctx.lineWidth = 0.015;
+            ctx.beginPath();
+            ctx.moveTo(-0.02, 0.16);
+            ctx.lineTo(-0.02, -0.11);
+            ctx.quadraticCurveTo(-0.01, -0.17, 0.09, -0.17);
+            ctx.lineTo(0.16, -0.04);
+            ctx.quadraticCurveTo(0.31, -0.02, 0.32, 0.08);
+            ctx.lineTo(0.32, 0.16);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Cab window, wreath on door & snow cap
+            roundBox(0.02, -0.13, 0.12, 0.09, 0.02, '#bae6fd', '#0369a1', 0.01);
+            roundBox(-0.01, -0.19, 0.13, 0.032, 0.016, '#ffffff');
+            circle(0.08, 0.05, 0.044, '#15803d', '#fde047', 0.01);
+            circle(0.08, 0.05, 0.018, '#dc2626');
+            circle(0.31, 0.06, 0.026, '#fef08a', '#cbd5e1', 0.01);
+            roundBox(-0.38, 0.13, 0.72, 0.034, 0.016, '#e2e8f0', '#64748b', 0.008);
+
+            // Whitewall spinning tires + snowy exhaust puffs
+            for (const wx of [-0.21, 0.19]) {
+                ctx.save();
+                ctx.translate(wx, 0.18);
+                ctx.rotate(wheelRot);
+                circle(0, 0, 0.082, '#1e293b', '#0f172a', 0.012);
+                circle(0, 0, 0.050, '#f8fafc');
+                circle(0, 0, 0.026, '#dc2626');
+                ctx.restore();
+            }
+            const puff = (t * 0.9) % 1;
+            ctx.globalAlpha = 1 - puff;
+            circle(-0.41 - puff * 0.07, 0.13 - puff * 0.06, 0.028 + puff * 0.02, '#f1f5f9');
+            ctx.restore();
+            break;
+        }
+        case 'xmas_gingerbread_candy_house': {
+            // 🏠 厚糖霜彩糖圣诞姜饼屋：厚白雪檐 + 彩虹糖豆屋顶 + 拐杖糖门柱 + 暖黄发光窗 + 烟囱爱心甜雾
+            const glow = 0.78 + 0.22 * Math.sin(t * 4.2);
+            // Chimney & rising heart-like sweet steam puffs
+            roundBox(0.13, -0.31, 0.09, 0.16, 0.015, '#92400e', '#78350f', 0.012);
+            const steam = (t * 0.65) % 1;
+            ctx.save();
+            ctx.globalAlpha = (1 - steam) * 0.85;
+            circle(0.175 + Math.sin(t * 3) * 0.02, -0.34 - steam * 0.11, 0.026 + steam * 0.018, '#fff1f2');
+            ctx.restore();
+
+            // Warm baked gingerbread walls
+            roundBox(-0.24, -0.06, 0.48, 0.36, 0.025, _holidayRadGrad(ctx, 0, 0.08, 0.04, 0, 0.10, 0.30, [
+                [0, '#d97706'], [0.7, '#b45309'], [1, '#78350f'],
+            ], '#b45309'), '#ffffff', 0.018);
+
+            // Candy cane door pillars & rounded icing door + glowing amber windows
+            roundBox(-0.065, 0.10, 0.13, 0.20, 0.055, '#7f1d1d', '#ffffff', 0.016);
+            circle(0.032, 0.20, 0.016, '#fde047');
+            ctx.save();
+            ctx.globalAlpha = glow;
+            roundBox(-0.19, 0.03, 0.085, 0.085, 0.018, '#fef08a', '#ffffff', 0.014);
+            roundBox(0.105, 0.03, 0.085, 0.085, 0.018, '#fef08a', '#ffffff', 0.014);
+            ctx.restore();
+
+            // Thick royal-icing pitched snow roof + colorful gumdrop candies
+            ctx.fillStyle = '#92400e';
+            ctx.beginPath();
+            ctx.moveTo(0, -0.33);
+            ctx.lineTo(-0.32, -0.04);
+            ctx.lineTo(0.32, -0.04);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 0.055;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-0.33, -0.04);
+            ctx.lineTo(0, -0.34);
+            ctx.lineTo(0.33, -0.04);
+            ctx.stroke();
+
+            const gumdrops = [[-0.14, -0.12, '#ef4444'], [0, -0.21, '#22c55e'], [0.14, -0.12, '#ec4899'], [0, -0.10, '#facc15']];
+            for (const [gx, gy, gcol] of gumdrops) {
+                circle(gx, gy, 0.028, gcol, '#ffffff', 0.01);
+            }
+            break;
+        }
+        case 'xmas_victorian_snow_streetlamp': {
+            // 🏮 维多利亚铸铁雪夜花环街灯：六角暖金玻璃灯笼 + 向下丁达尔暖光锥 + 冬青红结花环 + 漫天微雪
+            const flicker = 0.85 + 0.15 * Math.sin(t * 5.6);
+            // Downward Tyndall golden light cone
+            ctx.save();
+            ctx.globalAlpha = 0.42 * flicker;
+            ctx.fillStyle = _holidayRadGrad(ctx, 0, -0.14, 0.03, 0, 0.12, 0.38, [
+                [0, 'rgba(254, 240, 138, 0.95)'], [0.6, 'rgba(251, 191, 36, 0.35)'], [1, 'rgba(251, 191, 36, 0)'],
+            ], 'rgba(254, 240, 138, 0.3)');
+            ctx.beginPath();
+            ctx.moveTo(-0.08, -0.12);
+            ctx.lineTo(-0.30, 0.36);
+            ctx.lineTo(0.30, 0.36);
+            ctx.lineTo(0.08, -0.12);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            // Wrought-iron post & crossarm
+            roundBox(-0.028, -0.06, 0.056, 0.42, 0.016, '#1e293b', '#475569', 0.01);
+            roundBox(-0.14, 0.02, 0.28, 0.028, 0.014, '#1e293b', '#64748b', 0.008);
+            roundBox(-0.09, 0.33, 0.18, 0.04, 0.016, '#0f172a', '#fde68a', 0.008);
+
+            // Hexagonal glass lantern head + snow cap
+            ctx.fillStyle = _holidayRadGrad(ctx, 0, -0.20, 0.02, 0, -0.20, 0.14, [
+                [0, '#ffffff'], [0.45, '#fef08a'], [1, '#f59e0b'],
+            ], '#fef08a');
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 0.018;
+            ctx.beginPath();
+            ctx.moveTo(-0.11, -0.28);
+            ctx.lineTo(0.11, -0.28);
+            ctx.lineTo(0.08, -0.10);
+            ctx.lineTo(-0.08, -0.10);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Spire & snow cap
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.moveTo(-0.13, -0.28);
+            ctx.lineTo(0, -0.38);
+            ctx.lineTo(0.13, -0.28);
+            ctx.closePath();
+            ctx.fill();
+            roundBox(-0.11, -0.30, 0.22, 0.028, 0.014, '#ffffff');
+
+            // Mini evergreen wreath with red ribbon bow hung on lamp neck
+            circle(0, 0.05, 0.072, 'transparent', '#15803d', 0.034);
+            circle(0, -0.015, 0.024, '#dc2626', '#fde047', 0.008);
+            // Drifting snowflakes in light beam
+            for (let si = 0; si < 4; si++) {
+                const sy = -0.05 + ((t * 0.35 + si * 0.26) % 0.38);
+                const sx = Math.sin(t * 2 + si * 1.9) * 0.16;
+                circle(sx, sy, 0.014, '#ffffff');
+            }
+            break;
+        }
+        case 'xmas_canadian_scarf_moose': {
+            // 🫎 加拿大红白围巾呆萌圣诞驼鹿：宽大掌状鹿角挂彩球 + 红白针织围巾 + 大圆鼻头哈暖白气
+            const nod = Math.sin(t * 3.0) * 0.05;
+            ctx.save();
+            ctx.rotate(nod);
+            // Wide palmate moose antlers + hanging red/green ornaments
+            for (const dir of [-1, 1]) {
+                ctx.fillStyle = '#fde68a';
+                ctx.strokeStyle = '#92400e';
+                ctx.lineWidth = 0.014;
+                ctx.beginPath();
+                ctx.moveTo(dir * 0.10, -0.12);
+                ctx.quadraticCurveTo(dir * 0.34, -0.36, dir * 0.38, -0.16);
+                ctx.quadraticCurveTo(dir * 0.32, -0.05, dir * 0.14, -0.06);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                circle(dir * 0.30, -0.07 + Math.sin(t * 5 + dir) * 0.015, 0.032, dir < 0 ? '#dc2626' : '#16a34a', '#fde047', 0.009);
+            }
+
+            // Warm cocoa-brown moose head & oversized round snout
+            circle(0, -0.05, 0.155, '#78350f', '#451a03', 0.015);
+            ctx.fillStyle = '#a16207';
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 0.014;
+            ctx.beginPath();
+            ctx.ellipse(0, 0.06, 0.145, 0.105, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            circle(-0.055, -0.08, 0.022, '#0f172a');
+            circle(0.055, -0.08, 0.022, '#0f172a');
+            circle(-0.06, -0.086, 0.008, '#ffffff');
+            circle(0.05, -0.086, 0.008, '#ffffff');
+            circle(-0.048, 0.055, 0.020, '#451a03');
+            circle(0.048, 0.055, 0.020, '#451a03');
+
+            // Red-and-white Fair Isle knit winter scarf
+            roundBox(-0.17, 0.14, 0.34, 0.072, 0.032, '#dc2626', '#ffffff', 0.014);
+            roundBox(0.05, 0.19, 0.085, 0.15, 0.024, '#dc2626', '#ffffff', 0.012);
+            circle(-0.06, 0.176, 0.016, '#ffffff');
+            circle(0.02, 0.176, 0.016, '#ffffff');
+
+            // Frosty winter breath puff
+            const breath = (t * 0.7) % 1;
+            ctx.globalAlpha = (1 - breath) * 0.75;
+            circle(0.17 + breath * 0.08, 0.06 - breath * 0.04, 0.024 + breath * 0.02, '#f8fafc');
+            ctx.restore();
+            break;
+        }
+        case 'xmas_tartan_sweater_bear': {
+            // 🧸 Ralph老钱风苏格兰格纹毛衣圣诞泰迪熊：红绿金格纹毛衣 + 小圣诞帽 + 挥手小熊掌
+            const wave = Math.sin(t * 5.2) * 0.22;
+            // Round teddy ears
+            circle(-0.15, -0.19, 0.068, '#b45309', '#78350f', 0.014);
+            circle(0.15, -0.19, 0.068, '#b45309', '#78350f', 0.014);
+            circle(-0.15, -0.19, 0.036, '#fde68a');
+            circle(0.15, -0.19, 0.036, '#fde68a');
+
+            // Tartan plaid knit sweater torso & waving paw
+            roundBox(-0.18, 0.05, 0.36, 0.27, 0.09, '#991b1b', '#fde047', 0.015);
+            roundBox(-0.17, 0.13, 0.34, 0.055, 0.01, '#065f46');
+            roundBox(-0.035, 0.06, 0.07, 0.25, 0.01, 'rgba(6, 95, 70, 0.82)');
+            ctx.save();
+            ctx.translate(0.19, 0.11);
+            ctx.rotate(-0.45 + wave);
+            roundBox(-0.04, -0.12, 0.085, 0.15, 0.04, '#b45309', '#78350f', 0.012);
+            ctx.restore();
+            roundBox(-0.24, 0.09, 0.085, 0.14, 0.04, '#b45309', '#78350f', 0.012);
+
+            // Plush teddy head & cream muzzle
+            circle(0, -0.07, 0.165, '#d97706', '#78350f', 0.015);
+            circle(0, -0.03, 0.072, '#fef3c7');
+            circle(-0.062, -0.095, 0.021, '#1e293b');
+            circle(0.062, -0.095, 0.021, '#1e293b');
+            circle(0, -0.045, 0.026, '#451a03');
+
+            // Tilted velvet Santa cap with white fur trim
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.moveTo(-0.13, -0.20);
+            ctx.quadraticCurveTo(0.02, -0.39, 0.21, -0.24);
+            ctx.lineTo(0.12, -0.20);
+            ctx.closePath();
+            ctx.fill();
+            roundBox(-0.14, -0.22, 0.27, 0.048, 0.024, '#ffffff', '#e2e8f0', 0.01);
+            circle(0.22, -0.23, 0.040, '#ffffff');
+            break;
+        }
+        case 'xmas_milk_cookies_plate': {
+            // 🍪 平安夜圣诞老人热牛奶杯与巧克力曲奇瓷盘：红金花边盘 + 双曲奇 + 红白吸管牛奶杯
+            // Festive crimson-gold rimmed porcelain plate
+            ctx.fillStyle = '#fffbeb';
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 0.028;
+            ctx.beginPath();
+            ctx.ellipse(-0.04, 0.18, 0.31, 0.13, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Warm milk glass tumbler + striped peppermint straw on back-right
+            roundBox(0.07, -0.17, 0.18, 0.30, 0.035, 'rgba(224, 242, 254, 0.85)', '#94a3b8', 0.014);
+            roundBox(0.088, -0.08, 0.144, 0.19, 0.022, '#ffffff');
+            ctx.save();
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 0.030;
+            ctx.beginPath();
+            ctx.moveTo(0.17, -0.08);
+            ctx.lineTo(0.23, -0.30);
+            ctx.stroke();
+            ctx.setLineDash([0.025, 0.025]);
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+            ctx.restore();
+
+            // Two golden-baked chocolate chip cookies on plate
+            for (const [cxC, cyC, rC] of [[-0.14, 0.15, 0.115], [0.03, 0.19, 0.105]]) {
+                circle(cxC, cyC, rC, '#d97706', '#92400e', 0.014);
+                for (const [dx, dy] of [[-0.04, -0.03], [0.03, -0.02], [-0.01, 0.04], [0.04, 0.03]]) {
+                    circle(cxC + dx, cyC + dy, 0.017, '#451a03');
+                }
+            }
+            break;
+        }
+        case 'xmas_oversized_cascading_bow': {
+            // 🎀 2026顶流酒红天鹅绒超大长飘带蝴蝶结：饱满双层丝绒耳结 + 飘逸微摆长缎带 + 24K金珠扣
+            const ribbonSway = Math.sin(t * 3.2) * 0.045;
+            // Long cascading velvet tails
+            for (const dir of [-1, 1]) {
+                ctx.fillStyle = _holidayRadGrad(ctx, dir * 0.12, 0.10, 0.02, dir * 0.14, 0.15, 0.30, [
+                    [0, '#be123c'], [0.65, '#881337'], [1, '#4c0519'],
+                ], '#881337');
+                ctx.strokeStyle = '#fde68a';
+                ctx.lineWidth = 0.014;
+                ctx.beginPath();
+                ctx.moveTo(dir * 0.03, -0.06);
+                ctx.bezierCurveTo(dir * 0.12, 0.08, dir * (0.24 + ribbonSway), 0.24, dir * (0.20 + ribbonSway), 0.39);
+                ctx.lineTo(dir * (0.10 + ribbonSway), 0.33);
+                ctx.lineTo(dir * (0.07 + ribbonSway), 0.40);
+                ctx.bezierCurveTo(dir * 0.04, 0.22, dir * 0.02, 0.08, 0, -0.04);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            // Plush oversized velvet bow loops
+            for (const dir of [-1, 1]) {
+                ctx.fillStyle = _holidayRadGrad(ctx, dir * 0.16, -0.14, 0.02, dir * 0.18, -0.10, 0.24, [
+                    [0, '#e11d48'], [0.6, '#9f1239'], [1, '#4c0519'],
+                ], '#9f1239');
+                ctx.strokeStyle = '#fde68a';
+                ctx.lineWidth = 0.016;
+                ctx.beginPath();
+                ctx.moveTo(0, -0.08);
+                ctx.bezierCurveTo(dir * 0.14, -0.31, dir * 0.38, -0.26, dir * 0.34, -0.07);
+                ctx.bezierCurveTo(dir * 0.31, 0.07, dir * 0.12, 0.04, 0, -0.05);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+            // Gold-piped velvet center knot
+            roundBox(-0.065, -0.14, 0.13, 0.12, 0.04, '#be123c', '#facc15', 0.018);
+            break;
+        }
+        case 'xmas_leather_brass_bells': {
+            // 🔔 Ralph复古棕真皮挂带三联黄铜马铃：顶部松枝红果 + 缝线皮革带 + 三颗摇摆古董黄铜铃
+            const swing = Math.sin(t * 4.5) * 0.08;
+            ctx.save();
+            ctx.rotate(swing);
+            // Brass hanging ring & saddle-brown stitched leather strap
+            circle(0, -0.31, 0.062, 'transparent', '#eab308', 0.024);
+            roundBox(-0.065, -0.26, 0.13, 0.60, 0.045, '#78350f', '#451a03', 0.015);
+            ctx.save();
+            ctx.setLineDash([0.025, 0.022]);
+            ctx.strokeStyle = '#fcd34d';
+            ctx.lineWidth = 0.010;
+            ctx.beginPath();
+            ctx.rect(-0.045, -0.23, 0.09, 0.54);
+            ctx.stroke();
+            ctx.restore();
+
+            // Evergreen sprig & holly berries at top
+            _holidayPineSprig(ctx, -0.08, -0.24, -0.5, 0.16);
+            _holidayPineSprig(ctx, 0.08, -0.24, 0.5, 0.16);
+            _holidayGlossyBerry(ctx, 0, -0.24, 0.028);
+
+            // Three gleaming antique brass sleigh bells down the strap
+            for (const [by, br, phase] of [[-0.10, 0.068, 0], [0.06, 0.076, 1.4], [0.23, 0.084, 2.8]]) {
+                const bx = Math.sin(t * 7 + phase) * 0.015;
+                circle(bx, by, br, _holidayRadGrad(ctx, bx - 0.025, by - 0.025, 0.01, bx, by, br, [
+                    [0, '#fef9c3'], [0.5, '#eab308'], [1, '#854d0e'],
+                ], '#eab308'), '#713f12', 0.014);
+                roundBox(bx - br * 0.55, by - 0.008, br * 1.1, 0.016, 0.008, '#451a03');
+                circle(bx, by, 0.018, '#292524');
+            }
+            ctx.restore();
+            break;
+        }
+        case 'xmas_holly_open_bible': {
+            // 📖 冬青红丝带书签翻开金光圣经：神圣丁达尔金晕 + 摊开羊皮经卷 + 垂落红丝带书签 + 升腾十字星光
+            const pulse = 0.78 + 0.22 * Math.sin(t * 3.6);
+            circle(0, -0.06, 0.32, _holidayRadGrad(ctx, 0, -0.06, 0.02, 0, -0.06, 0.32, [
+                [0, `rgba(254, 240, 138, ${(0.85 * pulse).toFixed(2)})`], [0.6, 'rgba(245, 158, 11, 0.26)'], [1, 'rgba(245, 158, 11, 0)'],
+            ], 'rgba(254, 240, 138, 0.25)'));
+
+            // Burgundy gold-tooled leather cover & arched cream scripture pages
+            roundBox(-0.33, -0.06, 0.66, 0.32, 0.03, '#7f1d1d', '#facc15', 0.018);
+            for (const dir of [-1, 1]) {
+                ctx.fillStyle = '#fffbeb';
+                ctx.strokeStyle = '#d97706';
+                ctx.lineWidth = 0.012;
+                ctx.beginPath();
+                ctx.moveTo(0, -0.05);
+                ctx.quadraticCurveTo(dir * 0.15, -0.14, dir * 0.30, -0.07);
+                ctx.lineTo(dir * 0.30, 0.21);
+                ctx.quadraticCurveTo(dir * 0.15, 0.15, 0, 0.22);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                // Golden scripture lines
+                ctx.strokeStyle = 'rgba(180, 83, 9, 0.48)';
+                ctx.lineWidth = 0.010;
+                for (let ly = 0.0; ly <= 0.13; ly += 0.042) {
+                    ctx.beginPath();
+                    ctx.moveTo(dir * 0.05, ly);
+                    ctx.lineTo(dir * 0.24, ly - 0.015);
+                    ctx.stroke();
+                }
+            }
+            // Crimson bookmark ribbon + holly sprig + glowing cross above pages
+            roundBox(-0.022, 0.02, 0.044, 0.31, 0.012, '#dc2626', '#fde047', 0.008);
+            _holidayPineSprig(ctx, 0, 0.20, 0.2, 0.14);
+            _holidayGlossyBerry(ctx, 0, 0.21, 0.026);
+            roundBox(-0.018, -0.31, 0.036, 0.18, 0.01, '#fde047', '#b45309', 0.008);
+            roundBox(-0.07, -0.26, 0.14, 0.036, 0.01, '#fde047', '#b45309', 0.008);
+            break;
+        }
+        case 'xmas_spinning_music_box': {
+            // 🎶 发条旋转金色圣诞树水晶八音盒：冰晶玻璃罩 + 雕花胡桃木金底座 + 侧面旋转金发条 + 飘升音符
+            const keySpin = Math.sin(t * 4.8);
+            // Crystal dome over miniature spinning golden tree
+            circle(0, -0.07, 0.23, _holidayRadGrad(ctx, -0.07, -0.15, 0.02, 0, -0.07, 0.23, [
+                [0, 'rgba(255, 255, 255, 0.55)'], [0.65, 'rgba(186, 230, 253, 0.28)'], [1, 'rgba(56, 189, 248, 0.45)'],
+            ], 'rgba(186, 230, 253, 0.3)'), '#bae6fd', 0.016);
+
+            // Mini Christmas tree spinning inside dome
+            const treeScaleX = 0.72 + 0.28 * Math.abs(Math.cos(t * 2.4));
+            ctx.save();
+            ctx.translate(0, -0.04);
+            ctx.scale(treeScaleX, 1);
+            for (const [ty, tw, th] of [[-0.19, 0.14, 0.11], [-0.11, 0.21, 0.12], [-0.03, 0.27, 0.13]]) {
+                ctx.fillStyle = '#059669';
+                ctx.beginPath();
+                ctx.moveTo(0, ty);
+                ctx.lineTo(-tw * 0.5, ty + th);
+                ctx.lineTo(tw * 0.5, ty + th);
+                ctx.closePath();
+                ctx.fill();
+            }
+            circle(0, -0.21, 0.030, '#fde047');
+            ctx.restore();
+
+            // Ornate walnut & gold music-box pedestal + winding key on right
+            roundBox(-0.24, 0.13, 0.48, 0.17, 0.035, '#78350f', '#facc15', 0.018);
+            roundBox(-0.18, 0.17, 0.36, 0.09, 0.02, '#991b1b', '#fde68a', 0.012);
+            roundBox(0.24, 0.19, 0.06, 0.024, 0.01, '#facc15');
+            ctx.save();
+            ctx.translate(0.32, 0.202);
+            ctx.scale(1, Math.max(0.25, Math.abs(keySpin)));
+            circle(0, -0.03, 0.028, 'transparent', '#fde047', 0.016);
+            circle(0, 0.03, 0.028, 'transparent', '#fde047', 0.016);
+            ctx.restore();
+
+            // Floating golden musical note rising
+            const noteLift = (t * 0.55) % 1;
+            const nx = 0.23 + Math.sin(t * 3.5) * 0.03;
+            const ny = -0.16 - noteLift * 0.16;
+            ctx.save();
+            ctx.globalAlpha = 1 - noteLift * 0.85;
+            circle(nx, ny, 0.024, '#fde047');
+            roundBox(nx + 0.014, ny - 0.075, 0.014, 0.075, 0.005, '#fde047');
+            roundBox(nx + 0.014, ny - 0.075, 0.045, 0.018, 0.005, '#fde047');
+            ctx.restore();
+            break;
+        }
         default: {
             const warnSpec = _WARNING_APOCALYPSE_SPEC_MAP[kind];
             if (warnSpec) {
@@ -8964,6 +9451,11 @@ class ReelsCanvasRenderer {
 
         if (!_isSubCall && s.anim_in_type === 'rolling_word_escalator') {
             this._renderRollingWordEscalator(s, segment, currentTime, videoW, videoH);
+            return;
+        }
+
+        if (!_isSubCall && s.anim_in_type === 'free_scatter_orbit') {
+            this._renderFreeScatterOrbit(s, segment, currentTime, videoW, videoH);
             return;
         }
 
@@ -17225,6 +17717,301 @@ class ReelsCanvasRenderer {
         ctx.restore();
     }
 
+    /**
+     * ✨ Free Scatter Orbit around Center Icon + Stop-Motion Jumping Edge Border + FIFO Eviction
+     * (Upgraded from 6.5w-like Facebook Reel 1723784049170130:
+     *  - Zero text in center; draws an animated center icon + 5-ray jumping hand-drawn doodle sparkles.
+     *  - Optional 7.5fps stop-motion jumping doodle border around screen edges.
+     *  - Splits spoken timeline into short 2–3 word 2-line chunks scattered organically around center sanctuary.
+     *  - Keeps up to `scatter_max_visible` (default 14, range 6..20) chunks on screen; when full, smoothly hides
+     *    the earliest visible chunk (FIFO) to make room for each new chunk.)
+     */
+    _renderFreeScatterOrbit(s, segment, currentTime, videoW, videoH) {
+        const ctx = this.ctx;
+        if (!ctx) return;
+        const u = Math.min(videoW / 1080, videoH / 1920);
+        const nowT = Math.max(0, Number(currentTime) || 0);
+
+        // 1. Optional Stop-Motion Jumping Edge Border
+        const borderMode = String(s.scatter_jump_border_style || 'none');
+        if (borderMode && borderMode !== 'none') {
+            drawJumpingDoodleBorder(ctx, 0, 0, videoW, videoH, nowT, {
+                variant: borderMode,
+                color: s.scatter_jump_border_color || '#FFFFFF',
+            });
+        }
+
+        // 2. Center Icon (NO center text) + Stop-Motion 5-Ray Hand-Drawn Doodle Sparkles
+        const cx = videoW * 0.5;
+        const cy = videoH * 0.49;
+        if (s.scatter_center_icon_enabled !== false) {
+            const iconKind = s.scatter_center_icon_kind || 'white_dove_flap_olive';
+            const iconScalePct = Math.max(40, Math.min(200, Number(s.scatter_center_icon_scale) || 100));
+            const iconPx = Math.round(226 * u * (iconScalePct / 100));
+            const bobY = Math.sin(nowT * 2.8) * 6 * u;
+
+            ctx.save();
+            // Soft ambient center halo so icon pops cleanly against dark street or winter snow footage
+            const auraR = iconPx * 0.85;
+            const aura = ctx.createRadialGradient(cx, cy + bobY, iconPx * 0.08, cx, cy + bobY, auraR);
+            const rayHex = s.scatter_center_rays_color || '#FFFFFF';
+            aura.addColorStop(0, 'rgba(255, 250, 235, 0.24)');
+            aura.addColorStop(0.55, 'rgba(255, 244, 214, 0.08)');
+            aura.addColorStop(1, 'rgba(255, 244, 214, 0)');
+            ctx.fillStyle = aura;
+            ctx.beginPath();
+            ctx.arc(cx, cy + bobY, auraR, 0, Math.PI * 2);
+            ctx.fill();
+
+            drawHolidayStickerIcon(ctx, iconKind, cx, cy + bobY, iconPx, {
+                time: nowT,
+                shadow: true,
+                glowColor: rayHex,
+            });
+
+            // Original Reel 1723784049170130 signature 5-ray hand-drawn jumping doodle bursts around center icon
+            if (s.scatter_center_rays_enabled !== false) {
+                const boilTick = Math.floor(nowT * 7.5);
+                _drawJumpingFiveRayBurst(ctx, cx + iconPx * 0.56, cy + bobY - iconPx * 0.36, 30 * u, -0.55, boilTick, 11, rayHex, 4.2 * u);
+                _drawJumpingFiveRayBurst(ctx, cx - iconPx * 0.56, cy + bobY + iconPx * 0.30, 24 * u, 2.55, boilTick, 29, rayHex, 3.6 * u);
+            }
+            ctx.restore();
+        }
+
+        // 3. Extract timed words across _contextSegments (or single segment) and group into compact 2-3 word chunks
+        const ctxSegs = Array.isArray(this._contextSegments) && this._contextSegments.length > 0
+            ? this._contextSegments
+            : (segment ? [segment] : []);
+        if (!ctxSegs.length) return;
+
+        const wordsPerChunk = Math.max(1, Math.min(5, Math.round(Number(s.scatter_words_per_chunk) || 3)));
+        const allWords = [];
+        for (const seg of ctxSegs) {
+            if (!seg) continue;
+            const sStart = Number(seg.start) || 0;
+            const sEnd = Math.max(sStart + 0.06, Number(seg.end) || (sStart + 1.4));
+            const sDur = Math.max(0.06, sEnd - sStart);
+            if (Array.isArray(seg.words) && seg.words.length > 0) {
+                const valid = seg.words
+                    .map(w => ({ word: String(w.word ?? w.text ?? '').trim(), start: Number(w.start), end: Number(w.end) }))
+                    .filter(w => w.word.length > 0);
+                if (valid.length > 0) {
+                    valid.forEach((w, idx) => {
+                        const fbS = sStart + (idx / valid.length) * sDur;
+                        const fbE = sStart + ((idx + 1) / valid.length) * sDur;
+                        const ws = Number.isFinite(w.start) ? w.start : fbS;
+                        const we = Number.isFinite(w.end) && w.end > ws ? w.end : Math.max(ws + 0.04, fbE);
+                        allWords.push({ word: w.word, start: ws, end: we, segBreak: idx === valid.length - 1 });
+                    });
+                    continue;
+                }
+            }
+            const rawText = String(seg.edited_text ?? seg.text ?? '').trim();
+            if (!rawText) continue;
+            let tokens = rawText.split(/\s+/).filter(Boolean);
+            // If no-space script (e.g. CJK) with > 5 graphemes, split into 3-4 grapheme mini-tokens so chunks scatter cleanly
+            if (tokens.length === 1) {
+                const gr = getWritingGraphemes(tokens[0]);
+                if (gr.length > 5 && !/[A-Za-z0-9]/.test(tokens[0])) {
+                    tokens = [];
+                    for (let gi = 0; gi < gr.length; gi += 3) {
+                        tokens.push(gr.slice(gi, gi + 3).join(''));
+                    }
+                }
+            }
+            const totalLen = tokens.reduce((acc, tk) => acc + Math.max(1, tk.length), 0);
+            let curT = sStart;
+            tokens.forEach((tk, idx) => {
+                const wt = Math.max(1, tk.length) / totalLen;
+                const ws = curT;
+                const we = idx === tokens.length - 1 ? sEnd : (curT + sDur * wt);
+                curT = we;
+                allWords.push({ word: tk, start: ws, end: Math.max(ws + 0.04, we), segBreak: idx === tokens.length - 1 });
+            });
+        }
+        if (!allWords.length) return;
+
+        const chunks = [];
+        let buf = [];
+        const flushChunk = () => {
+            if (!buf.length) return;
+            const ws = buf[0].start;
+            const we = buf[buf.length - 1].end;
+            const texts = buf.map(b => (s.uppercase || s.text_transform === 'uppercase') ? b.word.toUpperCase() : b.word);
+            let lines;
+            if (texts.length === 1) {
+                lines = [texts[0]];
+            } else if (texts.length === 2) {
+                lines = [texts[0], texts[1]];
+            } else {
+                let bestSplit = 1;
+                let bestDiff = Infinity;
+                for (let sp = 1; sp < texts.length; sp++) {
+                    const l1 = texts.slice(0, sp).join(' ').length;
+                    const l2 = texts.slice(sp).join(' ').length;
+                    const d = Math.abs(l1 - l2);
+                    if (d < bestDiff) { bestDiff = d; bestSplit = sp; }
+                }
+                lines = [texts.slice(0, bestSplit).join(' '), texts.slice(bestSplit).join(' ')];
+            }
+            chunks.push({
+                index: chunks.length,
+                start: ws,
+                end: we,
+                words: texts,
+                lines,
+                rawJoined: buf.map(b => b.word).join(' '),
+            });
+            buf = [];
+        };
+        for (const wObj of allWords) {
+            buf.push(wObj);
+            const hasBreakPunct = /[.!?;:,，。！？；：]$/.test(wObj.word);
+            if (wObj.segBreak || buf.length >= wordsPerChunk || (hasBreakPunct && buf.length >= Math.min(2, wordsPerChunk))) {
+                flushChunk();
+            }
+        }
+        flushChunk();
+        if (!chunks.length) return;
+
+        // Find latest chunk whose start <= nowT
+        let latestIdx = -1;
+        for (let ci = 0; ci < chunks.length; ci++) {
+            if (chunks[ci].start <= nowT + 1e-4) latestIdx = ci;
+            else break;
+        }
+        if (latestIdx < 0) return;
+
+        // 20 collision-free normalized slots surrounding center icon sanctuary (x:0.28..0.72, y:0.39..0.59 kept clear)
+        const ORBIT_SLOTS = [
+            [0.50, 0.118, -2],  [0.24, 0.180, -10], [0.76, 0.174,  9],  [0.26, 0.638, -5],
+            [0.57, 0.242, -3],  [0.74, 0.632, -9],  [0.37, 0.302,  2],  [0.59, 0.712,  3],
+            [0.77, 0.322,  6],  [0.36, 0.738, -3],  [0.22, 0.348, -6],  [0.76, 0.786,  5],
+            [0.58, 0.356,  4],  [0.25, 0.832, -4],  [0.51, 0.862,  2],  [0.21, 0.488, -8],
+            [0.79, 0.488,  8],  [0.26, 0.105, -6],  [0.74, 0.105,  6],  [0.50, 0.792, -2],
+        ];
+        const maxVis = Math.max(6, Math.min(20, Math.round(Number(s.scatter_max_visible) || 14)));
+        const maxTiltDeg = Math.max(0, Math.min(25, Number(s.scatter_tilt_deg ?? 10)));
+        const firstVisIdx = Math.max(0, latestIdx - maxVis + 1);
+        const evictedIdx = firstVisIdx - 1;
+
+        const fontFam = s.font_family || 'Patrick Hand';
+        const weight = s.bold ? Math.max(600, Number(s.font_weight) || 700) : (Number(s.font_weight) || 400);
+        const italicStr = s.italic ? 'italic ' : '';
+        const baseFontPx = Math.max(24, Math.min(92, (Number(s.fontsize) || 54) * u));
+        const baseColor = s.color_text || '#FFFFFF';
+        const activeColor = (s.highlight_enabled !== false && s.scatter_active_focus !== false)
+            ? (s.color_high || '#FEF08A')
+            : baseColor;
+        const useStroke = Boolean(s.use_stroke && Number(s.border_width) > 0);
+        const strokeW = useStroke ? Math.max(1, Number(s.border_width) * u) : 0;
+        const strokeCol = s.color_outline || '#000000';
+        const hasShadow = Boolean(s.shadow && (Number(s.shadow_blur) > 0 || Number(s.shadow_offset_y) !== 0));
+        const divineSet = s.ph_divine_color_enabled
+            ? new Set(String(s.ph_divine_keywords || '').split(/[,，\n]+/).map(k => k.trim().toLowerCase()).filter(Boolean))
+            : null;
+        const divineCol = s.ph_divine_color || '#DC2626';
+        const entryDur = Math.max(0.14, Math.min(0.65, Number(s.anim_in_duration) || 0.24));
+
+        const drawScatterChunk = (ch, alphaMul, scaleMul, wipeFrac, isCurrentlyActive) => {
+            if (alphaMul <= 0.01 || wipeFrac <= 0.01) return;
+            const slotIdx = ch.index % maxVis;
+            const slot = ORBIT_SLOTS[slotIdx % ORBIT_SLOTS.length];
+            const cycleGen = Math.floor(ch.index / maxVis);
+            // Tiny deterministic per-cycle organic micro-shift so recycled slots feel freshly hand-placed
+            const jx = (_doodleHashSigned(ch.index, 71) * 0.018 * cycleGen) % 0.022;
+            const jy = (_doodleHashSigned(ch.index, 113) * 0.014 * cycleGen) % 0.018;
+            const px = (slot[0] + jx) * videoW;
+            const py = (slot[1] + jy) * videoH;
+            const tiltScale = maxTiltDeg / 10;
+            const tiltRad = ((slot[2] * tiltScale) + _doodleHashSigned(ch.index, 37) * 1.8 * tiltScale) * (Math.PI / 180);
+
+            ctx.save();
+            ctx.font = `${italicStr}${weight} ${Math.round(baseFontPx)}px "${fontFam}", "Patrick Hand", "Kalam", sans-serif`;
+            let maxLineW = 10;
+            for (const ln of ch.lines) {
+                const mw = ctx.measureText(ln).width;
+                if (mw > maxLineW) maxLineW = mw;
+            }
+            const maxAllowedW = videoW * 0.33;
+            const fitScale = maxLineW > maxAllowedW ? (maxAllowedW / maxLineW) : 1;
+            const finalScale = fitScale * scaleMul * (isCurrentlyActive && s.scatter_active_focus !== false ? 1.05 : 1.0);
+            const lineH = baseFontPx * 1.06;
+            const totalH = ch.lines.length * lineH;
+
+            ctx.translate(px, py);
+            ctx.rotate(tiltRad);
+            ctx.scale(finalScale, finalScale);
+            ctx.globalAlpha = Math.max(0, Math.min(1, alphaMul * (Number(s.opacity_text_global) || 1)));
+
+            // Choppy hand-drawn vertical-slice wipe reveal (matches RISE AGAIN mid-reveal in FB 1723784049170130)
+            if (wipeFrac < 0.999) {
+                const clipW = (maxLineW + 40 * u) * wipeFrac;
+                ctx.beginPath();
+                ctx.rect(-(maxLineW * 0.5 + 20 * u), -totalH * 0.65, clipW, totalH * 1.45);
+                ctx.clip();
+            }
+
+            // Optional divine keyword match on this chunk
+            let chunkFill = isCurrentlyActive ? activeColor : baseColor;
+            if (divineSet && divineSet.size > 0) {
+                const hasDivine = ch.rawJoined
+                    .split(/[^A-Za-z0-9\u00C0-\u024F']+/)
+                    .some(tok => tok && divineSet.has(tok.toLowerCase()));
+                if (hasDivine) chunkFill = divineCol;
+            }
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (hasShadow) {
+                ctx.shadowColor = s.color_shadow || 'rgba(0,0,0,0.75)';
+                ctx.shadowBlur = Math.max(0, (Number(s.shadow_blur) || 6) * u);
+                ctx.shadowOffsetX = (Number(s.shadow_offset_x) || 0) * u;
+                ctx.shadowOffsetY = (Number(s.shadow_offset_y) || 2) * u;
+            }
+            for (let li = 0; li < ch.lines.length; li++) {
+                const ly = (li - (ch.lines.length - 1) * 0.5) * lineH;
+                if (useStroke) {
+                    ctx.lineJoin = 'round';
+                    ctx.lineCap = 'round';
+                    ctx.lineWidth = strokeW * 2;
+                    ctx.strokeStyle = strokeCol;
+                    ctx.strokeText(ch.lines[li], 0, ly);
+                }
+                ctx.fillStyle = chunkFill;
+                ctx.fillText(ch.lines[li], 0, ly);
+            }
+            ctx.restore();
+        };
+
+        // A. If screen just overflowed (`evictedIdx >= 0`), smoothly fade & shrink out the earliest phrase in that slot
+        if (evictedIdx >= 0) {
+            const evictDt = nowT - chunks[latestIdx].start;
+            const evictFadeDur = 0.20;
+            if (evictDt >= 0 && evictDt < evictFadeDur) {
+                const pOut = evictDt / evictFadeDur;
+                drawScatterChunk(chunks[evictedIdx], (1 - pOut) * 0.85, 1 - pOut * 0.25, 1, false);
+            }
+        }
+
+        // B. Render all currently retained chunks [firstVisIdx .. latestIdx]
+        for (let ci = firstVisIdx; ci <= latestIdx; ci++) {
+            const ch = chunks[ci];
+            const replaceDelay = (ci >= maxVis && ci === latestIdx) ? 0.08 : 0;
+            const dt = nowT - ch.start - replaceDelay;
+            if (dt < 0) continue;
+            const pIn = Math.max(0, Math.min(1, dt / entryDur));
+            // Gentle hand-drawn spring pop + vertical-slice wipe
+            const easeBack = pIn < 1
+                ? (1 + 1.45 * Math.pow(pIn - 1, 3) + 0.45 * Math.pow(pIn - 1, 2))
+                : 1;
+            const scaleIn = 0.84 + 0.16 * easeBack;
+            const isSpeakingNow = (ci === latestIdx) && (nowT <= ch.end + 0.35);
+            const settledAlpha = isSpeakingNow ? 1.0 : 0.90;
+            drawScatterChunk(ch, Math.min(1, pIn * 1.45) * settledAlpha, scaleIn, pIn, isSpeakingNow);
+        }
+    }
+
     _drawActiveWordParticles(ctx, mode, wordX, wordY, wordW, wordH, currentTime) {
         if (!ctx || !mode || mode === 'none') return;
         const cx = wordX + wordW * 0.5;
@@ -18036,12 +18823,157 @@ ReelsCanvasRenderer.installCanvasSyntheticBoldSupport = installCanvasSyntheticBo
 ReelsCanvasRenderer.invalidateSyntheticBoldCache = invalidateSyntheticBoldCache;
 ReelsCanvasRenderer._parseCanvasFontForSyntheticBold = _parseCanvasFontForSyntheticBold;
 
+// ═══════════════════════════════════════════════════════════════════════════
+// ✨ Stop-Motion Hand-Drawn Jumping Edge Border & 5-Ray Doodle Sparkles
+//    (Shared by ReelsCanvasRenderer `free_scatter_orbit` & ReelsOverlay `decor`)
+// ═══════════════════════════════════════════════════════════════════════════
+function _doodleHashSigned(a, b) {
+    let h = (Math.imul((a | 0) + 0x9e3779b9, 0x85ebca6b) ^ Math.imul((b | 0) + 0x7f4a7c15, 0xc2b2ae35)) >>> 0;
+    h ^= h >>> 15;
+    h = Math.imul(h, 0x2c1b3c6d) >>> 0;
+    h ^= h >>> 12;
+    return (h / 2147483647.5) - 1.0; // [-1, 1]
+}
+
+function _drawJumpingFiveRayBurst(ctx, bx, by, rayLen, centerAngleRad, boilTick, seed, color, lineWidth) {
+    ctx.save();
+    ctx.strokeStyle = color || '#FFFFFF';
+    ctx.lineWidth = Math.max(1.5, lineWidth || 3.6);
+    ctx.lineCap = 'round';
+    for (let ri = -2; ri <= 2; ri++) {
+        const jAng = _doodleHashSigned(boilTick, seed + ri * 13) * 0.085;
+        const jLen = 1 + _doodleHashSigned(boilTick + 7, seed + ri * 29) * 0.22;
+        const ang = centerAngleRad + ri * 0.34 + jAng;
+        const r0 = rayLen * (0.36 + (Math.abs(ri) % 2) * 0.08);
+        const r1 = rayLen * (ri === 0 ? 1.18 : (Math.abs(ri) === 1 ? 1.0 : 0.82)) * jLen;
+        ctx.beginPath();
+        ctx.moveTo(bx + Math.cos(ang) * r0, by + Math.sin(ang) * r0);
+        ctx.lineTo(bx + Math.cos(ang) * r1, by + Math.sin(ang) * r1);
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+function drawJumpingDoodleBorder(ctx, x, y, w, h, currentTime, opts = {}) {
+    if (!ctx || w <= 20 || h <= 20) return;
+    const u = Math.min(w / 1080, h / 1920);
+    const variant = String(opts.variant || 'chalk_white');
+    const boilTick = Math.floor(Math.max(0, Number(currentTime) || 0) * 7.5);
+    const inset = Math.max(18, 34 * u);
+    const primaryCol = opts.color || (variant === 'sacred_gold' ? '#FDE047' : (variant === 'xmas_lights' ? '#FEF08A' : '#FFFFFF'));
+    const secondaryCol = variant === 'sacred_gold'
+        ? 'rgba(245, 158, 11, 0.58)'
+        : (variant === 'xmas_lights' ? 'rgba(34, 197, 94, 0.78)' : 'rgba(255, 255, 255, 0.52)');
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const left = x + inset;
+    const right = x + w - inset;
+    const top = y + inset;
+    const bottom = y + h - inset;
+
+    // Draw two boiling hand-sketched perimeter passes so edges visibly jump/wiggle like hand-drawn animation
+    const drawBoilEdge = (x0, y0, x1, y1, steps, passSeed, strokeCol, lw, amp) => {
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+            const f = i / steps;
+            const jx = (i === 0 || i === steps)
+                ? _doodleHashSigned(boilTick, passSeed + i) * amp * 0.5
+                : _doodleHashSigned(boilTick, passSeed + i * 17) * amp;
+            const jy = (i === 0 || i === steps)
+                ? _doodleHashSigned(boilTick + 3, passSeed + i) * amp * 0.5
+                : _doodleHashSigned(boilTick + 5, passSeed + i * 23) * amp;
+            const px = x0 + (x1 - x0) * f + jx;
+            const py = y0 + (y1 - y0) * f + jy;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+    };
+
+    const amp1 = 4.6 * u;
+    const amp2 = 6.2 * u;
+    // Outer secondary sketch pass
+    drawBoilEdge(left, top, right, top, 12, 101, secondaryCol, Math.max(1.5, 2.6 * u), amp2);
+    drawBoilEdge(right, top, right, bottom, 20, 211, secondaryCol, Math.max(1.5, 2.6 * u), amp2);
+    drawBoilEdge(right, bottom, left, bottom, 12, 307, secondaryCol, Math.max(1.5, 2.6 * u), amp2);
+    drawBoilEdge(left, bottom, left, top, 20, 409, secondaryCol, Math.max(1.5, 2.6 * u), amp2);
+
+    // Primary crisp chalk/marker jumping pass
+    drawBoilEdge(left + 4 * u, top + 4 * u, right - 4 * u, top + 4 * u, 11, 503, primaryCol, Math.max(2, 4.0 * u), amp1);
+    drawBoilEdge(right - 4 * u, top + 4 * u, right - 4 * u, bottom - 4 * u, 19, 607, primaryCol, Math.max(2, 4.0 * u), amp1);
+    drawBoilEdge(right - 4 * u, bottom - 4 * u, left + 4 * u, bottom - 4 * u, 11, 709, primaryCol, Math.max(2, 4.0 * u), amp1);
+    drawBoilEdge(left + 4 * u, bottom - 4 * u, left + 4 * u, top + 4 * u, 19, 811, primaryCol, Math.max(2, 4.0 * u), amp1);
+
+    // 4 Corner 5-ray jumping hand-drawn doodle bursts pointing inward/outward playfully
+    const rayCol = variant === 'xmas_lights' ? '#FDE047' : primaryCol;
+    _drawJumpingFiveRayBurst(ctx, left + 18 * u, top + 18 * u, 26 * u, Math.PI * 0.25, boilTick, 901, rayCol, 3.6 * u);
+    _drawJumpingFiveRayBurst(ctx, right - 18 * u, top + 18 * u, 26 * u, Math.PI * 0.75, boilTick, 919, rayCol, 3.6 * u);
+    _drawJumpingFiveRayBurst(ctx, right - 18 * u, bottom - 18 * u, 26 * u, -Math.PI * 0.75, boilTick, 937, rayCol, 3.6 * u);
+    _drawJumpingFiveRayBurst(ctx, left + 18 * u, bottom - 18 * u, 26 * u, -Math.PI * 0.25, boilTick, 953, rayCol, 3.6 * u);
+
+    // Variant-specific jumping accents along the 4 edges
+    const drawFourPointStar = (sx, sy, sr, col) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - sr);
+        ctx.quadraticCurveTo(sx + sr * 0.18, sy - sr * 0.18, sx + sr, sy);
+        ctx.quadraticCurveTo(sx + sr * 0.18, sy + sr * 0.18, sx, sy + sr);
+        ctx.quadraticCurveTo(sx - sr * 0.18, sy + sr * 0.18, sx - sr, sy);
+        ctx.quadraticCurveTo(sx - sr * 0.18, sy - sr * 0.18, sx, sy - sr);
+        ctx.closePath();
+        ctx.fill();
+    };
+
+    if (variant === 'xmas_lights') {
+        const bulbPalette = ['#EF4444', '#FACC15', '#22C55E', '#38BDF8', '#FFFBEB'];
+        const pts = [];
+        for (let i = 1; i <= 5; i++) pts.push([left + ((right - left) * i) / 6, top]);
+        for (let i = 1; i <= 8; i++) pts.push([right, top + ((bottom - top) * i) / 9]);
+        for (let i = 1; i <= 5; i++) pts.push([right - ((right - left) * i) / 6, bottom]);
+        for (let i = 1; i <= 8; i++) pts.push([left, bottom - ((bottom - top) * i) / 9]);
+        pts.forEach(([px, py], bi) => {
+            const jx = _doodleHashSigned(boilTick, 1200 + bi * 11) * 5.5 * u;
+            const jy = _doodleHashSigned(boilTick + 2, 1300 + bi * 17) * 5.5 * u;
+            const col = bulbPalette[(bi + boilTick) % bulbPalette.length];
+            const br = (7.5 + ((bi + boilTick) % 2) * 2.5) * u;
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.arc(px + jx, py + jy, br, 0, Math.PI * 2);
+            ctx.fill();
+            if (bi % 4 === 0) {
+                drawFourPointStar(px + jx, py + jy, br * 1.9, '#FFFFFF');
+            }
+        });
+    } else {
+        const starCol = variant === 'sacred_gold' ? '#FEF08A' : primaryCol;
+        const anchors = [
+            [x + w * 0.5, top], [x + w * 0.5, bottom],
+            [left, y + h * 0.33], [right, y + h * 0.33],
+            [left, y + h * 0.67], [right, y + h * 0.67],
+        ];
+        anchors.forEach(([ax, ay], ai) => {
+            const jx = _doodleHashSigned(boilTick, 1500 + ai * 19) * 5 * u;
+            const jy = _doodleHashSigned(boilTick + 4, 1600 + ai * 23) * 5 * u;
+            const sr = (11 + ((boilTick + ai) % 3) * 3.5) * u;
+            drawFourPointStar(ax + jx, ay + jy, sr, starCol);
+        });
+    }
+
+    ctx.restore();
+}
+
 // ═══════════════════════════════════════════════════════
 // Exports
 // ═══════════════════════════════════════════════════════
 
 if (typeof window !== 'undefined') {
     window.ReelsCanvasRenderer = ReelsCanvasRenderer;
+    window.drawJumpingDoodleBorder = drawJumpingDoodleBorder;
     window.parseSRT = parseSRT;
     window.formatSRTTime = formatSRTTime;
     window.generateASS = generateASS;
@@ -18053,6 +18985,7 @@ if (typeof module !== 'undefined' && module.exports) {
         ReelsCanvasRenderer,
         HOLIDAY_ICON_CATALOG,
         VIRAL_MORPH_STICKER_SPECS: _VIRAL_MORPH_STICKER_SPECS,
+        drawJumpingDoodleBorder,
         parseSRT,
         formatSRTTime,
         generateASS,

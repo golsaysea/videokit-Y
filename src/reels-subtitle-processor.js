@@ -644,7 +644,7 @@ function srtToSegmentsWithWords(srtSegments) {
         const dur = endSec - startSec;
 
         let needsRegen = !seg.words || seg.words.length === 0;
-        if (seg.words && seg.words.length === 1 && text.trim().length > 1) {
+        if (seg.words && seg.words.length === 1 && tokenizeForWordTiming(text.replace(/\n/g, ' ')).length > 1) {
             needsRegen = true;
         }
 
@@ -662,6 +662,38 @@ function srtToSegmentsWithWords(srtSegments) {
 
         return { start: startSec, end: endSec, text, words };
     });
+}
+
+/**
+ * 加载 SRT 条目时优先水合磁盘上的同名 `.srt.words.json` 真实逐词毫秒时间码伴生文件；
+ * 若伴生文件不存在或文本已被用户外部改动，则安全回退到标准 `srtToSegmentsWithWords`。
+ */
+function loadSegmentsFromSrtWithSidecar(srtSegments, srtPath = '') {
+    const fallback = srtToSegmentsWithWords(srtSegments);
+    if (!srtPath || typeof srtPath !== 'string' || /^(blob:|data:|https?:)/i.test(srtPath)) {
+        return fallback;
+    }
+    try {
+        const reader = typeof window !== 'undefined' && window.electronAPI?.readFileText;
+        if (typeof reader !== 'function') return fallback;
+        const rawJson = reader(`${srtPath}.words.json`);
+        if (!rawJson) return fallback;
+        const parsed = JSON.parse(rawJson);
+        const sidecarSegs = Array.isArray(parsed?.segments) ? parsed.segments : null;
+        if (!sidecarSegs || !sidecarSegs.length) return fallback;
+        const normText = arr => arr
+            .map(s => String(s?.text || ''))
+            .join(' ')
+            .normalize('NFKC')
+            .toLowerCase()
+            .replace(/[^\p{L}\p{N}\p{M}]/gu, '');
+        const sidecarNorm = normText(sidecarSegs);
+        const rawNorm = normText(fallback);
+        if (!sidecarNorm || sidecarNorm !== rawNorm) return fallback;
+        return srtToSegmentsWithWords(sidecarSegs.map(s => ({ ...s, _timeUnit: 'sec' })));
+    } catch (_) {
+        return fallback;
+    }
 }
 
 
@@ -1245,6 +1277,7 @@ const ReelsSubtitleProcessor = {
 
     // Conversion
     srtToSegmentsWithWords,
+    loadSegmentsFromSrtWithSidecar,
     segmentsToSRT,
 
     // ASS

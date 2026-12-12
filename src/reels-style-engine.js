@@ -243,6 +243,18 @@ const DEFAULT_SUBTITLE_STYLE = {
     scatter_area_right: 85,
     scatter_area_top: 25,
     scatter_area_bottom: 75,
+    // ── Free Scatter Orbit around Center Icon + Jumping Edge Border (FB 1723784049170130 upgraded) ──
+    scatter_max_visible: 14,
+    scatter_words_per_chunk: 3,
+    scatter_tilt_deg: 10,
+    scatter_center_icon_enabled: true,
+    scatter_center_icon_kind: 'white_dove_flap_olive',
+    scatter_center_icon_scale: 100,
+    scatter_center_rays_enabled: true,
+    scatter_center_rays_color: '#FFFFFF',
+    scatter_jump_border_style: 'chalk_white', // 'none' | 'chalk_white' | 'sacred_gold' | 'xmas_lights'
+    scatter_jump_border_color: '#FFFFFF',
+    scatter_active_focus: true,
 
     // ── Character bounce & Extended Per-Char Animations ──
     char_bounce_height: 20,
@@ -4793,6 +4805,22 @@ const PRESET_CATEGORIES = {
         '🇵🇭 PH-27_橙引号三白条配款_明黄斜体厚黑边冲击大写 (G5-B21)',
         '🇵🇭 PH-28_三色分层彩色荧光字_冰蓝青柠暖橙多层发光 (G5-C21)',
         '🇵🇭 PH-29_暖橙白发光云配款_荧光柠檬黄厚黑边大写字 (G5-D21)',
+    ],
+    '🎄 圣诞节字幕大爆贴 · 6.5万赞中心图标+跳跃框满屏自由出字 (4款)': [
+        '✨ 爆款6.5万赞_中心白鸽星芒+手绘跳跃白框+14处自由出字轮换 (FB 1723784049170130升级)',
+        '🎄 北美圣诞爆贴35_中心发光圣诞树+跳跃彩灯框+14处圣名标红自由出字轮换',
+        '✝️ 圣光祷告满屏_中心3D金十字+鎏金跳跃星芒框+14处暖金手写自由出字轮换',
+        '🐑 圣诞小羊爆贴36_中心红帽金铃小羊+手绘跳跃白框+14处治愈手写自由出字轮换',
+    ],
+    '🎄 圣诞节字幕大爆贴 · 老钱格纹与北美怀旧新潮包 (8款)': [
+        '🧸 北美圣诞爆贴27_Ralph老钱格纹毛衣泰迪熊跳词_庄园猎人松绿鎏金',
+        '🛻 北美圣诞爆贴28_美式复古红皮卡载圣诞树逐行跟读_雪夜暖灯胶囊',
+        '🏮 北美圣诞爆贴29_雪夜花环铸铁街灯丁达尔聚光球_黑暗真光圣名标红',
+        '🏠 北美圣诞爆贴30_厚糖霜彩糖姜饼屋逐行跟读_奶油烘焙甜雾云团',
+        '🫎 北美圣诞爆贴31_加拿大红白围巾驼鹿跳词_枫红雪白连体胶囊',
+        '🎀 北美圣诞爆贴32_2026皇室莓紫丝绒长飘带蝴蝶结_高定香槟金跟读',
+        '📖 北美圣诞爆贴33_冬青书签翻开金光圣经逐行跟读_以赛亚圣名金章',
+        '🎶 北美圣诞爆贴34_发条旋转水晶八音盒飘音符跟读_冰晶银蓝雾面极简',
     ],
     '🎄 圣诞节字幕大爆贴 · 北美家庭与圣夜高赞吸收包 (6款)': [
         '🌟 北美圣诞爆贴21_教堂彩窗星灯聚光跟随_字随光出+圣名标红',

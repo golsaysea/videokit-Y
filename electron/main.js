@@ -2421,6 +2421,12 @@ app.whenReady().then(async () => {
         return { ok: true, isLight, color, symbolColor };
     });
 
+    handleTrusted('get-export-scheduler-status', async () => {
+        return typeof reelsExportScheduler.getStatus === 'function'
+            ? reelsExportScheduler.getStatus()
+            : { maxActive: reelsExportScheduler.maxActive || 3 };
+    });
+
     // 每个队列任务使用一次性隐藏 renderer。任务完成后销毁窗口，Chromium 会把
     // 该任务的 Canvas、图片与媒体解码缓存整体归还，不再累积到主界面进程。
     handleTrusted('isolated-wysiwyg-export', async (event, opts = {}) => {
@@ -2433,6 +2439,9 @@ app.whenReady().then(async () => {
         owner.once('destroyed', ownerGone);
         let release;
         try {
+            if (opts.concurrency && typeof reelsExportScheduler.setRequestedConcurrency === 'function') {
+                reelsExportScheduler.setRequestedConcurrency(opts.concurrency);
+            }
             release = await reelsExportScheduler.acquire(opts.params || {}, {
                 signal: controller.signal,
                 onQueue: queue => {
