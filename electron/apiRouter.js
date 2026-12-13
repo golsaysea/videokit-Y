@@ -22,6 +22,7 @@ const fileOrganizer = require('./services/fileOrganizer');
 
 const ytdlpService = require('./services/ytdlp');
 const gladiaService = require('./services/gladia');
+const localFasterWhisper = require('./services/localFasterWhisper');
 const cloudTranscription = require('./services/cloudTranscription');
 const imageClassifyService = require('./services/imageClassify');
 const workflowService = require('./services/workflow');
@@ -224,7 +225,9 @@ function buildEffectiveTranscriptionConfig(baseConfig = {}, preferredProviderRaw
     const hasGroqKey = Array.isArray(baseConfig?.providers?.groq?.keys) && baseConfig.providers.groq.keys.length > 0;
     const hasGladiaKey = Array.isArray(baseConfig?.providers?.gladia?.keys) && baseConfig.providers.gladia.keys.length > 0;
     let order;
-    if (preferred === 'music_mv' || preferred === 'high_accuracy') {
+    if (preferred === 'local_whisper') {
+        order = ['local_whisper', 'groq', 'gladia', 'deepgram'];
+    } else if (preferred === 'music_mv' || preferred === 'high_accuracy') {
         order = ['groq', 'gladia', 'deepgram'];
     } else if (preferred === 'groq') {
         order = ['groq', 'gladia', 'deepgram'];
@@ -232,20 +235,22 @@ function buildEffectiveTranscriptionConfig(baseConfig = {}, preferredProviderRaw
         order = ['gladia', 'groq', 'deepgram'];
     } else if (preferred === 'deepgram') {
         order = ['deepgram', 'groq', 'gladia'];
-    } else if (musicMode) {
+    } else if (musicMode && baseConfig.primary !== 'local_whisper') {
         order = ['groq', 'gladia', 'deepgram'];
     } else if (preferred === 'auto' && (blindMode || alignSource === 'video') && (hasGroqKey || hasGladiaKey) && (!baseConfig.primary || baseConfig.primary === 'deepgram')) {
         // 原视频音轨或无文案盲转听译极易混有背景音乐/环境声，Deepgram 强降噪容易吞词；
         // 若已配置满血 Groq Whisper-Large-V3 或 Gladia，自动优先走抗伴奏更强的 Whisper 引擎。
         order = hasGroqKey ? ['groq', 'gladia', 'deepgram'] : ['gladia', 'groq', 'deepgram'];
     } else {
-        order = [...new Set([baseConfig.primary, baseConfig.fallback, baseConfig.rescue, 'deepgram', 'groq', 'gladia'].filter(p => ['deepgram', 'groq', 'gladia'].includes(p)))];
+        order = [...new Set([baseConfig.primary, baseConfig.fallback, baseConfig.rescue, 'deepgram', 'groq', 'gladia'].filter(p => ['deepgram', 'groq', 'gladia', 'local_whisper'].includes(p)))];
     }
     return {
         ...baseConfig,
         primary: order[0] || 'groq',
         fallback: order[1] || 'gladia',
         rescue: order[2] || 'deepgram',
+        extraFallbacks: order.slice(3),
+        localWhisper: baseConfig.localWhisper || { model: 'auto', autoFallback: true },
         musicMode,
         preferredProvider: preferred,
     };
@@ -364,7 +369,7 @@ async function runAutoEditByScript(data = {}, progressSender = null) {
     }
     const transcriptionConfig = settingsService.loadTranscriptionProviders();
     // 自动剪辑的转录平台和片段并发仅覆盖这一次请求，不写回总设置。
-    if (['deepgram', 'groq', 'gladia'].includes(data.transcription_primary)) {
+    if (['deepgram', 'groq', 'gladia', 'local_whisper'].includes(data.transcription_primary)) {
         transcriptionConfig.primary = data.transcription_primary;
     }
     if (Number(data.transcription_concurrency) > 0) {
@@ -1199,6 +1204,22 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
         case 'settings/transcription-providers':
             if (data._method === 'GET') return settingsService.getPublicTranscriptionProviders();
             return settingsService.saveTranscriptionProviders(data);
+
+        case 'settings/local-whisper/status':
+            return await localFasterWhisper.getLocalWhisperPluginStatus();
+
+        case 'settings/local-whisper/install-state':
+            return localFasterWhisper.getLocalWhisperInstallState();
+
+        case 'settings/local-whisper/install': {
+            if (data && data.background) {
+                localFasterWhisper.installLocalWhisperPlugin(data).catch((err) => {
+                    console.warn('[LocalWhisper] 后台安装失败:', err.message);
+                });
+                return { ok: true, started: true, installState: localFasterWhisper.getLocalWhisperInstallState() };
+            }
+            return await localFasterWhisper.installLocalWhisperPlugin(data || {});
+        }
 
         case 'settings/transcription-records':
             return { records: cloudTranscription.getTranscriptionRecords() };
@@ -2614,10 +2635,14 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
             }
 
             const baseTranscriptionConfig = settingsService.loadTranscriptionProviders();
-            if (!Object.values(baseTranscriptionConfig.providers || {}).some(provider => provider.keys?.length)) {
-                throw new Error('未配置 Deepgram、Groq 或 Gladia API Key，请先在「设置 → 云端转录服务」中配置');
-            }
             const preferredProvider = String(data.preferred_provider || 'auto').toLowerCase().trim();
+            const hasAnyCloudKey = Object.values(baseTranscriptionConfig.providers || {}).some(provider => provider.keys?.length);
+            const canUseLocalWhisper = preferredProvider === 'local_whisper'
+                || baseTranscriptionConfig.primary === 'local_whisper'
+                || (baseTranscriptionConfig.localWhisper?.autoFallback !== false && localFasterWhisper.isLocalWhisperInstalledSync());
+            if (!hasAnyCloudKey && !canUseLocalWhisper) {
+                throw new Error('未配置 Deepgram、Groq 或 Gladia API Key，也尚未安装本地离线 Whisper 插件。请先在「设置 → 云端转录服务」中配置 Key 或一键安装免 Key 本地离线 Whisper');
+            }
             const musicMode = data.music_mode === true || data.music_mode === 'true' || preferredProvider === 'music_mv';
             const transcriptionConfig = buildEffectiveTranscriptionConfig(baseTranscriptionConfig, preferredProvider, musicMode);
 
@@ -3281,10 +3306,14 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
                 throw new Error(`无法读取音频文件（${audioPath}）: ${error.message}`);
             }
             const baseTranscriptionConfig = settingsService.loadTranscriptionProviders();
-            if (!Object.values(baseTranscriptionConfig.providers || {}).some(provider => provider.keys?.length)) {
-                throw new Error('未配置 Deepgram、Groq 或 Gladia API Key');
-            }
             const preferredProvider = String(data.preferred_provider || 'auto').toLowerCase().trim();
+            const hasAnyCloudKey = Object.values(baseTranscriptionConfig.providers || {}).some(provider => provider.keys?.length);
+            const canUseLocalWhisper = preferredProvider === 'local_whisper'
+                || baseTranscriptionConfig.primary === 'local_whisper'
+                || (baseTranscriptionConfig.localWhisper?.autoFallback !== false && localFasterWhisper.isLocalWhisperInstalledSync());
+            if (!hasAnyCloudKey && !canUseLocalWhisper) {
+                throw new Error('未配置 Deepgram、Groq 或 Gladia API Key，也尚未安装本地离线 Whisper 插件。请在「设置 → 云端转录服务」中填写 Key 或一键安装免 Key 本地离线 Whisper');
+            }
             const musicMode = data.music_mode === true || data.music_mode === 'true'
                 || preferredProvider === 'music_mv'
                 || hasMusicLyricsTags(data.source_text || '');

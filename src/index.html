@@ -336,6 +336,7 @@
                   <option value="groq">🎵 Groq · Whisper-Large-V3 满血版 (高精度抗BGM · 支持热词引导)</option>
                   <option value="gladia">🎤 Gladia · Whisper增强版 (歌曲/多语种稳健 · 时间戳高精)</option>
                   <option value="deepgram">🎙️ Deepgram · Nova-3 (纯人声口播极速50并发 · 伴奏易吞词)</option>
+                  <option value="local_whisper">💻 本地离线 Whisper (免Key · 自动识别 NVIDIA GPU / CPU int8)</option>
                   <option value="auto" selected>⚙️ 跟随总设置默认平台</option>
                 </select>
                 <button type="button" class="btn btn-secondary btn-small" onclick="window.showAlignModelGuideModal?.()" style="font-size:12px;padding:5px 10px;background:rgba(168,85,247,0.14);border-color:rgba(168,85,247,0.35);color:#d8b4fe;">💡 模型优点说明</button>
@@ -3262,6 +3263,7 @@
                     <option value="groq">Groq Whisper (100+语种)</option>
                     <option value="deepgram">Deepgram Nova-3</option>
                     <option value="music_mv">🎸 音乐/唱歌增强</option>
+                    <option value="local_whisper">💻 本地离线 Whisper (免Key)</option>
                   </select>
                 </div>
                 <div style="display: flex; align-items: center; gap: 6px;">
@@ -3509,7 +3511,7 @@
                   </label>
                   <label>本批次使用平台
                     <select id="autoedit-batch-transcription-primary" class="select" onchange="applyAutoEditBatchTranscriptionSettings()">
-                      <option value="deepgram">Deepgram</option><option value="groq">Groq</option><option value="gladia" selected>Gladia</option>
+                      <option value="deepgram">Deepgram</option><option value="groq">Groq</option><option value="gladia" selected>Gladia</option><option value="local_whisper">💻 本地离线 Whisper</option>
                     </select>
                   </label>
                   <label>同时分析
@@ -3595,7 +3597,7 @@
               <div style="display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:8px 0;border-bottom:1px solid var(--border-color);">
                 <strong style="font-size:12px;color:#86efac;">单套转录并发</strong>
                 <label style="display:grid;gap:4px;font-size:11px;">平台
-                  <select id="autoedit-single-transcription-primary" class="select" onchange="applyAutoEditSingleTranscriptionSettings()"><option value="deepgram">Deepgram</option><option value="groq">Groq</option><option value="gladia" selected>Gladia</option></select>
+                  <select id="autoedit-single-transcription-primary" class="select" onchange="applyAutoEditSingleTranscriptionSettings()"><option value="deepgram">Deepgram</option><option value="groq">Groq</option><option value="gladia" selected>Gladia</option><option value="local_whisper">💻 本地离线 Whisper</option></select>
                 </label>
                 <label style="display:grid;gap:4px;font-size:11px;">同时识别片段数
                   <select id="autoedit-single-transcription-concurrency" class="select" onchange="applyAutoEditSingleTranscriptionSettings()"><option value="1">1 个</option><option value="2" selected>2 个</option><option value="3">3 个</option><option value="5">5 个</option><option value="10">10 个</option><option value="20">20 个</option><option value="30">30 个</option></select>
@@ -5057,6 +5059,7 @@
                       <option value="groq">🎵 Groq Whisper-V3 满血高精度 (抗伴奏)</option>
                       <option value="gladia">🎤 Gladia Whisper (歌曲稳健)</option>
                       <option value="deepgram">🎙️ Deepgram Nova-3 (纯人声口播)</option>
+                      <option value="local_whisper">💻 本地离线 Whisper (免Key · 自动 GPU/CPU)</option>
                       <option value="auto" selected>⚙️ 跟随设置默认</option>
                     </select>
                     <select id="reels-align-lang" class="select" style="font-size:11px;width:calc(100% - 24px);margin:2px 12px;display:none;">
@@ -8880,9 +8883,43 @@
                   <option value="deepgram">🎙️ Deepgram · Nova-3（纯人声口播/解说首选 · 50路并发极速 · $200免费额度 · 不适合伴奏唱歌）</option>
                   <option value="groq">🎵 Groq · Whisper-Large-V3-Turbo（唱歌MV/带伴奏音乐首选 · 抗伴奏强 · 支持歌词引导 · 每日2000次免费）</option>
                   <option value="gladia" selected>🎤 Gladia · Whisper增强版（歌曲/多语言/长音频稳健 · 高精度逐词时间轴）</option>
+                  <option value="local_whisper">💻 本地离线 Faster-Whisper（免 API Key · 自动识别 NVIDIA 显卡 CUDA / 纯 CPU int8 · 按需插件）</option>
                 </select>
               </div>
               <input id="transcription-concurrency" type="hidden" value="1">
+            </div>
+
+            <!-- 按需插件式本地离线 Faster-Whisper 管理卡片（不增大安装包体积） -->
+            <div id="local-whisper-plugin-card" style="margin: 10px 0 14px; padding: 12px 14px; border-radius: 9px; background: linear-gradient(135deg, rgba(16,185,129,0.11), rgba(59,130,246,0.09)); border: 1px solid rgba(16,185,129,0.35); display: flex; flex-direction: column; gap: 8px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                  <strong style="font-size: 13px; color: #6ee7b7;">💻 本地离线 Faster-Whisper 按需插件（免 Key · 不占安装包体积）</strong>
+                  <span id="local-whisper-status-badge" style="font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(148,163,184,0.2); color: #cbd5e1; font-weight: 600;">🔍 硬件检测中...</span>
+                </div>
+                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                  <button type="button" id="local-whisper-install-btn" class="btn btn-primary btn-small" onclick="window.installLocalWhisperFromUI?.('auto')" style="font-size: 11px; padding: 4px 10px; background: #059669; border-color: #10b981; color: #fff;">⚡ 一键安装 / 更新本地引擎 (自动 GPU/CPU)</button>
+                  <button type="button" id="local-whisper-install-cpu-btn" class="btn btn-secondary btn-small" onclick="window.installLocalWhisperFromUI?.('cpu')" style="font-size: 11px; padding: 4px 9px;" title="仅安装通用轻量 CPU int8 推理库（约 90MB），任何电脑秒装">📦 仅装轻量 CPU 版</button>
+                  <button type="button" id="local-whisper-refresh-btn" class="btn btn-secondary btn-small" onclick="window.refreshLocalWhisperStatusUI?.()" style="font-size: 11px; padding: 4px 8px;">🔄 检测</button>
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12px;">
+                <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0;">
+                  <span style="color: var(--text-secondary); white-space: nowrap;">本地模型档位:</span>
+                  <select id="local-whisper-model" class="select" style="font-size: 12px; height: 26px; padding: 2px 6px; min-width: 240px;" onchange="saveTranscriptionProviders()">
+                    <option value="auto" selected>🤖 智能自动（有独显用 Medium 高精 / 纯 CPU 用 Small 极速）</option>
+                    <option value="small">⚡ Small · 极速轻量（CPU 轻薄本首选 · 100+语种）</option>
+                    <option value="medium">🎯 Medium · 均衡高精度（6GB+ 显卡推荐 · 抗伴奏稳）</option>
+                    <option value="large-v3">👑 Large-v3 · 旗舰满血 32 层（8GB+ 显卡推荐 · 最高精度）</option>
+                  </select>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 5px; margin: 0; cursor: pointer; color: #d1fae5;" title="开启后，只要已安装本地离线插件，当云端 API 未填 Key、额度用尽或触发 429 限流时，会自动无缝切换到本机离线 Whisper 完成识别">
+                  <input type="checkbox" id="local-whisper-auto-fallback" checked onchange="saveTranscriptionProviders()">
+                  <span>☁️➡️💻 云端未配 Key 或 429 限流时自动用本地离线兜底</span>
+                </label>
+              </div>
+              <div id="local-whisper-progress-text" style="font-size: 11px; color: var(--text-muted); line-height: 1.5;">
+                组件与模型仅在点击安装时按需保存至本机数据目录（软件后续更新无需重复下载）：有 NVIDIA 显卡自动开 CUDA float16，无独显自动切 CPU int8。
+              </div>
             </div>
             <div class="hint" style="font-size:12px;color:var(--text-muted);margin-bottom:12px;line-height:1.6;">
               💡 <strong>总设置默认 1 并发</strong>，用于 Reels 批量对齐等其他转录功能。文案自动剪辑（单套/批量）请在其页面内单独设置平台与并发，不受这里影响。若首选故障或未配 Key，系统会自动顺位尝试后备平台。

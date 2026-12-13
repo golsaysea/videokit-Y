@@ -241,6 +241,10 @@
         "to": "edge-tts/edge_tts_bridge.py"
       },
       {
+        "from": "videokit_cli.py",
+        "to": "faster-whisper/videokit_cli.py"
+      },
+      {
         "from": "resources/fonts",
         "to": "fonts",
         "filter": [

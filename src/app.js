@@ -3032,6 +3032,11 @@ async function loadSettings(autoLoadVoices = false) {
         if (reelsAlignModelEl) reelsAlignModelEl.value = savedAlignModel;
         const concurrencyEl = document.getElementById('transcription-concurrency');
         if (concurrencyEl && data.concurrency) concurrencyEl.value = String(data.concurrency);
+        const lwModelEl = document.getElementById('local-whisper-model');
+        if (lwModelEl && data.localWhisper?.model) lwModelEl.value = data.localWhisper.model;
+        const lwFallbackEl = document.getElementById('local-whisper-auto-fallback');
+        if (lwFallbackEl && data.localWhisper) lwFallbackEl.checked = data.localWhisper.autoFallback !== false;
+        window.refreshLocalWhisperStatusUI?.();
         for (const name of ['deepgram', 'groq', 'gladia']) {
             const item = data.providers?.[name];
             const input = document.getElementById(`${name}-keys`);
@@ -3216,7 +3221,12 @@ async function saveTranscriptionProviders() {
     const concurrencyVal = Number(document.getElementById('transcription-concurrency')?.value) || 1;
     const keys = name => String(document.getElementById(`${name}-keys`)?.value || '')
         .split(/\r?\n/).map(key => key.trim()).filter(Boolean);
-    const payload = { primary, concurrency: concurrencyVal };
+    const payload = {
+        primary,
+        concurrency: concurrencyVal,
+        local_whisper_model: document.getElementById('local-whisper-model')?.value || 'auto',
+        local_whisper_auto_fallback: document.getElementById('local-whisper-auto-fallback')?.checked !== false,
+    };
     for (const name of ['deepgram', 'groq', 'gladia']) {
         payload[`${name}_keys`] = keys(name);
     }
@@ -3230,6 +3240,118 @@ async function saveTranscriptionProviders() {
         renderAutoEditBatchGladiaConcurrencyPlan();
     } catch (error) { showToast(`保存失败: ${error.message}`, 'error'); }
 }
+
+let _localWhisperPollTimer = null;
+
+function _renderLocalWhisperStatusCard(status) {
+    const badge = document.getElementById('local-whisper-status-badge');
+    const prog = document.getElementById('local-whisper-progress-text');
+    const installBtn = document.getElementById('local-whisper-install-btn');
+    const cpuBtn = document.getElementById('local-whisper-install-cpu-btn');
+    if (!badge || !status) return;
+
+    const st = status.installState || {};
+    if (st.installing) {
+        badge.textContent = '⏳ 正在按需安装组件...';
+        badge.style.background = 'rgba(245,158,11,0.22)';
+        badge.style.color = '#fde68a';
+        if (installBtn) installBtn.disabled = true;
+        if (cpuBtn) cpuBtn.disabled = true;
+        if (prog) prog.textContent = `📥 ${st.message || '正在下载并配置本地离线引擎...'}`;
+        return;
+    }
+    if (installBtn) installBtn.disabled = false;
+    if (cpuBtn) cpuBtn.disabled = false;
+
+    const hwTag = status.has_gpu
+        ? (status.whisper_device === 'cuda'
+            ? `NVIDIA GPU (${status.gpu_name || 'CUDA'}) · float16 硬件加速`
+            : `检测到 ${status.gpu_name || 'GPU'} · 当前使用 CPU int8`)
+        : '纯 CPU 环境 · 自动启用 int8 极速量化';
+
+    if (status.installed) {
+        badge.textContent = status.whisper_device === 'cuda'
+            ? `✅ 已就绪 · GPU CUDA (${status.gpu_name || 'NVIDIA'})`
+            : '✅ 已就绪 · CPU int8 极速模式';
+        badge.style.background = 'rgba(16,185,129,0.22)';
+        badge.style.color = '#6ee7b7';
+        if (installBtn) installBtn.textContent = '🔄 检查更新 / 修复本地引擎';
+        if (prog) {
+            const ver = status.faster_whisper_version ? `faster-whisper v${status.faster_whisper_version} · ` : '';
+            prog.textContent = `${ver}${hwTag} | 插件目录: ${status.pluginDir || '本地用户目录'}（软件升级永久保留）`;
+        }
+    } else {
+        badge.textContent = status.has_gpu
+            ? `📦 未安装（已识别 ${status.gpu_name || 'NVIDIA GPU'}，支持 CUDA 加速）`
+            : '📦 未安装（按需启用，纯 CPU 自动走 int8）';
+        badge.style.background = 'rgba(148,163,184,0.2)';
+        badge.style.color = '#cbd5e1';
+        if (installBtn) installBtn.textContent = '⚡ 一键安装 / 启用本地引擎 (自动 GPU/CPU)';
+        if (prog) {
+            prog.textContent = st.stage === 'error' && st.error
+                ? `❌ 上次安装异常: ${st.error}`
+                : `本机硬件探测：${hwTag}。点击右上角「一键安装」即可按需下载至本机数据目录，不占用安装包体积。`;
+        }
+    }
+}
+
+window.refreshLocalWhisperStatusUI = async function refreshLocalWhisperStatusUI() {
+    try {
+        const resp = await apiFetch(`${API_BASE}/settings/local-whisper/status`);
+        if (!resp.ok) return null;
+        const status = await resp.json();
+        _renderLocalWhisperStatusCard(status);
+        if (status?.installState?.installing && !_localWhisperPollTimer) {
+            _startLocalWhisperInstallPoll();
+        }
+        return status;
+    } catch (_) {
+        return null;
+    }
+};
+
+function _startLocalWhisperInstallPoll() {
+    if (_localWhisperPollTimer) clearInterval(_localWhisperPollTimer);
+    _localWhisperPollTimer = setInterval(async () => {
+        try {
+            const resp = await apiFetch(`${API_BASE}/settings/local-whisper/install-state`);
+            if (!resp.ok) return;
+            const st = await resp.json();
+            const prog = document.getElementById('local-whisper-progress-text');
+            if (prog && st.message) prog.textContent = `📥 ${st.message}`;
+            if (!st.installing) {
+                clearInterval(_localWhisperPollTimer);
+                _localWhisperPollTimer = null;
+                const finalStatus = await window.refreshLocalWhisperStatusUI?.();
+                if (st.stage === 'done' && finalStatus?.installed) {
+                    showToast('✅ 本地离线 Faster-Whisper 引擎已安装就绪！', 'success');
+                } else if (st.stage === 'error') {
+                    showToast(`本地引擎安装失败: ${st.error || '请检查网络连接'}`, 'error');
+                }
+            }
+        } catch (_) {}
+    }, 1200);
+}
+
+window.installLocalWhisperFromUI = async function installLocalWhisperFromUI(mode = 'auto') {
+    const selectedModel = document.getElementById('local-whisper-model')?.value || 'auto';
+    const preloadModel = selectedModel === 'auto' ? '' : selectedModel;
+    try {
+        _renderLocalWhisperStatusCard({ installState: { installing: true, message: '正在启动官方 PyPI 按需安装器...' } });
+        const resp = await apiFetch(`${API_BASE}/settings/local-whisper/install`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mode, preloadModel, background: true }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data?.error || '启动安装失败');
+        showToast('已开始后台按需安装本地离线 Whisper 组件，请留意卡片进度...', 'info');
+        _startLocalWhisperInstallPoll();
+    } catch (err) {
+        showToast(`启动安装失败: ${err.message}`, 'error');
+        window.refreshLocalWhisperStatusUI?.();
+    }
+};
 
 window.showTranscriptionRecordsModal = async function showTranscriptionRecordsModal() {
     let modal = document.getElementById('transcription-records-modal');
@@ -17313,6 +17435,10 @@ function renderAutoEditBatchGladiaConcurrencyPlan() {
     if (primary === 'deepgram') {
         const effective = Math.min(requested, 50);
         root.innerHTML = `<div class="ae-gladia-plan"><strong>⚡ 首选 Deepgram：并发计划</strong><span>${taskCount} 个任务 × 每任务 ${perTask} 个片段 = 请求 ${requested} 路</span><b>Nova-3 预录音频项目上限 50 路 → 本批次 ${effective} 路</b><small>任务卡显示每个片段实际使用的平台；Deepgram 失败或超时时，该片段会单独切换到备用平台。</small></div>`;
+        return;
+    }
+    if (primary === 'local_whisper') {
+        root.innerHTML = `<div class="ae-gladia-plan"><strong>💻 首选本地离线 Whisper：免 Key 硬件自适应</strong><span>自动识别本机 NVIDIA CUDA (float16) 或 CPU (int8)</span><b>建议保持 1~2 路顺序满载推理，避免多进程争抢显存/内存 ✓</b><small>完全零费用、无限流限制；若尚未安装插件，请先在「设置 → 转录服务」中一键启用。</small></div>`;
         return;
     }
     root.innerHTML = `<div class="ae-gladia-plan ae-gladia-plan-warn"><strong>🌐 首选 Groq：并发计划</strong><span>${taskCount} 个任务 × 每任务 ${perTask} 个片段 = 请求 ${requested} 路</span><b>建议每任务保持 3–5 路；超过后可能被限流。</b><small>任务卡显示每个片段实际使用的平台；首选平台失败时会单独切换到备用平台。</small></div>`;

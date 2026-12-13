@@ -51,7 +51,24 @@ function _getSubtitleUtils() {
     }
 }
 
-const PROVIDER_LABEL = { deepgram: 'Deepgram', groq: 'Groq', gladia: 'Gladia' };
+const PROVIDER_LABEL = { deepgram: 'Deepgram', groq: 'Groq', gladia: 'Gladia', local_whisper: '本地离线 Whisper' };
+
+let _localFasterWhisperModule = null;
+function _getLocalFasterWhisper() {
+    if (_localFasterWhisperModule) return _localFasterWhisperModule;
+    try {
+        _localFasterWhisperModule = require('./localFasterWhisper');
+        return _localFasterWhisperModule;
+    } catch (_) {
+        if (typeof __dirname === 'string' && __dirname) {
+            try {
+                _localFasterWhisperModule = require(path.join(__dirname, 'localFasterWhisper'));
+                return _localFasterWhisperModule;
+            } catch (_) {}
+        }
+        return null;
+    }
+}
 
 // Whisper 官方原生支持的 99 个标准语言代码
 const WHISPER_OFFICIAL_CODES = new Set([
@@ -385,9 +402,12 @@ async function transcribeSegment(provider, filePath, key, language, signal, meta
     const isLowResourceLang = Boolean(iso && LOW_RESOURCE_WHISPER_CODES.has(iso));
     const preferFullWhisperV3 = provider === 'groq' && meta.useTurboOnly !== true;
     const deepgramModel = DEEPGRAM_NOVA2_ONLY_CODES.has(iso) ? 'nova-2' : 'nova-3';
-    const baseModelName = provider === 'deepgram'
-        ? deepgramModel
-        : (provider === 'groq' ? (preferFullWhisperV3 ? 'whisper-large-v3' : 'whisper-large-v3-turbo') : 'whisper');
+    const localWhisperModel = String(meta.localWhisperModel || 'auto').trim() || 'auto';
+    const baseModelName = provider === 'local_whisper'
+        ? `faster-whisper (${localWhisperModel})`
+        : (provider === 'deepgram'
+            ? deepgramModel
+            : (provider === 'groq' ? (preferFullWhisperV3 ? 'whisper-large-v3' : 'whisper-large-v3-turbo') : 'whisper'));
     const modelName = (provider === 'groq' && (musicMode || promptHint || isLowResourceLang || preferFullWhisperV3))
         ? `${baseModelName} (${[musicMode ? 'MV歌唱增强' : '高精度v3', isLowResourceLang ? '小语种增强' : '', promptHint ? '词汇引导' : ''].filter(Boolean).join('·')})`
         : baseModelName;
@@ -402,7 +422,7 @@ async function transcribeSegment(provider, filePath, key, language, signal, meta
         model: modelName,
         language: iso || language || 'auto',
         fileSize: fileSizeStr,
-        keyPreview: maskKey(key),
+        keyPreview: provider === 'local_whisper' ? '本地免Key' : maskKey(key),
         sendTime: sendTimeStr,
         status: 'sending',
         durationMs: null,
@@ -418,7 +438,41 @@ async function transcribeSegment(provider, filePath, key, language, signal, meta
 
     try {
         let result;
-        if (provider === 'groq') {
+        if (provider === 'local_whisper') {
+            const localSvc = _getLocalFasterWhisper();
+            if (!localSvc) throw new Error('未能加载本地离线 Whisper 服务模块');
+            const { segmentMultilingualWords, refineNoSpaceWordTimestamps } = _getSubtitleUtils();
+            const whisperIso = (iso && WHISPER_OFFICIAL_CODES.has(iso)) ? iso : '';
+            const localRes = await localSvc.transcribeWithLocalFasterWhisper(filePath, {
+                model: localWhisperModel,
+                language: whisperIso || '',
+                promptHint,
+                signal,
+            });
+            let rawWords = Array.isArray(localRes.words) ? localRes.words : [];
+            if (!rawWords.length && Array.isArray(localRes.segments)) {
+                for (const seg of localRes.segments) {
+                    if (Array.isArray(seg.words) && seg.words.length) {
+                        rawWords.push(...seg.words);
+                    } else if (seg.text && String(seg.text).trim()) {
+                        const segStart = Number(seg.start || 0);
+                        const segEnd = Math.max(segStart + 0.4, Number(seg.end || segStart + 1));
+                        const tokens = segmentMultilingualWords(String(seg.text).trim(), iso || language);
+                        const step = (segEnd - segStart) / Math.max(1, tokens.length);
+                        tokens.forEach((w, idx) => {
+                            rawWords.push({ word: w, start: segStart + step * idx, end: segStart + step * (idx + 1) });
+                        });
+                    }
+                }
+            }
+            rawWords = refineNoSpaceWordTimestamps(rawWords, iso || language);
+            if (localRes.device_used) {
+                updateTranscriptionRecord(recordId, {
+                    model: `faster-whisper ${localRes.model || localWhisperModel} (${localRes.device_used}/${localRes.compute_used || 'auto'})`,
+                });
+            }
+            result = { text: localRes.text || '', words: rawWords };
+        } else if (provider === 'groq') {
             const { segmentMultilingualWords, refineNoSpaceWordTimestamps } = _getSubtitleUtils();
             const whisperIso = (iso && WHISPER_OFFICIAL_CODES.has(iso)) ? iso : '';
             const runGroqWithModel = async (groqModel) => {
@@ -711,7 +765,8 @@ async function transcribeProvider(mediaPath, provider, keys, language, jsonPath,
             || await splitAudioOnSilence(audioPath, tmpDir, effectiveMinMinutes, Math.max(1, effectiveMinMinutes), 'wav');
         const utterances = [], texts = [];
         let offset = 0;
-        const maxRateLimitRounds = 3;
+        const effectiveKeys = provider === 'local_whisper' ? ['local'] : keys;
+        const maxRateLimitRounds = provider === 'local_whisper' ? 0 : 3;
         for (let index = 0; index < segments.length; index++) {
             if (signal?.aborted) throw new Error('任务已停止');
             onProgress?.(`🎙️ [${PROVIDER_LABEL[provider]}] 转录进度 ${index + 1}/${segments.length}`);
@@ -721,7 +776,7 @@ async function transcribeProvider(mediaPath, provider, keys, language, jsonPath,
                 let sawTransient = false;
                 let shortestWaitMs = 0;
                 // 优先选择当前无需等待或等待最短的 Key（仅 Groq 启用 RPM 平滑节流）
-                const rotated = keys.map((key, idx) => ({ key, order: (idx + index) % keys.length }));
+                const rotated = effectiveKeys.map((key, idx) => ({ key, order: (idx + index) % effectiveKeys.length }));
                 if (provider === 'groq') {
                     const now = Date.now();
                     rotated.sort((a, b) => _getGroqKeyWaitMs(a.key, now) - _getGroqKeyWaitMs(b.key, now) || a.order - b.order);
@@ -747,6 +802,7 @@ async function transcribeProvider(mediaPath, provider, keys, language, jsonPath,
                             totalSegments: segments.length,
                             promptHint: options?.promptHint || '',
                             musicMode: !!options?.musicMode,
+                            localWhisperModel: options?.localWhisperModel || 'auto',
                         });
                         break;
                     } catch (error) {
@@ -828,18 +884,36 @@ function resolveProviderOrderForLanguage(baseOrder, language) {
 }
 
 async function transcribeWithFallback(mediaPath, config, language, jsonPath, txtPath, minMinutes = 5, onProgress, signal, options = {}) {
-    const rawOrder = [...new Set([config?.primary, config?.fallback, config?.rescue].filter(p => ['deepgram', 'groq', 'gladia'].includes(p)))];
-    if (!rawOrder.length) throw new Error('请在设置中配置至少一个转录服务 API Key');
+    const validProviders = ['deepgram', 'groq', 'gladia', 'local_whisper'];
+    const rawOrder = [...new Set([
+        config?.primary,
+        config?.fallback,
+        config?.rescue,
+        ...(Array.isArray(config?.extraFallbacks) ? config.extraFallbacks : []),
+    ].filter(p => validProviders.includes(p)))];
+    const autoLocalFallback = config?.localWhisper?.autoFallback !== false;
+    const localInstalled = Boolean(
+        options?._forceLocalWhisperInstalled
+        || _getLocalFasterWhisper()?.isLocalWhisperInstalledSync?.()
+    );
+    if (autoLocalFallback && localInstalled && !rawOrder.includes('local_whisper')) {
+        rawOrder.push('local_whisper');
+    }
+    if (!rawOrder.length) throw new Error('请在设置中配置至少一个转录服务 API Key，或一键启用免 Key 本地离线 Whisper');
     const order = resolveProviderOrderForLanguage(rawOrder, language);
     const iso = normalizeToIsoCode(language);
     const effectiveOptions = {
         musicMode: !!(options?.musicMode ?? config?.musicMode),
         promptHint: String(options?.promptHint ?? config?.promptHint ?? '').trim(),
+        localWhisperModel: String(options?.localWhisperModel || config?.localWhisper?.model || 'auto'),
+        ...(options?._audioSegments ? { _audioSegments: options._audioSegments } : {}),
+        ...(options?._transcribeSegmentFn ? { _transcribeSegmentFn: options._transcribeSegmentFn } : {}),
     };
     const errors = [];
     for (const provider of order) {
-        const keys = config?.providers?.[provider]?.keys || [];
-        if (!keys.length) { errors.push(`${PROVIDER_LABEL[provider]}：未配置 Key`); continue; }
+        const isLocal = provider === 'local_whisper';
+        const keys = isLocal ? ['local'] : (config?.providers?.[provider]?.keys || []);
+        if (!isLocal && !keys.length) { errors.push(`${PROVIDER_LABEL[provider]}：未配置 Key`); continue; }
         if (provider === 'deepgram' && iso && !isDeepgramSupportedLanguage(iso)) {
             const { LANGUAGES } = _getSubtitleUtils();
             const langTitle = LANGUAGES[iso]?.label || LANGUAGES[iso]?.name || language || iso;

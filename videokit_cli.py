@@ -18,6 +18,7 @@ import json
 import os
 import re
 import shutil
+import site
 import subprocess
 import sys
 import tempfile
@@ -52,10 +53,75 @@ def probe_nvidia_gpu():
     return False, ""
 
 
+def mount_plugin_site_packages() -> list:
+    """
+    Explicitly mount on-demand plugin site-packages into sys.path.
+    Critical on Windows Embedded Python (`python311._pth`), where CPython
+    ignores the `PYTHONPATH` environment variable by default.
+    """
+    mounted = []
+    raw_dirs = []
+    for env_key in ("VIDEOKIT_PLUGIN_SITE_PACKAGES", "PYTHONPATH"):
+        val = os.environ.get(env_key, "").strip()
+        if val:
+            raw_dirs.extend([p for p in val.split(os.pathsep) if p.strip()])
+    for d in reversed(raw_dirs):
+        norm = os.path.normpath(d)
+        if os.path.isdir(norm):
+            try:
+                site.addsitedir(norm)
+            except Exception:
+                pass
+            if norm in sys.path:
+                sys.path.remove(norm)
+            sys.path.insert(0, norm)
+            mounted.append(norm)
+    return mounted
+
+
+def register_plugin_cuda_dll_dirs() -> list:
+    """
+    Register on-demand pip-installed NVIDIA CUDA DLL directories (`nvidia/cublas/bin`,
+    `nvidia/cudnn/bin`, etc.) on Windows so ctranslate2 finds CUDA libraries without
+    requiring a multi-GB system-wide NVIDIA CUDA Toolkit installation.
+    """
+    mount_plugin_site_packages()
+    registered = []
+    candidates = []
+    env_dirs = os.environ.get("VIDEOKIT_CUDA_DLL_DIRS", "")
+    if env_dirs:
+        candidates.extend([d for d in env_dirs.split(os.pathsep) if d])
+    for sp in list(sys.path):
+        if not sp:
+            continue
+        nv_root = Path(sp) / "nvidia"
+        if nv_root.is_dir():
+            for sub in nv_root.glob("*/bin"):
+                candidates.append(str(sub))
+            for sub in nv_root.glob("*/lib"):
+                candidates.append(str(sub))
+    seen = set()
+    for d in candidates:
+        norm = os.path.normpath(d)
+        if norm in seen or not os.path.isdir(norm):
+            continue
+        seen.add(norm)
+        registered.append(norm)
+        if norm not in os.environ.get("PATH", ""):
+            os.environ["PATH"] = norm + os.pathsep + os.environ.get("PATH", "")
+        if hasattr(os, "add_dll_directory"):
+            try:
+                os.add_dll_directory(norm)
+            except OSError:
+                pass
+    return registered
+
+
 def probe_whisper_cuda(has_nvidia_gpu: bool) -> bool:
     """Verify CUDA runtime is actually usable by ctranslate2 / torch for faster-whisper."""
     if not has_nvidia_gpu:
         return False
+    register_plugin_cuda_dll_dirs()
     try:
         import ctranslate2  # type: ignore
         return int(ctranslate2.get_cuda_device_count()) > 0
@@ -160,11 +226,12 @@ def transcribe_with_faster_whisper(
     Transcribe audio with faster-whisper using word-level timestamps + VAD anti-BGM filter.
     Automatically falls back from CUDA float16 to CPU int8 on missing cuDNN/cublas or VRAM OOM.
     """
+    register_plugin_cuda_dll_dirs()
     try:
         from faster_whisper import WhisperModel  # type: ignore
     except ImportError as exc:
         raise RuntimeError(
-            "未安装 faster-whisper，请先执行: pip install faster-whisper"
+            "尚未安装本地离线 faster-whisper 组件，请在「设置 → 转录服务 → 本地离线 Whisper」中点击「一键安装本地引擎」"
         ) from exc
 
     hw = None
@@ -177,10 +244,13 @@ def transcribe_with_faster_whisper(
         req_compute = "float16" if req_device == "cuda" else "int8"
 
     chosen_model = (
-        model_size
+        (model_size if model_size and model_size.lower() != "auto" else "")
         or os.environ.get("WHISPER_MODEL", "").strip()
         or ("medium" if req_device == "cuda" else "small")
     )
+    models_root = os.environ.get("VIDEOKIT_WHISPER_MODELS_DIR", "").strip() or None
+    if models_root:
+        os.makedirs(models_root, exist_ok=True)
 
     attempts = [(chosen_model, req_device, req_compute)]
     if req_device == "cuda":
@@ -192,7 +262,10 @@ def transcribe_with_faster_whisper(
     last_err = None
     for mdl_name, dev, comp in attempts:
         try:
-            model = WhisperModel(mdl_name, device=dev, compute_type=comp)
+            model_kwargs = {"device": dev, "compute_type": comp}
+            if models_root:
+                model_kwargs["download_root"] = models_root
+            model = WhisperModel(mdl_name, **model_kwargs)
             kwargs = {
                 "word_timestamps": True,
                 "vad_filter": True,
@@ -687,6 +760,8 @@ def build_task_payload(
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="VideoKit Cloud/Headless CLI Bridge (GPU/CPU Auto-Adapt)")
     parser.add_argument("--detect-hardware-json", action="store_true", help="Output detected GPU/CPU hardware JSON and exit")
+    parser.add_argument("--plugin-status-json", action="store_true", help="Output local faster-whisper installation & GPU/CPU status JSON")
+    parser.add_argument("--preload-model", default="", help="Pre-download/verify specified faster-whisper model and emit JSON")
     parser.add_argument("--transcribe-json", action="store_true", help="Run faster-whisper on --audio and emit JSON to stdout")
     parser.add_argument("--audio", default="", help="Voiceover audio file path (omit for no-voice quote cards)")
     parser.add_argument("--assets", default="", help="Background video/image file or multi-clip folder")
@@ -709,6 +784,51 @@ def main(argv=None) -> int:
 
     if args.detect_hardware_json:
         print(json.dumps(detect_hardware(), ensure_ascii=False))
+        return 0
+
+    if args.plugin_status_json:
+        register_plugin_cuda_dll_dirs()
+        hw = detect_hardware()
+        fw_ver = ""
+        ct2_ver = ""
+        installed = False
+        try:
+            import faster_whisper  # type: ignore
+            fw_ver = getattr(faster_whisper, "__version__", "installed")
+            installed = True
+        except Exception:
+            installed = False
+        try:
+            import ctranslate2  # type: ignore
+            ct2_ver = getattr(ctranslate2, "__version__", "")
+        except Exception:
+            pass
+        print(json.dumps({
+            **hw,
+            "installed": installed,
+            "faster_whisper_version": fw_ver,
+            "ctranslate2_version": ct2_ver,
+        }, ensure_ascii=False))
+        return 0
+
+    if args.preload_model:
+        register_plugin_cuda_dll_dirs()
+        from faster_whisper import WhisperModel  # type: ignore
+        hw = detect_hardware()
+        dev = hw["whisper_device"]
+        comp = hw["whisper_compute"]
+        models_root = os.environ.get("VIDEOKIT_WHISPER_MODELS_DIR", "").strip() or None
+        if models_root:
+            os.makedirs(models_root, exist_ok=True)
+        mdl = args.preload_model.strip()
+        if mdl == "auto":
+            mdl = "medium" if dev == "cuda" else "small"
+        try:
+            WhisperModel(mdl, device=dev, compute_type=comp, **({"download_root": models_root} if models_root else {}))
+        except Exception:
+            dev, comp = "cpu", "int8"
+            WhisperModel(mdl, device=dev, compute_type=comp, **({"download_root": models_root} if models_root else {}))
+        print(json.dumps({"ok": True, "model": mdl, "device_used": dev, "compute_used": comp}, ensure_ascii=False))
         return 0
 
     if args.transcribe_json:

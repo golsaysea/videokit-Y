@@ -185,3 +185,119 @@ print("PYTHON_CLOUD_CHECKS_OK")
         try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {}
     }
 });
+
+test('Desktop on-demand local Faster-Whisper plugin: zero-bloat paths, CUDA DLL env mounting, zero-key cloud fallback, and UI wiring', async () => {
+    const cloudTranscription = require('../electron/services/cloudTranscription.js');
+    const tmpPluginDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-local-whisper-plugin-'));
+    const prevEnvDir = process.env.VIDEOKIT_LOCAL_WHISPER_DIR;
+
+    try {
+        process.env.VIDEOKIT_LOCAL_WHISPER_DIR = tmpPluginDir;
+        const paths = localWhisper.getLocalWhisperPaths();
+        assert.equal(paths.rootDir, path.resolve(tmpPluginDir));
+
+        // Simulate pip-installed faster_whisper + nvidia cublas/cudnn wheel DLL directories in userData
+        const fakeFwInit = path.join(paths.sitePackagesDir, 'faster_whisper', '__init__.py');
+        const fakeCublasBin = path.join(paths.sitePackagesDir, 'nvidia', 'cublas', 'bin');
+        const fakeCudnnBin = path.join(paths.sitePackagesDir, 'nvidia', 'cudnn', 'bin');
+        fs.mkdirSync(path.dirname(fakeFwInit), { recursive: true });
+        fs.mkdirSync(fakeCublasBin, { recursive: true });
+        fs.mkdirSync(fakeCudnnBin, { recursive: true });
+        fs.writeFileSync(fakeFwInit, '__version__ = "1.1.1"\n', 'utf8');
+
+        assert.equal(localWhisper.isLocalWhisperInstalledSync(), true);
+        const pyEnv = localWhisper.buildPluginPythonEnv({});
+        assert.ok(pyEnv.PYTHONPATH.includes(paths.sitePackagesDir), 'PYTHONPATH must include on-demand site-packages');
+        assert.equal(pyEnv.VIDEOKIT_WHISPER_MODELS_DIR, paths.modelsDir);
+        assert.ok(pyEnv.VIDEOKIT_CUDA_DLL_DIRS.includes(fakeCublasBin) && pyEnv.VIDEOKIT_CUDA_DLL_DIRS.includes(fakeCudnnBin));
+        assert.ok(pyEnv.PATH.includes(fakeCublasBin), 'PATH must prepend pip-installed NVIDIA cublas bin directory');
+
+        // Verify --plugin-status-json detects the simulated faster_whisper module from PYTHONPATH
+        const pluginStatus = await localWhisper.getLocalWhisperPluginStatus();
+        assert.equal(pluginStatus.installed, true);
+        assert.equal(pluginStatus.faster_whisper_version, '1.1.1');
+
+        // Verify cloudTranscription.transcribeWithFallback automatically falls back to 4th-tier local_whisper when 0 cloud API keys are configured
+        // Build a valid 0.5s 16kHz 16-bit mono PCM WAV so real FFmpeg clarity filtering + silence splitting run end-to-end
+        const sampleRate = 16000;
+        const numSamples = 8000;
+        const dataSize = numSamples * 2;
+        const wavBuf = Buffer.alloc(44 + dataSize);
+        wavBuf.write('RIFF', 0);
+        wavBuf.writeUInt32LE(36 + dataSize, 4);
+        wavBuf.write('WAVEfmt ', 8);
+        wavBuf.writeUInt32LE(16, 16);
+        wavBuf.writeUInt16LE(1, 20);
+        wavBuf.writeUInt16LE(1, 22);
+        wavBuf.writeUInt32LE(sampleRate, 24);
+        wavBuf.writeUInt32LE(sampleRate * 2, 28);
+        wavBuf.writeUInt16LE(2, 32);
+        wavBuf.writeUInt16LE(16, 34);
+        wavBuf.write('data', 36);
+        wavBuf.writeUInt32LE(dataSize, 40);
+        const fakeWavPath = path.join(tmpPluginDir, 'sample.wav');
+        fs.writeFileSync(fakeWavPath, wavBuf);
+        const zeroKeyConfig = {
+            primary: 'groq',
+            fallback: 'gladia',
+            rescue: 'deepgram',
+            localWhisper: { model: 'small', autoFallback: true },
+            providers: {
+                groq: { keys: [] },
+                gladia: { keys: [] },
+                deepgram: { keys: [] },
+            },
+        };
+        const calledProviders = [];
+        const fallbackRes = await cloudTranscription.transcribeWithFallback(
+            fakeWavPath,
+            zeroKeyConfig,
+            'english',
+            null,
+            null,
+            5,
+            null,
+            null,
+            {
+                _transcribeSegmentFn: async (provider) => {
+                    calledProviders.push(provider);
+                    return {
+                        text: 'Grace and peace to you.',
+                        words: [
+                            { word: 'Grace', start: 0.1, end: 0.5 },
+                            { word: 'and', start: 0.5, end: 0.7 },
+                            { word: 'peace', start: 0.7, end: 1.2 },
+                            { word: 'to', start: 1.2, end: 1.4 },
+                            { word: 'you.', start: 1.4, end: 1.9 },
+                        ],
+                    };
+                },
+            }
+        );
+        assert.deepEqual(calledProviders, ['local_whisper'], 'Must seamlessly rescue via local_whisper when no cloud keys exist');
+        assert.equal(fallbackRes.provider, 'local_whisper');
+        assert.equal(fallbackRes.fullText, 'Grace and peace to you.');
+        assert.equal(fallbackRes.wordTimeInfo[0].words.length, 5);
+
+        // Verify Desktop UI & package.json extraResources wiring
+        const htmlSrc = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+        const rbtSrc = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
+        const pkgJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+
+        assert.ok(htmlSrc.includes('id="local-whisper-plugin-card"'));
+        assert.ok(htmlSrc.includes('id="local-whisper-install-btn"'));
+        assert.ok(htmlSrc.includes('id="local-whisper-model"'));
+        assert.ok(htmlSrc.includes('id="local-whisper-auto-fallback"'));
+        const htmlLocalOptionCount = (htmlSrc.match(/value="local_whisper"/g) || []).length;
+        assert.ok(htmlLocalOptionCount >= 6, `Expected >= 6 local_whisper options in index.html, got ${htmlLocalOptionCount}`);
+        assert.ok(rbtSrc.includes('value="local_whisper"') && rbtSrc.includes('data-pick="local_whisper"'));
+        assert.ok(
+            pkgJson.build.extraResources.some(r => r.from === 'videokit_cli.py' && r.to === 'faster-whisper/videokit_cli.py'),
+            'package.json extraResources must ship lightweight videokit_cli.py bridge'
+        );
+    } finally {
+        if (prevEnvDir === undefined) delete process.env.VIDEOKIT_LOCAL_WHISPER_DIR;
+        else process.env.VIDEOKIT_LOCAL_WHISPER_DIR = prevEnvDir;
+        try { fs.rmSync(tmpPluginDir, { recursive: true, force: true }); } catch (_) {}
+    }
+});

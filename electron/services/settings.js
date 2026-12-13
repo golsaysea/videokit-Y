@@ -177,7 +177,11 @@ function encryptTranscriptionKeys(keys) {
 }
 
 function normalizeProvider(value) {
-    return ['deepgram', 'groq', 'gladia'].includes(value) ? value : null;
+    return ['deepgram', 'groq', 'gladia', 'local_whisper'].includes(value) ? value : null;
+}
+
+function normalizeLocalWhisperModel(value) {
+    return ['auto', 'small', 'medium', 'large-v3'].includes(value) ? value : 'auto';
 }
 
 function getEffectiveConcurrency(config) {
@@ -193,6 +197,7 @@ function loadTranscriptionProviders() {
     const mergedProviders = { deepgram: [], groq: [], gladia: [] };
     let foundPrimary = null;
     let foundConcurrency = null;
+    let foundLocalWhisper = null;
 
     for (const dir of candidateDirs) {
         const file = path.join(dir, 'transcription_providers.json');
@@ -200,6 +205,7 @@ function loadTranscriptionProviders() {
         if (fileData) {
             if (!foundPrimary && fileData.primary) foundPrimary = fileData.primary;
             if (!foundConcurrency && fileData.concurrency) foundConcurrency = fileData.concurrency;
+            if (!foundLocalWhisper && fileData.localWhisper && typeof fileData.localWhisper === 'object') foundLocalWhisper = fileData.localWhisper;
             for (const name of ['deepgram', 'groq', 'gladia']) {
                 const p = fileData.providers?.[name];
                 if (p) {
@@ -227,6 +233,10 @@ function loadTranscriptionProviders() {
         fallback: others[0] || 'groq',
         rescue: others[1] || 'gladia',
         concurrency: 1,
+        localWhisper: {
+            model: normalizeLocalWhisperModel((foundLocalWhisper || raw?.localWhisper || {}).model),
+            autoFallback: (foundLocalWhisper || raw?.localWhisper || {}).autoFallback !== false,
+        },
         providers: {
             deepgram: { keys: mergedProviders.deepgram, source: mergedProviders.deepgram.length ? 'saved' : 'none' },
             groq: { keys: mergedProviders.groq, source: mergedProviders.groq.length ? 'saved' : 'none' },
@@ -262,6 +272,7 @@ function getPublicTranscriptionProviders() {
         fallback: data.fallback,
         rescue: data.rescue,
         concurrency: data.concurrency,
+        localWhisper: data.localWhisper || { model: 'auto', autoFallback: true },
         providers: Object.fromEntries(Object.entries(data.providers).map(([name, item]) => [name, {
             configured: item.keys.length > 0,
             keyCount: item.keys.length,
@@ -294,6 +305,15 @@ function saveTranscriptionProviders(input = {}) {
     const others = allProviders.filter(p => p !== primary);
     // 总设置只服务于其他转录入口，固定串行。自动剪辑会在每次请求中单独覆盖。
     const concurrency = 1;
+    const prevLocal = existing.localWhisper || { model: 'auto', autoFallback: true };
+    const localWhisper = {
+        model: input.local_whisper_model !== undefined
+            ? normalizeLocalWhisperModel(input.local_whisper_model)
+            : normalizeLocalWhisperModel(input.localWhisper?.model ?? prevLocal.model),
+        autoFallback: input.local_whisper_auto_fallback !== undefined
+            ? Boolean(input.local_whisper_auto_fallback)
+            : (input.localWhisper?.autoFallback !== undefined ? Boolean(input.localWhisper.autoFallback) : prevLocal.autoFallback !== false),
+    };
 
     const payload = {
         version: 1,
@@ -301,6 +321,7 @@ function saveTranscriptionProviders(input = {}) {
         fallback: others[0] || 'groq',
         rescue: others[1] || 'gladia',
         concurrency,
+        localWhisper,
         providers,
     };
 

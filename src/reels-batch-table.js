@@ -4703,6 +4703,7 @@ function _renderBatchTable() {
                             <option value="groq" ${localStorage.getItem('rbt_align_model') === 'groq' ? 'selected' : ''}>🎵 Groq · Whisper-Large-V3 满血版 (高精度抗BGM · 热词引导)</option>
                             <option value="gladia" ${localStorage.getItem('rbt_align_model') === 'gladia' ? 'selected' : ''}>🎤 Gladia · Whisper增强版 (歌曲/多语种稳健 · 时间戳高精)</option>
                             <option value="deepgram" ${localStorage.getItem('rbt_align_model') === 'deepgram' ? 'selected' : ''}>🎙️ Deepgram · Nova-3 (纯人声口播极速50并发 · 伴奏易吞词)</option>
+                            <option value="local_whisper" ${localStorage.getItem('rbt_align_model') === 'local_whisper' ? 'selected' : ''}>💻 本地离线 Whisper (免Key · 自动识别 GPU/CPU int8)</option>
                             <option value="auto" ${(localStorage.getItem('rbt_align_model') || 'auto') === 'auto' ? 'selected' : ''}>⚙️ 智能自动优选 (视频/盲转优先抗BGM模型)</option>
                         </select>
                         <button class="rbt-btn" id="rbt-align-model-guide-btn" style="padding:2px 7px;font-size:11px;background:rgba(168,85,247,0.12);border:1px solid rgba(168,85,247,0.35);color:#d8b4fe;" title="查看各识别模型优缺点对比与唱歌MV最佳配置说明">💡 模型优点</button>
@@ -23777,6 +23778,17 @@ window.showAlignModelGuideModal = function showAlignModelGuideModal() {
                         • <b>注意缺点</b>：自带强力语音降噪（VAD），<b>遇到强烈音乐伴奏或拉长音唱歌时容易把歌声当背景音乐过滤掉（吞词/漏识别）</b>，因此做唱歌 MV 请勿选它，做纯人声配音/口播选它最快！
                     </div>
                 </div>
+
+                <div style="padding:12px 14px;border-radius:10px;background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.35);">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                        <div style="font-weight:700;font-size:14px;color:#86efac;">💻 5. 本地离线 Faster-Whisper（零成本免 Key · 自动识别 NVIDIA GPU / CPU int8）</div>
+                        <button data-pick="local_whisper" style="background:rgba(34,197,94,0.2);color:#bbf7d0;border:1px solid rgba(34,197,94,0.45);padding:5px 14px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">${currentModel === 'local_whisper' ? '✅ 当前已选' : '选用此模型'}</button>
+                    </div>
+                    <div style="font-size:12px;color:#ddd;line-height:1.6;margin-top:6px;">
+                        • <b>核心优点</b>：<b>完全免费、无需填写任何 API Key、无次数与限流限制</b>！在「设置 → 转录服务」中一键按需启用（不占安装包体积），检测到本机有 NVIDIA 显卡自动开启 <b>CUDA float16</b> 加速，无独显自动切换 <b>CPU int8</b> 量化极速推理。<br>
+                        • <b>适用场景</b>：断网/无 Key 制作、大批量零成本跑批、或作为云端 API 限流（429）时的自动免费兜底。
+                    </div>
+                </div>
             </div>
         </div>
     `;
@@ -23807,7 +23819,7 @@ async function _batchAlignWithMultipleKeys(opts = {}) {
         const savedConc = Number(conf.concurrency) || 1;
         if (opts?.forceParallel && savedConc <= 1) {
             const gladiaKeyCount = Array.isArray(conf.providers?.gladia?.keys) ? conf.providers.gladia.keys.length : 1;
-            concurrency = providerName === 'deepgram' ? 15 : (providerName === 'groq' ? 3 : Math.max(2, gladiaKeyCount));
+            concurrency = providerName === 'local_whisper' ? 1 : (providerName === 'deepgram' ? 15 : (providerName === 'groq' ? 3 : Math.max(2, gladiaKeyCount)));
         } else {
             concurrency = savedConc;
         }
