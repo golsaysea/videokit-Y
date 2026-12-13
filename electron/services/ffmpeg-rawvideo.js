@@ -332,10 +332,12 @@ function gpuH264EncoderCandidates(
     platform,
     crf = 23,
     targetBitrateMbps = null,
-    maxBitrateMbps = null
+    maxBitrateMbps = null,
+    nvencPreset = 'p5'
 ) {
     const custom = parseCustomBitratePair(targetBitrateMbps, maxBitrateMbps);
     const safeCrf = clampCrfValue(crf);
+    const safeNvencPreset = /^p[1-7]$/.test(String(nvencPreset || '')) ? String(nvencPreset) : 'p5';
     if (platform === 'darwin') {
         return [{
             codec: 'h264_videotoolbox',
@@ -343,44 +345,50 @@ function gpuH264EncoderCandidates(
             args: ['-c:v', 'h264_videotoolbox', ...videotoolboxRateArgs(safeCrf, targetBitrateMbps, maxBitrateMbps)],
         }];
     }
-    if (platform === 'win32') {
+    if (platform === 'win32' || platform === 'linux') {
         if (custom) {
             const rateArgs = h264RateControlArgs(safeCrf, targetBitrateMbps, maxBitrateMbps);
-            return [
+            const list = [
                 {
                     codec: 'h264_nvenc',
                     label: 'NVENC',
-                    args: ['-c:v', 'h264_nvenc', '-preset', 'p5', '-rc', 'vbr', ...rateArgs],
+                    args: ['-c:v', 'h264_nvenc', '-preset', safeNvencPreset, '-rc', 'vbr', ...rateArgs],
                 },
-                {
+            ];
+            if (platform === 'win32') {
+                list.push({
                     codec: 'h264_amf',
                     label: 'AMF',
                     args: ['-c:v', 'h264_amf', '-quality', 'balanced', '-rc', 'vbr_peak', ...rateArgs],
-                },
-                {
-                    codec: 'h264_qsv',
-                    label: 'QSV',
-                    args: ['-c:v', 'h264_qsv', '-preset', 'medium', ...rateArgs],
-                },
-            ];
+                });
+            }
+            list.push({
+                codec: 'h264_qsv',
+                label: 'QSV',
+                args: ['-c:v', 'h264_qsv', '-preset', 'medium', ...rateArgs],
+            });
+            return list;
         }
-        return [
+        const list = [
             {
                 codec: 'h264_nvenc',
                 label: 'NVENC',
-                args: ['-c:v', 'h264_nvenc', '-preset', 'p5', '-rc', 'vbr', '-cq', String(safeCrf), '-b:v', '0'],
+                args: ['-c:v', 'h264_nvenc', '-preset', safeNvencPreset, '-rc', 'vbr', '-cq', String(safeCrf), '-b:v', '0'],
             },
-            {
+        ];
+        if (platform === 'win32') {
+            list.push({
                 codec: 'h264_amf',
                 label: 'AMF',
                 args: ['-c:v', 'h264_amf', '-quality', 'balanced', '-rc', 'cqp', '-qp_i', String(safeCrf), '-qp_p', String(safeCrf)],
-            },
-            {
-                codec: 'h264_qsv',
-                label: 'QSV',
-                args: ['-c:v', 'h264_qsv', '-preset', 'medium', '-global_quality', String(safeCrf)],
-            },
-        ];
+            });
+        }
+        list.push({
+            codec: 'h264_qsv',
+            label: 'QSV',
+            args: ['-c:v', 'h264_qsv', '-preset', 'medium', '-global_quality', String(safeCrf)],
+        });
+        return list;
     }
     return [];
 }
@@ -1777,12 +1785,16 @@ async function startSession(opts) {
     // 编码器选择：GPU 硬件加速 vs CPU（带自动回退）
     let encoderArgs;
     const platform = process.platform;
+    const requestedVcodec = String(opts.vcodec || '').trim().toLowerCase();
+    const forceCpuOnly = requestedVcodec === 'libx264' || requestedVcodec === 'cpu';
+    const wantGpuProbe = !forceCpuOnly && (Boolean(useGPU) || requestedVcodec === 'h264_nvenc' || requestedVcodec === 'nvenc' || requestedVcodec === 'auto');
     const qualityPreset = opts.qualityPreset || 'faster';
+    const cpuFallbackPreset = opts.cpuFallbackPreset || qualityPreset || 'veryfast';
     const crf = opts.crf || 23;
     const targetBitrateMbps = opts.targetBitrateMbps;
     const maxBitrateMbps = opts.maxBitrateMbps;
     const cpuFallbackArgs = cpuH264EncoderArgs(
-        qualityPreset,
+        wantGpuProbe ? cpuFallbackPreset : qualityPreset,
         crf,
         platform,
         targetBitrateMbps,
@@ -1790,12 +1802,13 @@ async function startSession(opts) {
     );
     let gpuFailed = false;
 
-    if (useGPU) {
+    if (wantGpuProbe) {
         const gpuCandidates = gpuH264EncoderCandidates(
             platform,
             crf,
             targetBitrateMbps,
-            maxBitrateMbps
+            maxBitrateMbps,
+            opts.nvencPreset || 'p5'
         );
         for (const candidate of gpuCandidates) {
             if (await _probeGPUEncoder(ffmpeg, candidate.codec, candidate.args, width, height, fps, { signal: opts.signal })) {
@@ -1808,7 +1821,7 @@ async function startSession(opts) {
 
         if (!encoderArgs) {
             gpuFailed = true;
-            console.log(`[WYSIWYG] ⚠️ GPU 编码器不可用，自动回退到 CPU (libx264) 编码`);
+            console.log(`[WYSIWYG] ⚠️ GPU 编码器不可用，自动回退到 CPU (libx264 -preset ${cpuFallbackPreset}) 编码`);
             encoderArgs = cpuFallbackArgs;
         }
     } else {
@@ -3425,9 +3438,9 @@ async function handleWysiwygIPC(action, data) {
                     }
                 } catch(e) {}
                 return { available: ok, name: ok ? chipName : 'CPU' };
-            } else if (platform === 'win32') {
+            } else if (platform === 'win32' || platform === 'linux') {
                 if (await _probeGPUEncoder(ffmpeg, 'h264_nvenc', ['-c:v', 'h264_nvenc', '-b:v', '1M'], 256, 256, 30)) return { available: true, name: 'Nvidia NVENC' };
-                if (await _probeGPUEncoder(ffmpeg, 'h264_amf', ['-c:v', 'h264_amf'], 256, 256, 30)) return { available: true, name: 'AMD AMF' };
+                if (platform === 'win32' && await _probeGPUEncoder(ffmpeg, 'h264_amf', ['-c:v', 'h264_amf'], 256, 256, 30)) return { available: true, name: 'AMD AMF' };
                 if (await _probeGPUEncoder(ffmpeg, 'h264_qsv', ['-c:v', 'h264_qsv'], 256, 256, 30)) return { available: true, name: 'Intel QSV' };
                 return { available: false, name: 'CPU' };
             }

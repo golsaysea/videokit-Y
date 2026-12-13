@@ -141,6 +141,10 @@ Options:
   --output-dir <dir>         Output directory for tasks (default: ./out)
   --config <file>            Config JSON path (default: ~/.config/videokit/config.json)
   --quality <high|medium|low> Render quality preset (default: medium)
+  --vcodec <auto|h264_nvenc|libx264> Video encoder; 'auto' probes NVIDIA NVENC and falls back to libx264
+  --preset <name>            Encoder preset (e.g. p4 for h264_nvenc, veryfast for libx264)
+  --use-gpu / --no-gpu       Enable or disable automatic GPU hardware encoder detection
+  --no-voice-duration <sec>  Duration in seconds when task has no voice audio (short backgrounds loop)
   --engine <auto|ass|wysiwyg> Rendering engine (default: auto)
   --intro <presetId>         Opener preset ID (e.g. cardinal_snow_pine, flag_usa_wave) or 'none'
   --dry-run                  Validate task and print ffmpeg command without rendering
@@ -180,6 +184,10 @@ function parseArgs(argv) {
         outputDir: null,
         config: null,
         quality: null,
+        vcodec: null,
+        preset: null,
+        useGpu: null,
+        noVoiceDuration: null,
         engine: null,
         intro: null,
         width: null,
@@ -288,6 +296,30 @@ function parseArgs(argv) {
             args.quality = readValue('--quality');
         } else if (token.startsWith('--quality=')) {
             args.quality = token.slice('--quality='.length);
+        } else if (token === '--vcodec') {
+            args.vcodec = readValue('--vcodec');
+        } else if (token.startsWith('--vcodec=')) {
+            args.vcodec = token.slice('--vcodec='.length);
+        } else if (token === '--preset') {
+            args.preset = readValue('--preset');
+        } else if (token.startsWith('--preset=')) {
+            args.preset = token.slice('--preset='.length);
+        } else if (token === '--use-gpu') {
+            args.useGpu = true;
+        } else if (token === '--no-gpu') {
+            args.useGpu = false;
+        } else if (token === '--no-voice-duration') {
+            const val = Number(readValue('--no-voice-duration'));
+            if (!Number.isFinite(val) || val < 0) {
+                throw new CLIError('INVALID_ARGS', `Invalid --no-voice-duration value: ${val}`, EXIT_CODES.VALIDATION_ERROR);
+            }
+            args.noVoiceDuration = val;
+        } else if (token.startsWith('--no-voice-duration=')) {
+            const val = Number(token.slice('--no-voice-duration='.length));
+            if (!Number.isFinite(val) || val < 0) {
+                throw new CLIError('INVALID_ARGS', `Invalid --no-voice-duration value: ${val}`, EXIT_CODES.VALIDATION_ERROR);
+            }
+            args.noVoiceDuration = val;
         } else if (token === '--engine') {
             args.engine = readValue('--engine');
         } else if (token.startsWith('--engine=')) {
@@ -416,6 +448,103 @@ function resolveFFmpegBinaries(taskId = null) {
 /**
  * Probe media file duration (seconds) using ffprobe
  */
+const _cliGpuProbeCache = new Map();
+
+/**
+ * Perform a real 1-frame lavfi encode probe for h264_nvenc so cloud Linux containers
+ * with NVENC compiled into FFmpeg but without a working NVIDIA driver/GPU cleanly fall back to libx264.
+ */
+function probeCliHardwareEncoder(ffmpegBin, codec = 'h264_nvenc') {
+    if (!ffmpegBin) return false;
+    const cacheKey = `${ffmpegBin}::${codec}`;
+    if (_cliGpuProbeCache.has(cacheKey)) return _cliGpuProbeCache.get(cacheKey);
+    let ok = false;
+    try {
+        const res = spawnSync(
+            ffmpegBin,
+            [
+                '-hide_banner',
+                '-loglevel', 'error',
+                '-f', 'lavfi',
+                '-i', 'color=c=black:s=256x256:d=0.1',
+                '-frames:v', '1',
+                '-c:v', codec,
+                '-pix_fmt', 'yuv420p',
+                '-f', 'null',
+                '-',
+            ],
+            { stdio: 'ignore', timeout: 5000, windowsHide: true }
+        );
+        ok = !res.error && res.status === 0;
+    } catch (_) {
+        ok = false;
+    }
+    _cliGpuProbeCache.set(cacheKey, ok);
+    return ok;
+}
+
+function resolveCliVideoEncoder(plan, cliArgs = {}, options = {}) {
+    const qualityMap = {
+        high: { crf: '15', preset: 'slow' },
+        medium: { crf: '18', preset: 'medium' },
+        low: { crf: '23', preset: 'fast' },
+    };
+    const q = qualityMap[plan.quality] || qualityMap.medium;
+    const probeFn = typeof options.probeFn === 'function' ? options.probeFn : probeCliHardwareEncoder;
+    const rawVcodec = String(
+        cliArgs.vcodec
+        || plan.vcodec
+        || (cliArgs.useGpu === true || process.env.VIDEOKIT_AUTO_GPU === '1' ? 'auto' : '')
+    ).trim().toLowerCase();
+    const rawPreset = String(cliArgs.preset || plan.encoderPreset || '').trim();
+    const isNvencPreset = /^p[1-7]$/i.test(rawPreset);
+    const cpuPresetWhenFallback = (!isNvencPreset && rawPreset) ? rawPreset : 'veryfast';
+
+    if (cliArgs.useGpu === false || rawVcodec === 'libx264' || rawVcodec === 'cpu') {
+        const cpuPreset = (!isNvencPreset && rawPreset) ? rawPreset : q.preset;
+        return {
+            vcodec: 'libx264',
+            preset: cpuPreset,
+            crf: q.crf,
+            useGPU: false,
+            encoderArgs: ['-c:v', 'libx264', '-preset', cpuPreset, '-crf', q.crf],
+        };
+    }
+
+    if (rawVcodec === 'h264_nvenc' || rawVcodec === 'nvenc' || rawVcodec === 'auto') {
+        const nvencOk = probeFn(plan.binaries?.ffmpeg, 'h264_nvenc');
+        if (nvencOk) {
+            const nvPreset = isNvencPreset ? rawPreset.toLowerCase() : 'p4';
+            return {
+                vcodec: 'h264_nvenc',
+                preset: nvPreset,
+                nvencPreset: nvPreset,
+                cpuFallbackPreset: cpuPresetWhenFallback,
+                crf: q.crf,
+                useGPU: true,
+                encoderArgs: ['-c:v', 'h264_nvenc', '-preset', nvPreset, '-rc', 'vbr', '-cq', String(q.crf), '-b:v', '0'],
+            };
+        }
+        return {
+            vcodec: 'libx264',
+            preset: cpuPresetWhenFallback,
+            crf: q.crf,
+            useGPU: false,
+            gpuFallbackFrom: rawVcodec,
+            encoderArgs: ['-c:v', 'libx264', '-preset', cpuPresetWhenFallback, '-crf', q.crf],
+        };
+    }
+
+    const legacyPreset = (!isNvencPreset && rawPreset) ? rawPreset : q.preset;
+    return {
+        vcodec: 'libx264',
+        preset: legacyPreset,
+        crf: q.crf,
+        useGPU: false,
+        encoderArgs: ['-c:v', 'libx264', '-preset', legacyPreset, '-crf', q.crf],
+    };
+}
+
 function probeMediaDuration(ffprobeBin, filePath) {
     const res = spawnSync(
         ffprobeBin,
@@ -1233,6 +1362,10 @@ function validateTaskFile(taskFilePath, cliArgs = {}) {
     const hasBodyOverlays = overlays.some(ov => ov && !ov.disabled && ov.type !== 'intro_countdown' && !ov.is_intro_countdown && ov.type !== 'decor');
     const explicitDuration = Number(task.duration);
     const hasExplicitDuration = Number.isFinite(explicitDuration) && explicitDuration > 0;
+    const rawNoVoiceDur = cliArgs.noVoiceDuration !== null && cliArgs.noVoiceDuration !== undefined
+        ? Number(cliArgs.noVoiceDuration)
+        : Number(task.noVoiceDuration ?? task.no_voice_duration ?? 0);
+    const hasNoVoiceDuration = !audioPath && Number.isFinite(rawNoVoiceDur) && rawNoVoiceDur > 0;
 
     let bodyDuration = 0;
     let targetDuration = 0;
@@ -1241,6 +1374,9 @@ function validateTaskFile(taskFilePath, cliArgs = {}) {
         bodyDuration = introDelaySec > 0 ? Math.max(0, targetDuration - introDelaySec) : targetDuration;
     } else if (probedAudioDuration > 0) {
         bodyDuration = probedAudioDuration;
+        targetDuration = bodyDuration + introDelaySec;
+    } else if (hasNoVoiceDuration) {
+        bodyDuration = rawNoVoiceDur;
         targetDuration = bodyDuration + introDelaySec;
     } else if (maxSegEnd > 0) {
         bodyDuration = maxSegEnd;
@@ -1296,7 +1432,7 @@ function validateTaskFile(taskFilePath, cliArgs = {}) {
         outputPath = path.join(outDir, `${taskId}.mp4`);
     }
 
-    return {
+    const planResult = {
         taskId,
         taskFilePath: absTaskPath,
         taskDir,
@@ -1332,8 +1468,13 @@ function validateTaskFile(taskFilePath, cliArgs = {}) {
         voiceVolume,
         bgVolume,
         bgmVolume,
+        vcodec: cliArgs.vcodec || task.vcodec || null,
+        encoderPreset: cliArgs.preset || task.encoder_preset || task.preset_encoder || null,
+        noVoiceDuration: hasNoVoiceDuration ? rawNoVoiceDur : 0,
         outputPath,
     };
+    planResult.videoEncoder = resolveCliVideoEncoder(planResult, cliArgs);
+    return planResult;
 }
 
 /**
@@ -1483,7 +1624,7 @@ function isImagePath(filePath) {
  * Build FFmpeg command arguments for a validated task plan.
  * Executes inside `tempDir` so ASS and fonts paths are simple relative names (`subtitles.ass`, `fonts`).
  */
-function buildFFmpegArgs(plan, tmpOutputPath) {
+function buildFFmpegArgs(plan, tmpOutputPath, options = {}) {
     const {
         width,
         height,
@@ -1651,14 +1792,24 @@ function buildFFmpegArgs(plan, tmpOutputPath) {
 
     const filterComplex = filterParts.join(';');
 
+    const resolvedEncoder = options.forceCpuFallback
+        ? {
+            vcodec: 'libx264',
+            preset: 'veryfast',
+            encoderArgs: ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', q.crf],
+        }
+        : (plan.videoEncoder || {
+            vcodec: 'libx264',
+            preset: q.preset,
+            encoderArgs: ['-c:v', 'libx264', '-preset', q.preset, '-crf', q.crf],
+        });
+
     return [
         ...inputs,
         '-filter_complex', filterComplex,
         '-map', '[vout]',
         '-map', '[aout]',
-        '-c:v', 'libx264',
-        '-preset', q.preset,
-        '-crf', q.crf,
+        ...resolvedEncoder.encoderArgs,
         '-pix_fmt', 'yuv420p',
         '-r', String(fps),
         '-c:a', 'aac',
@@ -1752,7 +1903,14 @@ function runElectronWysiwygWorker(plan, cliArgs, tmpOutputPath, tempDir) {
                     ? Math.max(0.01, plan.targetDuration - (plan.introDelaySec || 0))
                     : plan.targetDuration),
             crf: qualityCrfMap[plan.quality] || 18,
-            qualityPreset: qualityPresetMap[plan.quality] || 'medium',
+            qualityPreset: (plan.videoEncoder && plan.videoEncoder.vcodec === 'libx264' && plan.videoEncoder.preset)
+                ? plan.videoEncoder.preset
+                : (qualityPresetMap[plan.quality] || 'medium'),
+            useGPU: Boolean(plan.videoEncoder && plan.videoEncoder.useGPU),
+            vcodec: (plan.videoEncoder && plan.videoEncoder.vcodec) || 'libx264',
+            nvencPreset: (plan.videoEncoder && plan.videoEncoder.nvencPreset) || 'p4',
+            cpuFallbackPreset: (plan.videoEncoder && plan.videoEncoder.cpuFallbackPreset) || 'veryfast',
+            ...(plan.noVoiceDuration > 0 ? { noVoiceDuration: plan.noVoiceDuration } : {}),
         },
     };
 
@@ -2053,6 +2211,14 @@ async function renderReelsTask(taskFilePath, cliArgs = {}, isBatch = false) {
 
             if (code !== 0) {
                 cleanupTmpOutput();
+                if (!cliArgs._retriedCpuFallback && plan.videoEncoder && plan.videoEncoder.vcodec === 'h264_nvenc') {
+                    cleanupTemp();
+                    logStderr(`[videokit-cli] h264_nvenc failed (code=${code}), automatically falling back to libx264 -preset veryfast`);
+                    renderReelsTask(taskFilePath, { ...cliArgs, vcodec: 'libx264', preset: 'veryfast', useGpu: false, _retriedCpuFallback: true }, isBatch)
+                        .then(resolve)
+                        .catch(reject);
+                    return;
+                }
                 cleanupTemp();
                 const lastLines = stderrTail.trim().split(/\r?\n/).slice(-5).join(' | ');
                 return reject(
@@ -2811,6 +2977,8 @@ module.exports = {
     compareSemverStrings,
     parseSRTContent,
     probeMediaDuration,
+    probeCliHardwareEncoder,
+    resolveCliVideoEncoder,
     parseArgs,
     resolveFontFamily,
     resolveTaskEngine,

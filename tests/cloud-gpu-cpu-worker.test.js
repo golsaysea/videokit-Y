@@ -1,0 +1,187 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '..');
+const cli = require('../bin/videokit-cli.cjs');
+const rawVideo = require('../electron/services/ffmpeg-rawvideo.js');
+const localWhisper = require('../electron/services/localFasterWhisper.js');
+
+test('Linux NVENC hardware candidates and CLI GPU/CPU automatic encoder fallback work cleanly', () => {
+    const linuxCandidates = rawVideo._test.gpuH264EncoderCandidates('linux', 18, null, null, 'p4');
+    assert.ok(Array.isArray(linuxCandidates) && linuxCandidates.length >= 2);
+    const nvenc = linuxCandidates.find(c => c.codec === 'h264_nvenc');
+    assert.ok(nvenc, 'Linux GPU candidates must include h264_nvenc for Kaggle/Colab');
+    assert.ok(nvenc.args.includes('-preset') && nvenc.args[nvenc.args.indexOf('-preset') + 1] === 'p4');
+    assert.ok(!linuxCandidates.some(c => c.codec === 'h264_amf'), 'Linux candidates should skip Windows-only AMF');
+
+    // CLI auto GPU -> h264_nvenc p4 when probe succeeds
+    const basePlan = { quality: 'medium', binaries: { ffmpeg: 'ffmpeg' } };
+    const gpuResolved = cli.resolveCliVideoEncoder(
+        basePlan,
+        { vcodec: 'auto', preset: 'p4' },
+        { probeFn: () => true }
+    );
+    assert.equal(gpuResolved.vcodec, 'h264_nvenc');
+    assert.equal(gpuResolved.preset, 'p4');
+    assert.equal(gpuResolved.useGPU, true);
+    assert.ok(gpuResolved.encoderArgs.includes('h264_nvenc'));
+
+    // CLI auto GPU -> libx264 veryfast when probe fails (GitLab / CircleCI CPU container)
+    const cpuResolved = cli.resolveCliVideoEncoder(
+        basePlan,
+        { vcodec: 'auto' },
+        { probeFn: () => false }
+    );
+    assert.equal(cpuResolved.vcodec, 'libx264');
+    assert.equal(cpuResolved.preset, 'veryfast');
+    assert.equal(cpuResolved.useGPU, false);
+    assert.deepEqual(cpuResolved.encoderArgs, ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18']);
+
+    // Even if caller requested h264_nvenc + p4 on a machine whose NVENC probe fails, degrade safely to libx264 veryfast
+    const degradedNvenc = cli.resolveCliVideoEncoder(
+        basePlan,
+        { vcodec: 'h264_nvenc', preset: 'p4' },
+        { probeFn: () => false }
+    );
+    assert.equal(degradedNvenc.vcodec, 'libx264');
+    assert.equal(degradedNvenc.preset, 'veryfast');
+    assert.equal(degradedNvenc.useGPU, false);
+});
+
+test('videokit_cli.py & run_tasks.py detect GPU/CPU, guard fake NVENC, align word timestamps, and dry-run through Node CLI', async () => {
+    const pyBin = localWhisper.resolvePythonBinary();
+    const hwProfile = await localWhisper.detectLocalHardwareProfile({ pythonBin: pyBin });
+    assert.equal(typeof hwProfile.has_gpu, 'boolean');
+    assert.ok(['cuda', 'cpu'].includes(hwProfile.whisper_device));
+    assert.ok(['float16', 'int8'].includes(hwProfile.whisper_compute));
+    assert.ok(['h264_nvenc', 'libx264'].includes(hwProfile.ffmpeg_vcodec));
+    assert.ok(['p4', 'veryfast'].includes(hwProfile.ffmpeg_preset));
+
+    // Python unit checks for run_tasks.py hardware detection (GPU vs CPU vs fake-NVENC) & videokit_cli.py alignment
+    const pyCheck = spawnSync(
+        pyBin,
+        [
+            '-c',
+            `
+import os, sys, json, subprocess, unittest.mock as mock
+sys.path.insert(0, os.getcwd())
+import run_tasks, videokit_cli
+
+# 1) parse_overrides & extract_drive_id
+assert run_tasks.extract_drive_id("https://drive.google.com/file/d/1AbCdEfGhIjK_99/view") == "1AbCdEfGhIjK_99"
+assert run_tasks.extract_drive_id("https://drive.google.com/drive/folders/1FolderXYZ_00") == "1FolderXYZ_00"
+ov = run_tasks.parse_overrides("font_size=78; y=1180\\nno_voice_duration=12")
+assert ov == {"font_size": "78", "y": "1180", "no_voice_duration": "12"}
+
+# 2) Simulated Kaggle/Colab NVIDIA T4 with working NVENC + CUDA
+def fake_gpu_run(cmd, **kw):
+    class R: pass
+    r = R()
+    r.returncode = 0
+    r.stdout = "Tesla T4\\n" if cmd[0] == "nvidia-smi" else ""
+    r.stderr = ""
+    return r
+
+with mock.patch.object(subprocess, "run", side_effect=fake_gpu_run), \\
+     mock.patch.object(run_tasks, "_probe_whisper_cuda_usable", return_value=True):
+    hw_gpu = run_tasks.detect_hardware("Kaggle-GPU")
+    assert hw_gpu["whisper_device"] == "cuda" and hw_gpu["whisper_compute"] == "float16"
+    assert hw_gpu["ffmpeg_vcodec"] == "h264_nvenc" and hw_gpu["ffmpeg_preset"] == "p4"
+
+# 3) Simulated GitLab/CircleCI CPU-only container (no nvidia-smi) -> int8 + libx264 veryfast
+def fake_cpu_run(cmd, **kw):
+    raise FileNotFoundError("nvidia-smi not found")
+
+with mock.patch.object(subprocess, "run", side_effect=fake_cpu_run):
+    hw_cpu = run_tasks.detect_hardware("GitLab-CPU")
+    assert hw_cpu["whisper_device"] == "cpu" and hw_cpu["whisper_compute"] == "int8"
+    assert hw_cpu["ffmpeg_vcodec"] == "libx264" and hw_cpu["ffmpeg_preset"] == "veryfast"
+
+# 4) Simulated GPU present in nvidia-smi, but FFmpeg h264_nvenc 1-frame encode fails (missing libnvidia-encode) -> safe libx264 veryfast
+def fake_broken_nvenc_run(cmd, **kw):
+    class R: pass
+    r = R()
+    if cmd[0] == "nvidia-smi":
+        r.returncode = 0
+        r.stdout = "Tesla T4\\n"
+    else:
+        r.returncode = 1
+        r.stdout = ""
+    r.stderr = "Cannot load libnvidia-encode.so.1"
+    return r
+
+with mock.patch.object(subprocess, "run", side_effect=fake_broken_nvenc_run), \\
+     mock.patch.object(run_tasks, "_probe_whisper_cuda_usable", return_value=True):
+    hw_half = run_tasks.detect_hardware("Colab-BrokenNVENC")
+    assert hw_half["whisper_device"] == "cuda"
+    assert hw_half["ffmpeg_vcodec"] == "libx264" and hw_half["ffmpeg_preset"] == "veryfast"
+
+# 5) Script-to-word alignment preserves exact emojis & punctuation with monotone timestamps
+segs = videokit_cli.align_script_to_words(
+    "🚒💔 Heartbreaking news! Please pray. Amen.",
+    [
+        {"word": "heartbreaking", "start": 0.20, "end": 0.85},
+        {"word": "news", "start": 0.86, "end": 1.20},
+        {"word": "please", "start": 1.40, "end": 1.75},
+        {"word": "pray", "start": 1.76, "end": 2.15},
+        {"word": "amen", "start": 2.30, "end": 2.80},
+    ],
+    3.0,
+)
+assert len(segs) >= 2
+joined = " ".join(s["text"] for s in segs)
+assert "🚒💔" in joined and "Amen." in joined
+assert segs[0]["start"] >= 0 and segs[-1]["end"] <= 3.05
+print("PYTHON_CLOUD_CHECKS_OK")
+`,
+        ],
+        { cwd: ROOT, encoding: 'utf8', timeout: 20000 }
+    );
+    assert.equal(pyCheck.status, 0, `Python checks failed: ${pyCheck.stderr || pyCheck.stdout}`);
+    assert.match(pyCheck.stdout, /PYTHON_CLOUD_CHECKS_OK/);
+
+    // 6) End-to-end dry-run: videokit_cli.py -> bin/videokit-cli.cjs for an unvoiced 12s quote card ("小话") with rework overrides
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-cloud-py-test-'));
+    try {
+        // Generate a tiny 1x1 PNG asset so no binary media fixture is needed
+        const png1x1 = Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+            'base64'
+        );
+        const bgImgPath = path.join(tmpDir, 'bg.png');
+        const outMp4Path = path.join(tmpDir, 'quote_0001.mp4');
+        fs.writeFileSync(bgImgPath, png1x1);
+
+        const dryRes = spawnSync(
+            pyBin,
+            [
+                path.join(ROOT, 'videokit_cli.py'),
+                '--assets', bgImgPath,
+                '--style', 'sc-24',
+                '--text', '🚒💔 Heartbreaking news! Please pray for all first responders!',
+                '--output', outMp4Path,
+                '--vcodec', 'libx264',
+                '--preset', 'veryfast',
+                '--no-voice-duration', '12',
+                '--font-size', '56',
+                '--y', '480',
+                '--dry-run',
+            ],
+            { cwd: ROOT, encoding: 'utf8', timeout: 30000 }
+        );
+        assert.equal(dryRes.status, 0, `videokit_cli.py dry-run failed: ${dryRes.stderr || dryRes.stdout}`);
+        const lines = dryRes.stdout.trim().split(/\r?\n/).filter(Boolean);
+        const resultJson = JSON.parse(lines[lines.length - 1]);
+        assert.equal(resultJson.status, 'ok');
+        assert.equal(resultJson.dry_run, true);
+        assert.equal(resultJson.duration, 12);
+    } finally {
+        try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {}
+    }
+});
