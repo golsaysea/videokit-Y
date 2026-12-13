@@ -3540,6 +3540,9 @@ class ReelsOverlayPanel {
                 const scrollApplyAll = this.container.querySelector('#rop-scroll-apply-all');
                 if (cardApplyAll) cardApplyAll.checked = shouldSync;
                 if (scrollApplyAll) scrollApplyAll.checked = shouldSync;
+                if (typeof window !== 'undefined' && typeof window.reelsSyncAllStyleScopeValues === 'function') {
+                    window.reelsSyncAllStyleScopeValues(scope, 'rop-style-scope');
+                }
                 if (shouldSync) {
                     const overlays = this.videoCanvas?.overlayMgr?.overlays || [];
                     if (overlays.length > 0) {
@@ -6398,78 +6401,32 @@ class ReelsOverlayPanel {
      * 获取当前卡片模板的属性 (不含文本内容)
      */
     _getCurrentCardTemplate() {
-        const props = {};
         if (this._selectedOv && this._selectedOv.type === 'textcard') {
-            const ov = this._selectedOv;
-            const keys = [
-                'card_color', 'card_opacity',
-                'radius_tl', 'radius_tr', 'radius_bl', 'radius_br',
-                'title_font_family', 'title_fontsize', 'title_font_weight', 'title_bold', 'title_italic',
-                'title_color', 'title_gradient_direction', 'title_align', 'title_uppercase', 'title_line_spacing', 'title_letter_spacing',
-                'body_font_family', 'body_fontsize', 'body_font_weight', 'body_bold', 'body_italic',
-                'body_color', 'body_gradient_direction', 'body_align', 'body_line_spacing', 'body_letter_spacing',
-                'footer_font_family', 'footer_fontsize', 'footer_font_weight', 'footer_bold', 'footer_italic',
-                'footer_color', 'footer_gradient_direction', 'footer_align', 'footer_line_spacing', 'footer_letter_spacing',
-                'auto_fit', 'auto_center_v', 'debug_layout', 'debug_title', 'debug_body', 'debug_footer', 'layout_mode',
-                'padding_top', 'padding_bottom', 'padding_left', 'padding_right',
-                'title_body_gap', 'side_by_side_gap', 'side_by_side_title_ratio', 'w',
-            ];
-            for (const k of keys) {
-                if (ov[k] !== undefined) props[k] = ov[k];
-            }
+            const props = this._extractCardStyle(this._selectedOv);
+            delete props.name;
+            delete props.fixed_text;
+            delete props.mask_start;
+            delete props.mask_end;
+            delete props.title_styled_ranges;
+            delete props.body_styled_ranges;
+            delete props.footer_styled_ranges;
+            return props;
         }
-        return props;
+        return {};
     }
 
     _getCurrentScrollTemplate() {
-        const props = {};
         if (this._selectedOv && this._selectedOv.type === 'scroll') {
-            const ov = this._selectedOv;
-            const keys = [
-                'font_family', 'fontsize', 'font_weight', 'bold', 'italic',
-                'color', 'gradient_direction', 'scroll_gradient_direction', 'text_align', 'text_width',
-                'use_stroke', 'stroke_color', 'stroke_width',
-                'shadow_enabled', 'shadow_color', 'shadow_blur', 'shadow_opacity',
-                'shadow_offset_x', 'shadow_offset_y',
-                'scroll_x_anchor', 'scroll_from_x', 'scroll_from_y', 'scroll_to_x', 'scroll_to_y',
-                'scroll_speed', 'scroll_end_y_auto', 'scroll_auto_stop', 'scroll_auto_stop_lead', 'scroll_static', 'scroll_auto_fit', 'scroll_min_fontsize',
-                'scroll_focus_flow_enabled', 'scroll_focus_start_pct', 'scroll_focus_end_pct',
-                'scroll_title_fontsize', 'scroll_title_font_family', 'scroll_title_font_weight',
-                'scroll_title_bold', 'scroll_title_color', 'scroll_title_gradient_direction', 'scroll_title_align', 'scroll_title_gap', 'scroll_title_fixed',
-                'scroll_title_anim_in', 'scroll_title_anim_delay', 'scroll_title_anim_dur',
-                'scroll_title_independent', 'scroll_title_x', 'scroll_title_y',
-                'scroll_title_auto_fit', 'scroll_title_max_height',
-                'feather_mode',
-                'feather_top', 'feather_bottom', 'feather_top_offset', 'feather_bottom_offset',
-                'feather_left', 'feather_right', 'feather_left_offset', 'feather_right_offset',
-                'bg_enabled', 'bg_style', 'bg_color', 'bg_opacity', 'bg_radius',
-                'bg_scroll_follow', 'bg_body_only', 'bg_width', 'bg_height', 'bg_offset_x', 'bg_offset_y',
-                'bg_padding_top', 'bg_padding_bottom', 'bg_padding_left', 'bg_padding_right', 'bg_fullscreen',
-                'bg_edge_feather', 'bg_bookmark_enabled', 'bg_bookmark_style', 'bg_bookmark_pos',
-                'bg_bookmark_color', 'bg_bookmark_width', 'bg_bookmark_height', 'bg_bookmark_inset',
-                'bg_top_mascot', 'bg_top_mascot_scale', 'bg_top_mascot_offset_x', 'bg_top_mascot_offset_y', 'bg_top_mascot_speed',
-                'bg_border_enabled', 'bg_border_sides', 'bg_border_color', 'bg_border_width', 'bg_border_style', 'bg_border_opacity',
-                'scroll_body_bg_enabled', 'scroll_body_bg_style', 'scroll_body_bg_mode', 'scroll_body_bg_color',
-                'scroll_body_bg_opacity', 'scroll_body_bg_radius', 'scroll_body_bg_pad_h', 'scroll_body_bg_pad_top', 'scroll_body_bg_pad_bottom',
-                'scroll_title_bg_enabled', 'scroll_title_bg_style', 'scroll_title_bg_mode', 'scroll_title_bg_color',
-                'scroll_title_bg_opacity', 'scroll_title_bg_radius', 'scroll_title_bg_pad_h', 'scroll_title_bg_pad_top', 'scroll_title_bg_pad_bottom',
-                'scroll_uppercase', 'scroll_letter_spacing', 'scroll_title_uppercase', 'scroll_title_letter_spacing',
-                'scroll_typewriter_enabled', 'scroll_tw_start', 'scroll_tw_end', 'scroll_tw_hide_unread', 'scroll_tw_active_scale_enabled', 'scroll_tw_unrevealed_opacity', 'scroll_tw_speech_sync', 'scroll_tw_reveal_type',
-                'scroll_tw_line_track_mode', 'scroll_tw_active_highlight', 'scroll_tw_active_color', 'scroll_tw_keep_read_color', 'scroll_tw_active_scale',
-                'scroll_tw_underline_enabled', 'scroll_tw_underline_color', 'scroll_tw_underline_thickness',
-                'scroll_tw_underline_style', 'scroll_tw_underline_width_mode', 'scroll_tw_underline_width_ratio',
-                'scroll_tw_underline_offset_y', 'scroll_tw_underline_opacity',
-                'scroll_tw_cursor_enabled', 'scroll_tw_cursor_kind', 'scroll_tw_cursor_image',
-                'scroll_tw_cursor_anchor_x', 'scroll_tw_cursor_anchor_y',
-                'scroll_tw_cursor_scale', 'scroll_tw_cursor_offset_x', 'scroll_tw_cursor_offset_y',
-                'scroll_tw_cursor_angle', 'scroll_tw_cursor_char', 'scroll_tw_cursor_color',
-                'x', 'y', 'w', 'h',
-            ];
-            for (const k of keys) {
-                if (ov[k] !== undefined) props[k] = ov[k];
-            }
+            const props = this._extractScrollStyle(this._selectedOv);
+            delete props.name;
+            delete props.disabled;
+            delete props.start;
+            delete props.end;
+            delete props.scroll_end_auto;
+            delete props.fixed_text;
+            return props;
         }
-        return props;
+        return {};
     }
 
     /**
@@ -9254,17 +9211,21 @@ class ReelsOverlayPanel {
         setBadge('rop-scroll-acc-title-badge', titleText ? `已填 ${titleText.length}字` : '未设置', Boolean(titleText));
         const lineCount = String(ov.content || '').split('\n').filter(Boolean).length;
         setBadge('rop-scroll-acc-body-badge', `${Number(ov.fontsize || 40)}px${lineCount ? ` · ${lineCount}行` : ''}`, lineCount > 0);
-        const hasCardBg = Boolean(ov.scroll_bg_enabled);
+        const hasCardBg = Boolean(ov.bg_enabled ?? ov.scroll_bg_enabled);
         const hasBodyBg = Boolean(ov.scroll_body_bg_enabled);
         const effectsLabel = hasCardBg && hasBodyBg ? '画板+底衬' : (hasCardBg ? '卡片画板' : (hasBodyBg ? '逐行底衬' : '默认'));
         setBadge('rop-scroll-acc-effects-badge', effectsLabel, hasCardBg || hasBodyBg);
-        setBadge('rop-scroll-acc-corner-badge-val', ov.scroll_bg_bookmark_enabled ? (ov.scroll_bg_bookmark_style || '书签') : '无', Boolean(ov.scroll_bg_bookmark_enabled));
+        const hasBookmark = Boolean(ov.bg_bookmark_enabled ?? ov.scroll_bg_bookmark_enabled);
+        setBadge('rop-scroll-acc-corner-badge-val', hasBookmark ? (ov.bg_bookmark_style || ov.scroll_bg_bookmark_style || '书签') : '无', hasBookmark);
         setBadge('rop-scroll-acc-ribbon-val', hasBodyBg ? (ov.scroll_body_bg_style || '已开启') : '未开启', hasBodyBg);
         const twOn = Boolean(ov.scroll_typewriter_enabled);
-        setBadge('rop-scroll-acc-tw-badge', twOn ? '已开启' : '已关闭', twOn);
+        const aeMode = String(ov.scroll_ae_mode || 'none');
+        const aeOn = Boolean(aeMode && aeMode !== 'none');
+        const twBadgeLabel = aeOn && twOn ? 'AE滚屏+出字' : (aeOn ? 'AE滚屏开启' : (twOn ? '已开启' : '已关闭'));
+        setBadge('rop-scroll-acc-tw-badge', twBadgeLabel, twOn || aeOn);
         const motionLabel = ov.scroll_static ? '固定显示' : (ov.scroll_focus_flow_enabled ? '焦点起停' : '自动滚动');
         setBadge('rop-scroll-acc-motion-badge', motionLabel, Boolean(ov.scroll_static || ov.scroll_focus_flow_enabled));
-        setBadge('rop-scroll-acc-feather-badge', `上${Number(ov.scroll_feather_top ?? 80)} / 下${Number(ov.scroll_feather_bottom ?? 80)}`, false);
+        setBadge('rop-scroll-acc-feather-badge', `上${Number(ov.feather_top ?? ov.scroll_feather_top ?? 80)} / 下${Number(ov.feather_bottom ?? ov.scroll_feather_bottom ?? 80)}`, false);
         setBadge('rop-scroll-acc-bgadv-badge', hasCardBg ? '已启用' : '未启用', hasCardBg);
     }
 
@@ -9722,6 +9683,9 @@ class ReelsOverlayPanel {
 
     _extractScrollStyle(ov) {
         // Extract scroll overlay style properties (excludes text content)
+        const defaults = (typeof window !== 'undefined' && typeof window.ReelsOverlay?.createScrollOverlay === 'function')
+            ? window.ReelsOverlay.createScrollOverlay({})
+            : {};
         const keys = [
             'name', 'disabled', 'start', 'end',
             'x', 'y', 'w', 'h', 'rotation', 'opacity',
@@ -9736,7 +9700,7 @@ class ReelsOverlayPanel {
             'scroll_title_stroke_color', 'scroll_title_stroke_width',
             'scroll_title_shadow_enabled', 'scroll_title_shadow_color', 'scroll_title_shadow_blur',
             'scroll_title_shadow_x', 'scroll_title_shadow_y',
-            'scroll_title_bg_enabled', 'scroll_title_bg_style', 'scroll_title_bg_mode', 'scroll_title_bg_color',
+            'scroll_title_bg_enabled', 'scroll_title_bg_style', 'scroll_title_bg_mode', 'scroll_title_bg_color', 'scroll_title_bg_gradient_direction',
             'scroll_title_bg_opacity', 'scroll_title_bg_radius',
             'scroll_title_bg_pad_h', 'scroll_title_bg_pad_top', 'scroll_title_bg_pad_bottom',
             'scroll_title_deco_enabled', 'scroll_title_deco_position', 'scroll_title_deco_style',
@@ -9747,20 +9711,27 @@ class ReelsOverlayPanel {
             'color', 'gradient_direction', 'scroll_gradient_direction', 'text_align', 'text_direction', 'text_width', 'line_spacing',
             'scroll_uppercase', 'scroll_letter_spacing',
             'use_stroke', 'stroke_color', 'stroke_width',
-            'shadow_enabled', 'shadow_color', 'shadow_blur',
-            'scroll_shadow_x', 'scroll_shadow_y',
+            'shadow_enabled', 'shadow_color', 'shadow_opacity', 'shadow_blur',
+            'shadow_offset_x', 'shadow_offset_y', 'scroll_shadow_x', 'scroll_shadow_y',
             // 正文独立背景
-            'scroll_body_bg_enabled', 'scroll_body_bg_style', 'scroll_body_bg_mode', 'scroll_body_bg_color',
+            'scroll_body_bg_enabled', 'scroll_body_bg_style', 'scroll_body_bg_mode', 'scroll_body_bg_color', 'scroll_body_bg_gradient_direction',
             'scroll_body_bg_opacity', 'scroll_body_bg_radius',
             'scroll_body_bg_pad_h', 'scroll_body_bg_pad_top', 'scroll_body_bg_pad_bottom',
+            'scroll_body_bg_border_color', 'scroll_body_bg_border_width',
             // 滚动参数
             'scroll_x_anchor', 'scroll_from_x', 'scroll_from_y', 'scroll_to_x', 'scroll_to_y',
             'scroll_offset_x', 'scroll_offset_y',
             'scroll_speed', 'scroll_end_y_auto', 'scroll_end_auto', 'scroll_auto_stop', 'scroll_auto_stop_lead', 'scroll_static', 'scroll_auto_fit', 'scroll_min_fontsize',
             'scroll_focus_flow_enabled', 'scroll_focus_start_pct', 'scroll_focus_end_pct',
-            // 出字效果（朗诵写出/打字机）
+            // AE 电影级滚屏模式
+            'scroll_ae_mode', 'scroll_ae_particle_mode', 'scroll_ae_ribbon_color',
+            // 出字效果（朗诵写出/打字机/高亮框/行首跟随图标）
             'scroll_typewriter_enabled', 'scroll_tw_start', 'scroll_tw_end', 'scroll_tw_hide_unread', 'scroll_tw_active_scale_enabled', 'scroll_tw_unrevealed_opacity', 'scroll_tw_speech_sync', 'scroll_tw_reveal_type',
-            'scroll_tw_line_track_mode', 'scroll_tw_active_highlight', 'scroll_tw_active_color', 'scroll_tw_keep_read_color', 'scroll_tw_active_scale',
+            'scroll_tw_line_track_mode', 'scroll_tw_read_opacity',
+            'scroll_tw_active_highlight', 'scroll_tw_active_color', 'scroll_tw_keep_read_color', 'scroll_tw_active_char_sweep', 'scroll_tw_active_scale',
+            'scroll_tw_active_box_enabled', 'scroll_tw_active_box_mode', 'scroll_tw_active_box_color', 'scroll_tw_active_box_opacity',
+            'scroll_tw_active_box_radius', 'scroll_tw_active_box_border_color', 'scroll_tw_active_box_border_width', 'scroll_tw_active_box_glow',
+            'scroll_tw_row_icon_enabled', 'scroll_tw_row_icon_kind', 'scroll_tw_row_icon_side', 'scroll_tw_row_icon_scale',
             'scroll_tw_underline_enabled', 'scroll_tw_underline_color', 'scroll_tw_underline_thickness',
             'scroll_tw_underline_style', 'scroll_tw_underline_width_mode', 'scroll_tw_underline_width_ratio',
             'scroll_tw_underline_offset_y', 'scroll_tw_underline_opacity',
@@ -9773,7 +9744,7 @@ class ReelsOverlayPanel {
             'feather_top', 'feather_bottom', 'feather_top_offset', 'feather_bottom_offset',
             'feather_left', 'feather_right', 'feather_left_offset', 'feather_right_offset',
             // 卡片背景
-            'bg_enabled', 'bg_style', 'bg_color', 'bg_opacity', 'bg_radius',
+            'bg_enabled', 'bg_shape', 'bg_style', 'bg_color', 'bg_opacity', 'bg_radius',
             'bg_scroll_follow', 'bg_body_only', 'bg_width', 'bg_height', 'bg_offset_x', 'bg_offset_y',
             'bg_padding_top', 'bg_padding_bottom', 'bg_padding_left', 'bg_padding_right', 'bg_fullscreen',
             'bg_edge_feather', 'bg_bookmark_enabled', 'bg_bookmark_style', 'bg_bookmark_pos',
@@ -9783,12 +9754,18 @@ class ReelsOverlayPanel {
             'bg_border_enabled', 'bg_border_sides', 'bg_border_color', 'bg_border_width', 'bg_border_style', 'bg_border_opacity',
             // 磨砂模糊
             'bg_blur_enabled', 'bg_blur_amount',
-            // 动画
+            // 动画与转场
+            'transition_preset', 'transition_duration',
             'anim_in_type', 'anim_out_type', 'anim_in_duration', 'anim_out_duration', 'cta_loop_anim',
         ];
+        const noDefaultFallback = new Set(['name', 'disabled', 'start', 'end', 'scroll_end_auto', 'scroll_style_preset_id']);
         const result = { fixed_text: false };
         for (const k of keys) {
-            if (ov[k] !== undefined) result[k] = ov[k];
+            if (ov[k] !== undefined) {
+                result[k] = ov[k];
+            } else if (!noDefaultFallback.has(k) && defaults[k] !== undefined) {
+                result[k] = defaults[k];
+            }
         }
         result.auto_color_rules = JSON.parse(JSON.stringify(ov.auto_color_rules || []));
         result.auto_color_targets = ov.auto_color_targets == null ? null : JSON.parse(JSON.stringify(ov.auto_color_targets));
@@ -10089,6 +10066,28 @@ class ReelsOverlayPanel {
             scroll_end_auto: ov.scroll_end_auto,
             _taskSegments: ov._taskSegments,
         };
+        if (ov._templateOverlayId) preserved._templateOverlayId = ov._templateOverlayId;
+
+        const cleanDefaults = (typeof window !== 'undefined' && typeof window.ReelsOverlay?.createScrollOverlay === 'function')
+            ? window.ReelsOverlay.createScrollOverlay({})
+            : {};
+        delete cleanDefaults.id;
+        delete cleanDefaults.type;
+        delete cleanDefaults.content;
+        delete cleanDefaults.scroll_title;
+        delete cleanDefaults.scroll_styled_ranges;
+        delete cleanDefaults.scroll_title_styled_ranges;
+        delete cleanDefaults.start;
+        delete cleanDefaults.end;
+        delete cleanDefaults.scroll_end_auto;
+        cleanDefaults.gradient_direction = 'horizontal';
+        cleanDefaults.scroll_gradient_direction = 'horizontal';
+        cleanDefaults.scroll_title_gradient_direction = 'horizontal';
+        cleanDefaults.scroll_title_bg_gradient_direction = 'horizontal';
+        cleanDefaults.scroll_body_bg_gradient_direction = 'horizontal';
+        cleanDefaults.bg_border_sides = 'all';
+        cleanDefaults.auto_color_rules = [];
+        cleanDefaults.auto_color_targets = null;
 
         const styleCopy = JSON.parse(JSON.stringify(resolved.style));
         delete styleCopy.id;
@@ -10102,7 +10101,7 @@ class ReelsOverlayPanel {
         delete styleCopy.end;
         delete styleCopy.scroll_end_auto;
 
-        Object.assign(ov, styleCopy, preserved);
+        Object.assign(ov, cleanDefaults, styleCopy, preserved);
         ov.scroll_style_preset_id = resolved.id;
 
         if (ov.scroll_end_y_auto) {
@@ -11310,12 +11309,16 @@ class ReelsOverlayPanel {
 
     _extractCardStyle(ov) {
         // Extract only card-related style from overlay (not position/text content)
+        const defaults = (typeof window !== 'undefined' && typeof window.ReelsOverlay?.createTextCardOverlay === 'function')
+            ? window.ReelsOverlay.createTextCardOverlay({})
+            : {};
         const keys = [
             'name', 'fixed_text',
-            'w', 'h',
-            'card_enabled', 'card_color', 'card_opacity',
-            'card_border_enabled', 'card_border_color', 'card_border_width', 'card_border_style', 'card_border_opacity',
+            'w', 'h', 'text_direction', 'card_time_linked',
+            'card_enabled', 'card_color', 'card_gradient_direction', 'card_opacity',
+            'card_border_enabled', 'card_border_sides', 'card_border_color', 'card_border_width', 'card_border_style', 'card_border_opacity',
             'card_blur_enabled', 'card_blur_amount',
+            'card_feather_enabled', 'card_feather_dir', 'card_feather_start', 'card_feather_end',
             'radius_tl', 'radius_tr', 'radius_bl', 'radius_br',
             // 标题样式
             'title_font_family', 'title_fontsize', 'title_font_weight', 'title_bold', 'title_italic',
@@ -11324,14 +11327,15 @@ class ReelsOverlayPanel {
             'title_offset_x', 'title_offset_y',
             'title_override_w', 'title_override_h', 'title_auto_shrink',
             // 正文样式
+            'body_follow_title',
             'body_font_family', 'body_fontsize', 'body_font_weight', 'body_bold', 'body_italic',
-            'body_color', 'body_gradient_direction', 'body_align', 'body_valign',
+            'body_color', 'body_gradient_direction', 'body_align', 'body_valign', 'body_uppercase',
             'body_line_spacing', 'body_letter_spacing',
             'body_offset_x', 'body_offset_y',
             'body_override_w', 'body_override_h', 'body_auto_shrink',
             // 结尾样式
             'footer_font_family', 'footer_fontsize', 'footer_font_weight', 'footer_bold', 'footer_italic',
-            'footer_color', 'footer_gradient_direction', 'footer_align', 'footer_valign',
+            'footer_color', 'footer_gradient_direction', 'footer_align', 'footer_valign', 'footer_uppercase',
             'footer_line_spacing', 'footer_letter_spacing',
             'footer_offset_x', 'footer_offset_y',
             'footer_override_w', 'footer_override_h', 'footer_auto_shrink',
@@ -11342,18 +11346,23 @@ class ReelsOverlayPanel {
             'side_by_side_gap', 'side_by_side_title_ratio',
             'offset_x', 'offset_y',
             'max_height', 'auto_shrink', 'title_max_lines', 'min_fontsize', 'fullscreen_mask',
-            // 独立区段背景
-            'title_bg_enabled', 'title_bg_mode', 'title_bg_color', 'title_bg_opacity', 'title_bg_radius', 'title_bg_pad_h', 'title_bg_pad_top', 'title_bg_pad_bottom', 'title_bg_brush', 'title_bg_brush_style', 'title_bg_brush_w', 'title_bg_brush_h', 'title_bg_brush_solid', 'title_bg_brush_x', 'title_bg_brush_y', 'title_custom_brush_data',
+            // 独立区段背景与笔刷
+            'title_bg_enabled', 'title_bg_mode', 'title_bg_color', 'title_bg_gradient_direction', 'title_bg_opacity', 'title_bg_radius', 'title_bg_pad_h', 'title_bg_pad_top', 'title_bg_pad_bottom', 'title_bg_brush', 'title_bg_brush_style', 'title_bg_brush_w', 'title_bg_brush_h', 'title_bg_brush_solid', 'title_bg_brush_x', 'title_bg_brush_y', 'title_custom_brush_data',
             'title_deco_enabled', 'title_deco_position', 'title_deco_style', 'title_deco_align', 'title_deco_color', 'title_deco_color2', 'title_deco_thickness', 'title_deco_length', 'title_deco_gap', 'title_deco_opacity',
-            'body_bg_enabled', 'body_bg_mode', 'body_bg_color', 'body_bg_opacity', 'body_bg_radius', 'body_bg_pad_h', 'body_bg_pad_top', 'body_bg_pad_bottom', 'body_bg_brush', 'body_bg_brush_style', 'body_bg_brush_w', 'body_bg_brush_h', 'body_bg_brush_solid', 'body_bg_brush_x', 'body_bg_brush_y', 'body_custom_brush_data',
-            'footer_bg_enabled', 'footer_bg_mode', 'footer_bg_color', 'footer_bg_opacity', 'footer_bg_radius', 'footer_bg_pad_h', 'footer_bg_pad_top', 'footer_bg_pad_bottom',
-            'card_brush', 'card_brush_style', 'card_brush_solid', 'card_brush_w', 'card_brush_h', 'card_brush_x', 'card_brush_y',
-            // 独立效果
+            'body_bg_enabled', 'body_bg_mode', 'body_bg_color', 'body_bg_gradient_direction', 'body_bg_opacity', 'body_bg_radius', 'body_bg_pad_h', 'body_bg_pad_top', 'body_bg_pad_bottom', 'body_bg_brush', 'body_bg_brush_style', 'body_bg_brush_w', 'body_bg_brush_h', 'body_bg_brush_solid', 'body_bg_brush_x', 'body_bg_brush_y', 'body_custom_brush_data',
+            'footer_bg_enabled', 'footer_bg_mode', 'footer_bg_color', 'footer_bg_gradient_direction', 'footer_bg_opacity', 'footer_bg_radius', 'footer_bg_pad_h', 'footer_bg_pad_top', 'footer_bg_pad_bottom', 'footer_bg_brush', 'footer_bg_brush_style', 'footer_bg_brush_w', 'footer_bg_brush_h', 'footer_bg_brush_solid', 'footer_bg_brush_x', 'footer_bg_brush_y', 'footer_custom_brush_data',
+            'card_brush', 'card_brush_style', 'card_brush_solid', 'card_brush_w', 'card_brush_h', 'card_brush_x', 'card_brush_y', 'card_custom_brush_data',
+            // 共享与独立文字效果
+            'text_stroke_color', 'text_stroke_width', 'text_shadow_color', 'text_shadow_blur', 'text_shadow_x', 'text_shadow_y',
             'independent_effects',
             'title_stroke_color', 'title_stroke_width', 'title_shadow_color', 'title_shadow_blur', 'title_shadow_x', 'title_shadow_y',
             'body_stroke_color', 'body_stroke_width', 'body_shadow_color', 'body_shadow_blur', 'body_shadow_x', 'body_shadow_y',
             'footer_stroke_color', 'footer_stroke_width', 'footer_shadow_color', 'footer_shadow_blur', 'footer_shadow_x', 'footer_shadow_y',
+            // 🇵🇭 / 🎄 卡片皮肤装饰与三层立体外框
+            'ph_card_deco', 'title_outer_stroke_width', 'title_outer_stroke_color', 'title_outer_glow_blur',
+            'ph_title_line_colors', 'ph_title_line_glows',
             // 动画与邀约电话扩展
+            'transition_preset', 'transition_duration',
             'anim_in_type', 'anim_out_type', 'anim_in_duration', 'anim_out_duration', 'cta_loop_anim',
             'is_phone_cta', 'cta_style_id', 'cta_mode', 'cta_image_src', 'cta_image_name', 'cta_image_scale',
             'cta_mask_mode', 'cta_mask_color', 'cta_mask_opacity', 'cta_mask_radius', 'cta_mask_pad_h', 'cta_mask_pad_v', 'cta_phone_color',
@@ -11364,9 +11373,18 @@ class ReelsOverlayPanel {
         if (ov.fixed_text) {
             keys.push('title_styled_ranges', 'body_styled_ranges', 'footer_styled_ranges');
         }
+        const noDefaultFallback = new Set([
+            'name', 'fixed_text', 'w', 'h', 'mask_start', 'mask_end',
+            'title_styled_ranges', 'body_styled_ranges', 'footer_styled_ranges',
+            'title_override_w', 'title_override_h', 'body_override_w', 'body_override_h', 'footer_override_w', 'footer_override_h',
+        ]);
         const result = {};
         for (const k of keys) {
-            if (ov[k] !== undefined) result[k] = ov[k];
+            if (ov[k] !== undefined) {
+                result[k] = ov[k];
+            } else if (!noDefaultFallback.has(k) && defaults[k] !== undefined) {
+                result[k] = defaults[k];
+            }
         }
         result.auto_color_rules = JSON.parse(JSON.stringify(ov.auto_color_rules || []));
         result.auto_color_targets = ov.auto_color_targets == null ? null : JSON.parse(JSON.stringify(ov.auto_color_targets));
@@ -11573,7 +11591,48 @@ class ReelsOverlayPanel {
         const templates = this._getCardTemplates();
         if (!templates[name]) return;
 
-        Object.assign(this._selectedOv, JSON.parse(JSON.stringify({ auto_color_rules: [], auto_color_targets: null, ...templates[name] })));
+        const cardPreserved = {
+            id: this._selectedOv.id,
+            type: 'textcard',
+            x: this._selectedOv.x,
+            y: this._selectedOv.y,
+            start: this._selectedOv.start,
+            end: this._selectedOv.end,
+            title_text: this._selectedOv.title_text,
+            body_text: this._selectedOv.body_text,
+            footer_text: this._selectedOv.footer_text,
+            title_styled_ranges: this._selectedOv.title_styled_ranges,
+            body_styled_ranges: this._selectedOv.body_styled_ranges,
+            footer_styled_ranges: this._selectedOv.footer_styled_ranges,
+        };
+        if (this._selectedOv._templateOverlayId) cardPreserved._templateOverlayId = this._selectedOv._templateOverlayId;
+        const cleanCardDefaults = (typeof window !== 'undefined' && typeof window.ReelsOverlay?.createTextCardOverlay === 'function')
+            ? window.ReelsOverlay.createTextCardOverlay({})
+            : {};
+        delete cleanCardDefaults.id;
+        delete cleanCardDefaults.type;
+        delete cleanCardDefaults.x;
+        delete cleanCardDefaults.y;
+        delete cleanCardDefaults.start;
+        delete cleanCardDefaults.end;
+        delete cleanCardDefaults.title_text;
+        delete cleanCardDefaults.body_text;
+        delete cleanCardDefaults.footer_text;
+        delete cleanCardDefaults.title_styled_ranges;
+        delete cleanCardDefaults.body_styled_ranges;
+        delete cleanCardDefaults.footer_styled_ranges;
+        cleanCardDefaults.card_enabled = true;
+        cleanCardDefaults.card_border_sides = 'all';
+        cleanCardDefaults.card_feather_enabled = false;
+        cleanCardDefaults.body_follow_title = false;
+        cleanCardDefaults.card_brush = false;
+        cleanCardDefaults.title_bg_brush = false;
+        cleanCardDefaults.body_bg_brush = false;
+        cleanCardDefaults.footer_bg_brush = false;
+        cleanCardDefaults.auto_color_rules = [];
+        cleanCardDefaults.auto_color_targets = null;
+
+        Object.assign(this._selectedOv, cleanCardDefaults, JSON.parse(JSON.stringify(templates[name])), cardPreserved);
         this._syncFromOverlay(this._selectedOv);
         
         const applyAllCheckbox = this.container.querySelector('#rop-card-apply-all');

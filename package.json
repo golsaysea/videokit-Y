@@ -1,6 +1,6 @@
 {
   "name": "videokit",
-  "version": "4.7.25",
+  "version": "4.7.26-beta",
   "description": "视频工具包-批量：音频生成-reels视频制作-多媒体转换",
   "author": {
     "name": "TimCode",
@@ -9,7 +9,8 @@
   "main": "electron/main.js",
   "bin": {
     "videokit-cli": "bin/videokit-cli.cjs",
-    "videokit-web": "bin/videokit-web-server.cjs"
+    "videokit-web": "bin/videokit-web-server.cjs",
+    "videokit-mcp": "bin/videokit-mcp-server.cjs"
   },
   "scripts": {
     "dev": "vite",

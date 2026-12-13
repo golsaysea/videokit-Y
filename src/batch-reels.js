@@ -1474,6 +1474,7 @@ function _initReelsModule() {
     // ═══ 预览窗口缩放/平移初始化 ═══
     _initPreviewZoomPan();
     _initReelsExportDefaults();
+    reelsSyncClickAutoplayControlsUI();
     _initReelsIntroInput();
     _reelsUpdateLastOutputUI('');
     _reelsUpdateExportProgressUI(0, 0);
@@ -2824,6 +2825,8 @@ function reelsApplyAnimationPreset(silent = false) {
     }
 
     _persistSubtitleStyleByScope(_readStyleFromUI());
+    if (typeof _syncTasksToActiveTab === 'function') { try { _syncTasksToActiveTab(); } catch (_) {} }
+    if (typeof _batchAutoSave === 'function') { try { _batchAutoSave({ skipSync: true }); } catch (_) {} }
     reelsRefreshAnimationParameterAvailability();
     reelsUpdatePreview();
 }
@@ -3114,6 +3117,9 @@ async function reelsApplyFontPreset(silent = false) {
     set('reels-font-weight', targetPresetWeight);
     reelsSyncWeightToBold();
 
+    _persistSubtitleStyleByScope(_readStyleFromUI());
+    if (typeof _syncTasksToActiveTab === 'function') { try { _syncTasksToActiveTab(); } catch (_) {} }
+    if (typeof _batchAutoSave === 'function') { try { _batchAutoSave({ skipSync: true }); } catch (_) {} }
     reelsUpdatePreview();
 }
 
@@ -3220,27 +3226,141 @@ function _resolveSubtitleStyleForTaskBase(task) {
     return _cloneSubtitleStyle(globalStyle) || _readStyleFromUI();
 }
 
+function _markBatchTabsDirtyForSubtitleTasks(tasks) {
+    if (typeof _batchTableState === 'undefined' || !Array.isArray(_batchTableState?.tabs)) return;
+    const tabIds = new Set((Array.isArray(tasks) ? tasks : []).map(t => t?._batchTabId).filter(Boolean));
+    for (const tab of _batchTableState.tabs) {
+        if (!tab) continue;
+        if (tabIds.has(tab.id)) {
+            tab._dirty = true;
+            if (!tab._fromSealedTemplate && (tab.libraryTemplateId || tab._isLiveProject || (tab.tasks && tab.tasks.length))) {
+                tab._libraryDirty = true;
+            }
+        }
+    }
+}
+
+function _collectCurrentTabSubtitleTasks() {
+    const allTasks = (_reelsState.tasks || []).filter(Boolean);
+    const task = _getSelectedTask() || allTasks[0] || null;
+    if (!task) return [];
+    if (task._batchTabId) {
+        const sameTab = allTasks.filter(t => t && t._batchTabId === task._batchTabId);
+        if (sameTab.length > 0) return sameTab;
+    }
+    return _getCurrentReelsGroupTasks();
+}
+
 function _persistSubtitleStyleByScope(style) {
     const safeStyle = _cloneSubtitleStyle(style || _readStyleFromUI());
     if (!safeStyle) return;
     const scope = _getSubtitleStyleScope();
     if (scope === 'all') {
         _reelsState.globalSubtitleStyle = safeStyle;
-        for (const t of (_reelsState.tasks || [])) {
+        const mainTasks = (_reelsState.tasks || []).filter(Boolean);
+        for (const t of mainTasks) {
             t.subtitleStyle = _cloneSubtitleStyle(safeStyle);
+            t._subtitlePreset = '';
+        }
+        if (typeof _batchTableState !== 'undefined' && Array.isArray(_batchTableState?.tabs)) {
+            for (const tab of _batchTableState.tabs) {
+                if (!tab || !Array.isArray(tab.tasks)) continue;
+                let touched = false;
+                for (const bt of tab.tasks) {
+                    if (!bt) continue;
+                    bt.subtitleStyle = _cloneSubtitleStyle(safeStyle);
+                    bt._subtitlePreset = '';
+                    touched = true;
+                }
+                if (touched) {
+                    tab._dirty = true;
+                    if (!tab._fromSealedTemplate && (tab.libraryTemplateId || tab._isLiveProject || tab.tasks.length)) {
+                        tab._libraryDirty = true;
+                    }
+                }
+            }
         }
         return;
     }
     const task = _getSelectedTask();
     if (!task) return;
-    if (scope === 'folder') {
-        for (const queueTask of _getCurrentReelsGroupTasks()) {
+    if (scope === 'folder' || scope === 'tab') {
+        const targets = scope === 'tab' ? _collectCurrentTabSubtitleTasks() : _getCurrentReelsGroupTasks();
+        for (const queueTask of targets) {
             queueTask.subtitleStyle = _cloneSubtitleStyle(safeStyle);
+            queueTask._subtitlePreset = '';
         }
+        _markBatchTabsDirtyForSubtitleTasks(targets);
         return;
     }
     task.subtitleStyle = safeStyle;
+    task._subtitlePreset = '';
+    _markBatchTabsDirtyForSubtitleTasks([task]);
 }
+
+let _isSyncingUnifiedScopeValues = false;
+function reelsSyncAllStyleScopeValues(targetScope, sourceId = '') {
+    if (_isSyncingUnifiedScopeValues || typeof document === 'undefined') return;
+    const valid = ['task', 'tab', 'folder', 'all'];
+    const normalized = valid.includes(targetScope) ? targetScope : 'folder';
+    const shouldSync = normalized !== 'task';
+    _isSyncingUnifiedScopeValues = true;
+    try {
+        for (const selId of ['reels-style-scope', 'rop-style-scope', 'rdp-style-scope', 'rsp-style-scope', 'rip-style-scope']) {
+            if (selId === sourceId) continue;
+            const el = document.getElementById(selId);
+            if (!el) continue;
+            const hasOpt = Array.from(el.options || []).some(o => o.value === normalized);
+            el.value = hasOpt ? normalized : (normalized === 'tab' ? 'folder' : normalized);
+        }
+        _reelsState.lastSubtitleStyleScope = normalized;
+        for (const chkId of ['rop-card-apply-all', 'rop-scroll-apply-all', 'rop-decor-apply-all', 'rdp-apply-all', 'rsp-apply-all', 'rip-apply-all']) {
+            const chk = document.getElementById(chkId);
+            if (chk) chk.checked = shouldSync;
+        }
+        _reelsState.decorPanel?._updateScopeQuickUI?.();
+        _reelsState.stickerPanel?._updateScopeQuickUI?.();
+        _reelsState.introPanel?._updateScopeQuickUI?.();
+        if (typeof reelsUpdateActiveFolderBar === 'function') reelsUpdateActiveFolderBar();
+    } finally {
+        _isSyncingUnifiedScopeValues = false;
+    }
+}
+window.reelsSyncAllStyleScopeValues = reelsSyncAllStyleScopeValues;
+
+function reelsSetUnifiedStyleScope(targetScope, options = {}) {
+    const valid = ['task', 'tab', 'folder', 'all'];
+    const nextScope = valid.includes(targetScope) ? targetScope : 'folder';
+    const subScopeEl = typeof document !== 'undefined' ? document.getElementById('reels-style-scope') : null;
+    if (subScopeEl) {
+        const hasOpt = Array.from(subScopeEl.options || []).some(o => o.value === nextScope);
+        subScopeEl.value = hasOpt ? nextScope : (nextScope === 'tab' ? 'folder' : nextScope);
+    }
+    reelsSyncAllStyleScopeValues(nextScope, '');
+    if (nextScope === 'all') {
+        _persistSubtitleStyleByScope(_readStyleFromUI());
+        if (_reelsState.overlayPanel?._selectedOv) {
+            _reelsState.overlayPanel._syncOverlayStyleToScopeTasks(_reelsState.overlayPanel._selectedOv, { immediate: true });
+        }
+        _reelsState.decorPanel?._syncDecorStackToScopeTasks?.({ structuralChange: false });
+        _reelsState.stickerPanel?._syncStickerStackToScopeTasks?.({ structuralChange: false });
+        _reelsState.introPanel?._syncIntroStackToScopeTasks?.({ structuralChange: false });
+        if (typeof _syncTasksToActiveTab === 'function') { try { _syncTasksToActiveTab({ forceAllTabs: true }); } catch (_) {} }
+        if (typeof _batchAutoSave === 'function') { try { _batchAutoSave({ skipSync: true }); } catch (_) {} }
+    }
+    if (options.toast !== false && typeof showToast === 'function') {
+        const labelMap = {
+            task: '📄 已统一全部面板为：仅当前任务',
+            tab: '📑 已统一全部面板为：当前标签页同步',
+            folder: '📂 已统一全部面板为：当前分组/队列同步（组间独立）',
+            all: '🌐 已统一全部面板为：全部已打开队列/标签统一同步',
+        };
+        showToast(labelMap[nextScope] || labelMap.folder, 'success', 3200);
+    }
+    reelsUpdatePreview();
+    return nextScope;
+}
+window.reelsSetUnifiedStyleScope = reelsSetUnifiedStyleScope;
 
 function reelsOnStyleApplyScopeChange() {
     const nextScope = _getSubtitleStyleScope();
@@ -3260,6 +3380,12 @@ function reelsOnStyleApplyScopeChange() {
         }
     }
     _reelsState.lastSubtitleStyleScope = nextScope;
+    reelsSyncAllStyleScopeValues(nextScope, 'reels-style-scope');
+    if (nextScope === 'all') {
+        _persistSubtitleStyleByScope(_readStyleFromUI());
+        if (typeof _syncTasksToActiveTab === 'function') { try { _syncTasksToActiveTab({ forceAllTabs: true }); } catch (_) {} }
+        if (typeof _batchAutoSave === 'function') { try { _batchAutoSave({ skipSync: true }); } catch (_) {} }
+    }
     const style = _resolveSubtitleStyleForTask(_getSelectedTask());
     if (style) _writeStyleToUI(style);
     reelsUpdatePreview();
@@ -5174,6 +5300,8 @@ window.reelsApplyTextBackingPreset = function(styleId) {
     if (typeof _persistSubtitleStyleByScope === 'function') {
         _persistSubtitleStyleByScope(_readStyleFromUI());
     }
+    if (typeof _syncTasksToActiveTab === 'function') { try { _syncTasksToActiveTab(); } catch (_) {} }
+    if (typeof _batchAutoSave === 'function') { try { _batchAutoSave({ skipSync: true }); } catch (_) {} }
     if (typeof window.reelsSaveHistory === 'function') {
         window.reelsSaveHistory();
     }
@@ -12963,6 +13091,8 @@ function _renderTaskList(options = {}) {
 
     if (tasks.length === 0) {
         _updateToggleAllGroupsBtnUI();
+    reelsUpdateActiveFolderBar();
+    reelsSyncClickAutoplayControlsUI();
         const hint = workMode === 'srt'
             ? '添加背景素材 + 配音 + SRT，支持拖拽和文件夹导入；同名自动配对。'
             : workMode === 'dubbed_text'
@@ -13156,7 +13286,7 @@ function _renderTaskList(options = {}) {
                  draggable="true" data-task-idx="${i}"
                  ondragstart="reelsTaskDragStart(event, ${i})"
                  ondragend="reelsTaskDragEnd(event)"
-                 onclick="reelsSelectTask(${i}, {autoplay:true})"
+                 onclick="reelsSelectTask(${i}, {fromTaskClick:true})"
                  title="${escapeTaskText(displayName)}${task.versionTag ? ` [版本: ${escapeTaskText(task.versionTag)}]` : ''}${task.exportName && task.fileName ? `\n内部任务名：${escapeTaskText(task.fileName)}` : ''}"
                  style="display:flex; align-items:center; gap:4px; padding:5px 6px; margin-bottom:2px;
                         border-radius:5px; cursor:pointer; transition:background .12s, opacity .15s;
@@ -13187,6 +13317,8 @@ function _renderTaskList(options = {}) {
     });
 
     _updateToggleAllGroupsBtnUI();
+    reelsUpdateActiveFolderBar();
+    reelsSyncClickAutoplayControlsUI();
 
     if (options && options.preserveScroll) {
         container.scrollTop = prevScrollTop;
@@ -13234,18 +13366,33 @@ function reelsUpdateActiveFolderBar() {
     const status = typeof window.reelsGetWorkspaceLibraryStatus === 'function'
         ? window.reelsGetWorkspaceLibraryStatus()
         : null;
-    if (!status || !status.folderId) {
+    const distinctOpenTabs = new Set((_reelsState.tasks || []).map(t => t?._batchTabId).filter(Boolean));
+    const multiTabOpen = (status?.openTabCount || distinctOpenTabs.size) > 1;
+    if ((!status || !status.folderId) && !multiTabOpen) {
         bar.style.display = 'none';
         bar.innerHTML = '';
         return;
     }
-    const label = status.folderPath || '主工程区';
-    const scopeHint = `${status.openTabCount || 0} 个标签`;
+    const curScope = typeof _getSubtitleStyleScope === 'function' ? _getSubtitleStyleScope() : 'folder';
+    const isAllSync = curScope === 'all';
+    const scopeBtnHtml = multiTabOpen
+        ? `<button type="button" class="btn" id="reels-multi-tab-scope-btn" style="padding:1px 6px;font-size:10px;background:${isAllSync ? 'rgba(14,165,233,0.28)' : 'rgba(148,163,184,0.16)'};color:${isAllSync ? '#bae6fd' : '#cbd5e1'};border:1px solid ${isAllSync ? 'rgba(56,189,248,0.65)' : 'rgba(148,163,184,0.35)'};border-radius:4px;cursor:pointer;flex-shrink:0;font-weight:600;" onclick="window.reelsSetUnifiedStyleScope?.('${isAllSync ? 'folder' : 'all'}')" title="${isAllSync ? '当前：跨所有标签统一同步字幕与覆层样式（点击切回各分组独立）' : '当前：各标签分组独立样式（点击一键开启所有标签跨组统一同步）'}">${isAllSync ? '🌐 跨组同步中' : '📂 分组独立'}</button>`
+        : '';
     bar.style.display = 'flex';
-    bar.innerHTML = `
-        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;" title="当前实时工程文件夹：${_escapeReelsTaskText(label)}">🗂️ <b>${_escapeReelsTaskText(label)}</b> · ${scopeHint} <span style="color:#6ee7b7;font-size:10px;">· 🟢实时保存</span></span>
-        <button type="button" class="btn" style="padding:1px 6px;font-size:10px;background:rgba(16,185,129,0.24);color:#d1fae5;border:1px solid rgba(52,211,153,0.45);border-radius:4px;cursor:pointer;flex-shrink:0;" onclick="typeof window.openProjectLibrary==='function'?window.openProjectLibrary():openTemplateLibrary()" title="在实时工程项目中查看缩略图、新建文件夹与空白标签">🗂️ 工程项目</button>
-    `;
+    if (status && status.folderId) {
+        const label = status.folderPath || '主工程区';
+        const scopeHint = `${status.openTabCount || 0} 个标签`;
+        bar.innerHTML = `
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;" title="当前实时工程文件夹：${_escapeReelsTaskText(label)}">🗂️ <b>${_escapeReelsTaskText(label)}</b> · ${scopeHint} <span style="color:#6ee7b7;font-size:10px;">· 🟢实时保存</span></span>
+            ${scopeBtnHtml}
+            <button type="button" class="btn" style="padding:1px 6px;font-size:10px;background:rgba(16,185,129,0.24);color:#d1fae5;border:1px solid rgba(52,211,153,0.45);border-radius:4px;cursor:pointer;flex-shrink:0;" onclick="typeof window.openProjectLibrary==='function'?window.openProjectLibrary():openTemplateLibrary()" title="在实时工程项目中查看缩略图、新建文件夹与空白标签">🗂️ 工程项目</button>
+        `;
+    } else {
+        bar.innerHTML = `
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">📑 已同时打开 <b>${distinctOpenTabs.size}</b> 个标签分组</span>
+            ${scopeBtnHtml}
+        `;
+    }
 }
 window.reelsUpdateActiveFolderBar = reelsUpdateActiveFolderBar;
 
@@ -13859,10 +14006,71 @@ function reelsSelectTask(idx, options = {}) {
         window.reelsRestoreMissingCloudStickers([task]).catch(() => {});
     }
     // V2 预览有独立时钟；播放中切换任务时也必须清掉旧任务进度。
-    window.ReelsPreviewV2?.resetForTaskSwitch?.({ autoplay: options.autoplay === true });
+    const resolvedAutoplay = typeof options.autoplay === 'boolean'
+        ? options.autoplay
+        : (options.fromTaskClick ? reelsIsClickAutoplayEnabled() : undefined);
+    window.ReelsPreviewV2?.resetForTaskSwitch?.(
+        typeof resolvedAutoplay === 'boolean' ? { autoplay: resolvedAutoplay } : {}
+    );
     if (playBtn) playBtn.textContent = '▶️';
-    if (options.autoplay === true && !window.ReelsPreviewV2?.isOpen?.()) reelsTogglePlay();
+    if (!window.ReelsPreviewV2?.isOpen?.()) {
+        if (resolvedAutoplay === true) {
+            reelsTogglePlay();
+        } else if (resolvedAutoplay === false) {
+            const vEl = document.getElementById('reels-preview-video');
+            const aEl = document.getElementById('reels-preview-audio');
+            const hEl = document.getElementById('reels-preview-hook-video');
+            const cEl = document.getElementById('reels-preview-contentvideo');
+            for (const mEl of [vEl, aEl, hEl, cEl, _reelsState.previewFadeVideo, _reelsState._bgmAudioEl, _reelsState._ambientAudioEl, _reelsState._introAudioEl]) {
+                if (mEl && typeof mEl.pause === 'function') {
+                    try { mEl.pause(); } catch (_) {}
+                }
+            }
+        }
+    }
 }
+
+const REELS_CLICK_AUTOPLAY_KEY = 'videokit_reels_click_autoplay';
+function reelsIsClickAutoplayEnabled() {
+    try {
+        if (typeof localStorage?.getItem === 'function') {
+            const raw = localStorage.getItem(REELS_CLICK_AUTOPLAY_KEY);
+            if (raw === '0' || raw === 'false') return false;
+            if (raw === '1' || raw === 'true') return true;
+        }
+    } catch (_) {}
+    const mainChk = typeof document !== 'undefined' ? document.getElementById('reels-click-autoplay') : null;
+    if (mainChk) return Boolean(mainChk.checked);
+    return true;
+}
+window.reelsIsClickAutoplayEnabled = reelsIsClickAutoplayEnabled;
+
+function reelsSyncClickAutoplayControlsUI() {
+    if (typeof document === 'undefined') return;
+    const enabled = reelsIsClickAutoplayEnabled();
+    for (const id of ['reels-click-autoplay', 'reels-tasklist-click-autoplay']) {
+        const el = document.getElementById(id);
+        if (el) el.checked = enabled;
+    }
+    if (typeof document.querySelectorAll === 'function') {
+        document.querySelectorAll('[data-role="click-autoplay"]').forEach(el => {
+            el.checked = enabled;
+        });
+    }
+}
+window.reelsSyncClickAutoplayControlsUI = reelsSyncClickAutoplayControlsUI;
+
+function reelsSetClickAutoplayEnabled(enabled) {
+    const next = Boolean(enabled);
+    try {
+        if (typeof localStorage?.setItem === 'function') {
+            localStorage.setItem(REELS_CLICK_AUTOPLAY_KEY, next ? '1' : '0');
+        }
+    } catch (_) {}
+    reelsSyncClickAutoplayControlsUI();
+    return next;
+}
+window.reelsSetClickAutoplayEnabled = reelsSetClickAutoplayEnabled;
 
 function _resetPreviewAfterTasksCleared() {
     _reelsState.selectedIdx = -1;
@@ -15293,6 +15501,8 @@ function reelsLoadPreset(silent = false) {
         for (const task of targets) task._subtitlePreset = '';
         // Apply saved colors to the model before requesting either preview renderer.
         _persistSubtitleStyleByScope(_readStyleFromUI());
+        if (typeof _syncTasksToActiveTab === 'function') { try { _syncTasksToActiveTab(); } catch (_) {} }
+        if (typeof _batchAutoSave === 'function') { try { _batchAutoSave({ skipSync: true }); } catch (_) {} }
         reelsUpdatePreview();
     }
 }

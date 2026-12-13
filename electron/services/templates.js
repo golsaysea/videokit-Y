@@ -71,7 +71,16 @@ function createLibraryStore({ dirName, idPrefix = 'tpl_', entityLabel = '模板'
     const itemFileRegex = new RegExp(`^${idPrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[a-zA-Z0-9._-]+\\.json$`);
 
     function getDir() {
-        const dir = path.join(app.getPath('userData'), dirName);
+        let baseUserData = '';
+        try {
+            if (app && typeof app.getPath === 'function') {
+                baseUserData = app.getPath('userData');
+            }
+        } catch (_) {}
+        if (!baseUserData) {
+            baseUserData = process.env.VIDEOKIT_DATA_DIR || sharedProfile.getPrimarySharedProfileDir();
+        }
+        const dir = path.join(baseUserData, dirName);
         if (!fs.existsSync(dir)) {
             fs.mkdirSync(dir, { recursive: true });
         }
@@ -79,6 +88,9 @@ function createLibraryStore({ dirName, idPrefix = 'tpl_', entityLabel = '模板'
     }
 
     function getAllDirs() {
+        if (process.env.VIDEOKIT_TEST_PROFILE === '1' && process.env.VIDEOKIT_DATA_DIR) {
+            return [getDir()];
+        }
         const dirs = typeof getCandidateDirs === 'function' ? getCandidateDirs() : [];
         return (Array.isArray(dirs) && dirs.length) ? dirs : [getDir()];
     }
@@ -707,7 +719,12 @@ const liveProjectStore = createLibraryStore({
             const dirs = sharedProfile.getCandidateLiveProjectDirs();
             if (Array.isArray(dirs) && dirs.length) return dirs;
         }
-        return [path.join(app.getPath('userData'), 'videokit-live-projects')];
+        let fallbackRoot = '';
+        try {
+            if (app && typeof app.getPath === 'function') fallbackRoot = app.getPath('userData');
+        } catch (_) {}
+        if (!fallbackRoot) fallbackRoot = process.env.VIDEOKIT_DATA_DIR || sharedProfile.getPrimarySharedProfileDir();
+        return [path.join(fallbackRoot, 'videokit-live-projects')];
     },
 });
 

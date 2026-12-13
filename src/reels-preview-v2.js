@@ -407,6 +407,7 @@
                     <button class="rpv2-icon-btn" data-action="play" title="播放/暂停">▶</button>
                     <div class="rpv2-time" data-role="time">00:00/00:00</div>
                     <input class="rpv2-seek" data-role="seek" type="range" min="0" max="1000" value="0" step="1">
+                    <label class="rpv2-check" title="点击左侧任务列表中的视频时是否自动开始播放（关闭后点击任务仅切换首帧不自动播放）"><input data-role="click-autoplay" type="checkbox" checked>自动播放</label>
                     <label class="rpv2-check" title="循环播放"><input data-role="loop" type="checkbox" checked>循环</label>
                     <label class="rpv2-check" title="预览与导出字幕总开关：关闭后，导出的视频也不会带字幕"><input data-role="subs" type="checkbox" checked>字幕(关闭=导出不带)</label>
                     <label class="rpv2-check" title="预览与导出覆层总开关：关闭后，导出的视频也不会带普通覆层（不影响点缀、小图标与开场）"><input data-role="overlays" type="checkbox" checked>覆层(关闭=导出不带)</label>
@@ -486,6 +487,24 @@
         root.querySelector('[data-role="seek"]').addEventListener('input', onSeekInput);
         root.querySelector('[data-role="seek"]').addEventListener('pointerdown', () => { state.dragSeek = true; });
         root.querySelector('[data-role="seek"]').addEventListener('pointerup', () => { state.dragSeek = false; });
+        const clickAutoplayEl = root.querySelector('[data-role="click-autoplay"]');
+        if (clickAutoplayEl) {
+            if (typeof window.reelsIsClickAutoplayEnabled === 'function') {
+                clickAutoplayEl.checked = window.reelsIsClickAutoplayEnabled();
+            } else {
+                try {
+                    const raw = localStorage.getItem('videokit_reels_click_autoplay');
+                    clickAutoplayEl.checked = !(raw === '0' || raw === 'false');
+                } catch (_) {}
+            }
+            clickAutoplayEl.addEventListener('change', () => {
+                if (typeof window.reelsSetClickAutoplayEnabled === 'function') {
+                    window.reelsSetClickAutoplayEnabled(clickAutoplayEl.checked);
+                } else {
+                    try { localStorage.setItem('videokit_reels_click_autoplay', clickAutoplayEl.checked ? '1' : '0'); } catch (_) {}
+                }
+            });
+        }
         root.querySelector('[data-role="loop"]').addEventListener('change', syncLoopFlags);
         syncLoopFlags();
         setupPanZoomHandlers();
@@ -4467,7 +4486,7 @@
         // 但让新任务从自己的 0:00 开始。
         resetForTaskSwitch: (options = {}) => {
             if (!state.isOpen) return;
-            const wasPlaying = state.isPlaying || options.autoplay === true;
+            const wasPlaying = typeof options.autoplay === 'boolean' ? options.autoplay : state.isPlaying;
             state.cvSelected = false;
             state.cvDrag = null;
             if (state.recoveryTimer) clearTimeout(state.recoveryTimer);

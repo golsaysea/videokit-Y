@@ -35,6 +35,7 @@ const autoEditService = require('./services/autoEdit');
 const cloudHubService = require('./services/cloud-hub');
 const cloudAssetLibrary = require('./services/cloud-asset-library');
 const royaltyAudioService = require('./services/royaltyAudio');
+const aiDirectorService = require('./services/ai-director');
 const activeAutoEditRequests = new Map();
 const activeBatchCutAsrRequests = new Map();
 
@@ -3810,6 +3811,129 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
             }
             return { message: '删除成功', path: filePath };
         }
+
+        // ==================== AI 制片导演 & 20 宫格预览墙 & MCP 互通 ====================
+        case 'ai-director/catalog': {
+            let hasGeminiKeys = false;
+            try { hasGeminiKeys = (settingsService.loadGeminiKeys() || []).length > 0; } catch (_) {}
+            return {
+                ok: true,
+                ...aiDirectorService.listStyleRecipes(),
+                hasGeminiKeys,
+                mcp: aiDirectorService.getMcpClientConfigSnippet(),
+                pendingHandoffs: aiDirectorService.listPendingAiHandoffProjects(),
+            };
+        }
+
+        case 'ai-director/scan-materials':
+            return {
+                ok: true,
+                ...(await aiDirectorService.scanMaterials(data || {})),
+            };
+
+        case 'ai-director/create-batch':
+            return await aiDirectorService.createDifferentiatedPrayerBatch(data || {});
+
+        case 'ai-director/swap-style': {
+            const updatedTask = aiDirectorService.swapSingleTaskStyleRecipe(data.task, data || {});
+            return { ok: true, task: updatedTask };
+        }
+
+        case 'ai-director/inspect-qa': {
+            const targetTasks = Array.isArray(data?.tasks) ? data.tasks : [];
+            const qaSummary = aiDirectorService.inspectAndHealBatchTasks(targetTasks);
+            return { ok: true, qaSummary, tasks: targetTasks };
+        }
+
+        case 'ai-director/save-live-project':
+            return {
+                ok: true,
+                ...aiDirectorService.saveBatchToLiveProjects(data?.projectName, data?.tasks || [], data || {}),
+            };
+
+        case 'ai-director/pending-handoffs':
+            return {
+                ok: true,
+                ...aiDirectorService.listPendingAiHandoffProjects(),
+            };
+
+        case 'ai-director/load-handoff': {
+            if (!data?.id) throw new Error('缺少待审工程 ID');
+            const proj = templateService.getLiveProject(data.id);
+            const rawTasks = Array.isArray(proj?.projectData?.tasks) && proj.projectData.tasks.length > 0
+                ? proj.projectData.tasks
+                : (Array.isArray(proj?.projectData?.tabs?.[0]?.tasks) ? proj.projectData.tabs[0].tasks : []);
+            const tasks = JSON.parse(JSON.stringify(rawTasks));
+            // Hydrate lightweight JPEG preview keyframes for external MCP deliveries if absent
+            for (let i = 0; i < tasks.length; i++) {
+                const t = tasks[i];
+                if (!t._aiDirectorMeta) t._aiDirectorMeta = { slotNumber: i + 1 };
+                if (!t._aiDirectorMeta.thumbDataUrl && t.videoPath && fs.existsSync(t.videoPath)) {
+                    try {
+                        const prof = await aiDirectorService.probeMaterialVisualProfile(t.videoPath, { includeThumbnail: true });
+                        t._aiDirectorMeta.thumbDataUrl = prof.thumbDataUrl || '';
+                        t._aiDirectorMeta.materialBrightness = t._aiDirectorMeta.materialBrightness || prof.brightnessClass;
+                        t._aiDirectorMeta.materialCenterLuma = t._aiDirectorMeta.materialCenterLuma ?? prof.centerBoxLuma;
+                    } catch (_) {}
+                }
+            }
+            const qaSummary = aiDirectorService.inspectAndHealBatchTasks(tasks);
+            return {
+                ok: true,
+                id: proj.id,
+                name: proj.name,
+                qaSummary,
+                tasks,
+            };
+        }
+
+        case 'ai-director/export-manifest':
+            return {
+                ok: true,
+                ...aiDirectorService.exportSheetManifestFiles(data?.tasks || [], data?.outputDir, data?.baseFileName),
+            };
+
+        case 'ai-director/contact-sheet':
+            return await aiDirectorService.buildPreviewContactSheet(data?.frames || [], data?.outputPath || '');
+
+        case 'ai-director/chat':
+            return await aiDirectorService.chatWithAiDirector(data || {});
+
+        case 'ai-director/create-multi-set':
+            return await aiDirectorService.createMultiSetBatch(data || {});
+
+        case 'ai-director/save-multi-set':
+            return {
+                ok: true,
+                ...aiDirectorService.saveMultiSetToLiveProjects(data?.projectName, data?.sets || [], data || {}),
+            };
+
+        case 'ai-director/scan-audio-pack':
+            return await aiDirectorService.scanAudioPack(data?.audioFolderPath, data || {});
+
+        case 'ai-director/imitate-screenshot':
+            return await aiDirectorService.imitateStyleFromScreenshot(data || {});
+
+        case 'ai-director/memory/get':
+            return { ok: true, memory: aiDirectorService.loadAiDirectorMemory() };
+
+        case 'ai-director/memory/train-style':
+            return aiDirectorService.trainAiDirectorStyle(data || {});
+
+        case 'ai-director/memory/train-rule':
+            return aiDirectorService.trainAiDirectorRule(data?.rule, data?.category);
+
+        case 'ai-director/memory/train-viral':
+            return aiDirectorService.trainAiDirectorViralBenchmark(data || {});
+
+        case 'ai-director/memory/delete':
+            return aiDirectorService.deleteAiDirectorMemoryItem(data || {});
+
+        case 'ai-director/memory/export':
+            return { ok: true, pack: aiDirectorService.exportAiDirectorKnowledgePack() };
+
+        case 'ai-director/memory/import':
+            return aiDirectorService.importAiDirectorKnowledgePack(data?.pack, data?.merge !== false);
 
         default:
             throw new Error(`未知接口: ${ep}`);

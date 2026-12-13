@@ -433,7 +433,10 @@ function _syncGroupedProjectionToTabs(activeTasks, forceAllTabs = false) {
     const subStyleScope = document.getElementById('reels-style-scope')?.value || '';
     const ovStyleScope = document.getElementById('rop-style-scope')?.value || '';
     const rdpStyleScope = document.getElementById('rdp-style-scope')?.value || '';
-    const syncAllBecauseGlobalScope = forceAllTabs || subStyleScope === 'all' || ovStyleScope === 'all' || rdpStyleScope === 'all';
+    const rspStyleScope = document.getElementById('rsp-style-scope')?.value || '';
+    const ripStyleScope = document.getElementById('rip-style-scope')?.value || '';
+    const bgSyncAllQueue = Boolean(document.getElementById('reels-bg-sync-all-queue')?.checked);
+    const syncAllBecauseGlobalScope = forceAllTabs || subStyleScope === 'all' || ovStyleScope === 'all' || rdpStyleScope === 'all' || rspStyleScope === 'all' || ripStyleScope === 'all' || bgSyncAllQueue;
     // A task may have just arrived from another workflow while the external
     // queue is a merged projection.  Include every group present in that queue,
     // not only the groups that were part of the older projection snapshot.
@@ -1657,9 +1660,30 @@ function _resolveCleanCloudFallbackLabel(projItem = {}, dlData = null) {
     return projItem?.date ? `${projItem.date}_云端工程` : '云端工程';
 }
 
+function _collectWorkspaceTaskMatchFingerprints() {
+    const fps = new Set();
+    const collectFromTask = (task) => {
+        if (!task || typeof task !== 'object') return;
+        const rawAud = String(task.audioPath || task.voicePath || task._cloudAudioMissing || task._cloudVoicePathMissing || '').trim();
+        if (rawAud && !/^(?:data|blob|https?):/i.test(rawAud)) {
+            const base = rawAud.replace(/\\/g, '/').split('/').pop().trim().toLowerCase();
+            if (base && base.length >= 6) fps.add(`aud:${base}`);
+        }
+        const seg0 = Array.isArray(task.segments) && task.segments[0]?.text ? String(task.segments[0].text) : '';
+        const rawTxt = String(seg0 || task.ttsText || task.aiScript || task.txtContent || '').trim();
+        const normTxt = rawTxt.toLowerCase().replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+        if (normTxt.length >= 14) fps.add(`txt:${normTxt.slice(0, 56)}`);
+    };
+    for (const tab of (_batchTableState.tabs || [])) {
+        for (const t of (tab?.tasks || [])) collectFromTask(t);
+    }
+    for (const t of (window._reelsState?.tasks || [])) collectFromTask(t);
+    return fps;
+}
+
 function _findExistingTabsForCloudEntry(projItem = {}) {
     const rawUrl = String(projItem?.url || projItem?.drive_url || '').trim();
-    const cloudKey = _extractCloudSourceKey(rawUrl);
+    const cloudKey = String(projItem?.key || _extractCloudSourceKey(rawUrl) || '').trim();
     const title = String(projItem?.title || '').trim();
     const shortTitle = title.replace(/^\d{4}-\d{2}-\d{2}[_\s-]+/, '').trim();
     const dateTitle = [projItem?.date, projItem?.title].filter(Boolean).join('_').trim();
@@ -1670,13 +1694,25 @@ function _findExistingTabsForCloudEntry(projItem = {}) {
     const tabs = _batchTableState.tabs || [];
     const matchedTabs = tabs.filter(tab => {
         if (!tab) return false;
-        if (tabs.length === 1 && _isBatchTabEmpty(tab) && !tab.cloudKey) return false;
-        if (cloudKey && tab.cloudKey && tab.cloudKey === cloudKey) return true;
+        if (tabs.length === 1 && _isBatchTabEmpty(tab) && !tab.cloudKey && !tab.copiedFromCloudKey) return false;
+        if (cloudKey && ((tab.cloudKey && tab.cloudKey === cloudKey) || (tab.copiedFromCloudKey && tab.copiedFromCloudKey === cloudKey))) return true;
         const tabName = _normalizeTabCompareName(tab.name);
         const origName = _normalizeTabCompareName(tab.cloudOriginalName);
         return Boolean((tabName && nameSet.has(tabName)) || (origName && nameSet.has(origName)));
     });
-    return { matchedTabs, cloudKey, rawUrl };
+    let fingerprintMatched = false;
+    if (matchedTabs.length === 0 && Array.isArray(projItem?.sample_fingerprints) && projItem.sample_fingerprints.length > 0) {
+        const wsFps = _collectWorkspaceTaskMatchFingerprints();
+        if (wsFps.size > 0) {
+            let hits = 0;
+            for (const fp of projItem.sample_fingerprints) {
+                if (wsFps.has(fp)) hits++;
+            }
+            const minNeeded = Number(projItem.total_tasks || 0) === 1 ? 1 : Math.min(2, projItem.sample_fingerprints.length);
+            if (hits >= minNeeded) fingerprintMatched = true;
+        }
+    }
+    return { matchedTabs, fingerprintMatched, cloudKey, rawUrl };
 }
 
 /**
@@ -2517,6 +2553,14 @@ function _applyImportedTabsToState(importedTabs, normalizedData, options = {}) {
                 modeEl.value = nextMode;
                 if (typeof window.reelsOnWorkModeChange === 'function') window.reelsOnWorkModeChange();
             }
+            if (normalizedData.exportOpts.subtitleStyleScopeVersion === 2 && normalizedData.exportOpts.subtitleStyleScope) {
+                const nextSubScope = normalizedData.exportOpts.subtitleStyleScope;
+                if (['task', 'tab', 'folder', 'all'].includes(nextSubScope)) {
+                    const scopeEl = document.getElementById('reels-style-scope');
+                    if (scopeEl) scopeEl.value = nextSubScope;
+                    window._reelsState.lastSubtitleStyleScope = nextSubScope;
+                }
+            }
         }
     }
     if (Array.isArray(normalizedData?.watermarks) && normalizedData.watermarks.length > 0
@@ -2699,7 +2743,8 @@ function _buildTabFromLibraryTemplate(tplData, summary = {}, folderId = '') {
         ? window.ReelsProject.applyProjectData(tplData.projectData)
         : { tasks: tplData?.projectData?.tasks || [], style: tplData?.projectData?.style, exportOpts: tplData?.projectData?.exportOpts, watermarks: tplData?.projectData?.watermarks };
     if (restored.exportOpts && restored.exportOpts.subtitleStyleScopeVersion !== 2) {
-        restored.exportOpts = { ...restored.exportOpts, subtitleStyleScopeVersion: 2, subtitleStyleScope: 'task', subtitleStyleApplyAll: false };
+        const migratedScope = restored.exportOpts.subtitleStyleApplyAll === true ? 'all' : 'folder';
+        restored.exportOpts = { ...restored.exportOpts, subtitleStyleScopeVersion: 2, subtitleStyleScope: migratedScope, subtitleStyleApplyAll: migratedScope === 'all' };
     }
     const cleanName = String(tplData?.name || summary?.name || '未命名工程').trim() || '未命名工程';
     const tplId = String(tplData?.id || summary?.id || '').trim();
@@ -3240,11 +3285,18 @@ async function _syncWorkspaceTabsBackToLibraryFolder(options = {}) {
                 : (typeof window._resolveReelsWatermarksForTask === 'function'
                     ? _normalizeTabWatermarksArray(window._resolveReelsWatermarksForTask(tab.tasks?.[0], tab))
                     : fallbackWatermarks);
+            const curSubScope = document.getElementById('reels-style-scope')?.value || 'folder';
             const projectData = window.ReelsProject.collectProjectData({
                 tasks: tab.tasks || [],
                 backgroundLibrary: window._reelsState?.backgroundLibrary || [],
                 style: globalStyle || {},
-                exportOpts: { ...(window._reelsState?.exportOpts || {}), workMode: document.getElementById('reels-work-mode')?.value || 'srt' },
+                exportOpts: {
+                    ...(window._reelsState?.exportOpts || {}),
+                    workMode: document.getElementById('reels-work-mode')?.value || 'srt',
+                    subtitleStyleScopeVersion: 2,
+                    subtitleStyleScope: curSubScope,
+                    subtitleStyleApplyAll: curSubScope === 'all',
+                },
                 watermarks: tabWatermarks || fallbackWatermarks,
                 selectedIdx: tab.tasks?.length ? 0 : -1,
             });
@@ -3425,7 +3477,8 @@ window.reelsApplySealedTemplate = async function(tplData, options = {}) {
         ? window.ReelsProject.applyProjectData(tplData.projectData)
         : { tasks: tplData.projectData.tasks || [], style: tplData.projectData.style, exportOpts: tplData.projectData.exportOpts, watermarks: tplData.projectData.watermarks };
     if (restored.exportOpts && restored.exportOpts.subtitleStyleScopeVersion !== 2) {
-        restored.exportOpts = { ...restored.exportOpts, subtitleStyleScopeVersion: 2, subtitleStyleScope: 'task', subtitleStyleApplyAll: false };
+        const migratedScope = restored.exportOpts.subtitleStyleApplyAll === true ? 'all' : 'folder';
+        restored.exportOpts = { ...restored.exportOpts, subtitleStyleScopeVersion: 2, subtitleStyleScope: migratedScope, subtitleStyleApplyAll: migratedScope === 'all' };
     }
     const cleanName = String(tplData.name || '模板副本').trim() || '模板副本';
     const tasks = (Array.isArray(restored.tasks) ? restored.tasks : []).map(task => {
@@ -30948,25 +31001,63 @@ function _markCloudEntryAcknowledgedByUser(entry = {}, loc = null) {
     } catch (_) {}
 }
 
-function _hasUserOpenedOrAcknowledgedCloudEntry(entry = {}, loc = null) {
+const _CLOUD_BANNER_SNOOZE_UNTIL_KEY = 'vk_cloud_banner_snooze_until';
+const _CLOUD_BANNER_COOLDOWN_MS = 60 * 60 * 1000; // 1 小时免打扰冷却
+let _cloudStartupBannerHandledThisSession = false;
+
+function _isCloudBannerSnoozed(nowMs = Date.now()) {
+    try {
+        if (typeof localStorage === 'undefined') return false;
+        const until = Number(localStorage.getItem(_CLOUD_BANNER_SNOOZE_UNTIL_KEY) || 0);
+        return Number.isFinite(until) && until > nowMs;
+    } catch (_) {
+        return false;
+    }
+}
+
+function _setCloudBannerSnooze(durationMs = _CLOUD_BANNER_COOLDOWN_MS) {
+    try {
+        if (typeof localStorage === 'undefined') return;
+        const until = Date.now() + Math.max(0, Number(durationMs) || 0);
+        localStorage.setItem(_CLOUD_BANNER_SNOOZE_UNTIL_KEY, String(until));
+    } catch (_) {}
+}
+
+function _hasUserOpenedOrAcknowledgedCloudEntry(entry = {}, loc = null, allLocalItems = null) {
     if (!entry) return true;
-    if (loc && loc.user_opened_at && !_isCloudEntryUpdatedRemotely(entry, loc)) {
+    const isRemotelyUpdated = Boolean(loc && _isCloudEntryUpdatedRemotely(entry, loc));
+    if (loc && !isRemotelyUpdated && (loc.user_opened_at || loc.user_has_in_live_projects)) {
         return true;
     }
     const rawUrl = String(entry?.url || entry?.drive_url || loc?.url || '').trim();
-    if (typeof _findExistingTabsForCloudEntry === 'function') {
+    if (typeof _findExistingTabsForCloudEntry === 'function' && !isRemotelyUpdated) {
         const chk = _findExistingTabsForCloudEntry({ ...entry, ...(loc || {}), url: rawUrl });
-        if (Array.isArray(chk?.matchedTabs) && chk.matchedTabs.length > 0) {
+        if ((Array.isArray(chk?.matchedTabs) && chk.matchedTabs.length > 0) || chk?.fingerprintMatched) {
             return true;
         }
     }
+    const ackMap = _readCloudAckMap();
     const k = _resolveCloudAckKey(entry, loc);
-    if (k) {
-        const map = _readCloudAckMap();
-        if (map[k]) {
-            const curRev = _resolveCloudAckRevision(entry, loc);
-            if (map[k] === curRev || map[k] === '1' || (!entry?.content_hash && !loc?.content_hash)) {
-                return true;
+    if (k && ackMap[k]) {
+        const curRev = _resolveCloudAckRevision(entry, loc);
+        if (ackMap[k] === curRev || ackMap[k] === '1' || (!entry?.content_hash && !loc?.content_hash)) {
+            return true;
+        }
+    }
+    // 若云端文件夹仅改名（content_hash 完全一致），且同哈希的本地条目已被用户打开、存入工程库或确认，也视为本地已有
+    const targetHash = String(entry?.content_hash || loc?.content_hash || '').trim();
+    if (targetHash && Array.isArray(allLocalItems)) {
+        for (const sib of allLocalItems) {
+            if (!sib || sib === loc) continue;
+            if (String(sib.content_hash || '').trim() !== targetHash) continue;
+            if (sib.user_opened_at || sib.user_has_in_live_projects) return true;
+            const sibKey = _resolveCloudAckKey(sib, sib);
+            if (sibKey && ackMap[sibKey]) return true;
+            if (typeof _findExistingTabsForCloudEntry === 'function') {
+                const sibChk = _findExistingTabsForCloudEntry(sib);
+                if ((Array.isArray(sibChk?.matchedTabs) && sibChk.matchedTabs.length > 0) || sibChk?.fingerprintMatched) {
+                    return true;
+                }
             }
         }
     }
@@ -30997,13 +31088,15 @@ window.reelsRefreshCloudUpdateBadgeFromState = async function(cfgOverride = null
         if (!rem) continue;
         const loc = _matchCloudEntryToLocalRegistry(rem, safeLocal);
         if (!loc) {
-            unsyncedEntries.push(rem);
+            if (!_hasUserOpenedOrAcknowledgedCloudEntry(rem, null, safeLocal)) {
+                unsyncedEntries.push(rem);
+            }
         } else if (_isCloudEntryUpdatedRemotely(rem, loc)) {
             updatedEntries.push(rem);
         } else {
             const isNewestBatch = (newestDate && String(rem.date || '').trim() === newestDate) || rem === entries[0];
             const isPrefetchedUnopened = loc.last_action === 'auto_prefetched' || isNewestBatch;
-            if (isPrefetchedUnopened && !_hasUserOpenedOrAcknowledgedCloudEntry(rem, loc)) {
+            if (isPrefetchedUnopened && !_hasUserOpenedOrAcknowledgedCloudEntry(rem, loc, safeLocal)) {
                 unopenedReadyEntries.push(rem);
             }
         }
@@ -31037,6 +31130,7 @@ function _showCloudUpdateNotificationBanner({
     unopenedReadyCount = 0,
     autoCachedNow = 0,
     cfg = {},
+    isStartup = false,
     forceBanner = false,
 } = {}) {
     if (!newestEntry || typeof document === 'undefined' || !document.body) return false;
@@ -31081,11 +31175,15 @@ function _showCloudUpdateNotificationBanner({
     for (const e of (Array.isArray(unopenedReadyEntries) ? unopenedReadyEntries : [])) pushPoolItem(e);
     for (const e of (Array.isArray(unsyncedEntries) ? unsyncedEntries : [])) pushPoolItem(e);
     for (const e of (Array.isArray(updatedEntries) ? updatedEntries : [])) pushPoolItem(e);
-    if (poolCandidates.length === 0) pushPoolItem(newestEntry);
+    const totalCountHint = (Number(unsyncedCount) || 0) + (Number(updatedCount) || 0) + (Number(unopenedReadyCount) || 0);
+    if (poolCandidates.length === 0 && (forceBanner || totalCountHint > 0)) pushPoolItem(newestEntry);
 
     const groupMap = new Map();
     for (const entry of poolCandidates) {
         const loc = matchLocSafe(entry);
+        if (!forceBanner && typeof _hasUserOpenedOrAcknowledgedCloudEntry === 'function' && _hasUserOpenedOrAcknowledgedCloudEntry(entry, loc, localItems)) {
+            continue;
+        }
         const cat = resolveCatSafe(entry, loc);
         if (!groupMap.has(cat.id)) {
             groupMap.set(cat.id, { id: cat.id, name: cat.name, icon: cat.icon, items: [] });
@@ -31093,31 +31191,41 @@ function _showCloudUpdateNotificationBanner({
         groupMap.get(cat.id).items.push({ entry, loc });
     }
     const groups = [...groupMap.values()].filter(g => g.items.length > 0);
-    if (groups.length === 0) return false;
+    if (groups.length === 0) {
+        if (!forceBanner) document.getElementById('vk-cloud-update-banner')?.remove();
+        return false;
+    }
 
     const firstItem = groups[0].items[0];
     const allOpen = groups.every(g => {
         const u = String(g.items[0].entry.url || g.items[0].entry.drive_url || '').trim();
         const chk = _findExistingTabsForCloudEntry({ ...g.items[0].entry, ...(g.items[0].loc || {}), url: u });
-        return chk.matchedTabs.length > 0;
+        return chk.matchedTabs.length > 0 || Boolean(chk.fingerprintMatched);
     });
-    if (allOpen && unsyncedCount === 0 && updatedCount === 0 && unopenedReadyCount === 0 && !forceBanner) {
+    if (allOpen && updatedCount === 0 && !forceBanner) {
         return false;
     }
 
-    const sig = [
-        ...groups.map(g => {
-            const top = g.items[0];
-            return `${g.id}:${top.entry.id || top.entry.url || ''}:${top.entry.date || ''}:${top.entry.content_hash || top.entry.remote_modified || top.entry.updated_at || ''}:${extractIntroNote(top.entry, top.loc)}`;
-        }),
-        unsyncedCount + unopenedReadyCount,
-        updatedCount,
-    ].join('|');
+    const sig = groups.map(g => {
+        const top = g.items[0];
+        const keyOrUrl = top.loc?.key
+            || (typeof _extractCloudSourceKey === 'function' ? _extractCloudSourceKey(top.entry.url || top.entry.drive_url || '') : '')
+            || top.entry.id
+            || top.entry.url
+            || '';
+        const rev = top.entry.content_hash || top.loc?.content_hash || top.entry.date || '';
+        return `${g.id}:${keyOrUrl}:${rev}`;
+    }).join('|');
 
     if (!forceBanner) {
-        try {
-            if (localStorage.getItem('vk_cloud_update_dismissed_sig') === sig) return false;
-        } catch (_) {}
+        if (document.getElementById('vk-cloud-update-banner')) return false;
+        // 开机首次启动允许提示 1 次；之后进入 1 小时冷却期，期间轮询/切窗口/切面板不再打扰
+        if (!isStartup && typeof _isCloudBannerSnoozed === 'function' && _isCloudBannerSnoozed()) {
+            return false;
+        }
+        if (typeof _setCloudBannerSnooze === 'function') {
+            _setCloudBannerSnooze(typeof _CLOUD_BANNER_COOLDOWN_MS === 'number' ? _CLOUD_BANNER_COOLDOWN_MS : 3600000);
+        }
     }
 
     document.getElementById('vk-cloud-update-banner')?.remove();
@@ -31276,8 +31384,9 @@ function _showCloudUpdateNotificationBanner({
         btn.addEventListener('click', () => switchBannerCategory(btn.dataset.catId));
     });
 
-    const dismissBanner = (rememberSig = false) => {
-        if (rememberSig) {
+    const dismissBanner = (snoozeOneHour = false) => {
+        if (snoozeOneHour) {
+            _setCloudBannerSnooze(_CLOUD_BANNER_COOLDOWN_MS);
             try { localStorage.setItem('vk_cloud_update_dismissed_sig', sig); } catch (_) {}
         }
         banner.remove();
@@ -31746,7 +31855,12 @@ window.reelsCheckCloudProjectUpdates = async function(options = {}) {
             const badgeState = await window.reelsRefreshCloudUpdateBadgeFromState(cfg);
             const autoDownloaded = Number(autoSyncRes?.downloaded || 0);
             const unopenedReadyCount = Array.isArray(badgeState.unopenedReadyEntries) ? badgeState.unopenedReadyEntries.length : 0;
-            if ((cfg.auto_check_updates !== false || options.forceBanner) && badgeState.newestEntry && (badgeState.pendingCount > 0 || autoDownloaded > 0 || remoteSingleChanged)) {
+            const isFirstStartupPrompt = reason === 'startup' && !_cloudStartupBannerHandledThisSession;
+            if (reason === 'startup') {
+                _cloudStartupBannerHandledThisSession = true;
+            }
+            const explicitManualForce = Boolean(options.manualForceBanner || (options.forceBanner && reason === 'manual'));
+            if ((cfg.auto_check_updates !== false || explicitManualForce) && badgeState.newestEntry && (badgeState.pendingCount > 0 || explicitManualForce)) {
                 _showCloudUpdateNotificationBanner({
                     newestEntry: badgeState.newestEntry,
                     newestLoc: badgeState.newestLoc,
@@ -31759,7 +31873,8 @@ window.reelsCheckCloudProjectUpdates = async function(options = {}) {
                     unopenedReadyCount,
                     autoCachedNow: autoDownloaded,
                     cfg,
-                    forceBanner: Boolean(options.forceBanner || remoteSingleChanged),
+                    isStartup: isFirstStartupPrompt,
+                    forceBanner: explicitManualForce,
                 });
             }
 
@@ -31910,4 +32025,153 @@ window.reelsReceiveDualCompositorTasks = function(items = [], opts = {}) {
         return true;
     }
     return false;
+};
+
+/**
+ * Receive differentiated AI Director tasks into a dedicated workspace tab
+ * while keeping per-task distinct style scope ('task') so 20 unique styles stay independent.
+ */
+window.reelsReceiveAiDirectorTasks = function(tasks = [], opts = {}) {
+    const valid = (Array.isArray(tasks) ? tasks : []).filter(t => t && (t.videoPath || t.bgPath));
+    if (!valid.length) return { ok: false, count: 0 };
+    const nowStamp = new Date().toTimeString().slice(0, 5).replace(':', '');
+    const tabName = String(opts.tabName || `🤖 AI祷告_${valid.length}条_${nowStamp}`).trim();
+
+    const cleanTasks = valid.map((raw, idx) => {
+        const t = JSON.parse(JSON.stringify(raw));
+        if (t._aiDirectorMeta && t._aiDirectorMeta.thumbDataUrl) {
+            delete t._aiDirectorMeta.thumbDataUrl;
+        }
+        const bg = String(t.bgPath || t.videoPath || '').trim();
+        t.bgPath = bg;
+        t.videoPath = bg;
+        t.baseName = String(t.baseName || `prayer_${String(idx + 1).padStart(2, '0')}`).trim();
+        t.exportName = String(t.exportName || t.baseName).trim();
+        t.fileName = `${t.exportName}.mp4`;
+        t.selected = t.selected !== false;
+        return t;
+    });
+
+    const importedTabs = _buildImportedTabObjects([{
+        name: tabName,
+        subtitleStyleScopeVersion: 2,
+        subtitleStyleScope: 'task',
+        subtitleStyleApplyAll: false,
+        tasks: cleanTasks,
+    }], tabName, 'aidir', {
+        forceVisible: true,
+        loadMode: 'append',
+    });
+    for (const tab of importedTabs) {
+        tab.subtitleStyleScopeVersion = 2;
+        tab.subtitleStyleScope = 'task';
+        tab.subtitleStyleApplyAll = false;
+    }
+
+    const applyRes = _applyImportedTabsToState(importedTabs, {
+        version: '2.0',
+        subtitleStyleScopeVersion: 2,
+        subtitleStyleScope: 'task',
+        tabs: importedTabs,
+    }, {
+        loadMode: 'append',
+        applyGlobalMeta: false,
+        duplicateStrategy: 'replace',
+    });
+
+    const targetTabs = (Array.isArray(applyRes?.affectedTabs) && applyRes.affectedTabs.length)
+        ? applyRes.affectedTabs
+        : importedTabs;
+    if (targetTabs.length > 0) {
+        _openCloudTabsImmediately(targetTabs);
+        const selectIdx = Number.isInteger(opts.selectTaskIndex) && opts.selectTaskIndex >= 0
+            ? Math.min(opts.selectTaskIndex, (window._reelsState?.tasks?.length || 1) - 1)
+            : 0;
+        if (typeof window.reelsSelectTask === 'function' && (window._reelsState?.tasks?.length || 0) > 0) {
+            window.reelsSelectTask(selectIdx, { autoplay: Boolean(opts.autoplay) });
+        }
+        if (typeof showToast === 'function' && !opts.silent) {
+            showToast(`🤖 已将 ${cleanTasks.length} 条差异化 AI 祷告工程载入标签「${targetTabs[0].name}」（独立样式保护已开启）`, 'success', 4500);
+        }
+        return { ok: true, count: cleanTasks.length, tabName: targetTabs[0].name, tabId: targetTabs[0].id };
+    }
+    return { ok: false, count: 0 };
+};
+
+/**
+ * Receive multi-set AI Director output (`N sets × M videos`) as N independent workspace tabs.
+ */
+window.reelsReceiveAiDirectorSets = function(sets = [], opts = {}) {
+    const validSets = (Array.isArray(sets) ? sets : []).filter(s => s && Array.isArray(s.tasks) && s.tasks.length > 0);
+    if (!validSets.length) return { ok: false, setCount: 0, totalCount: 0 };
+
+    const tabSpecs = validSets.map((st, sIdx) => {
+        const cleanTasks = st.tasks
+            .filter(t => t && (t.videoPath || t.bgPath))
+            .map((raw, idx) => {
+                const t = JSON.parse(JSON.stringify(raw));
+                if (t._aiDirectorMeta && t._aiDirectorMeta.thumbDataUrl) delete t._aiDirectorMeta.thumbDataUrl;
+                const bg = String(t.bgPath || t.videoPath || '').trim();
+                t.bgPath = bg;
+                t.videoPath = bg;
+                t.baseName = String(t.baseName || `S${sIdx + 1}_${String(idx + 1).padStart(2, '0')}`).trim();
+                t.exportName = String(t.exportName || t.baseName).trim();
+                t.fileName = `${t.exportName}.mp4`;
+                t.selected = t.selected !== false;
+                return t;
+            });
+        const scope = st.styleMode === 'every_video_distinct' ? 'task' : 'folder';
+        return {
+            name: String(st.setName || `🤖 AI第${sIdx + 1}套`).trim(),
+            subtitleStyleScopeVersion: 2,
+            subtitleStyleScope: scope,
+            subtitleStyleApplyAll: false,
+            tasks: cleanTasks,
+        };
+    }).filter(tb => tb.tasks.length > 0);
+
+    if (!tabSpecs.length) return { ok: false, setCount: 0, totalCount: 0 };
+
+    const importedTabs = _buildImportedTabObjects(tabSpecs, `🤖 AI多套_${tabSpecs.length}套`, 'aidir_multi', {
+        forceVisible: true,
+        loadMode: 'append',
+    });
+    importedTabs.forEach((tb, idx) => {
+        const specScope = tabSpecs[idx]?.subtitleStyleScope || 'folder';
+        tb.subtitleStyleScopeVersion = 2;
+        tb.subtitleStyleScope = specScope;
+        tb.subtitleStyleApplyAll = false;
+    });
+
+    const applyRes = _applyImportedTabsToState(importedTabs, {
+        version: '2.0',
+        subtitleStyleScopeVersion: 2,
+        subtitleStyleScope: 'folder',
+        tabs: importedTabs,
+    }, {
+        loadMode: 'append',
+        applyGlobalMeta: false,
+        duplicateStrategy: 'replace',
+    });
+
+    const targetTabs = (Array.isArray(applyRes?.affectedTabs) && applyRes.affectedTabs.length)
+        ? applyRes.affectedTabs
+        : importedTabs;
+    const totalCount = tabSpecs.reduce((sum, tb) => sum + tb.tasks.length, 0);
+    if (targetTabs.length > 0) {
+        // Keep all newly created sets visible so user can inspect or export across sets cleanly
+        targetTabs.forEach(tb => { tb.hidden = false; });
+        _batchTableState.activeTabId = targetTabs[0].id;
+        _syncActiveTabToReelsState?.();
+        _renderTaskList?.();
+        _batchAutoSave?.();
+        if (typeof window.reelsSelectTask === 'function' && (window._reelsState?.tasks?.length || 0) > 0) {
+            window.reelsSelectTask(0, { autoplay: Boolean(opts.autoplay) });
+        }
+        if (typeof showToast === 'function' && !opts.silent) {
+            showToast(`🎬 已将 ${targetTabs.length} 套（共 ${totalCount} 条视频）分别载入独立标签分组！`, 'success', 5000);
+        }
+        return { ok: true, setCount: targetTabs.length, totalCount, tabNames: targetTabs.map(t => t.name) };
+    }
+    return { ok: false, setCount: 0, totalCount: 0 };
 };

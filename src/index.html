@@ -4967,6 +4967,9 @@
                 <button class="btn btn-secondary"
                   style="font-size:11px;padding:4px 8px;background:linear-gradient(135deg,#7c5cff,#a855f7);color:#fff;font-weight:600;border:none;"
                   onclick="typeof window._showBulkCreateModal === 'function' ? window._showBulkCreateModal() : alert('大量制作模块加载中...')" title="类似Canva大量制作：表格数据 × 覆层模板 = 批量任务组">🧩 大量制作</button>
+                <button class="btn btn-secondary" id="reels-ai-director-btn"
+                  style="font-size:11px;padding:4px 9px;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-weight:700;border:1px solid rgba(125,211,252,0.55);box-shadow:0 0 10px rgba(14,165,233,0.35);"
+                  onclick="typeof window.openReelsAiDirectorModal === 'function' ? window.openReelsAiDirectorModal() : alert('AI制片导演模块加载中...')" title="AI 制片导演：拖入20套素材自动看图写20篇差异化祷告词 + 智能明暗避撞色配20套不同样式 + 20宫格真实9:16预览墙 + 自动质检 + 爆款一键续贴 + 外部 MCP 智能体互通">🤖 AI制片导演</button>
                 <button class="btn btn-secondary"
                   style="font-size:11px;padding:4px 8px;background:#255f85;color:#fff;font-weight:600;border:none;"
                   onclick="openAutoEditFromReels()" title="按文案自动裁切片段，拼接后送入批量 Reels">✂️ 文案拼接</button>
@@ -5152,6 +5155,12 @@
                       onchange="reelsToggleExportSelectAll(this.checked)">
                     <span style="font-size:10px;">全选导出</span>
                   </label>
+                  <label style="display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap;color:var(--text-secondary);margin-left:2px;" title="勾选后点击左侧任意任务自动从头播放；取消勾选则点击任务仅切换画面不自动播放">
+                    <input type="checkbox" id="reels-tasklist-click-autoplay" checked
+                      style="accent-color:#38bdf8;margin:0;cursor:pointer;"
+                      onchange="window.reelsSetClickAutoplayEnabled && window.reelsSetClickAutoplayEnabled(this.checked)">
+                    <span style="font-size:10px;">点选自动播</span>
+                  </label>
                   <span style="flex:1;"></span>
                   <button id="reels-batch-duplicate-btn" class="btn" style="font-size:10px;padding:2px 6px;background:var(--vk-violet-bg);color:var(--vk-violet-fg);border:1px solid var(--vk-violet-border);border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;gap:2px;white-space:nowrap;" onclick="reelsDuplicateSelectedTasks()" title="将当前勾选的所有任务批量复制为副本新版本">📋 复制</button>
                   <button id="reels-batch-delete-btn" class="btn" style="font-size:10px;padding:2px 6px;background:var(--vk-rose-bg);color:var(--vk-rose-fg);border:1px solid var(--vk-rose-border);border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;gap:2px;white-space:nowrap;" onclick="reelsRemoveSelectedTasks()" title="批量删除当前勾选的所有任务">🗑 删除已选</button>
@@ -5231,10 +5240,12 @@
                       <select id="reels-style-scope" class="select" style="font-size:11px;min-width:150px;"
                         onchange="reelsOnStyleApplyScopeChange()">
                         <option value="task">仅当前任务</option>
+                        <option value="tab">当前标签页</option>
                         <option value="folder" selected>当前分组 / 文件夹队列</option>
-                        <option value="all">全部任务</option>
+                        <option value="all">全部任务 (跨所有标签)</option>
                       </select>
-                      <span style="font-size:11px;color:var(--text-secondary);">默认：同一标签分组或文件夹队列内样式一致，组间互不影响</span>
+                      <button type="button" class="btn btn-secondary" style="font-size:10.5px;padding:2px 8px;white-space:nowrap;" onclick="window.reelsSetUnifiedStyleScope && window.reelsSetUnifiedStyleScope(document.getElementById('reels-style-scope')?.value || 'folder')" title="将当前范围一键应用并同步到字幕、覆层、点缀、小图标、开场全部 5 个面板">🔗 同步全部面板</button>
+                      <span style="font-size:11px;color:var(--text-secondary);">默认：同一标签分组内样式一致；选「全部任务」可跨所有标签统一同步</span>
                     </div>
                     <div class="param-row" style="margin-top: 6px; gap: 6px; align-items: center; flex-wrap: wrap;">
                       <button class="btn btn-secondary" style="font-size: 11px; padding: 3px 10px; flex:0 0 auto;" onclick="reelsSavePreset()">保存</button>
@@ -8299,6 +8310,12 @@
                       </label>
                       <label
                         style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-secondary);cursor:pointer;white-space:nowrap;margin-left:2px;"
+                        title="点击左侧任务列表中的视频时是否自动开始播放（关闭后点击任务仅切换首帧不自动播放）">
+                        <input type="checkbox" id="reels-click-autoplay" checked onchange="window.reelsSetClickAutoplayEnabled && window.reelsSetClickAutoplayEnabled(this.checked)"
+                          style="accent-color:#38bdf8;"> 自动播放
+                      </label>
+                      <label
+                        style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text-secondary);cursor:pointer;white-space:nowrap;margin-left:2px;"
                         title="循环播放预览（关闭后仅播放一次）">
                         <input type="checkbox" id="reels-preview-loop" checked onchange="reelsOnPreviewLoopModeChange()"
                           style="accent-color:var(--accent-color);"> 循环
@@ -9979,6 +9996,7 @@ THE HOLY	This is no coincidence...</div>
   <script src="reels-branch-panels.js"></script>
   <script src="reels-task-derivation.js"></script>
   <script src="reels-bulk-create.js"></script>
+  <script src="reels-ai-director.js"></script>
   <script src="reels-batch-table.js"></script>
   <script src="reels-queue-library.js"></script>
   <script src="reels-preset-library.js"></script>

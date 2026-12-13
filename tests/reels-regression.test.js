@@ -26122,3 +26122,653 @@ test('No-voice duration & automatic short-background loop supports fixed-display
     assert.equal(sandbox.ReelsScrollTiming.duration(unvoicedShortTask, { mediaDurations }), 10, 'Short 4.2s clip must still loop up to 10s in min mode');
     assert.equal(sandbox.ReelsScrollTiming.duration(unvoicedLongTask, { mediaDurations }), 25, 'Long 25s clip preserves full 25s in min mode');
 });
+
+test('Scroll AE mode / preset clean reset, card style sync, T-subtitle preset unlock, click-autoplay toggle, and cloud 1h snooze + local ownership detection', () => {
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    const overlaySrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay.js'), 'utf8');
+    const batchReelsSrc = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
+    const batchTableSrc = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
+    const previewV2Src = fs.readFileSync(path.join(ROOT, 'src/reels-preview-v2.js'), 'utf8');
+    const indexHtmlSrc = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    const cloudHub = require(path.join(ROOT, 'electron/services/cloud-hub.js'));
+
+    // 1) Scroll AE mode + active box + row icon + clean preset reset across scoped tasks
+    const ovSandbox = {
+        console,
+        Math, Date, JSON, Set, Map, Array, Object, String, Number, Boolean, RegExp,
+        localStorage: { _m: {}, getItem(k) { return this._m[k] ?? null; }, setItem(k, v) { this._m[k] = String(v); } },
+        document: {
+            head: { appendChild() {} },
+            getElementById: () => null,
+            createElement: () => ({
+                width: 1080,
+                height: 1920,
+                style: {},
+                classList: { toggle() {} },
+                addEventListener() {},
+                getContext: () => new Proxy({
+                    font: '',
+                    globalAlpha: 1,
+                    canvas: { width: 1080, height: 1920 },
+                    measureText: (s) => ({ width: String(s || '').length * 20 }),
+                    createLinearGradient: () => ({ addColorStop() {} }),
+                    createRadialGradient: () => ({ addColorStop() {} }),
+                }, {
+                    get(target, prop) {
+                        if (prop in target) return target[prop];
+                        return () => {};
+                    },
+                }),
+            }),
+        },
+        REELS_BUILTIN_SCROLL_STYLE_PRESETS: {
+            '重装画板打字机': {
+                preset_id: 'sc-rich',
+                bg_enabled: true,
+                bg_shape: 'cathedral_pointed',
+                bg_bookmark_enabled: true,
+                bg_top_mascot: 'peace_dove_rose',
+                scroll_typewriter_enabled: true,
+                scroll_ae_mode: 'ae_3d_drum_scroll',
+                scroll_ae_particle_mode: 'festive_snow_sparks',
+                scroll_ae_ribbon_color: '#10B981',
+                scroll_tw_active_box_enabled: true,
+                scroll_tw_row_icon_enabled: true,
+            },
+            '极简纯白描边': {
+                preset_id: 'sc-clean',
+                font_family: 'Montserrat',
+                fontsize: 46,
+                color: '#FFFFFF',
+                use_stroke: true,
+                stroke_color: '#000000',
+                stroke_width: 3,
+            },
+        },
+    };
+    ovSandbox.window = ovSandbox;
+    ovSandbox.globalThis = ovSandbox;
+    vm.createContext(ovSandbox);
+    vm.runInContext(overlaySrc, ovSandbox);
+    vm.runInContext(`${panelSrc}\nwindow.ReelsOverlayPanel = ReelsOverlayPanel;`, ovSandbox);
+
+    const scrollOv1 = ovSandbox.ReelsOverlay.createScrollOverlay({ content: 'Task 1 lines' });
+    const scrollOv2 = ovSandbox.ReelsOverlay.createScrollOverlay({ content: 'Task 2 lines' });
+    const cardOv1 = ovSandbox.ReelsOverlay.createTextCardOverlay({ title_text: 'T1', body_text: 'B1' });
+    const cardOv2 = ovSandbox.ReelsOverlay.createTextCardOverlay({ title_text: 'T2', body_text: 'B2' });
+
+    const scopeSelect = { value: 'folder' };
+    const applyAllChk = { checked: true };
+    const task1 = { id: 't1', _batchTabId: 'tab_cibei', overlays: [scrollOv1, cardOv1] };
+    const task2 = { id: 't2', _batchTabId: 'tab_cibei', overlays: [scrollOv2, cardOv2] };
+    ovSandbox._reelsState = { tasks: [task1, task2], selectedIdx: 0 };
+
+    const panel = Object.create(ovSandbox.ReelsOverlayPanel.prototype);
+    panel.container = {
+        querySelector: (sel) => {
+            if (sel === '#rop-style-scope') return scopeSelect;
+            if (sel === '#rop-scroll-apply-all' || sel === '#rop-card-apply-all') return applyAllChk;
+            return null;
+        },
+    };
+    panel.videoCanvas = {
+        overlayMgr: { overlays: task1.overlays },
+        render() {},
+        onOverlayChange() {},
+    };
+    panel._syncFromOverlay = () => {};
+    panel._refreshScrollStylePresetSelect = () => {};
+    panel._requestRender = () => {};
+
+    // Apply rich AE + mascot + active box preset -> must sync AE mode and all new fields to task2
+    panel._selectedOv = scrollOv1;
+    assert.equal(panel._applyScrollStylePresetByKey('重装画板打字机'), true);
+    assert.equal(scrollOv2.scroll_ae_mode, 'ae_3d_drum_scroll');
+    assert.equal(scrollOv2.scroll_ae_particle_mode, 'festive_snow_sparks');
+    assert.equal(scrollOv2.scroll_ae_ribbon_color, '#10B981');
+    assert.equal(scrollOv2.bg_shape, 'cathedral_pointed');
+    assert.equal(scrollOv2.scroll_tw_active_box_enabled, true);
+    assert.equal(scrollOv2.scroll_tw_row_icon_enabled, true);
+    assert.equal(scrollOv2.content, 'Task 2 lines', 'Task 2 own scroll text must remain intact');
+
+    // Switch to clean basic preset -> must reset stale bg_enabled, mascot, typewriter, and AE mode on BOTH tasks
+    assert.equal(panel._applyScrollStylePresetByKey('极简纯白描边'), true);
+    assert.equal(scrollOv1.scroll_ae_mode, 'none');
+    assert.equal(scrollOv1.bg_enabled, false);
+    assert.equal(scrollOv1.bg_top_mascot, 'none');
+    assert.equal(scrollOv1.scroll_typewriter_enabled, false);
+    assert.equal(scrollOv2.scroll_ae_mode, 'none', 'Synced task 2 must also clear old AE scroll mode');
+    assert.equal(scrollOv2.bg_enabled, false, 'Synced task 2 must also clear old card board');
+    assert.equal(scrollOv2.bg_top_mascot, 'none', 'Synced task 2 must also clear old top mascot');
+    assert.equal(scrollOv2.scroll_typewriter_enabled, false, 'Synced task 2 must also clear old typewriter');
+
+    // Card style sync must include ph_card_deco, outer stroke, and feathering
+    cardOv1.ph_card_deco = 'xmas_tartan_plaid';
+    cardOv1.title_outer_stroke_width = 8;
+    cardOv1.title_outer_stroke_color = '#7F1D1D';
+    cardOv1.card_feather_enabled = true;
+    cardOv1.card_border_sides = 'top_bottom';
+    panel._selectedOv = cardOv1;
+    panel._applyTextcardStyleToAllTasks(cardOv1);
+    assert.equal(cardOv2.ph_card_deco, 'xmas_tartan_plaid');
+    assert.equal(cardOv2.title_outer_stroke_width, 8);
+    assert.equal(cardOv2.title_outer_stroke_color, '#7F1D1D');
+    assert.equal(cardOv2.card_feather_enabled, true);
+    assert.equal(cardOv2.card_border_sides, 'top_bottom');
+    assert.equal(cardOv2.body_text, 'B2', 'Task 2 own card body text must remain intact');
+
+    // 2) T-Subtitle _subtitlePreset unlock + library scope migration to 'folder' + rsp/rip projection sync
+    assert.match(batchReelsSrc, /queueTask\._subtitlePreset\s*=\s*'';/, '_persistSubtitleStyleByScope must clear stale _subtitlePreset on queue tasks');
+    assert.ok(!batchTableSrc.includes("subtitleStyleScope: 'task', subtitleStyleApplyAll: false"), 'Library project migration must default to folder scope, never downgrade to task');
+    assert.match(batchTableSrc, /rspStyleScope\s*===\s*'all'\s*\|\|\s*ripStyleScope\s*===\s*'all'/, '_syncGroupedProjectionToTabs must check sticker and intro all-tabs scopes');
+
+    // 3) Click-to-Autoplay toggle wiring across HTML, batch-reels.js, and ReelsPreviewV2
+    assert.ok(indexHtmlSrc.includes('id="reels-click-autoplay"'), 'V1 preview bar must expose #reels-click-autoplay');
+    assert.ok(indexHtmlSrc.includes('id="reels-tasklist-click-autoplay"'), 'Task list bar must expose #reels-tasklist-click-autoplay');
+    assert.ok(previewV2Src.includes('data-role="click-autoplay"'), 'ReelsPreviewV2 controls must expose click-autoplay toggle');
+    assert.match(previewV2Src, /typeof options\.autoplay === 'boolean'\s*\?\s*options\.autoplay\s*:\s*state\.isPlaying/, 'ReelsPreviewV2.resetForTaskSwitch must pause at 0:00 when autoplay is explicitly false');
+    assert.match(batchReelsSrc, /onclick="reelsSelectTask\(\$\{i\},\s*\{fromTaskClick:true\}\)"/, 'Task list row click must respect user click-autoplay setting');
+
+    // 4) Cloud daily project local match profile & 1-hour snooze cooldown
+    const profile = cloudHub.extractProjectLocalMatchProfile({
+        tabs: [
+            {
+                name: '布莱恩',
+                tasks: [
+                    { audioPath: 'D:/素材/1213日期贴/布莱恩/Stereo_0001_Dec13_Prayer.mp3', segments: [{ text: 'They say that on the nights of December 13 and December 14' }] },
+                ],
+            },
+            {
+                name: '黑人喊',
+                tasks: [
+                    { audioPath: 'D:/素材/1213日期贴/黑人喊/Stereo_0002_Dec13_Amen.mp3', ttsText: 'Whoever offers an Amen will enter seven years of peace' },
+                ],
+            },
+        ],
+    });
+    assert.deepEqual(profile.tab_names, ['布莱恩', '黑人喊']);
+    assert.ok(profile.sample_fingerprints.some(fp => fp === 'aud:stereo_0001_dec13_prayer.mp3'));
+    assert.ok(profile.sample_fingerprints.some(fp => fp.startsWith('txt:they say that on the nights of december 13')));
+
+    assert.match(batchTableSrc, /_CLOUD_BANNER_COOLDOWN_MS\s*=\s*60\s*\*\s*60\s*\*\s*1000/, 'Cloud banner snooze cooldown must be 1 hour');
+    assert.match(batchTableSrc, /if\s*\(!isStartup\s*&&[\s\S]*?_isCloudBannerSnoozed\(\)\)\s*\{\s*return false;\s*\}/, 'Non-startup cloud checks must respect 1-hour snooze cooldown');
+    assert.ok(!batchTableSrc.includes('forceBanner: Boolean(options.forceBanner || remoteSingleChanged)'), 'Background remoteSingleChanged must not force banner popup past snooze');
+    assert.match(batchTableSrc, /tab\.copiedFromCloudKey\s*&&\s*tab\.copiedFromCloudKey\s*===\s*cloudKey/, 'Local tab presence check must detect copiedFromCloudKey copies');
+    assert.match(batchTableSrc, /loc\.user_has_in_live_projects/, 'Cloud unread check must suppress projects already present in user live-projects');
+
+    // Behavioral check in VM: startup prompts once -> 1h snooze suppresses interval polls -> local ownership clears pendingCount
+    const btStore = new Map();
+    let mountedBanner = null;
+    const btSandbox = {
+        console, Math, Date, JSON, Set, Map, Array, Object, String, Number, Boolean, RegExp, Error, Promise, setTimeout, clearTimeout,
+        requestAnimationFrame: () => 0,
+        localStorage: {
+            getItem: (k) => (btStore.has(k) ? btStore.get(k) : null),
+            setItem: (k, v) => btStore.set(k, String(v)),
+            removeItem: (k) => btStore.delete(k),
+        },
+        apiFetch: async () => ({ ok: true, json: async () => ({}) }),
+        showToast: () => {},
+        confirm: () => true,
+        alert: () => {},
+        getComputedStyle: () => ({ display: 'flex', paddingTop: '0px', paddingBottom: '0px', top: '0px' }),
+        document: {
+            head: { appendChild() {} },
+            body: {
+                appendChild(el) { mountedBanner = el; },
+                contains(el) { return mountedBanner === el; },
+                querySelectorAll: () => [],
+            },
+            documentElement: { clientHeight: 800 },
+            createElement: () => ({
+                id: '',
+                style: {},
+                innerHTML: '',
+                classList: { add() {}, remove() {} },
+                querySelector: () => null,
+                querySelectorAll: () => [],
+                addEventListener() {},
+                remove() { mountedBanner = null; },
+            }),
+            getElementById: (id) => (id === 'vk-cloud-update-banner' ? mountedBanner : null),
+            querySelector: () => null,
+            querySelectorAll: () => [],
+            addEventListener() {},
+            removeEventListener() {},
+        },
+        window: {
+            innerWidth: 1280,
+            innerHeight: 800,
+            location: { hash: '' },
+            addEventListener() {},
+            removeEventListener() {},
+            _reelsState: { tasks: [], globalSubtitleStyle: {}, watermarks: [] },
+            electronAPI: { toFileUrl: (p) => `file:///${p}`, getDefaultProjectDir: () => '' },
+        },
+        _renderTaskList: () => {},
+        reelsSelectTask: () => {},
+        reelsUpdatePreview: () => {},
+        _reelsRefreshPresetList: () => {},
+    };
+    btSandbox.window.window = btSandbox.window;
+    btSandbox.window.localStorage = btSandbox.localStorage;
+    btSandbox._reelsState = btSandbox.window._reelsState;
+    btSandbox.globalThis = btSandbox;
+    vm.createContext(btSandbox);
+    vm.runInContext(batchTableSrc, btSandbox);
+
+    const sampleEntry = {
+        id: 'dp_1213',
+        date: '2026-12-13',
+        title: '日期贴 · 1213 · 10个任务',
+        url: 'https://drive.google.com/file/d/CLOUD_1213_ID/view',
+        content_hash: 'hash_1213_v1',
+    };
+    const firstShow = vm.runInContext(`_showCloudUpdateNotificationBanner({
+        newestEntry: ${JSON.stringify(sampleEntry)},
+        unsyncedEntries: [${JSON.stringify(sampleEntry)}],
+        unsyncedCount: 1,
+        isStartup: true,
+    })`, btSandbox);
+    assert.equal(firstShow, true, 'Startup check must prompt once when project is unowned');
+    assert.ok(Number(btStore.get('vk_cloud_banner_snooze_until')) > Date.now() + 50 * 60 * 1000, 'Showing banner must start 1-hour snooze cooldown');
+
+    // User closes/clicks 稍后, then background poll runs 2 minutes later -> must NOT re-popup during 1-hour snooze
+    mountedBanner = null;
+    const pollWithinOneHour = vm.runInContext(`_showCloudUpdateNotificationBanner({
+        newestEntry: ${JSON.stringify(sampleEntry)},
+        unsyncedEntries: [${JSON.stringify(sampleEntry)}],
+        unsyncedCount: 1,
+        isStartup: false,
+    })`, btSandbox);
+    assert.equal(pollWithinOneHour, false, 'Interval/focus checks within 1 hour must stay silent');
+
+    // Even after 1-hour snooze expires, if user already has it locally (in live-projects OR workspace audio fingerprint), pendingCount = 0
+    btStore.delete('vk_cloud_banner_snooze_until');
+    const ownedByLiveProjects = vm.runInContext(`_hasUserOpenedOrAcknowledgedCloudEntry(${JSON.stringify(sampleEntry)}, {
+        key: 'gdrive_file_CLOUD_1213_ID',
+        url: 'https://drive.google.com/file/d/CLOUD_1213_ID/view',
+        content_hash: 'hash_1213_v1',
+        user_has_in_live_projects: true,
+    }, [])`, btSandbox);
+    assert.equal(ownedByLiveProjects, true, 'Entry already saved in user live-projects must be recognized as owned');
+
+    vm.runInContext(`_batchTableState.tabs = [{
+        id: 'tab_local_copy',
+        name: '慈悲-1 (副本)',
+        tasks: [{ audioPath: 'C:/Local/Stereo_0001_Dec13_Prayer.mp3' }],
+    }];`, btSandbox);
+    const ownedByAudioFp = vm.runInContext(`_hasUserOpenedOrAcknowledgedCloudEntry(${JSON.stringify(sampleEntry)}, {
+        key: 'gdrive_file_CLOUD_1213_ID',
+        url: 'https://drive.google.com/file/d/CLOUD_1213_ID/view',
+        content_hash: 'hash_1213_v1',
+        sample_fingerprints: ['aud:stereo_0001_dec13_prayer.mp3'],
+    }, [])`, btSandbox);
+    assert.equal(ownedByAudioFp, true, 'Workspace tab containing matching audio tasks must suppress duplicate cloud prompt');
+});
+
+test('Dual-ended AI Director + 20-grid Preview Wall + 5-point QA Self-Healer + Viral Sequel + MCP Server interoperability', async () => {
+    const os = require('os');
+    const prevTestProfile = process.env.VIDEOKIT_TEST_PROFILE;
+    const prevDataDir = process.env.VIDEOKIT_DATA_DIR;
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vk_aidirector_test_'));
+    const tmpProfile = path.join(tmpRoot, 'profile');
+    const tmpMaterials = path.join(tmpRoot, 'materials_20');
+    const tmpManifestOut = path.join(tmpRoot, 'manifests');
+    fs.mkdirSync(tmpProfile, { recursive: true });
+    fs.mkdirSync(tmpMaterials, { recursive: true });
+
+    process.env.VIDEOKIT_TEST_PROFILE = '1';
+    process.env.VIDEOKIT_DATA_DIR = tmpProfile;
+
+    try {
+        // Create 2 multi-clip subfolders + 18 single media files (= 20 material sets)
+        for (let s = 1; s <= 2; s++) {
+            const sub = path.join(tmpMaterials, `0${s}_暴雪教堂多段组`);
+            fs.mkdirSync(sub, { recursive: true });
+            fs.writeFileSync(path.join(sub, 'clip_a.mp4'), 'fake_mp4_bytes_a');
+            fs.writeFileSync(path.join(sub, 'clip_b.mp4'), 'fake_mp4_bytes_b');
+        }
+        for (let i = 3; i <= 20; i++) {
+            fs.writeFileSync(path.join(tmpMaterials, `${String(i).padStart(2, '0')}_prayer_bg.jpg`), 'fake_jpg_bytes');
+        }
+
+        delete require.cache[require.resolve('../electron/services/templates.js')];
+        delete require.cache[require.resolve('../electron/services/ai-director.js')];
+        delete require.cache[require.resolve('../bin/videokit-mcp-server.cjs')];
+
+        const aiDirector = require('../electron/services/ai-director.js');
+        const mcpServer = require('../bin/videokit-mcp-server.cjs');
+
+        // 1) Scan 20 sets (2 multi-clip folders + 18 single files)
+        const scanned = await aiDirector.scanMaterials({
+            folderPath: tmpMaterials,
+            maxCount: 20,
+            skipFfmpegVisual: true,
+        });
+        assert.equal(scanned.totalDiscoveredUnits, 20);
+        assert.equal(scanned.selectedCount, 20);
+        assert.equal(scanned.materials[0].kind, 'clip_pool_folder');
+        assert.equal(scanned.materials[0].clipCount, 2);
+        assert.equal(scanned.materials[2].kind, 'single_file');
+
+        // 2) Create 20 differentiated prayer tasks -> 20 unique prayers + 20 unique style recipes across 4 families
+        const batchRes = await aiDirector.createDifferentiatedPrayerBatch({
+            folderPath: tmpMaterials,
+            count: 20,
+            layoutFamily: 'mixed',
+            voiceProvider: 'none',
+            useAiCopy: false,
+            skipFfmpegVisual: true,
+        });
+        assert.equal(batchRes.ok, true);
+        assert.equal(batchRes.tasks.length, 20);
+        assert.equal(batchRes.qaSummary.passed, 20, 'All 20 generated tasks must pass 5-point QA');
+
+        const uniquePrayers = new Set(batchRes.tasks.map(t => t.ttsText));
+        const uniqueRecipes = new Set(batchRes.tasks.map(t => t._aiDirectorMeta.recipeId));
+        const usedFamilies = new Set(batchRes.tasks.map(t => t._aiDirectorMeta.family));
+        assert.equal(uniquePrayers.size, 20, 'All 20 prayers must have distinct scripts');
+        assert.equal(uniqueRecipes.size, 20, 'All 20 tasks must receive 20 non-repeating style recipes');
+        assert.equal(usedFamilies.size, 4, 'Mixed mode must distribute across all 4 viral visual families');
+        assert.equal(batchRes.tasks[0].bgMode, 'pool');
+        assert.equal(batchRes.tasks[0].bgClipPool.length, 2);
+
+        // 3) Single-card style swap ("🎲换样式") preserves prayer copy & swaps recipe
+        const origTask0 = batchRes.tasks[0];
+        const swappedTask0 = aiDirector.swapSingleTaskStyleRecipe(origTask0);
+        assert.equal(swappedTask0.id, origTask0.id);
+        assert.equal(swappedTask0.ttsText, origTask0.ttsText, 'Swapping style must keep prayer text intact');
+        assert.notEqual(swappedTask0._aiDirectorMeta.recipeId, origTask0._aiDirectorMeta.recipeId, 'Swapping style must pick a different recipe');
+
+        // 4) QA Contrast Self-Healer auto-protects naked light text on bright snow/daylight clips
+        const nakedBrightTask = JSON.parse(JSON.stringify(batchRes.tasks.find(t => Array.isArray(t.overlays) && t.overlays[0]?.type === 'scroll')));
+        nakedBrightTask._aiDirectorMeta.materialBrightness = 'bright';
+        nakedBrightTask._aiDirectorMeta.materialCenterLuma = 210;
+        nakedBrightTask.overlays[0].bg_enabled = false;
+        nakedBrightTask.overlays[0].scroll_body_bg_enabled = false;
+        nakedBrightTask.overlays[0].use_stroke = false;
+        const healSummary = aiDirector.inspectAndHealBatchTasks([nakedBrightTask]);
+        assert.equal(healSummary.autoFixed, 1, 'Bright background with naked light text must be auto-healed');
+        assert.equal(nakedBrightTask.overlays[0].bg_enabled, true, 'Self-healer must enable protective dark prayer backing');
+
+        // 5) MCP JSON-RPC 2.0 protocol handshake + tool execution + Desktop handoff + Viral Sequel ("续贴")
+        const initResp = await mcpServer.handleMcpJsonRpcMessage({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'initialize',
+            params: { protocolVersion: '2024-11-05' },
+        });
+        assert.equal(initResp.result.serverInfo.name, 'videokit-ai-director');
+
+        const toolsResp = await mcpServer.handleMcpJsonRpcMessage({
+            jsonrpc: '2.0',
+            id: 2,
+            method: 'tools/list',
+            params: {},
+        });
+        const toolNames = toolsResp.result.tools.map(t => t.name);
+        assert.ok(toolNames.includes('videokit_scan_materials'));
+        assert.ok(toolNames.includes('videokit_create_prayer_batch'));
+        assert.ok(toolNames.includes('videokit_sequel_from_winner'));
+        assert.ok(toolNames.includes('videokit_qa_and_preview_sheet'));
+        assert.ok(toolNames.includes('videokit_render_batch'));
+
+        const mcpCreateResp = await mcpServer.handleMcpJsonRpcMessage({
+            jsonrpc: '2.0',
+            id: 3,
+            method: 'tools/call',
+            params: {
+                name: 'videokit_create_prayer_batch',
+                arguments: {
+                    folderPath: tmpMaterials,
+                    count: 5,
+                    projectName: 'MCP自动接单_5条测试',
+                    voiceProvider: 'none',
+                },
+            },
+        });
+        assert.equal(mcpCreateResp.result.isError, false);
+        const mcpCreatePayload = JSON.parse(mcpCreateResp.result.content[0].text);
+        assert.equal(mcpCreatePayload.ok, true);
+        assert.equal(mcpCreatePayload.taskCount, 5);
+        assert.ok(mcpCreatePayload.liveProjectId, 'MCP batch creation must save into Desktop Live Projects');
+
+        const handoffs = aiDirector.listPendingAiHandoffProjects();
+        assert.ok(handoffs.items.some(it => it.id === mcpCreatePayload.liveProjectId), 'Desktop UI must see external MCP delivery in 🤖 AI助手交片待审');
+
+        // Viral sequel ("续贴") directly from liveProjectId
+        const mcpSequelResp = await mcpServer.handleMcpJsonRpcMessage({
+            jsonrpc: '2.0',
+            id: 4,
+            method: 'tools/call',
+            params: {
+                name: 'videokit_sequel_from_winner',
+                arguments: {
+                    folderPath: tmpMaterials,
+                    count: 4,
+                    liveProjectId: mcpCreatePayload.liveProjectId,
+                    taskIndex: 0,
+                    voiceProvider: 'none',
+                    projectName: 'MCP爆款续贴_4条',
+                },
+            },
+        });
+        assert.equal(mcpSequelResp.result.isError, false);
+        const sequelPayload = JSON.parse(mcpSequelResp.result.content[0].text);
+        assert.equal(sequelPayload.ok, true);
+        assert.equal(sequelPayload.mode, 'sequel');
+        assert.equal(sequelPayload.taskCount, 4);
+        assert.ok(sequelPayload.items[0].prayerTitle.startsWith('PART 1'), 'Sequel items must carry distinct sequel progression');
+
+        // CSV/JSON Google Sheets backfill manifest & CLI schema conversion
+        const manifestFiles = aiDirector.exportSheetManifestFiles(batchRes.tasks.slice(0, 3), tmpManifestOut, 'sheet_backfill');
+        assert.ok(fs.existsSync(manifestFiles.csvPath));
+        assert.ok(fs.existsSync(manifestFiles.jsonPath));
+        const csvContent = fs.readFileSync(manifestFiles.csvPath, 'utf8');
+        assert.ok(csvContent.includes('任务编号,进度状态,素材文件') && csvContent.includes('PRAYER-001'));
+
+        const cliSchema = mcpServer.convertDirectorTaskToCliTaskJson(batchRes.tasks[0], path.join(tmpManifestOut, 'out_01.mp4'));
+        assert.equal(cliSchema.width, 1080);
+        assert.equal(cliSchema.height, 1920);
+        assert.ok(Array.isArray(cliSchema.bgClipPool) && typeof cliSchema.bgClipPool[0] === 'string', 'CLI bgClipPool must normalize to string paths');
+
+        // 6) Multi-turn Conversational AI Director ("ai-director/chat") natural Chinese editing
+        // Turn 1: One-sentence conversational batch creation
+        const turn1 = await aiDirector.chatWithAiDirector({
+            message: '帮我用这个文件夹做 8 条北美风雪平安祷告，无声模式',
+            folderPath: tmpMaterials,
+            useAiCopy: false,
+            skipFfmpegVisual: true,
+        });
+        assert.equal(turn1.ok, true);
+        assert.equal(turn1.tasks.length, 8);
+        assert.equal(turn1.touchedIndices.length, 8);
+
+        // Turn 2: Targeted visual tweak on specific card numbers ("把第3、7条字调大一点，换成酒红底板")
+        const beforeSize3 = turn1.tasks[2].overlays?.[0]?.fontsize || turn1.tasks[2].subtitleStyle?.fontsize;
+        const beforeSize1 = turn1.tasks[0].overlays?.[0]?.fontsize || turn1.tasks[0].subtitleStyle?.fontsize;
+        const turn2 = await aiDirector.chatWithAiDirector({
+            message: '把第3、7条字调大一点，底板换成酒红色',
+            tasks: turn1.tasks,
+            folderPath: tmpMaterials,
+            useAiCopy: false,
+            skipFfmpegVisual: true,
+        });
+        assert.deepEqual(turn2.touchedIndices, [2, 6], 'Only cards #3 and #7 should be touched');
+        const afterSize3 = turn2.tasks[2].overlays?.[0]?.fontsize || turn2.tasks[2].subtitleStyle?.fontsize;
+        const afterSize1 = turn2.tasks[0].overlays?.[0]?.fontsize || turn2.tasks[0].subtitleStyle?.fontsize;
+        assert.equal(afterSize3, beforeSize3 + 6, 'Card #3 font size must increase by +6');
+        assert.equal(afterSize1, beforeSize1, 'Untouched card #1 font size must stay unchanged');
+        if (turn2.tasks[2].overlays?.[0]) {
+            assert.equal(turn2.tasks[2].overlays[0].bg_color, '#450A1A', 'Card #3 board color must update to burgundy #450A1A');
+        } else {
+            assert.equal(turn2.tasks[2].subtitleStyle.color_bg, '#450A1A');
+        }
+
+        // Turn 3: Shorten copy & switch to fixed display on first 2 items ("把前两条文案改短一点，改成固定不滚动")
+        const turn3 = await aiDirector.chatWithAiDirector({
+            message: '把前两条文案改短一点，改成固定不滚动',
+            tasks: turn2.tasks,
+            folderPath: tmpMaterials,
+            useAiCopy: false,
+            skipFfmpegVisual: true,
+        });
+        assert.deepEqual(turn3.touchedIndices, [0, 1]);
+        if (turn3.tasks[0].overlays?.[0]) {
+            assert.equal(turn3.tasks[0].overlays[0].scroll_fixed_display, true);
+        }
+
+        // Turn 4: Conversational viral sequel ("第4条感觉能爆，照着它再续贴3条")
+        const turn4 = await aiDirector.chatWithAiDirector({
+            message: '第4条感觉能爆，照着它的风格再续贴3条',
+            tasks: turn3.tasks,
+            folderPath: tmpMaterials,
+            voiceProvider: 'none',
+            useAiCopy: false,
+            skipFfmpegVisual: true,
+        });
+        assert.equal(turn4.tasks.length, 11, 'Sequel chat turn must append 3 new sister tasks (8 + 3 = 11)');
+        assert.deepEqual(turn4.touchedIndices, [8, 9, 10]);
+
+        // 7) Frontend UI wiring checks
+        const indexHtml = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+        const uiDirectorSrc = fs.readFileSync(path.join(ROOT, 'src/reels-ai-director.js'), 'utf8');
+        const btSrc = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
+        assert.ok(indexHtml.includes('id="reels-ai-director-btn"'), 'Toolbar must expose 🤖 AI制片导演 button');
+        assert.ok(indexHtml.includes('<script src="reels-ai-director.js"></script>'), 'index.html must load reels-ai-director.js');
+        assert.ok(uiDirectorSrc.includes('window.openReelsAiDirectorModal'), 'UI module must expose openReelsAiDirectorModal');
+        assert.ok(uiDirectorSrc.includes('id="aidir-chat-input"') && uiDirectorSrc.includes("ai-director/chat"), 'UI module must expose live multi-turn chat copilot');
+        assert.ok(uiDirectorSrc.includes('id="aidir-memory-btn"') && uiDirectorSrc.includes('id="aidir-ref-img-input"'), 'UI module must expose trainable AI memory manager and screenshot reference uploader');
+        assert.ok(btSrc.includes('window.reelsReceiveAiDirectorTasks') && btSrc.includes("subtitleStyleScope = 'task'"), 'Workspace importer must preserve per-task distinct style scope');
+        assert.ok(btSrc.includes('window.reelsReceiveAiDirectorSets'), 'Workspace must expose multi-set tab importer');
+
+        // 8) Multi-Set Production ("第1套20个素材，第2套只有10个素材 -> 自动循环补齐20条") + Ready Audio Pack + Existing Project
+        const setsRoot = path.join(tmpRoot, 'multi_sets_root');
+        const set1Dir = path.join(setsRoot, '01_雪景20个');
+        const set2Dir = path.join(setsRoot, '02_烛光10个');
+        const audioPackDir = path.join(tmpRoot, 'ready_audio_pack');
+        fs.mkdirSync(set1Dir, { recursive: true });
+        fs.mkdirSync(set2Dir, { recursive: true });
+        fs.mkdirSync(audioPackDir, { recursive: true });
+        for (let i = 1; i <= 20; i++) {
+            fs.writeFileSync(path.join(set1Dir, `snow_${String(i).padStart(2, '0')}.jpg`), 'fake_snow_jpg');
+        }
+        for (let i = 1; i <= 10; i++) {
+            fs.writeFileSync(path.join(set2Dir, `candle_${String(i).padStart(2, '0')}.jpg`), 'fake_candle_jpg');
+        }
+        for (let i = 1; i <= 20; i++) {
+            const stem = `prayer_audio_${String(i).padStart(2, '0')}`;
+            fs.writeFileSync(path.join(audioPackDir, `${stem}.mp3`), 'fake_mp3_data');
+            fs.writeFileSync(
+                path.join(audioPackDir, `${stem}.srt`),
+                `1\n00:00:00,000 --> 00:00:04,500\nLord bless family number ${i} with peace tonight. Amen.\n`,
+                'utf8'
+            );
+        }
+
+        const multiRes = await aiDirector.createMultiSetBatch({
+            setCount: 2,
+            videosPerSet: 20,
+            folderPath: setsRoot,
+            audioFolderPath: audioPackDir,
+            setStyleMode: 'per_set_distinct',
+            skipFfmpegVisual: true,
+        });
+        assert.equal(multiRes.ok, true);
+        assert.equal(multiRes.sourceKind, 'audio_folder');
+        assert.equal(multiRes.setCount, 2);
+        assert.equal(multiRes.totalTasks, 40);
+        assert.equal(multiRes.sets[0].tasks.length, 20);
+        assert.equal(multiRes.sets[0].materialStats.uniqueCount, 20);
+        assert.equal(multiRes.sets[0].materialStats.loopedFillCount, 0);
+        assert.equal(multiRes.sets[1].tasks.length, 20);
+        assert.equal(multiRes.sets[1].materialStats.uniqueCount, 10);
+        assert.equal(multiRes.sets[1].materialStats.loopedFillCount, 10, 'Set 2 with 10 clips must auto-loop fill 10 more to reach 20');
+        assert.equal(multiRes.sets[1].tasks[9]._aiDirectorMeta.reusedMaterial, false);
+        assert.equal(multiRes.sets[1].tasks[10]._aiDirectorMeta.reusedMaterial, true);
+        assert.notEqual(multiRes.sets[0].recipeId, multiRes.sets[1].recipeId, 'Set 1 and Set 2 must receive distinct set-level styles');
+        assert.ok(multiRes.sets[1].tasks[0].audioPath.endsWith('prayer_audio_01.mp3'), 'Ready audio files must bind straight into every set');
+
+        // Existing project reuse -> feed Set 1 tasks into a fresh 2-set x 10 run
+        const projReuseRes = await aiDirector.createMultiSetBatch({
+            setCount: 2,
+            videosPerSet: 10,
+            folderPath: setsRoot,
+            sourceTasks: multiRes.sets[0].tasks.slice(0, 10),
+            skipFfmpegVisual: true,
+        });
+        assert.equal(projReuseRes.sourceKind, 'existing_project');
+        assert.equal(projReuseRes.totalTasks, 20);
+        assert.ok(projReuseRes.sets[0].tasks[0].audioPath.endsWith('prayer_audio_01.mp3'));
+
+        // 9) Screenshot reference imitation + Trainable AI Memory Bank + Knowledge Pack Export/Import
+        const tinyPngB64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+        const imitateTurn = await aiDirector.chatWithAiDirector({
+            message: '照着这张参考图模仿白底胶囊样式并记住',
+            imageDataUrl: `data:image/png;base64,${tinyPngB64}`,
+            tasks: multiRes.sets[1].tasks.slice(0, 3),
+            useAiCopy: false,
+            skipFfmpegVisual: true,
+        });
+        assert.equal(imitateTurn.ok, true);
+        assert.ok(imitateTurn.imitatedRecipe && imitateTurn.imitatedRecipe.id.startsWith('imitated_'), 'Must compile imitated VideoKit style recipe');
+        assert.deepEqual(imitateTurn.touchedIndices, [0, 1, 2], 'Must apply imitated style onto target preview cards');
+        assert.ok(imitateTurn.trainedStyle && imitateTurn.trainedStyle.isLearned === true, 'Saying 记住 alongside screenshot must train it into AI memory');
+
+        // Train permanent rule + viral benchmark via chat & export/re-import knowledge pack
+        const ruleTurn = await aiDirector.chatWithAiDirector({
+            message: '记住：祷告词结尾必须带 Amen.',
+            tasks: imitateTurn.tasks,
+            useAiCopy: false,
+        });
+        assert.equal(ruleTurn.memorySummary.learnedRulesCount, 1);
+
+        const viralTurn = await aiDirector.chatWithAiDirector({
+            message: '把第2条标为爆款样本',
+            tasks: imitateTurn.tasks,
+            useAiCopy: false,
+        });
+        assert.equal(viralTurn.ok, true);
+
+        const exportedPack = aiDirector.exportAiDirectorKnowledgePack();
+        assert.equal(exportedPack.kind, 'videokit_ai_director_knowledge_pack');
+        assert.ok(exportedPack.learnedStyles.length >= 1 && exportedPack.learnedRules.length >= 1 && exportedPack.viralBenchmarks.length >= 1);
+
+        // Wipe memory and verify knowledge pack import upgrades it cleanly
+        aiDirector.saveAiDirectorMemory({ learnedStyles: [], learnedRules: [], viralBenchmarks: [] });
+        assert.equal(aiDirector.loadAiDirectorMemory().learnedStyles.length, 0);
+        const importedRes = aiDirector.importAiDirectorKnowledgePack(exportedPack, true);
+        assert.ok(importedRes.stylesAdded >= 1 && importedRes.rulesAdded >= 1 && importedRes.viralsAdded >= 1);
+        assert.ok(aiDirector.listStyleRecipes().families.some(f => f.id === 'learned_ai'), 'Catalog must surface trained styles family');
+
+        // 10) MCP Server exposes all 9 tools including multi-set, screenshot imitation & AI memory training
+        const mcpToolsAfter = await mcpServer.handleMcpJsonRpcMessage({ jsonrpc: '2.0', id: 10, method: 'tools/list', params: {} });
+        assert.equal(mcpToolsAfter.result.tools.length, 9, 'MCP server must expose all 9 director tools');
+        const mcpMultiCall = await mcpServer.handleMcpJsonRpcMessage({
+            jsonrpc: '2.0',
+            id: 11,
+            method: 'tools/call',
+            params: {
+                name: 'videokit_create_multi_set_batch',
+                arguments: {
+                    setCount: 2,
+                    videosPerSet: 12,
+                    folderPath: setsRoot,
+                    audioFolderPath: audioPackDir,
+                },
+            },
+        });
+        assert.equal(mcpMultiCall.result.isError, false);
+        const mcpMultiPayload = JSON.parse(mcpMultiCall.result.content[0].text);
+        assert.equal(mcpMultiPayload.ok, true);
+        assert.equal(mcpMultiPayload.totalTasks, 24);
+        assert.equal(mcpMultiPayload.setsSummary[1].materialStats.loopedFillCount, 2, 'MCP multi-set tool must auto-loop fill short Set 2 (10 -> 12)');
+    } finally {
+        if (prevTestProfile === undefined) delete process.env.VIDEOKIT_TEST_PROFILE;
+        else process.env.VIDEOKIT_TEST_PROFILE = prevTestProfile;
+        if (prevDataDir === undefined) delete process.env.VIDEOKIT_DATA_DIR;
+        else process.env.VIDEOKIT_DATA_DIR = prevDataDir;
+        try { fs.rmSync(tmpRoot, { recursive: true, force: true }); } catch (_) {}
+    }
+});

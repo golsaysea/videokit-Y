@@ -2310,6 +2310,117 @@ function persistLocalCloudProjectEntry({
     return entry;
 }
 
+const GENERIC_SAMPLE_TEXT_RE = /^(?:hello\s*world|标题文字|内容文字|滚动文字内容|测试字幕)/i;
+const GENERIC_AUDIO_BASENAME_Set = new Set(['audio.mp3', 'audio.wav', 'voice.mp3', 'voice.wav', 'bgm.mp3', 'output.mp3']);
+
+function extractProjectLocalMatchProfile(projectData) {
+    const tabNames = [];
+    const seenTabs = new Set();
+    const fingerprints = [];
+    const seenFp = new Set();
+    if (!projectData || typeof projectData !== 'object') {
+        return { tab_names: [], sample_fingerprints: [], total_tasks: 0 };
+    }
+    const rawTabs = Array.isArray(projectData.tabs) && projectData.tabs.length > 0
+        ? projectData.tabs
+        : (Array.isArray(projectData.tasks) ? [{ name: projectData.name || '', tasks: projectData.tasks }] : []);
+    let totalTasks = 0;
+    for (const tab of rawTabs) {
+        if (!tab || typeof tab !== 'object') continue;
+        const tName = String(tab.name || '').trim();
+        if (tName && !isGenericCloudProjectTitle(tName)) {
+            const normTab = tName.toLowerCase().replace(/\s+/g, '');
+            if (normTab && !seenTabs.has(normTab) && tabNames.length < 24) {
+                seenTabs.add(normTab);
+                tabNames.push(tName);
+            }
+        }
+        const tasks = Array.isArray(tab.tasks) ? tab.tasks : [];
+        for (const task of tasks) {
+            if (!task || typeof task !== 'object') continue;
+            totalTasks++;
+            const rawAud = String(task.audioPath || task.voicePath || task._cloudAudioMissing || task._cloudVoicePathMissing || '').trim();
+            if (rawAud && !/^(?:data|blob|https?):/i.test(rawAud)) {
+                const base = rawAud.replace(/\\/g, '/').split('/').pop().trim().toLowerCase();
+                if (base && base.length >= 6 && !GENERIC_AUDIO_BASENAME_Set.has(base)) {
+                    const fp = `aud:${base}`;
+                    if (!seenFp.has(fp) && fingerprints.length < 40) {
+                        seenFp.add(fp);
+                        fingerprints.push(fp);
+                    }
+                }
+            }
+            const seg0 = Array.isArray(task.segments) && task.segments[0]?.text ? String(task.segments[0].text) : '';
+            const rawTxt = String(seg0 || task.ttsText || task.aiScript || task.txtContent || '').trim();
+            const normTxt = rawTxt.toLowerCase().replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+            if (normTxt.length >= 14 && !GENERIC_SAMPLE_TEXT_RE.test(normTxt)) {
+                const fp = `txt:${normTxt.slice(0, 56)}`;
+                if (!seenFp.has(fp) && fingerprints.length < 40) {
+                    seenFp.add(fp);
+                    fingerprints.push(fp);
+                }
+            }
+        }
+    }
+    return {
+        tab_names: tabNames,
+        sample_fingerprints: fingerprints,
+        total_tasks: totalTasks,
+    };
+}
+
+let _cachedUserLiveProjectsCheck = { sig: '', ts: 0, cloudKeys: new Set(), fingerprints: new Set() };
+function _getUserOwnedLiveProjectsIndex() {
+    const now = Date.now();
+    if (_cachedUserLiveProjectsCheck.ts > 0 && (now - _cachedUserLiveProjectsCheck.ts) < 8000) {
+        return _cachedUserLiveProjectsCheck;
+    }
+    const cloudKeys = new Set();
+    const fingerprints = new Set();
+    try {
+        const tplMod = require('./templates');
+        const store = tplMod?.liveProjectStore;
+        if (!store || typeof store.list !== 'function' || typeof store.readFolders !== 'function') {
+            return { sig: '', ts: now, cloudKeys, fingerprints };
+        }
+        const foldersData = store.readFolders() || { folders: [], assignments: {} };
+        const autoSyncFolderIds = new Set(
+            (foldersData.folders || [])
+                .filter(f => f && String(f.name || '').trim() === '☁️ 云端同步工程')
+                .map(f => String(f.id))
+        );
+        const list = store.list() || [];
+        const sig = list.map(it => `${it?.id}:${it?.updatedAt || ''}:${foldersData.assignments?.[it?.id] || ''}`).join('|');
+        if (sig && sig === _cachedUserLiveProjectsCheck.sig) {
+            _cachedUserLiveProjectsCheck.ts = now;
+            return _cachedUserLiveProjectsCheck;
+        }
+        for (const item of list) {
+            if (!item || !item.id) continue;
+            const folderId = String(foldersData.assignments?.[item.id] || '').trim();
+            if (folderId && autoSyncFolderIds.has(folderId)) {
+                // Skip untouched background auto-prefetch mirror folder
+                continue;
+            }
+            if (item.cloudKey) cloudKeys.add(String(item.cloudKey).trim());
+            try {
+                const full = typeof store.get === 'function' ? store.get(item.id) : null;
+                const pd = full?.projectData || full;
+                const ck1 = String(pd?.cloudMeta?.cloudKey || '').trim();
+                const ck2 = String(pd?.copiedFromCloudMeta?.cloudKey || '').trim();
+                if (ck1) cloudKeys.add(ck1);
+                if (ck2) cloudKeys.add(ck2);
+                const prof = extractProjectLocalMatchProfile(pd);
+                for (const fp of prof.sample_fingerprints) fingerprints.add(fp);
+            } catch (_) {}
+        }
+        _cachedUserLiveProjectsCheck = { sig, ts: now, cloudKeys, fingerprints };
+    } catch (_) {
+        _cachedUserLiveProjectsCheck = { sig: '', ts: now, cloudKeys, fingerprints };
+    }
+    return _cachedUserLiveProjectsCheck;
+}
+
 function loadLocalCloudProjectsRegistry(options = {}) {
     const regPath = getCloudProjectsRegistryPath();
     const existing = settings.readJSON(regPath) || { version: 1, items: {} };
@@ -2319,6 +2430,7 @@ function loadLocalCloudProjectsRegistry(options = {}) {
     const nextItems = {};
     const outList = [];
     let pruned = false;
+    const userLiveIdx = _getUserOwnedLiveProjectsIndex();
 
     for (const [k, entry] of Object.entries(rawItems)) {
         if (!entry || typeof entry !== 'object') {
@@ -2336,21 +2448,50 @@ function loadLocalCloudProjectsRegistry(options = {}) {
         } catch (_) {}
         let resolvedEntryTitle = String(entry.title || '').trim();
         let parsedCachedObj = null;
-        if (isGenericCloudProjectTitle(resolvedEntryTitle)) {
+        const needsProfile = !Array.isArray(entry.tab_names) || !Array.isArray(entry.sample_fingerprints);
+        if (isGenericCloudProjectTitle(resolvedEntryTitle) || needsProfile) {
             try {
                 parsedCachedObj = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
-                const extractedTitle = extractMeaningfulTitleFromProjectJson(parsedCachedObj);
-                if (extractedTitle) {
-                    resolvedEntryTitle = extractedTitle;
-                    pruned = true;
+                if (isGenericCloudProjectTitle(resolvedEntryTitle)) {
+                    const extractedTitle = extractMeaningfulTitleFromProjectJson(parsedCachedObj);
+                    if (extractedTitle) {
+                        resolvedEntryTitle = extractedTitle;
+                        pruned = true;
+                    }
                 }
             } catch (_) {}
         }
+        let tabNames = Array.isArray(entry.tab_names) ? entry.tab_names : [];
+        let sampleFingerprints = Array.isArray(entry.sample_fingerprints) ? entry.sample_fingerprints : [];
+        let totalTasks = Number(entry.total_tasks || 0);
+        if (needsProfile && parsedCachedObj) {
+            const prof = extractProjectLocalMatchProfile(parsedCachedObj);
+            tabNames = prof.tab_names;
+            sampleFingerprints = prof.sample_fingerprints;
+            totalTasks = prof.total_tasks;
+            pruned = true;
+        }
+        const entryKey = String(entry.key || k);
+        let fpHits = 0;
+        if (sampleFingerprints.length > 0 && userLiveIdx.fingerprints.size > 0) {
+            for (const fp of sampleFingerprints) {
+                if (userLiveIdx.fingerprints.has(fp)) fpHits++;
+            }
+        }
+        const minHitsNeeded = totalTasks === 1 ? 1 : 2;
+        const userHasInLiveProjects = Boolean(
+            userLiveIdx.cloudKeys.has(entryKey)
+            || (sampleFingerprints.length > 0 && fpHits >= Math.min(minHitsNeeded, sampleFingerprints.length))
+        );
         const normalized = {
             ...entry,
-            key: String(entry.key || k),
+            key: entryKey,
             title: resolvedEntryTitle || entry.title || '云端工程',
             json_size_bytes: jsonSize,
+            tab_names: tabNames,
+            sample_fingerprints: sampleFingerprints,
+            total_tasks: totalTasks,
+            user_has_in_live_projects: userHasInLiveProjects,
         };
         if (options.include_project_data === true) {
             try {
@@ -4394,6 +4535,7 @@ module.exports = {
     cleanProjectTitleFromFilename,
     parseFilenameFromContentDisposition,
     extractMeaningfulTitleFromProjectJson,
+    extractProjectLocalMatchProfile,
     buildLocalMaterialIndex,
     relinkProjectMediaPaths,
     sanitizeProjectBrokenAudioStates,
