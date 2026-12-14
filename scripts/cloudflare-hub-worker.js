@@ -154,9 +154,17 @@ function renderAdminHtml() {
         <input id="gemini_model" placeholder="gemini-3.5-flash-lite">
       </div>
     </div>
+    <div style="margin-bottom:14px;padding:12px;border-radius:10px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.32);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+        <label style="margin:0;color:#6ee7b7;font-weight:700;">🪄 智能识别粘贴分流（支持新版 Gladia workspace_live_sk_... / Groq / Deepgram / Gemini / ElevenLabs）</label>
+        <button class="btn btn-green" type="button" onclick="smartDistributeKeys()" style="padding:5px 12px;font-size:12px;">🪄 一键智能分流填入</button>
+      </div>
+      <textarea id="smart_paste_keys" rows="3" placeholder="直接粘贴混在一起的多平台 Key、CSV 或 邮箱----密码----seas-workspace-xxx_live_sk_...，点击右上角按钮自动清洗、去重并分流填入下方对应 Key 池"></textarea>
+      <div id="smart_paste_status" style="font-size:12px;color:#94a3b8;margin-top:6px;"></div>
+    </div>
     <div class="grid2">
-      <div><label>Groq Keys (一行一个)</label><textarea id="groq_keys" rows="5"></textarea></div>
-      <div><label>Gladia Keys (一行一个)</label><textarea id="gladia_keys" rows="5"></textarea></div>
+      <div><label>Groq Keys (一行一个，gsk_...)</label><textarea id="groq_keys" rows="5"></textarea></div>
+      <div><label>Gladia Keys (一行一个，支持新版 workspace_live_sk_... / ge_... 与旧版 UUID)</label><textarea id="gladia_keys" rows="5"></textarea></div>
       <div><label>Deepgram Keys (一行一个)</label><textarea id="deepgram_keys" rows="4"></textarea></div>
       <div><label>Gemini Keys (AI文案/命名，一行一个)</label><textarea id="gemini_keys" rows="4"></textarea></div>
       <div><label>Gemini TTS Keys (可选·留空则共用 Gemini Keys)</label><textarea id="gemini_tts_keys" rows="4"></textarea></div>
@@ -259,6 +267,81 @@ async function saveConfig() {
     st.textContent = '✅ 保存成功 (' + new Date().toLocaleTimeString() + ')';
   } catch (e) {
     st.textContent = '❌ ' + e.message;
+  }
+}
+
+function smartDistributeKeys() {
+  const rawEl = document.getElementById('smart_paste_keys');
+  const stEl = document.getElementById('smart_paste_status');
+  const raw = rawEl ? rawEl.value : '';
+  if (!raw.trim()) {
+    if (stEl) stEl.textContent = '⚠️ 请先在上方粘贴包含 API Key 的文本';
+    return;
+  }
+  const RE_GLADIA_V2 = /^[A-Za-z0-9][A-Za-z0-9_-]{0,80}_(?:live|test)_(?:sk|pk)_[A-Za-z0-9_-]{12,}$/;
+  const RE_GLADIA_PRE = /^(?:ge|gl|gld)_[A-Za-z0-9_-]{16,}$/;
+  const RE_GROQ = /^gsk_[A-Za-z0-9_-]{20,}$/;
+  const RE_GEMINI = /^(?:AIza[0-9A-Za-z_-]{30,}|AQ\\.[A-Za-z0-9._-]{30,})$/;
+  const RE_ELEVEN = /^sk_[A-Za-z0-9]{24,}$/;
+  const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const RE_DG_HEX40 = /^[0-9a-f]{40}$/i;
+
+  const buckets = { gladia_keys: [], groq_keys: [], deepgram_keys: [], gemini_keys: [], elevenlabs_keys: [] };
+  const labels = { gladia_keys: 'Gladia', groq_keys: 'Groq', deepgram_keys: 'Deepgram', gemini_keys: 'Gemini', elevenlabs_keys: 'ElevenLabs' };
+  const lines = raw.split(/\\r?\\n/);
+  for (const line of lines) {
+    const cleaned = line
+      .replace(/https?:\\/\\/\\S+/gi, ' ')
+      .replace(/\\b(?:x-gladia-key|x-api-key|xi-api-key|gladia_api_key|groq_api_key|deepgram_api_key|gemini_api_key|elevenlabs_api_key|api[_-]?key)\\s*[:=]\\s*/gi, ' ')
+      .replace(/(^|[\\s,;|])([A-Za-z0-9_.-]{1,32})\\s*=\\s*(?=[A-Za-z0-9"'\`])/g, '$1')
+      .replace(/\\b(?:Authorization\\s*:\\s*)?(?:Bearer|Token)\\s+/gi, ' ');
+    const tokens = cleaned.split(/(?:[\\s,，;；|\\t"'\`]+|-{2,}|：|:)/);
+    for (const rawTok of tokens) {
+      const tok = rawTok.trim().replace(/^["'\`([{<]+|["'\`)\\]}>,;:]+$/g, '');
+      if (tok.length < 16 || tok.includes('@')) continue;
+      let target = '';
+      if (RE_GLADIA_V2.test(tok) || RE_GLADIA_PRE.test(tok)) target = 'gladia_keys';
+      else if (RE_GROQ.test(tok)) target = 'groq_keys';
+      else if (RE_GEMINI.test(tok)) target = 'gemini_keys';
+      else if (RE_ELEVEN.test(tok)) target = 'elevenlabs_keys';
+      else if (RE_UUID.test(tok)) target = 'gladia_keys';
+      else if (RE_DG_HEX40.test(tok)) target = 'deepgram_keys';
+      if (target && !buckets[target].includes(tok)) buckets[target].push(tok);
+    }
+  }
+
+  const parts = [];
+  let totalAdded = 0;
+  let totalFound = 0;
+  Object.keys(buckets).forEach(field => {
+    const found = buckets[field];
+    totalFound += found.length;
+    if (!found.length) return;
+    const ta = document.getElementById(field);
+    const existing = (ta.value || '').split(/\\r?\\n/).map(s => s.trim()).filter(Boolean);
+    const set = new Set(existing);
+    let added = 0;
+    found.forEach(k => {
+      if (!set.has(k)) {
+        set.add(k);
+        existing.push(k);
+        added++;
+      }
+    });
+    if (added > 0) {
+      ta.value = existing.join('\\n');
+      totalAdded += added;
+      parts.push(labels[field] + ' +' + added);
+    }
+  });
+
+  if (totalFound === 0) {
+    if (stEl) stEl.textContent = '⚠️ 未识别到已知格式的 Key，请检查粘贴内容。';
+  } else if (totalAdded === 0) {
+    if (stEl) stEl.textContent = 'ℹ️ 识别到 ' + totalFound + ' 个 Key，但全部已在下方池中（0 新增）。';
+  } else {
+    rawEl.value = '';
+    if (stEl) stEl.textContent = '✅ 已智能分流：' + parts.join('、') + '（请点击顶部「💾 保存所有配置」同步到云端）';
   }
 }
 

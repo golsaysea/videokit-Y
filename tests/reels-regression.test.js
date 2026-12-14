@@ -11406,7 +11406,7 @@ test('Christian devotional creative card presets (ov-16..ov-35) & Muse template 
     const { resolveFontFamily } = require('../bin/videokit-cli.cjs');
 
     const ovKeys = Object.keys(REELS_OVERLAY_PRESET_ID_MAP);
-    assert.equal(ovKeys.length, 62);
+    assert.equal(ovKeys.length, 96);
     assert.ok(resolveBuiltinPreset('ov-41')?.overlays?.length === 1);
     const sigs = new Set();
     const newStructuralSigs = new Set();
@@ -14097,15 +14097,17 @@ test('Cloud project manager isolated cache, opt-in startup newest-date sync, cle
         // 1. auto_sync_projects_on_startup MUST strictly default to false
         const initialCfg = cloudHub.loadCloudHubSettings();
         assert.equal(initialCfg.auto_sync_projects_on_startup, false, 'auto_sync_projects_on_startup must default OFF');
+        const _todayIso140 = new Date().toISOString().slice(0, 10);
+        const _olderIso140 = new Date(Date.now() - 4 * 86400000).toISOString().slice(0, 10);
         const toggledOn = cloudHub.saveCloudHubSettings({
             auto_sync_projects_on_startup: true,
             daily_projects: [
-                { id: 'old_20', date: '2026-11-20', title: '旧日期工程', url: 'https://drive.google.com/file/d/1OldProjFileId1234567/view' },
-                { id: 'new_24', date: '2026-11-24', title: '最新日期工程', url: 'https://drive.google.com/file/d/1NewProjFileId1234567/view' },
+                { id: 'old_20', date: _olderIso140, title: '旧日期工程', url: 'https://drive.google.com/file/d/1OldProjFileId1234567/view' },
+                { id: 'new_24', date: _todayIso140, title: '最新日期工程', url: 'https://drive.google.com/file/d/1NewProjFileId1234567/view' },
             ],
         });
         assert.equal(toggledOn.auto_sync_projects_on_startup, true);
-        assert.equal(cloudHub.loadCloudHubSettings().daily_projects[0].date, '2026-11-24');
+        assert.equal(cloudHub.loadCloudHubSettings().daily_projects[0].date, _todayIso140);
 
         // Create fake shared media subfolder + exclusive media subfolder to verify orphan-safe cleanup
         const sharedMediaDir = path.join(cloudHub.getCloudMaterialRootDir(), 'SharedFolderABC');
@@ -14241,11 +14243,11 @@ test('Cloud project manager isolated cache, opt-in startup newest-date sync, cle
         const resOn = await sandbox.window.reelsAutoSyncLatestCloudProjectToLibrary({
             auto_sync_projects_on_startup: true,
             daily_projects: [
-                { id: 'old_20', date: '2026-11-20', title: '旧日期工程', url: 'https://drive.google.com/file/d/1OldProjFileId1234567/view' },
-                { id: 'new_24', date: '2026-11-24', title: '最新日期工程', url: 'https://drive.google.com/file/d/1NewProjFileId1234567/view' },
+                { id: 'old_20', date: _olderIso140, title: '旧日期工程', url: 'https://drive.google.com/file/d/1OldProjFileId1234567/view' },
+                { id: 'new_24', date: _todayIso140, title: '最新日期工程', url: 'https://drive.google.com/file/d/1NewProjFileId1234567/view' },
             ],
         });
-        assert.equal(resOn.latestDate, '2026-11-24');
+        assert.equal(resOn.latestDate, _todayIso140);
         assert.equal(resOn.downloaded, 1);
         assert.deepEqual(downloadedFileIds, ['1NewProjFileId1234567'], 'Startup auto-sync must download ONLY newest date project');
         assert.equal(vm.runInContext(`_batchTableState.tabs.length`, sandbox), 1, 'Workspace tabs must remain isolated (0 memory bloat)');
@@ -23660,6 +23662,7 @@ test('cloud auto-sync & local-get self-heal missing audio, preserve pruned voice
         delete require.cache[require.resolve('../electron/services/cloud-hub')];
         const cloudHub = require('../electron/services/cloud-hub');
 
+        const _todayIso236 = new Date().toISOString().slice(0, 10);
         const ROOT_FOLDER = '1RootCloudPkgFolderAAAA11';
         const DONE_SUBFOLDER = '1DoneSubFolderBBBB22';
         const AUDIO_SUBFOLDER = '1AudioSubFolderCCCC33';
@@ -23703,7 +23706,7 @@ test('cloud auto-sync & local-get self-heal missing audio, preserve pruned voice
             }
             if (u.includes(`embeddedfolderview?id=${DONE_SUBFOLDER}`)) {
                 const html = `
-                    <div class="flip-entry" id="entry-${PROJ_FILE_ID}"><a href="https://drive.google.com/file/d/${PROJ_FILE_ID}/view" title="2026-12-06_每日祷告.json"><div class="flip-entry-title">2026-12-06_每日祷告.json</div></a><div class="flip-entry-last-modified">Dec 6, 2026 09:00</div></div>
+                    <div class="flip-entry" id="entry-${PROJ_FILE_ID}"><a href="https://drive.google.com/file/d/${PROJ_FILE_ID}/view" title="${_todayIso236}_每日祷告.json"><div class="flip-entry-title">${_todayIso236}_每日祷告.json</div></a><div class="flip-entry-last-modified">09:00</div></div>
                 `;
                 return { ok: true, status: 200, headers: new Map([['content-type', 'text/html']]), text: async () => html };
             }
@@ -23716,7 +23719,7 @@ test('cloud auto-sync & local-get self-heal missing audio, preserve pruned voice
             if (u.includes(PROJ_FILE_ID)) {
                 projectDownloads++;
                 if (u.includes('/view')) {
-                    return { ok: true, status: 200, headers: new Map([['content-type', 'text/html']]), text: async () => '<title>2026-12-06_每日祷告.json</title>' };
+                    return { ok: true, status: 200, headers: new Map([['content-type', 'text/html']]), text: async () => `<title>${_todayIso236}_每日祷告.json</title>` };
                 }
                 return {
                     ok: true,
@@ -23826,11 +23829,11 @@ test('cloud auto-sync & local-get self-heal missing audio, preserve pruned voice
             auto_sync_projects_on_startup: true,
             single_google_drive_url: `https://drive.google.com/drive/folders/${ROOT_FOLDER}`,
             daily_projects: [{
-                date: '2026-12-06',
+                date: _todayIso236,
                 title: '每日祷告',
                 url: `https://drive.google.com/file/d/${PROJ_FILE_ID}/view`,
                 parent_folder_url: `https://drive.google.com/drive/folders/${DONE_SUBFOLDER}`,
-                remote_modified: 'Dec 6, 2026 09:00',
+                remote_modified: '09:00',
             }],
         });
         assert.strictEqual(pass3.skipped, 1, 'Healed complete project must be skipped on subsequent auto-sync');
@@ -23867,11 +23870,11 @@ test('cloud auto-sync & local-get self-heal missing audio, preserve pruned voice
             auto_sync_projects_on_startup: true,
             single_google_drive_url: `https://drive.google.com/drive/folders/${ROOT_FOLDER}`,
             daily_projects: [{
-                date: '2026-12-06',
+                date: _todayIso236,
                 title: '每日祷告',
                 url: `https://drive.google.com/file/d/${PROJ_FILE_ID}/view`,
                 parent_folder_url: `https://drive.google.com/drive/folders/${DONE_SUBFOLDER}`,
-                remote_modified: 'Dec 6, 2026 09:00',
+                remote_modified: '09:00',
             }],
         });
         assert.strictEqual(pass4.downloaded, 1, 'Auto-sync must NOT skip an existing local entry that still has missing_media / missing_audio_tasks > 0');
@@ -25276,11 +25279,12 @@ test('cloud library sync deduplicates clones, caps item backups at 5, persists i
             return { ok: false, status: 404, headers: new Map(), arrayBuffer: async () => Buffer.alloc(0) };
         };
 
+        const _todayIso252 = new Date().toISOString().slice(0, 10);
         cloudHub.saveCloudHubSettings({
             auto_sync_projects_on_startup: true,
             daily_projects: [{
                 id: 'dp_pearl',
-                date: '2026-12-07',
+                date: _todayIso252,
                 title: '7号珍珠港借势',
                 url: projUrl,
                 parent_folder_url: folderUrl,
@@ -25854,19 +25858,23 @@ test('Cloud 日期贴 update banner & toolbar badge remain active after silent b
         delete require.cache[cloudHubResolved];
         const cloudHub = require('../electron/services/cloud-hub');
 
+        const _now258 = new Date();
+        const _todayIso258 = _now258.toISOString().slice(0, 10);
+        const _todayMmdd258 = `${String(_now258.getMonth() + 1).padStart(2, '0')}${String(_now258.getDate()).padStart(2, '0')}`;
+        const _todayCn258 = `${_now258.getMonth() + 1}月${_now258.getDate()}日`;
         const projUrl = 'https://drive.google.com/file/d/1uIsfZ07fHjrT3mz-FT3nSLVAIZdfhCDJ/view';
         const folderUrl = 'https://drive.google.com/drive/folders/1dNbcIJWuAf2AfuvmOgwBHim6E_C358bq';
         const dailyPayload = {
             version: '2.0',
-            name: '1212-日期贴',
-            tabs: [{ id: 'tab_1212', name: '1212 北美早安日期贴', tasks: [{ id: 't1', txtContent: 'God bless your day.' }] }],
+            name: `${_todayMmdd258}-日期贴`,
+            tabs: [{ id: 'tab_today', name: `${_todayMmdd258} 北美早安日期贴`, tasks: [{ id: 't1', txtContent: 'God bless your day.' }] }],
         };
 
         global.fetch = async (reqUrl) => {
             const u = String(reqUrl || '');
             if (u.includes('1uIsfZ07fHjrT3mz-FT3nSLVAIZdfhCDJ')) {
                 if (u.includes('/view')) {
-                    return { ok: true, status: 200, headers: new Map([['content-type', 'text/html']]), text: async () => '<title>1212-日期贴.json - Google Drive</title>' };
+                    return { ok: true, status: 200, headers: new Map([['content-type', 'text/html']]), text: async () => `<title>${_todayMmdd258}-日期贴.json - Google Drive</title>` };
                 }
                 return {
                     ok: true,
@@ -25884,12 +25892,12 @@ test('Cloud 日期贴 update banner & toolbar badge remain active after silent b
             auto_check_updates: true,
             daily_projects: [{
                 id: 'dp_gd_1uIsfZ07fHjr',
-                date: '2026-12-12',
+                date: _todayIso258,
                 title: '日期贴 · 100个任务',
                 category_id: 'daily_sticker',
                 category: '日期贴',
                 category_icon: '📅',
-                folder_path: '日期贴/1212-日期贴',
+                folder_path: `日期贴/${_todayMmdd258}-日期贴`,
                 remote_modified: '1:20',
                 url: projUrl,
                 parent_folder_url: folderUrl,
@@ -25980,7 +25988,7 @@ test('Cloud 日期贴 update banner & toolbar badge remain active after silent b
         assert.equal(pollRes.unopenedReadyCount, 1, 'Auto-prefetched 日期贴 must remain marked unopenedReadyCount=1');
         assert.equal(pollRes.pendingCount, 1, 'Pending unread count must stay 1 after background auto-prefetch');
         assert.equal(desktopNotifications.length, 1, 'Minimized window must receive desktop Notification without statusLine ReferenceError');
-        assert.match(desktopNotifications[0].opts.body, /1212|日期贴/);
+        assert.match(desktopNotifications[0].opts.body, new RegExp(`${_todayMmdd258}|日期贴`));
 
         const regAfterPrefetch = cloudHub.loadLocalCloudProjectsRegistry();
         assert.equal(regAfterPrefetch.items[0].last_action, 'auto_prefetched');
@@ -26005,7 +26013,7 @@ test('Cloud 日期贴 update banner & toolbar badge remain active after silent b
         cloudHub.saveCloudHubSettings({
             daily_projects: [{
                 ...cloudHub.loadCloudHubSettings().daily_projects[0],
-                remote_modified: '12月12日',
+                remote_modified: _todayCn258,
             }],
         });
         const afterOpenBadge = await sandbox.window.reelsRefreshCloudUpdateBadgeFromState();
@@ -26470,7 +26478,7 @@ test('Dual-ended AI Director + 20-grid Preview Wall + 5-point QA Self-Healer + V
         const usedFamilies = new Set(batchRes.tasks.map(t => t._aiDirectorMeta.family));
         assert.equal(uniquePrayers.size, 20, 'All 20 prayers must have distinct scripts');
         assert.equal(uniqueRecipes.size, 20, 'All 20 tasks must receive 20 non-repeating style recipes');
-        assert.equal(usedFamilies.size, 4, 'Mixed mode must distribute across all 4 viral visual families');
+        assert.equal(usedFamilies.size, 5, 'Mixed mode must distribute across all 5 viral visual families');
         assert.equal(batchRes.tasks[0].bgMode, 'pool');
         assert.equal(batchRes.tasks[0].bgClipPool.length, 2);
 
@@ -26586,8 +26594,9 @@ test('Dual-ended AI Director + 20-grid Preview Wall + 5-point QA Self-Healer + V
         assert.equal(turn1.touchedIndices.length, 8);
 
         // Turn 2: Targeted visual tweak on specific card numbers ("把第3、7条字调大一点，换成酒红底板")
-        const beforeSize3 = turn1.tasks[2].overlays?.[0]?.fontsize || turn1.tasks[2].subtitleStyle?.fontsize;
-        const beforeSize1 = turn1.tasks[0].overlays?.[0]?.fontsize || turn1.tasks[0].subtitleStyle?.fontsize;
+        const readCardFontSize = (t) => t.overlays?.[0]?.body_fontsize || t.overlays?.[0]?.fontsize || t.subtitleStyle?.fontsize;
+        const beforeSize3 = readCardFontSize(turn1.tasks[2]);
+        const beforeSize1 = readCardFontSize(turn1.tasks[0]);
         const turn2 = await aiDirector.chatWithAiDirector({
             message: '把第3、7条字调大一点，底板换成酒红色',
             tasks: turn1.tasks,
@@ -26596,12 +26605,14 @@ test('Dual-ended AI Director + 20-grid Preview Wall + 5-point QA Self-Healer + V
             skipFfmpegVisual: true,
         });
         assert.deepEqual(turn2.touchedIndices, [2, 6], 'Only cards #3 and #7 should be touched');
-        const afterSize3 = turn2.tasks[2].overlays?.[0]?.fontsize || turn2.tasks[2].subtitleStyle?.fontsize;
-        const afterSize1 = turn2.tasks[0].overlays?.[0]?.fontsize || turn2.tasks[0].subtitleStyle?.fontsize;
+        const afterSize3 = readCardFontSize(turn2.tasks[2]);
+        const afterSize1 = readCardFontSize(turn2.tasks[0]);
         assert.equal(afterSize3, beforeSize3 + 6, 'Card #3 font size must increase by +6');
         assert.equal(afterSize1, beforeSize1, 'Untouched card #1 font size must stay unchanged');
         if (turn2.tasks[2].overlays?.[0]) {
-            assert.equal(turn2.tasks[2].overlays[0].bg_color, '#450A1A', 'Card #3 board color must update to burgundy #450A1A');
+            const ov3 = turn2.tasks[2].overlays[0];
+            const boardHex = ov3.type === 'textcard' ? ov3.card_color : ov3.bg_color;
+            assert.equal(boardHex, '#450A1A', 'Card #3 board color must update to burgundy #450A1A');
         } else {
             assert.equal(turn2.tasks[2].subtitleStyle.color_bg, '#450A1A');
         }
@@ -26744,7 +26755,7 @@ test('Dual-ended AI Director + 20-grid Preview Wall + 5-point QA Self-Healer + V
 
         // 10) MCP Server exposes all 9 tools including multi-set, screenshot imitation & AI memory training
         const mcpToolsAfter = await mcpServer.handleMcpJsonRpcMessage({ jsonrpc: '2.0', id: 10, method: 'tools/list', params: {} });
-        assert.equal(mcpToolsAfter.result.tools.length, 9, 'MCP server must expose all 9 director tools');
+        assert.equal(mcpToolsAfter.result.tools.length, 11, 'MCP server must expose all 11 director tools');
         const mcpMultiCall = await mcpServer.handleMcpJsonRpcMessage({
             jsonrpc: '2.0',
             id: 11,
@@ -26771,4 +26782,1122 @@ test('Dual-ended AI Director + 20-grid Preview Wall + 5-point QA Self-Healer + V
         else process.env.VIDEOKIT_DATA_DIR = prevDataDir;
         try { fs.rmSync(tmpRoot, { recursive: true, force: true }); } catch (_) {}
     }
+});
+
+test('Multi-aspect ratio support (16:9, 1:1, 4:5, 9:16) works across workspace reflow, per-tab isolation, AI Director, MCP, and CLI', async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vk_aspect_ratio_test_'));
+    const prevTestProfile = process.env.VIDEOKIT_TEST_PROFILE;
+    const prevDataDir = process.env.VIDEOKIT_DATA_DIR;
+    process.env.VIDEOKIT_TEST_PROFILE = '1';
+    process.env.VIDEOKIT_DATA_DIR = path.join(tmpRoot, 'userdata');
+
+    try {
+        const tmpMat = path.join(tmpRoot, 'clips');
+        fs.mkdirSync(tmpMat, { recursive: true });
+        for (let i = 1; i <= 4; i++) {
+            fs.writeFileSync(path.join(tmpMat, `clip_${i}.jpg`), 'fake_jpg_bytes');
+        }
+
+        const aiDirector = require(path.join(ROOT, 'electron/services/ai-director.js'));
+        const mcpServer = require(path.join(ROOT, 'bin/videokit-mcp-server.cjs'));
+        const cliMod = require(path.join(ROOT, 'bin/videokit-cli.cjs'));
+        const templateService = require(path.join(ROOT, 'electron/services/templates.js'));
+
+        // 1) 16:9 landscape batch creation & dynamic safe-zone QA (must NOT clamp 16:9 width down to 960!)
+        const landBatch = await aiDirector.createDifferentiatedPrayerBatch({
+            folderPath: tmpMat,
+            count: 4,
+            exactCount: true,
+            aspectRatio: '16:9',
+            layoutFamily: 'prayer_board_scroll',
+            voiceProvider: 'none',
+            useAiCopy: false,
+            skipFfmpegVisual: true,
+            saveToLiveProjects: true,
+        });
+        assert.equal(landBatch.ok, true);
+        assert.equal(landBatch.aspectRatio, '16:9');
+        assert.equal(landBatch.targetWidth, 1920);
+        assert.equal(landBatch.targetHeight, 1080);
+        assert.equal(landBatch.qaSummary.passed, 4);
+        const landScroll = landBatch.tasks[0].overlays.find(o => o.type === 'scroll');
+        assert.ok(landScroll, '16:9 task must include scroll overlay');
+        assert.ok(landScroll.w >= 1400 && landScroll.x + landScroll.w <= 1884, `16:9 scroll box should span landscape width cleanly, got x=${landScroll.x}, w=${landScroll.w}`);
+        assert.ok(landScroll.y + landScroll.h <= 1056, `16:9 scroll box must stay inside 1080 height, got y=${landScroll.y}, h=${landScroll.h}`);
+
+        // Verify saved live project persists per-tab & uiState resolution
+        const savedProj = templateService.getLiveProject(landBatch.savedProject.liveProjectId);
+        assert.equal(savedProj.projectData.uiState.targetWidth, 1920);
+        assert.equal(savedProj.projectData.uiState.targetHeight, 1080);
+        assert.equal(savedProj.projectData.tabs[0].targetWidth, 1920);
+        assert.equal(savedProj.projectData.tabs[0].targetHeight, 1080);
+
+        // 2) Conversational aspect switching (16:9 -> 1:1 -> 9:16 -> 16:9) without degrading font size
+        const origFs = landScroll._baseFontSize;
+        const sqTurn = await aiDirector.chatWithAiDirector({
+            message: '把全部改成 1:1 正方形画幅',
+            tasks: landBatch.tasks,
+            useAiCopy: false,
+            skipFfmpegVisual: true,
+        });
+        assert.equal(sqTurn.ok, true);
+        assert.equal(sqTurn.aspectRatio, '1:1');
+        assert.equal(sqTurn.tasks[0].targetWidth, 1080);
+        assert.equal(sqTurn.tasks[0].targetHeight, 1080);
+        const sqScroll = sqTurn.tasks[0].overlays.find(o => o.type === 'scroll');
+        assert.ok(sqScroll.x + sqScroll.w <= 1044 && sqScroll.y + sqScroll.h <= 1056);
+
+        const backToPortrait = await aiDirector.chatWithAiDirector({
+            message: '切回 9:16 竖屏',
+            tasks: sqTurn.tasks,
+            useAiCopy: false,
+            skipFfmpegVisual: true,
+        });
+        assert.equal(backToPortrait.aspectRatio, '9:16');
+        assert.equal(backToPortrait.tasks[0].targetWidth, 1080);
+        assert.equal(backToPortrait.tasks[0].targetHeight, 1920);
+        assert.equal(backToPortrait.tasks[0].overlays.find(o => o.type === 'scroll').fontsize, origFs, 'Switching aspect back to 9:16 must restore original base font size without cumulative shrinkage');
+
+        // 3) MCP server multi-aspect support & CLI JSON conversion
+        const cli16x9 = mcpServer.convertDirectorTaskToCliTaskJson(landBatch.tasks[0], path.join(tmpRoot, 'land.mp4'));
+        assert.equal(cli16x9.width, 1920);
+        assert.equal(cli16x9.height, 1080);
+
+        const mcpSq = await mcpServer.handleMcpJsonRpcMessage({
+            jsonrpc: '2.0',
+            id: 21,
+            method: 'tools/call',
+            params: {
+                name: 'videokit_create_prayer_batch',
+                arguments: {
+                    folderPath: tmpMat,
+                    count: 2,
+                    aspectRatio: '1:1',
+                    voiceProvider: 'none',
+                },
+            },
+        });
+        assert.equal(mcpSq.result.isError, false);
+        const mcpSqData = JSON.parse(mcpSq.result.content[0].text);
+        assert.equal(mcpSqData.aspectRatio, '1:1');
+        assert.equal(mcpSqData.targetWidth, 1080);
+        assert.equal(mcpSqData.targetHeight, 1080);
+
+        // 4) Headless CLI validateTaskFile accepts 1920x1080, 1080x1080, 1080x1350 and still rejects 500x500
+        const sampleClip = path.join(tmpMat, 'clip_1.jpg');
+        for (const [w, h] of [[1920, 1080], [1080, 1080], [1080, 1350], [1280, 720]]) {
+            const taskFile = path.join(tmpRoot, `cli_${w}x${h}.json`);
+            fs.writeFileSync(taskFile, JSON.stringify({
+                id: `t_${w}x${h}`,
+                width: w,
+                height: h,
+                fps: 30,
+                bgPath: sampleClip,
+                duration: 5,
+                output: path.join(tmpRoot, `out_${w}x${h}.mp4`),
+            }));
+            const plan = cliMod.validateTaskFile(taskFile, {});
+            assert.equal(plan.width, w);
+            assert.equal(plan.height, h);
+        }
+        const badTaskFile = path.join(tmpRoot, 'cli_500x500.json');
+        fs.writeFileSync(badTaskFile, JSON.stringify({
+            id: 't_bad',
+            width: 500,
+            height: 500,
+            fps: 30,
+            bgPath: sampleClip,
+            duration: 5,
+            output: path.join(tmpRoot, 'out_bad.mp4'),
+        }));
+        assert.throws(() => cliMod.validateTaskFile(badTaskFile, {}), (err) => err && err.code === 'INVALID_DIMENSIONS');
+
+        // 5) Frontend Smart Aspect Reflow & UI wiring checks
+        const indexHtml = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+        const batchReelsSrc = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
+        const btSrc = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
+        const aiDirUiSrc = fs.readFileSync(path.join(ROOT, 'src/reels-ai-director.js'), 'utf8');
+        const apiRouterSrc = fs.readFileSync(path.join(ROOT, 'electron/apiRouter.js'), 'utf8');
+
+        assert.ok(indexHtml.includes('value="1920x1080"') && indexHtml.includes('value="1080x1080"') && indexHtml.includes('value="1080x1350"'));
+        assert.ok(indexHtml.includes('id="reels-reflow-aspect-btn"') && indexHtml.includes('reelsAutoReflowCurrentTab()'));
+        assert.ok(aiDirUiSrc.includes('id="aidir-aspect-select"') && aiDirUiSrc.includes("ai-director/switch-aspect"));
+        assert.ok(apiRouterSrc.includes("case 'ai-director/switch-aspect':"));
+        assert.ok(btSrc.includes('window.reelsSyncActiveTabResolution') && btSrc.includes('window.reelsApplyTabResolution'));
+
+        // Execute reelsReflowTasksToResolution directly via isolated function extraction
+        const fnStart = batchReelsSrc.indexOf('function _sanitizeReelsResolution(');
+        const fnEnd = batchReelsSrc.indexOf('window.reelsReflowTasksToResolution = reelsReflowTasksToResolution;');
+        assert.ok(fnStart > 0 && fnEnd > fnStart, 'reelsReflowTasksToResolution must exist in src/batch-reels.js');
+        const reflowSandbox = {};
+        vm.runInNewContext(batchReelsSrc.slice(fnStart, fnEnd), reflowSandbox);
+        const sampleTasks = [{
+            overlays: [
+                { type: 'scroll', x: 60, y: 500, w: 960, h: 1000, fontsize: 48, scroll_from_y: 1200 },
+                { type: 'sticker', x: 400, y: 200, w: 280, h: 280 },
+            ],
+            subtitleStyle: { fontsize: 74, pos_y: 0.88 },
+        }];
+        const res16x9 = reflowSandbox.reelsReflowTasksToResolution(sampleTasks, 1080, 1920, 1920, 1080);
+        assert.equal(res16x9.toW, 1920);
+        assert.equal(res16x9.toH, 1080);
+        assert.equal(sampleTasks[0].targetWidth, 1920);
+        assert.equal(sampleTasks[0].targetHeight, 1080);
+        assert.ok(sampleTasks[0].overlays[0].w >= 1400 && sampleTasks[0].overlays[0].y + sampleTasks[0].overlays[0].h <= 1080);
+        assert.ok(sampleTasks[0].overlays[1].x >= 16 && sampleTasks[0].overlays[1].y + sampleTasks[0].overlays[1].h <= 1064);
+        assert.ok(sampleTasks[0].subtitleStyle.pos_y <= 0.80 && sampleTasks[0].subtitleStyle.fontsize <= 68);
+    } finally {
+        if (prevTestProfile === undefined) delete process.env.VIDEOKIT_TEST_PROFILE;
+        else process.env.VIDEOKIT_TEST_PROFILE = prevTestProfile;
+        if (prevDataDir === undefined) delete process.env.VIDEOKIT_DATA_DIR;
+        else process.env.VIDEOKIT_DATA_DIR = prevDataDir;
+        try { fs.rmSync(tmpRoot, { recursive: true, force: true }); } catch (_) {}
+    }
+});
+
+test('Subtitle background box & dynamic active-word box outer border rendering, UI bindings, FB preset sub-455/sub-456, and CLI routing', () => {
+    const sandbox = loadBrowserScript('src/reels-style-engine.js', { window: { addEventListener() {} } });
+    sandbox.ReelsStyleEngine = sandbox.window.ReelsStyleEngine;
+    loadBrowserScript('src/reels-presets-init.js', sandbox);
+    loadBrowserScript('src/reels-anim-engine.js', sandbox);
+    sandbox.ReelsAnimEngine = sandbox.window.ReelsAnimEngine;
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+
+    const engine = sandbox.window.ReelsStyleEngine;
+    const fbPreset = engine.applySubtitlePreset('💙 宝蓝底黄框跟读 (FB爆款同款)');
+    assert.ok(fbPreset, 'FB blue-fill yellow-border preset must exist');
+    assert.equal(fbPreset.dynamic_box, true);
+    assert.equal(fbPreset.color_high_bg, '#0033FF');
+    assert.equal(fbPreset.dynamic_box_border_color, '#FFE600');
+    assert.equal(fbPreset.dynamic_box_border_width, 5);
+
+    const cardPreset = engine.applySubtitlePreset('🖤 黑底金边连体底框 (高对比描边卡)');
+    assert.ok(cardPreset, 'Connected gold-border box preset must exist');
+    assert.equal(cardPreset.use_box, true);
+    assert.equal(cardPreset.box_connected, true);
+    assert.equal(cardPreset.box_border_color, '#FFE600');
+    assert.equal(cardPreset.box_border_width, 4);
+
+    // Record canvas fill() and stroke() calls on both presets
+    const fills = [];
+    const strokes = [];
+    const mockGrad = { addColorStop() {} };
+    const ctx = {
+        canvas: { width: 1080, height: 1920 },
+        globalAlpha: 1,
+        globalCompositeOperation: 'source-over',
+        font: '800 64px Montserrat',
+        fillStyle: '#fff',
+        strokeStyle: '#000',
+        lineWidth: 2,
+        lineJoin: 'miter',
+        miterLimit: 2,
+        direction: 'ltr',
+        textAlign: 'left',
+        textBaseline: 'top',
+        shadowBlur: 0,
+        shadowColor: 'transparent',
+        shadowOffsetX: 0,
+        shadowOffsetY: 0,
+        save() {},
+        restore() {},
+        beginPath() {},
+        closePath() {},
+        moveTo() {},
+        lineTo() {},
+        quadraticCurveTo() {},
+        bezierCurveTo() {},
+        arc() {},
+        arcTo() {},
+        ellipse() {},
+        rect() {},
+        clip() {},
+        fill() { fills.push({ fillStyle: this.fillStyle, alpha: this.globalAlpha }); },
+        stroke() { strokes.push({ strokeStyle: this.strokeStyle, lineWidth: this.lineWidth, lineJoin: this.lineJoin, alpha: this.globalAlpha }); },
+        fillRect() { fills.push({ fillStyle: this.fillStyle, alpha: this.globalAlpha }); },
+        strokeRect() { strokes.push({ strokeStyle: this.strokeStyle, lineWidth: this.lineWidth, lineJoin: this.lineJoin }); },
+        clearRect() {},
+        drawImage() {},
+        translate() {},
+        rotate() {},
+        scale() {},
+        createLinearGradient() { return mockGrad; },
+        createRadialGradient() { return mockGrad; },
+        measureText(txt) { return { width: String(txt || '').length * 34, actualBoundingBoxAscent: 48, actualBoundingBoxDescent: 14 }; },
+        fillText() {},
+        strokeText() {},
+    };
+    const renderer = new sandbox.window.ReelsCanvasRenderer({ width: 1080, height: 1920, getContext: () => ctx });
+    const seg = {
+        start: 0,
+        end: 2.0,
+        text: 'ka, i-save ang video na ito',
+        words: [
+            { word: 'ka,', start: 0.0, end: 0.4 },
+            { word: 'i-save', start: 0.4, end: 1.0 },
+            { word: 'ang', start: 1.0, end: 1.3 },
+            { word: 'video', start: 1.3, end: 1.6 },
+            { word: 'na', start: 1.6, end: 1.8 },
+            { word: 'ito', start: 1.8, end: 2.0 },
+        ],
+    };
+
+    // 1) Render FB preset at t=0.6s (active word "i-save") -> must draw blue fill AND yellow border stroke!
+    renderer.renderSubtitle(fbPreset, seg, 0.6, 1080, 1920);
+    assert.ok(fills.some(f => String(f.fillStyle).toUpperCase() === '#0033FF'), 'Dynamic active-word pill must fill #0033FF');
+    assert.ok(
+        strokes.some(s => String(s.strokeStyle).toUpperCase() === '#FFE600' && s.lineWidth === 5 && s.lineJoin === 'round'),
+        'Dynamic active-word pill must draw #FFE600 5px rounded outer border'
+    );
+
+    // 2) Render connected bordered box preset -> must draw dark fill AND yellow outer border!
+    fills.length = 0;
+    strokes.length = 0;
+    renderer.renderSubtitle(cardPreset, seg, 0.6, 1080, 1920);
+    assert.ok(fills.some(f => String(f.fillStyle).toUpperCase() === '#0B132B'), 'Connected subtitle box must fill #0B132B');
+    assert.ok(
+        strokes.some(s => String(s.strokeStyle).toUpperCase() === '#FFE600' && s.lineWidth === 4 && s.lineJoin === 'round'),
+        'Connected subtitle box must draw #FFE600 4px rounded outer border'
+    );
+
+    // 3) Verify UI HTML, batch-reels bindings, scroll overlay panel bindings, and CLI WYSIWYG routing
+    const indexHtml = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    const batchSrc = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
+    const overlayPanelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    const cliSrc = fs.readFileSync(path.join(ROOT, 'bin/videokit-cli.cjs'), 'utf8');
+
+    for (const id of [
+        'reels-box-border-color', 'reels-box-border-width', 'reels-box-border-width-range',
+        'reels-dynamic-box-border-color', 'reels-dynamic-box-border-width', 'reels-dynamic-box-border-width-range',
+        'reels-dynamic-box-glow-blur', 'reels-dynamic-box-glow-blur-range',
+    ]) {
+        assert.ok(indexHtml.includes(`id="${id}"`), `index.html must contain #${id}`);
+    }
+    assert.ok(batchSrc.includes("box_border_width: num('reels-box-border-width'"));
+    assert.ok(batchSrc.includes("dynamic_box_border_width: num('reels-dynamic-box-border-width'"));
+    assert.ok(overlayPanelSrc.includes('id="rop-scroll-tw-active-box-border-color"'));
+    assert.ok(overlayPanelSrc.includes('id="rop-scroll-tw-active-box-border-width"'));
+    assert.ok(overlayPanelSrc.includes('id="rop-scroll-tw-active-box-radius"'));
+    assert.ok(overlayPanelSrc.includes('id="rop-scroll-tw-active-box-glow"'));
+    assert.ok(cliSrc.includes('Number(subConfig.box_border_width) > 0') && cliSrc.includes('Number(subConfig.dynamic_box_border_width) > 0'));
+});
+
+test('Philippine light_point_sweep renders compact moving light orb with smooth clip reveal and fades cleanly after sweep', () => {
+    const sandbox = loadBrowserScript('src/reels-style-engine.js', { window: { addEventListener() {} } });
+    sandbox.ReelsStyleEngine = sandbox.window.ReelsStyleEngine;
+    loadBrowserScript('src/reels-presets-init.js', sandbox);
+    loadBrowserScript('src/reels-anim-engine.js', sandbox);
+    sandbox.ReelsAnimEngine = sandbox.window.ReelsAnimEngine;
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+
+    const engine = sandbox.window.ReelsStyleEngine;
+    const ph04 = engine.applySubtitlePreset('🇵🇭 PH-04_聚光白晕球跟随_字随光出+上帝词变红 (G1-E3)');
+    const lpPreset = engine.applySubtitlePreset('✨ 菲爆贴_小光点划过显字 (紧凑白光点+纯白黑边字)');
+    assert.equal(ph04.ph_halo_mask_mode, 'light_point_sweep');
+    assert.ok(ph04.ph_halo_mask_radius <= 80, `PH-04 radius must be compact <= 80px, got ${ph04.ph_halo_mask_radius}`);
+    assert.equal(lpPreset.ph_halo_mask_mode, 'light_point_sweep');
+    assert.ok(lpPreset.ph_halo_mask_radius <= 70, `sub-457 light-point radius must be compact <= 70px, got ${lpPreset.ph_halo_mask_radius}`);
+
+    const drawnTexts = [];
+    const radialRadii = [];
+    let clipCount = 0;
+    const mockGrad = { addColorStop() {} };
+    const ctx = {
+        canvas: { width: 1080, height: 1920 },
+        globalAlpha: 1,
+        globalCompositeOperation: 'source-over',
+        font: '700 66px Playfair Display',
+        fillStyle: '#fff',
+        strokeStyle: '#000',
+        lineWidth: 2,
+        lineJoin: 'round',
+        miterLimit: 2,
+        direction: 'ltr',
+        textAlign: 'left',
+        textBaseline: 'top',
+        shadowBlur: 0,
+        shadowColor: 'transparent',
+        shadowOffsetX: 0,
+        shadowOffsetY: 0,
+        save() {},
+        restore() {},
+        beginPath() {},
+        closePath() {},
+        moveTo() {},
+        lineTo() {},
+        quadraticCurveTo() {},
+        bezierCurveTo() {},
+        arc() {},
+        arcTo() {},
+        rect() {},
+        clip() { clipCount++; },
+        fill() {},
+        stroke() {},
+        fillRect() {},
+        strokeRect() {},
+        clearRect() {},
+        drawImage() {},
+        translate() {},
+        rotate() {},
+        scale() {},
+        createLinearGradient() { return mockGrad; },
+        createRadialGradient(x0, y0, r0, x1, y1, r1) {
+            radialRadii.push(r1);
+            return mockGrad;
+        },
+        measureText(txt) { return { width: String(txt || '').length * 36, actualBoundingBoxAscent: 48, actualBoundingBoxDescent: 14 }; },
+        fillText(txt) { drawnTexts.push(String(txt)); },
+        strokeText() {},
+    };
+
+    const renderer = new sandbox.window.ReelsCanvasRenderer({ width: 1080, height: 1920, getContext: () => ctx });
+    const seg = {
+        start: 0,
+        end: 3.0,
+        text: 'Huwag mong isara ang',
+        words: [
+            { word: 'Huwag', start: 0.0, end: 0.5 },
+            { word: 'mong', start: 0.5, end: 1.0 },
+            { word: 'isara', start: 1.0, end: 1.5 },
+            { word: 'ang', start: 1.5, end: 2.0 },
+        ],
+    };
+
+    // Mid-sweep at t = 0.75s ("mong" being swept; "isara"/"ang" still hidden!)
+    renderer.renderSubtitle(lpPreset, seg, 0.75, 1080, 1920);
+    assert.ok(drawnTexts.includes('Huwag') && drawnTexts.includes('mong'), 'Words reached by light point must render');
+    assert.ok(!drawnTexts.includes('ang'), 'Unreached future words must remain hidden until light point arrives');
+    assert.ok(clipCount >= 1, 'Active word under light point must use smooth clip reveal');
+    assert.ok(radialRadii.length >= 2 && Math.max(...radialRadii) <= 75, `Light point radial glow must stay compact <= 75px, got max=${Math.max(...radialRadii)}`);
+
+    // After sweep completes (t = 2.5s > 2.0 + 0.36s fade): all words visible, light orb dissipated cleanly!
+    drawnTexts.length = 0;
+    radialRadii.length = 0;
+    renderer.renderSubtitle(lpPreset, seg, 2.5, 1080, 1920);
+    assert.ok(drawnTexts.includes('Huwag') && drawnTexts.includes('ang'), 'All words must stay visible after light point finishes');
+    assert.equal(radialRadii.length, 0, 'Light point orb must fade out cleanly after finishing sweep instead of lingering as giant fog');
+
+    // UI controls expose light_point_sweep and min radius 20
+    const indexHtml = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    assert.ok(indexHtml.includes('value="light_point_sweep"'));
+    assert.ok(indexHtml.includes('id="reels-ph-halo-radius-range" min="20"'));
+});
+
+test('Local GIF sticker import, drag-and-drop folder expansion, persistent library, and transparent alpha preservation', () => {
+    const store = new Map();
+    const mockLocalStorage = {
+        getItem: (k) => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => { store.set(k, String(v)); },
+        removeItem: (k) => { store.delete(k); },
+    };
+    const mockDirs = {
+        'C:\\stickers': [
+            { name: 'angel.png', isDirectory: false, isFile: true },
+            { name: 'dove_fly.gif', isDirectory: false, isFile: true },
+            { name: 'readme.txt', isDirectory: false, isFile: true },
+            { name: 'sub', isDirectory: true, isFile: false },
+        ],
+        'C:\\stickers\\sub': [
+            { name: 'sparkle.GIF', isDirectory: false, isFile: true },
+        ],
+    };
+    const sandbox = loadBrowserScript('src/reels-overlay.js', {
+        window: {
+            addEventListener() {},
+            dispatchEvent() {},
+            electronAPI: {
+                isDirectory: (p) => Object.prototype.hasOwnProperty.call(mockDirs, p),
+                fsReaddir: (p) => mockDirs[p] || [],
+                pathJoin: (a, b) => `${a}\\${b}`,
+            },
+        },
+        localStorage: mockLocalStorage,
+    });
+    loadBrowserScript('src/reels-overlay-panel.js', sandbox);
+
+    const ReelsOverlay = sandbox.window.ReelsOverlay;
+    const ReelsStickerPanel = sandbox.window.ReelsStickerPanel;
+    assert.ok(ReelsOverlay && ReelsStickerPanel, 'ReelsOverlay and ReelsStickerPanel must load');
+
+    // 1. GIF detection handles uppercase, query strings, data URIs, and animated sticker kind
+    assert.equal(ReelsOverlay.isGifMediaPath('C:\\gifs\\halo.GIF'), true);
+    assert.equal(ReelsOverlay.isGifMediaPath('file:///C:/gifs/halo.gif?v=2'), true);
+    assert.equal(ReelsOverlay.isGifMediaPath('data:image/gif;base64,R0lGODlh'), true);
+    assert.equal(ReelsOverlay.isGifMediaPath('C:\\gifs\\static.png'), false);
+    assert.equal(ReelsOverlay.isAnimatedStickerMediaPath('C:\\custom\\no_ext_asset', 'gif'), true);
+
+    // 2. Storage key matches preload persistent-presets pattern so app upgrades preserve local GIFs
+    assert.match(ReelsStickerPanel.LOCAL_STICKER_LIBRARY_STORAGE_KEY, /(?:preset|template|watermark|brush)/i);
+
+    // 3. Folder expansion collects GIFs first, recurses nested folders, and skips non-media files
+    const expanded = ReelsStickerPanel.expandLocalStickerMediaPaths(['C:\\stickers']);
+    assert.equal(expanded.length, 3, 'Must collect 2 GIFs + 1 PNG and skip readme.txt');
+    assert.equal(ReelsStickerPanel.classifyStickerMediaKind(expanded[0]), 'gif', 'GIFs must be prioritized first');
+    assert.equal(ReelsStickerPanel.classifyStickerMediaKind(expanded[1]), 'gif');
+    assert.equal(ReelsStickerPanel.classifyStickerMediaKind(expanded[2]), 'image');
+
+    // 4. Persistent local library upserts, deduplicates case-insensitively, and removes cleanly
+    const saved = ReelsStickerPanel.upsertLocalStickerLibraryItems([
+        'C:\\stickers\\dove_fly.gif',
+        'C:\\stickers\\angel.png',
+        'c:/stickers/DOVE_FLY.gif',
+    ]);
+    assert.equal(saved.length, 2, 'Duplicate paths with different slash/case must deduplicate');
+    assert.equal(saved[0].mediaKind, 'gif');
+    const afterRemove = ReelsStickerPanel.removeLocalStickerLibraryItem('C:\\stickers\\dove_fly.gif');
+    assert.equal(afterRemove.length, 1);
+    assert.equal(afterRemove[0].mediaKind, 'image');
+
+    // 5. Applying a local GIF to a sticker overlay sets gif media kind, film badge, auto key mode, and clears stale cloud IDs
+    const ov = ReelsOverlay.createStickerOverlay({
+        cloud_drive_file_id: 'old_cloud_id',
+        cloud_asset_name: 'old.mp4',
+    });
+    ReelsStickerPanel.applyCustomMediaToStickerOverlay(ov, 'C:\\stickers\\dove_fly.gif');
+    assert.equal(ov.sticker_media_kind, 'gif');
+    assert.equal(ov.sticker_key_mode, 'auto');
+    assert.equal(ov.cloud_drive_file_id, '');
+    assert.ok(ov.name.startsWith('🎞️ '), `Expected GIF badge in layer name, got ${ov.name}`);
+
+    // 6. Transparent GIF corners auto-detect to 'none' (preserve alpha), green screen detects 'green'
+    const transparentRgba = new Uint8ClampedArray(4 * 4 * 4); // all alpha=0
+    assert.equal(ReelsOverlay.detectStickerAutoKeyMode(transparentRgba, 4, 4), 'none');
+    const greenRgba = new Uint8ClampedArray(4 * 4 * 4);
+    for (let i = 0; i < 16; i++) {
+        greenRgba[i * 4 + 0] = 10;
+        greenRgba[i * 4 + 1] = 220;
+        greenRgba[i * 4 + 2] = 20;
+        greenRgba[i * 4 + 3] = 255;
+    }
+    assert.equal(ReelsOverlay.detectStickerAutoKeyMode(greenRgba, 4, 4), 'green');
+
+    // 7. WYSIWYG export recognizes sticker_media_kind === 'gif' and batch-reels binds canvas drop + gif-ready repaint
+    const exportSrc = fs.readFileSync(path.join(ROOT, 'src/reels-wysiwyg-export.js'), 'utf8');
+    assert.ok(exportSrc.includes("ov.sticker_media_kind === 'gif'"));
+    const batchSrc = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
+    assert.ok(batchSrc.includes('_initPreviewCanvasGifDrop'));
+    assert.ok(batchSrc.includes("addEventListener('reels-gif-ready'"));
+});
+
+test('Team 34 flat-prayer templates (Batch-Reels 01~14 & 57~76), 3-in-1 share/AI template importer, AI Director, and MCP discovery', async () => {
+    const presetsInit = require(path.join(ROOT, 'src/reels-presets-init.js'));
+    const aiDirector = require(path.join(ROOT, 'electron/services/ai-director.js'));
+    const mcpServer = require(path.join(ROOT, 'bin/videokit-mcp-server.cjs'));
+
+    // 1. All 34 team flat-prayer templates register as ov-63..ov-96 and resolve by br-XX / Chinese name / recipeId
+    assert.equal(presetsInit.TEAM_FLAT_PRAYER_SPECS.length, 34, 'Must register all 34 observed team flat-prayer templates');
+    for (const sp of presetsInit.TEAM_FLAT_PRAYER_SPECS) {
+        const byOv = presetsInit.resolveBuiltinPreset(sp.presetId);
+        const byAlias = presetsInit.resolveBuiltinPreset(sp.alias);
+        const byShort = presetsInit.resolveBuiltinPreset(sp.shortName);
+        assert.ok(byOv && byOv.kind === 'overlay' && byOv.overlays?.[0]?.type === 'textcard', `${sp.presetId} must resolve to textcard`);
+        assert.equal(byAlias?.name, byOv.name, `${sp.alias} must map to same template as ${sp.presetId}`);
+        assert.equal(byShort?.name, byOv.name, `${sp.shortName} must map to same template as ${sp.presetId}`);
+    }
+
+    // Spot-check key visual fidelity across all 5 Batch-Reels style kinds
+    const br01 = presetsInit.resolveBuiltinPreset('br-01').overlays[0];
+    assert.equal(br01.title_align, 'left');
+    assert.equal(br01.title_bg_enabled, true);
+    assert.equal(br01.title_bg_mode, 'inline-joined');
+    assert.equal(br01.title_bg_color, '#1B3B2B');
+    assert.equal(br01.body_bg_color, '#EFEAD8');
+
+    const br09 = presetsInit.resolveBuiltinPreset('br-09').overlays[0];
+    assert.equal(br09.title_bg_enabled, false);
+    assert.equal(br09.title_color, '#FACC15');
+    assert.equal(br09.title_stroke_width, 6);
+
+    const br13 = presetsInit.resolveBuiltinPreset('br-13').overlays[0];
+    assert.equal(br13.title_bg_mode, 'inline');
+    assert.equal(br13.title_bg_radius, 4);
+
+    const br69 = presetsInit.resolveBuiltinPreset('br-69').overlays[0];
+    assert.equal(br69.fullscreen_mask, true);
+    assert.equal(br69.card_color, '#E9C338');
+    assert.equal(br69.body_bg_color, '#FFFFFF');
+
+    // 2. 3-in-1 Template Importer: Share Code round-trip + Markdown-wrapped AI Design Code
+    const shareCode = presetsInit.encodeTemplateShareCode('测试墨绿书卷', presetsInit.resolveBuiltinPreset('br-01').overlays);
+    assert.ok(shareCode.startsWith('VK1:'), 'Share code must start with VK1:');
+    const decodedShare = presetsInit.parseImportedTemplatePayload(`同事发来的模板：${shareCode} 请查收`);
+    assert.equal(decodedShare?.source, 'share_code');
+    assert.equal(decodedShare?.names?.[0], '测试墨绿书卷');
+    assert.equal(decodedShare?.presets['测试墨绿书卷']?.[0]?.type, 'textcard');
+
+    const aiReplyWithProse = `好的，我按你的爆款截图生成了如下设计代码：\n\`\`\`json\n{"name":"酒红金字爆款卡","styleKind":"圆角包字","align":"center","maskColor":"#1F0A10","maskOpacity":55,"titleFont":"Playfair Display","titleColor":"#FDE047","titleBg":"#7F1D1D","bodyFont":"Georgia","bodyColor":"#1C1917","bodyBg":"#FFFBEB"}\n\`\`\`\n直接粘贴进 VideoKit 即可使用！`;
+    const parsedAi = presetsInit.parseImportedTemplatePayload(aiReplyWithProse);
+    assert.equal(parsedAi?.source, 'ai_design_code');
+    assert.equal(parsedAi?.names?.[0], '酒红金字爆款卡');
+    assert.equal(parsedAi?.presets['酒红金字爆款卡']?.[0]?.title_bg_color, '#7F1D1D');
+    assert.equal(parsedAi?.presets['酒红金字爆款卡']?.[0]?.fullscreen_mask, true);
+
+    // 3. Built-in AI Director recognizes team templates in catalog, chat NLU, recipe builder, and 16:9 aspect reflow
+    const catalog = aiDirector.listStyleRecipes();
+    assert.ok(catalog.families.some(f => f.id === 'team_flat_prayer_card'), 'AI Director families must include team_flat_prayer_card');
+    assert.equal(catalog.teamTemplates.length, 34);
+    assert.ok(catalog.aiDesignPrompt.includes('styleKind'));
+
+    const intent = aiDirector.parseLocalDirectorIntent('帮我用团队平铺01墨绿书卷和05红金做10条16:9祷告视频', { tasks: [] });
+    assert.equal(intent.actions[0]?.type, 'create_batch');
+    assert.equal(intent.actions[0]?.layoutFamily, 'team_flat_prayer_card');
+    assert.equal(intent.actions[0]?.aspectRatio, '16:9');
+    assert.ok(intent.actions[0]?.templateIds?.includes('br-01') && intent.actions[0]?.templateIds?.includes('br-05'));
+
+    const pickedRecipes = aiDirector.pickStyleRecipesForMaterials(
+        [{ brightnessClass: 'bright' }, { brightnessClass: 'dark' }],
+        { layoutFamily: 'team_flat_prayer_card', templateIds: ['01', '红金'] }
+    );
+    assert.equal(pickedRecipes[0].overlayPresetId, 'ov-63');
+    assert.equal(pickedRecipes[1].overlayPresetId, 'ov-67');
+
+    const builtTask = aiDirector.buildTaskFromRecipe({
+        index: 0,
+        material: { unitName: 'morning_clip', primaryPath: 'C:\\demo.mp4', brightnessClass: 'bright', duration: 12 },
+        prayer: { title: 'THANK GOD TODAY', body: 'Lord, surround our home with peace. Amen.' },
+        recipe: pickedRecipes[0],
+        aspectRatio: '16:9',
+    });
+    assert.equal(builtTask.targetWidth, 1920);
+    assert.equal(builtTask.targetHeight, 1080);
+    assert.equal(builtTask.overlays[0]?.type, 'textcard');
+    assert.equal(builtTask.overlays[0]?.title_text, 'THANK GOD TODAY');
+    assert.equal(builtTask.overlays[0]?.title_bg_color, '#1B3B2B');
+
+    // 4. External AI Assistants via MCP Server can list/search all 34 team templates and import AI design code
+    const toolNames = mcpServer.MCP_TOOLS.map(t => t.name);
+    assert.ok(toolNames.includes('videokit_list_team_templates'));
+    assert.ok(toolNames.includes('videokit_import_template_code'));
+
+    const mcpSearch = await mcpServer.executeMcpTool('videokit_list_team_templates', { query: '红金' });
+    assert.equal(mcpSearch.total, 34);
+    assert.ok(mcpSearch.templates.some(t => t.brNumber === '05' && t.presetId === 'ov-67' && t.alias === 'br-05'));
+
+    const mcpByStyle = await mcpServer.executeMcpTool('videokit_list_team_templates', { styleKind: '四方条' });
+    assert.ok(mcpByStyle.matched >= 4 && mcpByStyle.templates.every(t => t.styleKind === '四方条'));
+});
+
+test('Cloud Date Post stale guard mutes old dates like 1206 on Dec 14 while alerting yesterday/today/future and handles Dec-Jan rollover', async () => {
+    const store = new Map();
+    const btSandbox = loadBrowserScript('src/reels-task-derivation.js', {
+        window: { addEventListener() {} },
+        localStorage: {
+            getItem: (k) => (store.has(k) ? store.get(k) : null),
+            setItem: (k, v) => { store.set(k, String(v)); },
+            removeItem: (k) => { store.delete(k); },
+        },
+        document: {
+            addEventListener() {},
+            getElementById: () => null,
+            createElement: () => ({ style: {}, appendChild() {}, querySelector: () => null, querySelectorAll: () => [] }),
+            body: { appendChild() {} },
+        },
+    });
+    loadBrowserScript('src/reels-batch-table.js', btSandbox);
+
+    const isStale = btSandbox.window._isCloudEntryDateStale;
+    const extractDate = btSandbox.window._extractCloudEntryCalendarDate;
+    assert.equal(typeof isStale, 'function');
+    assert.equal(typeof extractDate, 'function');
+
+    const dec14 = new Date(2026, 11, 14, 10, 0, 0);
+    // Old dates (1206, 1211, 1212) must be muted on Dec 14
+    assert.equal(isStale({ date: '2026-12-06', title: '1206 日期贴' }, null, dec14), true, '1206 must be stale on Dec 14');
+    assert.equal(isStale({ title: '祷告词 1206 工程' }, null, dec14), true, 'Title-only 1206 must be stale on Dec 14');
+    assert.equal(isStale({ date: '2026-12-12', title: '1212 日期贴' }, null, dec14), true, '2+ days old (1212) must be stale on Dec 14');
+
+    // Yesterday (1213), today (1214), advance future (1215), and dateless evergreen entries remain active
+    assert.equal(isStale({ date: '2026-12-13', title: '1213 日期贴' }, null, dec14), false, 'Yesterday (1213) stays fresh for timezone buffer');
+    assert.equal(isStale({ date: '2026-12-14', title: '1214 日期贴' }, null, dec14), false, 'Today (1214) must be fresh');
+    assert.equal(isStale({ date: '2026-12-15', title: '1215 提前日期贴' }, null, dec14), false, 'Advance future (1215) must be fresh');
+    assert.equal(isStale({ title: '常驻长文案库' }, null, dec14), false, 'Dateless evergreen entry stays fresh');
+
+    // Year rollover: on Jan 2 2027, title "1230" resolves to 2026-12-30 (stale 3 days ago), NOT future 2027-12-30!
+    const jan02 = new Date(2027, 0, 2, 10, 0, 0);
+    assert.equal(extractDate({ title: '1230 日期贴' }, null, jan02)?.iso, '2026-12-30');
+    assert.equal(isStale({ title: '1230 日期贴' }, null, jan02), true);
+    // And on Dec 30 2026, title "0101" resolves to 2027-01-01 (future New Year advance post, fresh!)
+    const dec30 = new Date(2026, 11, 30, 10, 0, 0);
+    assert.equal(extractDate({ title: '0101 跨年日期贴' }, null, dec30)?.iso, '2027-01-01');
+    assert.equal(isStale({ title: '0101 跨年日期贴' }, null, dec30), false);
+
+    // End-to-end badge summary on Dec 14: when 1214 is already opened and 1206 was skipped, pendingCount must be 0!
+    const summary = await btSandbox.window.reelsRefreshCloudUpdateBadgeFromState(
+        {
+            daily_projects: [
+                { id: 'p14', date: '2026-12-14', title: '1214 日期贴', url: 'https://drive.google.com/file/d/file1214/view' },
+                { id: 'p06', date: '2026-12-06', title: '1206 日期贴', url: 'https://drive.google.com/file/d/file1206/view' },
+            ],
+        },
+        {
+            items: [
+                { key: 'file1214', url: 'https://drive.google.com/file/d/file1214/view', date: '2026-12-14', user_opened_at: '2026-12-14T08:00:00Z' },
+            ],
+        },
+        { nowDate: dec14 }
+    );
+    assert.equal(summary.pendingCount, 0, 'Skipped stale 1206 must NOT trigger pending badge/banner on Dec 14');
+    assert.equal(summary.unsyncedEntries.length, 0);
+
+    // But if 1214 is NOT opened yet, pendingCount must be 1 and newestEntry must be 1214 (never 1206)
+    const summaryFresh = await btSandbox.window.reelsRefreshCloudUpdateBadgeFromState(
+        {
+            daily_projects: [
+                { id: 'p14', date: '2026-12-14', title: '1214 日期贴', url: 'https://drive.google.com/file/d/file1214/view' },
+                { id: 'p06', date: '2026-12-06', title: '1206 日期贴', url: 'https://drive.google.com/file/d/file1206/view' },
+            ],
+        },
+        { items: [] },
+        { nowDate: dec14 }
+    );
+    assert.equal(summaryFresh.pendingCount, 1);
+    assert.equal(summaryFresh.newestEntry?.id, 'p14');
+});
+
+test('Batch Table Intro & Sticker sync columns + AI Table Copilot (40-col schema, 10 audio vs 13 material mismatch mixing, CSV import, and Undo)', async () => {
+    const os = require('os');
+    const copilotSvc = require(path.join(ROOT, 'electron/services/table-copilot.js'));
+
+    // 1. 40-column knowledge schema includes Intro Opener, Sticker/GIF, bgClipPool, and parameter Q&A
+    assert.ok(copilotSvc.BATCH_TABLE_PARAM_SCHEMA.length >= 34);
+    assert.ok(copilotSvc.BATCH_TABLE_PARAM_SCHEMA.some(p => p.key === 'intro_preset'));
+    assert.ok(copilotSvc.BATCH_TABLE_PARAM_SCHEMA.some(p => p.key === 'sticker_kind'));
+    assert.ok(copilotSvc.explainBatchTableParameter('背景片段池').includes('背景片段池'));
+    assert.ok(copilotSvc.explainBatchTableParameter('开场效果').includes('开场效果'));
+
+    // 2. Real disk scan: 10 audio voice subfolders x 3 tracks + 13 material subfolders x 3 clips + CSV file
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-table-copilot-'));
+    try {
+        const audioRoot = path.join(tmpRoot, '1212 测试文案');
+        const matRoot = path.join(tmpRoot, '新素材_整理好');
+        fs.mkdirSync(audioRoot, { recursive: true });
+        fs.mkdirSync(matRoot, { recursive: true });
+
+        const voices = ['老牧师', '女声Ava', '马克男', '晨祷女', '牧师Brian', '柔和Emma', '守护Eric', '圣诗男', '温暖女', '福音男'];
+        for (const v of voices) {
+            const vDir = path.join(audioRoot, v);
+            fs.mkdirSync(vDir, { recursive: true });
+            for (let t = 1; t <= 3; t++) {
+                fs.writeFileSync(path.join(vDir, `0${t}.mp3`), 'fake-mp3');
+                fs.writeFileSync(path.join(vDir, `0${t}.txt`), `Prayer line ${t} from canonical script`);
+            }
+        }
+        for (let m = 1; m <= 13; m++) {
+            const mDir = path.join(matRoot, `套${String(m).padStart(2, '0')}`);
+            fs.mkdirSync(mDir, { recursive: true });
+            for (let c = 1; c <= 3; c++) {
+                fs.writeFileSync(path.join(mDir, `clip_0${c}.mp4`), 'fake-mp4');
+            }
+        }
+
+        // Step A: User sends both paths -> Copilot detects 10 audio vs 13 materials and proactively asks!
+        const askRes = copilotSvc.planOfflineTableCopilot(
+            `音频在这：${audioRoot}  素材13套在这：${matRoot}  帮我作套装滚动字幕工程设置`,
+            { hasScrollLayer: true },
+            {}
+        );
+        assert.ok(askRes.reply.includes('10 套') && askRes.reply.includes('13 套') && askRes.reply.includes('3 套'), 'Must detect 10 vs 13 gap and ask');
+        assert.ok(askRes.state?.pendingFolderPair, 'Must store pendingFolderPair in sessionState');
+        assert.equal(askRes.actions.length, 0, 'Must ask before mutating when count mismatches');
+
+        // Step B: User replies "随机3套音频混合，文案顺序不变，作3套" -> 13-tab plan preserving script order!
+        const mixRes = copilotSvc.planOfflineTableCopilot(
+            '随机3套音频混合，文案顺序不变，作3套',
+            { hasScrollLayer: true },
+            askRes.state
+        );
+        assert.equal(mixRes.needsConfirm, true);
+        assert.equal(mixRes.actions[0]?.type, 'build_multi_tab_sets');
+        const plan = mixRes.actions[0].plan;
+        assert.equal(plan.tabCount, 13, 'Must create all 13 sets');
+        assert.equal(plan.strategy, 'random_mix_keep_order');
+        // Verify sets 11..13 strictly keep canonical script order 1, 2, 3!
+        for (let extraIdx = 10; extraIdx < 13; extraIdx++) {
+            assert.equal(plan.tabs[extraIdx].rows[0].text, 'Prayer line 1 from canonical script');
+            assert.equal(plan.tabs[extraIdx].rows[1].text, 'Prayer line 2 from canonical script');
+            assert.equal(plan.tabs[extraIdx].rows[2].text, 'Prayer line 3 from canonical script');
+        }
+
+        // Step C: Specific speakers mix ("指定 老牧师 和 女声Ava 混着配")
+        const specRes = copilotSvc.planOfflineTableCopilot('指定 老牧师 和 女声Ava 混着配', { hasScrollLayer: true }, askRes.state);
+        assert.equal(specRes.actions[0].plan.strategy, 'specific_mix_keep_order');
+        const extraVoices = new Set(specRes.actions[0].plan.tabs[10].rows.map(r => r.fromVoice));
+        for (const v of extraVoices) assert.ok(v === '老牧师' || v === '女声Ava', `Unexpected voice ${v}`);
+
+        // Step D: CSV file parsing (with Chinese headers, quoted multiline cell, intro & sticker columns!)
+        const csvPath = path.join(tmpRoot, '1214文案表.csv');
+        fs.writeFileSync(csvPath, '\uFEFF导出名,滚动标题,滚动内容,开场效果,小图标\n01_晨祷,MORNING GRACE,"Lord Jesus,\nBless our home today.",ring_gold,jingle_bell\n02_晚祷,NIGHT PEACE,"Grant us sleep in peace. Amen.",curtain_red,white_dove\n', 'utf8');
+        const csvPlan = copilotSvc.planOfflineTableCopilot(`帮我读取这个CSV：${csvPath}`, { hasScrollLayer: true }, {});
+        assert.equal(csvPlan.needsConfirm, true);
+        assert.equal(csvPlan.actions[0]?.type, 'apply_csv_records');
+        assert.equal(csvPlan.actions[0].records.length, 2);
+        assert.equal(csvPlan.actions[0].records[0].exportName, '01_晨祷');
+        assert.equal(csvPlan.actions[0].records[0].intro_preset, 'ring_gold');
+        assert.equal(csvPlan.actions[0].records[0].sticker_kind, 'jingle_bell');
+        assert.ok(csvPlan.actions[0].records[0].scroll_body.includes('Bless our home today.'));
+
+        // Step E: Compound command with Intro + Sticker + BGM vol + BG mute + Tagalog All-Tabs Align
+        const cmpRes = copilotSvc.planOfflineTableCopilot('随机分配开场效果和小图标，配乐音量设为20%，背景静音，切菲律宾语全部标签对齐', {}, {});
+        const actTypes = cmpRes.actions.map(a => a.type);
+        assert.ok(actTypes.includes('set_intro'));
+        assert.ok(actTypes.includes('set_sticker'));
+        assert.ok(actTypes.includes('batch_set_params'));
+        assert.ok(actTypes.includes('trigger_align'));
+        const alignAct = cmpRes.actions.find(a => a.type === 'trigger_align');
+        assert.equal(alignAct.mode, 'all_tabs');
+        assert.equal(alignAct.lang, '菲律宾语');
+
+        // 3. Frontend Batch Table API + ReelsTableCopilot executor & Undo snapshot
+        const store = new Map();
+        const sandbox = loadBrowserScript('src/reels-overlay.js', {
+            window: {
+                addEventListener() {},
+                dispatchEvent() {},
+                _reelsState: { tasks: [], selectedIdx: 0 },
+                HOLIDAY_ICON_CATALOG: [
+                    { id: 'jingle_bell', label: '金铃铛', emoji: '🔔', category: '圣诞经典' },
+                    { id: 'white_dove', label: '和平白鸽', emoji: '🕊️', category: '圣夜信仰' },
+                ],
+            },
+            localStorage: {
+                getItem: (k) => (store.has(k) ? store.get(k) : null),
+                setItem: (k, v) => { store.set(k, String(v)); },
+                removeItem: (k) => { store.delete(k); },
+            },
+            document: {
+                addEventListener() {},
+                getElementById: () => null,
+                createElement: () => ({ style: {}, appendChild() {}, querySelector: () => null, querySelectorAll: () => [] }),
+                body: { appendChild() {} },
+            },
+        });
+        loadBrowserScript('src/reels-task-derivation.js', sandbox);
+        loadBrowserScript('src/reels-batch-table.js', sandbox);
+        loadBrowserScript('src/reels-table-copilot.js', sandbox);
+
+        const btApi = sandbox.window._reelsBatchTableApi;
+        const copilotUi = sandbox.window.ReelsTableCopilot;
+        assert.ok(btApi && copilotUi, 'Batch Table API and ReelsTableCopilot must register');
+
+        // Seed 1 tab with 1 empty task
+        sandbox.window._reelsState.tasks = [btApi.createEmptyTask()];
+        btApi.syncTasksToActiveTab();
+
+        // Execute CSV action (creates row 2, applies scroll_body + intro_preset + sticker_kind!)
+        const execCsv = copilotUi.executeCopilotActions(csvPlan.actions);
+        assert.equal(execCsv.ok, true);
+        assert.equal(sandbox.window._reelsState.tasks.length, 2);
+        assert.ok(sandbox.window._reelsState.tasks[0].overlays.some(o => o.type === 'intro_countdown'));
+        assert.ok(sandbox.window._reelsState.tasks[0].overlays.some(o => o.type === 'sticker' && o.sticker_kind === 'jingle_bell'));
+
+        // Local GIF sticker via Batch Table API
+        btApi.applyStickerChoiceToTask(sandbox.window._reelsState.tasks[1], 'localgif::C:\\gifs\\halo_dove.gif');
+        const stk1 = sandbox.window._reelsState.tasks[1].overlays.find(o => o.type === 'sticker');
+        assert.equal(stk1?.sticker_media_path, 'C:\\gifs\\halo_dove.gif');
+        assert.equal(stk1?.sticker_media_kind, 'gif');
+
+        // Undo restores exact 1-row state!
+        assert.equal(copilotUi.undoLastCopilotAction(), true);
+        assert.equal(sandbox.window._reelsState.tasks.length, 1);
+
+        // 5. Post-build auto-transcribe/align follow-up: build 13 sets -> alignOffer -> reply "可以" triggers align!
+        const execBuild = copilotUi.executeCopilotActions(mixRes.actions);
+        assert.equal(execBuild.ok, true);
+        assert.ok(execBuild.alignOffer, 'building audio sets must emit alignOffer for proactive follow-up');
+        assert.equal(execBuild.alignOffer.tabCount, 13);
+        assert.equal(execBuild.alignOffer.audioCount, 39);
+        assert.equal(execBuild.alignOffer.alignSource, 'audio');
+        assert.equal(execBuild.alignOffer.defaultMode, 'all_tabs');
+        assert.equal(execBuild.alignOffer.targetCol, 'scroll_body');
+        assert.equal(execBuild.alignOffer.createdTabIds.length, 13);
+
+        // Reply "可以" -> immediately triggers all_tabs alignment for those 13 newly built tabs!
+        const alignYes = copilotSvc.planOfflineTableCopilot('可以', {}, { pendingAlignOffer: execBuild.alignOffer });
+        assert.equal(alignYes.needsConfirm, false);
+        assert.equal(alignYes.actions[0]?.type, 'trigger_align');
+        assert.equal(alignYes.actions[0]?.mode, 'all_tabs');
+        assert.equal(alignYes.actions[0]?.targetCol, 'scroll_body');
+        assert.equal(alignYes.actions[0]?.alignSource, 'audio');
+        assert.equal(alignYes.actions[0]?.targetTabIds?.length, 13);
+        assert.equal(alignYes.state.pendingAlignOffer, undefined);
+
+        // Reply "可以，用菲律宾语仅当前标签听译" -> switches language + current tab align & drives real DOM controls
+        const alignTl = copilotSvc.planOfflineTableCopilot('可以，用菲律宾语仅当前标签听译', {}, { pendingAlignOffer: execBuild.alignOffer });
+        assert.equal(alignTl.actions[0]?.mode, 'current');
+        assert.equal(alignTl.actions[0]?.lang, '菲律宾语');
+        assert.equal(alignTl.actions[0]?.targetCol, 'scroll_body');
+
+        let clickedCurrentAlign = false;
+        const mockLangInp = { value: '英语' };
+        const mockLangBtn = { textContent: '英语 ▾' };
+        const mockColSel = { value: 'txtContent', options: [{ value: 'txtContent' }, { value: 'scroll_body' }, { value: 'overlay_body' }] };
+        const mockSrcSel = { value: 'video' };
+        btApi.getBatchState().container = {
+            querySelector: (sel) => {
+                if (sel === '#rbt-align-lang') return mockLangInp;
+                if (sel === '#rbt-lang-picker-btn') return mockLangBtn;
+                if (sel === '#rbt-align-txt-col') return mockColSel;
+                if (sel === '#rbt-align-source') return mockSrcSel;
+                if (sel === '#rbt-align-all-btn') return { click: () => { clickedCurrentAlign = true; } };
+                return null;
+            },
+        };
+        const execAlign = copilotUi.executeCopilotActions(alignTl.actions);
+        assert.equal(execAlign.ok, true);
+        assert.equal(mockLangInp.value, '菲律宾语');
+        assert.equal(mockLangBtn.textContent, '菲律宾语 ▾');
+        assert.equal(mockColSel.value, 'scroll_body');
+        assert.equal(mockSrcSel.value, 'audio');
+        assert.equal(clickedCurrentAlign, true);
+
+        // Reply "暂不听译" -> politely declines and clears pendingAlignOffer
+        const alignNo = copilotSvc.planOfflineTableCopilot('暂不听译', {}, { pendingAlignOffer: execBuild.alignOffer });
+        assert.equal(alignNo.actions.length, 0);
+        assert.equal(alignNo.state.pendingAlignOffer, undefined);
+    } finally {
+        fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+});
+
+test('Developer Batch Builder, Batch Table AI Copilot, and AI Director sync intro & sticker category random/fixed controls', async () => {
+    const copilotSvc = require('../electron/services/table-copilot.js');
+    const aiDirector = require('../electron/services/ai-director.js');
+
+    // 1. Batch Table + Developer Batch Builder candidate pools & per-tab resolution
+    const store = new Map();
+    const sandbox = loadBrowserScript('src/reels-overlay.js', {
+        window: {
+            addEventListener() {},
+            dispatchEvent() {},
+            _reelsState: { tasks: [], selectedIdx: 0 },
+            HOLIDAY_ICON_CATALOG: [
+                { id: 'jingle_bell', label: '鎏金双铃结', emoji: '🔔', category: '圣诞经典' },
+                { id: 'christmas_tree', label: '金星圣诞树', emoji: '🎄', category: '圣诞经典' },
+                { id: 'candy_cane', label: '红白拐杖糖', emoji: '🍬', category: '圣诞经典' },
+                { id: 'white_dove', label: '和平白鸽', emoji: '🕊️', category: '圣夜信仰' },
+                { id: 'holy_cross_gold', label: '圣光金十字', emoji: '✝️', category: '圣夜信仰' },
+            ],
+            ReelsStickerPanel: {
+                loadLocalStickerLibrary: () => [
+                    { path: 'C:\\gifs\\dove_fly.gif', displayName: '白鸽飞舞', mediaKind: 'gif' },
+                    { path: 'C:\\gifs\\star_glow.gif', displayName: '星光闪烁', mediaKind: 'gif' },
+                ],
+            },
+        },
+        localStorage: {
+            getItem: (k) => (store.has(k) ? store.get(k) : null),
+            setItem: (k, v) => { store.set(k, String(v)); },
+            removeItem: (k) => { store.delete(k); },
+        },
+        document: {
+            addEventListener() {},
+            getElementById: () => null,
+            createElement: () => ({ style: {}, appendChild() {}, querySelector: () => null, querySelectorAll: () => [] }),
+            body: { appendChild() {} },
+        },
+    });
+    loadBrowserScript('src/reels-task-derivation.js', sandbox);
+    loadBrowserScript('src/reels-batch-table.js', sandbox);
+    loadBrowserScript('src/reels-table-copilot.js', sandbox);
+
+    const devHelpers = sandbox.window._rbtDevBatchHelpers;
+    const btApi = sandbox.window._reelsBatchTableApi;
+    const copilotUi = sandbox.window.ReelsTableCopilot;
+
+    // Verify Chinese intro categories & pools
+    const introCats = btApi.getIntroCategories();
+    assert.ok(introCats.some(c => c.includes('圣诞主题故事')), 'Intro categories must map to readable Chinese labels');
+    const xmasIntroPool = devHelpers.getPresetCandidatePool('intro', 'xmas_story');
+    assert.ok(xmasIntroPool.length >= 6, `Expected >=6 xmas_story openers, got ${xmasIntroPool.length}`);
+    const localGifPool = devHelpers.getPresetCandidatePool('sticker', '__local_gif__');
+    assert.equal(localGifPool.length, 2, 'Local GIF pool must isolate local GIF library items');
+    assert.ok(localGifPool.every(x => x.key.startsWith('localgif::')));
+
+    // Verify _resolveDeveloperPresetsForPlans assigns distinct per-tab Xmas intros + unified sticker
+    const rawPlans = [
+        { dirPath: 'D:\\sets\\set1', folderName: 'set1', plannedRows: [{ media: null, text: 'Prayer 1', title: '' }] },
+        { dirPath: 'D:\\sets\\set2', folderName: 'set2', plannedRows: [{ media: null, text: 'Prayer 2', title: '' }] },
+        { dirPath: 'D:\\sets\\set3', folderName: 'set3', plannedRows: [{ media: null, text: 'Prayer 3', title: '' }] },
+    ];
+    let seq = 0;
+    const detRand = () => ((seq++ * 0.29) % 0.99);
+    const resolvedPlans = devHelpers.resolveDeveloperPresetsForPlans(rawPlans, {
+        introAssign: { mode: 'random_per_tab', category: 'xmas_story', randomFn: detRand },
+        stickerAssign: { mode: 'fixed', preset: 'jingle_bell' },
+    });
+    const resolvedIntroIds = resolvedPlans.map(p => p._resolvedIntroPreset);
+    assert.equal(new Set(resolvedIntroIds).size, 3, 'Each tab must get a distinct Christmas story intro');
+    assert.ok(resolvedIntroIds.every(id => xmasIntroPool.some(x => x.key === id)), 'Every picked intro must belong to xmas_story pool');
+    assert.ok(resolvedPlans.every(p => p._resolvedStickerKind === 'jingle_bell'));
+
+    // Execute Developer Batch Builder -> verify created tabs actually hold intro_countdown & sticker overlays!
+    const built = await devHelpers.executeDeveloperBatchBuilder(resolvedPlans, {
+        targetCol: 'scroll_body',
+        removeEmptyTabs: true,
+        inheritTemplate: false,
+        syncAlignCol: false,
+    });
+    assert.equal(built.createdTabs.length, 3);
+    for (let i = 0; i < 3; i++) {
+        const t0 = built.createdTabs[i].tasks[0];
+        assert.ok(t0.overlays.some(o => o.type === 'intro_countdown' && o.intro_preset === resolvedIntroIds[i]));
+        assert.ok(t0.overlays.some(o => o.type === 'sticker' && o.sticker_kind === 'jingle_bell'));
+    }
+
+    // 2. Batch Table AI Copilot: short "随机开场" + category all_tabs random + local GIF random + open_dev_builder
+    const shortIntroRes = copilotSvc.planOfflineTableCopilot('随机开场', { introCategories: introCats }, {});
+    assert.equal(shortIntroRes.actions[0]?.type, 'set_intro');
+    assert.equal(shortIntroRes.actions[0]?.mode, 'random');
+
+    const catTabsRes = copilotSvc.planOfflineTableCopilot(
+        '每个标签随机分配圣诞分类的小图标和跨年分类开场效果',
+        { introCategories: introCats, stickerCategories: btApi.getStickerCategories() },
+        {}
+    );
+    const introAct = catTabsRes.actions.find(a => a.type === 'set_intro');
+    const stickerAct = catTabsRes.actions.find(a => a.type === 'set_sticker');
+    assert.equal(introAct?.mode, 'random');
+    assert.equal(introAct?.category, 'nye_2027');
+    assert.equal(introAct?.scope, 'all_tabs');
+    assert.equal(stickerAct?.mode, 'random');
+    assert.equal(stickerAct?.category, '圣诞经典');
+    assert.equal(stickerAct?.scope, 'all_tabs');
+
+    const execTabs = copilotUi.executeCopilotActions(catTabsRes.actions);
+    assert.equal(execTabs.ok, true);
+    const tabStickerVals = btApi.getTabs().map(tb => tb.tasks[0]?.overlays?.find(o => o.type === 'sticker')?.sticker_kind);
+    assert.equal(new Set(tabStickerVals).size, 3, 'All-tabs random sticker must pick 3 distinct Christmas stickers');
+
+    const localGifRes = copilotSvc.planOfflineTableCopilot('只从本地GIF里随机分配小图标', {}, {});
+    assert.equal(localGifRes.actions[0]?.type, 'set_sticker');
+    assert.equal(localGifRes.actions[0]?.category, '__local_gif__');
+    const execGif = copilotUi.executeCopilotActions(localGifRes.actions);
+    assert.equal(execGif.ok, true);
+    assert.ok(sandbox.window._reelsState.tasks[0].overlays.some(o => o.type === 'sticker' && String(o.sticker_media_path || '').endsWith('.gif')));
+
+    const devOpenRes = copilotSvc.planOfflineTableCopilot('打开开发者填表建页', {}, {});
+    assert.equal(devOpenRes.actions[0]?.type, 'open_dev_builder');
+
+    // 3. AI Director ("随机开场" + category random + clear) — ensures AI Director never fails to understand intro/sticker!
+    const dirTasks = [
+        { id: 'd1', baseName: 'p1', ttsText: 'Lord bless our home. Amen.', overlays: [], selected: true },
+        { id: 'd2', baseName: 'p2', ttsText: 'Peace be with you. Amen.', overlays: [], selected: true },
+        { id: 'd3', baseName: 'p3', ttsText: 'Grace abounds today. Amen.', overlays: [], selected: true },
+    ];
+    const dirIntro = await aiDirector.chatWithAiDirector({
+        message: '随机开场',
+        tasks: dirTasks,
+        useAiCopy: false,
+    });
+    assert.equal(dirIntro.ok, true);
+    assert.equal(dirIntro.tasks.length, 3);
+    const dirIntroIds = dirIntro.tasks.map(t => t.overlays.find(o => o.type === 'intro_countdown')?.intro_style);
+    assert.ok(dirIntroIds.every(Boolean), 'AI Director "随机开场" must attach real intro_countdown overlays to every card');
+    assert.equal(new Set(dirIntroIds).size, 3, 'AI Director random intro must pick distinct openers across cards');
+
+    const dirCat = await aiDirector.chatWithAiDirector({
+        message: '按圣诞分类随机开场，再随机配圣夜信仰小图标',
+        tasks: dirIntro.tasks,
+        useAiCopy: false,
+    });
+    assert.ok(dirCat.tasks.every(t => t.overlays.some(o => o.type === 'intro_countdown' && o.intro_style)));
+    assert.ok(dirCat.tasks.every(t => t.overlays.some(o => o.type === 'sticker' && o.sticker_kind)));
+
+    const dirClear = await aiDirector.chatWithAiDirector({
+        message: '清空开场，去掉小图标',
+        tasks: dirCat.tasks,
+        useAiCopy: false,
+    });
+    assert.ok(dirClear.tasks.every(t => !t.overlays.some(o => o.type === 'intro_countdown')));
+    assert.ok(dirClear.tasks.every(t => !t.overlays.some(o => o.type === 'sticker')));
+});
+
+test('Smart API Key recognizer: Gladia V2 workspace_live_sk_*, enterprise, UUID, dirty account dumps, multi-provider routing & Cloudflare Hub Worker script', () => {
+    const apiKeyImport = require('../electron/services/apiKeyImport');
+
+    // 1. Gladia V2 workspace slug key MUST classify as gladia (gladia_v2_slug), NEVER elevenlabs!
+    const gladiaV2Sk = 'seas-workspace-l7mdrm_live_sk_a1b2c3d4e5f6g7h8i9j0';
+    const gladiaV2Pk = 'my-team_live_pk_99887766554433221100';
+    const gladiaV2Test = 'team_alpha_test_sk_11223344556677889900';
+    const gladiaEnt = 'ge_abcdef1234567890abcdef12';
+    const gladiaUuid = '123e4567-e89b-12d3-a456-426614174000';
+    const groqKey = 'gsk_1234567890abcdefghijklmnopqrstuvwxyz123456';
+    const geminiAi = 'AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz1234567';
+    const geminiVertex = 'AQ.Ab8RN6abcdefghijklmnopqrstuvwxyz1234567890';
+    const elevenKey = 'sk_1234567890abcdef1234567890abcdef12345678';
+    const deepgramHex = '0123456789abcdef0123456789abcdef01234567';
+
+    assert.equal(apiKeyImport.classifyApiKeyToken(gladiaV2Sk)?.provider, 'gladia');
+    assert.equal(apiKeyImport.classifyApiKeyToken(gladiaV2Sk)?.format, 'gladia_v2_slug');
+    assert.equal(apiKeyImport.classifyApiKeyToken(gladiaV2Pk)?.provider, 'gladia');
+    assert.equal(apiKeyImport.classifyApiKeyToken(gladiaV2Pk)?.format, 'gladia_v2_slug');
+    assert.equal(apiKeyImport.classifyApiKeyToken(gladiaV2Test)?.provider, 'gladia');
+    assert.equal(apiKeyImport.classifyApiKeyToken(gladiaEnt)?.provider, 'gladia');
+    assert.equal(apiKeyImport.classifyApiKeyToken(gladiaEnt)?.format, 'gladia_enterprise');
+    assert.equal(apiKeyImport.classifyApiKeyToken(gladiaUuid)?.provider, 'gladia');
+    assert.equal(apiKeyImport.classifyApiKeyToken(gladiaUuid)?.format, 'gladia_uuid');
+    assert.equal(apiKeyImport.classifyApiKeyToken(groqKey)?.provider, 'groq');
+    assert.equal(apiKeyImport.classifyApiKeyToken(geminiAi)?.provider, 'gemini');
+    assert.equal(apiKeyImport.classifyApiKeyToken(geminiVertex)?.provider, 'gemini');
+    assert.equal(apiKeyImport.classifyApiKeyToken(elevenKey)?.provider, 'elevenlabs');
+    assert.equal(apiKeyImport.classifyApiKeyToken(deepgramHex)?.provider, 'deepgram');
+
+    // 2. Messy multi-format paste: email----pass----key, headers, env vars, CSV, duplicates
+    const messyDump = [
+        '# Gladia batch accounts',
+        `alice@gmail.com----SuperPass123!----${gladiaV2Sk}`,
+        `x-gladia-key: ${gladiaV2Pk}`,
+        `GLADIA_API_KEY=${gladiaEnt}`,
+        `old_gladia, ${gladiaUuid}`,
+        `bob@test.com | ${groqKey} | https://console.groq.com/keys`,
+        `Gemini: "${geminiAi}", ${geminiVertex}`,
+        `xi-api-key: ${elevenKey}`,
+        `Authorization: Token ${deepgramHex}`,
+        gladiaV2Sk, // duplicate
+    ].join('\n');
+
+    const parsed = apiKeyImport.extractAndClassifyApiKeys(messyDump, {
+        existingByProvider: { gladia: [gladiaUuid] },
+    });
+
+    assert.equal(parsed.ok, true);
+    assert.deepEqual(parsed.keys.gladia, [gladiaV2Sk, gladiaV2Pk, gladiaEnt, gladiaUuid]);
+    assert.deepEqual(parsed.keys.groq, [groqKey]);
+    assert.deepEqual(parsed.keys.gemini, [geminiAi, geminiVertex]);
+    assert.deepEqual(parsed.keys.elevenlabs, [elevenKey]);
+    assert.deepEqual(parsed.keys.deepgram, [deepgramHex]);
+    assert.equal(parsed.summary.gladia.found, 4);
+    assert.equal(parsed.summary.gladia.newCount, 3);
+    assert.equal(parsed.summary.gladia.duplicateCount, 1);
+    assert.ok(!parsed.keys.elevenlabs.includes(gladiaV2Sk), 'Gladia V2 _live_sk_ key must NEVER leak into elevenlabs');
+
+    // 3. Direct-paste sanitizer cleans dirty lines while keeping plain custom/mock keys intact
+    const sanitized = apiKeyImport.sanitizeProviderKeyList('gladia', [
+        `user@mail.com----Pwd999----${gladiaV2Sk}`,
+        `x-gladia-key: ${gladiaUuid}`,
+        'custom-mock-key-1',
+        '# pure comment ignored',
+    ]);
+    assert.deepEqual(sanitized, [gladiaV2Sk, gladiaUuid, 'custom-mock-key-1']);
+
+    // 4. Verify masking never exposes the full secret
+    const masked = apiKeyImport.maskApiKey(gladiaV2Sk);
+    assert.ok(masked.includes('...') && masked.length < gladiaV2Sk.length);
+    assert.ok(!masked.includes('_live_sk_'), 'Masked Gladia V2 preview must hide the secret segment');
+
+    // 5. Verify UI wiring & Cloudflare Hub Worker embedded admin <script> compiles cleanly
+    const indexHtml = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    assert.ok(indexHtml.includes('openSmartApiKeyImportModal()'));
+    assert.ok(indexHtml.includes("testTranscriptionKeysUI('gladia')"));
+    assert.ok(indexHtml.includes('id="transcription-key-test-results"'));
+
+    const workerSrc = fs.readFileSync(path.join(ROOT, 'scripts/cloudflare-hub-worker.js'), 'utf8');
+    const htmlFnMatch = workerSrc.match(/function renderAdminHtml\(\)\s*\{[\s\S]*?return `([\s\S]*?)`;\s*\}/);
+    assert.ok(htmlFnMatch, 'cloudflare-hub-worker.js should contain renderAdminHtml()');
+    const renderHtml = new Function(`return \`${htmlFnMatch[1]}\`;`);
+    const renderedAdminHtml = renderHtml();
+    const scriptMatch = renderedAdminHtml.match(/<script>([\s\S]*?)<\/script>/);
+    assert.ok(scriptMatch, 'Rendered Cloudflare Worker Admin HTML must contain <script>');
+    assert.doesNotThrow(() => new Function(scriptMatch[1]), 'Embedded Cloudflare Worker admin <script> must parse with zero syntax errors');
+    assert.ok(scriptMatch[1].includes('function smartDistributeKeys()'), 'Embedded admin script must define smartDistributeKeys()');
 });

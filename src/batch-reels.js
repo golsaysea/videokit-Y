@@ -1470,6 +1470,7 @@ function _initReelsModule() {
 
     // ═══ 覆层预览交互 ═══
     _initOverlayCanvasInteraction();
+    _initPreviewCanvasGifDrop();
 
     // ═══ 预览窗口缩放/平移初始化 ═══
     _initPreviewZoomPan();
@@ -1500,6 +1501,113 @@ function _initReelsModule() {
 
     // ═══ 内容视频位置控制器 ═══
     _initCvPosControl();
+}
+
+// ── 预览画布直接拖入本地 GIF / 小图标素材 + GIF 异步解码完成自动重绘 ──
+function _initPreviewCanvasGifDrop() {
+    if (typeof window !== 'undefined' && !window._reelsGifReadyHookBound) {
+        window._reelsGifReadyHookBound = true;
+        window.addEventListener('reels-gif-ready', () => {
+            try { reelsUpdatePreview(); } catch (_) {}
+            try {
+                if (window.ReelsPreviewV2?.isOpen?.()) _requestReelsPreviewV2Render();
+            } catch (_) {}
+        });
+    }
+    const container = document.getElementById('reels-preview-container');
+    if (!container || container.dataset.gifDropBound === '1') return;
+    container.dataset.gifDropBound = '1';
+
+    let hintEl = null;
+    const ensureHint = () => {
+        if (hintEl && hintEl.parentElement === container) return hintEl;
+        hintEl = document.createElement('div');
+        hintEl.id = 'reels-preview-gif-drop-hint';
+        hintEl.style.cssText = 'position:absolute;inset:8px;z-index:45;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:10px;border:2px dashed #4ade80;background:rgba(6, 78, 59, 0.72);color:#ecfdf5;font-size:13px;font-weight:700;text-align:center;padding:12px;pointer-events:none;backdrop-filter:blur(3px);';
+        hintEl.innerHTML = '<span>🎞️ 松手添加本地 GIF / 动态小图标</span><span style="font-size:11px;font-weight:500;opacity:0.9;">按当前落点自动定位 · 透明通道自动保留</span>';
+        container.appendChild(hintEl);
+        return hintEl;
+    };
+    const isStickerTabActive = () => {
+        const el = document.getElementById('inspector-tab-sticker');
+        return Boolean(el && el.style.display !== 'none');
+    };
+    const isLikelyStickerDrag = (ev) => {
+        const dt = ev?.dataTransfer;
+        if (!dt) return false;
+        const types = Array.from(dt.types || []);
+        if (!types.includes('Files')) return false;
+        const items = Array.from(dt.items || []);
+        if (items.some(it => it.kind === 'file' && /image\/gif/i.test(String(it.type || '')))) return true;
+        if (isStickerTabActive()) return true;
+        if (items.some(it => it.kind === 'file' && /^image\/(png|webp|gif)$/i.test(String(it.type || '')))) return true;
+        return false;
+    };
+
+    let dragDepth = 0;
+    const setHintVisible = (show) => {
+        const el = ensureHint();
+        el.style.display = show ? 'flex' : 'none';
+    };
+
+    container.addEventListener('dragenter', (e) => {
+        if (!isLikelyStickerDrag(e)) return;
+        e.preventDefault();
+        dragDepth++;
+        setHintVisible(true);
+    });
+    container.addEventListener('dragover', (e) => {
+        if (!isLikelyStickerDrag(e)) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+        setHintVisible(true);
+    });
+    container.addEventListener('dragleave', (e) => {
+        if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) setHintVisible(false);
+    });
+    container.addEventListener('drop', async (e) => {
+        const types = Array.from(e?.dataTransfer?.types || []);
+        if (!types.includes('Files')) return;
+        dragDepth = 0;
+        setHintVisible(false);
+
+        const panel = _reelsState?.stickerPanel;
+        const extractFn = window.ReelsStickerPanel?.extractDroppedStickerPaths;
+        if (!panel || typeof extractFn !== 'function') return;
+
+        // 先检测是否为 GIF / 小图标素材（若当前不是小图标页且拖入的是纯 MP4/音频，则不抢夺其他区域的默认拖放）
+        const extracted = await extractFn(e.dataTransfer);
+        const paths = extracted?.paths || [];
+        if (!paths.length) return;
+        const hasGifOrImg = paths.some(p => /\.(gif|png|webp|apng)(\?|#|$)/i.test(p));
+        if (!hasGifOrImg && !isStickerTabActive()) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        const targetW = Number(_reelsState?.targetWidth) || 1080;
+        const targetH = Number(_reelsState?.targetHeight) || 1920;
+        const rect = (document.getElementById('reels-preview-canvas') || container).getBoundingClientRect();
+        let dropCanvasPoint = null;
+        if (rect && rect.width > 10 && rect.height > 10) {
+            const nx = Math.max(0.05, Math.min(0.95, (e.clientX - rect.left) / rect.width));
+            const ny = Math.max(0.05, Math.min(0.95, (e.clientY - rect.top) / rect.height));
+            dropCanvasPoint = { x: Math.round(nx * targetW), y: Math.round(ny * targetH) };
+        }
+
+        if (typeof reelsInspectorSwitch === 'function' && !isStickerTabActive()) {
+            const tabBtn = document.querySelector('.inspector-tab[data-tab="sticker"]');
+            reelsInspectorSwitch('sticker', tabBtn);
+        }
+        await panel.importLocalStickerPaths(paths, {
+            dropCanvasPoint,
+            forceNew: true,
+            sourceLabel: '画布拖拽',
+            skippedCount: extracted?.skippedCount || 0,
+        });
+    });
 }
 
 // ── 内容视频位置可视化控制器 ──
@@ -3621,6 +3729,8 @@ function _readStyleFromUI() {
         color_bg: val('reels-box-color') || '#000000',
         opacity_bg: num('reels-box-opacity', 150),
         box_radius: num('reels-box-radius', 8),
+        box_border_color: val('reels-box-border-color') || '#FFE600',
+        box_border_width: num('reels-box-border-width', 0),
         box_blur: num('reels-box-blur', 0),
         box_padding_x: num('reels-box-pad-x', 12),
         box_padding_y: num('reels-box-pad-y', 8),
@@ -3646,6 +3756,9 @@ function _readStyleFromUI() {
         dynamic_box_stroke_width: num('reels-dynamic-box-stroke-width', 2),
         color_high_bg: val('reels-high-bg-color') || '#FFD700',
         opacity_high_bg: num('reels-high-bg-opacity', 200),
+        dynamic_box_border_color: val('reels-dynamic-box-border-color') || '#FFE600',
+        dynamic_box_border_width: num('reels-dynamic-box-border-width', 0),
+        dynamic_box_glow_blur: num('reels-dynamic-box-glow-blur', 0),
         dyn_box_anim: chk('reels-dyn-anim'),
         dyn_box_anim_overshoot: 1.3,
         dyn_box_anim_duration: 0.15,
@@ -4279,6 +4392,9 @@ function _writeStyleToUI(style) {
     set('reels-box-color', style.color_bg || '#000000');
     set('reels-box-opacity', style.opacity_bg ?? 150);
     set('reels-box-radius', style.box_radius ?? 8);
+    set('reels-box-border-color', style.box_border_color || '#FFE600');
+    set('reels-box-border-width', style.box_border_width ?? 0);
+    { const el = document.getElementById('reels-box-border-width-range'); if (el) el.value = style.box_border_width ?? 0; }
     set('reels-box-pad-x', style.box_padding_x ?? 12);
     set('reels-box-pad-y', style.box_padding_y ?? 8);
     { const el = document.getElementById('reels-box-pad-x-range'); if (el) el.value = style.box_padding_x ?? 12; }
@@ -4297,6 +4413,11 @@ function _writeStyleToUI(style) {
     set('reels-high-bg-color', style.color_high_bg || '#FFD700');
     set('reels-high-bg-opacity', style.opacity_high_bg ?? 200);
     { const el = document.getElementById('reels-high-bg-opacity-range'); if (el) el.value = style.opacity_high_bg ?? 200; }
+    set('reels-dynamic-box-border-color', style.dynamic_box_border_color || '#FFE600');
+    set('reels-dynamic-box-border-width', style.dynamic_box_border_width ?? 0);
+    { const el = document.getElementById('reels-dynamic-box-border-width-range'); if (el) el.value = style.dynamic_box_border_width ?? 0; }
+    set('reels-dynamic-box-glow-blur', style.dynamic_box_glow_blur ?? 0);
+    { const el = document.getElementById('reels-dynamic-box-glow-blur-range'); if (el) el.value = style.dynamic_box_glow_blur ?? 0; }
     setChk('reels-dyn-anim', style.dyn_box_anim);
     set('reels-high-padding', style.high_padding ?? 4);
     set('reels-dyn-radius', style.dynamic_radius ?? 6);
@@ -18434,13 +18555,14 @@ async function _reelsStartExportImpl(options = {}) {
             let task = job.task;
             // 与 V2 预览使用同一个渲染计划入口。导出不读取时间线编辑器的
             // 临时显示数据，避免“预览一套、导出另一套”。
+            const [jobTw, jobTh] = _sanitizeReelsResolution(task?.targetWidth || _reelsState.targetWidth, task?.targetHeight || _reelsState.targetHeight);
             if (window.ReelsRenderPlan?.syncLegacyFields) {
                 window.ReelsRenderPlan.syncLegacyFields(task, {
-                    width: _reelsState.targetWidth || 1080,
-                    height: _reelsState.targetHeight || 1920,
+                    width: jobTw,
+                    height: jobTh,
                 });
             }
-            const [tw, th] = _sanitizeReelsResolution(_reelsState.targetWidth, _reelsState.targetHeight);
+            const [tw, th] = [jobTw, jobTh];
 
         const taskStyle = job.subtitleStyle || _resolveSubtitleStyleForTask(task);
         const presetLabel = job.presetName ? ` [${job.presetName}]` : '';
@@ -18565,7 +18687,7 @@ async function _reelsStartExportImpl(options = {}) {
 
             // ═══ PNG 分层序列导出 ═══
             if (doPng && typeof window.reelsLayeredExport === 'function') {
-                const [tw, th] = _sanitizeReelsResolution(_reelsState.targetWidth, _reelsState.targetHeight);
+                const [tw, th] = _sanitizeReelsResolution(task?.targetWidth || _reelsState.targetWidth, task?.targetHeight || _reelsState.targetHeight);
                 const offCanvas = document.createElement('canvas');
                 offCanvas.width = tw;
                 offCanvas.height = th;
@@ -18674,7 +18796,7 @@ async function _reelsStartExportImpl(options = {}) {
                 }
 
                 if (taskOverlays.length > 0 && taskOverlays.some(o => !o.disabled)) {
-                    const [tw, th] = _sanitizeReelsResolution(_reelsState.targetWidth, _reelsState.targetHeight);
+                    const [tw, th] = _sanitizeReelsResolution(task?.targetWidth || _reelsState.targetWidth, task?.targetHeight || _reelsState.targetHeight);
                     if (hasTimeSlice) {
                         // ⏱️ 时间切片模式：为每个切片生成独立的 PNG
                         overlayPngSlices = [];
@@ -18898,7 +19020,7 @@ async function _reelsStartExportImpl(options = {}) {
             // ═══ MP4 视频导出（WYSIWYG）═══
             if (doMp4 && (typeof window.reelsWysiwygExport === 'function')
                 && window.electronAPI && window.electronAPI.reelsComposeWysiwyg) {
-                const [tw, th] = _sanitizeReelsResolution(_reelsState.targetWidth, _reelsState.targetHeight);
+                const [tw, th] = _sanitizeReelsResolution(task?.targetWidth || _reelsState.targetWidth, task?.targetHeight || _reelsState.targetHeight);
 
                 // ═══ V3 并行影子窗口检测 ═══
                 const cpuCores = navigator.hardwareConcurrency || 4;
@@ -20753,17 +20875,23 @@ function reelsMarkStyleDirty(e) {
 // ═══════════════════════════════════════════════════════
 // Resolution Customization
 // ═══════════════════════════════════════════════════════
-window.reelsHandleResolutionChange = function(val) {
+window.reelsHandleResolutionChange = function(val, options = {}) {
     const customDiv = document.getElementById('reels-custom-res-inputs');
+    const prevW = Number(_reelsState.targetWidth) || 1080;
+    const prevH = Number(_reelsState.targetHeight) || 1920;
     if (val === 'custom') {
         if (customDiv) customDiv.style.display = 'inline-flex';
         reelsHandleCustomResolutionChange();
     } else {
         if (customDiv) customDiv.style.display = 'none';
-        const parts = val.split('x');
+        const parts = String(val || '1080x1920').split('x');
         const w = parseInt(parts[0], 10);
         const h = parseInt(parts[1], 10);
-        _reelsUpdateResolution(w, h);
+        _reelsUpdateResolution(w, h, { persistToTab: options.persistToTab !== false });
+        const aspectChanged = Math.abs((prevW / Math.max(1, prevH)) - (w / Math.max(1, h))) > 0.12;
+        if (!options.silent && aspectChanged && Array.isArray(_reelsState.tasks) && _reelsState.tasks.length > 0 && typeof showToast === 'function') {
+            showToast(`📐 已切换画幅至 ${w}×${h}（当前标签独立记忆）。如原字幕位置偏离，可点旁边的「📐 智能重排」一键自适应居中！`, 'info', 5500);
+        }
     }
 };
 
@@ -20777,7 +20905,7 @@ window.reelsHandleCustomResolutionChange = function() {
         const h = parseInt(hInput.value, 10) || 1920;
         if (wRange) wRange.value = w;
         if (hRange) hRange.value = h;
-        _reelsUpdateResolution(w, h);
+        _reelsUpdateResolution(w, h, { persistToTab: true });
     }
 };
 
@@ -20788,15 +20916,161 @@ function _sanitizeReelsResolution(rawW, rawH) {
     };
     return [toEven(rawW, 1080), toEven(rawH, 1920)];
 }
+
+/**
+ * Smart Aspect-Ratio Layout Reflow Engine:
+ * Adapts scroll overlays, text cards, stickers/mascots, and T-subtitles cleanly
+ * across 9:16 (1080x1920), 16:9 (1920x1080), 1:1 (1080x1080), and 4:5 (1080x1350).
+ */
+function reelsReflowTasksToResolution(tasks = [], fromW = 1080, fromH = 1920, toW = 1920, toH = 1080) {
+    [fromW, fromH] = _sanitizeReelsResolution(fromW, fromH);
+    [toW, toH] = _sanitizeReelsResolution(toW, toH);
+    const list = Array.isArray(tasks) ? tasks : [];
+    const isLandscape = toW > toH * 1.15;
+    const isSquare = !isLandscape && Math.abs(toW - toH) <= Math.max(toW, toH) * 0.14;
+    let touched = 0;
+
+    for (const task of list) {
+        if (!task || typeof task !== 'object') continue;
+        task.targetWidth = toW;
+        task.targetHeight = toH;
+        const overlays = Array.isArray(task.overlays) ? task.overlays : [];
+
+        for (const ov of overlays) {
+            if (!ov || typeof ov !== 'object') continue;
+            if (ov.type === 'scroll') {
+                const oldFs = Number(ov.fontsize) || 46;
+                if (isLandscape) {
+                    ov.x = Math.round(toW * 0.10);
+                    ov.w = Math.round(toW * 0.80);
+                    ov.y = Math.round(toH * 0.11);
+                    ov.h = Math.round(toH * 0.78);
+                    ov.text_width = Math.round(ov.w * 0.88);
+                    ov.fontsize = Math.max(28, Math.min(64, Math.round(oldFs * (fromH > fromW ? 0.90 : 1.0))));
+                } else if (isSquare) {
+                    ov.x = Math.round(toW * 0.06);
+                    ov.w = Math.round(toW * 0.88);
+                    ov.y = Math.round(toH * 0.12);
+                    ov.h = Math.round(toH * 0.76);
+                    ov.text_width = Math.round(ov.w * 0.88);
+                    ov.fontsize = Math.max(26, Math.min(58, Math.round(oldFs * (fromH > fromW * 1.3 ? 0.88 : 1.0))));
+                } else {
+                    ov.x = Math.round(toW * 0.055);
+                    ov.w = Math.round(toW * 0.89);
+                    ov.y = ov.scroll_fixed_display ? Math.round(toH * 0.44) : Math.round(toH * 0.25);
+                    ov.h = ov.scroll_fixed_display ? Math.round(toH * 0.42) : Math.round(toH * 0.56);
+                    ov.text_width = Math.round(ov.w * 0.86);
+                    ov.fontsize = Math.max(28, Math.min(68, oldFs));
+                }
+                if (ov.scroll_from_y != null && !ov.scroll_fixed_display) {
+                    ov.scroll_from_y = Math.round(ov.y + ov.h * 0.82);
+                }
+                touched++;
+            } else if (ov.type === 'textcard' || ov.type === 'flipper') {
+                ov.x = Math.round(toW * (isLandscape ? 0.12 : 0.07));
+                ov.w = Math.round(toW * (isLandscape ? 0.76 : 0.86));
+                ov.y = Math.round(toH * 0.12);
+                ov.h = Math.round(toH * 0.76);
+                touched++;
+            } else if (['sticker', 'holiday_sticker', 'image', 'text', 'video'].includes(ov.type)) {
+                const oldW = Number(ov.w) || 260;
+                const oldH = Number(ov.h) || 260;
+                const relCx = ((Number(ov.x) || 0) + oldW / 2) / Math.max(1, fromW);
+                const relCy = ((Number(ov.y) || 0) + oldH / 2) / Math.max(1, fromH);
+                const scaleFactor = Math.min(toW / Math.max(1, fromW), toH / Math.max(1, fromH));
+                const nextW = Math.max(48, Math.min(Math.round(toW * 0.9), Math.round(oldW * Math.max(0.65, Math.min(1.35, scaleFactor)))));
+                const nextH = Math.max(48, Math.min(Math.round(toH * 0.9), Math.round(oldH * Math.max(0.65, Math.min(1.35, scaleFactor)))));
+                ov.w = nextW;
+                ov.h = nextH;
+                ov.x = Math.max(16, Math.min(toW - nextW - 16, Math.round(relCx * toW - nextW / 2)));
+                ov.y = Math.max(16, Math.min(toH - nextH - 16, Math.round(relCy * toH - nextH / 2)));
+                touched++;
+            }
+        }
+
+        if (task.subtitleStyle && typeof task.subtitleStyle === 'object') {
+            const st = task.subtitleStyle;
+            const curPosY = Number(st.pos_y ?? 0.58);
+            if (isLandscape) {
+                st.pos_y = Math.max(0.20, Math.min(0.80, curPosY > 0.82 ? 0.76 : curPosY));
+                st.wrap_width_percent = Math.max(76, Math.min(92, Number(st.wrap_width_percent) || 86));
+                if (Number(st.fontsize) > 68) st.fontsize = 62;
+            } else if (isSquare) {
+                st.pos_y = Math.max(0.20, Math.min(0.80, curPosY > 0.82 ? 0.74 : curPosY));
+                st.wrap_width_percent = Math.max(78, Math.min(90, Number(st.wrap_width_percent) || 86));
+                if (Number(st.fontsize) > 66) st.fontsize = 60;
+            }
+            touched++;
+        }
+    }
+    return { touched, toW, toH };
+}
+
+window.reelsReflowTasksToResolution = reelsReflowTasksToResolution;
+
+window.reelsAutoReflowCurrentTab = function() {
+    const tasks = Array.isArray(_reelsState.tasks) ? _reelsState.tasks : [];
+    const toW = Number(_reelsState.targetWidth) || 1080;
+    const toH = Number(_reelsState.targetHeight) || 1920;
+    if (tasks.length === 0) {
+        if (typeof showToast === 'function') showToast('当前标签暂无任务需要重排', 'info');
+        return 0;
+    }
+    const fromW = Number(tasks[0]?._lastReflowWidth) || (toW > toH ? 1080 : 1920);
+    const fromH = Number(tasks[0]?._lastReflowHeight) || (toW > toH ? 1920 : 1080);
+    const res = reelsReflowTasksToResolution(tasks, fromW, fromH, toW, toH);
+    tasks.forEach(t => { t._lastReflowWidth = toW; t._lastReflowHeight = toH; });
+    if (typeof window._syncTasksToActiveTab === 'function') window._syncTasksToActiveTab();
+    if (typeof window._batchAutoSave === 'function') window._batchAutoSave();
+    if (typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
+    if (typeof window.ReelsPreviewV2?.renderFrame === 'function') window.ReelsPreviewV2.renderFrame();
+    if (typeof showToast === 'function') {
+        showToast(`📐 已将当前 ${tasks.length} 条任务一键重排居中适配 ${toW}×${toH} 画幅！`, 'success', 4000);
+    }
+    return res.touched;
+};
+
+/**
+ * Apply saved per-tab resolution without overwriting other tabs.
+ */
+window.reelsApplyTabResolution = function(w, h) {
+    const [rw, rh] = _sanitizeReelsResolution(w || 1080, h || 1920);
+    const key = `${rw}x${rh}`;
+    const sel = document.getElementById('reels-resolution-select');
+    const customDiv = document.getElementById('reels-custom-res-inputs');
+    if (sel) {
+        const hasOpt = Array.from(sel.options || []).some(o => o.value === key);
+        if (hasOpt) {
+            sel.value = key;
+            if (customDiv) customDiv.style.display = 'none';
+        } else {
+            sel.value = 'custom';
+            if (customDiv) customDiv.style.display = 'inline-flex';
+            const wIn = document.getElementById('reels-custom-width');
+            const hIn = document.getElementById('reels-custom-height');
+            const wRg = document.getElementById('reels-custom-width-range');
+            const hRg = document.getElementById('reels-custom-height-range');
+            if (wIn) wIn.value = rw;
+            if (hIn) hIn.value = rh;
+            if (wRg) wRg.value = rw;
+            if (hRg) hRg.value = rh;
+        }
+    }
+    _reelsUpdateResolution(rw, rh, { persistToTab: false });
+};
+
 if (typeof window !== 'undefined') {
     window._sanitizeReelsResolution = _sanitizeReelsResolution;
     window._reelsUpdateResolution = _reelsUpdateResolution;
 }
 
-function _reelsUpdateResolution(w, h) {
+function _reelsUpdateResolution(w, h, opts = {}) {
     [w, h] = _sanitizeReelsResolution(w, h);
     _reelsState.targetWidth = w;
     _reelsState.targetHeight = h;
+    if (opts.persistToTab !== false && typeof window.reelsSyncActiveTabResolution === 'function') {
+        window.reelsSyncActiveTabResolution(w, h);
+    }
 
     const canvas = document.getElementById('reels-preview-canvas');
     if (canvas) {

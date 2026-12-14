@@ -551,8 +551,8 @@ test('A20: All 114 preset IDs (se-*, sub-*, scroll-*, ov-*), Canvas style routin
     const subIds = Object.keys(REELS_PRESET_ID_MAP);
     const ovIds = Object.keys(REELS_OVERLAY_PRESET_ID_MAP);
     const scIds = Object.keys(REELS_SCROLL_PRESET_ID_MAP);
-    assert.equal(subIds.length, 487, 'Expected 487 subtitle/scroll preset IDs (including sub-417..sub-454 Christmas & Free Scatter Orbit viral presets)');
-    assert.equal(ovIds.length, 62, 'Expected 62 overlay preset IDs (including ov-59..ov-62 Christmas suites)');
+    assert.equal(subIds.length, 490, 'Expected 490 subtitle/scroll preset IDs (including sub-455..sub-457 viral border & compact light-point sweep presets)');
+    assert.equal(ovIds.length, 96, 'Expected 96 overlay preset IDs (including ov-63..ov-96 Batch-Reels 34 team flat-prayer templates)');
     assert.equal(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 308, 'Expected all 308 builtin scroll style presets');
     assert.equal(scIds.length, 616, 'Expected all 616 scroll style ID mappings (sc-01..sc-308 & scroll-01..scroll-308)');
     for (const id of [...subIds, ...ovIds, ...scIds]) {
@@ -831,8 +831,8 @@ test('A25: Canva bridge SSRF protection, preset catalog, async job queue, tokeni
     // 3. Preset catalog reflects restored 248 scroll styles + 311 subtitles + Cardinal feather cursor + sentence reveal
     const catalog = buildCanvaPresetCatalog();
     assert.equal(catalog.scrolls.length, 308, 'Canva catalog must expose all 308 sc-* presets');
-    assert.equal(catalog.subtitles.length, 454, 'Canva catalog must expose all 454 sub-* presets');
-    assert.equal(catalog.overlays.length, 62, 'Canva catalog must expose all 62 ov-* presets');
+    assert.equal(catalog.subtitles.length, 457, 'Canva catalog must expose all 457 sub-* presets');
+    assert.equal(catalog.overlays.length, 96, 'Canva catalog must expose all 96 ov-* presets');
     assert.ok(catalog.cursorIcons.some(c => c.id === 'cardinal_feather'), 'Canva catalog must include cardinal_feather');
     assert.ok(catalog.cursorIcons.some(c => c.id === 'real_cardinal_flying'), 'Canva catalog must include photorealistic real_cardinal_flying');
     assert.ok(catalog.revealTypes.some(r => r.id === 'sentence'), 'Canva catalog must include sentence reveal option');

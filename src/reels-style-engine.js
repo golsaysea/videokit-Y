@@ -67,6 +67,8 @@ const DEFAULT_SUBTITLE_STYLE = {
     box_padding_x: 12,
     box_padding_y: 8,
     box_radius: 8,
+    box_border_color: '#FFE600',
+    box_border_width: 0,
     box_blur: 0,
     box_adaptive_width: false,
     box_connected: true,        // 连体贴合背景
@@ -459,10 +461,10 @@ const DEFAULT_SUBTITLE_STYLE = {
 
     // ── 🇵🇭 Philippine Viral Editable Mask, Divine Word, Dynamic Box & Row-Follower Extensions ──
     ph_halo_mask_enabled: false,
-    ph_halo_mask_mode: 'cloud',         // 'cloud' (柔和发光云团托底) | 'spotlight_follow' (聚光白晕球跟随出字 PH-04)
+    ph_halo_mask_mode: 'cloud',         // 'light_point_sweep' (精致小光点划过显字) | 'cloud' (柔和发光云团托底) | 'spotlight_follow' (聚光白晕球跟随出字)
     ph_halo_mask_color: '#FFFFFF',
     ph_halo_mask_opacity: 88,           // 0~100 (%)
-    ph_halo_mask_radius: 260,           // 80~680 (px)
+    ph_halo_mask_radius: 260,           // 20~680 (px)
     ph_divine_color_enabled: false,
     ph_divine_color: '#DC2626',
     ph_divine_outline_color: '',
@@ -4767,6 +4769,11 @@ const BUILTIN_PRESETS = {
 
 // Category mapping for collapsible preset picker (每个预设唯一归属一个分类，严禁跨分类重复)
 const PRESET_CATEGORIES = {
+    '🔥 爆款底框描边与小光点显字': [
+        '✨ 菲爆贴_小光点划过显字 (紧凑白光点+纯白黑边字)',
+        '💙 宝蓝底黄框跟读 (FB爆款同款)',
+        '🖤 黑底金边连体底框 (高对比描边卡)',
+    ],
     '🇵🇭 菲律宾效果 · 常用白光晕显字': [
         '🇵🇭 PH-01_白荧光云晕_黑衬线+Diyos红光边 (G1-B3)',
         '🇵🇭 PH-02_白鸽柔雾光_上白斜体+下翠绿厚黑边 (G1-C3)',

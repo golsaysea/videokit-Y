@@ -715,7 +715,35 @@ function _loadTabTasks(tab) {
     });
     _resolveDuplicateTaskNames(window._reelsState.tasks);
     window._reelsState.selectedIdx = -1;
+    // Restore per-tab independent resolution (e.g. switching between 9:16 and 16:9 / 1:1 tabs)
+    const tabW = Number(tab?.targetWidth || tab?.tasks?.[0]?.targetWidth || 0);
+    const tabH = Number(tab?.targetHeight || tab?.tasks?.[0]?.targetHeight || 0);
+    if (tabW > 0 && tabH > 0 && typeof window.reelsApplyTabResolution === 'function') {
+        window.reelsApplyTabResolution(tabW, tabH);
+    }
 }
+
+window.reelsSyncActiveTabResolution = function(w, h) {
+    const tab = _getActiveTab();
+    if (!tab) return;
+    const nw = Number(w) || 1080;
+    const nh = Number(h) || 1920;
+    tab.targetWidth = nw;
+    tab.targetHeight = nh;
+    if (Array.isArray(tab.tasks)) {
+        tab.tasks.forEach(t => { if (t) { t.targetWidth = nw; t.targetHeight = nh; } });
+    }
+    if (Array.isArray(window._reelsState?.tasks)) {
+        window._reelsState.tasks.forEach(t => {
+            if (t && (!t._batchTabId || t._batchTabId === tab.id)) {
+                t.targetWidth = nw;
+                t.targetHeight = nh;
+            }
+        });
+    }
+    tab._dirty = true;
+    if (typeof _batchAutoSave === 'function') _batchAutoSave({ skipSync: true });
+};
 
 function _switchToTab(tabId, opts = {}) {
     const targetTab = (_batchTableState.tabs || []).find(t => t && t.id === tabId);
@@ -4646,6 +4674,8 @@ function _renderBatchTable() {
     // 批量选择子模板选项
     const batchSubOpts = _renderSubtitlePresetOptions(subtitlePresets, '');
     const batchCardOpts = _renderOverlayPresetOptions(cardTemplates, '');
+    const batchIntroOpts = _renderIntroPresetOptions('');
+    const batchStickerOpts = _renderStickerChoiceOptions('');
 
     container.innerHTML = `
         <div class="rbt-panel">
@@ -5052,6 +5082,20 @@ function _renderBatchTable() {
                         <button class="rbt-btn" id="rbt-apply-batch-card" style="padding:2px 8px;font-size:11px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:#ccc;">应用</button>
                         <button class="rbt-btn" id="rbt-gallery-batch-btn" style="padding:2px 8px;font-size:11px;background:rgba(123,139,239,0.2);border:1px solid rgba(123,139,239,0.4);color:#7b8bef;" title="打开预设可视化图库">图库...</button>
                         <button class="rbt-btn" id="rbt-import-card-preset-btn" style="padding:2px 6px;font-size:10px;background:rgba(100,100,255,0.1);border:1px solid rgba(100,100,255,0.2);color:#8b8bfa;" title="导入覆层预设 JSON 文件">📥</button>
+                        <select id="rbt-batch-intro-tpl" class="rbt-select" style="width:112px;height:24px;font-size:11px;padding:0 4px;background:rgba(139,92,246,0.14);border:1px solid rgba(167,139,250,0.42);color:#ddd6fe;" title="批量设置勾选行的开场效果（清空开场可选「关闭/无开场」）">
+                            <option value="__none__">🎬 开场效果...</option>
+                            <option value="">🚫 关闭/清空开场</option>
+                            ${batchIntroOpts}
+                        </select>
+                        <button class="rbt-btn" id="rbt-apply-batch-intro" style="padding:2px 7px;font-size:11px;background:rgba(139,92,246,0.2);border:1px solid rgba(167,139,250,0.45);color:#e9d5ff;" title="将所选开场效果应用到勾选行并同步开启开场总开关">应用开场</button>
+                        <button class="rbt-btn" id="rbt-random-batch-intro" style="padding:2px 7px;font-size:11px;background:rgba(139,92,246,0.14);border:1px solid rgba(167,139,250,0.38);color:#ddd6fe;" title="为勾选行随机分配不同的爆款开场效果">🎲随机开场</button>
+                        <select id="rbt-batch-sticker-tpl" class="rbt-select" style="width:116px;height:24px;font-size:11px;padding:0 4px;background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.42);color:#a7f3d0;" title="批量设置勾选行的画面小图标（含内置225+动态图标与我的本地GIF收藏库）">
+                            <option value="__none__">🎄 小图标/GIF...</option>
+                            <option value="">🚫 清空小图标</option>
+                            ${batchStickerOpts}
+                        </select>
+                        <button class="rbt-btn" id="rbt-apply-batch-sticker" style="padding:2px 7px;font-size:11px;background:rgba(16,185,129,0.2);border:1px solid rgba(52,211,153,0.45);color:#bbf7d0;" title="将所选小图标/本地GIF应用到勾选行并同步开启小图标总开关">应用图标</button>
+                        <button class="rbt-btn" id="rbt-random-batch-sticker" style="padding:2px 7px;font-size:11px;background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.38);color:#a7f3d0;" title="为勾选行随机分配不同的节日/爆款小图标">🎲随机图标</button>
                         <button class="rbt-btn" id="rbt-repeat-maker-bar-btn" style="padding:2px 10px;font-size:11px;background:linear-gradient(135deg,#f59e0b,#ea580c);border:1px solid #fbbf24;color:#fff;font-weight:700;border-radius:4px;box-shadow:0 2px 6px rgba(245,158,11,0.35);cursor:pointer;" title="多文件夹分组循环添加背景素材（如5个文件夹各24个=120个）+ 人声/文案 1~24 循环铺满">🔁 重复制作</button>
                         <span id="rbt-selected-count" style="margin-left:auto;font-size:11px;color:#aaa;"></span>
                     </div>
@@ -5097,6 +5141,8 @@ function _renderBatchTable() {
                             <th class="rbt-col-tpl rbt-grp-base">T字幕效果</th>
                             <th class="rbt-col-tpl rbt-grp-base">滚动字幕效果</th>
                             <th class="rbt-col-tpl rbt-grp-base">覆层预设</th>
+                            <th class="rbt-col-tpl rbt-grp-base" title="单独或批量选择每条视频的开场效果（与主界面开场面板完全同步）">🎬 开场效果</th>
+                            <th class="rbt-col-tpl rbt-grp-base" title="单独或批量选择每条视频的画面小图标或本地 GIF（与主界面小图标面板完全同步）">🎄 小图标</th>
                             <th class="rbt-col-dur rbt-grp-base">时长(s)</th>
                             <th class="rbt-col-exportname rbt-grp-base"><div class="rbt-th-wrap"><span>导出命名</span><button class="rbt-th-paste" data-paste-col="exportName" title="从剪贴板粘贴到该列">📋</button><button class="rbt-th-clear" data-clear-col="exportName" title="清空该列">清</button></div></th>
 
@@ -5169,7 +5215,9 @@ function _renderBatchTable() {
             <div class="rbt-footer">
                 <span id="rbt-count">${tasks.length} 个任务</span>
                 <span id="rbt-align-progress" style="font-size:12px;color:#a0d0ff;margin-left:12px;"></span>
-                <div class="rbt-footer-hint">提示: 先粘贴文案创建行 → 再批量添加素材自动按顺序分配 | 设置素材文件夹后可一键刷新同步最新文件</div>
+                <div id="rbt-copilot-footer-slot" style="flex:1;min-width:220px;display:flex;align-items:center;margin:0 10px;">
+                    <div class="rbt-footer-hint" style="margin:0;">提示: 先粘贴文案创建行 → 再批量添加素材自动按顺序分配 | 设置素材文件夹后可一键刷新同步最新文件</div>
+                </div>
                 <button class="rbt-btn" id="rbt-discard-btn" title="恢复打开表格前的工程内容">关闭不保存</button>
                 <button class="rbt-btn rbt-btn-primary" id="rbt-apply-btn">✅ 应用更改并关闭</button>
             </div>
@@ -5320,6 +5368,11 @@ function _renderBatchTable() {
     _applyColVisibility();
 
     _installBatchColumnResize(container);
+
+    // 挂载底栏「🤖 批量表格 AI 智能操盘手」输入条（跨渲染保留对话抽屉与历史）
+    if (typeof window !== 'undefined' && typeof window.ReelsTableCopilot?.mountFooter === 'function') {
+        try { window.ReelsTableCopilot.mountFooter(container); } catch (e) { console.warn('[TableCopilot] mountFooter error:', e); }
+    }
 
     // 更新批量选中计数
     _updateBatchSelectCount();
@@ -6231,6 +6284,10 @@ function _renderBatchRow(task, idx, subtitlePresets, cardTemplates, textcards, s
     const scrollStyleLabel = _getScrollStyleDisplayLabelForTask(task);
     const subTplOptions = _renderSubtitlePresetOptions(subtitlePresets, task._subtitlePreset || '');
     const cardTplOptions = _renderOverlayPresetOptions(cardTemplates, task._overlayPresetName || '');
+    const activeIntroId = _getTaskActiveIntroPresetId(task);
+    const introTplOptions = _renderIntroPresetOptions(activeIntroId);
+    const activeStickerVal = _getTaskActiveStickerValue(task);
+    const stickerTplOptions = _renderStickerChoiceOptions(activeStickerVal);
 
     // --- Cover Cover --- 
     const coverEnabled = task.cover && task.cover.enabled;
@@ -6295,6 +6352,18 @@ function _renderBatchRow(task, idx, subtitlePresets, cardTemplates, textcards, s
                 <select class="rbt-select rbt-card-tpl-select" data-idx="${idx}">
                     <option value="">无预设</option>
                     ${cardTplOptions}
+                </select>
+            </td>
+            <td class="rbt-col-tpl rbt-grp-base">
+                <select class="rbt-select rbt-intro-tpl-select" data-idx="${idx}" style="font-size:10px;${activeIntroId ? 'color:#e9d5ff;border-color:rgba(167,139,250,0.45);' : ''}" title="选择本行开场效果（与主界面开场面板实时同步）">
+                    <option value="">无开场</option>
+                    ${introTplOptions}
+                </select>
+            </td>
+            <td class="rbt-col-tpl rbt-grp-base">
+                <select class="rbt-select rbt-sticker-tpl-select" data-idx="${idx}" style="font-size:10px;${activeStickerVal ? 'color:#a7f3d0;border-color:rgba(52,211,153,0.45);' : ''}" title="选择本行画面小图标或本地 GIF（与主界面小图标面板实时同步）">
+                    <option value="">无小图标</option>
+                    ${stickerTplOptions}
                 </select>
             </td>
             <td class="rbt-col-dur rbt-grp-base">
@@ -7620,6 +7689,80 @@ function _bindBatchTableEvents() {
                 alert(`✅ 已校验：覆层预设「${val}」已应用到 ${indices.length} 行`);
             }
         });
+    });
+
+    // ── 批量设置 / 随机分配 开场效果 ──
+    container.querySelector('#rbt-apply-batch-intro')?.addEventListener('click', () => {
+        const val = container.querySelector('#rbt-batch-intro-tpl')?.value;
+        if (val === '__none__') { alert('请先在下拉框中选择一个开场效果（或选择「关闭/清空开场」）'); return; }
+        const indices = _getSelectedIndices();
+        if (indices.length === 0) { alert('请先勾选需要批量设置开场效果的行'); return; }
+        let appliedLabel = val || '关闭开场';
+        for (const idx of indices) {
+            const task = window._reelsState.tasks[idx];
+            if (!task) continue;
+            const res = _applyIntroPresetToTask(task, val);
+            if (res?.label) appliedLabel = res.label;
+        }
+        _syncIntroStickerAfterBatchMutate();
+        if (typeof showToast === 'function') showToast(`🎬 已将开场效果「${appliedLabel}」同步到 ${indices.length} 行`, 'success');
+    });
+    container.querySelector('#rbt-random-batch-intro')?.addEventListener('click', () => {
+        const indices = _getSelectedIndices();
+        if (indices.length === 0) { alert('请先勾选需要随机分配开场效果的行'); return; }
+        const opts = _getBatchIntroPresetOptions();
+        if (!opts.length) { alert('暂无可用开场效果预设'); return; }
+        const used = new Set();
+        for (const idx of indices) {
+            const task = window._reelsState.tasks[idx];
+            if (!task) continue;
+            const pool = opts.filter(o => !used.has(o.id));
+            const pickFrom = pool.length ? pool : opts;
+            const picked = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+            if (picked) {
+                used.add(picked.id);
+                _applyIntroPresetToTask(task, picked.id);
+            }
+        }
+        _syncIntroStickerAfterBatchMutate();
+        if (typeof showToast === 'function') showToast(`🎲 已为 ${indices.length} 行随机分配不同的爆款开场效果`, 'success');
+    });
+
+    // ── 批量设置 / 随机分配 小图标 / 本地GIF ──
+    container.querySelector('#rbt-apply-batch-sticker')?.addEventListener('click', () => {
+        const val = container.querySelector('#rbt-batch-sticker-tpl')?.value;
+        if (val === '__none__') { alert('请先在下拉框中选择一个小图标或本地 GIF（或选择「清空小图标」）'); return; }
+        const indices = _getSelectedIndices();
+        if (indices.length === 0) { alert('请先勾选需要批量设置小图标的行'); return; }
+        let appliedLabel = val || '清空小图标';
+        for (const idx of indices) {
+            const task = window._reelsState.tasks[idx];
+            if (!task) continue;
+            const res = _applyStickerChoiceToTask(task, val);
+            if (res?.label) appliedLabel = res.label;
+        }
+        _syncIntroStickerAfterBatchMutate();
+        if (typeof showToast === 'function') showToast(`🎄 已将小图标「${appliedLabel}」同步到 ${indices.length} 行`, 'success');
+    });
+    container.querySelector('#rbt-random-batch-sticker')?.addEventListener('click', () => {
+        const indices = _getSelectedIndices();
+        if (indices.length === 0) { alert('请先勾选需要随机分配小图标的行'); return; }
+        const opts = _getBatchStickerCatalogOptions();
+        if (!opts.length) { alert('暂无可用小图标素材'); return; }
+        const used = new Set();
+        for (const idx of indices) {
+            const task = window._reelsState.tasks[idx];
+            if (!task) continue;
+            const pool = opts.filter(o => !used.has(o.value));
+            const pickFrom = pool.length ? pool : opts;
+            const picked = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+            if (picked) {
+                used.add(picked.value);
+                _applyStickerChoiceToTask(task, picked.value);
+            }
+        }
+        _syncIntroStickerAfterBatchMutate();
+        if (typeof showToast === 'function') showToast(`🎲 已为 ${indices.length} 行随机分配不同的小图标`, 'success');
     });
 
     container.querySelector('#rbt-gallery-batch-btn')?.addEventListener('click', () => {
@@ -10335,6 +10478,32 @@ function _bindBatchTableEvents() {
                         if (typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
                         _renderBatchTable();
                     }
+                }
+            } else if (e.target.classList.contains('rbt-intro-tpl-select')) {
+                const idx = parseInt(e.target.dataset.idx);
+                const task = window._reelsState?.tasks?.[idx];
+                if (task) {
+                    _applyIntroPresetToTask(task, e.target.value || '');
+                    _syncSelectedTaskOverlayMgrIfNeeded(idx);
+                    _syncTasksToActiveTab();
+                    if (typeof _batchAutoSave === 'function') _batchAutoSave();
+                    if (typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
+                    window._reelsState?.introPanel?.refresh?.();
+                    _skipNextApply = true;
+                    _renderBatchTable();
+                }
+            } else if (e.target.classList.contains('rbt-sticker-tpl-select')) {
+                const idx = parseInt(e.target.dataset.idx);
+                const task = window._reelsState?.tasks?.[idx];
+                if (task) {
+                    _applyStickerChoiceToTask(task, e.target.value || '');
+                    _syncSelectedTaskOverlayMgrIfNeeded(idx);
+                    _syncTasksToActiveTab();
+                    if (typeof _batchAutoSave === 'function') _batchAutoSave();
+                    if (typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
+                    window._reelsState?.stickerPanel?.refresh?.();
+                    _skipNextApply = true;
+                    _renderBatchTable();
                 }
             }
         });
@@ -15834,14 +16003,73 @@ function _applyScrollStylePresetToTask(task, keyOrName, opts = {}) {
 
 function _getPresetCandidatePool(kind, categoryFilter = 'ALL') {
     const filterVal = String(categoryFilter || 'ALL').trim() || 'ALL';
+    const lowerFilter = filterVal.toLowerCase();
+
+    if (kind === 'intro') {
+        const allOpts = _getBatchIntroPresetOptions();
+        const toItem = (it) => ({
+            key: it.id,
+            label: it.label,
+            id: it.id,
+            category: it.category,
+            rawCategory: it.rawCategory || '',
+        });
+        if (filterVal === 'ALL') return allOpts.map(toItem);
+        if (filterVal === '__visual_only__') {
+            const vis = allOpts.filter(it => it.rawCategory !== 'sfx_only');
+            return (vis.length ? vis : allOpts).map(toItem);
+        }
+        const exact = allOpts.filter(it => it.category === filterVal || it.rawCategory === filterVal);
+        if (exact.length > 0) return exact.map(toItem);
+        const fuzzy = allOpts.filter(it => (
+            it.category.toLowerCase().includes(lowerFilter)
+            || String(it.rawCategory || '').toLowerCase().includes(lowerFilter)
+            || it.label.toLowerCase().includes(lowerFilter)
+            || it.id.toLowerCase().includes(lowerFilter)
+        ));
+        return (fuzzy.length > 0 ? fuzzy : allOpts).map(toItem);
+    }
+
+    if (kind === 'sticker') {
+        const allOpts = _getBatchStickerCatalogOptions();
+        const toItem = (it) => ({
+            key: it.value,
+            label: it.label,
+            id: it.value,
+            category: it.category,
+            isLocal: Boolean(it.isLocal),
+        });
+        if (filterVal === 'ALL') return allOpts.map(toItem);
+        if (filterVal === '__local_gif__' || /本地\s*gif|localgif|本地贴纸|本地动图/i.test(filterVal)) {
+            const locals = allOpts.filter(it => it.isLocal);
+            return locals.map(toItem);
+        }
+        const exact = allOpts.filter(it => it.category === filterVal);
+        if (exact.length > 0) return exact.map(toItem);
+        const fuzzy = allOpts.filter(it => (
+            it.category.toLowerCase().includes(lowerFilter)
+            || it.label.toLowerCase().includes(lowerFilter)
+            || it.value.toLowerCase().includes(lowerFilter)
+        ));
+        return (fuzzy.length > 0 ? fuzzy : allOpts).map(toItem);
+    }
+
     if (kind === 'scroll') {
         const { allItems, categorized } = _listAllScrollPresets();
         if (filterVal === 'ALL') return allItems.map(it => ({ key: it.key, label: it.name, id: it.id, category: it.category }));
         if (filterVal === '__custom__') {
             return allItems.filter(it => it.isCustom).map(it => ({ key: it.key, label: it.name, id: it.id, category: it.category }));
         }
-        const matched = categorized.find(g => g.category === filterVal);
-        return (matched ? matched.items : allItems).map(it => ({ key: it.key, label: it.name, id: it.id, category: it.category }));
+        const matched = categorized.find(g => g.category === filterVal)
+            || categorized.find(g => String(g.category || '').toLowerCase().includes(lowerFilter));
+        if (matched && matched.items?.length) {
+            return matched.items.map(it => ({ key: it.key, label: it.name, id: it.id, category: it.category }));
+        }
+        const fuzzyItems = allItems.filter(it => (
+            String(it.category || '').toLowerCase().includes(lowerFilter)
+            || String(it.name || '').toLowerCase().includes(lowerFilter)
+        ));
+        return (fuzzyItems.length ? fuzzyItems : allItems).map(it => ({ key: it.key, label: it.name, id: it.id, category: it.category }));
     }
 
     // kind === 'subtitle' (T字幕)
@@ -15865,9 +16093,14 @@ function _getPresetCandidatePool(kind, categoryFilter = 'ALL') {
         return names.map(n => ({ key: n, label: n, category: '💾 我的预设' }));
     }
     if (filterVal !== 'ALL') {
-        const grp = categorized.find(g => g.category === filterVal);
+        const grp = categorized.find(g => g.category === filterVal)
+            || categorized.find(g => String(g.category || '').toLowerCase().includes(lowerFilter));
         if (grp && Array.isArray(grp.names) && grp.names.length > 0) {
             return grp.names.map(n => ({ key: n, label: n, category: grp.category }));
+        }
+        const fuzzyNames = allNames.filter(n => String(n || '').toLowerCase().includes(lowerFilter));
+        if (fuzzyNames.length > 0) {
+            return fuzzyNames.map(n => ({ key: n, label: n, category: filterVal }));
         }
     }
     if (categorized.length > 0) {
@@ -19853,35 +20086,59 @@ function _isUntouchedDevPlaceholderTab(tab) {
 function _resolveDeveloperPresetsForPlans(folderPlans, options = {}) {
     const subCfg = options.subtitleAssign || {};
     const scrollCfg = options.scrollAssign || {};
+    const introCfg = options.introAssign || {};
+    const stickerCfg = options.stickerAssign || {};
     const subMode = subCfg.mode || 'keep'; // 'keep' | 'random_per_tab' | 'fixed'
     const scrollMode = scrollCfg.mode || 'keep'; // 'keep' | 'random_per_tab' | 'fixed'
+    const introMode = introCfg.mode || 'keep'; // 'keep' | 'random_per_tab' | 'fixed' | 'clear'
+    const stickerMode = stickerCfg.mode || 'keep'; // 'keep' | 'random_per_tab' | 'fixed' | 'clear'
 
     const subPool = subMode === 'random_per_tab' ? _getPresetCandidatePool('subtitle', subCfg.category || 'ALL') : [];
     const scrollPool = scrollMode === 'random_per_tab' ? _getPresetCandidatePool('scroll', scrollCfg.category || 'ALL') : [];
+    const introPool = introMode === 'random_per_tab' ? _getPresetCandidatePool('intro', introCfg.category || 'ALL') : [];
+    const stickerPool = stickerMode === 'random_per_tab' ? _getPresetCandidatePool('sticker', stickerCfg.category || 'ALL') : [];
     const usedSub = new Set();
     const usedScroll = new Set();
+    const usedIntro = new Set();
+    const usedSticker = new Set();
 
     // Seed already-pinned per-plan presets first so subsequent random picks avoid duplicating them
     for (const plan of folderPlans || []) {
         if (plan?.subtitlePreset) usedSub.add(plan.subtitlePreset);
         if (plan?.scrollPreset) usedScroll.add(plan.scrollPreset);
+        if (plan?.introPreset && plan.introPreset !== '__clear__') usedIntro.add(plan.introPreset);
+        if (plan?.stickerKind && plan.stickerKind !== '__clear__') usedSticker.add(plan.stickerKind);
     }
 
     return (folderPlans || []).map(plan => {
-        let subPreset = plan?.subtitlePreset || '';
+        let subPreset = plan?.subtitlePreset || plan?._resolvedSubtitlePreset || '';
         if (!subPreset) {
             if (subMode === 'fixed') subPreset = String(subCfg.preset || '').trim();
             else if (subMode === 'random_per_tab') subPreset = _pickDistinctRandomPreset(subPool, usedSub, subCfg.randomFn)?.key || '';
         }
-        let scrollPreset = plan?.scrollPreset || '';
+        let scrollPreset = plan?.scrollPreset || plan?._resolvedScrollPreset || '';
         if (!scrollPreset) {
             if (scrollMode === 'fixed') scrollPreset = String(scrollCfg.preset || '').trim();
             else if (scrollMode === 'random_per_tab') scrollPreset = _pickDistinctRandomPreset(scrollPool, usedScroll, scrollCfg.randomFn)?.key || '';
+        }
+        let introPreset = plan?.introPreset || plan?._resolvedIntroPreset || '';
+        if (!introPreset) {
+            if (introMode === 'clear') introPreset = '__clear__';
+            else if (introMode === 'fixed') introPreset = String(introCfg.preset || '').trim();
+            else if (introMode === 'random_per_tab') introPreset = _pickDistinctRandomPreset(introPool, usedIntro, introCfg.randomFn)?.key || '';
+        }
+        let stickerKind = plan?.stickerKind || plan?._resolvedStickerKind || '';
+        if (!stickerKind) {
+            if (stickerMode === 'clear') stickerKind = '__clear__';
+            else if (stickerMode === 'fixed') stickerKind = String(stickerCfg.preset || '').trim();
+            else if (stickerMode === 'random_per_tab') stickerKind = _pickDistinctRandomPreset(stickerPool, usedSticker, stickerCfg.randomFn)?.key || '';
         }
         return {
             ...plan,
             _resolvedSubtitlePreset: subPreset,
             _resolvedScrollPreset: scrollPreset,
+            _resolvedIntroPreset: introPreset,
+            _resolvedStickerKind: stickerKind,
         };
     });
 }
@@ -19984,6 +20241,16 @@ async function _executeDeveloperBatchBuilder(folderPlans, options = {}) {
                 templateOverlays,
             });
         }
+        if (plan?._resolvedIntroPreset === '__clear__') {
+            _applyIntroPresetToTask(task, '');
+        } else if (plan?._resolvedIntroPreset) {
+            _applyIntroPresetToTask(task, plan._resolvedIntroPreset);
+        }
+        if (plan?._resolvedStickerKind === '__clear__') {
+            _applyStickerChoiceToTask(task, '');
+        } else if (plan?._resolvedStickerKind) {
+            _applyStickerChoiceToTask(task, plan._resolvedStickerKind);
+        }
         _ensureTaskId(task);
         _finalizeDerivedTaskInstances(task);
         return task;
@@ -20023,6 +20290,8 @@ async function _executeDeveloperBatchBuilder(folderPlans, options = {}) {
             existingTab.lastRefreshTime = new Date().toLocaleTimeString();
             if (plan._resolvedSubtitlePreset) existingTab._subtitlePreset = plan._resolvedSubtitlePreset;
             if (plan._resolvedScrollPreset) existingTab._scrollStylePreset = plan._resolvedScrollPreset;
+            if (plan._resolvedIntroPreset) existingTab._introPresetId = plan._resolvedIntroPreset === '__clear__' ? '' : plan._resolvedIntroPreset;
+            if (plan._resolvedStickerKind) existingTab._stickerKind = plan._resolvedStickerKind === '__clear__' ? '' : plan._resolvedStickerKind;
             createdTabIds.push(existingTab.id);
             createdTabs.push(existingTab);
             totalTasks += builtTasks.length;
@@ -20044,6 +20313,8 @@ async function _executeDeveloperBatchBuilder(folderPlans, options = {}) {
             materialDir: plan.dirPath || '',
             ...(plan._resolvedSubtitlePreset ? { _subtitlePreset: plan._resolvedSubtitlePreset } : {}),
             ...(plan._resolvedScrollPreset ? { _scrollStylePreset: plan._resolvedScrollPreset } : {}),
+            ...(plan._resolvedIntroPreset ? { _introPresetId: plan._resolvedIntroPreset === '__clear__' ? '' : plan._resolvedIntroPreset } : {}),
+            ...(plan._resolvedStickerKind ? { _stickerKind: plan._resolvedStickerKind === '__clear__' ? '' : plan._resolvedStickerKind } : {}),
             lastRefreshTime: new Date().toLocaleTimeString(),
             tasks: builtTasks,
         };
@@ -20201,6 +20472,12 @@ function _showDeveloperBatchBuilderModal() {
     const savedScrollCat = localStorage.getItem('rbt_dev_scroll_cat') || 'ALL';
     const savedSubFixed = localStorage.getItem('rbt_dev_sub_fixed') || '';
     const savedScrollFixed = localStorage.getItem('rbt_dev_scroll_fixed') || '';
+    const savedIntroMode = localStorage.getItem('rbt_dev_intro_mode') || 'keep';
+    const savedIntroCat = localStorage.getItem('rbt_dev_intro_cat') || 'ALL';
+    const savedIntroFixed = localStorage.getItem('rbt_dev_intro_fixed') || '';
+    const savedStickerMode = localStorage.getItem('rbt_dev_sticker_mode') || 'keep';
+    const savedStickerCat = localStorage.getItem('rbt_dev_sticker_cat') || 'ALL';
+    const savedStickerFixed = localStorage.getItem('rbt_dev_sticker_fixed') || '';
 
     const subCategories = (() => {
         try {
@@ -20213,10 +20490,24 @@ function _showDeveloperBatchBuilderModal() {
             return _listAllScrollPresets().categorized.map(g => g.category).filter(Boolean);
         } catch (_) { return []; }
     })();
+    const introCategories = (() => {
+        const set = new Set();
+        for (const it of _getBatchIntroPresetOptions()) {
+            if (it.category) set.add(it.category);
+        }
+        return [...set];
+    })();
+    const stickerCategories = (() => {
+        const set = new Set();
+        for (const it of _getBatchStickerCatalogOptions()) {
+            if (it.category) set.add(it.category);
+        }
+        return [...set];
+    })();
 
     const folderEntries = []; // Scanned folder packages
     let masterTableState = null; // { name, rows, inspected }
-    const assignedPresetsByDir = new Map(); // dirPath -> { subtitlePreset, scrollPreset }
+    const assignedPresetsByDir = new Map(); // dirPath -> { subtitlePreset, scrollPreset, introPreset, stickerKind }
 
     const modal = document.createElement('div');
     modal.id = 'rbt-dev-batch-modal';
@@ -20337,7 +20628,7 @@ function _showDeveloperBatchBuilderModal() {
                         </div>
 
                         <div style="margin-top:4px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.1);display:flex;flex-direction:column;gap:6px;font-size:11px;">
-                            <div style="font-weight:700;color:#fcd34d;">🎨 每个标签页自动随机 / 指定预设（T字幕效果 + 滚动字幕效果）：</div>
+                            <div style="font-weight:700;color:#fcd34d;">🎨 每个标签页自动随机 / 指定预设（T字幕 + 滚动 + 🎬开场 + 🎄小图标）：</div>
                             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                                 <span style="min-width:58px;color:#e9d5ff;font-weight:600;">T字幕预设:</span>
                                 <select id="rbt-dev-sub-mode" style="height:25px;background:#0f172a;border:1px solid rgba(192,132,252,0.45);color:#f3e8ff;border-radius:5px;padding:0 6px;flex:1;min-width:150px;">
@@ -20367,6 +20658,42 @@ function _showDeveloperBatchBuilderModal() {
                                 </select>
                                 <button id="rbt-dev-scroll-fixed-btn" type="button" style="display:${savedScrollMode === 'fixed' ? 'inline-flex' : 'none'};height:25px;max-width:165px;align-items:center;gap:4px;background:#0f172a;border:1px solid rgba(56,189,248,0.45);color:#e0f2fe;border-radius:5px;padding:0 8px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_escHtml(_resolveScrollStylePresetForBatch(savedScrollFixed)?.name || savedScrollFixed || '点击选滚动预设...')}</button>
                                 <input type="hidden" id="rbt-dev-scroll-fixed-val" value="${_escHtml(savedScrollFixed)}">
+                            </div>
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <span style="min-width:58px;color:#fde68a;font-weight:600;">🎬 开场效果:</span>
+                                <select id="rbt-dev-intro-mode" style="height:25px;background:#0f172a;border:1px solid rgba(251,191,36,0.45);color:#fef3c7;border-radius:5px;padding:0 6px;flex:1;min-width:150px;">
+                                    <option value="keep" ${savedIntroMode === 'keep' ? 'selected' : ''}>跟随当前模板默认</option>
+                                    <option value="random_per_tab" ${savedIntroMode === 'random_per_tab' ? 'selected' : ''}>🎲 每个标签页自动随机不同开场</option>
+                                    <option value="fixed" ${savedIntroMode === 'fixed' ? 'selected' : ''}>全部标签统一指定一个开场</option>
+                                    <option value="clear" ${savedIntroMode === 'clear' ? 'selected' : ''}>🚫 清空开场效果</option>
+                                </select>
+                                <select id="rbt-dev-intro-cat" style="display:${savedIntroMode === 'random_per_tab' ? 'block' : 'none'};height:25px;max-width:160px;background:#0f172a;border:1px solid rgba(255,255,255,0.16);color:#cbd5e1;border-radius:5px;padding:0 5px;">
+                                    <option value="ALL" ${savedIntroCat === 'ALL' ? 'selected' : ''}>全部分类</option>
+                                    <option value="__visual_only__" ${savedIntroCat === '__visual_only__' ? 'selected' : ''}>✨ 仅可视化动画开场</option>
+                                    ${introCategories.map(c => `<option value="${_escHtml(c)}" ${savedIntroCat === c ? 'selected' : ''}>${_escHtml(c)}</option>`).join('')}
+                                </select>
+                                <select id="rbt-dev-intro-fixed" style="display:${savedIntroMode === 'fixed' ? 'block' : 'none'};height:25px;max-width:165px;background:#0f172a;border:1px solid rgba(251,191,36,0.45);color:#fef3c7;border-radius:5px;padding:0 5px;">
+                                    <option value="">-- 选择统一开场 --</option>
+                                    ${_renderIntroPresetOptions(savedIntroFixed)}
+                                </select>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <span style="min-width:58px;color:#86efac;font-weight:600;">🎄 小图标:</span>
+                                <select id="rbt-dev-sticker-mode" style="height:25px;background:#0f172a;border:1px solid rgba(74,222,128,0.45);color:#dcfce7;border-radius:5px;padding:0 6px;flex:1;min-width:150px;">
+                                    <option value="keep" ${savedStickerMode === 'keep' ? 'selected' : ''}>跟随当前模板默认</option>
+                                    <option value="random_per_tab" ${savedStickerMode === 'random_per_tab' ? 'selected' : ''}>🎲 每个标签页自动随机不同小图标</option>
+                                    <option value="fixed" ${savedStickerMode === 'fixed' ? 'selected' : ''}>全部标签统一指定一个小图标</option>
+                                    <option value="clear" ${savedStickerMode === 'clear' ? 'selected' : ''}>🚫 清空小图标</option>
+                                </select>
+                                <select id="rbt-dev-sticker-cat" style="display:${savedStickerMode === 'random_per_tab' ? 'block' : 'none'};height:25px;max-width:160px;background:#0f172a;border:1px solid rgba(255,255,255,0.16);color:#cbd5e1;border-radius:5px;padding:0 5px;">
+                                    <option value="ALL" ${savedStickerCat === 'ALL' ? 'selected' : ''}>全部分类</option>
+                                    <option value="__local_gif__" ${savedStickerCat === '__local_gif__' ? 'selected' : ''}>🎞️ 仅我的本地 GIF 收藏库</option>
+                                    ${stickerCategories.map(c => `<option value="${_escHtml(c)}" ${savedStickerCat === c ? 'selected' : ''}>${_escHtml(c)}</option>`).join('')}
+                                </select>
+                                <select id="rbt-dev-sticker-fixed" style="display:${savedStickerMode === 'fixed' ? 'block' : 'none'};height:25px;max-width:165px;background:#0f172a;border:1px solid rgba(74,222,128,0.45);color:#dcfce7;border-radius:5px;padding:0 5px;">
+                                    <option value="">-- 选择统一小图标/GIF --</option>
+                                    ${_renderStickerChoiceOptions(savedStickerFixed)}
+                                </select>
                             </div>
                         </div>
                     </div>
@@ -20421,6 +20748,12 @@ function _showDeveloperBatchBuilderModal() {
     const scrollCatEl = modal.querySelector('#rbt-dev-scroll-cat');
     const scrollFixedBtn = modal.querySelector('#rbt-dev-scroll-fixed-btn');
     const scrollFixedValEl = modal.querySelector('#rbt-dev-scroll-fixed-val');
+    const introModeEl = modal.querySelector('#rbt-dev-intro-mode');
+    const introCatEl = modal.querySelector('#rbt-dev-intro-cat');
+    const introFixedEl = modal.querySelector('#rbt-dev-intro-fixed');
+    const stickerModeEl = modal.querySelector('#rbt-dev-sticker-mode');
+    const stickerCatEl = modal.querySelector('#rbt-dev-sticker-cat');
+    const stickerFixedEl = modal.querySelector('#rbt-dev-sticker-fixed');
     const rerollBtn = modal.querySelector('#rbt-dev-reroll-presets-btn');
     const createOnlyBtn = modal.querySelector('#rbt-dev-create-only-btn');
     const createAlignBtn = modal.querySelector('#rbt-dev-create-align-btn');
@@ -20434,8 +20767,15 @@ function _showDeveloperBatchBuilderModal() {
         if (subFixedBtn) subFixedBtn.style.display = subModeEl?.value === 'fixed' ? 'inline-flex' : 'none';
         if (scrollCatEl) scrollCatEl.style.display = scrollModeEl?.value === 'random_per_tab' ? 'block' : 'none';
         if (scrollFixedBtn) scrollFixedBtn.style.display = scrollModeEl?.value === 'fixed' ? 'inline-flex' : 'none';
+        if (introCatEl) introCatEl.style.display = introModeEl?.value === 'random_per_tab' ? 'block' : 'none';
+        if (introFixedEl) introFixedEl.style.display = introModeEl?.value === 'fixed' ? 'block' : 'none';
+        if (stickerCatEl) stickerCatEl.style.display = stickerModeEl?.value === 'random_per_tab' ? 'block' : 'none';
+        if (stickerFixedEl) stickerFixedEl.style.display = stickerModeEl?.value === 'fixed' ? 'block' : 'none';
         if (rerollBtn) {
-            const showReroll = subModeEl?.value === 'random_per_tab' || scrollModeEl?.value === 'random_per_tab';
+            const showReroll = subModeEl?.value === 'random_per_tab'
+                || scrollModeEl?.value === 'random_per_tab'
+                || introModeEl?.value === 'random_per_tab'
+                || stickerModeEl?.value === 'random_per_tab';
             rerollBtn.style.display = showReroll ? 'inline-block' : 'none';
         }
     };
@@ -20443,15 +20783,23 @@ function _showDeveloperBatchBuilderModal() {
     const ensureFolderAssignedPresets = (forceReroll = false) => {
         const subMode = subModeEl?.value || 'keep';
         const scrollMode = scrollModeEl?.value || 'keep';
+        const introMode = introModeEl?.value || 'keep';
+        const stickerMode = stickerModeEl?.value || 'keep';
         const subPool = subMode === 'random_per_tab' ? _getPresetCandidatePool('subtitle', subCatEl?.value || 'ALL') : [];
         const scrollPool = scrollMode === 'random_per_tab' ? _getPresetCandidatePool('scroll', scrollCatEl?.value || 'ALL') : [];
+        const introPool = introMode === 'random_per_tab' ? _getPresetCandidatePool('intro', introCatEl?.value || 'ALL') : [];
+        const stickerPool = stickerMode === 'random_per_tab' ? _getPresetCandidatePool('sticker', stickerCatEl?.value || 'ALL') : [];
         const usedSub = new Set();
         const usedScroll = new Set();
+        const usedIntro = new Set();
+        const usedSticker = new Set();
         for (const f of folderEntries) {
             const rec = assignedPresetsByDir.get(f.dirPath);
             if (!rec) continue;
             if (!(forceReroll && subMode === 'random_per_tab') && rec.subtitlePreset) usedSub.add(rec.subtitlePreset);
             if (!(forceReroll && scrollMode === 'random_per_tab') && rec.scrollPreset) usedScroll.add(rec.scrollPreset);
+            if (!(forceReroll && introMode === 'random_per_tab') && rec.introPreset && rec.introPreset !== '__clear__') usedIntro.add(rec.introPreset);
+            if (!(forceReroll && stickerMode === 'random_per_tab') && rec.stickerKind && rec.stickerKind !== '__clear__') usedSticker.add(rec.stickerKind);
         }
         for (const f of folderEntries) {
             const saved = assignedPresetsByDir.get(f.dirPath) || {};
@@ -20473,11 +20821,35 @@ function _showDeveloperBatchBuilderModal() {
                     ? saved.scrollPreset
                     : (_pickDistinctRandomPreset(scrollPool, usedScroll)?.key || '');
             }
+            const keepCustomIntro = Boolean(saved.introCustomEdited && !(forceReroll && introMode === 'random_per_tab'));
+            let nextIntro = '';
+            if (keepCustomIntro) nextIntro = saved.introPreset || '';
+            else if (introMode === 'clear') nextIntro = '__clear__';
+            else if (introMode === 'fixed') nextIntro = introFixedEl?.value || '';
+            else if (introMode === 'random_per_tab') {
+                nextIntro = (!forceReroll && saved.introPreset && saved.introPreset !== '__clear__')
+                    ? saved.introPreset
+                    : (_pickDistinctRandomPreset(introPool, usedIntro)?.key || '');
+            }
+            const keepCustomSticker = Boolean(saved.stickerCustomEdited && !(forceReroll && stickerMode === 'random_per_tab'));
+            let nextSticker = '';
+            if (keepCustomSticker) nextSticker = saved.stickerKind || '';
+            else if (stickerMode === 'clear') nextSticker = '__clear__';
+            else if (stickerMode === 'fixed') nextSticker = stickerFixedEl?.value || '';
+            else if (stickerMode === 'random_per_tab') {
+                nextSticker = (!forceReroll && saved.stickerKind && saved.stickerKind !== '__clear__')
+                    ? saved.stickerKind
+                    : (_pickDistinctRandomPreset(stickerPool, usedSticker)?.key || '');
+            }
             assignedPresetsByDir.set(f.dirPath, {
                 subtitlePreset: nextSub,
                 scrollPreset: nextScroll,
+                introPreset: nextIntro,
+                stickerKind: nextSticker,
                 subCustomEdited: keepCustomSub,
                 scrollCustomEdited: keepCustomScroll,
+                introCustomEdited: keepCustomIntro,
+                stickerCustomEdited: keepCustomSticker,
             });
         }
     };
@@ -20511,6 +20883,8 @@ function _showDeveloperBatchBuilderModal() {
             const assigned = assignedPresetsByDir.get(f.dirPath) || {};
             plan.subtitlePreset = assigned.subtitlePreset || '';
             plan.scrollPreset = assigned.scrollPreset || '';
+            plan.introPreset = assigned.introPreset || '';
+            plan.stickerKind = assigned.stickerKind || '';
             return plan;
         });
     };
@@ -20596,6 +20970,8 @@ function _showDeveloperBatchBuilderModal() {
                         <th style="padding:5px 8px;">「${_escHtml(targetLabel)}」</th>
                         <th style="padding:5px 8px;">T字幕预设 (可点改)</th>
                         <th style="padding:5px 8px;">滚动预设 (可点改)</th>
+                        <th style="padding:5px 8px;">🎬 开场效果 (可改)</th>
+                        <th style="padding:5px 8px;">🎄 小图标 (可改)</th>
                         <th style="padding:5px 8px;">首行文案预览</th>
                     </tr>
                 </thead>
@@ -20613,9 +20989,11 @@ function _showDeveloperBatchBuilderModal() {
                             <td style="padding:5px 8px;color:${p.mediaCount > 0 ? '#a7f3d0' : '#94a3b8'};font-weight:600;">${mediaLabel}</td>
                             <td style="padding:5px 8px;color:${p.copyCount > 0 ? '#86efac' : '#fbbf24'};">${_escHtml(p.sourceLabel)}</td>
                             <td style="padding:5px 8px;font-weight:700;color:${p.filledCount > 0 ? '#a7f3d0' : '#94a3b8'};">${p.filledCount}/${p.plannedRows.length}</td>
-                            <td style="padding:4px 6px;"><button type="button" data-dev-pick-sub="${idx}" style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(168,85,247,0.12);border:1px solid rgba(192,132,252,0.35);color:${p.subtitlePreset ? '#e9d5ff' : '#94a3b8'};border-radius:4px;padding:2px 6px;font-size:10.5px;cursor:pointer;" title="${_escHtml(subLabel)}">${_escHtml(subLabel)}</button></td>
-                            <td style="padding:4px 6px;"><button type="button" data-dev-pick-scroll="${idx}" style="max-width:135px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(14,165,233,0.12);border:1px solid rgba(56,189,248,0.35);color:${p.scrollPreset ? '#bae6fd' : '#94a3b8'};border-radius:4px;padding:2px 6px;font-size:10.5px;cursor:pointer;" title="${_escHtml(scrollLabel)}">${_escHtml(scrollLabel)}</button></td>
-                            <td style="padding:5px 8px;color:#94a3b8;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_escHtml(p.firstSnippet || '—')}</td>
+                            <td style="padding:4px 6px;"><button type="button" data-dev-pick-sub="${idx}" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(168,85,247,0.12);border:1px solid rgba(192,132,252,0.35);color:${p.subtitlePreset ? '#e9d5ff' : '#94a3b8'};border-radius:4px;padding:2px 6px;font-size:10.5px;cursor:pointer;" title="${_escHtml(subLabel)}">${_escHtml(subLabel)}</button></td>
+                            <td style="padding:4px 6px;"><button type="button" data-dev-pick-scroll="${idx}" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(14,165,233,0.12);border:1px solid rgba(56,189,248,0.35);color:${p.scrollPreset ? '#bae6fd' : '#94a3b8'};border-radius:4px;padding:2px 6px;font-size:10.5px;cursor:pointer;" title="${_escHtml(scrollLabel)}">${_escHtml(scrollLabel)}</button></td>
+                            <td style="padding:4px 6px;"><select data-dev-pick-intro="${idx}" style="max-width:128px;height:22px;background:#0f172a;border:1px solid rgba(251,191,36,0.38);color:${p.introPreset && p.introPreset !== '__clear__' ? '#fde68a' : '#94a3b8'};border-radius:4px;font-size:10.5px;padding:0 4px;"><option value="" ${!p.introPreset ? 'selected' : ''}>模板默认</option><option value="__clear__" ${p.introPreset === '__clear__' ? 'selected' : ''}>🚫 无开场</option>${_renderIntroPresetOptions(p.introPreset === '__clear__' ? '' : p.introPreset)}</select></td>
+                            <td style="padding:4px 6px;"><select data-dev-pick-sticker="${idx}" style="max-width:128px;height:22px;background:#0f172a;border:1px solid rgba(74,222,128,0.38);color:${p.stickerKind && p.stickerKind !== '__clear__' ? '#86efac' : '#94a3b8'};border-radius:4px;font-size:10.5px;padding:0 4px;"><option value="" ${!p.stickerKind ? 'selected' : ''}>模板默认</option><option value="__clear__" ${p.stickerKind === '__clear__' ? 'selected' : ''}>🚫 无图标</option>${_renderStickerChoiceOptions(p.stickerKind === '__clear__' ? '' : p.stickerKind)}</select></td>
+                            <td style="padding:5px 8px;color:#94a3b8;max-width:165px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_escHtml(p.firstSnippet || '—')}</td>
                         </tr>`;
                     }).join('')}
                 </tbody>
@@ -20942,12 +21320,14 @@ function _showDeveloperBatchBuilderModal() {
     collisionEl?.addEventListener('change', () => localStorage.setItem('rbt_dev_collision', collisionEl.value));
     alignSrcEl?.addEventListener('change', () => localStorage.setItem('rbt_dev_align_src', alignSrcEl.value));
 
-    const resetAssignedPresets = (clearSub, clearScroll) => {
+    const resetAssignedPresets = (clearSub, clearScroll, clearIntro = false, clearSticker = false) => {
         for (const [dirKey, rec] of assignedPresetsByDir.entries()) {
             assignedPresetsByDir.set(dirKey, {
                 ...rec,
                 ...(clearSub ? { subtitlePreset: '', subCustomEdited: false } : {}),
                 ...(clearScroll ? { scrollPreset: '', scrollCustomEdited: false } : {}),
+                ...(clearIntro ? { introPreset: '', introCustomEdited: false } : {}),
+                ...(clearSticker ? { stickerKind: '', stickerCustomEdited: false } : {}),
             });
         }
         syncPresetControlVisibility();
@@ -20956,11 +21336,11 @@ function _showDeveloperBatchBuilderModal() {
 
     subModeEl?.addEventListener('change', () => {
         localStorage.setItem('rbt_dev_sub_mode', subModeEl.value);
-        resetAssignedPresets(true, false);
+        resetAssignedPresets(true, false, false, false);
     });
     subCatEl?.addEventListener('change', () => {
         localStorage.setItem('rbt_dev_sub_cat', subCatEl.value);
-        resetAssignedPresets(true, false);
+        resetAssignedPresets(true, false, false, false);
     });
     subFixedBtn?.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -20968,17 +21348,17 @@ function _showDeveloperBatchBuilderModal() {
             subFixedValEl.value = val || '';
             subFixedBtn.textContent = val || '点击选T字幕预设...';
             localStorage.setItem('rbt_dev_sub_fixed', val || '');
-            resetAssignedPresets(true, false);
+            resetAssignedPresets(true, false, false, false);
         });
     });
 
     scrollModeEl?.addEventListener('change', () => {
         localStorage.setItem('rbt_dev_scroll_mode', scrollModeEl.value);
-        resetAssignedPresets(false, true);
+        resetAssignedPresets(false, true, false, false);
     });
     scrollCatEl?.addEventListener('change', () => {
         localStorage.setItem('rbt_dev_scroll_cat', scrollCatEl.value);
-        resetAssignedPresets(false, true);
+        resetAssignedPresets(false, true, false, false);
     });
     scrollFixedBtn?.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -20986,13 +21366,59 @@ function _showDeveloperBatchBuilderModal() {
             scrollFixedValEl.value = val || '';
             scrollFixedBtn.textContent = displayName || val || '点击选滚动预设...';
             localStorage.setItem('rbt_dev_scroll_fixed', val || '');
-            resetAssignedPresets(false, true);
+            resetAssignedPresets(false, true, false, false);
         });
+    });
+
+    introModeEl?.addEventListener('change', () => {
+        localStorage.setItem('rbt_dev_intro_mode', introModeEl.value);
+        resetAssignedPresets(false, false, true, false);
+    });
+    introCatEl?.addEventListener('change', () => {
+        localStorage.setItem('rbt_dev_intro_cat', introCatEl.value);
+        resetAssignedPresets(false, false, true, false);
+    });
+    introFixedEl?.addEventListener('change', () => {
+        localStorage.setItem('rbt_dev_intro_fixed', introFixedEl.value || '');
+        resetAssignedPresets(false, false, true, false);
+    });
+
+    stickerModeEl?.addEventListener('change', () => {
+        localStorage.setItem('rbt_dev_sticker_mode', stickerModeEl.value);
+        resetAssignedPresets(false, false, false, true);
+    });
+    stickerCatEl?.addEventListener('change', () => {
+        localStorage.setItem('rbt_dev_sticker_cat', stickerCatEl.value);
+        resetAssignedPresets(false, false, false, true);
+    });
+    stickerFixedEl?.addEventListener('change', () => {
+        localStorage.setItem('rbt_dev_sticker_fixed', stickerFixedEl.value || '');
+        resetAssignedPresets(false, false, false, true);
     });
 
     rerollBtn?.addEventListener('click', () => {
         ensureFolderAssignedPresets(true);
         refreshPreview();
+    });
+
+    previewTableEl?.addEventListener('change', (e) => {
+        const introSel = e.target.closest('[data-dev-pick-intro]');
+        if (introSel) {
+            const idx = parseInt(introSel.dataset.devPickIntro, 10);
+            const f = folderEntries[idx];
+            if (!f) return;
+            const prev = assignedPresetsByDir.get(f.dirPath) || {};
+            assignedPresetsByDir.set(f.dirPath, { ...prev, introPreset: introSel.value || '', introCustomEdited: true });
+            return;
+        }
+        const stickerSel = e.target.closest('[data-dev-pick-sticker]');
+        if (stickerSel) {
+            const idx = parseInt(stickerSel.dataset.devPickSticker, 10);
+            const f = folderEntries[idx];
+            if (!f) return;
+            const prev = assignedPresetsByDir.get(f.dirPath) || {};
+            assignedPresetsByDir.set(f.dirPath, { ...prev, stickerKind: stickerSel.value || '', stickerCustomEdited: true });
+        }
     });
 
     previewTableEl?.addEventListener('click', (e) => {
@@ -21041,6 +21467,16 @@ function _showDeveloperBatchBuilderModal() {
                 inheritTemplate: inheritTplEl.checked,
                 mirrorToTxtContent: mirrorTxtEl.checked,
                 syncAlignCol: true,
+                introAssign: {
+                    mode: introModeEl?.value || 'keep',
+                    category: introCatEl?.value || 'ALL',
+                    preset: introFixedEl?.value || '',
+                },
+                stickerAssign: {
+                    mode: stickerModeEl?.value || 'keep',
+                    category: stickerCatEl?.value || 'ALL',
+                    preset: stickerFixedEl?.value || '',
+                },
             });
             closeModal();
             if (withAlign && res.createdTabIds.length > 0) {
@@ -25272,6 +25708,7 @@ function _batchAutoSave(options = {}) {
                     isLiveProject: !!tab._isLiveProject,
                     fromSealedTemplate: !!tab._fromSealedTemplate,
                     ...(Array.isArray(tab.watermarks) ? { watermarks: _normalizeTabWatermarksArray(tab.watermarks) } : {}),
+                    ...(Number(tab.targetWidth) > 0 && Number(tab.targetHeight) > 0 ? { targetWidth: Number(tab.targetWidth), targetHeight: Number(tab.targetHeight) } : {}),
                     materialDir: tab.materialDir || '',
                     folderQueueId: tab._folderQueueId || '',
                     externalFolderQueuesCombined: !!tab._externalFolderQueuesCombined,
@@ -25412,6 +25849,7 @@ function _batchAutoRestore() {
                     _isLiveProject: Boolean(t.isLiveProject || t.libraryTemplateId),
                     _fromSealedTemplate: Boolean(t.fromSealedTemplate && !t.libraryTemplateId),
                     ...(Array.isArray(t.watermarks) ? { watermarks: _normalizeTabWatermarksArray(t.watermarks) } : {}),
+                    ...(Number(t.targetWidth) > 0 && Number(t.targetHeight) > 0 ? { targetWidth: Number(t.targetWidth), targetHeight: Number(t.targetHeight) } : {}),
                     materialDir: t.materialDir || '',
                     _folderQueueId: t.folderQueueId || '',
                     // 兼容此前没有持久化该标记的版本。
@@ -31064,7 +31502,82 @@ function _hasUserOpenedOrAcknowledgedCloudEntry(entry = {}, loc = null, allLocal
     return false;
 }
 
-window.reelsRefreshCloudUpdateBadgeFromState = async function(cfgOverride = null, localRegOverride = null) {
+const _CLOUD_STALE_REMINDER_MAX_AGE_DAYS = 1; // 仅主动提醒昨天、今天及未来提前发布的日期贴（早于 2 天以上的旧日期工程自动静音，仍可在云端中控手动查看）
+
+function _extractCloudEntryCalendarDate(entry = {}, loc = null, nowDate = new Date()) {
+    const refNow = (nowDate instanceof Date && !Number.isNaN(nowDate.getTime())) ? nowDate : new Date();
+    const todayUtcMs = Date.UTC(refNow.getFullYear(), refNow.getMonth(), refNow.getDate());
+    const pickClosestYearDate = (mon, day) => {
+        if (mon < 1 || mon > 12 || day < 1 || day > 31) return null;
+        const y = refNow.getFullYear();
+        let best = null;
+        let bestAbs = Infinity;
+        for (const cy of [y - 1, y, y + 1]) {
+            const d = new Date(Date.UTC(cy, mon - 1, day));
+            if (d.getUTCFullYear() !== cy || d.getUTCMonth() !== (mon - 1) || d.getUTCDate() !== day) continue;
+            const diff = Math.abs(d.getTime() - todayUtcMs);
+            if (diff < bestAbs) {
+                bestAbs = diff;
+                best = { year: cy, month: mon, day, iso: `${cy}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`, utcMs: d.getTime() };
+            }
+        }
+        return best;
+    };
+    const parseFullOrShort = (raw) => {
+        const s = String(raw || '').trim();
+        if (!s) return null;
+        let m = s.match(/(?:^|[^\d])(20\d{2})[-_./年](\d{1,2})[-_./月](\d{1,2})[日号]?(?:[^\d]|$)/);
+        if (m) {
+            const cy = parseInt(m[1], 10), mon = parseInt(m[2], 10), day = parseInt(m[3], 10);
+            const d = new Date(Date.UTC(cy, mon - 1, day));
+            if (d.getUTCFullYear() === cy && d.getUTCMonth() === (mon - 1) && d.getUTCDate() === day) {
+                return { year: cy, month: mon, day, iso: `${cy}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`, utcMs: d.getTime() };
+            }
+        }
+        m = s.match(/(?:^|[^\d])(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?:[^\d]|$)/);
+        if (m) {
+            const cy = parseInt(m[1], 10), mon = parseInt(m[2], 10), day = parseInt(m[3], 10);
+            const d = new Date(Date.UTC(cy, mon - 1, day));
+            if (d.getUTCFullYear() === cy && d.getUTCMonth() === (mon - 1) && d.getUTCDate() === day) {
+                return { year: cy, month: mon, day, iso: `${cy}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`, utcMs: d.getTime() };
+            }
+        }
+        m = s.match(/(?:^|[^\d])(\d{1,2})[-_./月](\d{1,2})[日号]?(?:[^\d]|$)/);
+        if (m) return pickClosestYearDate(parseInt(m[1], 10), parseInt(m[2], 10));
+        m = s.match(/(?:^|[^\d])(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?:[^\d]|$)/);
+        if (m) return pickClosestYearDate(parseInt(m[1], 10), parseInt(m[2], 10));
+        return null;
+    };
+    const sources = [
+        entry?.date,
+        loc?.date,
+        entry?.title,
+        loc?.title,
+        entry?.folder_path,
+        loc?.folder_path,
+    ];
+    for (const src of sources) {
+        const hit = parseFullOrShort(src);
+        if (hit) return hit;
+    }
+    return null;
+}
+
+function _isCloudEntryDateStale(entry = {}, loc = null, nowDate = new Date(), maxAgeDays = _CLOUD_STALE_REMINDER_MAX_AGE_DAYS) {
+    const parsed = _extractCloudEntryCalendarDate(entry, loc, nowDate);
+    if (!parsed) return false;
+    const refNow = (nowDate instanceof Date && !Number.isNaN(nowDate.getTime())) ? nowDate : new Date();
+    const todayUtcMs = Date.UTC(refNow.getFullYear(), refNow.getMonth(), refNow.getDate());
+    const ageDays = Math.floor((todayUtcMs - parsed.utcMs) / 86400000);
+    return ageDays > Math.max(0, Number(maxAgeDays) ?? _CLOUD_STALE_REMINDER_MAX_AGE_DAYS);
+}
+
+if (typeof window !== 'undefined') {
+    window._extractCloudEntryCalendarDate = _extractCloudEntryCalendarDate;
+    window._isCloudEntryDateStale = _isCloudEntryDateStale;
+}
+
+window.reelsRefreshCloudUpdateBadgeFromState = async function(cfgOverride = null, localRegOverride = null, options = {}) {
     let cfg = cfgOverride && typeof cfgOverride === 'object' ? { ...cfgOverride } : null;
     let localItems = Array.isArray(localRegOverride?.items) ? localRegOverride.items : null;
     if (typeof apiFetch === 'function' && (!cfg || !localItems)) {
@@ -31075,16 +31588,18 @@ window.reelsRefreshCloudUpdateBadgeFromState = async function(cfgOverride = null
         if (!cfg && cfgRes.status === 'fulfilled' && cfgRes.value) cfg = cfgRes.value;
         if (!localItems && regRes.status === 'fulfilled' && Array.isArray(regRes.value?.items)) localItems = regRes.value.items;
     }
+    const nowDate = options?.nowDate instanceof Date ? options.nowDate : new Date();
     const rawEntries = Array.isArray(cfg?.daily_projects)
         ? _sortCloudEntriesNewestFirst(cfg.daily_projects)
         : [];
     const entries = rawEntries.filter(rem => rem && !_isIgnoredCloudPathUi(rem, cfg?.ignore_folder_keywords));
     const safeLocal = Array.isArray(localItems) ? localItems : [];
-    const newestDate = String(entries[0]?.date || '').trim();
+    const freshEntries = entries.filter(rem => !_isCloudEntryDateStale(rem, _matchCloudEntryToLocalRegistry(rem, safeLocal), nowDate));
+    const newestDate = String(freshEntries[0]?.date || '').trim();
     const unsyncedEntries = [];
     const updatedEntries = [];
     const unopenedReadyEntries = [];
-    for (const rem of entries) {
+    for (const rem of freshEntries) {
         if (!rem) continue;
         const loc = _matchCloudEntryToLocalRegistry(rem, safeLocal);
         if (!loc) {
@@ -31094,14 +31609,14 @@ window.reelsRefreshCloudUpdateBadgeFromState = async function(cfgOverride = null
         } else if (_isCloudEntryUpdatedRemotely(rem, loc)) {
             updatedEntries.push(rem);
         } else {
-            const isNewestBatch = (newestDate && String(rem.date || '').trim() === newestDate) || rem === entries[0];
+            const isNewestBatch = (newestDate && String(rem.date || '').trim() === newestDate) || rem === freshEntries[0];
             const isPrefetchedUnopened = loc.last_action === 'auto_prefetched' || isNewestBatch;
             if (isPrefetchedUnopened && !_hasUserOpenedOrAcknowledgedCloudEntry(rem, loc, safeLocal)) {
                 unopenedReadyEntries.push(rem);
             }
         }
     }
-    const newestEntry = unopenedReadyEntries[0] || unsyncedEntries[0] || updatedEntries[0] || entries[0] || null;
+    const newestEntry = unopenedReadyEntries[0] || unsyncedEntries[0] || updatedEntries[0] || freshEntries[0] || null;
     const newestLoc = newestEntry ? _matchCloudEntryToLocalRegistry(newestEntry, safeLocal) : null;
     const pendingCount = unsyncedEntries.length + updatedEntries.length + unopenedReadyEntries.length;
     const newestLabel = newestEntry ? [newestEntry.date, newestEntry.title].filter(Boolean).join(' ') : '';
@@ -31114,6 +31629,7 @@ window.reelsRefreshCloudUpdateBadgeFromState = async function(cfgOverride = null
         newestEntry,
         newestLoc,
         entries,
+        freshEntries,
         localItems: safeLocal,
     };
 };
@@ -31181,6 +31697,9 @@ function _showCloudUpdateNotificationBanner({
     const groupMap = new Map();
     for (const entry of poolCandidates) {
         const loc = matchLocSafe(entry);
+        if (!forceBanner && typeof _isCloudEntryDateStale === 'function' && _isCloudEntryDateStale(entry, loc)) {
+            continue;
+        }
         if (!forceBanner && typeof _hasUserOpenedOrAcknowledgedCloudEntry === 'function' && _hasUserOpenedOrAcknowledgedCloudEntry(entry, loc, localItems)) {
             continue;
         }
@@ -31342,7 +31861,10 @@ function _showCloudUpdateNotificationBanner({
             <button type="button" id="vk-cloud-banner-open-mgr" style="padding:5px 9px;font-size:11.5px;font-weight:600;background:rgba(14,165,233,0.2);border:1px solid rgba(56,189,248,0.5);color:#bae6fd;border-radius:6px;cursor:pointer;">
                 ☁️ 选稿(${Math.max(1, unsyncedCount + updatedCount + unopenedReadyCount)})
             </button>
-            <button type="button" id="vk-cloud-banner-later" style="margin-left:auto;padding:5px 8px;font-size:11px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.15);color:#cbd5e1;border-radius:6px;cursor:pointer;">
+            <button type="button" id="vk-cloud-banner-ignore" title="标记本期为已跳过，以后不再弹窗提醒（仍可在云端中控里随时手动打开）" style="margin-left:auto;padding:5px 8px;font-size:11px;background:rgba(244,63,94,0.14);border:1px solid rgba(251,113,133,0.42);color:#fda4af;border-radius:6px;cursor:pointer;">
+                不再提醒
+            </button>
+            <button type="button" id="vk-cloud-banner-later" style="padding:5px 8px;font-size:11px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.15);color:#cbd5e1;border-radius:6px;cursor:pointer;">
                 稍后
             </button>
         </div>
@@ -31394,6 +31916,18 @@ function _showCloudUpdateNotificationBanner({
 
     banner.querySelector('#vk-cloud-banner-close')?.addEventListener('click', () => dismissBanner(true));
     banner.querySelector('#vk-cloud-banner-later')?.addEventListener('click', () => dismissBanner(true));
+    banner.querySelector('#vk-cloud-banner-ignore')?.addEventListener('click', async () => {
+        for (const grp of groups) {
+            for (const it of (grp.items || [])) {
+                _markCloudEntryAcknowledgedByUser(it.entry, it.loc);
+            }
+        }
+        dismissBanner(true);
+        await window.reelsRefreshCloudUpdateBadgeFromState?.();
+        if (typeof showToast === 'function') {
+            showToast('🔕 已忽略本期云端提醒（后续仍可在「☁️ 云端中控」手动打开）', 'info', 3500);
+        }
+    });
     banner.querySelector('#vk-cloud-banner-open-mgr')?.addEventListener('click', () => {
         dismissBanner(false);
         window.openCloudHubDialog?.({ initialSection: 'projects' });
@@ -31561,7 +32095,11 @@ window.reelsAutoSyncLatestCloudProjectToLibrary = async function(cfgOverride = n
         return { skipped: true, reason: 'empty_cloud_list', downloaded: 0 };
     }
 
-    const sorted = _sortCloudEntriesNewestFirst(entries.filter(it => it && !_isIgnoredCloudPathUi(it, cfg.ignore_folder_keywords)));
+    const sortedAll = _sortCloudEntriesNewestFirst(entries.filter(it => it && !_isIgnoredCloudPathUi(it, cfg.ignore_folder_keywords)));
+    const sorted = sortedAll.filter(it => !_isCloudEntryDateStale(it, null));
+    if (sorted.length === 0) {
+        return { skipped: true, reason: 'only_stale_dates', downloaded: 0 };
+    }
     const newestDate = String(sorted[0]?.date || '').trim();
     const uiCategories = _normalizeUiCloudCategories(cfg);
     let newestCandidates;
@@ -32057,15 +32595,21 @@ window.reelsReceiveAiDirectorTasks = function(tasks = [], opts = {}) {
         subtitleStyleScopeVersion: 2,
         subtitleStyleScope: 'task',
         subtitleStyleApplyAll: false,
+        targetWidth: Number(opts.targetWidth || cleanTasks[0]?.targetWidth) || 1080,
+        targetHeight: Number(opts.targetHeight || cleanTasks[0]?.targetHeight) || 1920,
         tasks: cleanTasks,
     }], tabName, 'aidir', {
         forceVisible: true,
         loadMode: 'append',
     });
+    const resW = Number(opts.targetWidth || cleanTasks[0]?.targetWidth) || 1080;
+    const resH = Number(opts.targetHeight || cleanTasks[0]?.targetHeight) || 1920;
     for (const tab of importedTabs) {
         tab.subtitleStyleScopeVersion = 2;
         tab.subtitleStyleScope = 'task';
         tab.subtitleStyleApplyAll = false;
+        tab.targetWidth = resW;
+        tab.targetHeight = resH;
     }
 
     const applyRes = _applyImportedTabsToState(importedTabs, {
@@ -32084,6 +32628,9 @@ window.reelsReceiveAiDirectorTasks = function(tasks = [], opts = {}) {
         : importedTabs;
     if (targetTabs.length > 0) {
         _openCloudTabsImmediately(targetTabs);
+        if (typeof window.reelsApplyTabResolution === 'function') {
+            window.reelsApplyTabResolution(targetTabs[0].targetWidth || resW, targetTabs[0].targetHeight || resH);
+        }
         const selectIdx = Number.isInteger(opts.selectTaskIndex) && opts.selectTaskIndex >= 0
             ? Math.min(opts.selectTaskIndex, (window._reelsState?.tasks?.length || 1) - 1)
             : 0;
@@ -32121,11 +32668,15 @@ window.reelsReceiveAiDirectorSets = function(sets = [], opts = {}) {
                 return t;
             });
         const scope = st.styleMode === 'every_video_distinct' ? 'task' : 'folder';
+        const setW = Number(st.targetWidth || cleanTasks[0]?.targetWidth || opts.targetWidth) || 1080;
+        const setH = Number(st.targetHeight || cleanTasks[0]?.targetHeight || opts.targetHeight) || 1920;
         return {
             name: String(st.setName || `🤖 AI第${sIdx + 1}套`).trim(),
             subtitleStyleScopeVersion: 2,
             subtitleStyleScope: scope,
             subtitleStyleApplyAll: false,
+            targetWidth: setW,
+            targetHeight: setH,
             tasks: cleanTasks,
         };
     }).filter(tb => tb.tasks.length > 0);
@@ -32141,6 +32692,8 @@ window.reelsReceiveAiDirectorSets = function(sets = [], opts = {}) {
         tb.subtitleStyleScopeVersion = 2;
         tb.subtitleStyleScope = specScope;
         tb.subtitleStyleApplyAll = false;
+        tb.targetWidth = tabSpecs[idx]?.targetWidth || 1080;
+        tb.targetHeight = tabSpecs[idx]?.targetHeight || 1920;
     });
 
     const applyRes = _applyImportedTabsToState(importedTabs, {
@@ -32163,6 +32716,9 @@ window.reelsReceiveAiDirectorSets = function(sets = [], opts = {}) {
         targetTabs.forEach(tb => { tb.hidden = false; });
         _batchTableState.activeTabId = targetTabs[0].id;
         _syncActiveTabToReelsState?.();
+        if (typeof window.reelsApplyTabResolution === 'function') {
+            window.reelsApplyTabResolution(targetTabs[0].targetWidth || 1080, targetTabs[0].targetHeight || 1920);
+        }
         _renderTaskList?.();
         _batchAutoSave?.();
         if (typeof window.reelsSelectTask === 'function' && (window._reelsState?.tasks?.length || 0) > 0) {
@@ -32175,3 +32731,413 @@ window.reelsReceiveAiDirectorSets = function(sets = [], opts = {}) {
     }
     return { ok: false, setCount: 0, totalCount: 0 };
 };
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 🎬 批量表格开场效果 & 小图标同步引擎 + 🤖 表格 AI 操盘手原生桥接 API
+// ═══════════════════════════════════════════════════════════════════════════
+const _INTRO_CATEGORY_LABELS = Object.freeze({
+    xmas_story: '🎄 圣诞主题故事揭幕',
+    nye_2027: '🎆 2027 跨年新年开场',
+    ring: '⏱️ 节日倒计时光环',
+    curtain: '🎭 舞台幕布揭幕',
+    blinds: '🪟 美式百叶窗开场',
+    doors: '🚪 教堂/圣诞双门揭幕',
+    frost: '❄️ 冰雪除雾擦窗',
+    iris: '🎬 聚光/快门/胶片',
+    gift: '🎁 礼物拆盒/卷轴',
+    black: '🖤 黑场/镂空/五栏',
+    eagle: '🦅 白头鹰水墨划屏',
+    flag: '🇺🇸 国旗飘扬开场',
+    dove: '🕊️ 圣诞信鸽/圣洁白鸽',
+    cardinal: '🐦 北美红雀划屏',
+    paper: '📜 纸张玻璃揭幕',
+    glitch: '📼 故障/CRT 开场',
+    film_burn: '🎞️ 胶片灼烧开场',
+    polaroid: '📸 拍立得相片开场',
+    prism: '💎 水晶棱镜开场',
+    clouds: '☁️ 穿云而出开场',
+    neon_digit: '✨ 霓虹数字开场',
+    sfx_only: '🔊 纯音效开场',
+    kinetic_stack: '⚡ 动感大字堆叠',
+});
+
+function _getBatchIntroPresetOptions() {
+    try {
+        const raw = typeof window !== 'undefined' && typeof window.ReelsOverlay?.listIntroPresets === 'function'
+            ? window.ReelsOverlay.listIntroPresets({ includeVariants: true })
+            : [];
+        return (Array.isArray(raw) ? raw : []).map(it => {
+            const rawCat = String(it.category || it.intro_category || it.family || 'curtain').trim();
+            return {
+                id: String(it.id || it.preset_id || '').trim(),
+                label: String(it.label || it.name || it.id || '').trim(),
+                rawCategory: rawCat,
+                category: _INTRO_CATEGORY_LABELS[rawCat] || rawCat || '开场效果',
+            };
+        }).filter(it => it.id);
+    } catch (_) {
+        return [];
+    }
+}
+
+function _getBatchStickerCatalogOptions() {
+    const out = [];
+    const seen = new Set();
+    try {
+        const localLib = typeof window !== 'undefined' && typeof window.ReelsStickerPanel?.loadLocalStickerLibrary === 'function'
+            ? window.ReelsStickerPanel.loadLocalStickerLibrary()
+            : [];
+        for (const item of (Array.isArray(localLib) ? localLib : [])) {
+            if (!item?.path) continue;
+            const val = `localgif::${item.path}`;
+            if (seen.has(val)) continue;
+            seen.add(val);
+            out.push({
+                value: val,
+                label: `🎞️ [本地${item.mediaKind === 'gif' ? 'GIF' : '贴纸'}] ${item.displayName || item.name}`,
+                category: '🎞️ 我的本地 GIF 收藏库',
+                isLocal: true,
+                path: item.path,
+            });
+        }
+    } catch (_) {}
+    try {
+        const raw = (typeof window !== 'undefined' && Array.isArray(window.HOLIDAY_ICON_CATALOG))
+            ? window.HOLIDAY_ICON_CATALOG
+            : [];
+        for (const item of raw) {
+            if (!item || !item.id || item.hiddenFromStickerPicker) continue;
+            if (seen.has(item.id)) continue;
+            seen.add(item.id);
+            out.push({
+                value: String(item.id),
+                label: `${item.emoji || '🎄'} ${item.label || item.id}`,
+                category: String(item.category || '圣诞/节日图标'),
+                isLocal: false,
+            });
+        }
+    } catch (_) {}
+    return out;
+}
+
+function _renderIntroPresetOptions(selectedId = '') {
+    const opts = _getBatchIntroPresetOptions();
+    const groups = new Map();
+    for (const o of opts) {
+        if (!groups.has(o.category)) groups.set(o.category, []);
+        groups.get(o.category).push(o);
+    }
+    let html = '';
+    for (const [cat, items] of groups.entries()) {
+        html += `<optgroup label="${_escHtml(cat)}">${items.map(it => `<option value="${_escHtml(it.id)}" ${it.id === selectedId ? 'selected' : ''}>${_escHtml(it.label)}</option>`).join('')}</optgroup>`;
+    }
+    return html;
+}
+
+function _renderStickerChoiceOptions(selectedVal = '') {
+    const opts = _getBatchStickerCatalogOptions();
+    const groups = new Map();
+    for (const o of opts) {
+        if (!groups.has(o.category)) groups.set(o.category, []);
+        groups.get(o.category).push(o);
+    }
+    let html = '';
+    for (const [cat, items] of groups.entries()) {
+        html += `<optgroup label="${_escHtml(cat)}">${items.map(it => `<option value="${_escHtml(it.value)}" ${it.value === selectedVal ? 'selected' : ''}>${_escHtml(it.label)}</option>`).join('')}</optgroup>`;
+    }
+    return html;
+}
+
+function _getTaskActiveIntroPresetId(task) {
+    if (!task) return '';
+    const ov = Array.isArray(task.overlays)
+        ? task.overlays.find(o => o && o.type === 'intro_countdown' && !o.disabled)
+        : null;
+    if (ov) return String(ov.intro_style || ov.intro_preset || ov.preset_id || '').trim();
+    return String(task._introPresetId || '').trim();
+}
+
+function _getTaskActiveStickerValue(task) {
+    if (!task) return '';
+    const ov = Array.isArray(task.overlays)
+        ? task.overlays.find(o => o && o.type === 'sticker' && !o.disabled)
+        : null;
+    if (ov) {
+        if (ov.sticker_media_path) return `localgif::${ov.sticker_media_path}`;
+        return String(ov.sticker_kind || ov.kind || '').trim();
+    }
+    return String(task._stickerKind || '').trim();
+}
+
+function _resolveIntroPresetIdFuzzy(queryOrId) {
+    const clean = String(queryOrId || '').trim();
+    if (!clean) return { id: '', label: '无开场' };
+    const opts = _getBatchIntroPresetOptions();
+    const lower = clean.toLowerCase();
+    const exact = opts.find(o => o.id.toLowerCase() === lower || o.label.toLowerCase() === lower);
+    if (exact) return exact;
+    const partial = opts.find(o => o.label.toLowerCase().includes(lower) || o.id.toLowerCase().includes(lower) || o.category.toLowerCase().includes(lower));
+    return partial || { id: clean, label: clean };
+}
+
+function _resolveStickerChoiceFuzzy(queryOrVal) {
+    const clean = String(queryOrVal || '').trim();
+    if (!clean) return { value: '', label: '无小图标' };
+    if (clean.startsWith('localgif::')) {
+        const p = clean.slice('localgif::'.length);
+        return { value: clean, label: `🎞️ ${p.split(/[/\\]/).pop() || p}`, isLocal: true, path: p };
+    }
+    if (/\.(gif|png|webp|mp4|mov|webm)(\?|#|$)/i.test(clean) && (/[\\/]/.test(clean) || /^file:/i.test(clean))) {
+        return { value: `localgif::${clean}`, label: `🎞️ ${clean.split(/[/\\]/).pop() || clean}`, isLocal: true, path: clean };
+    }
+    const opts = _getBatchStickerCatalogOptions();
+    const lower = clean.toLowerCase();
+    const exact = opts.find(o => o.value.toLowerCase() === lower || o.label.toLowerCase() === lower);
+    if (exact) return exact;
+    const partial = opts.find(o => o.label.toLowerCase().includes(lower) || o.value.toLowerCase().includes(lower) || o.category.toLowerCase().includes(lower));
+    return partial || { value: clean, label: clean };
+}
+
+function _applyIntroPresetToTask(task, presetIdOrQuery) {
+    if (!task) return { ok: false };
+    if (!Array.isArray(task.overlays)) task.overlays = [];
+    const clean = String(presetIdOrQuery || '').trim();
+    if (!clean || /^(none|off|clear|关闭|清空|无|取消)$/i.test(clean)) {
+        task.overlays = task.overlays.filter(o => o && o.type !== 'intro_countdown');
+        task._introPresetId = '';
+        return { ok: true, id: '', label: '无开场' };
+    }
+    const resolved = _resolveIntroPresetIdFuzzy(clean);
+    const RO = typeof window !== 'undefined' ? window.ReelsOverlay : null;
+    let ov = task.overlays.find(o => o && o.type === 'intro_countdown');
+    if (!ov) {
+        ov = typeof RO?.createIntroCountdownOverlay === 'function'
+            ? RO.createIntroCountdownOverlay({ intro_style: resolved.id })
+            : { id: `ov_intro_${Date.now().toString(36)}`, type: 'intro_countdown', intro_style: resolved.id, intro_preset: resolved.id, x: 0, y: 0, w: 1080, h: 1920, start: 0, end: 3.5, opacity: 255 };
+        task.overlays.push(ov);
+    }
+    if (typeof RO?.applyIntroCountdownPreset === 'function') {
+        RO.applyIntroCountdownPreset(ov, resolved.id);
+    }
+    ov.intro_style = resolved.id;
+    ov.intro_preset = resolved.id;
+    ov.disabled = false;
+    task._introPresetId = resolved.id;
+    const masterEl = typeof document !== 'undefined' ? document.getElementById('reels-intro-toggle') : null;
+    if (masterEl && !masterEl.checked) {
+        masterEl.checked = true;
+        if (typeof window.reelsOnIntroToggleChange === 'function') window.reelsOnIntroToggleChange(masterEl);
+    }
+    return { ok: true, id: resolved.id, label: resolved.label };
+}
+
+function _applyStickerChoiceToTask(task, choiceOrQuery) {
+    if (!task) return { ok: false };
+    if (!Array.isArray(task.overlays)) task.overlays = [];
+    const clean = String(choiceOrQuery || '').trim();
+    if (!clean || /^(none|off|clear|关闭|清空|无|取消)$/i.test(clean)) {
+        task.overlays = task.overlays.filter(o => o && o.type !== 'sticker');
+        task._stickerKind = '';
+        return { ok: true, value: '', label: '无小图标' };
+    }
+    const resolved = _resolveStickerChoiceFuzzy(clean);
+    const RO = typeof window !== 'undefined' ? window.ReelsOverlay : null;
+    let ov = task.overlays.find(o => o && o.type === 'sticker');
+    if (!ov) {
+        ov = typeof RO?.createStickerOverlay === 'function'
+            ? RO.createStickerOverlay({ sticker_kind: resolved.isLocal ? 'jingle_bell' : resolved.value })
+            : { id: `ov_stk_${Date.now().toString(36)}`, type: 'sticker', sticker_kind: resolved.isLocal ? 'jingle_bell' : resolved.value, x: 415, y: 220, w: 260, h: 260, start: 0, end: 9999, opacity: 255 };
+        task.overlays.push(ov);
+    }
+    if (resolved.isLocal && resolved.path) {
+        if (typeof window !== 'undefined' && typeof window.ReelsStickerPanel?.applyCustomMediaToStickerOverlay === 'function') {
+            window.ReelsStickerPanel.applyCustomMediaToStickerOverlay(ov, resolved.path, 'auto');
+        } else {
+            ov.sticker_media_path = resolved.path;
+            ov.sticker_media_kind = /\.gif(\?|#|$)/i.test(resolved.path) ? 'gif' : 'image';
+            ov.sticker_key_mode = 'auto';
+            ov.name = resolved.label;
+        }
+        ov.anim_in_type = 'none';
+        ov.cta_loop_anim = 'none';
+        ov.sticker_shadow = false;
+    } else {
+        ov.sticker_kind = resolved.value;
+        ov.sticker_media_path = '';
+        ov.sticker_media_kind = '';
+        ov.name = resolved.label;
+        ov.disabled = false;
+    }
+    ov.disabled = false;
+    task._stickerKind = resolved.value;
+    const masterEl = typeof document !== 'undefined' ? document.getElementById('reels-sticker-toggle') : null;
+    if (masterEl && !masterEl.checked) {
+        masterEl.checked = true;
+        if (typeof window.reelsOnStickerToggleChange === 'function') window.reelsOnStickerToggleChange(masterEl);
+    }
+    return { ok: true, value: resolved.value, label: resolved.label };
+}
+
+function _syncIntroStickerAfterBatchMutate() {
+    _syncTasksToActiveTab();
+    _skipNextApply = true;
+    _renderBatchTable();
+    if (window._reelsState?.selectedIdx >= 0 && typeof reelsSelectTask === 'function') {
+        const curTask = window._reelsState.tasks[window._reelsState.selectedIdx];
+        if (curTask && window._reelsState.overlayProxy?.overlayMgr) {
+            window._reelsState.overlayProxy.overlayMgr.overlays = curTask.overlays ? [...curTask.overlays] : [];
+        }
+        reelsSelectTask(window._reelsState.selectedIdx);
+    }
+    window._reelsState?.introPanel?.refresh?.();
+    window._reelsState?.stickerPanel?.refresh?.();
+    if (typeof _batchAutoSave === 'function') _batchAutoSave();
+}
+
+if (typeof window !== 'undefined') {
+    window._reelsBatchTableApi = {
+        getBatchState: () => _batchTableState,
+        getTasks: () => (Array.isArray(window._reelsState?.tasks) ? window._reelsState.tasks : []),
+        getTabs: () => (Array.isArray(_batchTableState.tabs) ? _batchTableState.tabs : []),
+        getActiveTab: () => _getActiveTab(),
+        getSelectedIndices: () => _getSelectedIndices(),
+        createEmptyTask: () => _createEmptyTask(),
+        addTab: (name, group = '', options = {}) => _addTab(name, group, options),
+        switchToTab: (tabId, opts = {}) => _switchToTab(tabId, opts),
+        removeTab: (tabId, opts = {}) => _removeTab(tabId, opts),
+        syncTasksToActiveTab: () => _syncTasksToActiveTab(),
+        render: () => { _skipNextApply = true; _renderBatchTable(); },
+        autoSave: (opts) => { if (typeof _batchAutoSave === 'function') _batchAutoSave(opts); },
+        applySubtitlePresetToTask: (task, presetName) => {
+            if (!task) return false;
+            const resolved = window.resolveBuiltinPreset?.(presetName);
+            const allPresets = window.ReelsStyleEngine?.loadSubtitlePresets?.()?.presets || {};
+            const finalName = resolved?.kind === 'subtitle' ? resolved.name : (allPresets[presetName] ? presetName : '');
+            const styleObj = resolved?.kind === 'subtitle' ? resolved.preset : (finalName ? allPresets[finalName] : null);
+            if (!styleObj) return false;
+            task._subtitlePreset = finalName;
+            task.subtitleStyle = JSON.parse(JSON.stringify(styleObj));
+            return true;
+        },
+        applyScrollStylePresetToTask: (task, val, opts = { createIfMissing: true }) => _applyScrollStylePresetToTask(task, val, opts),
+        applyOverlayPresetToTask: (task, presetName, opts = { loadMode: 'replace', textMode: 'keep' }) => {
+            const resolved = window.resolveBuiltinPreset?.(presetName);
+            const targetName = resolved?.kind === 'overlay' ? resolved.name : presetName;
+            task._overlayPresetName = targetName;
+            return _applyAndVerifyOverlayGroupPresetToTask(task, targetName, opts);
+        },
+        applyIntroPresetToTask: (task, presetIdOrQuery) => _applyIntroPresetToTask(task, presetIdOrQuery),
+        applyStickerChoiceToTask: (task, choiceOrQuery) => _applyStickerChoiceToTask(task, choiceOrQuery),
+        applyOverlayField: (task, field, value, targetId = '', targetIdx = 0, overlayType = 'scroll') => {
+            if (typeof _applyOverlayFieldWithTarget === 'function') {
+                return _applyOverlayFieldWithTarget(task, field, value, targetId, targetIdx, overlayType);
+            }
+            if (typeof window._applyOverlayFieldWithTarget === 'function') {
+                return window._applyOverlayFieldWithTarget(task, field, value, targetId, targetIdx, overlayType);
+            }
+            return false;
+        },
+        getIntroOptions: () => _getBatchIntroPresetOptions(),
+        getStickerOptions: () => _getBatchStickerCatalogOptions(),
+        getPresetCandidatePool: (kind, categoryFilter = 'ALL') => _getPresetCandidatePool(kind, categoryFilter),
+        getIntroCategories: () => [...new Set(_getBatchIntroPresetOptions().map(o => o.category).filter(Boolean))],
+        getStickerCategories: () => [...new Set(_getBatchStickerCatalogOptions().map(o => o.category).filter(Boolean))],
+        getDevBuilderPresetPrefs: () => {
+            try {
+                return {
+                    subtitleAssign: { mode: localStorage.getItem('rbt_dev_sub_mode') || 'keep', category: localStorage.getItem('rbt_dev_sub_cat') || 'ALL', preset: localStorage.getItem('rbt_dev_sub_fixed') || '' },
+                    scrollAssign: { mode: localStorage.getItem('rbt_dev_scroll_mode') || 'keep', category: localStorage.getItem('rbt_dev_scroll_cat') || 'ALL', preset: localStorage.getItem('rbt_dev_scroll_fixed') || '' },
+                    introAssign: { mode: localStorage.getItem('rbt_dev_intro_mode') || 'keep', category: localStorage.getItem('rbt_dev_intro_cat') || 'ALL', preset: localStorage.getItem('rbt_dev_intro_fixed') || '' },
+                    stickerAssign: { mode: localStorage.getItem('rbt_dev_sticker_mode') || 'keep', category: localStorage.getItem('rbt_dev_sticker_cat') || 'ALL', preset: localStorage.getItem('rbt_dev_sticker_fixed') || '' },
+                };
+            } catch (_) {
+                return {};
+            }
+        },
+        openDevBatchBuilder: () => {
+            if (typeof _showDeveloperBatchBuilderModal === 'function') {
+                _showDeveloperBatchBuilderModal();
+                return true;
+            }
+            return false;
+        },
+        getSubtitlePresetNames: () => Object.keys(window.ReelsStyleEngine?.loadSubtitlePresets?.()?.presets || {}),
+        getScrollPresetNames: () => Object.keys(window.REELS_BUILTIN_SCROLL_STYLE_PRESETS || {}),
+        getOverlayPresetNames: () => Object.keys(window.REELS_BUILTIN_OVERLAY_GROUP_PRESETS || {}),
+        syncSelectedPreview: () => _syncIntroStickerAfterBatchMutate(),
+        snapshotWorkspace: () => {
+            _syncTasksToActiveTab();
+            return JSON.parse(JSON.stringify({
+                activeTabId: _batchTableState.activeTabId,
+                nextTabId: _batchTableState.nextTabId,
+                tabs: _batchTableState.tabs || [],
+            }));
+        },
+        restoreWorkspaceSnapshot: (snap) => {
+            if (!snap || !Array.isArray(snap.tabs) || snap.tabs.length === 0) return false;
+            _batchTableState.tabs = JSON.parse(JSON.stringify(snap.tabs));
+            _batchTableState.nextTabId = Math.max(_batchTableState.nextTabId || 2, Number(snap.nextTabId) || 2);
+            const targetId = snap.tabs.some(t => t.id === snap.activeTabId) ? snap.activeTabId : snap.tabs[0].id;
+            _batchTableState.activeTabId = targetId;
+            const tab = _getActiveTab();
+            if (tab) _loadTabTasks(tab);
+            _skipNextApply = true;
+            _renderBatchTable();
+            if (typeof _batchAutoSave === 'function') _batchAutoSave();
+            return true;
+        },
+        triggerAlign: ({ mode = 'current', lang = '', targetCol = '', alignSource = '', targetTabIds = null } = {}) => {
+            const container = _batchTableState.container;
+            if (!container) return false;
+            if (lang) {
+                const langInp = container.querySelector('#rbt-align-lang');
+                const langBtn = container.querySelector('#rbt-lang-picker-btn');
+                if (langInp) langInp.value = lang;
+                if (langBtn) langBtn.textContent = `${lang} ▾`;
+            }
+            const colAliasMap = { txt: 'txtContent', tts: 'ttsText' };
+            const resolvedCol = colAliasMap[targetCol] || targetCol;
+            if (resolvedCol) {
+                const colSel = container.querySelector('#rbt-align-txt-col') || container.querySelector('#rbt-align-target-col');
+                if (colSel && (!colSel.options?.length || Array.from(colSel.options).some(o => o.value === resolvedCol))) {
+                    colSel.value = resolvedCol;
+                }
+            }
+            const srcSel = container.querySelector('#rbt-align-source');
+            if (srcSel) {
+                let resolvedSrc = alignSource;
+                if (!resolvedSrc || resolvedSrc === 'smart') {
+                    const curTasks = Array.isArray(window._reelsState?.tasks) ? window._reelsState.tasks : [];
+                    resolvedSrc = curTasks.some(t => !!t?.audioPath) ? 'audio' : 'video';
+                }
+                if (resolvedSrc === 'audio' || resolvedSrc === 'video') {
+                    srcSel.value = resolvedSrc;
+                }
+            }
+            if (mode === 'all_tabs') {
+                const validIds = Array.isArray(targetTabIds) ? targetTabIds.filter(Boolean) : [];
+                if (validIds.length > 0 && validIds.length < (_batchTableState.tabs?.length || 0) && typeof _batchAlignAcrossTabs === 'function') {
+                    _batchAlignAcrossTabs(validIds, {
+                        textColumn: resolvedCol || undefined,
+                        alignSourceMode: alignSource || 'smart',
+                    });
+                    return true;
+                }
+                const allBtn = container.querySelector('#rbt-align-all-tabs-btn');
+                if (allBtn) { allBtn.click(); return true; }
+                if (typeof _batchAlignAcrossTabs === 'function') {
+                    _batchAlignAcrossTabs(validIds.length ? validIds : null, {
+                        textColumn: resolvedCol || undefined,
+                        alignSourceMode: alignSource || 'smart',
+                    });
+                    return true;
+                }
+                return false;
+            }
+            const btnId = mode === 'concurrent' ? '#rbt-align-multikey-btn' : '#rbt-align-all-btn';
+            const btn = container.querySelector(btnId);
+            if (btn) { btn.click(); return true; }
+            return false;
+        },
+    };
+}

@@ -1234,32 +1234,60 @@ function createWindow() {
 
     if (!app.isPackaged) {
         let loadRetries = 0;
+        let fellBackToDist = false;
+        let devBootVerified = false;
+        const localHtml = path.join(__dirname, '../dist/index.html');
+        const fallbackToDistHtml = (reason) => {
+            if (fellBackToDist || !mainWindow || mainWindow.isDestroyed()) return;
+            if (fs.existsSync(localHtml)) {
+                fellBackToDist = true;
+                log(`[DevBoot] ${reason}，自动切回本地构建页面 dist/index.html 防止黑屏`);
+                mainWindow.loadFile(localHtml).catch(() => {});
+            }
+        };
         const loadDevServer = () => {
             if (mainWindow && !mainWindow.isDestroyed()) {
                 mainWindow.loadURL(DEV_SERVER_URL).catch(() => {});
             }
         };
         mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
-            if (validatedURL && validatedURL.includes(`localhost:${DEV_SERVER_PORT}`) && loadRetries < 25) {
+            if (errorCode === -3) return; // Ignore benign ERR_ABORTED during rapid navigation/reload
+            if (fellBackToDist) return;
+            if (loadRetries < 5) {
                 loadRetries++;
                 setTimeout(() => {
-                    if (mainWindow && !mainWindow.isDestroyed()) {
+                    if (!fellBackToDist && mainWindow && !mainWindow.isDestroyed()) {
                         loadDevServer();
                     }
-                }, 600);
-            } else if (loadRetries >= 25) {
-                const localHtml = path.join(__dirname, '../dist/index.html');
-                const fs = require('fs');
-                if (fs.existsSync(localHtml) && mainWindow && !mainWindow.isDestroyed()) {
-                    mainWindow.loadFile(localHtml);
-                }
+                }, 400);
+            } else {
+                fallbackToDistHtml(`Vite 开发服务器 (${DEV_SERVER_URL}) 不可达: ${errorDescription || errorCode}`);
             }
         });
+        const devBootWatchdog = setTimeout(async () => {
+            if (devBootVerified || !mainWindow || mainWindow.isDestroyed()) return;
+            try {
+                const healthy = await mainWindow.webContents.executeJavaScript(
+                    'Boolean(document.body && document.body.children && document.body.children.length > 0 && window._reelsState)',
+                    true
+                );
+                if (healthy) { devBootVerified = true; return; }
+            } catch (_) {}
+            if (!fellBackToDist) {
+                fallbackToDistHtml('开发页 5 秒未完成初始化');
+            } else {
+                try { await mainWindow.webContents.session.clearCodeCaches({}); } catch (_) {}
+                if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.reloadIgnoringCache();
+            }
+        }, 5000);
+        mainWindow.once('closed', () => clearTimeout(devBootWatchdog));
         loadDevServer();
         if (process.env.VIDEOKIT_DEVTOOLS === '1') {
             mainWindow.webContents.openDevTools();
         }
         mainWindow.webContents.once('did-finish-load', async () => {
+            devBootVerified = true;
+            clearTimeout(devBootWatchdog);
             const recovered = await recoverPendingBatchFromTemplates(mainWindow);
             const stylesRecovered = recovered ? false : await recoverPendingStylesFromTemplates(mainWindow);
             const repaired = (recovered || stylesRecovered) ? false : await repairPendingTemplateThumbnails(mainWindow);
@@ -1302,8 +1330,13 @@ function createWindow() {
                         log(`[HotReload] 主进程文件改变: ${filename}，正在重启 Electron...`);
                         isQuitting = true;
                         app.isQuitting = true;
-                        app.relaunch();
-                        app.exit(0);
+                        if (process.env.VIDEOKIT_MANAGED_BY_DEV_RUNNER === '1') {
+                            // 通知 dev-desktop.cjs 保持 Vite 在线并干净重启 Electron，避免 Vite 被杀导致重启后黑屏
+                            app.exit(75);
+                        } else {
+                            app.relaunch();
+                            app.exit(0);
+                        }
                     }, 300);
                 }
             });

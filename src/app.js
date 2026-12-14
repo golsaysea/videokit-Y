@@ -3241,6 +3241,383 @@ async function saveTranscriptionProviders() {
     } catch (error) { showToast(`保存失败: ${error.message}`, 'error'); }
 }
 
+// ==================== 多平台 API Key 智能识别导入 & 免扣费测活 ====================
+
+const _lastInvalidTranscriptionKeys = {};
+
+function _escapeApiKeyUiHtml(text) {
+    return String(text ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function _syncAndGetKeysFromTextareaId(textareaId) {
+    const mgr = window.keyTableManagers?.[textareaId];
+    const ta = document.getElementById(textareaId);
+    if (!ta) return [];
+    if (mgr?.mode === 'table') {
+        const tableKeys = mgr.getKeysFromTable();
+        ta.value = tableKeys.join('\n');
+    }
+    return String(ta.value || '')
+        .split(/\r?\n/)
+        .map(k => k.trim())
+        .filter(Boolean);
+}
+
+function _setKeysToTextareaId(textareaId, keys) {
+    const ta = document.getElementById(textareaId);
+    if (!ta) return;
+    ta.value = (Array.isArray(keys) ? keys : []).join('\n');
+    refreshKeyTable(textareaId);
+}
+
+async function testTranscriptionKeysUI(provider = 'gladia') {
+    const p = String(provider || 'gladia').trim().toLowerCase();
+    const labelMap = { gladia: 'Gladia', groq: 'Groq', deepgram: 'Deepgram' };
+    const label = labelMap[p] || p;
+    const keys = _syncAndGetKeysFromTextareaId(`${p}-keys`);
+    if (keys.length === 0) {
+        showToast(`请先在「${label}」输入框中填写至少 1 个 API Key`, 'warning');
+        return;
+    }
+
+    const box = document.getElementById('transcription-key-test-results');
+    if (box) {
+        box.style.display = 'block';
+        box.innerHTML = `<div style="color:#93c5fd;">⏳ 正在免扣费检测 <strong>${_escapeApiKeyUiHtml(label)}</strong> 的 ${keys.length} 个 Key，请稍候...</div>`;
+    }
+
+    try {
+        const resp = await apiFetch(`${API_BASE}/settings/test-transcription-keys`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ provider: p, keys }),
+        });
+        const data = await resp.json();
+        if (!resp.ok || data.error) {
+            throw new Error(data.error || `HTTP ${resp.status}`);
+        }
+
+        const results = Array.isArray(data.results) ? data.results : [];
+        const invalidKeys = results.filter(r => r && r.status === 'invalid' && r.key).map(r => r.key);
+        _lastInvalidTranscriptionKeys[p] = invalidKeys;
+
+        if (box) {
+            const rowsHtml = results.map((r, idx) => {
+                const color = r.ok
+                    ? (r.status === 'rate_limited' ? '#fbbf24' : '#4ade80')
+                    : (r.status === 'invalid' ? '#f87171' : '#fb923c');
+                const formatChip = r.formatTag
+                    ? `<span style="background:rgba(148,163,184,0.16);color:#cbd5e1;padding:1px 6px;border-radius:4px;font-size:10px;margin-left:6px;">${_escapeApiKeyUiHtml(r.formatTag)}</span>`
+                    : '';
+                return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.06);flex-wrap:wrap;">
+                    <div style="font-family:monospace;color:#e2e8f0;font-size:11px;">#${idx + 1} ${_escapeApiKeyUiHtml(r.keyMasked || '***')}${formatChip}</div>
+                    <div style="color:${color};font-size:11px;font-weight:600;">${_escapeApiKeyUiHtml(r.message || '')}</div>
+                </div>`;
+            }).join('');
+
+            const cleanBtnHtml = invalidKeys.length > 0
+                ? `<button type="button" class="btn btn-secondary btn-small" onclick="removeInvalidTranscriptionKeys('${_escapeApiKeyUiHtml(p)}')" style="font-size:11px;padding:3px 9px;background:rgba(239,68,68,0.18);color:#fca5a5;border-color:rgba(239,68,68,0.45);">🧹 一键清理 ${invalidKeys.length} 个失效 Key 并保存</button>`
+                : '';
+
+            box.style.display = 'block';
+            box.innerHTML = `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.12);">
+                    <div style="font-weight:600;color:#f8fafc;">
+                        🔍 ${_escapeApiKeyUiHtml(label)} 测活结果：
+                        <span style="color:#4ade80;">✅ 可用 ${Number(data.validCount || 0)}</span> /
+                        <span style="color:${invalidKeys.length ? '#f87171' : '#94a3b8'};">❌ 失效 ${invalidKeys.length}</span> /
+                        共 ${Number(data.total || results.length)} 个
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                        ${cleanBtnHtml}
+                        <button type="button" class="btn btn-secondary btn-small" onclick="document.getElementById('transcription-key-test-results').style.display='none'" style="font-size:11px;padding:2px 7px;">✖</button>
+                    </div>
+                </div>
+                ${rowsHtml || '<div style="color:#94a3b8;">无检测结果</div>'}
+            `;
+        }
+
+        if (invalidKeys.length > 0) {
+            showToast(`${label} 检测完成：${data.validCount} 个可用，${invalidKeys.length} 个失效，可一键清理`, 'warning');
+        } else {
+            showToast(`${label} 检测完成：全部 ${data.validCount} 个 Key 均可用`, 'success');
+        }
+    } catch (error) {
+        if (box) {
+            box.style.display = 'block';
+            box.innerHTML = `<div style="color:#f87171;">❌ 检测失败: ${_escapeApiKeyUiHtml(error.message)}</div>`;
+        }
+        showToast(`检测失败: ${error.message}`, 'error');
+    }
+}
+
+async function removeInvalidTranscriptionKeys(provider = 'gladia') {
+    const p = String(provider || 'gladia').trim().toLowerCase();
+    const invalidList = Array.isArray(_lastInvalidTranscriptionKeys[p]) ? _lastInvalidTranscriptionKeys[p] : [];
+    if (invalidList.length === 0) {
+        showToast('当前没有待清理的失效 Key', 'info');
+        return;
+    }
+    const invalidSet = new Set(invalidList);
+    const currentKeys = _syncAndGetKeysFromTextareaId(`${p}-keys`);
+    const kept = currentKeys.filter(line => !invalidSet.has(line) && !invalidList.some(bad => bad && line.includes(bad)));
+    const removedCount = currentKeys.length - kept.length;
+    _setKeysToTextareaId(`${p}-keys`, kept);
+    _lastInvalidTranscriptionKeys[p] = [];
+    await saveTranscriptionProviders();
+
+    const box = document.getElementById('transcription-key-test-results');
+    if (box) {
+        box.innerHTML = `<div style="color:#4ade80;">🧹 已成功清理 ${removedCount} 个失效 Key 并保存（当前剩余 ${kept.length} 个）。</div>`;
+    }
+}
+
+function openSmartApiKeyImportModal(defaultProvider = '') {
+    let existing = document.getElementById('smart-api-key-import-modal');
+    if (existing) existing.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'smart-api-key-import-modal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.76);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;';
+
+    const card = document.createElement('div');
+    card.style.cssText = 'width:min(780px, 95vw);max-height:90vh;background:#18181b;color:#f4f4f5;border:1px solid rgba(255,255,255,0.16);border-radius:14px;box-shadow:0 24px 80px rgba(0,0,0,0.65);display:flex;flex-direction:column;overflow:hidden;';
+
+    card.innerHTML = `
+        <div style="padding:15px 18px;border-bottom:1px solid rgba(255,255,255,0.1);display:flex;justify-content:space-between;align-items:center;background:#202024;">
+            <div>
+                <div style="font-size:15px;font-weight:700;color:#6ee7b7;">🪄 智能识别批量导入 API Key</div>
+                <div style="font-size:11px;color:#a1a1aa;margin-top:3px;">
+                    自动兼容新版 Gladia（<code>workspace_live_sk_...</code> / <code>ge_...</code> / UUID）、Groq（<code>gsk_...</code>）、Deepgram、Gemini（<code>AIza</code> / <code>AQ.</code>）、ElevenLabs（<code>sk_...</code>）
+                </div>
+            </div>
+            <button type="button" id="smart-key-close-x" style="background:#3f3f46;border:none;color:#fff;padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer;">✕</button>
+        </div>
+
+        <div style="padding:14px 18px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;flex:1;">
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <label style="font-size:12px;color:#cbd5e1;white-space:nowrap;">识别模式：</label>
+                <select id="smart-key-provider-select" class="select" style="flex:1;min-width:240px;font-size:12px;height:32px;">
+                    <option value="">🤖 自动识别全平台并智能分流（推荐）</option>
+                    <option value="gladia">🎤 仅导入到 Gladia（新版 workspace_live_sk_... / ge_... / 旧版 UUID）</option>
+                    <option value="groq">🎵 仅导入到 Groq（gsk_...）</option>
+                    <option value="deepgram">🎙️ 仅导入到 Deepgram</option>
+                    <option value="gemini">🧠 仅导入到 Gemini（AIza... / AQ....）</option>
+                    <option value="elevenlabs">🗣️ 仅导入到 ElevenLabs（sk_...）</option>
+                </select>
+                <button type="button" id="smart-key-parse-btn" class="btn btn-secondary btn-small" style="font-size:12px;padding:5px 12px;">🔍 立即识别预览</button>
+            </div>
+
+            <textarea id="smart-key-raw-input" class="textarea" rows="8" autocomplete="off" spellcheck="false" style="font-family:Consolas,monospace;font-size:12px;line-height:1.5;background:#0f172a;color:#e2e8f0;border:1px solid rgba(148,163,184,0.3);border-radius:8px;padding:10px;" placeholder="直接把整段账号文本、CSV、表格或 API Key 列表粘贴到这里，例如：
+seas-workspace-l7mdrm_live_sk_xxxxxxxxxxxxxxxxxxxx
+user@gmail.com----Password123----seas-workspace-abc_live_sk_yyyyyyyyyyyy
+x-gladia-key: 123e4567-e89b-12d3-a456-426614174000
+gsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+AIzaSyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+sk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"></textarea>
+
+            <div id="smart-key-preview-box" style="background:rgba(15,23,42,0.75);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:10px 12px;font-size:12px;min-height:76px;color:#94a3b8;">
+                粘贴后将自动识别各平台 Key、剔除邮箱/密码/Header 杂讯，并自动与本地现有池去重预览。
+            </div>
+        </div>
+
+        <div style="padding:12px 18px;border-top:1px solid rgba(255,255,255,0.1);background:#202024;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span id="smart-key-footer-hint" style="font-size:11px;color:#94a3b8;">提示：采用「增量合并」写入，绝不覆盖你原有的有效 Key。</span>
+            <div style="display:flex;gap:8px;">
+                <button type="button" id="smart-key-cancel-btn" class="btn btn-secondary" style="font-size:12px;padding:6px 14px;">取消</button>
+                <button type="button" id="smart-key-confirm-btn" class="btn btn-primary" style="font-size:12px;padding:6px 16px;background:#059669;border-color:#10b981;color:#fff;">✅ 合并导入并保存</button>
+            </div>
+        </div>
+    `;
+
+    modal.appendChild(card);
+    document.body.appendChild(modal);
+
+    const selectEl = card.querySelector('#smart-key-provider-select');
+    const inputEl = card.querySelector('#smart-key-raw-input');
+    const previewEl = card.querySelector('#smart-key-preview-box');
+    const confirmBtn = card.querySelector('#smart-key-confirm-btn');
+    const parseBtn = card.querySelector('#smart-key-parse-btn');
+    if (defaultProvider && selectEl) selectEl.value = defaultProvider;
+
+    const closeModal = () => {
+        document.removeEventListener('keydown', onKeyDown);
+        modal.remove();
+    };
+    const onKeyDown = (e) => {
+        if (e.key === 'Escape') closeModal();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+    card.querySelector('#smart-key-close-x')?.addEventListener('click', closeModal);
+    card.querySelector('#smart-key-cancel-btn')?.addEventListener('click', closeModal);
+
+    let lastParsed = null;
+    let lastParsedSignature = '';
+    let debounceTimer = null;
+
+    const PROVIDER_META = {
+        gladia: { title: '🎤 Gladia', color: '#fbbf24', bg: 'rgba(251,191,36,0.14)' },
+        groq: { title: '🎵 Groq', color: '#38bdf8', bg: 'rgba(56,189,248,0.14)' },
+        deepgram: { title: '🎙️ Deepgram', color: '#6ee7b7', bg: 'rgba(110,231,183,0.14)' },
+        gemini: { title: '🧠 Gemini', color: '#c084fc', bg: 'rgba(192,132,252,0.14)' },
+        elevenlabs: { title: '🗣️ ElevenLabs', color: '#f472b6', bg: 'rgba(244,114,182,0.14)' },
+    };
+
+    async function runPreview() {
+        const rawText = inputEl.value || '';
+        const forcedProvider = selectEl.value || '';
+        const sig = `${forcedProvider}::${rawText}`;
+        if (!rawText.trim()) {
+            lastParsed = null;
+            lastParsedSignature = '';
+            previewEl.innerHTML = '<div style="color:#94a3b8;">粘贴后将自动识别各平台 Key、剔除邮箱/密码/Header 杂讯，并自动与本地现有池去重预览。</div>';
+            confirmBtn.textContent = '✅ 合并导入并保存';
+            return null;
+        }
+        try {
+            const resp = await apiFetch(`${API_BASE}/settings/parse-api-keys`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ rawText, forcedProvider }),
+            });
+            const data = await resp.json();
+            if (!resp.ok || data.error) throw new Error(data.error || `HTTP ${resp.status}`);
+            lastParsed = data;
+            lastParsedSignature = sig;
+
+            const chips = Object.entries(PROVIDER_META).map(([key, meta]) => {
+                const st = data.summary?.[key];
+                if (!st || st.found === 0) return '';
+                return `<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:6px;background:${meta.bg};color:${meta.color};font-weight:600;font-size:11px;">
+                    ${meta.title}: ${st.found} 个（新增 ${st.newCount}${st.duplicateCount ? ` · 已有 ${st.duplicateCount}` : ''}）
+                </span>`;
+            }).filter(Boolean).join('');
+
+            const detailRows = (data.details || []).slice(0, 40).map((d, idx) => {
+                const meta = PROVIDER_META[d.provider] || { title: d.provider, color: '#cbd5e1', bg: 'rgba(148,163,184,0.15)' };
+                return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:11px;">
+                    <span style="font-family:monospace;color:#e2e8f0;">#${idx + 1} ${_escapeApiKeyUiHtml(d.keyMasked)}</span>
+                    <span style="display:inline-flex;align-items:center;gap:6px;">
+                        <span style="color:#94a3b8;font-size:10px;">${_escapeApiKeyUiHtml(d.label || d.format)}</span>
+                        <span style="padding:1px 6px;border-radius:4px;background:${meta.bg};color:${meta.color};font-weight:600;">${meta.title}</span>
+                    </span>
+                </div>`;
+            }).join('');
+
+            const moreNote = (data.details || []).length > 40
+                ? `<div style="color:#94a3b8;font-size:11px;margin-top:4px;">... 其余 ${data.totalFound - 40} 个 Key 已省略预览</div>`
+                : '';
+            const noiseNote = data.ignoredLines > 0
+                ? `<span style="color:#94a3b8;font-size:11px;">（已自动忽略 ${data.ignoredLines} 行无关文本）</span>`
+                : '';
+
+            if (data.totalFound === 0) {
+                previewEl.innerHTML = `<div style="color:#fbbf24;">⚠️ 未自动识别到已知格式的 Key。若为特殊格式，可在上方「识别模式」中手动指定目标平台再点「立即识别预览」。</div>`;
+                confirmBtn.textContent = '✅ 合并导入并保存';
+            } else {
+                previewEl.innerHTML = `
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+                        <strong style="color:#f8fafc;">共识别 ${data.totalFound} 个有效 Key（新增 <span style="color:#4ade80;">${data.totalNew}</span> 个）${noiseNote}</strong>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">${chips}</div>
+                    <div style="max-height:150px;overflow-y:auto;padding-right:4px;">${detailRows}${moreNote}</div>
+                `;
+                confirmBtn.textContent = data.totalNew > 0
+                    ? `✅ 合并导入 ${data.totalNew} 个新 Key 并保存`
+                    : '✅ 均已存在（无需重复导入）';
+            }
+            return data;
+        } catch (err) {
+            previewEl.innerHTML = `<div style="color:#f87171;">❌ 识别失败: ${_escapeApiKeyUiHtml(err.message)}</div>`;
+            return null;
+        }
+    }
+
+    const schedulePreview = () => {
+        if (debounceTimer) clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(runPreview, 240);
+    };
+    inputEl.addEventListener('input', schedulePreview);
+    selectEl.addEventListener('change', runPreview);
+    parseBtn.addEventListener('click', runPreview);
+
+    confirmBtn.addEventListener('click', async () => {
+        const curSig = `${selectEl.value || ''}::${inputEl.value || ''}`;
+        const parsed = (lastParsed && lastParsedSignature === curSig) ? lastParsed : await runPreview();
+        if (!parsed || parsed.totalFound === 0) {
+            showToast('未识别到有效 API Key，请先粘贴内容', 'warning');
+            return;
+        }
+        if (parsed.totalNew === 0) {
+            showToast(`识别到的 ${parsed.totalFound} 个 Key 均已在当前池中，无需重复导入`, 'info');
+            closeModal();
+            return;
+        }
+
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = '⏳ 正在保存...';
+        try {
+            const addedLabels = [];
+            let needSaveTrans = false;
+            let needSaveGemini = false;
+            let needSaveEleven = false;
+
+            for (const p of ['gladia', 'groq', 'deepgram']) {
+                const addKeys = parsed.summary?.[p]?.newKeys || [];
+                if (addKeys.length > 0) {
+                    const existingKeys = _syncAndGetKeysFromTextareaId(`${p}-keys`);
+                    const merged = [...new Set([...existingKeys, ...addKeys])];
+                    _setKeysToTextareaId(`${p}-keys`, merged);
+                    addedLabels.push(`${PROVIDER_META[p].title.replace(/^[^\s]+\s*/, '')} +${addKeys.length}`);
+                    needSaveTrans = true;
+                }
+            }
+
+            const addGemini = parsed.summary?.gemini?.newKeys || [];
+            if (addGemini.length > 0) {
+                const existingGem = _syncAndGetKeysFromTextareaId('gemini-keys');
+                const mergedGem = [...new Set([...existingGem, ...addGemini])];
+                _setKeysToTextareaId('gemini-keys', mergedGem);
+                addedLabels.push(`Gemini +${addGemini.length}`);
+                needSaveGemini = true;
+            }
+
+            const addEleven = parsed.summary?.elevenlabs?.newKeys || [];
+            if (addEleven.length > 0) {
+                const existingEl = _syncAndGetKeysFromTextareaId('settings-elevenlabs-keys');
+                const mergedEl = [...new Set([...existingEl, ...addEleven])];
+                _setKeysToTextareaId('settings-elevenlabs-keys', mergedEl);
+                _setKeysToTextareaId('elevenlabs-api-keys', mergedEl);
+                addedLabels.push(`ElevenLabs +${addEleven.length}`);
+                needSaveEleven = true;
+            }
+
+            if (needSaveTrans) await saveTranscriptionProviders();
+            if (needSaveGemini) await saveGeminiKeys();
+            if (needSaveEleven) await saveSettingsElevenLabsKeys();
+
+            showToast(`✅ 智能导入并保存成功：${addedLabels.join('、')}`, 'success');
+            closeModal();
+        } catch (err) {
+            showToast(`导入保存失败: ${err.message}`, 'error');
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = '✅ 合并导入并保存';
+        }
+    });
+
+    setTimeout(() => inputEl?.focus(), 50);
+}
+
+window.openSmartApiKeyImportModal = openSmartApiKeyImportModal;
+window.testTranscriptionKeysUI = testTranscriptionKeysUI;
+window.removeInvalidTranscriptionKeys = removeInvalidTranscriptionKeys;
+
 let _localWhisperPollTimer = null;
 
 function _renderLocalWhisperStatusCard(status) {

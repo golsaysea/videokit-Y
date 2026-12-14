@@ -233,7 +233,8 @@ class ReelsOverlayPanel {
                         <button class="btn btn-secondary rop-btn" id="rop-group-preset-save" title="另存为新预设">另存</button>
                         <button class="btn btn-secondary rop-btn" id="rop-group-preset-rename">重命名</button>
                         <button class="btn btn-secondary rop-btn" id="rop-group-preset-del">删除</button>
-                        <button class="btn btn-secondary rop-btn" id="rop-group-preset-import">导入</button>
+                        <button class="btn btn-secondary rop-btn" id="rop-group-preset-import" title="三合一导入：拖放 JSON/ZIP 文件、粘贴朋友分享码 (VK1:...)、或粘贴 AI 设计代码">📥 导入/AI代码</button>
+                        <button class="btn btn-secondary rop-btn" id="rop-group-preset-share" title="把当前选中的预设或画布图层生成朋友分享码 (VK1:...) 复制发给同事">🔗 分享码</button>
                         <button class="btn btn-secondary rop-btn" id="rop-group-preset-export">导出</button>
                     </div>
                     <div style="display:flex;align-items:center;gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid var(--border-color);flex-wrap:wrap;">
@@ -1860,6 +1861,24 @@ class ReelsOverlayPanel {
                                     <div class="rop-slider-combo">
                                         <input type="range" id="rop-scroll-tw-active-box-opacity" class="rop-range" min="10" max="100" step="1" value="95">
                                         <input type="number" class="rop-num-readout" data-link="rop-scroll-tw-active-box-opacity" min="10" max="100" step="1" value="95">
+                                    </div>
+                                    <label>高亮框圆角</label>
+                                    <div class="rop-slider-combo">
+                                        <input type="range" id="rop-scroll-tw-active-box-radius" class="rop-range" min="0" max="36" step="1" value="10">
+                                        <input type="number" class="rop-num-readout" data-link="rop-scroll-tw-active-box-radius" min="0" max="36" step="1" value="10">
+                                    </div>
+                                    <label title="在实心高亮色块外圈叠加独立描边（如蓝底黄框效果，粗细设 > 0 即生效）">高亮框外描边</label>
+                                    <div style="display:flex;align-items:center;gap:6px;">
+                                        <input type="color" id="rop-scroll-tw-active-box-border-color" class="rop-color" value="#FFE600" style="width:42px;flex:0 0 42px;" title="外描边颜色">
+                                        <div class="rop-slider-combo" style="flex:1;">
+                                            <input type="range" id="rop-scroll-tw-active-box-border-width" class="rop-range" min="0" max="14" step="0.5" value="0" title="外描边粗细(px)，0 为不描边">
+                                            <input type="number" class="rop-num-readout" data-link="rop-scroll-tw-active-box-border-width" min="0" max="14" step="0.5" value="0">
+                                        </div>
+                                    </div>
+                                    <label>高亮框发光</label>
+                                    <div class="rop-slider-combo">
+                                        <input type="range" id="rop-scroll-tw-active-box-glow" class="rop-range" min="0" max="32" step="1" value="0">
+                                        <input type="number" class="rop-num-readout" data-link="rop-scroll-tw-active-box-glow" min="0" max="32" step="1" value="0">
                                     </div>
                                     <label title="已读上方行的保留不透明度（PH-09 设为 46% 突出当前朗读行）">已读行透明%</label>
                                     <div class="rop-slider-combo">
@@ -3564,6 +3583,7 @@ class ReelsOverlayPanel {
         this.container.querySelector('#rop-group-preset-del')?.addEventListener('click', () => this._deleteOverlayGroupPreset());
         this.container.querySelector('#rop-group-preset-rename')?.addEventListener('click', () => this._renameOverlayGroupPreset());
         this.container.querySelector('#rop-group-preset-import')?.addEventListener('click', () => this._importOverlayGroupPresets());
+        this.container.querySelector('#rop-group-preset-share')?.addEventListener('click', () => this._shareOverlayGroupPresetCode());
         this.container.querySelector('#rop-group-preset-export')?.addEventListener('click', () => this._exportOverlayGroupPresets());
         this.container.querySelector('#rop-preset-preview-bg-pick')?.addEventListener('click', () => this._pickPresetPreviewBackground());
         this.container.querySelector('#rop-preset-preview-bg-clear')?.addEventListener('click', () => this._clearPresetPreviewBackground());
@@ -3803,7 +3823,9 @@ class ReelsOverlayPanel {
             'rop-scroll-tw-underline-width-mode', 'rop-scroll-tw-underline-width-ratio', 'rop-scroll-tw-underline-thickness',
             'rop-scroll-tw-underline-offset-y', 'rop-scroll-tw-underline-opacity',
             'rop-scroll-tw-active-box-enabled', 'rop-scroll-tw-active-box-color', 'rop-scroll-tw-active-box-mode',
-            'rop-scroll-tw-active-box-opacity', 'rop-scroll-tw-read-opacity',
+            'rop-scroll-tw-active-box-opacity', 'rop-scroll-tw-active-box-radius',
+            'rop-scroll-tw-active-box-border-color', 'rop-scroll-tw-active-box-border-width', 'rop-scroll-tw-active-box-glow',
+            'rop-scroll-tw-read-opacity',
             'rop-scroll-tw-row-icon-enabled', 'rop-scroll-tw-row-icon-kind', 'rop-scroll-tw-row-icon-side', 'rop-scroll-tw-row-icon-scale',
             'rop-scroll-tw-cursor-enabled', 'rop-scroll-tw-cursor-kind', 'rop-scroll-tw-cursor-image',
             'rop-scroll-tw-cursor-anchor-x', 'rop-scroll-tw-cursor-anchor-y',
@@ -8287,6 +8309,13 @@ class ReelsOverlayPanel {
             this._val('rop-scroll-tw-active-box-color', ov.scroll_tw_active_box_color || '#FACC15');
             this._val('rop-scroll-tw-active-box-mode', ov.scroll_tw_active_box_mode || 'word_fill');
             this._val('rop-scroll-tw-active-box-opacity', ov.scroll_tw_active_box_opacity ?? 95);
+            this._val('rop-scroll-tw-active-box-radius', ov.scroll_tw_active_box_radius ?? 10);
+            this._val('rop-scroll-tw-active-box-border-color', ov.scroll_tw_active_box_border_color || '#FFE600');
+            const activeBoxBorderW = ov.scroll_tw_active_box_border_color
+                ? Number(ov.scroll_tw_active_box_border_width ?? 3)
+                : (ov.scroll_tw_active_box_mode === 'word_hollow_rect' ? Number(ov.scroll_tw_active_box_border_width ?? 3.5) : 0);
+            this._val('rop-scroll-tw-active-box-border-width', activeBoxBorderW);
+            this._val('rop-scroll-tw-active-box-glow', ov.scroll_tw_active_box_glow ?? 0);
             this._val('rop-scroll-tw-read-opacity', ov.scroll_tw_read_opacity ?? 100);
             this._val('rop-scroll-tw-row-icon-enabled', ov.scroll_tw_row_icon_enabled === true);
             this._val('rop-scroll-tw-row-icon-kind', ov.scroll_tw_row_icon_kind || 'christmas_tree');
@@ -9006,6 +9035,13 @@ class ReelsOverlayPanel {
             ov.scroll_tw_active_box_color = this._get('rop-scroll-tw-active-box-color') || '#FACC15';
             ov.scroll_tw_active_box_mode = this._get('rop-scroll-tw-active-box-mode') || 'word_fill';
             ov.scroll_tw_active_box_opacity = Number(this._get('rop-scroll-tw-active-box-opacity') ?? 95);
+            ov.scroll_tw_active_box_radius = Number(this._get('rop-scroll-tw-active-box-radius') ?? 10);
+            const activeBorderWidth = Number(this._get('rop-scroll-tw-active-box-border-width') ?? 0);
+            ov.scroll_tw_active_box_border_width = activeBorderWidth;
+            ov.scroll_tw_active_box_border_color = activeBorderWidth > 0
+                ? (this._get('rop-scroll-tw-active-box-border-color') || '#FFE600')
+                : '';
+            ov.scroll_tw_active_box_glow = Number(this._get('rop-scroll-tw-active-box-glow') ?? 0);
             ov.scroll_tw_read_opacity = Number(this._get('rop-scroll-tw-read-opacity') ?? 100);
             ov.scroll_tw_row_icon_enabled = !!this._get('rop-scroll-tw-row-icon-enabled');
             ov.scroll_tw_row_icon_kind = this._get('rop-scroll-tw-row-icon-kind') || 'christmas_tree';
@@ -11884,6 +11920,7 @@ class ReelsOverlayPanel {
         }
 
         let customHtml = '';
+        let teamFlatBuiltInHtml = '';
         let phBuiltInHtml = '';
         let xmasBuiltInHtml = '';
         let builtInHtml = '';
@@ -11896,13 +11933,15 @@ class ReelsOverlayPanel {
             const isBuiltin = builtInKeys.includes(name);
             const safeName = this._esc(name);
             const optHtml = `<option value="${safeName}">${safeName} (${count}层)</option>`;
-            if (isBuiltin && (name.includes('🇵🇭') || name.startsWith('PH-'))) phBuiltInHtml += optHtml;
+            if (isBuiltin && (name.includes('📚 团队平铺') || name.startsWith('📚 团队平铺'))) teamFlatBuiltInHtml += optHtml;
+            else if (isBuiltin && (name.includes('🇵🇭') || name.startsWith('PH-'))) phBuiltInHtml += optHtml;
             else if (isBuiltin && this._isChristmasOverlayPreset(name, data)) xmasBuiltInHtml += optHtml;
             else if (isBuiltin) builtInHtml += optHtml;
             else customHtml += optHtml;
         }
 
         let finalHtml = '<option value="">-- 选择预设 --</option>';
+        if (teamFlatBuiltInHtml) finalHtml += `<optgroup label="📚 团队平铺祈祷模板库 (34套 · Batch-Reels同款)">${teamFlatBuiltInHtml}</optgroup>`;
         if (phBuiltInHtml) finalHtml += `<optgroup label="📂 🇵🇭 菲律宾效果">${phBuiltInHtml}</optgroup>`;
         if (xmasBuiltInHtml) finalHtml += `<optgroup label="🎄 圣诞节大爆贴">${xmasBuiltInHtml}</optgroup>`;
         if (builtInHtml) finalHtml += `<optgroup label="内置预设">${builtInHtml}</optgroup>`;
@@ -12733,6 +12772,9 @@ class ReelsOverlayPanel {
     _detectPresetCategory(name, presetData) {
         const layers = Array.isArray(presetData) ? presetData : (presetData?.layers || []);
         const nameStr = String(name || '');
+        if (nameStr.includes('📚 团队平铺') || presetData?.category === '📚 团队平铺祈祷模板库' || presetData?.meta?.category === '📚 团队平铺祈祷模板库' || layers.some(l => l?._teamTemplateMeta)) {
+            return '📚 团队平铺祈祷模板库';
+        }
         if (nameStr.includes('🇵🇭') || /^PH-\d+/i.test(nameStr) || presetData?.category === '🇵🇭 菲律宾效果' || presetData?.meta?.category === '🇵🇭 菲律宾效果') {
             return '🇵🇭 菲律宾效果';
         }
@@ -12820,6 +12862,7 @@ class ReelsOverlayPanel {
 
     _getCategoryMeta(category) {
         const MAP = {
+            '📚 团队平铺祈祷模板库': { key: 'team-flat', icon: '📚', shortLabel: '📚平铺' },
             '🇵🇭 菲律宾效果': { key: 'ph', icon: '🇵🇭', shortLabel: '🇵🇭菲律宾' },
             '纯文本': { key: 'text', icon: '', shortLabel: '纯文本' },
             '文字卡片': { key: 'card', icon: '', shortLabel: '卡片' },
@@ -13048,6 +13091,7 @@ class ReelsOverlayPanel {
 
                             <!-- 类型分类 -->
                             <div class="rop-tab-group">
+                                ${(catStats['📚 团队平铺祈祷模板库'] || 0) > 0 ? `<button class="rop-gallery-tab" data-filter="cat-team-flat" style="border-color:rgba(74,222,128,0.6);color:#bbf7d0;font-weight:700;">📚 团队平铺模板 <span class="rop-tab-num">${catStats['📚 团队平铺祈祷模板库']}</span></button>` : ''}
                                 ${(catStats['🇵🇭 菲律宾效果'] || 0) > 0 ? `<button class="rop-gallery-tab" data-filter="cat-ph" style="border-color:rgba(56,189,248,0.55);color:#bae6fd;font-weight:700;">📂 🇵🇭 菲律宾效果 <span class="rop-tab-num">${catStats['🇵🇭 菲律宾效果']}</span></button>` : ''}
                                 ${xmasCount > 0 ? `<button class="rop-gallery-tab" data-filter="xmas-all" style="border-color:rgba(248,113,113,0.55);color:#fef08a;font-weight:700;">🎄 圣诞节大爆贴 <span class="rop-tab-num">${xmasCount}</span></button>` : ''}
                                 <button class="rop-gallery-tab" data-filter="cat-card">文字卡片 <span class="rop-tab-num">${catStats['文字卡片'] || 0}</span></button>
@@ -13084,6 +13128,7 @@ class ReelsOverlayPanel {
                         <div class="rop-sidebar-group-header">
                             <select class="rop-sidebar-group-select" id="rop-sidebar-group-select" title="按分组筛选左侧列表与右侧预设">
                                 <option value="all">全部分组 (${Object.keys(presets).length})</option>
+                                ${(catStats['📚 团队平铺祈祷模板库'] || 0) > 0 ? `<option value="cat-team-flat">📚 团队平铺模板 (${catStats['📚 团队平铺祈祷模板库']}套)</option>` : ''}
                                 ${(catStats['🇵🇭 菲律宾效果'] || 0) > 0 ? `<option value="cat-ph">📂 🇵🇭 菲律宾效果 (${catStats['🇵🇭 菲律宾效果']}套)</option>` : ''}
                                 ${xmasCount > 0 ? `<option value="xmas-all">🎄 圣诞节大爆贴 (${xmasCount}套)</option>` : ''}
                                 <option value="builtin">内置预设 (${builtinTotalCount})</option>
@@ -14182,26 +14227,229 @@ class ReelsOverlayPanel {
         else alert(`✅ 覆层预设已重命名为「${newName}」`);
     }
 
+    _shareOverlayGroupPresetCode() {
+        const encodeFn = typeof window !== 'undefined' ? window.encodeTemplateShareCode : null;
+        if (typeof encodeFn !== 'function') {
+            alert('分享码模块未就绪，请刷新后重试。');
+            return;
+        }
+        const select = this.container?.querySelector('#rop-group-preset-select');
+        const selectedName = select?.value || '';
+        const presets = this._getOverlayGroupPresets();
+        let shareName = selectedName;
+        let shareLayers = [];
+        if (selectedName && presets[selectedName]) {
+            const entry = presets[selectedName];
+            shareLayers = Array.isArray(entry) ? entry : (entry.layers || []);
+        } else if (this.videoCanvas?.overlayMgr?.overlays?.length) {
+            shareName = '我的分享模板';
+            shareLayers = this.videoCanvas.overlayMgr.overlays.map(o => ({ ...o }));
+        }
+        if (!shareLayers.length) {
+            alert('请先在下拉框选中一个覆层模板，或先在画布上添加覆层再生成分享码。');
+            return;
+        }
+        const code = encodeFn(shareName, shareLayers, '我的预设');
+        const copyDone = () => {
+            if (typeof showToast === 'function') showToast(`🔗 已复制「${shareName}」分享码，直接发给同事在「📥 导入/AI代码」粘贴即可导入！`, 'success');
+            else alert(`🔗 已生成并复制「${shareName}」分享码！\n\n同事点击「📥 导入/AI代码」粘贴即可一键导入。`);
+        };
+        const showCopyFallbackModal = () => {
+            if (typeof document === 'undefined' || !document.body) return;
+            const modal = document.createElement('div');
+            modal.className = 'rop-share-code-modal';
+            modal.style.cssText = 'position:fixed;inset:0;z-index:300060;background:rgba(2,6,23,0.78);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px);';
+            modal.innerHTML = `
+                <div style="width:min(520px,95vw);background:var(--bg-panel,#0f172a);color:var(--text-primary,#f8fafc);border:1px solid rgba(56,189,248,0.35);border-radius:12px;padding:16px 18px;box-shadow:0 20px 50px rgba(0,0,0,0.55);display:flex;flex-direction:column;gap:10px;">
+                    <div style="font-size:14px;font-weight:700;">🔗 复制模板分享码（发给同事在「📥 导入/AI代码」粘贴即可）</div>
+                    <textarea readonly rows="4" style="width:100%;font-family:Consolas,monospace;font-size:12px;background:#020617;color:#e2e8f0;border:1px solid rgba(148,163,184,0.3);border-radius:8px;padding:8px;"></textarea>
+                    <div style="display:flex;justify-content:flex-end;gap:8px;">
+                        <button type="button" class="btn btn-secondary btn-small rop-share-close">关闭</button>
+                        <button type="button" class="btn btn-primary btn-small rop-share-copy">📋 一键复制</button>
+                    </div>
+                </div>`;
+            const ta = modal.querySelector('textarea');
+            if (ta) {
+                ta.value = code;
+                setTimeout(() => { ta.focus(); ta.select(); }, 20);
+            }
+            modal.querySelector('.rop-share-close')?.addEventListener('click', () => modal.remove());
+            modal.querySelector('.rop-share-copy')?.addEventListener('click', () => {
+                if (ta) { ta.focus(); ta.select(); try { document.execCommand('copy'); } catch (_) {} }
+                copyDone();
+                modal.remove();
+            });
+            modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+            document.body.appendChild(modal);
+        };
+        if (navigator?.clipboard?.writeText) {
+            navigator.clipboard.writeText(code).then(copyDone).catch(showCopyFallbackModal);
+        } else {
+            showCopyFallbackModal();
+        }
+    }
+
     _importOverlayGroupPresets() {
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.accept = '.json';
-        input.onchange = (e) => {
-            const file = e.target.files[0];
+        const modal = document.createElement('div');
+        modal.className = 'rop-tri-import-modal';
+        modal.style.cssText = 'position:fixed;inset:0;z-index:300050;background:rgba(2,6,23,0.78);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px);';
+        modal.innerHTML = `
+            <div style="width:min(560px,96vw);background:var(--bg-panel,#0f172a);color:var(--text-primary,#f8fafc);border:1px solid rgba(56,189,248,0.35);border-radius:12px;padding:16px 18px;box-shadow:0 20px 50px rgba(0,0,0,0.55);display:flex;flex-direction:column;gap:12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <div>
+                        <div style="font-size:15px;font-weight:800;">📥 三合一模板导入（文件 / 分享码 / AI 设计代码）</div>
+                        <div style="font-size:11px;color:var(--text-secondary,#94a3b8);margin-top:2px;">同一个入口自动识别 JSON/ZIP 模板包、朋友分享码 (VK1:...)、或 ChatGPT/Gemini 生成的设计代码</div>
+                    </div>
+                    <button type="button" class="rop-tri-close" style="border:none;background:transparent;color:#94a3b8;font-size:18px;cursor:pointer;padding:2px 6px;">✕</button>
+                </div>
+
+                <div id="rop-tri-dropzone" style="border:1.5px dashed rgba(74,222,128,0.55);background:rgba(16,185,129,0.08);border-radius:9px;padding:12px;text-align:center;cursor:pointer;">
+                    <div style="font-size:12.5px;font-weight:700;color:#86efac;">📂 方式一：拖入 .json / .zip 模板文件，或点击此处选择文件</div>
+                    <div style="font-size:10.5px;color:#94a3b8;margin-top:3px;">兼容 VideoKit 预设包、Muse 卡片配置与 AI 设计 JSON 文件</div>
+                </div>
+
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                        <span style="font-size:12px;font-weight:700;">✨ 方式二：粘贴朋友分享码 (VK1:...) 或 AI 设计代码</span>
+                        <button type="button" id="rop-tri-copy-ai-prompt" class="btn btn-secondary" style="padding:3px 9px;font-size:11px;background:rgba(250,204,21,0.16);border:1px solid rgba(250,204,21,0.5);color:#fde047;border-radius:6px;cursor:pointer;font-weight:700;">📋 复制 AI 提示词</button>
+                    </div>
+                    <textarea id="rop-tri-text" rows="6" placeholder="直接粘贴同事发的 VK1:... 分享码，或把「AI 提示词 + 爆款截图」发给外部 AI 后，将 AI 回复的整段设计代码粘贴到这里（带说明文字和代码围栏也能自动识别）..." style="width:100%;box-sizing:border-box;resize:vertical;border-radius:8px;border:1px solid rgba(148,163,184,0.3);background:rgba(2,6,23,0.65);color:#f8fafc;padding:9px;font-size:11.5px;font-family:monospace;"></textarea>
+                    <div id="rop-tri-status" style="display:none;font-size:11px;padding:6px 8px;border-radius:6px;"></div>
+                </div>
+
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <label style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:#cbd5e1;cursor:pointer;margin:0;">
+                        <input type="checkbox" id="rop-tri-apply-now" checked style="accent-color:#22c55e;"> 导入后立即应用到当前画布
+                    </label>
+                    <div style="display:flex;gap:8px;">
+                        <button type="button" class="btn btn-secondary rop-tri-close" style="padding:6px 14px;font-size:12px;">取消</button>
+                        <button type="button" id="rop-tri-submit" class="btn" style="padding:6px 16px;font-size:12px;font-weight:700;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;border:none;border-radius:7px;cursor:pointer;">✅ 识别并导入</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+
+        const close = () => { if (modal.parentNode) modal.parentNode.removeChild(modal); };
+        modal.querySelectorAll('.rop-tri-close').forEach(b => b.addEventListener('click', close));
+        modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+
+        const statusEl = modal.querySelector('#rop-tri-status');
+        const setStatus = (msg, ok = true) => {
+            if (!statusEl) return;
+            statusEl.style.display = 'block';
+            statusEl.textContent = msg;
+            statusEl.style.background = ok ? 'rgba(16,185,129,0.16)' : 'rgba(244,63,94,0.16)';
+            statusEl.style.color = ok ? '#86efac' : '#fda4af';
+            statusEl.style.border = ok ? '1px solid rgba(52,211,153,0.4)' : '1px solid rgba(251,113,133,0.45)';
+        };
+
+        const importFileObj = (file) => {
             if (!file) return;
+            const localPath = window.electronAPI?.getFilePath?.(file);
+            if (/\.zip$/i.test(file.name) && localPath && window.electronAPI?.importOverlayPresetPackage) {
+                window.electronAPI.importOverlayPresetPackage(localPath).then(result => {
+                    if (!result.ok) throw new Error(result.error || '预设包导入失败');
+                    this._mergeImportedOverlayGroupPresets(result.presets, result.missing || []);
+                    close();
+                }).catch(err => setStatus(`❌ 导入预设包失败：${err.message}`, false));
+                return;
+            }
             const reader = new FileReader();
             reader.onload = (ev) => {
+                const raw = String(ev.target.result || '');
+                const parsed3 = window.parseImportedTemplatePayload?.(raw);
+                if (parsed3?.presets && Object.keys(parsed3.presets).length > 0) {
+                    this._mergeImportedOverlayGroupPresets(parsed3.presets);
+                    const applyNow = modal.querySelector('#rop-tri-apply-now')?.checked;
+                    if (applyNow && parsed3.names?.[0]) {
+                        const sel = this.container?.querySelector('#rop-group-preset-select');
+                        if (sel) { sel.value = parsed3.names[0]; this._loadOverlayGroupPreset('replace'); }
+                    }
+                    close();
+                    return;
+                }
                 try {
-                    const data = JSON.parse(ev.target.result);
+                    const data = JSON.parse(raw);
                     this._mergeImportedOverlayGroupPresets(data);
+                    close();
                 } catch (err) {
-                    console.error('导入预设出错:', err);
-                    alert('导入失败，不是有效的预设 JSON 文件。');
+                    setStatus('❌ 未能识别文件内容，请确认是有效的模板 JSON / ZIP 文件。', false);
                 }
             };
             reader.readAsText(file);
         };
-        input.click();
+
+        const dz = modal.querySelector('#rop-tri-dropzone');
+        if (dz) {
+            dz.addEventListener('click', () => {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.json,.zip,.txt';
+                input.onchange = (e) => importFileObj(e.target.files?.[0]);
+                input.click();
+            });
+            dz.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dz.style.borderColor = '#4ade80';
+                dz.style.background = 'rgba(34,197,94,0.22)';
+            });
+            dz.addEventListener('dragleave', () => {
+                dz.style.borderColor = 'rgba(74,222,128,0.55)';
+                dz.style.background = 'rgba(16,185,129,0.08)';
+            });
+            dz.addEventListener('drop', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dz.style.borderColor = 'rgba(74,222,128,0.55)';
+                dz.style.background = 'rgba(16,185,129,0.08)';
+                const f = e.dataTransfer?.files?.[0];
+                if (f) importFileObj(f);
+            });
+        }
+
+        modal.querySelector('#rop-tri-copy-ai-prompt')?.addEventListener('click', () => {
+            const promptTxt = window.AI_TEMPLATE_DESIGN_PROMPT || '';
+            if (!promptTxt) return;
+            const onCopied = () => setStatus('✅ 已复制 AI 提示词！现在把它 + 爆款截图发给 ChatGPT / Gemini / Claude，再把 AI 返回的设计代码粘贴到下方框里即可一键建模板。', true);
+            if (navigator?.clipboard?.writeText) {
+                navigator.clipboard.writeText(promptTxt).then(onCopied).catch(() => {
+                    const ta = modal.querySelector('#rop-tri-text');
+                    if (ta) { ta.value = promptTxt; ta.select(); }
+                    setStatus('已将 AI 提示词填入文本框，请按 Ctrl+C 复制后发给 AI。', true);
+                });
+            } else {
+                const ta = modal.querySelector('#rop-tri-text');
+                if (ta) { ta.value = promptTxt; ta.select(); }
+                setStatus('已将 AI 提示词填入文本框，请按 Ctrl+C 复制后发给 AI。', true);
+            }
+        });
+
+        modal.querySelector('#rop-tri-submit')?.addEventListener('click', () => {
+            const raw = String(modal.querySelector('#rop-tri-text')?.value || '').trim();
+            if (!raw) {
+                setStatus('⚠️ 请先粘贴分享码 (VK1:...)、AI 设计代码 JSON，或拖入文件。', false);
+                return;
+            }
+            const parsed = window.parseImportedTemplatePayload?.(raw);
+            if (parsed?.presets && Object.keys(parsed.presets).length > 0) {
+                this._mergeImportedOverlayGroupPresets(parsed.presets);
+                const applyNow = modal.querySelector('#rop-tri-apply-now')?.checked;
+                if (applyNow && parsed.names?.[0]) {
+                    const sel = this.container?.querySelector('#rop-group-preset-select');
+                    if (sel) { sel.value = parsed.names[0]; this._loadOverlayGroupPreset('replace'); }
+                }
+                close();
+                return;
+            }
+            try {
+                const rawJson = JSON.parse(raw);
+                this._mergeImportedOverlayGroupPresets(rawJson);
+                close();
+            } catch (_) {
+                setStatus('❌ 无法识别内容：请粘贴完整的 VK1:... 分享码，或有效的 AI 设计代码 / JSON 模板。', false);
+            }
+        });
     }
 
     _convertMusePresetConfig(rawCfg, nameHint = '') {
@@ -16216,42 +16464,252 @@ async function _pickIntroCustomAudioFile() {
     }
     return '';
 }
-async function _pickCustomStickerMediaFile() {
+const LOCAL_STICKER_MEDIA_EXT_RE = /\.(gif|png|webp|apng|jpg|jpeg|mp4|mov|webm|mkv|avi)(\?|#|$)/i;
+const LOCAL_STICKER_LIBRARY_STORAGE_KEY = 'reels_local_sticker_presets_v1';
+const LOCAL_STICKER_LIBRARY_MAX_ITEMS = 120;
+
+function _isSupportedStickerMediaPath(filePath) {
+    const clean = String(filePath || '').trim();
+    if (!clean) return false;
+    return LOCAL_STICKER_MEDIA_EXT_RE.test(clean) || /^data:(?:image\/(?:gif|png|webp|jpeg)|video\/)/i.test(clean);
+}
+
+function _classifyStickerMediaKind(filePath) {
+    const clean = String(filePath || '').trim();
+    if (/\.gif(\?|#|$)/i.test(clean) || /^data:image\/gif/i.test(clean)) return 'gif';
+    if (/\.(mp4|mov|webm|mkv|avi)(\?|#|$)/i.test(clean) || /^data:video\//i.test(clean)) return 'video';
+    return 'image';
+}
+
+function _normalizeLocalStickerPathKey(filePath) {
+    return String(filePath || '').trim().replace(/\\/g, '/').toLowerCase();
+}
+
+function _expandLocalStickerMediaPaths(rawPaths, { maxDepth = 2, maxFiles = 60 } = {}) {
+    const input = Array.isArray(rawPaths) ? rawPaths : (rawPaths ? [rawPaths] : []);
+    const collected = [];
+    const seen = new Set();
+    const api = (typeof window !== 'undefined' && window.electronAPI) ? window.electronAPI : null;
+    const isDirFn = typeof api?.isDirectory === 'function' ? api.isDirectory : null;
+    const readDirFn = typeof api?.fsReaddir === 'function' ? api.fsReaddir : null;
+    const joinFn = typeof api?.pathJoin === 'function'
+        ? api.pathJoin
+        : ((dir, name) => `${String(dir || '').replace(/[\\/]+$/, '')}/${name}`);
+
+    const pushIfValid = (p) => {
+        if (collected.length >= maxFiles) return;
+        const clean = String(p || '').trim();
+        if (!clean || !_isSupportedStickerMediaPath(clean)) return;
+        const key = _normalizeLocalStickerPathKey(clean);
+        if (seen.has(key)) return;
+        seen.add(key);
+        collected.push(clean);
+    };
+
+    const walk = (targetPath, depth) => {
+        if (!targetPath || collected.length >= maxFiles) return;
+        const clean = String(targetPath).trim();
+        if (!clean) return;
+        if (isDirFn && readDirFn && depth <= maxDepth && isDirFn(clean)) {
+            const entries = readDirFn(clean) || [];
+            const sorted = [...entries].sort((a, b) => {
+                const aGif = /\.gif$/i.test(a?.name || '') ? 0 : 1;
+                const bGif = /\.gif$/i.test(b?.name || '') ? 0 : 1;
+                if (aGif !== bGif) return aGif - bGif;
+                return String(a?.name || '').localeCompare(String(b?.name || ''));
+            });
+            for (const ent of sorted) {
+                if (!ent || !ent.name || String(ent.name).startsWith('.')) continue;
+                const childPath = joinFn(clean, ent.name);
+                if (ent.isDirectory) {
+                    if (depth < maxDepth) walk(childPath, depth + 1);
+                } else {
+                    pushIfValid(childPath);
+                }
+                if (collected.length >= maxFiles) break;
+            }
+            return;
+        }
+        pushIfValid(clean);
+    };
+
+    for (const p of input) walk(p, 0);
+    // Prioritize GIFs first so dropping a mixed folder immediately previews an animated GIF
+    collected.sort((a, b) => {
+        const aGif = _classifyStickerMediaKind(a) === 'gif' ? 0 : 1;
+        const bGif = _classifyStickerMediaKind(b) === 'gif' ? 0 : 1;
+        return aGif - bGif;
+    });
+    return collected;
+}
+
+async function _extractDroppedStickerPaths(dataTransfer) {
+    const rawPaths = [];
+    const api = (typeof window !== 'undefined' && window.electronAPI) ? window.electronAPI : null;
+    if (typeof api?.consumeDroppedFilePaths === 'function') {
+        try {
+            const preCaptured = api.consumeDroppedFilePaths();
+            if (Array.isArray(preCaptured) && preCaptured.length > 0) {
+                rawPaths.push(...preCaptured);
+            }
+        } catch (_) {}
+    }
+    const files = Array.from(dataTransfer?.files || []);
+    if (rawPaths.length === 0 && files.length > 0) {
+        for (const f of files) {
+            let p = '';
+            try {
+                if (typeof api?.getFilePath === 'function') p = api.getFilePath(f) || '';
+                if (!p && typeof window !== 'undefined' && typeof window.bridge?.getPathForFile === 'function') {
+                    p = window.bridge.getPathForFile(f) || '';
+                }
+                if (!p && f.path) p = String(f.path);
+            } catch (_) {}
+            if (!p) {
+                p = await _resolveDroppedOrPickedAudioPath(f);
+            }
+            if (p) rawPaths.push(p);
+        }
+    }
+    const expanded = _expandLocalStickerMediaPaths(rawPaths);
+    return {
+        paths: expanded,
+        rawCount: rawPaths.length,
+        skippedCount: Math.max(0, rawPaths.length - expanded.length),
+    };
+}
+
+function _loadLocalStickerLibrary() {
+    if (typeof localStorage === 'undefined') return [];
+    try {
+        const raw = localStorage.getItem(LOCAL_STICKER_LIBRARY_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        const seen = new Set();
+        const result = [];
+        for (const item of parsed) {
+            const p = String(item?.path || '').trim();
+            if (!p || /^blob:/i.test(p) || !_isSupportedStickerMediaPath(p)) continue;
+            const key = _normalizeLocalStickerPathKey(p);
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const fileName = String(item?.name || p.split(/[/\\]/).pop() || '本地贴纸').trim();
+            result.push({
+                id: String(item?.id || `lstk_${seen.size}_${Math.abs(key.length * 31)}`),
+                path: p,
+                name: fileName,
+                displayName: String(item?.displayName || fileName.replace(/\.[^.]+$/, '') || fileName),
+                mediaKind: item?.mediaKind || _classifyStickerMediaKind(p),
+                addedAt: Number(item?.addedAt) || Date.now(),
+            });
+            if (result.length >= LOCAL_STICKER_LIBRARY_MAX_ITEMS) break;
+        }
+        return result;
+    } catch (_) {
+        return [];
+    }
+}
+
+function _saveLocalStickerLibrary(items) {
+    if (typeof localStorage === 'undefined') return;
+    try {
+        const clean = (Array.isArray(items) ? items : []).slice(0, LOCAL_STICKER_LIBRARY_MAX_ITEMS);
+        localStorage.setItem(LOCAL_STICKER_LIBRARY_STORAGE_KEY, JSON.stringify(clean));
+    } catch (_) {}
+}
+
+function _upsertLocalStickerLibraryItems(paths) {
+    const existing = _loadLocalStickerLibrary();
+    const list = Array.isArray(paths) ? paths : (paths ? [paths] : []);
+    const byKey = new Map();
+    for (const item of existing) {
+        byKey.set(_normalizeLocalStickerPathKey(item.path), item);
+    }
+    const now = Date.now();
+    const addedByKey = new Map();
+    for (let i = 0; i < list.length; i++) {
+        const p = String(list[i] || '').trim();
+        if (!p || /^blob:/i.test(p) || !_isSupportedStickerMediaPath(p)) continue;
+        const key = _normalizeLocalStickerPathKey(p);
+        if (addedByKey.has(key)) continue;
+        const fileName = p.split(/[/\\]/).pop() || '本地贴纸';
+        const prev = byKey.get(key);
+        const entry = {
+            id: prev?.id || `lstk_${now}_${i}_${Math.random().toString(36).slice(2, 6)}`,
+            path: p,
+            name: fileName,
+            displayName: fileName.replace(/\.[^.]+$/, '') || fileName,
+            mediaKind: _classifyStickerMediaKind(p),
+            addedAt: now - i,
+        };
+        byKey.delete(key);
+        addedByKey.set(key, entry);
+    }
+    const merged = [...addedByKey.values(), ...byKey.values()].slice(0, LOCAL_STICKER_LIBRARY_MAX_ITEMS);
+    _saveLocalStickerLibrary(merged);
+    return merged;
+}
+
+function _removeLocalStickerLibraryItem(idOrPath) {
+    const needle = String(idOrPath || '').trim();
+    if (!needle) return _loadLocalStickerLibrary();
+    const needleKey = _normalizeLocalStickerPathKey(needle);
+    const next = _loadLocalStickerLibrary().filter(
+        item => item.id !== needle && _normalizeLocalStickerPathKey(item.path) !== needleKey
+    );
+    _saveLocalStickerLibrary(next);
+    return next;
+}
+
+async function _pickCustomStickerMediaFiles({ multiple = true } = {}) {
     if (window.electronAPI && typeof window.electronAPI.selectFiles === 'function') {
         try {
             const paths = await window.electronAPI.selectFiles({
-                title: '导入视频 / GIF / PNG 动画贴纸（支持自动去白底 / 黑底 / 绿幕）',
-                multiple: false,
+                title: '导入本地 GIF / PNG / 视频小图标（支持多选，自动识别透明通道与抠底）',
+                multiple: Boolean(multiple),
                 filters: [
-                    { name: '视频与图片贴纸', extensions: ['mp4', 'mov', 'webm', 'mkv', 'avi', 'gif', 'png', 'webp', 'jpg', 'jpeg'] },
+                    { name: 'GIF 动图与贴纸素材', extensions: ['gif', 'png', 'webp', 'mp4', 'mov', 'webm', 'mkv', 'avi', 'jpg', 'jpeg'] },
+                    { name: 'GIF 动图', extensions: ['gif'] },
+                    { name: '图片与绿幕视频', extensions: ['png', 'webp', 'mp4', 'mov', 'webm', 'mkv', 'avi', 'jpg', 'jpeg'] },
                 ],
             });
-            if (Array.isArray(paths) && paths[0]) return paths[0];
+            if (Array.isArray(paths) && paths.length > 0) return paths.filter(Boolean);
+            return [];
         } catch (_) {}
     }
-    if (typeof document === 'undefined') return '';
+    if (typeof document === 'undefined') return [];
     return new Promise((resolve) => {
         const inp = document.createElement('input');
         inp.type = 'file';
-        inp.accept = 'video/*,.mp4,.mov,.webm,.mkv,.avi,.gif,.png,.webp,.jpg,.jpeg';
+        inp.multiple = Boolean(multiple);
+        inp.accept = 'image/gif,.gif,image/png,.png,image/webp,.webp,video/*,.mp4,.mov,.webm,.mkv,.avi,.jpg,.jpeg';
         inp.style.display = 'none';
         let settled = false;
         const done = (val) => {
             if (settled) return;
             settled = true;
             try { inp.remove(); } catch (_) {}
-            resolve(val || '');
+            resolve(Array.isArray(val) ? val : []);
         };
         inp.addEventListener('change', async () => {
-            const file = inp.files && inp.files[0];
-            if (!file) return done('');
-            const resolved = await _resolveDroppedOrPickedAudioPath(file);
-            done(resolved || '');
+            const files = Array.from(inp.files || []);
+            if (!files.length) return done([]);
+            const out = [];
+            for (const file of files) {
+                const resolved = await _resolveDroppedOrPickedAudioPath(file);
+                if (resolved) out.push(resolved);
+            }
+            done(out);
         });
-        inp.addEventListener('cancel', () => done(''));
+        inp.addEventListener('cancel', () => done([]));
         document.body.appendChild(inp);
         inp.click();
     });
+}
+async function _pickCustomStickerMediaFile() {
+    const paths = await _pickCustomStickerMediaFiles({ multiple: false });
+    return paths[0] || '';
 }
 function _revealBuiltinDoveGifFolder() {
     const url = window.ReelsOverlay?.resolveBuiltinDoveGifMediaUrl?.('white_dove_envelope_flyin_realistic.gif');
@@ -16265,10 +16723,13 @@ function _revealBuiltinDoveGifFolder() {
 function _applyCustomMediaToStickerOverlay(ov, mediaPath, keyMode = '', meta = null) {
     if (!ov || !mediaPath) return ov;
     const clean = String(mediaPath).trim();
-    const isAnim = /\.(mp4|mov|webm|mkv|avi|gif)(\?|#|$)/i.test(clean);
+    const mediaKind = _classifyStickerMediaKind(clean);
+    const isGif = mediaKind === 'gif';
+    const isVideo = mediaKind === 'video';
+    const isAnim = isGif || isVideo;
     const base = (meta && meta.assetName) ? String(meta.assetName).trim() : (clean.split(/[/\\]/).pop() || '自定义贴纸');
     ov.sticker_media_path = clean;
-    ov.sticker_media_kind = isAnim ? 'video' : 'image';
+    ov.sticker_media_kind = mediaKind;
     if (keyMode) ov.sticker_key_mode = keyMode;
     else if (!ov.sticker_key_mode) ov.sticker_key_mode = 'auto';
     if (ov.sticker_key_tolerance === undefined || !Number.isFinite(Number(ov.sticker_key_tolerance))) {
@@ -16278,12 +16739,17 @@ function _applyCustomMediaToStickerOverlay(ov, mediaPath, keyMode = '', meta = n
         ov.cloud_drive_file_id = meta.driveFileId ? String(meta.driveFileId) : '';
         ov.cloud_asset_name = meta.assetName ? String(meta.assetName) : base;
         ov.cloud_source_id = meta.sourceId ? String(meta.sourceId) : '';
+    } else {
+        ov.cloud_drive_file_id = '';
+        ov.cloud_asset_name = '';
+        ov.cloud_source_id = '';
     }
     if (isAnim) {
         ov.cta_loop_anim = 'none';
         ov.sticker_shadow = false;
     }
-    ov.name = `${meta?.driveFileId ? '☁️' : (isAnim ? '🎬' : '🖼️')} ${base}`;
+    const badgeEmoji = meta?.driveFileId ? '☁️' : (isGif ? '🎞️' : (isVideo ? '🎬' : '🖼️'));
+    ov.name = `${badgeEmoji} ${base}`;
     ov.disabled = false;
     delete ov._exportImage;
     delete ov._framesDir;
@@ -19883,6 +20349,8 @@ class ReelsStickerPanel {
         this._selectedStickerId = null;
         this._activeCategory = 'all';
         this._activeCloudCategory = 'all';
+        this._activeLocalCategory = 'all';
+        this._localLibrary = _loadLocalStickerLibrary();
         this._cloudLibrary = { sources: [], categories: [], items: [] };
         this._downloadingCloudIds = new Set();
         this._clickMode = 'replace';
@@ -19890,6 +20358,7 @@ class ReelsStickerPanel {
         this._renderUI();
         this._bindEvents();
         this.refresh();
+        this._renderLocalStickerLibrary();
         this._loadCloudAssetLibrary();
     }
 
@@ -19994,6 +20463,7 @@ class ReelsStickerPanel {
         if (!ov || typeof performance === 'undefined') return;
         const kindStr = String(ov.sticker_kind || '');
         const isLux = kindStr.startsWith('lux_') || kindStr.startsWith('neon_word_') || kindStr.startsWith('warn_');
+        const isGifMedia = ov.sticker_media_kind === 'gif' || /\.gif(\?|#|$)/i.test(String(ov.sticker_media_path || ''));
         ov._ctaAnimPreviewStart = performance.now();
         ov._loopPreviewImmediate = true;
         if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') return;
@@ -20001,7 +20471,7 @@ class ReelsStickerPanel {
             window.cancelAnimationFrame(this._stickerPreviewRaf);
             this._stickerPreviewRaf = null;
         }
-        const maxMs = isLux ? 4080 : 2850;
+        const maxMs = (isLux || isGifMedia) ? 4250 : 2850;
         const startPerf = ov._ctaAnimPreviewStart;
         const tick = () => {
             if (!ov._ctaAnimPreviewStart || (performance.now() - startPerf) > maxMs) {
@@ -20064,6 +20534,7 @@ class ReelsStickerPanel {
         }
         this._renderLayerList();
         this._syncFromStickerOverlay(ov);
+        this._renderLocalStickerLibrary();
     }
 
     cloneSelectedSticker() {
@@ -20421,7 +20892,8 @@ class ReelsStickerPanel {
             if (customBar) customBar.style.display = customMediaPath ? 'flex' : 'none';
             if (badgeEl && customMediaPath) {
                 const baseName = target?.cloud_asset_name || customMediaPath.split(/[/\\]/).pop() || customMediaPath;
-                const iconPrefix = target?.cloud_drive_file_id ? '☁️' : (target.sticker_media_kind === 'video' ? '🎬' : '🖼️');
+                const mediaKind = target?.sticker_media_kind || _classifyStickerMediaKind(customMediaPath);
+                const iconPrefix = target?.cloud_drive_file_id ? '☁️' : (mediaKind === 'gif' ? '🎞️' : (mediaKind === 'video' ? '🎬' : '🖼️'));
                 badgeEl.textContent = `${iconPrefix} ${baseName}`;
             }
             if (keySel) keySel.value = target?.sticker_key_mode || 'auto';
@@ -20552,7 +21024,7 @@ class ReelsStickerPanel {
             <div style="display:flex;gap:4px;flex-wrap:wrap;">
                 <button type="button" id="rsp-add-btn" class="rop-btn" style="flex:1;min-width:0;padding:4px 6px;font-size:10.5px;font-weight:700;background:linear-gradient(135deg,#15803d,#22c55e);color:#fff;border:1px solid #4ade80;border-radius:6px;cursor:pointer;white-space:nowrap;">➕ 放新小图标</button>
                 <button type="button" id="rsp-clone-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;font-weight:700;background:linear-gradient(135deg,#db2777,#ec4899);color:#fff;border:1px solid #f472b6;border-radius:6px;cursor:pointer;white-space:nowrap;" title="复制当前选中的小图标并错位生成一个新副本，方便连续改标题/换猫咪色翻版多个">📑 翻版+1</button>
-                <button type="button" id="rsp-import-media-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;font-weight:700;background:var(--vk-sky-bg);color:var(--vk-sky-fg);border:1px solid var(--vk-sky-border);border-radius:6px;cursor:pointer;white-space:nowrap;" title="导入 Runway/可灵/即梦/CapCut 导出的 MP4/WebM/GIF/PNG 贴纸并自动去白底/黑底/绿幕">📁 导入视频/PNG</button>
+                <button type="button" id="rsp-import-media-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;font-weight:700;background:var(--vk-sky-bg);color:var(--vk-sky-fg);border:1px solid var(--vk-sky-border);border-radius:6px;cursor:pointer;white-space:nowrap;" title="批量导入本地 GIF 动图 / PNG / 绿幕小视频（也支持直接拖拽文件或文件夹到面板或中间画布）">🎞️ 导入GIF/视频/PNG</button>
                 <button type="button" id="rsp-clear-btn" class="rop-btn" style="padding:4px 8px;font-size:10.5px;background:var(--vk-rose-bg);color:var(--vk-rose-fg);border:1px solid var(--vk-rose-border);border-radius:6px;cursor:pointer;white-space:nowrap;" title="清空当前任务及同步范围中的全部小图标">🗑️ 清空</button>
             </div>
             <div id="rsp-custom-media-bar" style="display:none;flex-direction:column;gap:5px;padding:6px 8px;border-radius:6px;background:var(--vk-sky-soft-bg);border:1px solid var(--vk-sky-border);">
@@ -20604,6 +21076,25 @@ class ReelsStickerPanel {
                     tabTitle: '立即将当前小图标同步应用到本标签页的全部任务',
                     extraHtml: layerAndActionHtml,
                 })}
+
+                <details class="rop-scroll-accordion rdp-accordion" id="rsp-acc-local-gif" open>
+                    <summary>
+                        <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span id="rsp-local-title-text">🎞️ 本地 GIF / 贴纸收藏库 (拖入即识别加载 · 升级不丢)</span></span>
+                        <div style="display:flex;gap:3px;" onclick="event.stopPropagation()">
+                            <button type="button" id="rsp-local-pick-btn" class="rop-btn" style="padding:1px 6px;font-size:10px;border-radius:999px;border:1px solid var(--vk-emerald-border);background:var(--vk-emerald-bg);color:var(--vk-emerald-fg);cursor:pointer;">+ 选GIF</button>
+                            <button type="button" id="rsp-local-clear-btn" class="rop-btn" style="padding:1px 6px;font-size:10px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;" title="清空本地收藏列表（不会删除硬盘原文件）">清空</button>
+                        </div>
+                    </summary>
+                    <div class="rop-scroll-acc-body" style="gap:6px;">
+                        <div id="rsp-local-dropzone" role="button" tabindex="0" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 8px;border-radius:8px;border:1.5px dashed var(--vk-emerald-border);background:var(--vk-emerald-soft-bg);color:var(--vk-emerald-fg);cursor:pointer;text-align:center;transition:all 0.15s;">
+                            <div style="font-size:11.5px;font-weight:700;">📥 拖拽本地 .gif / .png / .mp4 或整个文件夹到这里</div>
+                            <div style="font-size:10px;opacity:0.85;">也可直接拖到中间视频预览画面定点放置 · 透明 GIF 自动保留透明通道</div>
+                        </div>
+                        <div id="rsp-local-status" style="display:none;font-size:10.5px;padding:4px 7px;border-radius:5px;background:var(--vk-emerald-soft-bg);color:var(--vk-emerald-fg);border:1px solid var(--vk-emerald-border);"></div>
+                        <div id="rsp-local-cats-wrap" style="display:none;gap:4px;flex-wrap:wrap;"></div>
+                        <div id="rsp-local-gif-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:210px;overflow-y:auto;padding-right:2px;"></div>
+                    </div>
+                </details>
 
                 <details class="rop-scroll-accordion rdp-accordion" id="rsp-acc-cloud" open>
                     <summary>
@@ -20822,11 +21313,86 @@ class ReelsStickerPanel {
         });
         q('#rsp-import-media-btn')?.addEventListener('click', async (e) => {
             e.preventDefault();
-            const mediaPath = await _pickCustomStickerMediaFile();
-            if (!mediaPath) return;
-            this._syncToStickerOverlay((ov) => {
-                _applyCustomMediaToStickerOverlay(ov, mediaPath);
-            }, { structuralChange: true });
+            const mediaPaths = await _pickCustomStickerMediaFiles({ multiple: true });
+            if (!mediaPaths.length) return;
+            await this.importLocalStickerPaths(mediaPaths, { sourceLabel: '文件选择' });
+        });
+        q('#rsp-local-pick-btn')?.addEventListener('click', async (e) => {
+            e.preventDefault();
+            const mediaPaths = await _pickCustomStickerMediaFiles({ multiple: true });
+            if (!mediaPaths.length) return;
+            await this.importLocalStickerPaths(mediaPaths, { sourceLabel: '本地导入' });
+        });
+        q('#rsp-local-clear-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            this._localLibrary = [];
+            _saveLocalStickerLibrary([]);
+            this._activeLocalCategory = 'all';
+            this._renderLocalStickerLibrary();
+            this._setLocalStatus('已清空本地 GIF 收藏列表（硬盘原文件未受影响）', 'info');
+        });
+        const dropzone = q('#rsp-local-dropzone');
+        if (dropzone) {
+            dropzone.addEventListener('click', async (e) => {
+                e.preventDefault();
+                const mediaPaths = await _pickCustomStickerMediaFiles({ multiple: true });
+                if (!mediaPaths.length) return;
+                await this.importLocalStickerPaths(mediaPaths, { sourceLabel: '本地导入' });
+            });
+            dropzone.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    dropzone.click();
+                }
+            });
+        }
+        let panelDragDepth = 0;
+        const setDropzoneActive = (active) => {
+            const dz = q('#rsp-local-dropzone');
+            if (!dz) return;
+            if (active) {
+                dz.style.borderColor = '#4ade80';
+                dz.style.background = 'rgba(34, 197, 94, 0.22)';
+                dz.style.boxShadow = '0 0 0 2px rgba(74, 222, 128, 0.35)';
+            } else {
+                dz.style.borderColor = 'var(--vk-emerald-border)';
+                dz.style.background = 'var(--vk-emerald-soft-bg)';
+                dz.style.boxShadow = 'none';
+            }
+        };
+        const hasDraggedFiles = (ev) => {
+            const types = ev?.dataTransfer?.types;
+            return Boolean(types && Array.from(types).includes('Files'));
+        };
+        this.container.addEventListener('dragenter', (e) => {
+            if (!hasDraggedFiles(e)) return;
+            e.preventDefault();
+            panelDragDepth++;
+            setDropzoneActive(true);
+        });
+        this.container.addEventListener('dragover', (e) => {
+            if (!hasDraggedFiles(e)) return;
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+            setDropzoneActive(true);
+        });
+        this.container.addEventListener('dragleave', (e) => {
+            if (!hasDraggedFiles(e)) return;
+            panelDragDepth = Math.max(0, panelDragDepth - 1);
+            if (panelDragDepth === 0) setDropzoneActive(false);
+        });
+        this.container.addEventListener('drop', async (e) => {
+            if (!hasDraggedFiles(e)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            panelDragDepth = 0;
+            setDropzoneActive(false);
+            const { paths, skippedCount } = await _extractDroppedStickerPaths(e.dataTransfer);
+            if (!paths.length) {
+                this._setLocalStatus('⚠️ 未识别到支持的小图标素材，请拖入 .gif / .png / .webp / .mp4 文件或包含 GIF 的文件夹', 'error');
+                return;
+            }
+            await this.importLocalStickerPaths(paths, { sourceLabel: '拖拽加载', skippedCount });
         });
         this.container.querySelectorAll('.rsp-builtin-dove-btn').forEach((btn) => {
             btn.addEventListener('click', (e) => {
@@ -21192,6 +21758,204 @@ class ReelsStickerPanel {
             };
             window.addEventListener('reels-intro-assets-ready', this._onIntroAssetsReady);
         }
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && !this._onGifReady) {
+            this._onGifReady = (ev) => {
+                const readyPath = String(ev?.detail?.path || '');
+                const stickers = this._getStickerOverlays();
+                const hit = stickers.find((s) => s.sticker_media_path && (!readyPath || _normalizeLocalStickerPathKey(s.sticker_media_path) === _normalizeLocalStickerPathKey(readyPath)));
+                if (hit) {
+                    if (!window._reelsState?.playing && (!this._selectedStickerId || this._selectedStickerId === hit.id)) {
+                        this._startLiveStickerPreview(hit);
+                    }
+                    if (typeof this.videoCanvas?.render === 'function') this.videoCanvas.render();
+                    if (window.ReelsPreviewV2?.isOpen?.()) window.ReelsPreviewV2.render();
+                }
+            };
+            window.addEventListener('reels-gif-ready', this._onGifReady);
+        }
+    }
+
+    _setLocalStatus(text, tone = 'info') {
+        const el = this.container?.querySelector('#rsp-local-status');
+        if (!el) return;
+        if (!text) {
+            el.style.display = 'none';
+            el.textContent = '';
+            return;
+        }
+        el.style.display = 'block';
+        el.textContent = text;
+        if (tone === 'error') {
+            el.style.background = 'var(--vk-rose-bg)';
+            el.style.borderColor = 'var(--vk-rose-border)';
+            el.style.color = 'var(--vk-rose-fg)';
+        } else if (tone === 'success') {
+            el.style.background = 'var(--vk-emerald-bg)';
+            el.style.borderColor = 'var(--vk-emerald-border)';
+            el.style.color = 'var(--vk-emerald-fg)';
+        } else {
+            el.style.background = 'var(--vk-sky-soft-bg)';
+            el.style.borderColor = 'var(--vk-sky-border)';
+            el.style.color = 'var(--vk-sky-fg)';
+        }
+    }
+
+    async importLocalStickerPaths(rawPaths, { dropCanvasPoint = null, forceNew = false, sourceLabel = '本地导入', skippedCount = 0 } = {}) {
+        const expanded = _expandLocalStickerMediaPaths(rawPaths);
+        if (!expanded.length) {
+            this._setLocalStatus('⚠️ 未识别到可用的 .gif / .png / .webp / .mp4 小图标素材', 'error');
+            return null;
+        }
+        this._localLibrary = _upsertLocalStickerLibraryItems(expanded);
+        this._renderLocalStickerLibrary();
+
+        const primaryPath = expanded[0];
+        const ov = this._applyLocalStickerPath(primaryPath, { dropCanvasPoint, forceNew });
+        const baseName = primaryPath.split(/[/\\]/).pop() || primaryPath;
+        const kindLabel = _classifyStickerMediaKind(primaryPath) === 'gif' ? 'GIF 动图' : (_classifyStickerMediaKind(primaryPath) === 'video' ? '动态小视频' : '图片贴纸');
+        const extraMsg = expanded.length > 1 ? `，并已将其余 ${expanded.length - 1} 个素材收入本地收藏库` : '（已存入本地收藏库）';
+        const skipMsg = skippedCount > 0 ? `（略过 ${skippedCount} 个非素材文件）` : '';
+        const msg = `✅ ${sourceLabel}成功：已加载${kindLabel}「${baseName}」${extraMsg}${skipMsg}`;
+        this._setLocalStatus(msg, 'success');
+        if (typeof window !== 'undefined' && typeof window.showToast === 'function') {
+            window.showToast(msg, 'success');
+        }
+        return ov;
+    }
+
+    _applyLocalStickerPath(mediaPath, { dropCanvasPoint = null, forceNew = false } = {}) {
+        const clean = String(mediaPath || '').trim();
+        if (!clean) return null;
+        const api = (typeof window !== 'undefined' && window.electronAPI) ? window.electronAPI : null;
+        if (!/^data:|^https?:|^file:/i.test(clean) && typeof api?.fileExists === 'function' && !api.fileExists(clean)) {
+            this._setLocalStatus(`⚠️ 找不到本地文件（可能已移动或删除）：${clean.split(/[/\\]/).pop() || clean}`, 'error');
+            return null;
+        }
+        const mediaKind = _classifyStickerMediaKind(clean);
+        this._ensureStickerMasterEnabled();
+        if (forceNew || this._clickMode === 'add' || !this._getSelectedSticker()) {
+            this.addOrApplySticker('jingle_bell', { forceNew: true });
+        }
+        let appliedOv = null;
+        this._syncToStickerOverlay((ov) => {
+            _applyCustomMediaToStickerOverlay(ov, clean, 'auto');
+            if (mediaKind === 'gif' || mediaKind === 'video') {
+                ov.anim_in_type = 'none';
+                ov.cta_loop_anim = 'none';
+                ov.sticker_shadow = false;
+                if ((Number(ov.w) || 250) < 280 && !ov.sticker_cover_canvas) {
+                    const cx = (Number(ov.x) || 415) + (Number(ov.w) || 250) / 2;
+                    const cy = (Number(ov.y) || 220) + (Number(ov.h) || 250) / 2;
+                    const sz = mediaKind === 'video' ? 360 : 300;
+                    ov.w = sz;
+                    ov.h = sz;
+                    ov.x = Math.round(cx - sz / 2);
+                    ov.y = Math.round(cy - sz / 2);
+                }
+            }
+            if (dropCanvasPoint && Number.isFinite(dropCanvasPoint.x) && Number.isFinite(dropCanvasPoint.y)) {
+                const targetW = (typeof window !== 'undefined' && window._reelsState?.targetWidth) || 1080;
+                const targetH = (typeof window !== 'undefined' && window._reelsState?.targetHeight) || 1920;
+                const w = Number(ov.w) || 280;
+                const h = Number(ov.h) || 280;
+                ov.sticker_cover_canvas = false;
+                ov.x = Math.round(Math.max(0, Math.min(targetW - w, dropCanvasPoint.x - w / 2)));
+                ov.y = Math.round(Math.max(0, Math.min(targetH - h, dropCanvasPoint.y - h / 2)));
+            }
+            appliedOv = ov;
+        }, { structuralChange: true, livePreview: true });
+        return appliedOv;
+    }
+
+    _renderLocalStickerLibrary() {
+        if (!this.container) return;
+        const titleEl = this.container.querySelector('#rsp-local-title-text');
+        const catsWrap = this.container.querySelector('#rsp-local-cats-wrap');
+        const grid = this.container.querySelector('#rsp-local-gif-grid');
+        if (!grid) return;
+
+        const items = Array.isArray(this._localLibrary) ? this._localLibrary : [];
+        const gifCount = items.filter(i => i.mediaKind === 'gif').length;
+        const imgCount = items.filter(i => i.mediaKind === 'image').length;
+        const vidCount = items.filter(i => i.mediaKind === 'video').length;
+
+        if (titleEl) {
+            titleEl.textContent = items.length > 0
+                ? `🎞️ 本地 GIF / 贴纸收藏库 (${items.length}款 · GIF ${gifCount}款 · 拖拽即用)`
+                : '🎞️ 本地 GIF / 贴纸收藏库 (拖入即识别加载 · 升级不丢)';
+        }
+
+        if (catsWrap) {
+            if (items.length > 0) {
+                catsWrap.style.display = 'flex';
+                const chips = [
+                    { id: 'all', label: `全部 (${items.length})` },
+                    { id: 'gif', label: `🎞️ GIF动图 (${gifCount})` },
+                    { id: 'image', label: `🖼️ PNG/图片 (${imgCount})` },
+                    { id: 'video', label: `🎬 小视频 (${vidCount})` },
+                ].filter(c => c.id === 'all' || (c.id === 'gif' && gifCount > 0) || (c.id === 'image' && imgCount > 0) || (c.id === 'video' && vidCount > 0));
+                catsWrap.innerHTML = chips.map(ch => {
+                    const act = this._activeLocalCategory === ch.id;
+                    return `<button type="button" class="rop-btn rsp-local-cat-chip" data-local-cat="${_esc(ch.id)}" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid ${act ? 'var(--vk-emerald-border)' : 'var(--vk-neutral-pill-border)'};background:${act ? 'var(--vk-emerald-bg)' : 'var(--vk-neutral-pill-bg)'};color:${act ? 'var(--vk-emerald-fg)' : 'var(--vk-neutral-pill-fg)'};cursor:pointer;">${_esc(ch.label)}</button>`;
+                }).join('');
+                catsWrap.querySelectorAll('.rsp-local-cat-chip').forEach(chip => {
+                    chip.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        this._activeLocalCategory = chip.dataset.localCat || 'all';
+                        this._renderLocalStickerLibrary();
+                    });
+                });
+            } else {
+                catsWrap.style.display = 'none';
+                catsWrap.innerHTML = '';
+            }
+        }
+
+        if (items.length === 0) {
+            grid.innerHTML = '';
+            return;
+        }
+
+        const filtered = items.filter(i => this._activeLocalCategory === 'all' || i.mediaKind === this._activeLocalCategory);
+        const toUrl = (p) => (typeof window.electronAPI?.toFileUrl === 'function' ? window.electronAPI.toFileUrl(p) : p);
+        const activePathKey = _normalizeLocalStickerPathKey(this._getSelectedSticker()?.sticker_media_path || '');
+        grid.innerHTML = filtered.map((item) => {
+            const isSel = Boolean(activePathKey && _normalizeLocalStickerPathKey(item.path) === activePathKey);
+            const thumbSrc = item.mediaKind !== 'video' ? toUrl(item.path) : '';
+            const kindTag = item.mediaKind === 'gif' ? '🎞️ GIF' : (item.mediaKind === 'video' ? '🎬 视频' : '🖼️ 图片');
+            return `
+                <div class="rsp-local-asset-card" role="button" tabindex="0" data-local-id="${_esc(item.id)}" style="position:relative;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:5px;border-radius:8px;border:1px solid ${isSel ? '#4ade80' : 'rgba(255,255,255,0.14)'};background:${isSel ? 'rgba(34,197,94,0.18)' : 'rgba(15,23,42,0.62)'};color:#f8fafc;cursor:pointer;text-align:left;min-width:0;box-shadow:${isSel ? '0 0 0 1px rgba(74,222,128,0.45)' : 'none'};">
+                    <button type="button" class="rsp-local-del-btn" data-local-id="${_esc(item.id)}" title="从收藏库移除（不删硬盘文件）" style="position:absolute;right:4px;top:4px;z-index:2;width:16px;height:16px;border-radius:999px;border:none;background:rgba(15,23,42,0.82);color:#fda4af;font-size:11px;line-height:15px;text-align:center;cursor:pointer;padding:0;">×</button>
+                    <div style="position:relative;width:100%;height:54px;border-radius:5px;background:repeating-conic-gradient(rgba(148,163,184,0.16) 0% 25%, rgba(15,23,42,0.75) 0% 50%) 50% / 12px 12px;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+                        ${thumbSrc
+                            ? `<img src="${_esc(thumbSrc)}" alt="" loading="lazy" style="max-width:100%;max-height:100%;object-fit:contain;" onerror="this.style.display='none'">`
+                            : `<span style="font-size:20px;">🎬</span>`}
+                        <span style="position:absolute;left:3px;bottom:3px;font-size:9px;padding:1px 4px;border-radius:4px;background:rgba(15,23,42,0.85);color:${item.mediaKind === 'gif' ? '#86efac' : '#f8fafc'};">${kindTag}</span>
+                    </div>
+                    <div style="font-size:10px;font-weight:600;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${_esc(item.path)}">${_esc(item.displayName || item.name)}</div>
+                </div>
+            `;
+        }).join('');
+
+        grid.querySelectorAll('.rsp-local-asset-card').forEach((card) => {
+            card.addEventListener('click', (e) => {
+                if (e.target.closest('.rsp-local-del-btn')) return;
+                e.preventDefault();
+                const hit = (this._localLibrary || []).find(i => i.id === card.dataset.localId);
+                if (hit) {
+                    this._applyLocalStickerPath(hit.path);
+                    this._renderLocalStickerLibrary();
+                }
+            });
+        });
+        grid.querySelectorAll('.rsp-local-del-btn').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                this._localLibrary = _removeLocalStickerLibraryItem(btn.dataset.localId);
+                this._renderLocalStickerLibrary();
+            });
+        });
     }
 
     _setCloudStatus(text, tone = 'info') {
@@ -21523,9 +22287,21 @@ class ReelsStickerPanel {
         this._populateCatalogGrid();
         this._renderLayerList();
         this._syncFromStickerOverlay(this._getSelectedSticker());
+        this._renderLocalStickerLibrary();
         this._updateScopeQuickUI();
     }
 }
+
+ReelsStickerPanel.LOCAL_STICKER_LIBRARY_STORAGE_KEY = LOCAL_STICKER_LIBRARY_STORAGE_KEY;
+ReelsStickerPanel.isSupportedStickerMediaPath = _isSupportedStickerMediaPath;
+ReelsStickerPanel.classifyStickerMediaKind = _classifyStickerMediaKind;
+ReelsStickerPanel.expandLocalStickerMediaPaths = _expandLocalStickerMediaPaths;
+ReelsStickerPanel.extractDroppedStickerPaths = _extractDroppedStickerPaths;
+ReelsStickerPanel.loadLocalStickerLibrary = _loadLocalStickerLibrary;
+ReelsStickerPanel.saveLocalStickerLibrary = _saveLocalStickerLibrary;
+ReelsStickerPanel.upsertLocalStickerLibraryItems = _upsertLocalStickerLibraryItems;
+ReelsStickerPanel.removeLocalStickerLibraryItem = _removeLocalStickerLibraryItem;
+ReelsStickerPanel.applyCustomMediaToStickerOverlay = _applyCustomMediaToStickerOverlay;
 
 // Export
 if (typeof window !== 'undefined') {

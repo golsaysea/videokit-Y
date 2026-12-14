@@ -36,6 +36,8 @@ const cloudHubService = require('./services/cloud-hub');
 const cloudAssetLibrary = require('./services/cloud-asset-library');
 const royaltyAudioService = require('./services/royaltyAudio');
 const aiDirectorService = require('./services/ai-director');
+const tableCopilotService = require('./services/table-copilot');
+const apiKeyImportService = require('./services/apiKeyImport');
 const activeAutoEditRequests = new Map();
 const activeBatchCutAsrRequests = new Map();
 
@@ -1205,6 +1207,38 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
         case 'settings/transcription-providers':
             if (data._method === 'GET') return settingsService.getPublicTranscriptionProviders();
             return settingsService.saveTranscriptionProviders(data);
+
+        case 'settings/parse-api-keys': {
+            const trans = settingsService.loadTranscriptionProviders();
+            const gemini = settingsService.loadGeminiKeys();
+            const eleven = settingsService.loadElevenLabsSettings();
+            const existingByProvider = {
+                gladia: trans.providers?.gladia?.keys || [],
+                groq: trans.providers?.groq?.keys || [],
+                deepgram: trans.providers?.deepgram?.keys || [],
+                gemini: gemini.keys || [],
+                elevenlabs: eleven.api_keys || [],
+            };
+            return apiKeyImportService.extractAndClassifyApiKeys(
+                data.rawText || data.text || '',
+                {
+                    forcedProvider: data.forcedProvider || '',
+                    existingByProvider,
+                }
+            );
+        }
+
+        case 'settings/test-transcription-keys': {
+            const provider = String(data.provider || 'gladia').trim().toLowerCase();
+            let keys = Array.isArray(data.keys) ? data.keys : null;
+            if (!keys || keys.length === 0) {
+                const trans = settingsService.loadTranscriptionProviders();
+                keys = trans.providers?.[provider]?.keys || [];
+            } else {
+                keys = apiKeyImportService.sanitizeProviderKeyList(provider, keys);
+            }
+            return await apiKeyImportService.testTranscriptionKeys(provider, keys, Number(data.concurrency) || 4);
+        }
 
         case 'settings/local-whisper/status':
             return await localFasterWhisper.getLocalWhisperPluginStatus();
@@ -3825,6 +3859,25 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
             };
         }
 
+        case 'ai-director/team-templates':
+            return {
+                ok: true,
+                ...aiDirectorService.listTeamFlatTemplates(data || {}),
+            };
+
+        case 'ai-director/import-template-code':
+            return aiDirectorService.importTemplateCodeToAiLibrary(data?.code || data?.text || '');
+
+        // ==================== 🤖 批量表格底栏 AI 智能操盘手 ====================
+        case 'table-copilot/chat':
+            return await tableCopilotService.chatWithTableCopilot(data || {});
+
+        case 'table-copilot/schema':
+            return { ok: true, schema: tableCopilotService.BATCH_TABLE_PARAM_SCHEMA };
+
+        case 'table-copilot/parse-csv':
+            return tableCopilotService.parseCsvOrCopyInput(data || {});
+
         case 'ai-director/scan-materials':
             return {
                 ok: true,
@@ -3864,13 +3917,26 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
                 ? proj.projectData.tasks
                 : (Array.isArray(proj?.projectData?.tabs?.[0]?.tasks) ? proj.projectData.tabs[0].tasks : []);
             const tasks = JSON.parse(JSON.stringify(rawTasks));
+            const firstSpec = aiDirectorService.resolveAspectRatioSpec(
+                proj?.projectData?.aiDirectorMeta?.aspectRatio || tasks[0]?.aspectRatio,
+                proj?.projectData?.uiState?.targetWidth || tasks[0]?.targetWidth,
+                proj?.projectData?.uiState?.targetHeight || tasks[0]?.targetHeight
+            );
             // Hydrate lightweight JPEG preview keyframes for external MCP deliveries if absent
             for (let i = 0; i < tasks.length; i++) {
                 const t = tasks[i];
                 if (!t._aiDirectorMeta) t._aiDirectorMeta = { slotNumber: i + 1 };
+                if (!t.targetWidth) t.targetWidth = firstSpec.width;
+                if (!t.targetHeight) t.targetHeight = firstSpec.height;
+                if (!t.aspectRatio) t.aspectRatio = firstSpec.key;
                 if (!t._aiDirectorMeta.thumbDataUrl && t.videoPath && fs.existsSync(t.videoPath)) {
                     try {
-                        const prof = await aiDirectorService.probeMaterialVisualProfile(t.videoPath, { includeThumbnail: true });
+                        const prof = await aiDirectorService.probeMaterialVisualProfile(t.videoPath, {
+                            includeThumbnail: true,
+                            aspectRatio: t.aspectRatio,
+                            targetWidth: t.targetWidth,
+                            targetHeight: t.targetHeight,
+                        });
                         t._aiDirectorMeta.thumbDataUrl = prof.thumbDataUrl || '';
                         t._aiDirectorMeta.materialBrightness = t._aiDirectorMeta.materialBrightness || prof.brightnessClass;
                         t._aiDirectorMeta.materialCenterLuma = t._aiDirectorMeta.materialCenterLuma ?? prof.centerBoxLuma;
@@ -3882,6 +3948,9 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
                 ok: true,
                 id: proj.id,
                 name: proj.name,
+                aspectRatio: firstSpec.key,
+                targetWidth: firstSpec.width,
+                targetHeight: firstSpec.height,
                 qaSummary,
                 tasks,
             };
@@ -3894,7 +3963,28 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
             };
 
         case 'ai-director/contact-sheet':
-            return await aiDirectorService.buildPreviewContactSheet(data?.frames || [], data?.outputPath || '');
+            return await aiDirectorService.buildPreviewContactSheet(data?.frames || [], data?.outputPath || '', {
+                aspectRatio: data?.aspectRatio,
+                targetWidth: data?.targetWidth,
+                targetHeight: data?.targetHeight,
+            });
+
+        case 'ai-director/switch-aspect': {
+            const spec = aiDirectorService.resolveAspectRatioSpec(data?.aspectRatio, data?.targetWidth, data?.targetHeight);
+            const targetTasks = Array.isArray(data?.tasks) ? JSON.parse(JSON.stringify(data.tasks)) : [];
+            for (const t of targetTasks) {
+                aiDirectorService.adaptTaskLayoutForAspect(t, spec, { forceReflow: true });
+            }
+            const qaSummary = targetTasks.length > 0 ? aiDirectorService.inspectAndHealBatchTasks(targetTasks) : null;
+            return {
+                ok: true,
+                aspectRatio: spec.key,
+                targetWidth: spec.width,
+                targetHeight: spec.height,
+                qaSummary,
+                tasks: targetTasks,
+            };
+        }
 
         case 'ai-director/chat':
             return await aiDirectorService.chatWithAiDirector(data || {});

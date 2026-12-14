@@ -4231,6 +4231,19 @@ function _getCachedVideo(path) {
 const _gifDecoderCache = {};
 let _gifAccessSeq = 0;
 
+function _isGifMediaPath(raw) {
+    const str = String(raw || '').trim();
+    if (!str) return false;
+    return /\.gif(\?|#|$)/i.test(str) || /^data:image\/gif/i.test(str);
+}
+
+function _notifyGifDecoderReady(path) {
+    if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
+    try {
+        window.dispatchEvent(new CustomEvent('reels-gif-ready', { detail: { path: String(path || '') } }));
+    } catch (_) {}
+}
+
 function _disposeGifDecoder(key) {
     const gifData = _gifDecoderCache[key];
     delete _gifDecoderCache[key];
@@ -4313,19 +4326,30 @@ function _getGifDecoder(path) {
                 // 预解码全部帧
                 const preloadCount = gifData.frameCount;
                 for (let i = 0; i < preloadCount; i++) {
+                    if (gifData._disposed) return;
                     try {
                         const result = await decoder.decode({ frameIndex: i });
+                        if (gifData._disposed) {
+                            try { result.image.close(); } catch (_) {}
+                            return;
+                        }
                         // duration 单位: 微秒 → 毫秒，最小 10ms 防止除零
                         const durMs = Math.max(10, result.image.duration ? result.image.duration / 1000 : 100);
                         gifData.frameDurations[i] = durMs;
                         // 转为 ImageBitmap 用于 Canvas 绘制
                         const bitmap = await createImageBitmap(result.image);
+                        if (gifData._disposed) {
+                            try { bitmap.close(); } catch (_) {}
+                            try { result.image.close(); } catch (_) {}
+                            return;
+                        }
                         gifData.frames[i] = bitmap;
                         result.image.close();
                     } catch (e) {
                         gifData.frameDurations[i] = 100; // 默认 100ms
                     }
                 }
+                if (gifData._disposed) return;
 
                 // 补齐未预解码的帧时长（用平均值）
                 const avgDur = gifData.frameDurations.length > 0
@@ -4338,17 +4362,20 @@ function _getGifDecoder(path) {
                 gifData.nativeFps = gifData.frameCount / Math.max(0.01, gifData.totalDuration);
                 gifData.ready = true;
                 console.log(`[GIF] 解码完成: ${gifData.frameCount} 帧, 总时长 ${gifData.totalDuration.toFixed(2)}s, 原始帧率 ${gifData.nativeFps.toFixed(1)}fps`);
+                _notifyGifDecoderReady(path);
             } else {
                 // ImageDecoder 不可用，回退到静态图
                 console.warn('[GIF] ImageDecoder API 不可用, GIF 将显示为静态图');
                 const img = new Image();
                 img.src = _normalizeOverlayMediaPath(path);
                 img.onload = () => {
+                    if (gifData._disposed) return;
                     gifData.frames[0] = img;
                     gifData.frameCount = 1;
                     gifData.frameDurations = [100];
                     gifData.totalDuration = 0.1;
                     gifData.ready = true;
+                    _notifyGifDecoderReady(path);
                 };
             }
         } catch (err) {
@@ -4767,7 +4794,8 @@ function drawOverlay(ctx, origOv, currentTime = 0, canvasW = 1920, canvasH = 108
     if (isAnimPreviewing) {
         const elapsed = (perfObj.now() - ov._ctaAnimPreviewStart) / 1000;
         const stkK = String(ov.sticker_kind || '');
-        const previewWindowSec = (stkK.startsWith('lux_') || stkK.startsWith('neon_word_')) ? 4.05 : 2.8;
+        const isGifSticker = ov.sticker_media_kind === 'gif' || _isGifMediaPath(ov.sticker_media_path);
+        const previewWindowSec = (stkK.startsWith('lux_') || stkK.startsWith('neon_word_') || isGifSticker) ? 4.2 : 2.8;
         if (elapsed >= 0 && elapsed <= previewWindowSec) {
             const inOffset = ov._loopPreviewImmediate
                 ? (ov.anim_in_type && ov.anim_in_type !== 'none' ? Math.max(0.05, parseFloat(ov.anim_in_duration || 0.3)) : 0)
@@ -5647,8 +5675,8 @@ function _applyStickerMatteKey(drawable, ov, srcW, srcH, timeBucket = -1) {
 }
 
 function _isAnimatedStickerMediaPath(mediaPath, mediaKind = '') {
-    if (mediaKind === 'video') return true;
-    return /\.(mp4|mov|webm|mkv|avi|gif)(\?|#|$)/i.test(String(mediaPath || ''));
+    if (mediaKind === 'video' || mediaKind === 'gif') return true;
+    return /\.(mp4|mov|webm|mkv|avi|gif)(\?|#|$)/i.test(String(mediaPath || '')) || /^data:image\/gif/i.test(String(mediaPath || ''));
 }
 
 /**
@@ -5844,7 +5872,7 @@ function _resolveVideoDrawableForOverlay(ov, videoPath, currentTime = 0) {
     const start = parseFloat(ov.start || 0);
     const videoOffset = parseFloat(ov.video_start_offset || 0);
     const relTime = Math.max(0, currentTime - start) + videoOffset;
-    const isGif = String(videoPath).toLowerCase().endsWith('.gif');
+    const isGif = _isGifMediaPath(videoPath);
 
     if (ov.is_img_sequence && ov.sequence_frames && ov.sequence_frames.length > 0) {
         const fps = ov.fps || 30;
@@ -12791,6 +12819,7 @@ function _renderScrollTypewriterBody(ctx, ov, lines, textX, drawY, textW, lineHe
                     ctx.shadowBlur = 0;
                     ctx.strokeStyle = boxBorderC;
                     ctx.lineWidth = boxBorderW;
+                    ctx.lineJoin = 'round';
                     ctx.stroke();
                 }
                 ctx.restore();
@@ -12833,6 +12862,7 @@ function _renderScrollTypewriterBody(ctx, ov, lines, textX, drawY, textW, lineHe
                             ctx.shadowBlur = 0;
                             ctx.strokeStyle = boxBorderC;
                             ctx.lineWidth = boxBorderW;
+                            ctx.lineJoin = 'round';
                             ctx.stroke();
                         }
                     }
@@ -36880,6 +36910,8 @@ const ReelsOverlay = {
     drawLuxuryLightShowSticker,
     BUILTIN_DOVE_GIF_FILES,
     resolveBuiltinDoveGifMediaUrl,
+    isGifMediaPath: _isGifMediaPath,
+    isAnimatedStickerMediaPath: _isAnimatedStickerMediaPath,
     _applyOverlayInOutAnim,
     _applyStickerMatteKey,
     UNIVERSAL_MORPH_PAIRS,

@@ -101,7 +101,11 @@ async function main() {
     }
     console.log('Close the application to stop the development server.');
 
-    const env = { ...process.env, VITE_PORT: String(port) };
+    const env = {
+        ...process.env,
+        VITE_PORT: String(port),
+        VIDEOKIT_MANAGED_BY_DEV_RUNNER: '1',
+    };
     delete env.ELECTRON_RUN_AS_NODE;
 
     if (process.platform === 'win32') {
@@ -149,22 +153,33 @@ async function main() {
     }
 
     const electronBinary = require('electron');
-    electronChild = spawn(electronBinary, ['.'], {
-        cwd: ROOT,
-        env,
-        stdio: 'inherit',
-    });
+    const ELECTRON_HOT_RESTART_CODE = 75;
+    const spawnElectron = () => {
+        electronChild = spawn(electronBinary, ['.'], {
+            cwd: ROOT,
+            env,
+            stdio: 'inherit',
+        });
 
-    electronChild.once('exit', (code, signal) => {
-        cleanup();
-        if (typeof code === 'number') {
-            process.exit(code);
-        }
-        if (signal) {
-            process.exit(1);
-        }
-        process.exit(0);
-    });
+        electronChild.once('exit', (code, signal) => {
+            if (!cleaningUp && !viteExited && code === ELECTRON_HOT_RESTART_CODE) {
+                console.log('[Dev] Electron 主进程热重启中（保持 Vite 开发服务器在线）...');
+                setTimeout(() => {
+                    if (!cleaningUp && !viteExited) spawnElectron();
+                }, 250);
+                return;
+            }
+            cleanup();
+            if (typeof code === 'number') {
+                process.exit(code);
+            }
+            if (signal) {
+                process.exit(1);
+            }
+            process.exit(0);
+        });
+    };
+    spawnElectron();
 }
 
 module.exports = {

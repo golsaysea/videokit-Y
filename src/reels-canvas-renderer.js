@@ -10965,6 +10965,19 @@ class ReelsCanvasRenderer {
                     buildBoxPath(0);
                     ctx.fill();
                 }
+
+                // Independent outer border/stroke around subtitle background box (full / adaptive / connected)
+                const boxBorderW = Math.max(0, Number(s.box_border_width) || 0);
+                if (boxBorderW > 0) {
+                    ctx.save();
+                    ctx.globalAlpha = globalAlpha;
+                    ctx.strokeStyle = s.box_border_color || '#FFE600';
+                    ctx.lineWidth = boxBorderW;
+                    ctx.lineJoin = 'round';
+                    buildBoxPath(0);
+                    ctx.stroke();
+                    ctx.restore();
+                }
             }
             ctx.restore();
         }
@@ -11116,14 +11129,157 @@ class ReelsCanvasRenderer {
         let subCursorSize = fontSize;
         const phRenderedLineGeoms = [];
         let phSpotlightCenter = null;
+        let phLightPointSweep = null;
 
-        // ── 🇵🇭 菲律宾白光晕云团蒙版 / 聚光白晕球跟随蒙版 (蒙版颜色/大小/透明度面板可调) ──
+        // ── 🇵🇭 菲律宾白光晕云团蒙版 / 聚光白晕球 / 精致小光点划过显字 (蒙版颜色/大小/透明度面板可调) ──
         if (s.ph_halo_mask_enabled && !style?._ambient_text_final_pass) {
             const [hr, hg, hb] = this._parseColor(s.ph_halo_mask_color || '#FFFFFF');
             const haloAlpha = Math.max(0, Math.min(1, Number(s.ph_halo_mask_opacity ?? 88) / 100)) * globalAlpha;
-            const haloRadius = Math.max(60, Number(s.ph_halo_mask_radius) || 260);
+            const isLightPointSweep = s.ph_halo_mask_mode === 'light_point_sweep';
+            const haloRadius = Math.max(20, Number(s.ph_halo_mask_radius) || (isLightPointSweep ? 65 : 260));
             if (haloAlpha > 0.005) {
-                if (s.ph_halo_mask_mode === 'spotlight_follow') {
+                if (isLightPointSweep) {
+                    // Collect exact per-word coordinates across visible lines for continuous left->right light-point glide
+                    const wordSpots = [];
+                    let scanCounter = 0;
+                    for (let li = 0; li < visibleLines.length; li++) {
+                        const lWords = visibleLines[li].split(/\s+/).filter(Boolean);
+                        const lScale = lineScales[li] || 1.0;
+                        const lW = lineWidths[li] * lScale;
+                        const effLW = (actualLineWidths[li] != null && actualLineWidths[li] > lineWidths[li]) ? actualLineWidths[li] : lW;
+                        const xSt = computeAlignedLineX(li, effLW);
+                        const ly = startY + (lineTextTopOffsets[li] || 0);
+                        let lx = textDirection === 'rtl' ? xSt + effLW : xSt;
+                        for (const lwStr of lWords) {
+                            const wPx = this._measureTextWithSpacing(ctx, lwStr, letterSpacing) * lScale;
+                            const wTiming = resolvedWordTimings[scanCounter] || { start: segStart, end: segEnd };
+                            const leftX = textDirection === 'rtl' ? (lx - wPx) : lx;
+                            const rightX = textDirection === 'rtl' ? lx : (lx + wPx);
+                            wordSpots.push({
+                                wordIdx: scanCounter,
+                                lineIdx: li,
+                                startX: textDirection === 'rtl' ? rightX : leftX,
+                                endX: textDirection === 'rtl' ? leftX : rightX,
+                                leftX,
+                                rightX,
+                                width: wPx,
+                                centerY: ly + (lineH * lScale) * 0.52,
+                                start: wTiming.start,
+                                end: Math.max(wTiming.start + 0.05, wTiming.end),
+                            });
+                            const rGap = this._computeRandomWordSpacing(s, scanCounter, segStart, wTiming.start);
+                            const adv = wPx + (safeBaseSpaceW_ + rGap) * lScale;
+                            lx += textDirection === 'rtl' ? -adv : adv;
+                            scanCounter++;
+                        }
+                    }
+
+                    if (wordSpots.length > 0) {
+                        const sweepDir = textDirection === 'rtl' ? -1 : 1;
+                        let spX = wordSpots[0].startX;
+                        let spY = wordSpots[0].centerY;
+                        let activeLineIdx = wordSpots[0].lineIdx;
+                        let orbAlpha = haloAlpha;
+                        let doneAll = false;
+
+                        if (currentTime == null) {
+                            const previewIdx = Math.min(wordSpots.length - 1, Math.floor(wordSpots.length * 0.65));
+                            const spot = wordSpots[previewIdx];
+                            spX = spot.endX;
+                            spY = spot.centerY;
+                            activeLineIdx = spot.lineIdx;
+                            orbAlpha = haloAlpha;
+                        } else {
+                            let hitIdx = -1;
+                            for (let k = wordSpots.length - 1; k >= 0; k--) {
+                                if (currentTime >= wordSpots[k].start - 1e-6) {
+                                    hitIdx = k;
+                                    break;
+                                }
+                            }
+                            if (hitIdx < 0) {
+                                const first = wordSpots[0];
+                                const preLead = Math.max(0, 1 - (first.start - currentTime) / 0.14);
+                                spX = first.startX;
+                                spY = first.centerY;
+                                activeLineIdx = first.lineIdx;
+                                orbAlpha = haloAlpha * preLead;
+                            } else {
+                                const spot = wordSpots[hitIdx];
+                                const nextSpot = wordSpots[hitIdx + 1] || null;
+                                if (currentTime <= spot.end) {
+                                    const frac = Math.max(0.06, Math.min(1, (currentTime - spot.start) / Math.max(0.05, spot.end - spot.start)));
+                                    spX = spot.startX + (spot.endX - spot.startX) * frac;
+                                    spY = spot.centerY;
+                                    activeLineIdx = spot.lineIdx;
+                                    orbAlpha = haloAlpha;
+                                } else if (nextSpot && nextSpot.lineIdx === spot.lineIdx && nextSpot.start > spot.end) {
+                                    const gapFrac = Math.max(0, Math.min(1, (currentTime - spot.end) / Math.max(0.04, nextSpot.start - spot.end)));
+                                    spX = spot.endX + (nextSpot.startX - spot.endX) * gapFrac;
+                                    spY = spot.centerY;
+                                    activeLineIdx = spot.lineIdx;
+                                    orbAlpha = haloAlpha * 0.94;
+                                } else if (nextSpot && nextSpot.lineIdx !== spot.lineIdx) {
+                                    const lineGap = Math.max(0.05, nextSpot.start - spot.end);
+                                    const elapsed = currentTime - spot.end;
+                                    if (elapsed < lineGap * 0.65) {
+                                        const tOut = Math.min(1, elapsed / Math.max(0.05, lineGap * 0.65));
+                                        spX = spot.endX + sweepDir * haloRadius * 0.35 * tOut;
+                                        spY = spot.centerY;
+                                        activeLineIdx = spot.lineIdx;
+                                        orbAlpha = haloAlpha * (1 - tOut * 0.65);
+                                    } else {
+                                        const tIn = Math.min(1, (elapsed - lineGap * 0.65) / Math.max(0.05, lineGap * 0.35));
+                                        spX = nextSpot.startX;
+                                        spY = nextSpot.centerY;
+                                        activeLineIdx = nextSpot.lineIdx;
+                                        orbAlpha = haloAlpha * (0.35 + 0.65 * tIn);
+                                    }
+                                } else {
+                                    const after = currentTime - spot.end;
+                                    const fadeDur = 0.36;
+                                    const fadeP = Math.max(0, 1 - after / fadeDur);
+                                    const drift = Math.min(1, after / fadeDur) * haloRadius * 0.55 * sweepDir;
+                                    spX = spot.endX + drift;
+                                    spY = spot.centerY;
+                                    activeLineIdx = spot.lineIdx;
+                                    orbAlpha = haloAlpha * fadeP;
+                                    doneAll = after >= fadeDur;
+                                }
+                            }
+                        }
+
+                        phLightPointSweep = {
+                            spX,
+                            spY,
+                            activeLineIdx,
+                            orbAlpha,
+                            doneAll,
+                            radius: haloRadius,
+                            dir: sweepDir,
+                            rgb: [hr, hg, hb],
+                        };
+
+                        // Layer 1 (behind text): tight localized soft halo strictly hugging the moving light-point (no screen-wide fog!)
+                        if (orbAlpha > 0.01) {
+                            const backRx = haloRadius * 1.15;
+                            const backRy = haloRadius * 0.62;
+                            const backCx = spX - sweepDir * haloRadius * 0.22;
+                            ctx.save();
+                            ctx.translate(backCx, spY);
+                            ctx.scale(backRx / haloRadius, backRy / haloRadius);
+                            const lpBack = ctx.createRadialGradient(0, 0, 0, 0, 0, haloRadius);
+                            lpBack.addColorStop(0, `rgba(${hr}, ${hg}, ${hb}, ${(orbAlpha * 0.52).toFixed(3)})`);
+                            lpBack.addColorStop(0.45, `rgba(${hr}, ${hg}, ${hb}, ${(orbAlpha * 0.18).toFixed(3)})`);
+                            lpBack.addColorStop(1, `rgba(${hr}, ${hg}, ${hb}, 0)`);
+                            ctx.fillStyle = lpBack;
+                            ctx.beginPath();
+                            ctx.arc(0, 0, haloRadius, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.restore();
+                        }
+                    }
+                } else if (s.ph_halo_mask_mode === 'spotlight_follow') {
                     // Pre-locate active spoken/revealed word center so the spotlight ball glides smoothly with speech
                     let targetWIdx = activeSpokenIdx >= 0 ? activeSpokenIdx : 0;
                     if (currentTime != null && activeSpokenIdx < 0) {
@@ -11423,15 +11579,18 @@ class ReelsCanvasRenderer {
                     if (s.dynamic_box_stroke) {
                         ctx.strokeStyle = dynColor;
                         ctx.lineWidth = s.dynamic_box_stroke_width || 3;
+                        ctx.lineJoin = 'round';
                         ctx.stroke();
                     } else {
                         ctx.fillStyle = dynColor;
                         ctx.fill();
-                        const extBorderW = Number(s.dynamic_box_border_width) || 0;
+                        const extBorderW = Math.max(0, Number(s.dynamic_box_border_width) || 0);
                         if (extBorderW > 0) {
                             ctx.shadowBlur = 0;
-                            ctx.strokeStyle = s.dynamic_box_border_color || '#FFFFFF';
+                            ctx.globalAlpha = globalAlpha * lineAlpha;
+                            ctx.strokeStyle = s.dynamic_box_border_color || '#FFE600';
                             ctx.lineWidth = extBorderW;
+                            ctx.lineJoin = 'round';
                             ctx.stroke();
                         }
                     }
@@ -11452,9 +11611,46 @@ class ReelsCanvasRenderer {
                     : wordStart;
                 let wordOpacity = lineAlpha;
                 let phWordBlurPx = 0;
+                let phLightSweepPartial = null;
                 const phCfgBlur = Math.max(0, Number(s.ph_unread_blur_px) || 0);
                 if (s.only_show_active_word && currentTime != null && !isWordActive) {
                     wordOpacity = 0.0;
+                } else if (phLightPointSweep && currentTime != null) {
+                    if (phLightPointSweep.doneAll || i < phLightPointSweep.activeLineIdx) {
+                        wordOpacity = lineAlpha;
+                    } else if (i > phLightPointSweep.activeLineIdx) {
+                        wordOpacity = 0.0;
+                    } else {
+                        const lpFeather = Math.max(24, phLightPointSweep.radius * 0.85);
+                        const wordLeftPx = drawX;
+                        const wordRightPx = drawX + wordW * lineScale;
+                        if (textDirection === 'rtl') {
+                            if (wordLeftPx >= phLightPointSweep.spX + lpFeather * 0.25) {
+                                wordOpacity = lineAlpha;
+                            } else if (wordRightPx <= phLightPointSweep.spX - lpFeather * 0.55) {
+                                wordOpacity = 0.0;
+                            } else {
+                                phLightSweepPartial = {
+                                    clipX: phLightPointSweep.spX - lpFeather * 0.12,
+                                    clipW: Math.max(4, (wordRightPx + 40) - (phLightPointSweep.spX - lpFeather * 0.12)),
+                                    isRtl: true,
+                                };
+                            }
+                        } else {
+                            if (wordRightPx <= phLightPointSweep.spX - lpFeather * 0.25) {
+                                wordOpacity = lineAlpha;
+                            } else if (wordLeftPx >= phLightPointSweep.spX + lpFeather * 0.55) {
+                                wordOpacity = 0.0;
+                            } else {
+                                const clipLeft = wordLeftPx - 40;
+                                phLightSweepPartial = {
+                                    clipX: clipLeft,
+                                    clipW: Math.max(4, (phLightPointSweep.spX + lpFeather * 0.12) - clipLeft),
+                                    isRtl: false,
+                                };
+                            }
+                        }
+                    }
                 } else if (s.ph_halo_mask_enabled && s.ph_halo_mask_mode === 'spotlight_follow' && currentTime != null) {
                     if (currentTime < effectiveWordGateStart) {
                         wordOpacity = 0.0;
@@ -11751,7 +11947,14 @@ class ReelsCanvasRenderer {
                         );
                     };
 
-                    if (zoomTwActivePop) {
+                    if (phLightSweepPartial) {
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.rect(phLightSweepPartial.clipX, textDrawY - fontSize * 0.8, phLightSweepPartial.clipW, fontSize * 2.8);
+                        ctx.clip();
+                        drawTextSpan(wordStr, textDrawX, wordColor, wordStrokeColor);
+                        ctx.restore();
+                    } else if (zoomTwActivePop) {
                         const revealedColor = s.tw_revealed_color || textColor;
                         const revealedStroke = s.tw_revealed_stroke_color || outlineColor;
                         let activeX = textDrawX;
@@ -12075,6 +12278,71 @@ class ReelsCanvasRenderer {
             for (const runFillPass of deferredFillPasses) {
                 runFillPass();
             }
+        }
+
+        // Layer 2 (on top of text reveal frontier): Compact luminous light point + comet wake + 4-point star glint
+        if (phLightPointSweep && phLightPointSweep.orbAlpha > 0.01) {
+            const { spX, spY, orbAlpha, radius: lpR, dir: lpDir, rgb } = phLightPointSweep;
+            const [hr, hg, hb] = rgb;
+            const glintPulse = 0.84 + 0.16 * Math.sin((Number(currentTime) || 0) * 14);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+
+            // 1. Delicate trailing horizontal comet tail
+            ctx.save();
+            ctx.translate(spX - lpDir * lpR * 0.30, spY);
+            ctx.scale(1.18, 0.34);
+            const tailGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, lpR);
+            tailGrad.addColorStop(0, `rgba(${hr}, ${hg}, ${hb}, ${(orbAlpha * 0.55).toFixed(3)})`);
+            tailGrad.addColorStop(0.50, `rgba(${hr}, ${hg}, ${hb}, ${(orbAlpha * 0.18).toFixed(3)})`);
+            tailGrad.addColorStop(1, `rgba(${hr}, ${hg}, ${hb}, 0)`);
+            ctx.fillStyle = tailGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, lpR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 2. Compact radiant orb around the light point
+            const orbGrad = ctx.createRadialGradient(spX, spY, 0, spX, spY, lpR * 0.62);
+            orbGrad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(1, orbAlpha * 0.98).toFixed(3)})`);
+            orbGrad.addColorStop(0.28, `rgba(${hr}, ${hg}, ${hb}, ${(orbAlpha * 0.72).toFixed(3)})`);
+            orbGrad.addColorStop(0.65, `rgba(${hr}, ${hg}, ${hb}, ${(orbAlpha * 0.22).toFixed(3)})`);
+            orbGrad.addColorStop(1, `rgba(${hr}, ${hg}, ${hb}, 0)`);
+            ctx.fillStyle = orbGrad;
+            ctx.beginPath();
+            ctx.arc(spX, spY, lpR * 0.62, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 3. Delicate 4-point optical star glint (horizontal + shorter vertical flare)
+            const hLen = lpR * 0.92 * glintPulse;
+            const vLen = lpR * 0.52 * glintPulse;
+            const flareH = ctx.createLinearGradient(spX - hLen, spY, spX + hLen, spY);
+            flareH.addColorStop(0, `rgba(${hr}, ${hg}, ${hb}, 0)`);
+            flareH.addColorStop(0.5, `rgba(255, 255, 255, ${(orbAlpha * 0.88).toFixed(3)})`);
+            flareH.addColorStop(1, `rgba(${hr}, ${hg}, ${hb}, 0)`);
+            ctx.fillStyle = flareH;
+            ctx.save();
+            ctx.translate(spX, spY);
+            ctx.scale(Math.max(1, hLen), Math.max(1.8, lpR * 0.065));
+            ctx.beginPath();
+            ctx.arc(0, 0, 1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            const flareV = ctx.createLinearGradient(spX, spY - vLen, spX, spY + vLen);
+            flareV.addColorStop(0, `rgba(${hr}, ${hg}, ${hb}, 0)`);
+            flareV.addColorStop(0.5, `rgba(255, 255, 255, ${(orbAlpha * 0.78).toFixed(3)})`);
+            flareV.addColorStop(1, `rgba(${hr}, ${hg}, ${hb}, 0)`);
+            ctx.fillStyle = flareV;
+            ctx.save();
+            ctx.translate(spX, spY);
+            ctx.scale(Math.max(1.6, lpR * 0.055), Math.max(1, vLen));
+            ctx.beginPath();
+            ctx.arc(0, 0, 1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.restore();
         }
 
         // ── 🇵🇭 菲律宾逐行跟随小图标 (读到哪一行，小圣诞树🎄/红玫瑰🌹/十字架就跳到哪一行 PH-09 / PH-16) ──
@@ -14869,6 +15137,14 @@ class ReelsCanvasRenderer {
 
                 ctx.fillStyle = bgColor;
                 ctx.fill();
+                const fpBoxBorderW = Math.max(0, Number(s.box_border_width) || 0);
+                if (fpBoxBorderW > 0) {
+                    ctx.globalAlpha = 1;
+                    ctx.strokeStyle = s.box_border_color || '#FFE600';
+                    ctx.lineWidth = fpBoxBorderW;
+                    ctx.lineJoin = 'round';
+                    ctx.stroke();
+                }
                 ctx.restore();
             }
         }
@@ -15236,6 +15512,14 @@ class ReelsCanvasRenderer {
                 const rad = (s.box_radius || 12) * group.scale;
                 this._roundRect(ctx, bx, by, bw, bh, rad);
                 ctx.fill();
+                const popBoxBorderW = Math.max(0, Number(s.box_border_width) || 0) * group.scale;
+                if (popBoxBorderW > 0) {
+                    ctx.globalAlpha = 1;
+                    ctx.strokeStyle = s.box_border_color || '#FFE600';
+                    ctx.lineWidth = popBoxBorderW;
+                    ctx.lineJoin = 'round';
+                    ctx.stroke();
+                }
                 ctx.restore();
             }
 
@@ -16131,6 +16415,7 @@ class ReelsCanvasRenderer {
                 ctx.save();
                 ctx.globalAlpha *= bgAlpha;
                 ctx.fillStyle = s.color_bg || '#000000';
+                const mixedBoxBorderW = Math.max(0, Number(s.box_border_width) || 0);
                 for (let bi = 0; bi < rowBoxes.length; bi++) {
                     const rb = rowBoxes[bi];
                     const drawW = wipedRowWidths[bi] || 0;
@@ -16138,8 +16423,26 @@ class ReelsCanvasRenderer {
                     if (bgRad > 0) {
                         this._roundRect(ctx, rb.x, rb.y, drawW, rb.h, Math.min(bgRad, drawW / 2, rb.h / 2));
                         ctx.fill();
+                        if (mixedBoxBorderW > 0) {
+                            ctx.save();
+                            ctx.globalAlpha = baseAlpha * groupOutAlpha;
+                            ctx.strokeStyle = s.box_border_color || '#FFE600';
+                            ctx.lineWidth = mixedBoxBorderW;
+                            ctx.lineJoin = 'round';
+                            ctx.stroke();
+                            ctx.restore();
+                        }
                     } else {
                         ctx.fillRect(rb.x, rb.y, drawW, rb.h);
+                        if (mixedBoxBorderW > 0) {
+                            ctx.save();
+                            ctx.globalAlpha = baseAlpha * groupOutAlpha;
+                            ctx.strokeStyle = s.box_border_color || '#FFE600';
+                            ctx.lineWidth = mixedBoxBorderW;
+                            ctx.lineJoin = 'round';
+                            ctx.strokeRect(rb.x, rb.y, drawW, rb.h);
+                            ctx.restore();
+                        }
                     }
                 }
                 ctx.restore();
@@ -16419,8 +16722,15 @@ class ReelsCanvasRenderer {
             // Optional dynamic word box when enabled
             if (isCurrentSpoken && s.dynamic_box && typeof this._roundRect === 'function' && typeof ctx.fill === 'function') {
                 const dynPad = (Number(s.high_padding) || 6) * sizeRatio;
+                const dynFillColor = s.color_high_bg || '#FFD700';
+                const dynGlow = Math.max(0, Number(s.dynamic_box_glow_blur) || 0) * sizeRatio;
+                const prevAlpha = ctx.globalAlpha;
                 ctx.save();
                 ctx.globalAlpha *= (Number(s.opacity_high_bg ?? 200) / 255);
+                if (dynGlow > 0) {
+                    ctx.shadowColor = dynFillColor;
+                    ctx.shadowBlur = dynGlow;
+                }
                 this._roundRect(
                     ctx,
                     item.x - dynPad,
@@ -16430,12 +16740,22 @@ class ReelsCanvasRenderer {
                     Number(s.dynamic_radius) || 6
                 );
                 if (s.dynamic_box_stroke && typeof ctx.stroke === 'function') {
-                    ctx.strokeStyle = s.color_high_bg || '#FFD700';
+                    ctx.strokeStyle = dynFillColor;
                     ctx.lineWidth = Number(s.dynamic_box_stroke_width) || 2;
+                    ctx.lineJoin = 'round';
                     ctx.stroke();
                 } else {
-                    ctx.fillStyle = s.color_high_bg || '#FFD700';
+                    ctx.fillStyle = dynFillColor;
                     ctx.fill();
+                    const extBorderW = Math.max(0, Number(s.dynamic_box_border_width) || 0) * sizeRatio;
+                    if (extBorderW > 0 && typeof ctx.stroke === 'function') {
+                        ctx.shadowBlur = 0;
+                        ctx.globalAlpha = prevAlpha;
+                        ctx.strokeStyle = s.dynamic_box_border_color || '#FFE600';
+                        ctx.lineWidth = extBorderW;
+                        ctx.lineJoin = 'round';
+                        ctx.stroke();
+                    }
                 }
                 ctx.restore();
             }
@@ -18370,10 +18690,19 @@ class ReelsCanvasRenderer {
 
         if (s.use_box) {
             ctx.save();
+            const preAlpha = ctx.globalAlpha;
             ctx.fillStyle = s.color_bg || '#000000';
             ctx.globalAlpha *= (s.opacity_bg ?? 180) / 255;
             this._roundRect(ctx, bx, by, boxW, boxH, (s.box_radius || 10) * scale);
             ctx.fill();
+            const swBoxBorderW = Math.max(0, Number(s.box_border_width) || 0) * scale;
+            if (swBoxBorderW > 0) {
+                ctx.globalAlpha = preAlpha;
+                ctx.strokeStyle = s.box_border_color || '#FFE600';
+                ctx.lineWidth = swBoxBorderW;
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+            }
             ctx.restore();
         }
 

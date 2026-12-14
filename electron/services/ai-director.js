@@ -39,6 +39,182 @@ const AUDIO_EXTS = new Set(['.mp3', '.wav', '.m4a', '.aac', '.flac', '.ogg']);
 
 const AI_HANDOFF_FOLDER_NAME = '🤖 AI助手交片待审';
 
+const ASPECT_RATIO_PRESETS = Object.freeze({
+    '9:16': { key: '9:16', label: '9:16 竖屏 (1080×1920)', width: 1080, height: 1920, thumbW: 270, thumbH: 480 },
+    '16:9': { key: '16:9', label: '16:9 横屏 (1920×1080)', width: 1920, height: 1080, thumbW: 480, thumbH: 270 },
+    '1:1':  { key: '1:1',  label: '1:1 正方 (1080×1080)',  width: 1080, height: 1080, thumbW: 360, thumbH: 360 },
+    '4:5':  { key: '4:5',  label: '4:5 竖方 (1080×1350)',  width: 1080, height: 1350, thumbW: 320, thumbH: 400 },
+});
+
+function detectAspectRatioFromText(rawText) {
+    const s = String(rawText || '').trim().toLowerCase();
+    if (!s) return '';
+    if (/(?:16\s*[:：x×/]\s*9|1920\s*[x×]\s*1080|1280\s*[x×]\s*720|横屏|宽屏|youtube\s*横|横版)/.test(s)) return '16:9';
+    if (/(?:1\s*[:：x×/]\s*1|1080\s*[x×]\s*1080|720\s*[x×]\s*720|正方|方形|方屏|方图)/.test(s)) return '1:1';
+    if (/(?:4\s*[:：x×/]\s*5|1080\s*[x×]\s*1350|800\s*[x×]\s*1000|竖方)/.test(s)) return '4:5';
+    if (/(?:9\s*[:：x×/]\s*16|1080\s*[x×]\s*1920|720\s*[x×]\s*1280|竖屏|竖版)/.test(s)) return '9:16';
+    return '';
+}
+
+function resolveAspectRatioSpec(aspectRatio = '', targetWidth = 0, targetHeight = 0) {
+    const rawKey = String(aspectRatio || '').trim().replace('：', ':');
+    if (ASPECT_RATIO_PRESETS[rawKey]) return ASPECT_RATIO_PRESETS[rawKey];
+    const detected = detectAspectRatioFromText(rawKey);
+    if (detected && ASPECT_RATIO_PRESETS[detected]) return ASPECT_RATIO_PRESETS[detected];
+
+    const w = Number(targetWidth) || 0;
+    const h = Number(targetHeight) || 0;
+    if (w > 0 && h > 0) {
+        if (w === 1920 && h === 1080) return ASPECT_RATIO_PRESETS['16:9'];
+        if (w === 1080 && h === 1080) return ASPECT_RATIO_PRESETS['1:1'];
+        if (w === 1080 && h === 1350) return ASPECT_RATIO_PRESETS['4:5'];
+        if (w === 1080 && h === 1920) return ASPECT_RATIO_PRESETS['9:16'];
+        const even = n => Math.max(2, Math.round(n) % 2 === 0 ? Math.round(n) : Math.round(n) + 1);
+        const rw = even(w);
+        const rh = even(h);
+        const isLand = rw > rh * 1.15;
+        const isSq = !isLand && Math.abs(rw - rh) <= Math.max(rw, rh) * 0.14;
+        const key = isLand ? '16:9' : (isSq ? '1:1' : (rh / rw < 1.45 ? '4:5' : '9:16'));
+        const maxSide = 480;
+        const scale = Math.min(maxSide / rw, maxSide / rh);
+        return {
+            key,
+            label: `${key} (${rw}×${rh})`,
+            width: rw,
+            height: rh,
+            thumbW: even(Math.max(180, rw * scale)),
+            thumbH: even(Math.max(180, rh * scale)),
+        };
+    }
+    return ASPECT_RATIO_PRESETS['9:16'];
+}
+
+/**
+ * Adapt a single AI Director task's overlays & T-subtitles to the target aspect ratio
+ * (`9:16`, `16:9`, `1:1`, `4:5`) while keeping fonts readable and idempotent across switches.
+ */
+function adaptTaskLayoutForAspect(task, aspectSpecOrKey, opts = {}) {
+    if (!task || typeof task !== 'object') return task;
+    const spec = (aspectSpecOrKey && typeof aspectSpecOrKey === 'object' && aspectSpecOrKey.width)
+        ? aspectSpecOrKey
+        : resolveAspectRatioSpec(aspectSpecOrKey, task.targetWidth, task.targetHeight);
+    const prevKey = task.aspectRatio || (Number(task.targetWidth) > Number(task.targetHeight) ? '16:9' : (Number(task.targetWidth) === Number(task.targetHeight) && Number(task.targetWidth) > 0 ? '1:1' : '9:16'));
+
+    const tw = spec.width;
+    const th = spec.height;
+    const isLandscape = tw > th * 1.15;
+    const isSquare = !isLandscape && Math.abs(tw - th) <= Math.max(tw, th) * 0.14;
+    const isCompactPortrait = !isLandscape && !isSquare && (th / Math.max(1, tw) < 1.45);
+    const shouldReflowPortrait = Boolean(opts.forceReflow) || prevKey !== '9:16';
+
+    task.targetWidth = tw;
+    task.targetHeight = th;
+    task.aspectRatio = spec.key;
+    if (task._aiDirectorMeta) {
+        task._aiDirectorMeta.aspectRatio = spec.key;
+        task._aiDirectorMeta.targetWidth = tw;
+        task._aiDirectorMeta.targetHeight = th;
+    }
+
+    if (Array.isArray(task.overlays)) {
+        for (const ov of task.overlays) {
+            if (!ov || typeof ov !== 'object') continue;
+            if (ov.type === 'scroll') {
+                if (!ov._baseFontSize) ov._baseFontSize = Number(ov.fontsize) || 46;
+                const baseFs = Number(ov._baseFontSize) || 46;
+                if (isLandscape) {
+                    ov.x = Math.round(tw * 0.10);
+                    ov.w = Math.round(tw * 0.80);
+                    ov.y = Math.round(th * 0.11);
+                    ov.h = Math.round(th * 0.78);
+                    ov.text_width = Math.round(ov.w * 0.88);
+                    ov.fontsize = Math.max(28, Math.min(58, Math.round(baseFs * 0.90)));
+                } else if (isSquare) {
+                    ov.x = Math.round(tw * 0.06);
+                    ov.w = Math.round(tw * 0.88);
+                    ov.y = Math.round(th * 0.12);
+                    ov.h = Math.round(th * 0.76);
+                    ov.text_width = Math.round(ov.w * 0.88);
+                    ov.fontsize = Math.max(26, Math.min(54, Math.round(baseFs * 0.88)));
+                } else if (isCompactPortrait) {
+                    ov.x = Math.round(tw * 0.06);
+                    ov.w = Math.round(tw * 0.88);
+                    ov.y = ov.scroll_fixed_display ? Math.round(th * 0.34) : Math.round(th * 0.18);
+                    ov.h = ov.scroll_fixed_display ? Math.round(th * 0.50) : Math.round(th * 0.64);
+                    ov.text_width = Math.round(ov.w * 0.86);
+                    ov.fontsize = Math.max(28, Math.min(56, Math.round(baseFs * 0.92)));
+                } else if (shouldReflowPortrait || (Number(ov.x || 0) + Number(ov.w || 0) > tw - 36) || (Number(ov.y || 0) + Number(ov.h || 0) > th - 40)) {
+                    ov.x = Math.round(tw * 0.055);
+                    ov.w = Math.round(tw * 0.89);
+                    ov.y = ov.scroll_fixed_display ? Math.round(th * 0.44) : Math.round(th * 0.25);
+                    ov.h = ov.scroll_fixed_display ? Math.round(th * 0.42) : Math.round(th * 0.56);
+                    ov.text_width = Math.round(ov.w * 0.86);
+                    ov.fontsize = baseFs;
+                }
+                if (ov.scroll_from_y != null && !ov.scroll_fixed_display && (isLandscape || isSquare || isCompactPortrait || shouldReflowPortrait)) {
+                    ov.scroll_from_y = Math.round(ov.y + ov.h * 0.82);
+                }
+            } else if (ov.type === 'textcard') {
+                if (!ov._baseTitleFontSize) ov._baseTitleFontSize = Number(ov.title_fontsize) || 64;
+                if (!ov._baseBodyFontSize) ov._baseBodyFontSize = Number(ov.body_fontsize) || 40;
+                const baseTfs = Number(ov._baseTitleFontSize) || 64;
+                const baseBfs = Number(ov._baseBodyFontSize) || 40;
+                if (isLandscape) {
+                    ov.x = Math.round(tw * 0.12);
+                    ov.w = Math.round(tw * 0.76);
+                    ov.y = Math.round(th * 0.12);
+                    ov.max_height = Math.round(th * 0.78);
+                    ov.title_fontsize = Math.max(32, Math.min(62, Math.round(baseTfs * 0.82)));
+                    ov.body_fontsize = Math.max(24, Math.min(44, Math.round(baseBfs * 0.84)));
+                } else if (isSquare) {
+                    ov.x = Math.round(tw * 0.08);
+                    ov.w = Math.round(tw * 0.84);
+                    ov.y = Math.round(th * 0.12);
+                    ov.max_height = Math.round(th * 0.78);
+                    ov.title_fontsize = Math.max(30, Math.min(58, Math.round(baseTfs * 0.80)));
+                    ov.body_fontsize = Math.max(22, Math.min(40, Math.round(baseBfs * 0.82)));
+                } else if (isCompactPortrait) {
+                    ov.x = Math.round(tw * 0.07);
+                    ov.w = Math.round(tw * 0.86);
+                    ov.y = Math.round(th * 0.14);
+                    ov.max_height = Math.round(th * 0.74);
+                    ov.title_fontsize = Math.max(34, Math.min(62, Math.round(baseTfs * 0.88)));
+                    ov.body_fontsize = Math.max(24, Math.min(42, Math.round(baseBfs * 0.90)));
+                } else if (shouldReflowPortrait) {
+                    ov.x = ov.title_align === 'left' ? 72 : 84;
+                    ov.w = ov.title_align === 'left' ? 936 : 912;
+                    ov.y = 260;
+                    ov.max_height = 1420;
+                    ov.title_fontsize = baseTfs;
+                    ov.body_fontsize = baseBfs;
+                }
+            }
+        }
+    }
+
+    if (task.subtitleStyle && typeof task.subtitleStyle === 'object') {
+        const st = task.subtitleStyle;
+        if (!st._baseFontSize) st._baseFontSize = Number(st.fontsize) || 72;
+        const baseSubFs = Number(st._baseFontSize) || 72;
+        if (isLandscape) {
+            st.fontsize = Math.max(36, Math.min(64, Math.round(baseSubFs * 0.84)));
+            st.wrap_width_percent = 86;
+            st.pos_y = Math.max(0.22, Math.min(0.78, Number(st.pos_y ?? 0.58)));
+        } else if (isSquare) {
+            st.fontsize = Math.max(34, Math.min(60, Math.round(baseSubFs * 0.82)));
+            st.wrap_width_percent = 86;
+            st.pos_y = Math.max(0.22, Math.min(0.78, Number(st.pos_y ?? 0.58)));
+        } else if (isCompactPortrait) {
+            st.fontsize = Math.max(36, Math.min(66, Math.round(baseSubFs * 0.90)));
+            st.wrap_width_percent = 86;
+            st.pos_y = Math.max(0.22, Math.min(0.78, Number(st.pos_y ?? 0.58)));
+        } else if (shouldReflowPortrait) {
+            st.fontsize = baseSubFs;
+        }
+    }
+    return task;
+}
+
 const NORTH_AMERICAN_EDGE_VOICES = Object.freeze([
     { id: 'edge:en-US-AndrewMultilingualNeural', label: 'Andrew (温暖牧师男声)', tone: 'pastor_warm' },
     { id: 'edge:en-US-AvaMultilingualNeural', label: 'Ava (治愈祈祷女声)', tone: 'gentle_female' },
@@ -559,6 +735,22 @@ const PRAYER_STYLE_RECIPES = Object.freeze([
             border_width: 6,
         },
     },
+    // ━━━ Family 5: 📚 团队平铺祈祷模板库 (34套 Batch-Reels 同款: 01~14 & 57~76 → ov-63..ov-96) ━━━
+    ...(Array.isArray(presetsInit.TEAM_FLAT_PRAYER_SPECS) ? presetsInit.TEAM_FLAT_PRAYER_SPECS.map((spec) => ({
+        id: spec.recipeId,
+        name: spec.fullName,
+        family: 'team_flat_prayer_card',
+        familyLabel: `团队平铺·${spec.styleKind}`,
+        suitableBrightness: spec.suitableBrightness || 'bright_safe',
+        isFixedQuote: true,
+        overlayPresetId: spec.presetId,
+        brNumber: spec.brNumber,
+        alias: spec.alias,
+        shortName: spec.shortName,
+        styleKind: spec.styleKind,
+        palette: spec.palette,
+        moodTags: spec.moodTags || [],
+    })) : []),
 ]);
 
 /**
@@ -721,12 +913,15 @@ async function probeMaterialVisualProfile(filePath, options = {}) {
             }
 
             if (options.includeThumbnail !== false) {
+                const thumbSpec = resolveAspectRatioSpec(options.aspectRatio, options.targetWidth, options.targetHeight);
+                const tW = thumbSpec.thumbW || 270;
+                const tH = thumbSpec.thumbH || 480;
                 await ffmpegService.runCommand('ffmpeg', [
                     '-y', '-hide_banner', '-loglevel', 'error',
                     ...seekArgs,
                     '-i', absPath,
                     '-frames:v', '1',
-                    '-vf', 'scale=270:480:force_original_aspect_ratio=increase,crop=270:480',
+                    '-vf', `scale=${tW}:${tH}:force_original_aspect_ratio=increase,crop=${tW}:${tH}`,
                     '-q:v', '6',
                     jpgPath,
                 ], { timeout: 12000 });
@@ -881,6 +1076,9 @@ async function scanMaterials(options = {}) {
         const prof = await probeMaterialVisualProfile(fp, {
             includeThumbnail: options.includeThumbnail !== false,
             skipFfmpegVisual: options.skipFfmpegVisual === true,
+            aspectRatio: options.aspectRatio,
+            targetWidth: options.targetWidth,
+            targetHeight: options.targetHeight,
         });
         profileMap.set(fp, prof);
     });
@@ -908,15 +1106,137 @@ async function scanMaterials(options = {}) {
 }
 
 /**
+ * List & search all 34 built-in Team Flat-Prayer Templates (Batch-Reels style: 01~14 & 57~76)
+ * so external AI assistants (MCP / HTTP) and built-in AI Director can discover & select them by number, name, or style.
+ */
+function listTeamFlatTemplates(filter = {}) {
+    const specs = Array.isArray(presetsInit.TEAM_FLAT_PRAYER_SPECS) ? presetsInit.TEAM_FLAT_PRAYER_SPECS : [];
+    const q = String(filter?.query || '').trim().toLowerCase();
+    const styleKind = String(filter?.styleKind || '').trim();
+    const brNumber = String(filter?.brNumber || '').trim().replace(/^0+/, '');
+    const filtered = specs.filter((s) => {
+        if (styleKind && s.styleKind !== styleKind) return false;
+        if (brNumber && s.brNumber.replace(/^0+/, '') !== brNumber) return false;
+        if (q) {
+            const hay = `${s.brNumber} ${s.alias} ${s.presetId} ${s.recipeId} ${s.shortName} ${s.fullName} ${s.styleKind} ${s.palette} ${(s.moodTags || []).join(' ')}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+        }
+        return true;
+    });
+    return {
+        total: specs.length,
+        matched: filtered.length,
+        styleKinds: ['圆角包字', '四方条', '渐变', '纯字', '蒙版'],
+        aiDesignPrompt: presetsInit.AI_TEMPLATE_DESIGN_PROMPT || '',
+        templates: filtered.map((s) => ({
+            brNumber: s.brNumber,
+            presetId: s.presetId,
+            alias: s.alias,
+            recipeId: s.recipeId,
+            shortName: s.shortName,
+            fullName: s.fullName,
+            styleKind: s.styleKind,
+            align: s.align,
+            palette: s.palette,
+            moodTags: s.moodTags || [],
+        })),
+    };
+}
+
+/**
+ * Resolve an array of user/AI-supplied template identifiers (e.g. ["01", "br-05", "ov-63", "墨绿书卷", "recipe-team-69"])
+ * into concrete style recipes from PRAYER_STYLE_RECIPES or learned AI styles.
+ */
+function resolveExplicitTemplateRecipes(templateIds = []) {
+    const rawList = Array.isArray(templateIds) ? templateIds : (templateIds ? [templateIds] : []);
+    if (!rawList.length) return [];
+    const allPool = getAllAvailableStyleRecipes();
+    const out = [];
+    const seen = new Set();
+    for (const rawId of rawList) {
+        const token = String(rawId || '').trim();
+        if (!token) continue;
+        const lower = token.toLowerCase();
+        const padNum = /^\d{1,2}$/.test(lower) ? lower.padStart(2, '0') : '';
+        let hit = allPool.find((r) => (
+            r.id === token || r.id.toLowerCase() === lower
+            || (r.overlayPresetId && r.overlayPresetId.toLowerCase() === lower)
+            || (r.alias && r.alias.toLowerCase() === lower)
+            || (padNum && r.brNumber === padNum)
+            || (r.shortName && (r.shortName === token || lower.includes(r.shortName.toLowerCase())))
+            || (r.name && r.name.toLowerCase() === lower)
+        ));
+        if (!hit) {
+            // Try partial match on name / styleKind
+            hit = allPool.find((r) => r.family === 'team_flat_prayer_card' && (
+                (r.name && r.name.toLowerCase().includes(lower))
+                || (r.styleKind && r.styleKind === token)
+            ));
+        }
+        if (hit && !seen.has(hit.id)) {
+            seen.add(hit.id);
+            out.push(hit);
+        }
+    }
+    return out;
+}
+
+/**
+ * Import a VK1:... Share Code, AI Design Code JSON, or VideoKit preset JSON directly into AI Director memory
+ * so external AI assistants (MCP) and built-in AI Director can immediately generate batches with it.
+ */
+function importTemplateCodeToAiLibrary(rawText) {
+    const parsed = presetsInit.parseImportedTemplatePayload?.(rawText);
+    if (!parsed || !parsed.presets || Object.keys(parsed.presets).length === 0) {
+        throw new Error('未能识别有效的模板代码：请传入 VK1:... 分享码、AI 设计代码 JSON，或 VideoKit 覆层预设 JSON。');
+    }
+    const imported = [];
+    for (const [name, layers] of Object.entries(parsed.presets)) {
+        const cleanLayers = Array.isArray(layers) ? layers : (layers?.layers || []);
+        if (!cleanLayers.length) continue;
+        const customRecipe = {
+            id: `recipe-imported-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`,
+            name: `✨ ${name}`,
+            family: 'team_flat_prayer_card',
+            familyLabel: 'AI/分享码导入模板',
+            suitableBrightness: 'bright_safe',
+            isFixedQuote: true,
+            customOverlayLayers: JSON.parse(JSON.stringify(cleanLayers)),
+        };
+        const tr = trainAiDirectorStyle({
+            name: customRecipe.name,
+            recipe: customRecipe,
+            visualNotes: `通过 ${parsed.source} 导入，含 ${cleanLayers.length} 层覆层配置`,
+            source: `template_import_${parsed.source}`,
+        });
+        imported.push({
+            name,
+            source: parsed.source,
+            layerCount: cleanLayers.length,
+            recipeId: tr.learnedStyle?.id || customRecipe.id,
+            shareCode: presetsInit.encodeTemplateShareCode?.(name, cleanLayers, '我的预设') || '',
+        });
+    }
+    return {
+        ok: true,
+        source: parsed.source,
+        importedCount: imported.length,
+        imported,
+    };
+}
+
+/**
  * List all curated prayer style recipes & voices for UI / MCP inspection.
  */
 function listStyleRecipes() {
     const memory = loadAiDirectorMemory();
     const learned = Array.isArray(memory.learnedStyles) ? memory.learnedStyles : [];
     const allRecipes = [...learned, ...PRAYER_STYLE_RECIPES];
+    const teamSummary = listTeamFlatTemplates();
     return {
         families: [
-            { id: 'mixed', label: '🎨 四大爆款家族智能混搭（推荐 · 20条不重样）' },
+            { id: 'mixed', label: '🎨 五大爆款家族智能混搭（推荐 · 20条不重样）' },
+            { id: 'team_flat_prayer_card', label: `📚 团队平铺祈祷模板库（${teamSummary.total}套 · Batch-Reels 同款）` },
             ...(learned.length > 0 ? [{ id: 'learned_ai', label: `🧠 我训练的爆款样式 (${learned.length}套)` }] : []),
             { id: 'ae_cinematic_scroll', label: '🎬 AE 电影滚屏 + 顶部信仰小图标' },
             { id: 'prayer_board_scroll', label: '📜 北美祈祷画板长卷轴' },
@@ -931,8 +1251,12 @@ function listStyleRecipes() {
             suitableBrightness: r.suitableBrightness || 'bright_safe',
             isFixedQuote: Boolean(r.isFixedQuote),
             isLearned: Boolean(r.isLearned),
+            ...(r.overlayPresetId ? { overlayPresetId: r.overlayPresetId, brNumber: r.brNumber, alias: r.alias, styleKind: r.styleKind } : {}),
         })),
+        teamTemplates: teamSummary.templates,
+        aiDesignPrompt: teamSummary.aiDesignPrompt,
         voices: NORTH_AMERICAN_EDGE_VOICES,
+        aspectRatios: Object.values(ASPECT_RATIO_PRESETS),
         memorySummary: {
             learnedStylesCount: learned.length,
             learnedRulesCount: (memory.learnedRules || []).length,
@@ -955,6 +1279,10 @@ function pickStyleRecipesForMaterials(materials, options = {}) {
     const seedRecipeId = String(options.seedRecipeId || '').trim();
     const sequelStyleStrategy = String(options.sequelStyleStrategy || 'family_variants').trim();
     const allPool = getAllAvailableStyleRecipes();
+    const explicitRecipes = resolveExplicitTemplateRecipes(options.templateIds);
+    if (explicitRecipes.length > 0) {
+        return materials.map((_, idx) => explicitRecipes[idx % explicitRecipes.length]);
+    }
 
     let candidatePool = allPool;
     if (seedRecipeId && sequelStyleStrategy === 'keep_winner') {
@@ -980,7 +1308,7 @@ function pickStyleRecipesForMaterials(materials, options = {}) {
 
     const usedIds = new Set();
     const assigned = [];
-    const familyOrder = ['ae_cinematic_scroll', 'prayer_board_scroll', 'fixed_quote_card', 'kinetic_t_subtitle'];
+    const familyOrder = ['ae_cinematic_scroll', 'prayer_board_scroll', 'team_flat_prayer_card', 'fixed_quote_card', 'kinetic_t_subtitle'];
 
     for (let i = 0; i < materials.length; i++) {
         const mat = materials[i] || {};
@@ -1309,6 +1637,9 @@ function buildTaskFromRecipe({
     audioDurationSec = 0,
     srtText = '',
     noVoiceDurationSec = 10,
+    aspectRatio = '9:16',
+    targetWidth = 0,
+    targetHeight = 0,
 }) {
     const hasAudio = Boolean(audioPath && fs.existsSync(audioPath));
     const effectiveDuration = hasAudio
@@ -1333,6 +1664,55 @@ function buildTaskFromRecipe({
             ...(recipe.subtitleOverrides || {}),
         };
         subtitlePresetName = resolved?.name || recipe.subtitlePresetKey || '';
+    } else if (recipe.family === 'team_flat_prayer_card' || recipe.overlayPresetId || Array.isArray(recipe.customOverlayLayers)) {
+        // 📚 团队平铺祈祷模板 / 分享码 / AI设计代码导入模板 (textcard 覆层套件)
+        let tplLayers = Array.isArray(recipe.customOverlayLayers)
+            ? JSON.parse(JSON.stringify(recipe.customOverlayLayers))
+            : [];
+        if (!tplLayers.length && recipe.overlayPresetId) {
+            const resolvedOv = presetsInit.resolveBuiltinPreset(recipe.overlayPresetId);
+            if (Array.isArray(resolvedOv?.overlays)) {
+                tplLayers = JSON.parse(JSON.stringify(resolvedOv.overlays));
+            }
+        }
+        const durRounded = Math.round(totalTimelineSec * 100) / 100;
+        let populatedCard = false;
+        for (const rawLayer of tplLayers) {
+            if (!rawLayer || typeof rawLayer !== 'object') continue;
+            if (rawLayer.type === 'textcard') {
+                const cardOv = overlayMod.createTextCardOverlay({
+                    ...rawLayer,
+                    name: rawLayer.name || recipe.name,
+                    title_text: (!populatedCard && prayer.title) ? prayer.title : (rawLayer.title_text || ''),
+                    body_text: (!populatedCard && prayer.body) ? prayer.body : (rawLayer.body_text || ''),
+                    start: 0,
+                    end: durRounded,
+                });
+                populatedCard = true;
+                overlays.push(cardOv);
+            } else {
+                overlays.push({
+                    ...rawLayer,
+                    id: rawLayer.id || `ov_team_${Date.now().toString(36)}_${overlays.length}`,
+                    start: Number(rawLayer.start || 0),
+                    end: Number(rawLayer.end) >= 9999 ? durRounded : (Number(rawLayer.end) || durRounded),
+                });
+            }
+        }
+        if (!overlays.length) {
+            overlays.push(overlayMod.createTextCardOverlay({
+                name: recipe.name,
+                title_text: prayer.title || '',
+                body_text: prayer.body || '',
+                start: 0,
+                end: durRounded,
+            }));
+        }
+        subtitleStyle = {
+            ...(presetsInit.REELS_BUILTIN_PRESETS['默认白字'] || {}),
+            sub_hidden: true,
+            opacity_text: 0,
+        };
     } else {
         // Scroll / AE Cinematic Scroll / Fixed Quote Card
         let baseScrollCfg = {};
@@ -1368,11 +1748,15 @@ function buildTaskFromRecipe({
         ? material.poolPaths.map(fp => ({ path: fp, enabled: true }))
         : [];
 
-    return {
+    const aspectSpec = resolveAspectRatioSpec(aspectRatio, targetWidth, targetHeight);
+    const taskObj = {
         id: `aidir_${Date.now().toString(36)}_${index + 1}_${crypto.randomBytes(2).toString('hex')}`,
         baseName,
         exportName: baseName,
         fileName: `${baseName}.mp4`,
+        targetWidth: aspectSpec.width,
+        targetHeight: aspectSpec.height,
+        aspectRatio: aspectSpec.key,
         bgMode: extraPool.length > 1 ? 'pool' : 'single',
         bgPath: material.primaryPath,
         videoPath: material.primaryPath,
@@ -1394,6 +1778,9 @@ function buildTaskFromRecipe({
         status: 'ready',
         _aiDirectorMeta: {
             slotNumber: index + 1,
+            aspectRatio: aspectSpec.key,
+            targetWidth: aspectSpec.width,
+            targetHeight: aspectSpec.height,
             recipeId: recipe.id,
             recipeName: recipe.name,
             family: recipe.family,
@@ -1408,6 +1795,7 @@ function buildTaskFromRecipe({
             thumbDataUrl: material.thumbDataUrl || '',
         },
     };
+    return adaptTaskLayoutForAspect(taskObj, aspectSpec);
 }
 
 /**
@@ -1450,6 +1838,7 @@ function inspectAndHealBatchTasks(tasks = []) {
         // 2. Brightness & Contrast Safety (Auto-heal bright background + naked light text!)
         const isBrightBg = meta.materialBrightness === 'bright' || Number(meta.materialCenterLuma) >= 150;
         const scrollOv = Array.isArray(task.overlays) ? task.overlays.find(o => o && o.type === 'scroll') : null;
+        const cardOv = Array.isArray(task.overlays) ? task.overlays.find(o => o && o.type === 'textcard') : null;
 
         if (isBrightBg) {
             if (scrollOv) {
@@ -1462,6 +1851,17 @@ function inspectAndHealBatchTasks(tasks = []) {
                     scrollOv.bg_opacity = 84;
                     scrollOv.bg_radius = 26;
                     autoFixes.push('亮色画面自动补加 84% 深蓝防撞色祈祷护底');
+                }
+            } else if (cardOv) {
+                const hasCardMask = Boolean(cardOv.card_enabled && Number(cardOv.card_opacity || 0) >= 35);
+                const hasPillBg = Boolean((cardOv.title_bg_enabled || cardOv.body_bg_enabled) && Number(cardOv.body_bg_opacity ?? 90) >= 60);
+                const hasStroke = Number(cardOv.title_stroke_width || cardOv.text_stroke_width || 0) >= 4;
+                if (!hasCardMask && !hasPillBg && !hasStroke) {
+                    cardOv.card_enabled = true;
+                    cardOv.fullscreen_mask = true;
+                    cardOv.card_color = '#0F172A';
+                    cardOv.card_opacity = 60;
+                    autoFixes.push('亮色画面平铺卡片自动补加 60% 深蓝柔光护底蒙版');
                 }
             } else if (task.subtitleStyle && !task.hideSubtitles) {
                 const st = task.subtitleStyle;
@@ -1484,23 +1884,32 @@ function inspectAndHealBatchTasks(tasks = []) {
             checks.push({ key: 'contrast', ok: true, msg: '暗/中性景文字对比度清晰' });
         }
 
-        // 3. 9:16 Reels Safe Zone Check (avoid right interaction column x>995 & extreme top/bottom edges)
+        // 3. Aspect-Aware Safe Zone Check (supports 9:16, 16:9, 1:1, 4:5 dynamically)
+        const targetW = Number(task.targetWidth || meta.targetWidth) || 1080;
+        const targetH = Number(task.targetHeight || meta.targetHeight) || 1920;
+        const aspectSpecQa = resolveAspectRatioSpec(task.aspectRatio || meta.aspectRatio, targetW, targetH);
+        const marginX = Math.max(36, Math.round(targetW * 0.035));
+        const marginY = Math.max(24, Math.round(targetH * 0.025));
         if (scrollOv) {
             const x = Number(scrollOv.x ?? 60);
-            const w = Number(scrollOv.w ?? 940);
-            if (x < 36 || x + w > 1044) {
-                scrollOv.x = Math.max(48, Math.min(120, x));
-                scrollOv.w = Math.min(960, 1032 - scrollOv.x);
-                autoFixes.push('滚动框宽度已自动收拢至 9:16 安全区');
+            const y = Number(scrollOv.y ?? 200);
+            const w = Number(scrollOv.w ?? Math.round(targetW * 0.85));
+            const h = Number(scrollOv.h ?? Math.round(targetH * 0.55));
+            if (x < marginX || x + w > targetW - marginX || y < marginY || y + h > targetH - marginY) {
+                scrollOv.x = Math.max(marginX, Math.min(Math.round(targetW * 0.14), x));
+                scrollOv.w = Math.min(targetW - marginX * 2, Math.max(Math.round(targetW * 0.65), targetW - marginX - scrollOv.x));
+                scrollOv.y = Math.max(marginY, Math.min(targetH - marginY - 120, y));
+                scrollOv.h = Math.min(targetH - marginY - scrollOv.y, Math.max(240, h));
+                autoFixes.push(`滚动框尺寸已自动收拢至 ${aspectSpecQa.key} (${targetW}×${targetH}) 安全区`);
             }
-            checks.push({ key: 'safe_zone', ok: true, msg: '9:16 竖屏安全区合规' });
+            checks.push({ key: 'safe_zone', ok: true, msg: `${aspectSpecQa.key} (${targetW}×${targetH}) 安全区合规` });
         } else if (task.subtitleStyle) {
             const py = Number(task.subtitleStyle.pos_y ?? 0.58);
             if (py > 0.84 || py < 0.16) {
                 task.subtitleStyle.pos_y = Math.max(0.22, Math.min(0.76, py));
                 autoFixes.push('T 字幕垂直位置已自动移出底部遮挡区');
             }
-            checks.push({ key: 'safe_zone', ok: true, msg: '9:16 竖屏安全区合规' });
+            checks.push({ key: 'safe_zone', ok: true, msg: `${aspectSpecQa.key} (${targetW}×${targetH}) 安全区合规` });
         }
 
         // 4. Audio-Subtitle Timeline Sync Check
@@ -1642,14 +2051,26 @@ function saveBatchToLiveProjects(projectName, tasks, extraMeta = {}) {
         return t;
     });
 
+    const aspectSpec = resolveAspectRatioSpec(
+        extraMeta.aspectRatio || tasks[0]?.aspectRatio,
+        extraMeta.targetWidth || tasks[0]?.targetWidth,
+        extraMeta.targetHeight || tasks[0]?.targetHeight
+    );
     const projectData = {
         version: '2.0.0',
         subtitleStyleScopeVersion: 2,
         subtitleStyleScope: 'task',
+        uiState: {
+            targetWidth: aspectSpec.width,
+            targetHeight: aspectSpec.height,
+        },
         aiDirectorMeta: {
             createdAt: new Date().toISOString(),
             source: extraMeta.source || 'ai_director',
             mode: extraMeta.mode || 'fresh',
+            aspectRatio: aspectSpec.key,
+            targetWidth: aspectSpec.width,
+            targetHeight: aspectSpec.height,
             qaSummary: extraMeta.qaSummary || null,
         },
         tabs: [
@@ -1658,6 +2079,8 @@ function saveBatchToLiveProjects(projectName, tasks, extraMeta = {}) {
                 name: cleanName,
                 subtitleStyleScopeVersion: 2,
                 subtitleStyleScope: 'task',
+                targetWidth: aspectSpec.width,
+                targetHeight: aspectSpec.height,
                 tasks: clonedTasks,
             },
         ],
@@ -1765,6 +2188,7 @@ function exportSheetManifestFiles(tasks = [], outputDir, baseFileName = 'ai_pray
  */
 async function createDifferentiatedPrayerBatch(options = {}) {
     const maxCount = Math.max(1, Math.min(100, Number(options.count || options.maxCount) || 20));
+    const aspectSpec = resolveAspectRatioSpec(options.aspectRatio, options.targetWidth, options.targetHeight);
     const scanned = await scanMaterials({
         folderPath: options.folderPath,
         mediaPaths: options.mediaPaths,
@@ -1772,12 +2196,16 @@ async function createDifferentiatedPrayerBatch(options = {}) {
         exactCount: Boolean(options.exactCount),
         includeThumbnail: options.includeThumbnail !== false,
         skipFfmpegVisual: options.skipFfmpegVisual === true,
+        aspectRatio: aspectSpec.key,
+        targetWidth: aspectSpec.width,
+        targetHeight: aspectSpec.height,
     });
 
     const recipes = pickStyleRecipesForMaterials(scanned.materials, {
         layoutFamily: options.layoutFamily || 'mixed',
         seedRecipeId: options.seedRecipeId || '',
         sequelStyleStrategy: options.sequelStyleStrategy || 'family_variants',
+        templateIds: options.templateIds || [],
     });
 
     const isMostlyQuote = recipes.every(r => r.isFixedQuote);
@@ -1820,6 +2248,9 @@ async function createDifferentiatedPrayerBatch(options = {}) {
         audioDurationSec: voiceResults[idx]?.durationSec || 0,
         srtText: voiceResults[idx]?.srt || '',
         noVoiceDurationSec,
+        aspectRatio: aspectSpec.key,
+        targetWidth: aspectSpec.width,
+        targetHeight: aspectSpec.height,
     }));
 
     const qaSummary = inspectAndHealBatchTasks(tasks);
@@ -1827,11 +2258,14 @@ async function createDifferentiatedPrayerBatch(options = {}) {
     let savedProject = null;
     if (options.saveToLiveProjects) {
         savedProject = saveBatchToLiveProjects(
-            options.projectName || `${options.mode === 'sequel' ? '🔥续贴' : '✨AI祷告'}_${tasks.length}条_${new Date().toISOString().slice(5, 16).replace('T', '_')}`,
+            options.projectName || `${options.mode === 'sequel' ? '🔥续贴' : '✨AI祷告'}_${aspectSpec.key.replace(':', 'x')}_${tasks.length}条_${new Date().toISOString().slice(5, 16).replace('T', '_')}`,
             tasks,
             {
                 source: options.source || 'ai_director',
                 mode: options.mode || 'fresh',
+                aspectRatio: aspectSpec.key,
+                targetWidth: aspectSpec.width,
+                targetHeight: aspectSpec.height,
                 qaSummary,
             }
         );
@@ -1840,6 +2274,9 @@ async function createDifferentiatedPrayerBatch(options = {}) {
     return {
         ok: true,
         mode: options.mode || 'fresh',
+        aspectRatio: aspectSpec.key,
+        targetWidth: aspectSpec.width,
+        targetHeight: aspectSpec.height,
         discoveredMaterialUnits: scanned.totalDiscoveredUnits,
         taskCount: tasks.length,
         voiceWarning,
@@ -1886,6 +2323,9 @@ function swapSingleTaskStyleRecipe(task, options = {}) {
         audioDurationSec: task.voiceDuration || 0,
         srtText: '',
         noVoiceDurationSec: task.noVoiceDurationSec || 10,
+        aspectRatio: options.aspectRatio || task.aspectRatio || meta.aspectRatio || '9:16',
+        targetWidth: options.targetWidth || task.targetWidth || meta.targetWidth || 0,
+        targetHeight: options.targetHeight || task.targetHeight || meta.targetHeight || 0,
     });
 
     // Preserve existing exact word-timed segments if voice wasn't changed
@@ -1904,10 +2344,13 @@ function swapSingleTaskStyleRecipe(task, options = {}) {
  * from per-task rendered preview frames or extracted keyframes, so external MCP AI agents
  * (or Telegram / Slack / Google Drive reviewers) can visually inspect all 20 items in 1 image!
  */
-async function buildPreviewContactSheet(frameImages = [], outputJpgPath = '') {
+async function buildPreviewContactSheet(frameImages = [], outputJpgPath = '', options = {}) {
     if (!Array.isArray(frameImages) || frameImages.length === 0) {
         throw new Error('缺少用于合成预览墙的画面帧');
     }
+    const aspectSpec = resolveAspectRatioSpec(options.aspectRatio, options.targetWidth, options.targetHeight);
+    const cellW = aspectSpec.thumbW || 270;
+    const cellH = aspectSpec.thumbH || 480;
     const tmpDir = settingsService.getSecureTmpDir('ai_director_sheet');
     const uid = crypto.randomBytes(5).toString('hex');
     const tempFrames = [];
@@ -1943,7 +2386,7 @@ async function buildPreviewContactSheet(frameImages = [], outputJpgPath = '') {
         await ffmpegService.runCommand('ffmpeg', [
             '-y', '-hide_banner', '-loglevel', 'error',
             '-f', 'concat', '-safe', '0', '-i', listFile,
-            '-vf', `scale=270:480:force_original_aspect_ratio=decrease,pad=270:480:(ow-iw)/2:(oh-ih)/2:color=#090d16,tile=${cols}x${rows}:padding=10:margin=14:color=#0f172a`,
+            '-vf', `scale=${cellW}:${cellH}:force_original_aspect_ratio=decrease,pad=${cellW}:${cellH}:(ow-iw)/2:(oh-ih)/2:color=#090d16,tile=${cols}x${rows}:padding=10:margin=14:color=#0f172a`,
             '-frames:v', '1',
             '-q:v', '4',
             destPath,
@@ -2136,7 +2579,22 @@ function parseLocalDirectorIntent(userMessage, context = {}) {
         const cntM = norm.match(/(?:做|生成|制作|来)\s*(\d+)\s*(?:条|套|个)/) || norm.match(/(\d+)\s*(?:条|套|个)/);
         const count = cntM ? Math.max(1, Math.min(60, parseInt(cntM[1], 10))) : (Number(context.defaultCount) || 20);
         let layoutFamily = context.layoutFamily || 'mixed';
-        if (/ae|电影滚屏|滚筒/i.test(norm)) layoutFamily = 'ae_cinematic_scroll';
+        const matchedTemplateIds = [];
+        const teamSpecs = Array.isArray(presetsInit.TEAM_FLAT_PRAYER_SPECS) ? presetsInit.TEAM_FLAT_PRAYER_SPECS : [];
+        for (const sp of teamSpecs) {
+            if (norm.includes(sp.shortName.toLowerCase()) || norm.includes(sp.alias) || norm.includes(sp.presetId)) {
+                matchedTemplateIds.push(sp.alias);
+            }
+        }
+        const explicitBrMatches = norm.match(/\b(?:br-?|ov-)(\d{1,2})\b/gi);
+        if (explicitBrMatches) {
+            for (const tk of explicitBrMatches) {
+                if (!matchedTemplateIds.includes(tk.toLowerCase())) matchedTemplateIds.push(tk.toLowerCase());
+            }
+        }
+        if (matchedTemplateIds.length > 0 || /团队模板|团队平铺|平铺|batch[\s-]*reels|圆角包字|四方条/.test(norm)) {
+            layoutFamily = 'team_flat_prayer_card';
+        } else if (/ae|电影滚屏|滚筒/i.test(norm)) layoutFamily = 'ae_cinematic_scroll';
         else if (/小话|固定显示|不滚动/.test(norm)) layoutFamily = 'fixed_quote_card';
         else if (/画板|长卷轴/.test(norm)) layoutFamily = 'prayer_board_scroll';
         else if (/t字幕|逐词|大字/i.test(norm)) layoutFamily = 'kinetic_t_subtitle';
@@ -2149,13 +2607,17 @@ function parseLocalDirectorIntent(userMessage, context = {}) {
         if (/女声|温柔女|女音/.test(norm)) voiceFilter = 'female';
         else if (/男声|牧师|男低音/.test(norm)) voiceFilter = 'male';
 
+        const requestedAspect = detectAspectRatioFromText(norm) || context.aspectRatio || '9:16';
+
         actions.push({
             type: 'create_batch',
             count,
             theme: raw,
             layoutFamily,
+            templateIds: matchedTemplateIds,
             voiceProvider,
             voiceFilter,
+            aspectRatio: requestedAspect,
         });
         return { actions };
     }
@@ -2262,12 +2724,267 @@ function parseLocalDirectorIntent(userMessage, context = {}) {
         actions.push({ type: 'rewrite_copy', target, style: 'rewrite', instruction: raw });
     }
 
-    // 8. Automated QA Check ("质检" / "检查撞色")
+    // 8. Aspect Ratio Switch ("改成 16:9 横屏" / "换成 1:1 方形" / "切回 9:16 竖屏")
+    const switchAspect = detectAspectRatioFromText(norm);
+    if (switchAspect && /(?:改|换|切|转|变|调|做成|适配|比例|画幅|横屏|宽屏|正方|方形|竖屏|16\s*[:：x×/]\s*9|1\s*[:：x×/]\s*1|4\s*[:：x×/]\s*5|9\s*[:：x×/]\s*16)/.test(norm)) {
+        actions.push({ type: 'switch_aspect_ratio', aspectRatio: switchAspect });
+    }
+
+    // 8b. Intro Opener commands ("随机开场" / "按圣诞分类随机开场" / "统一用红幕布开场" / "清空开场")
+    if (/开场|片头/.test(norm)) {
+        const introCat = _detectDirectorMediaCategory(raw, 'intro');
+        const wantsClear = /(?:清空|关闭|去掉|删除|不要|取消)[^，,。；;\n]{0,6}(?:开场|片头)|(?:开场|片头)[^，,。；;\n]{0,4}(?:清空|关闭|去掉|删除|不要|取消)/.test(raw);
+        const wantsRandom = /随机|乱序|各不相同|不同|不重样|洗牌|抽/.test(raw);
+        const wantsUnified = /统一|固定|全部用|全都用|指定/.test(raw);
+        if (wantsClear) {
+            actions.push({ type: 'set_intro', target, mode: 'clear' });
+        } else if (wantsRandom || (!wantsUnified && introCat !== 'ALL')) {
+            actions.push({ type: 'set_intro', target, mode: 'random', category: introCat });
+        } else {
+            const m = raw.match(/(?:开场(?:效果)?(?:换成|设为|改成|统一用|用|选)|(?:统一用|换成|设为|用)\s*([^，,。；;\n]{2,20}?)\s*(?:的)?开场)\s*[「『"']?([^，,。；;\n」』"']{0,28})/);
+            const q = ((m && (m[2] || m[1])) || '').replace(/(?:效果|开场|片头|吧|一下|谢谢|随机).*$/g, '').trim();
+            if (q.length >= 2 && !/^(?:一个|一套|一下|全部|统一|固定)$/.test(q)) {
+                actions.push({ type: 'set_intro', target, mode: 'fixed', preset: q, category: introCat });
+            } else {
+                actions.push({ type: 'set_intro', target, mode: 'random', category: introCat });
+            }
+        }
+    }
+
+    // 8c. Sticker / Small Icon commands ("随机小图标" / "按圣夜信仰分类随机小图标" / "统一用金铃铛图标" / "清空小图标")
+    if (/小图标|图标|贴纸|gif/i.test(norm)) {
+        const stkCat = _detectDirectorMediaCategory(raw, 'sticker');
+        const wantsClear = /(?:清空|关闭|去掉|删除|不要|取消)[^，,。；;\n]{0,6}(?:小图标|图标|贴纸|gif)|(?:小图标|图标|贴纸|gif)[^，,。；;\n]{0,4}(?:清空|关闭|去掉|删除|不要|取消)/i.test(raw);
+        const wantsRandom = /随机|乱序|各不相同|不同|不重样|洗牌|抽/.test(raw);
+        const wantsUnified = /统一|固定|全部用|全都用|指定/.test(raw);
+        if (wantsClear) {
+            actions.push({ type: 'set_sticker', target, mode: 'clear' });
+        } else if (wantsRandom || (!wantsUnified && stkCat !== 'ALL')) {
+            actions.push({ type: 'set_sticker', target, mode: 'random', category: stkCat });
+        } else {
+            const m = raw.match(/(?:(?:小图标|图标|贴纸|gif)(?:换成|设为|改成|统一用|用|选)|(?:统一用|换成|设为|用)\s*([^，,。；;\n]{2,24}?)\s*(?:的)?(?:小图标|图标|贴纸))\s*[「『"']?([^，,。；;\n」』"']{0,36})/i);
+            const q = ((m && (m[2] || m[1])) || '').replace(/(?:小图标|图标|贴纸|吧|一下|谢谢|随机).*$/g, '').trim();
+            if (q.length >= 2 && !/^(?:一个|一套|一下|全部|统一|固定)$/.test(q)) {
+                actions.push({ type: 'set_sticker', target, mode: 'fixed', preset: q, category: stkCat });
+            } else {
+                actions.push({ type: 'set_sticker', target, mode: 'random', category: stkCat });
+            }
+        }
+    }
+
+    // 9. Automated QA Check ("质检" / "检查撞色")
     if (/质检|检查|自检|撞色|看不清/.test(norm)) {
         actions.push({ type: 'run_qa' });
     }
 
     return { actions };
+}
+
+const _DIRECTOR_INTRO_CATEGORY_LABELS = Object.freeze({
+    xmas_story: '🎄 圣诞主题故事揭幕',
+    nye_2027: '🎆 2027 跨年新年开场',
+    ring: '⏱️ 节日倒计时光环',
+    curtain: '🎭 舞台幕布揭幕',
+    blinds: '🪟 美式百叶窗开场',
+    doors: '🚪 教堂/圣诞双门揭幕',
+    frost: '❄️ 冰雪除雾擦窗',
+    iris: '🎬 聚光/快门/胶片',
+    gift: '🎁 礼物拆盒/卷轴',
+    black: '🖤 黑场/镂空/五栏',
+    eagle: '🦅 白头鹰水墨划屏',
+    flag: '🇺🇸 国旗飘扬开场',
+    dove: '🕊️ 圣诞信鸽/圣洁白鸽',
+    cardinal: '🐦 北美红雀划屏',
+    paper: '📜 纸张玻璃揭幕',
+    glitch: '📼 故障/CRT 开场',
+    film_burn: '🎞️ 胶片灼烧开场',
+    polaroid: '📸 拍立得相片开场',
+    prism: '💎 水晶棱镜开场',
+    clouds: '☁️ 穿云而出开场',
+    neon_digit: '✨ 霓虹数字开场',
+    sfx_only: '🔊 纯音效开场',
+});
+
+let _cachedDirectorStickerCatalog = null;
+function _loadDirectorStickerCatalog() {
+    if (_cachedDirectorStickerCatalog) return _cachedDirectorStickerCatalog;
+    const out = [];
+    try {
+        const srcPath = path.join(__dirname, '..', '..', 'src', 'reels-canvas-renderer.js');
+        const txt = fs.readFileSync(srcPath, 'utf8');
+        const start = txt.indexOf('const HOLIDAY_ICON_CATALOG');
+        const end = start >= 0 ? txt.indexOf('];', start) : -1;
+        if (start >= 0 && end > start) {
+            const chunk = txt.slice(start, end);
+            const entryRe = /\{\s*id:\s*'([^']+)'[^}]*?label:\s*'([^']+)'[^}]*?category:\s*'([^']+)'/g;
+            let m;
+            while ((m = entryRe.exec(chunk)) !== null) {
+                out.push({ id: m[1], label: m[2], category: m[3] });
+            }
+        }
+    } catch (_) {}
+    if (out.length === 0) {
+        out.push(
+            { id: 'jingle_bell', label: '鎏金双铃结', category: '圣诞经典' },
+            { id: 'christmas_tree', label: '金星圣诞树', category: '圣诞经典' },
+            { id: 'white_dove', label: '和平白鸽', category: '圣夜信仰' },
+            { id: 'northern_cardinal', label: '北美红雀', category: '飞羽红雀' },
+        );
+    }
+    _cachedDirectorStickerCatalog = out;
+    return out;
+}
+
+function _detectDirectorMediaCategory(raw, kind) {
+    const s = String(raw || '').trim();
+    const catPhrase = s.match(/(?:按|从|只用|选|用)\s*[「『"']?([^「」』"'\s，,。；;的]{2,18})[」』"']?\s*(?:分类|类别|系列|库)/);
+    if (catPhrase) {
+        const tok = catPhrase[1].trim();
+        if (kind === 'intro' && /可视化|动画/.test(tok)) return '__visual_only__';
+        return tok;
+    }
+    if (kind === 'intro') {
+        const pairs = [
+            [/仅可视化|可视化动画|不要纯音效/, '__visual_only__'],
+            [/纯音效|只要音效/, 'sfx_only'],
+            [/跨年|新年|2027/, 'nye_2027'],
+            [/圣诞故事|圣诞主题|圣诞船|圣诞羊|圣诞糖|圣诞帽|小火车|皮卡|姜饼|圣诞/, 'xmas_story'],
+            [/倒计时|光环|读秒/, 'ring'],
+            [/幕布|红幕|帷幕|纱帘/, 'curtain'],
+            [/百叶窗|百叶/, 'blinds'],
+            [/教堂门|双门|谷仓门|开门/, 'doors'],
+            [/冰雪|除雾|雪幕|擦窗/, 'frost'],
+            [/聚光|快门|电影胶片|十字光/, 'iris'],
+            [/礼物|拆盒|卷轴|火漆/, 'gift'],
+            [/黑场|镂空|五栏/, 'black'],
+            [/白头鹰|老鹰|雄鹰|水墨/, 'eagle'],
+            [/国旗|美国旗/, 'flag'],
+            [/白鸽|信鸽|鸽子/, 'dove'],
+            [/红雀/, 'cardinal'],
+            [/纸张|玻璃|撕纸/, 'paper'],
+            [/故障|crt/i, 'glitch'],
+            [/胶片灼烧|灼烧/, 'film_burn'],
+            [/拍立得|相片/, 'polaroid'],
+            [/棱镜|水晶/, 'prism'],
+            [/穿云|云朵/, 'clouds'],
+            [/霓虹数字|霓虹/, 'neon_digit'],
+        ];
+        for (const [re, code] of pairs) {
+            if (re.test(s)) return code;
+        }
+        return 'ALL';
+    }
+    const stkPairs = [
+        [/圣诞经典|圣诞/, '圣诞经典'],
+        [/圣夜信仰|圣夜|信仰|耶稣|十字架|祈祷|祷告|白鸽/, '圣夜信仰'],
+        [/飞羽红雀|红雀|飞羽|羽毛/, '飞羽红雀'],
+        [/跨年|2027|新年/, '跨年2027'],
+        [/萌物|人物|雪人|麋鹿|圣诞老人/, '萌物人物'],
+        [/冬日美食|美食|姜饼|热可可/, '冬日美食'],
+        [/美加国旗|国旗|美国|加拿大/, '美加国旗'],
+        [/美加花卉|花卉|花朵|玫瑰|虞美人/, '美加花卉'],
+        [/感恩秋日|感恩|秋日|枫叶|南瓜/, '感恩秋日'],
+        [/书写笔尖|笔尖|钢笔|鹅毛笔/, '书写笔尖'],
+        [/高清写实|写实/, '高清写实'],
+    ];
+    for (const [re, cat] of stkPairs) {
+        if (re.test(s)) return cat;
+    }
+    return 'ALL';
+}
+
+function _getDirectorIntroPool(categoryFilter = 'ALL') {
+    const rawList = typeof overlayMod?.listIntroPresets === 'function' ? overlayMod.listIntroPresets() : [];
+    const list = (Array.isArray(rawList) ? rawList : []).map(it => ({
+        id: it.id,
+        name: it.name || it.id,
+        rawCategory: it.category || 'curtain',
+        category: _DIRECTOR_INTRO_CATEGORY_LABELS[it.category] || it.category || '开场效果',
+    }));
+    const fv = String(categoryFilter || 'ALL').trim() || 'ALL';
+    if (fv === 'ALL') {
+        const vis = list.filter(x => x.rawCategory !== 'sfx_only');
+        return vis.length ? vis : list;
+    }
+    if (fv === '__visual_only__') {
+        const vis = list.filter(x => x.rawCategory !== 'sfx_only');
+        return vis.length ? vis : list;
+    }
+    const lower = fv.toLowerCase();
+    const exact = list.filter(x => x.rawCategory === fv || x.category === fv);
+    if (exact.length) return exact;
+    const fuzzy = list.filter(x => x.category.toLowerCase().includes(lower) || x.rawCategory.toLowerCase().includes(lower) || x.name.toLowerCase().includes(lower) || x.id.toLowerCase().includes(lower));
+    return fuzzy.length ? fuzzy : list;
+}
+
+function _getDirectorStickerPool(categoryFilter = 'ALL') {
+    const list = _loadDirectorStickerCatalog();
+    const fv = String(categoryFilter || 'ALL').trim() || 'ALL';
+    if (fv === 'ALL') return list;
+    const lower = fv.toLowerCase();
+    const exact = list.filter(x => x.category === fv);
+    if (exact.length) return exact;
+    const fuzzy = list.filter(x => x.category.toLowerCase().includes(lower) || x.label.toLowerCase().includes(lower) || x.id.toLowerCase().includes(lower));
+    return fuzzy.length ? fuzzy : list;
+}
+
+function _applyIntroToDirectorTask(task, presetIdOrQuery) {
+    if (!task) return { id: '', name: '无开场' };
+    if (!Array.isArray(task.overlays)) task.overlays = [];
+    const clean = String(presetIdOrQuery || '').trim();
+    if (!clean) {
+        task.overlays = task.overlays.filter(o => o && o.type !== 'intro_countdown');
+        task._introPresetId = '';
+        return { id: '', name: '无开场' };
+    }
+    const all = _getDirectorIntroPool('ALL');
+    const lower = clean.toLowerCase();
+    const hit = all.find(x => x.id.toLowerCase() === lower || x.name.toLowerCase() === lower)
+        || all.find(x => x.name.toLowerCase().includes(lower) || x.id.toLowerCase().includes(lower) || x.category.toLowerCase().includes(lower))
+        || { id: clean, name: clean };
+    let ov = task.overlays.find(o => o && o.type === 'intro_countdown');
+    if (!ov) {
+        ov = typeof overlayMod?.createIntroCountdownOverlay === 'function'
+            ? overlayMod.createIntroCountdownOverlay({ intro_style: hit.id })
+            : { id: `ov_intro_${Date.now().toString(36)}`, type: 'intro_countdown', intro_style: hit.id, intro_preset: hit.id, start: 0, end: 2.5, opacity: 255 };
+        task.overlays.push(ov);
+    }
+    if (typeof overlayMod?.applyIntroCountdownPreset === 'function') {
+        overlayMod.applyIntroCountdownPreset(ov, hit.id);
+    }
+    ov.intro_style = hit.id;
+    ov.intro_preset = hit.id;
+    ov.disabled = false;
+    task._introPresetId = hit.id;
+    return hit;
+}
+
+function _applyStickerToDirectorTask(task, stickerIdOrQuery) {
+    if (!task) return { id: '', label: '无小图标' };
+    if (!Array.isArray(task.overlays)) task.overlays = [];
+    const clean = String(stickerIdOrQuery || '').trim();
+    if (!clean) {
+        task.overlays = task.overlays.filter(o => o && o.type !== 'sticker');
+        task._stickerKind = '';
+        return { id: '', label: '无小图标' };
+    }
+    const all = _loadDirectorStickerCatalog();
+    const lower = clean.toLowerCase();
+    const hit = all.find(x => x.id.toLowerCase() === lower || x.label.toLowerCase() === lower)
+        || all.find(x => x.label.toLowerCase().includes(lower) || x.id.toLowerCase().includes(lower) || x.category.toLowerCase().includes(lower))
+        || { id: clean, label: clean };
+    let ov = task.overlays.find(o => o && o.type === 'sticker');
+    if (!ov) {
+        ov = typeof overlayMod?.createStickerOverlay === 'function'
+            ? overlayMod.createStickerOverlay({ sticker_kind: hit.id })
+            : { id: `ov_stk_${Date.now().toString(36)}`, type: 'sticker', sticker_kind: hit.id, x: 415, y: 200, w: 250, h: 250, start: 0, end: 9999, opacity: 255 };
+        task.overlays.push(ov);
+    }
+    ov.sticker_kind = hit.id;
+    ov.name = hit.label;
+    ov.disabled = false;
+    task._stickerKind = hit.id;
+    return hit;
 }
 
 function _shortenPrayerTextDeterministically(bodyText) {
@@ -2292,6 +3009,7 @@ async function executeDirectorActions(actions = [], state = {}) {
     const touchedSet = new Set();
     const notes = [];
     let clientCommand = '';
+    let resolvedAspectRatio = state.aspectRatio || tasks[0]?.aspectRatio || '9:16';
 
     for (const act of actions) {
         if (!act || typeof act !== 'object') continue;
@@ -2321,14 +3039,28 @@ async function executeDirectorActions(actions = [], state = {}) {
                 exactCount: true,
                 theme: act.theme || state.theme || '',
                 layoutFamily: act.layoutFamily || state.layoutFamily || 'mixed',
+                templateIds: Array.isArray(act.templateIds) ? act.templateIds : (state.templateIds || []),
                 voiceProvider: act.voiceProvider || state.voiceProvider || 'edge',
                 voiceIds,
+                aspectRatio: act.aspectRatio || state.aspectRatio || '9:16',
                 useAiCopy: state.useAiCopy !== false,
                 skipFfmpegVisual: state.skipFfmpegVisual === true,
             });
             tasks = created.tasks;
+            resolvedAspectRatio = created.aspectRatio || resolvedAspectRatio;
             tasks.forEach((_, idx) => touchedSet.add(idx));
-            notes.push(`已生成 ${tasks.length} 条不重样祷告视频方案（质检均分 ${created.qaSummary.avgScore}）`);
+            notes.push(`已生成 ${tasks.length} 条 ${resolvedAspectRatio} 不重样祷告视频方案（质检均分 ${created.qaSummary.avgScore}）`);
+            continue;
+        }
+
+        if (act.type === 'switch_aspect_ratio') {
+            const spec = resolveAspectRatioSpec(act.aspectRatio);
+            resolvedAspectRatio = spec.key;
+            for (let i = 0; i < tasks.length; i++) {
+                adaptTaskLayoutForAspect(tasks[i], spec, { forceReflow: true });
+                touchedSet.add(i);
+            }
+            notes.push(`已将全部 ${tasks.length} 条视频画幅一键切换并重排适配为 ${spec.label}`);
             continue;
         }
 
@@ -2356,6 +3088,7 @@ async function executeDirectorActions(actions = [], state = {}) {
                 seedRecipeId: seedTask._aiDirectorMeta?.recipeId || '',
                 sequelStyleStrategy: act.sequelStyleStrategy || 'family_variants',
                 voiceProvider: state.voiceProvider || (seedTask.audioPath ? 'edge' : 'none'),
+                aspectRatio: act.aspectRatio || seedTask.aspectRatio || state.aspectRatio || '9:16',
                 useAiCopy: state.useAiCopy !== false,
                 skipFfmpegVisual: state.skipFfmpegVisual === true,
             });
@@ -2375,21 +3108,106 @@ async function executeDirectorActions(actions = [], state = {}) {
         }
 
         const idxs = resolveTargetTaskIndices(act.target, tasks);
-        if (idxs.length === 0 && act.type !== 'run_qa') continue;
+        if (idxs.length === 0 && act.type !== 'run_qa') {
+            if (act.type === 'set_intro' || act.type === 'set_sticker') {
+                notes.push(`已识别您的${act.type === 'set_intro' ? '开场效果' : '小图标'}需求，当前预览墙为空，请先点击生成一批视频（或直接说「生成20条祷告并加随机开场」），我会自动为您套上！`);
+            }
+            continue;
+        }
+
+        if (act.type === 'set_intro') {
+            const pool = _getDirectorIntroPool(act.category || 'ALL');
+            const used = new Set();
+            const chosenLabels = [];
+            for (const i of idxs) {
+                const t = tasks[i];
+                if (!t) continue;
+                if (act.mode === 'clear') {
+                    _applyIntroToDirectorTask(t, '');
+                } else if (act.mode === 'random' && pool.length > 0) {
+                    const avail = pool.filter(x => !used.has(x.id));
+                    const src = avail.length ? avail : pool;
+                    const pick = src[Math.floor(Math.random() * src.length)] || src[0];
+                    used.add(pick.id);
+                    _applyIntroToDirectorTask(t, pick.id);
+                    if (chosenLabels.length < 3) chosenLabels.push(pick.name);
+                } else {
+                    const applied = _applyIntroToDirectorTask(t, act.preset || pool[0]?.id || '');
+                    if (chosenLabels.length < 1) chosenLabels.push(applied.name);
+                }
+                touchedSet.add(i);
+            }
+            const labelList = idxs.length === tasks.length ? `全部 ${idxs.length} 条视频` : idxs.map(i => `#${i + 1}`).join(', ');
+            if (act.mode === 'clear') {
+                notes.push(`已清空 ${labelList} 的开场效果`);
+            } else if (act.mode === 'random') {
+                const catDesc = act.category && act.category !== 'ALL' ? `（分类：${_DIRECTOR_INTRO_CATEGORY_LABELS[act.category] || act.category}）` : '';
+                notes.push(`已为 ${labelList} 随机分配不重样的爆款开场效果${catDesc}（如：${chosenLabels.join('、')} 等）`);
+            } else {
+                notes.push(`已为 ${labelList} 统一设置开场效果「${chosenLabels[0] || act.preset}」`);
+            }
+            continue;
+        }
+
+        if (act.type === 'set_sticker') {
+            const pool = _getDirectorStickerPool(act.category || 'ALL');
+            const used = new Set();
+            const chosenLabels = [];
+            for (const i of idxs) {
+                const t = tasks[i];
+                if (!t) continue;
+                if (act.mode === 'clear') {
+                    _applyStickerToDirectorTask(t, '');
+                } else if (act.mode === 'random' && pool.length > 0) {
+                    const avail = pool.filter(x => !used.has(x.id));
+                    const src = avail.length ? avail : pool;
+                    const pick = src[Math.floor(Math.random() * src.length)] || src[0];
+                    used.add(pick.id);
+                    _applyStickerToDirectorTask(t, pick.id);
+                    if (chosenLabels.length < 3) chosenLabels.push(pick.label);
+                } else {
+                    const applied = _applyStickerToDirectorTask(t, act.preset || pool[0]?.id || '');
+                    if (chosenLabels.length < 1) chosenLabels.push(applied.label);
+                }
+                touchedSet.add(i);
+            }
+            const labelList = idxs.length === tasks.length ? `全部 ${idxs.length} 条视频` : idxs.map(i => `#${i + 1}`).join(', ');
+            if (act.mode === 'clear') {
+                notes.push(`已清空 ${labelList} 的画面小图标`);
+            } else if (act.mode === 'random') {
+                const catDesc = act.category && act.category !== 'ALL' ? `（分类：${act.category}）` : '';
+                notes.push(`已为 ${labelList} 随机分配不重样的动态小图标${catDesc}（如：${chosenLabels.join('、')} 等）`);
+            } else {
+                notes.push(`已为 ${labelList} 统一设置画面小图标「${chosenLabels[0] || act.preset}」`);
+            }
+            continue;
+        }
 
         if (act.type === 'update_visual_params') {
             for (const i of idxs) {
                 const t = tasks[i];
                 if (!t) continue;
                 const sc = Array.isArray(t.overlays) ? t.overlays.find(o => o && o.type === 'scroll') : null;
+                const tc = Array.isArray(t.overlays) ? t.overlays.find(o => o && o.type === 'textcard') : null;
                 const st = t.subtitleStyle;
 
                 if (Number.isFinite(Number(act.fontSize))) {
                     if (sc) sc.fontsize = Math.max(22, Math.min(120, Number(act.fontSize)));
+                    if (tc) {
+                        const nextBody = Math.max(22, Math.min(120, Number(act.fontSize)));
+                        const delta = nextBody - (Number(tc.body_fontsize) || 42);
+                        tc.body_fontsize = nextBody;
+                        tc.title_fontsize = Math.max(26, Math.min(136, (Number(tc.title_fontsize) || 58) + delta));
+                    }
                     if (st) st.fontsize = Math.max(28, Math.min(136, Number(act.fontSize)));
                 } else if (Number.isFinite(Number(act.fontSizeDelta))) {
-                    if (sc) sc.fontsize = Math.max(22, Math.min(120, (Number(sc.fontsize) || 46) + Number(act.fontSizeDelta)));
-                    if (st) st.fontsize = Math.max(28, Math.min(136, (Number(st.fontsize) || 70) + Number(act.fontSizeDelta)));
+                    const delta = Number(act.fontSizeDelta);
+                    if (sc) sc.fontsize = Math.max(22, Math.min(120, (Number(sc.fontsize) || 46) + delta));
+                    if (tc) {
+                        tc.body_fontsize = Math.max(22, Math.min(120, (Number(tc.body_fontsize) || 42) + delta));
+                        tc.title_fontsize = Math.max(26, Math.min(136, (Number(tc.title_fontsize) || 58) + delta));
+                    }
+                    if (st) st.fontsize = Math.max(28, Math.min(136, (Number(st.fontsize) || 70) + delta));
                 }
 
                 if (typeof act.boardEnabled === 'boolean') {
@@ -2407,6 +3225,25 @@ async function executeDirectorActions(actions = [], state = {}) {
                                 sc.color = '#FEFCE8';
                             }
                         }
+                    } else if (tc) {
+                        if (!act.boardEnabled) {
+                            tc.card_opacity = 0;
+                            tc.body_bg_enabled = false;
+                        } else if (act.boardColor) {
+                            tc.card_color = act.boardColor;
+                            if (Number(tc.card_opacity) > 0) {
+                                tc.card_opacity = Number(act.boardOpacity) || 88;
+                            } else {
+                                tc.body_bg_enabled = true;
+                                tc.body_bg_color = act.boardColor;
+                                tc.body_bg_opacity = Number(act.boardOpacity) || 92;
+                            }
+                            if (act.boardIsLight && !act.textColor) {
+                                tc.body_color = '#18181B';
+                            } else if (!act.boardIsLight && !act.textColor && (tc.body_color === '#18181B' || tc.body_color === '#111827' || tc.body_color === '#1B3B2B')) {
+                                tc.body_color = '#FEFCE8';
+                            }
+                        }
                     } else if (st) {
                         st.use_box = act.boardEnabled;
                         if (act.boardEnabled && act.boardColor) {
@@ -2418,6 +3255,10 @@ async function executeDirectorActions(actions = [], state = {}) {
 
                 if (act.textColor) {
                     if (sc) sc.color = act.textColor;
+                    if (tc) {
+                        tc.body_color = act.textColor;
+                        tc.title_color = act.textColor;
+                    }
                     if (st) st.color_text = act.textColor;
                 }
 
@@ -2547,6 +3388,7 @@ Return ONLY JSON: {"title":"SHORT HEADER","body":"English prayer ending with Ame
         touchedIndices: [...touchedSet].sort((a, b) => a - b),
         notes,
         clientCommand,
+        aspectRatio: resolvedAspectRatio,
     };
 }
 
@@ -2590,7 +3432,7 @@ Current state:
 - Current batch count: ${tasks.length}
 ${tasks.length > 0 ? `Current tasks:\n${taskBriefs}` : '(No tasks generated yet)'}
 
-Available style families: ae_cinematic_scroll, prayer_board_scroll, fixed_quote_card, kinetic_t_subtitle, mixed
+Available style families: team_flat_prayer_card (34 Batch-Reels flat prayer templates: 01 墨绿书卷..14 深蓝黄块, 57 米黄墨字..76 星夜金字), ae_cinematic_scroll, prayer_board_scroll, fixed_quote_card, kinetic_t_subtitle, mixed
 Available recipes: ${recipeBriefs}
 
 Recent conversation:
@@ -2603,8 +3445,11 @@ Respond ONLY with valid JSON (no markdown fences) matching this schema:
   "reply": "Warm, concise Chinese producer response explaining what you did or answering their question",
   "actions": [
     // Zero or more structured actions to execute on the 20-grid preview wall:
-    // {"type":"create_batch","count":20,"theme":"...","layoutFamily":"mixed","voiceProvider":"edge","voiceFilter":"female|male|"}
+    // {"type":"create_batch","count":20,"theme":"...","layoutFamily":"team_flat_prayer_card|mixed|ae_cinematic_scroll|prayer_board_scroll|fixed_quote_card|kinetic_t_subtitle","templateIds":["br-01","br-05"],"voiceProvider":"edge","voiceFilter":"female|male|","aspectRatio":"9:16|16:9|1:1|4:5"}
+    // {"type":"switch_aspect_ratio","aspectRatio":"16:9|1:1|4:5|9:16"}
     // {"type":"update_visual_params","target":[3,8] or "all" or "bright" or "dark" or "first:5","fontSize":54,"fontSizeDelta":6,"boardEnabled":true,"boardColor":"#450A1A","textColor":"#FDE047","fixedDisplay":true,"particleMode":"holy_gold_dust","topMascot":"peace_dove_rose"}
+    // {"type":"set_intro","target":"all" or [1,2],"mode":"random|fixed|clear","category":"ALL|xmas_story|nye_2027|curtain|blinds|doors|frost|iris|gift|black|eagle|flag|dove|cardinal|ring","preset":""}
+    // {"type":"set_sticker","target":"all" or [1,2],"mode":"random|fixed|clear","category":"ALL|圣诞经典|圣夜信仰|飞羽红雀|跨年2027|萌物人物|美加国旗|美加花卉|高清写实","preset":""}
     // {"type":"swap_recipe","target":[3,7] or "all" or "bright","preferredFamily":"ae_cinematic_scroll","recipeId":""}
     // {"type":"rewrite_copy","target":"first:5" or [2],"style":"shorten|rewrite","instruction":"..."}
     // {"type":"sequel_from_task","sourceTaskNumber":4,"count":5,"sequelStyleStrategy":"family_variants"}
@@ -2640,8 +3485,24 @@ Respond ONLY with valid JSON (no markdown fences) matching this schema:
             defaultCount: payload.count || 20,
             layoutFamily: payload.layoutFamily || 'mixed',
             voiceProvider: payload.voiceProvider || 'edge',
+            aspectRatio: payload.aspectRatio || tasks[0]?.aspectRatio || '9:16',
         });
         plannedActions = localParsed.actions || [];
+    } else if (/开场|片头|小图标|图标|贴纸|gif/i.test(message)) {
+        // Safety merge: even if Gemini replied with chat text only and forgot set_intro/set_sticker, always execute deterministic intro/sticker actions!
+        const localCheck = parseLocalDirectorIntent(message, {
+            tasks,
+            defaultCount: payload.count || 20,
+            layoutFamily: payload.layoutFamily || 'mixed',
+            voiceProvider: payload.voiceProvider || 'edge',
+            aspectRatio: payload.aspectRatio || tasks[0]?.aspectRatio || '9:16',
+        });
+        const hasIntroAct = plannedActions.some(a => a?.type === 'set_intro');
+        const hasStickerAct = plannedActions.some(a => a?.type === 'set_sticker');
+        for (const a of (localCheck.actions || [])) {
+            if (a.type === 'set_intro' && !hasIntroAct) plannedActions.push(a);
+            if (a.type === 'set_sticker' && !hasStickerAct) plannedActions.push(a);
+        }
     }
 
     const execRes = await executeDirectorActions(plannedActions, {
@@ -2652,6 +3513,7 @@ Respond ONLY with valid JSON (no markdown fences) matching this schema:
         theme: payload.theme || '',
         layoutFamily: payload.layoutFamily || 'mixed',
         voiceProvider: payload.voiceProvider || 'edge',
+        aspectRatio: payload.aspectRatio || tasks[0]?.aspectRatio || '9:16',
         useAiCopy: payload.useAiCopy !== false,
         skipFfmpegVisual: payload.skipFfmpegVisual === true,
     });
@@ -2693,6 +3555,7 @@ Respond ONLY with valid JSON (no markdown fences) matching this schema:
         tasks: execRes.tasks,
         qaSummary: execRes.qaSummary,
         clientCommand: execRes.clientCommand || '',
+        aspectRatio: execRes.aspectRatio || payload.aspectRatio || '9:16',
         quickSuggestions: quickSuggestions || defaultSuggestions,
     };
 }
@@ -3063,6 +3926,9 @@ async function _resolvePerSetMaterialBuckets(options, setCount, videosPerSet) {
     const probeOpts = {
         includeThumbnail: options.includeThumbnail !== false,
         skipFfmpegVisual: options.skipFfmpegVisual === true,
+        aspectRatio: options.aspectRatio,
+        targetWidth: options.targetWidth,
+        targetHeight: options.targetHeight,
     };
 
     const expandBucketWithSmartLoop = async (rawFileList, bucketName, targetCount) => {
@@ -3193,7 +4059,7 @@ async function _resolvePerSetMaterialBuckets(options, setCount, videosPerSet) {
 /**
  * Apply any StyleRecipe cleanly to an existing task while preserving its video, audio, segments, and prayer text.
  */
-function applyRecipeToTaskPreservingContent(task, recipe) {
+function applyRecipeToTaskPreservingContent(task, recipe, options = {}) {
     const meta = task._aiDirectorMeta || {};
     const rebuilt = buildTaskFromRecipe({
         index: Math.max(0, (Number(meta.slotNumber) || 1) - 1),
@@ -3220,6 +4086,9 @@ function applyRecipeToTaskPreservingContent(task, recipe) {
         audioDurationSec: task.voiceDuration || 0,
         srtText: '',
         noVoiceDurationSec: task.noVoiceDurationSec || 10,
+        aspectRatio: options.aspectRatio || task.aspectRatio || meta.aspectRatio || '9:16',
+        targetWidth: options.targetWidth || task.targetWidth || meta.targetWidth || 0,
+        targetHeight: options.targetHeight || task.targetHeight || meta.targetHeight || 0,
     });
     if (Array.isArray(task.segments) && task.segments.length > 0) {
         rebuilt.segments = JSON.parse(JSON.stringify(task.segments));
@@ -3247,9 +4116,15 @@ async function createMultiSetBatch(options = {}) {
     const setCount = Math.max(1, Math.min(20, Number(options.setCount) || 2));
     const videosPerSet = Math.max(1, Math.min(100, Number(options.videosPerSet || options.count) || 20));
     const setStyleMode = String(options.setStyleMode || 'per_set_distinct').trim(); // 'per_set_distinct' | 'every_video_distinct'
+    const aspectSpec = resolveAspectRatioSpec(options.aspectRatio, options.targetWidth, options.targetHeight);
 
     // 1. Resolve Per-Set Material Buckets (with automatic independent loop fill!)
-    const materialBuckets = await _resolvePerSetMaterialBuckets(options, setCount, videosPerSet);
+    const materialBuckets = await _resolvePerSetMaterialBuckets({
+        ...options,
+        aspectRatio: aspectSpec.key,
+        targetWidth: aspectSpec.width,
+        targetHeight: aspectSpec.height,
+    }, setCount, videosPerSet);
 
     // 2. Resolve Content Source (Audio Folder OR Existing Project OR AI Fresh/Sequel)
     let readySourceItems = null;
@@ -3275,7 +4150,7 @@ async function createMultiSetBatch(options = {}) {
 
     const setLevelRecipes = pickStyleRecipesForMaterials(
         materialBuckets.map(b => b.materials[0] || { brightnessClass: 'medium' }),
-        { layoutFamily: requestedFamily }
+        { layoutFamily: requestedFamily, templateIds: options.templateIds || [] }
     );
 
     const sets = [];
@@ -3289,7 +4164,7 @@ async function createMultiSetBatch(options = {}) {
 
         let perVideoRecipes;
         if (setStyleMode === 'every_video_distinct' && !overrideRecipe) {
-            perVideoRecipes = pickStyleRecipesForMaterials(bucket.materials, { layoutFamily: requestedFamily });
+            perVideoRecipes = pickStyleRecipesForMaterials(bucket.materials, { layoutFamily: requestedFamily, templateIds: options.templateIds || [] });
         } else {
             perVideoRecipes = bucket.materials.map(() => setRecipe);
         }
@@ -3308,6 +4183,9 @@ async function createMultiSetBatch(options = {}) {
                     audioDurationSec: src.durationSec,
                     srtText: src.srtText || '',
                     noVoiceDurationSec: Number(options.noVoiceDurationSec) || 10,
+                    aspectRatio: aspectSpec.key,
+                    targetWidth: aspectSpec.width,
+                    targetHeight: aspectSpec.height,
                 });
                 if (Array.isArray(src.segments) && src.segments.length > 0) {
                     t.segments = JSON.parse(JSON.stringify(src.segments));
@@ -3360,6 +4238,9 @@ async function createMultiSetBatch(options = {}) {
                     audioDurationSec: voiceResults[idx]?.durationSec || 0,
                     srtText: voiceResults[idx]?.srt || '',
                     noVoiceDurationSec: Number(options.noVoiceDurationSec) || 10,
+                    aspectRatio: aspectSpec.key,
+                    targetWidth: aspectSpec.width,
+                    targetHeight: aspectSpec.height,
                 });
                 t.baseName = `S${setNumber}_${t.baseName}`;
                 t.exportName = t.baseName;
@@ -3381,6 +4262,9 @@ async function createMultiSetBatch(options = {}) {
             setIndex: s,
             setNumber,
             setName,
+            aspectRatio: aspectSpec.key,
+            targetWidth: aspectSpec.width,
+            targetHeight: aspectSpec.height,
             recipeId: setRecipe.id,
             recipeName: setStyleMode === 'every_video_distinct' ? '组内条条不重样' : setRecipe.name,
             styleMode: setStyleMode,
@@ -3413,15 +4297,24 @@ async function createMultiSetBatch(options = {}) {
     let savedProject = null;
     if (options.saveToLiveProjects) {
         savedProject = saveMultiSetToLiveProjects(
-            options.projectName || `✨AI多套_${setCount}套x${videosPerSet}条_${new Date().toISOString().slice(5, 16).replace('T', '_')}`,
+            options.projectName || `✨AI多套_${aspectSpec.key.replace(':', 'x')}_${setCount}套x${videosPerSet}条_${new Date().toISOString().slice(5, 16).replace('T', '_')}`,
             sets,
-            { source: options.source || 'ai_director_multiset', qaSummary }
+            {
+                source: options.source || 'ai_director_multiset',
+                aspectRatio: aspectSpec.key,
+                targetWidth: aspectSpec.width,
+                targetHeight: aspectSpec.height,
+                qaSummary,
+            }
         );
     }
 
     return {
         ok: true,
         sourceKind,
+        aspectRatio: aspectSpec.key,
+        targetWidth: aspectSpec.width,
+        targetHeight: aspectSpec.height,
         setCount,
         videosPerSet,
         setStyleMode,
@@ -3452,29 +4345,48 @@ function saveMultiSetToLiveProjects(projectName, sets = [], extraMeta = {}) {
             t._batchTabId = tabId;
             return t;
         });
+        const tabAspect = resolveAspectRatioSpec(
+            st.aspectRatio || extraMeta.aspectRatio || cleaned[0]?.aspectRatio,
+            st.targetWidth || extraMeta.targetWidth || cleaned[0]?.targetWidth,
+            st.targetHeight || extraMeta.targetHeight || cleaned[0]?.targetHeight
+        );
         tabs.push({
             id: tabId,
             name: st.setName || `第${idx + 1}套`,
             subtitleStyleScopeVersion: 2,
             subtitleStyleScope: scope,
             subtitleStyleApplyAll: false,
+            targetWidth: tabAspect.width,
+            targetHeight: tabAspect.height,
             tasks: cleaned,
         });
         flatTasks.push(...cleaned);
     });
 
+    const firstTabAspect = resolveAspectRatioSpec(
+        extraMeta.aspectRatio || tabs[0]?.aspectRatio,
+        extraMeta.targetWidth || tabs[0]?.targetWidth,
+        extraMeta.targetHeight || tabs[0]?.targetHeight
+    );
     const saved = templateService.saveLiveProject({
         name: cleanName,
-        description: `🤖 AI多套批产 · ${sets.length}套共${flatTasks.length}条 · 质检均分 ${extraMeta.qaSummary?.avgScore ?? 100}`,
+        description: `🤖 AI多套批产 (${firstTabAspect.key}) · ${sets.length}套共${flatTasks.length}条 · 质检均分 ${extraMeta.qaSummary?.avgScore ?? 100}`,
         thumbnail: sets[0]?.tasks?.[0]?._aiDirectorMeta?.thumbDataUrl || '',
-        tags: ['AI多套批产', `${sets.length}套`],
+        tags: ['AI多套批产', `${sets.length}套`, firstTabAspect.key],
         projectData: {
             version: '2.0.0',
             subtitleStyleScopeVersion: 2,
             subtitleStyleScope: 'folder',
+            uiState: {
+                targetWidth: firstTabAspect.width,
+                targetHeight: firstTabAspect.height,
+            },
             aiDirectorMeta: {
                 createdAt: new Date().toISOString(),
                 source: extraMeta.source || 'ai_director_multiset',
+                aspectRatio: firstTabAspect.key,
+                targetWidth: firstTabAspect.width,
+                targetHeight: firstTabAspect.height,
                 setCount: sets.length,
                 qaSummary: extraMeta.qaSummary || null,
             },
@@ -3965,9 +4877,11 @@ async function chatWithAiDirectorV2(payload = {}) {
             };
         }
 
+        const multiAspect = detectAspectRatioFromText(norm) || payload.aspectRatio || '9:16';
         const multiRes = await createMultiSetBatch({
             setCount,
             videosPerSet,
+            aspectRatio: multiAspect,
             folderPath: payload.folderPath || '',
             setMaterialFolders: payload.setMaterialFolders || [],
             mediaPaths: payload.mediaPaths || [],
@@ -3984,13 +4898,23 @@ async function chatWithAiDirectorV2(payload = {}) {
             skipFfmpegVisual: payload.skipFfmpegVisual === true,
         });
 
+        // If user also asked for intro/sticker in the multi-set prompt (e.g. "做3套每套20个配随机圣诞开场和小图标"), apply per-set distinct presets!
+        const extraMediaActs = parseLocalDirectorIntent(message, { tasks: [] }).actions.filter(a => a.type === 'set_intro' || a.type === 'set_sticker');
+        if (extraMediaActs.length > 0 && Array.isArray(multiRes.sets)) {
+            for (const s of multiRes.sets) {
+                const subExec = await executeDirectorActions(extraMediaActs, { tasks: s.tasks || [] });
+                s.tasks = subExec.tasks;
+            }
+        }
+
         const setSummaryLines = multiRes.sets.map(s =>
             `• **${s.setName}**：${s.tasks.length} 条 · ${s.recipeName} · ${s.materialStats.summary}`
         ).join('\n');
 
         return {
             ok: true,
-            reply: `🎬 **已为您智能拆装完成 ${multiRes.setCount} 套（共 ${multiRes.totalTasks} 条视频）！**\n${setSummaryLines}\n\n您可以点击上方套系标签切换审看每一套，也可以随时发一张参考截图让我模仿套用到任意一套！`,
+            reply: `🎬 **已为您智能拆装完成 ${multiRes.setCount} 套（${multiRes.aspectRatio} · 共 ${multiRes.totalTasks} 条视频）！**\n${setSummaryLines}\n\n您可以点击上方套系标签切换审看每一套，也可以随时发一张参考截图让我模仿套用到任意一套！`,
+            aspectRatio: multiRes.aspectRatio,
             sets: multiRes.sets,
             tasks: multiRes.sets[0]?.tasks || [],
             qaSummary: multiRes.qaSummary,
@@ -4010,10 +4934,17 @@ async function chatWithAiDirectorV2(payload = {}) {
 
 module.exports = {
     AI_HANDOFF_FOLDER_NAME,
+    ASPECT_RATIO_PRESETS,
+    resolveAspectRatioSpec,
+    detectAspectRatioFromText,
+    adaptTaskLayoutForAspect,
     PRAYER_STYLE_RECIPES,
     NORTH_AMERICAN_EDGE_VOICES,
     OFFLINE_PRAYER_LIBRARY,
     listStyleRecipes,
+    listTeamFlatTemplates,
+    resolveExplicitTemplateRecipes,
+    importTemplateCodeToAiLibrary,
     getAllAvailableStyleRecipes,
     probeMaterialVisualProfile,
     scanMaterials,

@@ -55,10 +55,33 @@ const MCP_PROTOCOL_VERSION = '2024-11-05';
 const MCP_TOOLS = [
     {
         name: 'videokit_list_style_recipes',
-        description: '列出 VideoKit 内置的 24 套北美爆款祷告视觉配方（AE电影滚屏、祈祷画板长卷轴、固定小话祈祷卡、大字逐词T字幕四大视觉家族）以及 8 款北美牧师/福音朗读音色。',
+        description: '列出 VideoKit 内置的 58 套北美爆款祷告视觉配方（含 34 套团队平铺祈祷模板库 Batch-Reels 同款 01~14 & 57~76、AE电影滚屏、祈祷画板长卷轴、固定小话祈祷卡、大字逐词T字幕五大视觉家族）、8 款北美牧师/福音朗读音色，以及 AI 设计代码提示词。',
         inputSchema: {
             type: 'object',
             properties: {},
+        },
+    },
+    {
+        name: 'videokit_list_team_templates',
+        description: '检索并列出 34 套团队平铺祈祷模板库（Batch-Reels 同款 01 墨绿书卷 ~ 14 深蓝黄块、57 米黄墨字 ~ 76 星夜金字），支持按编号、中文名、版式类型（圆角包字/四方条/渐变/纯字/蒙版）或关键词搜索，返回可直接用于 create_prayer_batch / CLI 的 presetId (ov-63..ov-96)、alias (br-01..br-76) 与 recipeId。',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                query: { type: 'string', description: '可选搜索词，如：墨绿书卷、红金、天空蓝、星夜金字、christmas、night' },
+                styleKind: { type: 'string', enum: ['圆角包字', '四方条', '渐变', '纯字', '蒙版'], description: '可选：按排版风格筛选' },
+                brNumber: { type: 'string', description: '可选：按原编号筛选，如 01、05、69、76' },
+            },
+        },
+    },
+    {
+        name: 'videokit_import_template_code',
+        description: '三合一模板导入工具：直接传入同事分享码（VK1:...）、AI 根据参考截图生成的 JSON 设计代码（支持带说明文字或 markdown 围栏）或 VideoKit 覆层预设 JSON，自动转换并注册进 VideoKit AI 成长样式库，返回新 recipeId 与可转发分享码，立刻可用于批量制作。',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                code: { type: 'string', description: 'VK1:... 分享码、AI 设计代码 JSON、或 VideoKit 覆层预设 JSON 文本' },
+            },
+            required: ['code'],
         },
     },
     {
@@ -85,13 +108,23 @@ const MCP_TOOLS = [
                 theme: { type: 'string', description: '祷告主题方向（如：北美风雪平安家庭守护、夜间焦虑医治）' },
                 layoutFamily: {
                     type: 'string',
-                    enum: ['mixed', 'ae_cinematic_scroll', 'prayer_board_scroll', 'fixed_quote_card', 'kinetic_t_subtitle'],
-                    description: '版式家族（默认 mixed 四大家族智能不重样混搭）',
+                    enum: ['mixed', 'team_flat_prayer_card', 'ae_cinematic_scroll', 'prayer_board_scroll', 'fixed_quote_card', 'kinetic_t_subtitle'],
+                    description: '版式家族：team_flat_prayer_card（34套团队平铺祈祷模板库 Batch-Reels同款）或 mixed 五大家族智能不重样混搭',
+                },
+                templateIds: {
+                    type: 'array',
+                    items: { type: 'string' },
+                    description: '可选：精确指定要轮换使用的模板编号/名称/ID 数组，如 ["01", "05", "69"] 或 ["墨绿书卷", "红金"] 或 ["ov-63", "br-76"]',
                 },
                 voiceProvider: {
                     type: 'string',
                     enum: ['edge', 'elevenlabs', 'none'],
                     description: '配音引擎：edge（免Key微软北美多音色轮换）、elevenlabs、none（无声定长小话循环）',
+                },
+                aspectRatio: {
+                    type: 'string',
+                    enum: ['9:16', '16:9', '1:1', '4:5'],
+                    description: '输出画幅比例：9:16 竖屏(1080x1920，默认)、16:9 横屏(1920x1080)、1:1 正方(1080x1080)、4:5 竖方(1080x1350)',
                 },
                 customPrayers: {
                     type: 'array',
@@ -128,6 +161,7 @@ const MCP_TOOLS = [
                     description: '样式策略：family_variants（同家族不同配色变体，推荐）或 keep_winner（完全同款）',
                 },
                 voiceProvider: { type: 'string', enum: ['edge', 'elevenlabs', 'none'] },
+                aspectRatio: { type: 'string', enum: ['9:16', '16:9', '1:1', '4:5'], description: '输出画幅比例（默认 9:16，支持 16:9 / 1:1 / 4:5）' },
                 projectName: { type: 'string' },
             },
             required: ['folderPath'],
@@ -147,7 +181,7 @@ const MCP_TOOLS = [
     },
     {
         name: 'videokit_render_batch',
-        description: '将审核通过的工程（liveProjectId）批量渲染导出为 1080x1920 MP4 成片（自动识别 NVIDIA GPU h264_nvenc 或 CPU 加速），并输出可直接回填 Google Sheets 的 CSV 与 JSON 任务清单。',
+        description: '将审核通过的工程（liveProjectId）按工程自身画幅（9:16 1080x1920 / 16:9 1920x1080 / 1:1 1080x1080 / 4:5 1080x1350）批量渲染导出为 MP4 成片（自动识别 NVIDIA GPU h264_nvenc 或 CPU 加速），并输出可直接回填 Google Sheets 的 CSV 与 JSON 任务清单。',
         inputSchema: {
             type: 'object',
             properties: {
@@ -172,7 +206,10 @@ const MCP_TOOLS = [
                 sourceProjectPath: { type: 'string', description: '可选：直接喂入现有 VideoKit 工程 JSON 路径' },
                 sourceLiveProjectId: { type: 'string', description: '可选：直接沿用桌面端工程库中的某个工程' },
                 setStyleMode: { type: 'string', enum: ['per_set_distinct', 'every_video_distinct'], description: '默认 per_set_distinct（套内统一、套间样式不同）' },
+                layoutFamily: { type: 'string', enum: ['mixed', 'team_flat_prayer_card', 'ae_cinematic_scroll', 'prayer_board_scroll', 'fixed_quote_card', 'kinetic_t_subtitle'], description: '可选：指定版式家族（如 team_flat_prayer_card 使用 34 套团队平铺祈祷模板）' },
+                templateIds: { type: 'array', items: { type: 'string' }, description: '可选：精确指定各套使用的团队模板编号或名称，如 ["01","05","69"]' },
                 voiceProvider: { type: 'string', enum: ['edge', 'elevenlabs', 'none'] },
+                aspectRatio: { type: 'string', enum: ['9:16', '16:9', '1:1', '4:5'], description: '输出画幅比例（默认 9:16，支持 16:9 横屏 / 1:1 正方 / 4:5 竖方）' },
                 theme: { type: 'string' },
                 projectName: { type: 'string' },
             },
@@ -216,10 +253,12 @@ function convertDirectorTaskToCliTaskJson(task, outMp4Path) {
     const pool = Array.isArray(task.bgClipPool)
         ? task.bgClipPool.map(c => (typeof c === 'string' ? c : c?.path)).filter(Boolean)
         : [];
+    const targetW = Number(task.targetWidth || task._aiDirectorMeta?.targetWidth) || 1080;
+    const targetH = Number(task.targetHeight || task._aiDirectorMeta?.targetHeight) || 1920;
     const cliTask = {
         id: task.id || task.baseName || '0001',
-        width: 1080,
-        height: 1920,
+        width: targetW,
+        height: targetH,
         fps: 30,
         quality: 'medium',
         bgPath: task.bgPath || task.videoPath || pool[0] || '',
@@ -239,6 +278,18 @@ async function executeMcpTool(name, args = {}) {
     switch (name) {
         case 'videokit_list_style_recipes': {
             return aiDirector.listStyleRecipes();
+        }
+
+        case 'videokit_list_team_templates': {
+            return aiDirector.listTeamFlatTemplates({
+                query: args.query,
+                styleKind: args.styleKind,
+                brNumber: args.brNumber,
+            });
+        }
+
+        case 'videokit_import_template_code': {
+            return aiDirector.importTemplateCodeToAiLibrary(args.code);
         }
 
         case 'videokit_scan_materials': {
@@ -275,7 +326,9 @@ async function executeMcpTool(name, args = {}) {
                 projectName: args.projectName,
                 theme: args.theme,
                 layoutFamily: args.layoutFamily || 'mixed',
+                templateIds: Array.isArray(args.templateIds) ? args.templateIds : [],
                 voiceProvider: args.voiceProvider || 'edge',
+                aspectRatio: args.aspectRatio || '9:16',
                 customPrayers: args.customPrayers,
                 saveToLiveProjects: true,
             });
@@ -284,6 +337,9 @@ async function executeMcpTool(name, args = {}) {
                 liveProjectId: res.savedProject?.liveProjectId,
                 projectName: res.savedProject?.projectName,
                 desktopFolder: res.savedProject?.folderName,
+                aspectRatio: res.aspectRatio,
+                targetWidth: res.targetWidth,
+                targetHeight: res.targetHeight,
                 taskCount: res.taskCount,
                 voiceWarning: res.voiceWarning || undefined,
                 qaSummary: res.qaSummary,
@@ -333,11 +389,15 @@ async function executeMcpTool(name, args = {}) {
                 seedRecipeId,
                 sequelStyleStrategy: args.sequelStyleStrategy || 'family_variants',
                 voiceProvider: args.voiceProvider || 'edge',
+                aspectRatio: args.aspectRatio || '9:16',
                 saveToLiveProjects: true,
             });
             return {
                 ok: true,
                 mode: 'sequel',
+                aspectRatio: res.aspectRatio,
+                targetWidth: res.targetWidth,
+                targetHeight: res.targetHeight,
                 liveProjectId: res.savedProject?.liveProjectId,
                 projectName: res.savedProject?.projectName,
                 desktopFolder: res.savedProject?.folderName,
@@ -360,9 +420,14 @@ async function executeMcpTool(name, args = {}) {
             if (!tasks.length) throw new Error(`工程 ${args.liveProjectId} 中没有任务`);
 
             const frames = [];
+            const sheetAspect = {
+                aspectRatio: tasks[0]?.aspectRatio || proj?.projectData?.aiDirectorMeta?.aspectRatio || '9:16',
+                targetWidth: tasks[0]?.targetWidth || proj?.projectData?.uiState?.targetWidth || 1080,
+                targetHeight: tasks[0]?.targetHeight || proj?.projectData?.uiState?.targetHeight || 1920,
+            };
             for (const t of tasks) {
                 if (t.videoPath && fs.existsSync(t.videoPath)) {
-                    const prof = await aiDirector.probeMaterialVisualProfile(t.videoPath, { includeThumbnail: true });
+                    const prof = await aiDirector.probeMaterialVisualProfile(t.videoPath, { includeThumbnail: true, ...sheetAspect });
                     if (!t._aiDirectorMeta) t._aiDirectorMeta = {};
                     t._aiDirectorMeta.materialBrightness = t._aiDirectorMeta.materialBrightness || prof.brightnessClass;
                     t._aiDirectorMeta.materialCenterLuma = t._aiDirectorMeta.materialCenterLuma ?? prof.centerBoxLuma;
@@ -378,7 +443,7 @@ async function executeMcpTool(name, args = {}) {
 
             let contactSheetPath = '';
             if (frames.length > 0) {
-                const sheetRes = await aiDirector.buildPreviewContactSheet(frames, path.join(outDir, 'preview_contact_sheet.jpg')).catch(() => null);
+                const sheetRes = await aiDirector.buildPreviewContactSheet(frames, path.join(outDir, 'preview_contact_sheet.jpg'), sheetAspect).catch(() => null);
                 contactSheetPath = sheetRes?.contactSheetPath || '';
             }
             const manifest = aiDirector.exportSheetManifestFiles(tasks, outDir, `${proj.name || args.liveProjectId}_qa_sheet`);
@@ -418,9 +483,9 @@ async function executeMcpTool(name, args = {}) {
                     fs.writeFileSync(taskJsonFile, JSON.stringify(cliJson, null, 2), 'utf8');
 
                     try {
-                        await cliMod.renderReelsTask(taskJsonFile, { output: outMp4, width: 1080, height: 1920 }, true);
+                        await cliMod.renderReelsTask(taskJsonFile, { output: outMp4, width: cliJson.width, height: cliJson.height }, true);
                         t.outputPath = outMp4;
-                        renderResults.push({ slot: i + 1, ok: true, output: outMp4 });
+                        renderResults.push({ slot: i + 1, ok: true, output: outMp4, width: cliJson.width, height: cliJson.height });
                     } catch (renderErr) {
                         renderResults.push({ slot: i + 1, ok: false, error: renderErr?.message || String(renderErr) });
                     }
@@ -451,7 +516,10 @@ async function executeMcpTool(name, args = {}) {
                 sourceProjectPath: args.sourceProjectPath || '',
                 sourceLiveProjectId: args.sourceLiveProjectId || '',
                 setStyleMode: args.setStyleMode || 'per_set_distinct',
+                layoutFamily: args.layoutFamily || 'mixed',
+                templateIds: Array.isArray(args.templateIds) ? args.templateIds : [],
                 voiceProvider: args.voiceProvider || 'edge',
+                aspectRatio: args.aspectRatio || '9:16',
                 theme: args.theme || '',
                 projectName: args.projectName || '',
                 source: 'mcp_multiset',
@@ -459,6 +527,9 @@ async function executeMcpTool(name, args = {}) {
             });
             return {
                 ok: true,
+                aspectRatio: res.aspectRatio,
+                targetWidth: res.targetWidth,
+                targetHeight: res.targetHeight,
                 liveProjectId: res.savedProject?.liveProjectId,
                 projectName: res.savedProject?.projectName,
                 desktopFolder: res.savedProject?.folderName,

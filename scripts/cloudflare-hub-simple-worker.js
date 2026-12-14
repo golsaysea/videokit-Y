@@ -18,7 +18,8 @@ const HUB_CONFIG = {
     // 'gsk_你的GroqKey2',
   ],
   gladia_keys: [
-    // '你的GladiaKey',
+    // 'seas-workspace-xxx_live_sk_你的新版GladiaKey',
+    // '123e4567-e89b-12d3-a456-426614174000', // 也继续兼容旧版 UUID Key
   ],
   deepgram_keys: [
     // '你的DeepgramKey',

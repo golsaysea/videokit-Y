@@ -999,7 +999,7 @@ async function _reelsWysiwygExportAttempt(params) {
     const _isAnimExportOverlay = (ov) => Boolean(
         ov && !ov.disabled && (
             ov.type === 'video'
-            || (ov.type === 'sticker' && ov.sticker_media_path && (ov.sticker_media_kind === 'video' || /\.(mp4|mov|webm|mkv|avi|gif)(\?|#|$)/i.test(ov.sticker_media_path)))
+            || (ov.type === 'sticker' && ov.sticker_media_path && (ov.sticker_media_kind === 'video' || ov.sticker_media_kind === 'gif' || /\.(mp4|mov|webm|mkv|avi|gif)(\?|#|$)/i.test(ov.sticker_media_path)))
         )
     );
     const videoOverlays = (taskOverlays || []).filter(_isAnimExportOverlay);

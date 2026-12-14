@@ -20,6 +20,7 @@
         audioFolderPath: localStorage.getItem('vk_aidir_last_audio_folder') || '',
         setCount: Number(localStorage.getItem('vk_aidir_last_sets') || 1) || 1,
         count: Number(localStorage.getItem('vk_aidir_last_count') || 20) || 20,
+        aspectRatio: localStorage.getItem('vk_aidir_aspect_ratio') || '9:16',
         setStyleMode: localStorage.getItem('vk_aidir_set_style_mode') || 'per_set_distinct',
         exactCount: true,
         theme: localStorage.getItem('vk_aidir_last_theme') || '北美平安家庭守护 · 风雪庇护、身心医治与晚祷祝福',
@@ -100,14 +101,34 @@
         return _sharedCanvasRenderer;
     }
 
+    function _getAspectDims(aspectKey, taskW = 0, taskH = 0) {
+        const w = Number(taskW) || 0;
+        const h = Number(taskH) || 0;
+        if (w > 0 && h > 0) {
+            if (w > h * 1.15) return { key: '16:9', w, h, cvW: 480, cvH: 270 };
+            if (Math.abs(w - h) <= Math.max(w, h) * 0.14) return { key: '1:1', w, h, cvW: 360, cvH: 360 };
+            if (h / w < 1.45) return { key: '4:5', w, h, cvW: 320, cvH: 400 };
+            return { key: '9:16', w, h, cvW: 360, cvH: 640 };
+        }
+        const k = String(aspectKey || '9:16').trim();
+        if (k === '16:9') return { key: '16:9', w: 1920, h: 1080, cvW: 480, cvH: 270 };
+        if (k === '1:1') return { key: '1:1', w: 1080, h: 1080, cvW: 360, cvH: 360 };
+        if (k === '4:5') return { key: '4:5', w: 1080, h: 1350, cvW: 320, cvH: 400 };
+        return { key: '9:16', w: 1080, h: 1920, cvW: 360, cvH: 640 };
+    }
+
     /**
-     * Render a genuine 9:16 (360×640 scaled from 1080×1920) composite frame of a task onto <canvas>
+     * Render a genuine aspect-matched composite frame of a task onto <canvas>
+     * (supports 9:16 1080×1920, 16:9 1920×1080, 1:1 1080×1080, 4:5 1080×1350)
      * using its real extracted video keyframe + ReelsOverlay + ReelsCanvasRenderer!
      */
     async function _renderTaskCompositePreview(canvasEl, task) {
         if (!canvasEl || !task) return '';
-        const W = 360;
-        const H = 640;
+        const dims = _getAspectDims(task.aspectRatio || _aidState.aspectRatio, task.targetWidth, task.targetHeight);
+        const virtW = dims.w;
+        const virtH = dims.h;
+        const W = dims.cvW;
+        const H = dims.cvH;
         canvasEl.width = W;
         canvasEl.height = H;
         const ctx = canvasEl.getContext('2d');
@@ -149,16 +170,16 @@
         const totalDur = Math.max(4, Number(task.voiceDuration || task.noVoiceDurationSec || 10));
         const sampleTime = Math.min(totalDur - 0.4, Math.max(1.8, totalDur * 0.36));
 
-        // 2. Render Overlays & Subtitles in true 1080×1920 virtual coordinate space
+        // 2. Render Overlays & Subtitles in true virtual coordinate space (virtW × virtH)
         ctx.save();
-        ctx.scale(W / 1080, H / 1920);
+        ctx.scale(W / virtW, H / virtH);
 
         if (Array.isArray(task.overlays) && typeof window.ReelsOverlay?.drawOverlay === 'function') {
             for (const rawOv of task.overlays) {
                 if (!rawOv) continue;
                 const ovCopy = JSON.parse(JSON.stringify(rawOv));
                 ovCopy._exporting = true; // hide selection dashed guides
-                window.ReelsOverlay.drawOverlay(ctx, ovCopy, sampleTime, 1080, 1920);
+                window.ReelsOverlay.drawOverlay(ctx, ovCopy, sampleTime, virtW, virtH);
             }
         }
 
@@ -172,8 +193,8 @@
                     const segTime = Math.max(activeSeg.start + 0.15, Math.min(activeSeg.end - 0.05, sampleTime));
                     const hasKinetic = task.subtitleStyle.anim_in_type === 'kinetic_glow_stack'
                         && typeof renderer.renderKineticGlowBackdrop === 'function';
-                    if (hasKinetic) renderer.renderKineticGlowBackdrop(task.subtitleStyle, 1080, 1920);
-                    renderer.renderSubtitle(task.subtitleStyle, activeSeg, segTime, 1080, 1920, false, hasKinetic);
+                    if (hasKinetic) renderer.renderKineticGlowBackdrop(task.subtitleStyle, virtW, virtH);
+                    renderer.renderSubtitle(task.subtitleStyle, activeSeg, segTime, virtW, virtH, false, hasKinetic);
                 }
             }
         }
@@ -308,7 +329,8 @@
             const families = _aidState.catalog?.families?.length
                 ? _aidState.catalog.families
                 : [
-                    { id: 'mixed', label: '🎨 四大爆款家族智能混搭（推荐 · 20条不重样）' },
+                    { id: 'mixed', label: '🎨 五大爆款家族智能混搭（推荐 · 20条不重样）' },
+                    { id: 'team_flat_prayer_card', label: '📚 团队平铺祈祷模板库（34套 · Batch-Reels 同款）' },
                     { id: 'ae_cinematic_scroll', label: '🎬 AE 电影滚屏 + 顶部信仰小图标' },
                     { id: 'prayer_board_scroll', label: '📜 北美祈祷画板长卷轴' },
                     { id: 'fixed_quote_card', label: '💬 固定显示「小话」祈祷卡' },
@@ -382,6 +404,12 @@
                                     <input type="number" id="aidir-set-count-input" min="1" max="20" value="${_aidState.setCount}" style="width:46px;padding:3px 5px;background:#090d16;border:1px solid #334155;border-radius:6px;color:#fde68a;font-size:12px;text-align:center;font-weight:800;">
                                     <span style="font-size:11.5px;color:#cbd5e1;">× 每套条数:</span>
                                     <input type="number" id="aidir-count-input" min="1" max="100" value="${_aidState.count}" style="width:52px;padding:3px 5px;background:#090d16;border:1px solid #334155;border-radius:6px;color:#f8fafc;font-size:12px;text-align:center;font-weight:700;">
+                                    <select id="aidir-aspect-select" style="padding:3px 7px;background:#090d16;border:1px solid rgba(56,189,248,0.45);border-radius:6px;color:#7dd3fc;font-size:11px;font-weight:700;" title="选择成片画幅比例（支持 9:16 竖屏、16:9 横屏、1:1 正方、4:5 竖方，切换即实时自适应重排）">
+                                        <option value="9:16" ${_aidState.aspectRatio === '9:16' ? 'selected' : ''}>📱 9:16 竖屏</option>
+                                        <option value="16:9" ${_aidState.aspectRatio === '16:9' ? 'selected' : ''}>🖥️ 16:9 横屏</option>
+                                        <option value="1:1" ${_aidState.aspectRatio === '1:1' ? 'selected' : ''}>⬜ 1:1 正方</option>
+                                        <option value="4:5" ${_aidState.aspectRatio === '4:5' ? 'selected' : ''}>🖼️ 4:5 竖方</option>
+                                    </select>
                                     <select id="aidir-set-style-mode" style="padding:3px 7px;background:#090d16;border:1px solid #334155;border-radius:6px;color:#bae6fd;font-size:11px;" title="多套时的样式分配策略">
                                         <option value="per_set_distinct" ${_aidState.setStyleMode === 'per_set_distinct' ? 'selected' : ''}>套内统一 · 套间不同样式</option>
                                         <option value="every_video_distinct" ${_aidState.setStyleMode === 'every_video_distinct' ? 'selected' : ''}>每条视频都不同样式</option>
@@ -541,7 +569,7 @@
                                         </div>
                                     </div>
                                 ` : `
-                                    <div class="vk-aidir-grid">
+                                    <div class="vk-aidir-grid" style="${_aidState.aspectRatio === '16:9' ? 'grid-template-columns:repeat(auto-fill,minmax(310px,1fr));' : (_aidState.aspectRatio === '1:1' ? 'grid-template-columns:repeat(auto-fill,minmax(255px,1fr));' : '')}">
                                         ${_aidState.tasks.map((t, idx) => _renderCardHtml(t, idx)).join('')}
                                     </div>
                                 `}
@@ -587,14 +615,19 @@
                 : 'background:rgba(16,185,129,0.2);border:1px solid rgba(52,211,153,0.45);color:#6ee7b7;';
 
             const isTouched = Array.isArray(_aidState.lastTouchedIndices) && _aidState.lastTouchedIndices.includes(idx);
+            const cardDims = _getAspectDims(task.aspectRatio || _aidState.aspectRatio, task.targetWidth, task.targetHeight);
+            const introOv = Array.isArray(task.overlays) ? task.overlays.find(o => o && o.type === 'intro_countdown' && !o.disabled) : null;
+            const stickerOv = Array.isArray(task.overlays) ? task.overlays.find(o => o && o.type === 'sticker' && !o.disabled) : null;
+            const introTag = introOv ? (introOv.name || introOv.intro_style || introOv.intro_preset || task._introPresetId || '已配开场') : '';
+            const stickerTag = stickerOv ? (stickerOv.name || stickerOv.sticker_kind || task._stickerKind || '已配图标') : '';
             return `
                 <div class="vk-aidir-card ${checked ? '' : 'unselected'} ${isTouched ? 'vk-aidir-card-touched' : ''}" data-idx="${idx}">
-                    <div class="vk-aidir-canvas-wrap" data-play-idx="${idx}" title="点击载入并动态试播第 #${idx + 1} 条">
+                    <div class="vk-aidir-canvas-wrap" data-play-idx="${idx}" style="aspect-ratio:${cardDims.w}/${cardDims.h};" title="点击载入并动态试播第 #${idx + 1} 条 (${cardDims.key} ${cardDims.w}×${cardDims.h})">
                         <canvas id="aidir-cv-${idx}"></canvas>
                         <div style="position:absolute;top:7px;left:7px;right:7px;display:flex;align-items:center;justify-content:space-between;gap:4px;pointer-events:none;">
                             <label style="pointer-events:auto;display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(2,6,23,0.82);border:1px solid rgba(148,163,184,0.4);font-size:11px;font-weight:800;color:#f8fafc;cursor:pointer;" onclick="event.stopPropagation()">
                                 <input type="checkbox" class="aidir-card-chk" data-idx="${idx}" ${checked ? 'checked' : ''} style="accent-color:#10b981;margin:0;">
-                                #${String(idx + 1).padStart(2, '0')}
+                                #${String(idx + 1).padStart(2, '0')} · ${cardDims.key}
                             </label>
                             <span class="vk-aidir-pill" style="${qaColor}backdrop-filter:blur(4px);" title="${_esc((qa.autoFixes || []).join('；') || '5项质检全通过')}">${_esc(qa.badgeText || '✅ 质检通过')}</span>
                         </div>
@@ -607,6 +640,12 @@
                         <div style="font-size:11.5px;font-weight:700;color:#7dd3fc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${_esc(meta.recipeName || '')}">
                             ${_esc(meta.recipeName || meta.familyLabel || '差异化样式')}
                         </div>
+                        ${(introTag || stickerTag) ? `
+                            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                                ${introTag ? `<span style="font-size:10px;padding:1px 6px;border-radius:4px;background:rgba(245,158,11,0.18);border:1px solid rgba(251,191,36,0.45);color:#fde68a;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${_esc(introTag)}">🎬 ${_esc(introTag)}</span>` : ''}
+                                ${stickerTag ? `<span style="font-size:10px;padding:1px 6px;border-radius:4px;background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.45);color:#86efac;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${_esc(stickerTag)}">🎄 ${_esc(stickerTag)}</span>` : ''}
+                            </div>
+                        ` : ''}
                         <div style="font-size:10.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
                             🎙️ ${_esc(meta.voiceLabel || '无声循环')}
                         </div>
@@ -653,6 +692,11 @@
             if (cntEl) {
                 _aidState.count = Math.max(1, Math.min(100, parseInt(cntEl.value, 10) || 20));
                 localStorage.setItem('vk_aidir_last_count', String(_aidState.count));
+            }
+            const arEl = modal.querySelector('#aidir-aspect-select');
+            if (arEl) {
+                _aidState.aspectRatio = arEl.value || '9:16';
+                localStorage.setItem('vk_aidir_aspect_ratio', _aidState.aspectRatio);
             }
             const exEl = modal.querySelector('#aidir-exact-count-chk');
             if (exEl) _aidState.exactCount = Boolean(exEl.checked);
@@ -834,9 +878,14 @@
                     theme: _aidState.theme,
                     layoutFamily: _aidState.layoutFamily,
                     voiceProvider: _aidState.voiceProvider,
+                    aspectRatio: _aidState.aspectRatio,
                     lastImitatedRecipe: _aidState.lastImitatedRecipe,
                 });
 
+                if (res?.aspectRatio) {
+                    _aidState.aspectRatio = res.aspectRatio;
+                    localStorage.setItem('vk_aidir_aspect_ratio', _aidState.aspectRatio);
+                }
                 if (Array.isArray(res?.sets) && res.sets.length > 0) {
                     _aidState.sets = res.sets;
                     _aidState.activeSetIndex = 0;
@@ -886,13 +935,19 @@
         };
 
         const _deliverToWorkspace = async (startExport = false) => {
+            const dims = _getAspectDims(_aidState.aspectRatio, _aidState.tasks[0]?.targetWidth, _aidState.tasks[0]?.targetHeight);
             const hasMultiSets = Array.isArray(_aidState.sets) && _aidState.sets.length > 1;
             if (hasMultiSets) {
                 const filteredSets = _aidState.sets
-                    .map(s => ({ ...s, tasks: (s.tasks || []).filter(t => t.selected !== false) }))
+                    .map(s => ({ ...s, targetWidth: s.targetWidth || dims.w, targetHeight: s.targetHeight || dims.h, tasks: (s.tasks || []).filter(t => t.selected !== false) }))
                     .filter(s => s.tasks.length > 0);
                 if (!filteredSets.length) return;
-                const applied = window.reelsReceiveAiDirectorSets?.(filteredSets, { autoplay: false, silent: startExport });
+                const applied = window.reelsReceiveAiDirectorSets?.(filteredSets, {
+                    targetWidth: filteredSets[0].targetWidth || dims.w,
+                    targetHeight: filteredSets[0].targetHeight || dims.h,
+                    autoplay: false,
+                    silent: startExport,
+                });
                 modal.remove();
                 if (startExport) {
                     try {
@@ -909,7 +964,12 @@
             }
             const chosen = _aidState.tasks.filter(t => t.selected !== false);
             if (!chosen.length) return;
-            const applied = window.reelsReceiveAiDirectorTasks?.(chosen, { autoplay: false, silent: startExport });
+            const applied = window.reelsReceiveAiDirectorTasks?.(chosen, {
+                targetWidth: chosen[0]?.targetWidth || dims.w,
+                targetHeight: chosen[0]?.targetHeight || dims.h,
+                autoplay: false,
+                silent: startExport,
+            });
             modal.remove();
             if (startExport) {
                 try {
@@ -934,6 +994,36 @@
             });
             modal.querySelector('#aidir-set-count-input')?.addEventListener('change', () => {
                 _syncFormValuesToState();
+                renderModalShell();
+            });
+            modal.querySelector('#aidir-aspect-select')?.addEventListener('change', async (e) => {
+                const nextAspect = e.target.value || '9:16';
+                _aidState.aspectRatio = nextAspect;
+                localStorage.setItem('vk_aidir_aspect_ratio', nextAspect);
+                if (_aidState.tasks.length > 0) {
+                    try {
+                        const res = await _apiPost('ai-director/switch-aspect', {
+                            tasks: _aidState.tasks,
+                            aspectRatio: nextAspect,
+                        });
+                        if (Array.isArray(res?.tasks)) {
+                            _aidState.tasks = res.tasks;
+                            if (_aidState.sets[_aidState.activeSetIndex]) {
+                                _aidState.sets[_aidState.activeSetIndex].tasks = res.tasks;
+                                _aidState.sets[_aidState.activeSetIndex].aspectRatio = res.aspectRatio;
+                                _aidState.sets[_aidState.activeSetIndex].targetWidth = res.targetWidth;
+                                _aidState.sets[_aidState.activeSetIndex].targetHeight = res.targetHeight;
+                                if (res.qaSummary) _aidState.sets[_aidState.activeSetIndex].qaSummary = res.qaSummary;
+                            }
+                            if (res.qaSummary) _aidState.qaSummary = res.qaSummary;
+                            if (typeof window.showToast === 'function') {
+                                window.showToast(`📐 预览墙已一键切换并智能重排为 ${res.aspectRatio} (${res.targetWidth}×${res.targetHeight})`, 'success', 3500);
+                            }
+                        }
+                    } catch (err) {
+                        console.warn('[AIDirector] 切换画幅重排失败:', err);
+                    }
+                }
                 renderModalShell();
             });
             modal.querySelector('#aidir-pick-audio-folder-btn')?.addEventListener('click', async () => {
@@ -1156,6 +1246,10 @@
                     const res = await _apiPost('ai-director/load-handoff', { id });
                     _aidState.tasks = Array.isArray(res.tasks) ? res.tasks : [];
                     _aidState.qaSummary = res.qaSummary || null;
+                    if (res.aspectRatio) {
+                        _aidState.aspectRatio = res.aspectRatio;
+                        localStorage.setItem('vk_aidir_aspect_ratio', res.aspectRatio);
+                    }
                     _aidState.quickSuggestions = [
                         '🔍 全部质检并自动修亮景撞色',
                         '🔠 把全部字号调大一点',
@@ -1218,6 +1312,7 @@
                             theme: _aidState.theme,
                             layoutFamily: _aidState.layoutFamily,
                             voiceProvider: _aidState.voiceProvider,
+                            aspectRatio: _aidState.aspectRatio,
                             noVoiceDurationSec: _aidState.noVoiceDurationSec,
                             seedText: _aidState.seedText,
                             seedTitle: _aidState.seedTitle,
@@ -1244,6 +1339,7 @@
                             theme: _aidState.theme,
                             layoutFamily: _aidState.layoutFamily,
                             voiceProvider: _aidState.voiceProvider,
+                            aspectRatio: _aidState.aspectRatio,
                             noVoiceDurationSec: _aidState.noVoiceDurationSec,
                             seedText: _aidState.seedText,
                             seedTitle: _aidState.seedTitle,
@@ -1407,7 +1503,10 @@
                 const listToLoad = selectedTasks.length > 0 ? selectedTasks : _aidState.tasks;
                 const targetTask = _aidState.tasks[idx];
                 const mappedIndex = Math.max(0, listToLoad.indexOf(targetTask));
+                const playDims = _getAspectDims(targetTask?.aspectRatio || _aidState.aspectRatio, targetTask?.targetWidth, targetTask?.targetHeight);
                 window.reelsReceiveAiDirectorTasks(listToLoad, {
+                    targetWidth: playDims.w,
+                    targetHeight: playDims.h,
                     selectTaskIndex: mappedIndex,
                     autoplay: true,
                 });
@@ -1437,7 +1536,14 @@
                     if (!saveTo) return;
                 }
                 try {
-                    const res = await _apiPost('ai-director/contact-sheet', { frames, outputPath: saveTo });
+                    const sheetDims = _getAspectDims(_aidState.aspectRatio, _aidState.tasks[0]?.targetWidth, _aidState.tasks[0]?.targetHeight);
+                    const res = await _apiPost('ai-director/contact-sheet', {
+                        frames,
+                        outputPath: saveTo,
+                        aspectRatio: sheetDims.key,
+                        targetWidth: sheetDims.w,
+                        targetHeight: sheetDims.h,
+                    });
                     if (res?.contactSheetPath) {
                         window.electronAPI?.showItemInFolder?.(res.contactSheetPath);
                         if (typeof window.showToast === 'function') {

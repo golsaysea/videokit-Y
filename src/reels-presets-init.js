@@ -8065,9 +8065,9 @@ const REELS_VIRAL_100_CODES = {};
             font_family: 'Playfair Display', font_weight: 700, fontsize: 66, bold: true, italic: false,
             color_text: '#0F172A', color_high: '#0F172A',
             highlight_enabled: true, karaoke_highlight: true,
-            use_stroke: true, color_outline: '#FFFFFF', border_width: 2.2, opacity_outline: 250,
-            shadow: false, shadow_blur: 0, shadow_offset_x: 0, shadow_offset_y: 0,
-            ph_halo_mask_enabled: true, ph_halo_mask_mode: 'spotlight_follow', ph_halo_mask_color: '#FFFFFF', ph_halo_mask_opacity: 95, ph_halo_mask_radius: 235,
+            use_stroke: true, color_outline: '#FFFFFF', border_width: 3.2, opacity_outline: 255,
+            shadow: true, shadow_blur: 6, shadow_offset_x: 0, shadow_offset_y: 2, color_shadow: '#000000', opacity_shadow: 110,
+            ph_halo_mask_enabled: true, ph_halo_mask_mode: 'light_point_sweep', ph_halo_mask_color: '#FFFFFF', ph_halo_mask_opacity: 92, ph_halo_mask_radius: 68,
             ph_divine_color_enabled: true, ph_divine_color: '#DC2626', ph_divine_outline_color: '#FFFFFF',
             pos_x: 0.5, pos_y: 0.54, wrap_width_percent: 82, max_words_per_segment: 6,
             anim_in_type: 'none', anim_out_type: 'fade',
@@ -8802,6 +8802,38 @@ const REELS_VIRAL_100_CODES = {};
             scatter_center_rays_enabled: true, scatter_center_rays_color: '#FFFFFF',
             scatter_jump_border_style: 'chalk_white', scatter_jump_border_color: '#FFFFFF',
             scatter_active_focus: true,
+        })],
+        ['sub-455', '💙 宝蓝底黄框跟读 (FB爆款同款)', mk({
+            font_family: 'Montserrat', font_weight: 800, fontsize: 64, bold: true,
+            color_text: '#FFFFFF', color_high: '#FFFFFF', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: true, color_outline: '#000000', border_width: 6, opacity_outline: 255,
+            shadow: true, shadow_blur: 10, shadow_offset_x: 0, shadow_offset_y: 4, color_shadow: '#000000', opacity_shadow: 210,
+            use_box: false,
+            dynamic_box: true, dynamic_box_stroke: false, color_high_bg: '#0033FF', opacity_high_bg: 255,
+            dynamic_box_border_color: '#FFE600', dynamic_box_border_width: 5, dynamic_box_glow_blur: 0,
+            dynamic_radius: 16, high_padding: 12,
+            pos_x: 0.5, pos_y: 0.64, wrap_width_percent: 84, max_words_per_segment: 6,
+        })],
+        ['sub-456', '🖤 黑底金边连体底框 (高对比描边卡)', mk({
+            font_family: 'Montserrat', font_weight: 800, fontsize: 60, bold: true,
+            color_text: '#FFFFFF', color_high: '#FFE600', highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: true, color_outline: '#000000', border_width: 3, opacity_outline: 255,
+            shadow: true, shadow_blur: 8, shadow_offset_x: 0, shadow_offset_y: 3, color_shadow: '#000000', opacity_shadow: 185,
+            use_box: true, box_adaptive_width: true, box_connected: true, box_concave_radius: 12,
+            color_bg: '#0B132B', opacity_bg: 235, box_radius: 20, box_padding_x: 24, box_padding_y: 12,
+            box_border_color: '#FFE600', box_border_width: 4,
+            pos_x: 0.5, pos_y: 0.64, wrap_width_percent: 84, max_words_per_segment: 6,
+        })],
+        ['sub-457', '✨ 菲爆贴_小光点划过显字 (紧凑白光点+纯白黑边字)', mk({
+            font_family: 'Playfair Display', font_weight: 700, fontsize: 66, bold: true, italic: false,
+            color_text: '#FFFFFF', color_high: '#FFFFFF',
+            highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: true, color_outline: '#000000', border_width: 5, opacity_outline: 255,
+            shadow: true, shadow_blur: 10, shadow_offset_x: 0, shadow_offset_y: 3, color_shadow: '#000000', opacity_shadow: 200,
+            ph_halo_mask_enabled: true, ph_halo_mask_mode: 'light_point_sweep', ph_halo_mask_color: '#FFFFFF', ph_halo_mask_opacity: 94, ph_halo_mask_radius: 62,
+            ph_divine_color_enabled: true, ph_divine_color: '#FDE047', ph_divine_outline_color: '#000000',
+            pos_x: 0.5, pos_y: 0.54, wrap_width_percent: 82, max_words_per_segment: 6,
+            anim_in_type: 'none', anim_out_type: 'fade',
         })],
     ];
     for (const [code, name, styleObj] of entries) {
@@ -11062,8 +11094,415 @@ const REELS_BUILTIN_OVERLAY_GROUP_PRESETS = {
     ],
 };
 
+// ═══════════════════════════════════════════════════════════════════════════
+// 📚 团队平铺祈祷模板库 (Batch-Reels 同款 34 套: 01~14 & 57~76 → ov-63 .. ov-96)
+// 支持 圆角包字 (inline-joined) / 四方条 (inline) / 全屏蒙版 / 渐变 / 纯字描边
+// 供 UI 覆层预设库、AI 制片导演、MCP 外部 AI 助手、Headless CLI 统一识别调用
+// ═══════════════════════════════════════════════════════════════════════════
+function _buildTeamFlatPrayerOverlay(spec) {
+    const align = spec.align || 'center';
+    const isLeft = align === 'left';
+    const styleKind = spec.styleKind || '圆角包字';
+    const isPill = styleKind === '圆角包字';
+    const isBar = styleKind === '四方条';
+    const hasTitleBg = spec.titleBg !== undefined ? Boolean(spec.titleBg) : (isPill || isBar);
+    const hasBodyBg = spec.bodyBg !== undefined ? Boolean(spec.bodyBg) : (isPill || isBar);
+    const hasMask = Boolean(spec.maskColor && Number(spec.maskOpacity) > 0);
+    const titleBgMode = spec.titleBgMode || (isBar ? 'inline' : 'inline-joined');
+    const bodyBgMode = spec.bodyBgMode || (isBar ? 'inline' : 'inline-joined');
+    const titleRadius = spec.titleBgRadius ?? (isBar ? 4 : 18);
+    const bodyRadius = spec.bodyBgRadius ?? (isBar ? 4 : 14);
+    const titleStrokeW = Number(spec.titleStrokeWidth) || 0;
+    const bodyStrokeW = Number(spec.bodyStrokeWidth) || 0;
+    const useIndep = titleStrokeW > 0 || bodyStrokeW > 0 || Boolean(spec.shadowBlur);
+
+    return [{
+        type: 'textcard',
+        name: spec.fullName,
+        x: isLeft ? 72 : 84,
+        y: 260,
+        w: isLeft ? 936 : 912,
+        h: 0,
+        rotation: 0,
+        opacity: 255,
+        start: 0,
+        end: 9999,
+        fixed_text: false,
+        title_text: spec.sampleTitle || 'THANK GOD FOR\nA BRAND NEW DAY',
+        body_text: spec.sampleBody || 'Lord, thank You for waking me up today. Fill my heart with peace, guide every step I take, and let Your light shine through me. Amen.',
+        footer_text: '',
+
+        // 全屏蒙版 / 纯净透明底
+        card_enabled: hasMask,
+        fullscreen_mask: hasMask,
+        card_color: spec.maskColor || '#0D1B2A',
+        card_opacity: hasMask ? Number(spec.maskOpacity) : 0,
+        radius_tl: 0, radius_tr: 0, radius_bl: 0, radius_br: 0,
+
+        // 标题样式
+        title_font_family: spec.titleFont || 'Playfair Display',
+        title_fontsize: spec.titleSize || 66,
+        title_font_weight: spec.titleWeight || 900,
+        title_bold: true,
+        title_italic: Boolean(spec.titleItalic),
+        title_color: spec.titleColor || '#FFFFFF',
+        title_gradient_direction: spec.titleGradDir || 'horizontal',
+        title_align: align,
+        title_valign: 'top',
+        title_uppercase: spec.titleUppercase !== false,
+        title_letter_spacing: spec.titleLetterSpacing ?? 1,
+        title_line_spacing: spec.titleLineSpacing ?? 10,
+        title_bg_enabled: hasTitleBg,
+        title_bg_mode: titleBgMode,
+        title_bg_color: spec.titleBg || '#1B3B2B',
+        title_bg_opacity: spec.titleBgOpacity ?? 96,
+        title_bg_radius: titleRadius,
+        title_bg_pad_h: isBar ? 20 : 22,
+        title_bg_pad_top: 10,
+        title_bg_pad_bottom: 10,
+
+        // 正文样式
+        body_font_family: spec.bodyFont || 'Georgia',
+        body_fontsize: spec.bodySize || 42,
+        body_font_weight: spec.bodyWeight || 700,
+        body_bold: spec.bodyBold !== false,
+        body_italic: false,
+        body_color: spec.bodyColor || '#1B3B2B',
+        body_align: align,
+        body_valign: 'top',
+        body_uppercase: false,
+        body_letter_spacing: 0,
+        body_line_spacing: spec.bodyLineSpacing ?? 14,
+        body_bg_enabled: hasBodyBg,
+        body_bg_mode: bodyBgMode,
+        body_bg_color: spec.bodyBg || '#EFEAD8',
+        body_bg_opacity: spec.bodyBgOpacity ?? 96,
+        body_bg_radius: bodyRadius,
+        body_bg_pad_h: isBar ? 18 : 20,
+        body_bg_pad_top: 8,
+        body_bg_pad_bottom: 8,
+
+        // 描边与柔和阴影
+        independent_effects: useIndep,
+        text_stroke_color: spec.strokeColor || '#000000',
+        text_stroke_width: 0,
+        text_shadow_color: 'rgba(0,0,0,0.48)',
+        text_shadow_blur: spec.shadowBlur ?? (hasTitleBg ? 0 : 8),
+        text_shadow_x: 0,
+        text_shadow_y: hasTitleBg ? 0 : 2,
+        title_stroke_color: spec.titleStrokeColor || '#0B0B0B',
+        title_stroke_width: titleStrokeW,
+        title_shadow_color: 'rgba(0,0,0,0.55)',
+        title_shadow_blur: spec.shadowBlur ?? (hasTitleBg ? 0 : 10),
+        title_shadow_x: 0,
+        title_shadow_y: hasTitleBg ? 0 : 3,
+        body_stroke_color: spec.bodyStrokeColor || '#0B0B0B',
+        body_stroke_width: bodyStrokeW,
+        body_shadow_color: 'rgba(0,0,0,0.50)',
+        body_shadow_blur: spec.shadowBlur ?? (hasBodyBg ? 0 : 8),
+        body_shadow_x: 0,
+        body_shadow_y: hasBodyBg ? 0 : 2,
+
+        // 安全区排版 (对标 Batch-Reels 居中安全区 + 自动防溢出)
+        auto_fit: true,
+        auto_center_v: true,
+        auto_shrink: true,
+        padding_top: 32,
+        padding_bottom: 32,
+        padding_left: 28,
+        padding_right: 28,
+        title_body_gap: 34,
+        body_footer_gap: 0,
+        max_height: 1420,
+        min_fontsize: 24,
+        title_max_lines: 4,
+        anim_in_type: 'none',
+        anim_out_type: 'none',
+        ...(spec.divineHighlightColor ? {
+            auto_color_rules: [{
+                type: 'keyword',
+                keywords: ['God', 'Lord', 'Jesus', 'Christ', 'Amen', 'Father', 'Holy Spirit'],
+                color: spec.divineHighlightColor,
+                bold: true,
+            }],
+        } : {}),
+        _teamTemplateMeta: {
+            brNumber: spec.brNumber,
+            presetId: spec.presetId,
+            alias: `br-${spec.brNumber}`,
+            shortName: spec.shortName,
+            styleKind,
+            category: '📚 团队平铺祈祷模板库',
+        },
+    }];
+}
+
+const TEAM_FLAT_PRAYER_SPECS = [
+    // ── 官方经典 01 ~ 14 (ov-63 .. ov-76) ──
+    { brNumber: '01', presetId: 'ov-63', shortName: '墨绿书卷', styleKind: '圆角包字', align: 'left', titleFont: 'Playfair Display', titleColor: '#EDE8C8', titleBg: '#1B3B2B', bodyFont: 'Georgia', bodyColor: '#1B3B2B', bodyBg: '#EFEAD8', suitableBrightness: 'bright_safe', moodTags: ['peace', 'morning', 'scripture', 'classic'], palette: '墨绿胶囊+暖米白包字' },
+    { brNumber: '02', presetId: 'ov-64', shortName: '紫夜霓虹', styleKind: '圆角包字', align: 'left', titleFont: 'Playfair Display', titleColor: '#EFE6FF', titleBg: '#432578', bodyFont: 'Georgia', bodyColor: '#2D1754', bodyBg: '#F1EBFF', suitableBrightness: 'bright_safe', moodTags: ['night', 'love', 'healing', 'grace'], palette: '深紫胶囊+淡薰衣草包字' },
+    { brNumber: '03', presetId: 'ov-65', shortName: '极简灰', styleKind: '圆角包字', align: 'left', titleFont: 'Montserrat', titleColor: '#FFFFFF', titleBg: '#2A2C30', bodyFont: 'Georgia', bodyColor: '#222428', bodyBg: '#F4F4F2', divineHighlightColor: '#B45309', suitableBrightness: 'bright_safe', moodTags: ['clean', 'daily', 'shepherd', 'minimal'], palette: '炭灰标题条+米白黑字(神名暖金)' },
+    { brNumber: '04', presetId: 'ov-66', shortName: '天空蓝', styleKind: '圆角包字', align: 'left', titleFont: 'Montserrat', titleColor: '#0D2B4E', titleBg: '#7CC0EA', bodyFont: 'Georgia', bodyColor: '#102A43', bodyBg: '#EAF6FF', suitableBrightness: 'bright_safe', moodTags: ['healing', 'hope', 'sky', 'calm'], palette: '天蓝胶囊+冰白深海蓝字' },
+    { brNumber: '05', presetId: 'ov-67', shortName: '红金', styleKind: '圆角包字', align: 'left', titleFont: 'Playfair Display', titleColor: '#F6C851', titleBg: '#7D1B14', bodyFont: 'Georgia', bodyColor: '#5A130E', bodyBg: '#FCF0EB', suitableBrightness: 'bright_safe', moodTags: ['strength', 'courage', 'christmas', 'bold'], palette: '酒红金字胶囊+暖粉米包字' },
+    { brNumber: '06', presetId: 'ov-68', shortName: '薄荷绿', styleKind: '圆角包字', align: 'left', titleFont: 'Montserrat', titleColor: '#0E3B2C', titleBg: '#6ECBA9', bodyFont: 'Georgia', bodyColor: '#11372A', bodyBg: '#ECFAF5', suitableBrightness: 'bright_safe', moodTags: ['morning', 'gratitude', 'fresh', 'renewal'], palette: '薄荷绿胶囊+浅翠深松字' },
+    { brNumber: '07', presetId: 'ov-69', shortName: '粉紫深青', styleKind: '渐变', align: 'left', titleFont: 'Playfair Display', titleColor: '#9EB7E5,#C4A1E0', titleBg: '', bodyFont: 'Georgia', bodyColor: '#F3F6FB', bodyBg: '', maskColor: '#122338', maskOpacity: 62, shadowBlur: 10, suitableBrightness: 'bright_safe', moodTags: ['grace', 'night', 'serene', 'editorial'], palette: '深青蒙版+粉紫渐变衬线无框字' },
+    { brNumber: '08', presetId: 'ov-70', shortName: '粉黄黑底', styleKind: '圆角包字', align: 'center', titleFont: 'Playfair Display', titleColor: '#E7A892', titleBg: '#1D1A15', bodyFont: 'Georgia', bodyColor: '#FFF7E6', bodyBg: '#1D1A15', maskColor: '#181710', maskOpacity: 52, suitableBrightness: 'bright_safe', moodTags: ['faithfulness', 'evening', 'warm', 'devotion'], palette: '暖黑圆角包字+粉杏金标题' },
+    { brNumber: '09', presetId: 'ov-71', shortName: '黄字黑边', styleKind: '纯字', align: 'center', titleFont: 'Montserrat', titleColor: '#FACC15', titleBg: '', bodyFont: 'Montserrat', bodyColor: '#FFFFFF', bodyBg: '', maskColor: '#2B3722', maskOpacity: 44, titleStrokeColor: '#0B0B0B', titleStrokeWidth: 6, bodyStrokeColor: '#0B0B0B', bodyStrokeWidth: 4, shadowBlur: 10, suitableBrightness: 'bright_safe', moodTags: ['viral', 'bold', 'strength', 'outdoor'], palette: '醒目黄字粗黑边+纯白黑边正文' },
+    { brNumber: '10', presetId: 'ov-72', shortName: '紫块白字', styleKind: '圆角包字', align: 'left', titleFont: 'Montserrat', titleColor: '#FFFFFF', titleBg: '#8B5EB8', bodyFont: 'Montserrat', bodyColor: '#FFFFFF', bodyBg: '#3D1E52', bodyBgOpacity: 78, maskColor: '#2B142C', maskOpacity: 58, suitableBrightness: 'bright_safe', moodTags: ['commitment', 'night', 'modern', 'trust'], palette: '亮紫标题块+深紫透白字' },
+    { brNumber: '11', presetId: 'ov-73', shortName: '黄块黑字', styleKind: '圆角包字', align: 'center', titleFont: 'Montserrat', titleColor: '#111111', titleBg: '#F5C324', bodyFont: 'Montserrat', bodyColor: '#111111', bodyBg: '#FFFFFF', maskColor: '#6F7785', maskOpacity: 36, suitableBrightness: 'bright_safe', moodTags: ['hope', 'faith', 'high_contrast', 'viral'], palette: '金黄块黑粗字+纯白块黑字' },
+    { brNumber: '12', presetId: 'ov-74', shortName: '橙渐变', styleKind: '渐变', align: 'center', titleFont: 'Montserrat', titleColor: '#FBBF24,#FB923C', titleBg: '#121212', bodyFont: 'Montserrat', bodyColor: '#FFFFFF', bodyBg: '#141414', maskColor: '#527083', maskOpacity: 36, suitableBrightness: 'bright_safe', moodTags: ['blessing', 'energy', 'contrast', 'modern'], palette: '纯黑圆角块+橙金渐变标题' },
+    { brNumber: '13', presetId: 'ov-75', shortName: '红字米底', styleKind: '四方条', align: 'center', titleFont: 'Montserrat', titleColor: '#B91C1C', titleBg: '#F7EFE2', bodyFont: 'Georgia', bodyColor: '#292524', bodyBg: '#F7EFE2', maskColor: '#18181B', maskOpacity: 40, suitableBrightness: 'bright_safe', moodTags: ['healing', 'classic', 'editorial', 'contrast'], palette: '米白四方条+深红粗体标题' },
+    { brNumber: '14', presetId: 'ov-76', shortName: '深蓝黄块', styleKind: '四方条', align: 'center', titleFont: 'Montserrat', titleColor: '#102A5C', titleBg: '#FACC15', bodyFont: 'Montserrat', bodyColor: '#FFFFFF', bodyBg: '#111827', maskColor: '#4E6E82', maskOpacity: 34, suitableBrightness: 'bright_safe', moodTags: ['blessing', 'bold', 'viral', 'clean'], palette: '亮黄四方条深蓝字+深黑条白字' },
+
+    // ── 在线爆款 57 ~ 76 (ov-77 .. ov-96) ──
+    { brNumber: '57', presetId: 'ov-77', shortName: '米黄墨字', styleKind: '圆角包字', align: 'center', titleFont: 'Playfair Display', titleColor: '#1C1917', titleBg: '#F5EEDC', bodyFont: 'Georgia', bodyColor: '#292524', bodyBg: '#F5EEDC', suitableBrightness: 'bright_safe', moodTags: ['classic', 'book', 'warm', 'peace'], palette: '复古米黄圆角包字+炭墨衬线' },
+    { brNumber: '58', presetId: 'ov-78', shortName: '葡萄紫包', styleKind: '蒙版', align: 'center', titleFont: 'Playfair Display', titleColor: '#F3E8FF', titleBg: '', bodyFont: 'Georgia', bodyColor: '#FFFFFF', bodyBg: '', maskColor: '#3B1752', maskOpacity: 74, shadowBlur: 10, suitableBrightness: 'bright_safe', moodTags: ['worship', 'evening', 'royal', 'calm'], palette: '深葡萄紫全屏蒙版+柔和薰衣草白字' },
+    { brNumber: '59', presetId: 'ov-79', shortName: '橄榄绿字', styleKind: '圆角包字', align: 'center', titleFont: 'Playfair Display', titleColor: '#2E4223', titleBg: '#EDF2E6', bodyFont: 'Georgia', bodyColor: '#2E4223', bodyBg: '#EDF2E6', suitableBrightness: 'bright_safe', moodTags: ['nature', 'morning', 'peace', 'rest'], palette: '嫩绿米白包字+橄榄深绿衬线' },
+    { brNumber: '60', presetId: 'ov-80', shortName: '砖红白包', styleKind: '四方条', align: 'center', titleFont: 'Montserrat', titleColor: '#FFFFFF', titleBg: '#9E2A2B', bodyFont: 'Georgia', bodyColor: '#2B1B18', bodyBg: '#FFFFFF', suitableBrightness: 'bright_safe', moodTags: ['courage', 'urgent', 'protection', 'bold'], palette: '砖红四方条白字+纯白条墨字' },
+    { brNumber: '61', presetId: 'ov-81', shortName: '雾蓝衬线', styleKind: '圆角包字', align: 'center', titleFont: 'Playfair Display', titleColor: '#1E3A5F', titleBg: '#DFECF5', bodyFont: 'Georgia', bodyColor: '#1E3A5F', bodyBg: '#EDF5FB', suitableBrightness: 'bright_safe', moodTags: ['calm', 'healing', 'gentle', 'morning'], palette: '雾蓝冰白包字+海军蓝衬线' },
+    { brNumber: '62', presetId: 'ov-82', shortName: '金棕黑字', styleKind: '圆角包字', align: 'center', titleFont: 'Playfair Display', titleColor: '#1C150C', titleBg: '#D9B468', bodyFont: 'Georgia', bodyColor: '#241B10', bodyBg: '#FAF6EE', suitableBrightness: 'bright_safe', moodTags: ['luxury', 'blessing', 'autumn', 'scripture'], palette: '香槟金棕包字+奶白墨字' },
+    { brNumber: '63', presetId: 'ov-83', shortName: '青瓷白包', styleKind: '蒙版', align: 'center', titleFont: 'Playfair Display', titleColor: '#FFFFFF', titleBg: '', bodyFont: 'Georgia', bodyColor: '#153236', bodyBg: '#F4FAFA', maskColor: '#2E4A4D', maskOpacity: 70, suitableBrightness: 'bright_safe', moodTags: ['serene', 'letter', 'paper', 'grace'], palette: '青瓷深灰绿蒙版+瓷白正文包字' },
+    { brNumber: '64', presetId: 'ov-84', shortName: '深梅红字', styleKind: '圆角包字', align: 'center', titleFont: 'Playfair Display', titleColor: '#8E1B3A', titleBg: '', bodyFont: 'Georgia', bodyColor: '#4A1424', bodyBg: '', maskColor: '#F7F3ED', maskOpacity: 84, shadowBlur: 0, suitableBrightness: 'bright_safe', moodTags: ['letter', 'warm', 'prayer', 'elegant'], palette: '奶白信纸蒙版+深梅红衬线' },
+    { brNumber: '65', presetId: 'ov-85', shortName: '藏青金包', styleKind: '圆角包字', align: 'center', titleFont: 'Playfair Display', titleColor: '#E8BE5A', titleBg: '', bodyFont: 'Georgia', bodyColor: '#F8FAFC', bodyBg: '', maskColor: '#0D1E3B', maskOpacity: 78, shadowBlur: 8, suitableBrightness: 'bright_safe', moodTags: ['night', 'holy', 'healing', 'luxury'], palette: '深藏青夜空蒙版+圣金衬线白文' },
+    { brNumber: '66', presetId: 'ov-86', shortName: '浅杏棕题', styleKind: '四方条', align: 'center', titleFont: 'Playfair Display', titleColor: '#E7AE48', titleBg: '', bodyFont: 'Georgia', bodyColor: '#F5EFE6', bodyBg: '', maskColor: '#0F0E0C', maskOpacity: 78, shadowBlur: 8, suitableBrightness: 'bright_safe', moodTags: ['comfort', 'promise', 'cinematic', 'dark'], palette: '暗影黑曜蒙版+琥珀金题米白正文' },
+    { brNumber: '67', presetId: 'ov-87', shortName: '松绿白字', styleKind: '圆角包字', align: 'center', titleFont: 'Playfair Display', titleColor: '#F7C6D0', titleBg: '', bodyFont: 'Georgia', bodyColor: '#FFFFFF', bodyBg: '', maskColor: '#5C0E24', maskOpacity: 78, shadowBlur: 8, suitableBrightness: 'bright_safe', moodTags: ['morning', 'gratitude', 'christmas', 'love'], palette: '丝绒酒红蒙版+柔粉标题纯白文' },
+    { brNumber: '68', presetId: 'ov-88', shortName: '烟灰粉字', styleKind: '蒙版', align: 'center', titleFont: 'Playfair Display', titleColor: '#E6B84C', titleBg: '', bodyFont: 'Georgia', bodyColor: '#F7F2E7', bodyBg: '', maskColor: '#3A2B14', maskOpacity: 78, shadowBlur: 8, suitableBrightness: 'bright_safe', moodTags: ['kingdom', 'vintage', 'scripture', 'warm'], palette: '焦糖古铜蒙版+蜜金标题暖白文' },
+    { brNumber: '69', presetId: 'ov-89', shortName: '宝蓝黄包', styleKind: '圆角包字', align: 'center', titleFont: 'Montserrat', titleColor: '#112548', titleBg: '', bodyFont: 'Georgia', bodyColor: '#112548', bodyBg: '#FFFFFF', maskColor: '#E9C338', maskOpacity: 84, shadowBlur: 0, suitableBrightness: 'bright_safe', moodTags: ['joy', 'praise', 'bright', 'viral'], palette: '明黄全屏暖底+宝蓝大字白包正文' },
+    { brNumber: '70', presetId: 'ov-90', shortName: '暖橙黑题', styleKind: '蒙版', align: 'center', titleFont: 'Playfair Display', titleColor: '#C8B4F5', titleBg: '', bodyFont: 'Georgia', bodyColor: '#FFFFFF', bodyBg: '', maskColor: '#211245', maskOpacity: 80, shadowBlur: 8, suitableBrightness: 'bright_safe', moodTags: ['night', 'shepherd', 'rest', 'peace'], palette: '暮夜深靛紫蒙版+浅紫标题纯白文' },
+    { brNumber: '71', presetId: 'ov-91', shortName: '薄荷深绿', styleKind: '圆角包字', align: 'center', titleFont: 'Playfair Display', titleColor: '#C7F2E3', titleBg: '', bodyFont: 'Georgia', bodyColor: '#FFFFFF', bodyBg: '', maskColor: '#0E3D3A', maskOpacity: 80, shadowBlur: 8, suitableBrightness: 'bright_safe', moodTags: ['care', 'peace', 'calm', 'nature'], palette: '深松青绿蒙版+清薄荷衬线纯白文' },
+    { brNumber: '72', presetId: 'ov-92', shortName: '紫罗兰包', styleKind: '四方条', align: 'center', titleFont: 'Montserrat', titleColor: '#9D174D', titleBg: '', bodyFont: 'Georgia', bodyColor: '#1F1F1F', bodyBg: '#FFFFFF', maskColor: '#F8D41C', maskOpacity: 86, shadowBlur: 0, suitableBrightness: 'bright_safe', moodTags: ['light', 'viral', 'eye_catching', 'bright'], palette: '向日葵明黄蒙版+玫红标题白条文' },
+    { brNumber: '73', presetId: 'ov-93', shortName: '咖啡奶字', styleKind: '圆角包字', align: 'center', titleFont: 'Playfair Display', titleColor: '#E6F4EA', titleBg: '', bodyFont: 'Georgia', bodyColor: '#FFFFFF', bodyBg: '', maskColor: '#0E3B22', maskOpacity: 80, shadowBlur: 8, suitableBrightness: 'bright_safe', moodTags: ['faithfulness', 'christmas', 'forest', 'steady'], palette: '深森林墨绿蒙版+奶白衬线居中' },
+    { brNumber: '74', presetId: 'ov-94', shortName: '石板蓝包', styleKind: '圆角包字', align: 'center', titleFont: 'Montserrat', titleColor: '#6B122B', titleBg: '#FFFFFF', bodyFont: 'Georgia', bodyColor: '#3B101D', bodyBg: '#FFFFFF', maskColor: '#F2B8C8', maskOpacity: 84, shadowBlur: 0, suitableBrightness: 'bright_safe', moodTags: ['mercy', 'gentle', 'female', 'pink'], palette: '樱花粉柔光底+白包梅红精致卡片' },
+    { brNumber: '75', presetId: 'ov-95', shortName: '樱粉墨字', styleKind: '蒙版', align: 'center', titleFont: 'Montserrat', titleColor: '#FFFFFF', titleBg: '', bodyFont: 'Montserrat', bodyColor: '#FFFFFF', bodyBg: '', maskColor: '#246CE2', maskOpacity: 80, shadowBlur: 8, suitableBrightness: 'bright_safe', moodTags: ['modern', 'trust', 'hope', 'blue'], palette: '电光皇家蓝蒙版+极简纯白居中字' },
+    { brNumber: '76', presetId: 'ov-96', shortName: '星夜金字', styleKind: '圆角包字', align: 'center', titleFont: 'Playfair Display', titleColor: '#8C6818', titleBg: '', bodyFont: 'Georgia', bodyColor: '#3D3214', bodyBg: '', maskColor: '#F5EFE4', maskOpacity: 86, shadowBlur: 0, suitableBrightness: 'bright_safe', moodTags: ['courage', 'luxury', 'letter', 'parchment'], palette: '星夜暖羊皮纸底+古铜金衬线' },
+].map((s) => ({
+    ...s,
+    alias: `br-${s.brNumber}`,
+    recipeId: `recipe-team-${s.brNumber}`,
+    fullName: `📚 团队平铺${s.brNumber}_${s.shortName} (${s.styleKind})`,
+}));
+
+const REELS_TEAM_FLAT_ALIAS_MAP = {};
+for (const spec of TEAM_FLAT_PRAYER_SPECS) {
+    REELS_BUILTIN_OVERLAY_GROUP_PRESETS[spec.fullName] = _buildTeamFlatPrayerOverlay(spec);
+    REELS_TEAM_FLAT_ALIAS_MAP[spec.alias] = spec.fullName;
+    REELS_TEAM_FLAT_ALIAS_MAP[`br${spec.brNumber}`] = spec.fullName;
+    REELS_TEAM_FLAT_ALIAS_MAP[`${spec.brNumber} ${spec.shortName}`] = spec.fullName;
+    REELS_TEAM_FLAT_ALIAS_MAP[`${spec.brNumber}_${spec.shortName}`] = spec.fullName;
+    REELS_TEAM_FLAT_ALIAS_MAP[spec.shortName] = spec.fullName;
+    REELS_TEAM_FLAT_ALIAS_MAP[spec.recipeId] = spec.fullName;
+}
+
+const AI_TEMPLATE_DESIGN_PROMPT = `你是 VideoKit 爆款 Reels 排版设计师。请观察我发送的参考截图，严格只输出一个标准 JSON 对象（不要加多余解释），用于直接导入 VideoKit 生成平铺祈祷/爆款图文模板：
+{
+  "name": "给模板起一个简短中文名（如：酒红金字圆角卡）",
+  "styleKind": "圆角包字 | 四方条 | 蒙版 | 渐变 | 纯字",
+  "align": "center | left",
+  "maskColor": "#0D1E3B（若画面带整屏底色/暗色蒙版填十六进制色值，否则填空字符串）",
+  "maskOpacity": 0,
+  "titleFont": "Playfair Display | Montserrat | Georgia | Cinzel | Oswald",
+  "titleSize": 66,
+  "titleColor": "#F6C851（渐变可写 #色1,#色2）",
+  "titleUppercase": true,
+  "titleBg": "#7D1B14（无底框填空字符串）",
+  "titleBgOpacity": 96,
+  "bodyFont": "Georgia | Montserrat | Playfair Display",
+  "bodySize": 42,
+  "bodyColor": "#5A130E",
+  "bodyBg": "#FCF0EB（无底框填空字符串）",
+  "bodyBgOpacity": 96,
+  "titleStrokeWidth": 0,
+  "bodyStrokeWidth": 0,
+  "divineHighlightColor": "#D97706（可选：God/Lord/Jesus高亮色）"
+}`;
+
+function _utf8ToBase64Url(str) {
+    const s = String(str || '');
+    if (typeof Buffer !== 'undefined') {
+        return Buffer.from(s, 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    const bytes = new TextEncoder().encode(s);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function _base64UrlToUtf8(b64) {
+    const norm = String(b64 || '').trim().replace(/-/g, '+').replace(/_/g, '/');
+    const pad = norm.length % 4 === 0 ? '' : '='.repeat(4 - (norm.length % 4));
+    const full = norm + pad;
+    if (typeof Buffer !== 'undefined') {
+        return Buffer.from(full, 'base64').toString('utf8');
+    }
+    const bin = atob(full);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+}
+
+function encodeTemplateShareCode(name, layers, category = '我的预设') {
+    const cleanName = String(name || '未命名模板').trim() || '未命名模板';
+    const arr = Array.isArray(layers) ? layers : (Array.isArray(layers?.layers) ? layers.layers : []);
+    const payload = { v: 1, name: cleanName, category: String(category || '我的预设'), layers: arr };
+    return `VK1:${_utf8ToBase64Url(JSON.stringify(payload))}`;
+}
+
+function decodeTemplateShareCode(rawText) {
+    const text = String(rawText || '').trim();
+    const m = text.match(/VK1:([A-Za-z0-9_-]{8,})/);
+    if (!m) return null;
+    try {
+        const parsed = JSON.parse(_base64UrlToUtf8(m[1]));
+        if (!parsed || typeof parsed !== 'object') return null;
+        const layers = Array.isArray(parsed.layers) ? parsed.layers : (Array.isArray(parsed.overlays) ? parsed.overlays : null);
+        if (!layers || layers.length === 0) return null;
+        const name = String(parsed.name || '分享码导入模板').trim() || '分享码导入模板';
+        return {
+            source: 'share_code',
+            presets: { [name]: layers },
+            names: [name],
+        };
+    } catch (_) {
+        return null;
+    }
+}
+
+function convertAiDesignSpecToOverlayLayers(rawSpec, fallbackName = 'AI设计模板') {
+    if (!rawSpec || typeof rawSpec !== 'object' || Array.isArray(rawSpec)) return null;
+    const hasDesignKeys = Boolean(
+        rawSpec.styleKind || rawSpec.titleColor || rawSpec.bodyColor || rawSpec.titleBg || rawSpec.bodyBg || rawSpec.maskColor
+    );
+    if (!hasDesignKeys) return null;
+    const cleanName = String(rawSpec.name || rawSpec.title || fallbackName).trim() || fallbackName;
+    const styleKind = ['圆角包字', '四方条', '蒙版', '渐变', '纯字'].includes(String(rawSpec.styleKind || ''))
+        ? String(rawSpec.styleKind)
+        : (rawSpec.titleBg || rawSpec.bodyBg ? '圆角包字' : (rawSpec.maskColor ? '蒙版' : '纯字'));
+    const layers = _buildTeamFlatPrayerOverlay({
+        brNumber: 'ai',
+        presetId: '',
+        shortName: cleanName,
+        fullName: cleanName,
+        styleKind,
+        align: rawSpec.align === 'left' ? 'left' : 'center',
+        maskColor: String(rawSpec.maskColor || '').trim(),
+        maskOpacity: Math.max(0, Math.min(100, Number(rawSpec.maskOpacity) || 0)),
+        titleFont: String(rawSpec.titleFont || 'Playfair Display').trim(),
+        titleSize: Math.max(24, Math.min(128, Number(rawSpec.titleSize) || 66)),
+        titleColor: String(rawSpec.titleColor || '#FFFFFF').trim(),
+        titleUppercase: rawSpec.titleUppercase !== false,
+        titleBg: String(rawSpec.titleBg || '').trim(),
+        titleBgOpacity: Math.max(0, Math.min(100, Number(rawSpec.titleBgOpacity ?? 96))),
+        bodyFont: String(rawSpec.bodyFont || 'Georgia').trim(),
+        bodySize: Math.max(18, Math.min(96, Number(rawSpec.bodySize) || 42)),
+        bodyColor: String(rawSpec.bodyColor || '#1C1917').trim(),
+        bodyBg: String(rawSpec.bodyBg || '').trim(),
+        bodyBgOpacity: Math.max(0, Math.min(100, Number(rawSpec.bodyBgOpacity ?? 96))),
+        titleStrokeWidth: Math.max(0, Math.min(16, Number(rawSpec.titleStrokeWidth) || 0)),
+        bodyStrokeWidth: Math.max(0, Math.min(14, Number(rawSpec.bodyStrokeWidth) || 0)),
+        divineHighlightColor: String(rawSpec.divineHighlightColor || '').trim(),
+    });
+    delete layers[0]._teamTemplateMeta;
+    return { name: cleanName, layers };
+}
+
+function parseImportedTemplatePayload(rawText) {
+    const text = String(rawText || '').trim();
+    if (!text) return null;
+
+    // 1. 优先识别朋友分享码 VK1:...
+    const shareRes = decodeTemplateShareCode(text);
+    if (shareRes) return shareRes;
+
+    // 2. 提取纯 JSON 或带说明文字 / Markdown 代码围栏的 AI 设计代码
+    const candidates = [text];
+    const fenceMatches = text.match(/```(?:json)?\s*([\s\S]*?)```/gi);
+    if (fenceMatches) {
+        for (const blk of fenceMatches) {
+            const inner = blk.replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim();
+            if (inner) candidates.push(inner);
+        }
+    }
+    const firstBrace = text.indexOf('{');
+    const lastBrace = text.lastIndexOf('}');
+    if (firstBrace >= 0 && lastBrace > firstBrace) {
+        candidates.push(text.slice(firstBrace, lastBrace + 1));
+    }
+    const firstArr = text.indexOf('[');
+    const lastArr = text.lastIndexOf(']');
+    if (firstArr >= 0 && lastArr > firstArr) {
+        candidates.push(text.slice(firstArr, lastArr + 1));
+    }
+
+    let parsed = null;
+    for (const c of candidates) {
+        try {
+            parsed = JSON.parse(c);
+            if (parsed && typeof parsed === 'object') break;
+        } catch (_) {}
+    }
+    if (!parsed || typeof parsed !== 'object') return null;
+
+    const validTypes = new Set(['text', 'textcard', 'scroll', 'image', 'video', 'solid_mask', 'decor', 'pip', 'intro_countdown', 'sticker']);
+    const isLayerArray = (arr) => Array.isArray(arr) && arr.length > 0 && arr.every(it => it && typeof it === 'object' && validTypes.has(it.type));
+
+    // 3a. Single wrapped VideoKit object { name, layers / overlays }
+    if (!Array.isArray(parsed) && (isLayerArray(parsed.layers) || isLayerArray(parsed.overlays))) {
+        const layers = parsed.layers || parsed.overlays;
+        const name = String(parsed.name || '导入模板').trim() || '导入模板';
+        return { source: 'json_single', presets: { [name]: layers }, names: [name] };
+    }
+
+    // 3b. Array of AI Design Specs OR raw layer array
+    if (Array.isArray(parsed)) {
+        if (isLayerArray(parsed)) {
+            const name = String(parsed[0]?.name || '导入覆层模板').trim() || '导入覆层模板';
+            return { source: 'json_layers', presets: { [name]: parsed }, names: [name] };
+        }
+        const out = {};
+        parsed.forEach((item, idx) => {
+            const conv = convertAiDesignSpecToOverlayLayers(item, `AI设计模板_${idx + 1}`);
+            if (conv) out[conv.name] = conv.layers;
+            else if (item && (isLayerArray(item.layers) || isLayerArray(item.overlays))) {
+                const nm = String(item.name || `导入模板_${idx + 1}`).trim();
+                out[nm] = item.layers || item.overlays;
+            }
+        });
+        const names = Object.keys(out);
+        if (names.length > 0) return { source: 'ai_design_code', presets: out, names };
+        return null;
+    }
+
+    // 3c. Single AI Design Spec JSON (from ChatGPT / Gemini / Claude prompt)
+    const singleAi = convertAiDesignSpecToOverlayLayers(parsed, 'AI设计模板');
+    if (singleAi) {
+        return { source: 'ai_design_code', presets: { [singleAi.name]: singleAi.layers }, names: [singleAi.name] };
+    }
+
+    // 3d. Native map { "模板名": [...layers] | { layers: [...] } }
+    const nativeMap = {};
+    for (const [k, v] of Object.entries(parsed)) {
+        if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+        const list = Array.isArray(v) ? v : (Array.isArray(v?.layers) ? v.layers : (Array.isArray(v?.overlays) ? v.overlays : null));
+        if (isLayerArray(list)) {
+            nativeMap[k] = list;
+        }
+    }
+    const nativeNames = Object.keys(nativeMap);
+    if (nativeNames.length > 0) {
+        return { source: 'json_map', presets: nativeMap, names: nativeNames };
+    }
+    return null;
+}
+
 // 暴露到全局供面板读取
-if (typeof window !== 'undefined') window.REELS_BUILTIN_OVERLAY_GROUP_PRESETS = REELS_BUILTIN_OVERLAY_GROUP_PRESETS;
+if (typeof window !== 'undefined') {
+    window.REELS_BUILTIN_OVERLAY_GROUP_PRESETS = REELS_BUILTIN_OVERLAY_GROUP_PRESETS;
+    window.TEAM_FLAT_PRAYER_SPECS = TEAM_FLAT_PRAYER_SPECS;
+    window.AI_TEMPLATE_DESIGN_PROMPT = AI_TEMPLATE_DESIGN_PROMPT;
+    window.encodeTemplateShareCode = encodeTemplateShareCode;
+    window.decodeTemplateShareCode = decodeTemplateShareCode;
+    window.parseImportedTemplatePayload = parseImportedTemplatePayload;
+}
 
 function initBuiltinPresets() {
     if (!window.ReelsStyleEngine) {
@@ -11373,6 +11812,9 @@ const REELS_OVERLAY_PRESET_ID_MAP = {
     "ov-61": "🎄 圣诞大爆贴61_冬青双拐杖糖爱心+甜蜜红绿发光行滚词",
     "ov-62": "🎄 圣诞大爆贴62_金铃毛球大圣诞帽+红丝绒金框祈祷滚词",
 };
+for (const spec of TEAM_FLAT_PRAYER_SPECS) {
+    REELS_OVERLAY_PRESET_ID_MAP[spec.presetId] = spec.fullName;
+}
 
 function _buildScrollPreset(presetId, category, overrides = {}) {
     return {
@@ -13629,7 +14071,10 @@ function resolveBuiltinPreset(idOrName) {
     if (REELS_BUILTIN_OVERLAY_GROUP_PRESETS[key]) {
         return { kind: 'overlay', id: key, name: key, overlays: REELS_BUILTIN_OVERLAY_GROUP_PRESETS[key] };
     }
-    const mappedOvName = REELS_OVERLAY_PRESET_ID_MAP[key] || REELS_OVERLAY_PRESET_ID_MAP[key.toLowerCase()];
+    const mappedOvName = REELS_OVERLAY_PRESET_ID_MAP[key]
+        || REELS_OVERLAY_PRESET_ID_MAP[key.toLowerCase()]
+        || REELS_TEAM_FLAT_ALIAS_MAP[key]
+        || REELS_TEAM_FLAT_ALIAS_MAP[key.toLowerCase()];
     if (mappedOvName && REELS_BUILTIN_OVERLAY_GROUP_PRESETS[mappedOvName]) {
         return { kind: 'overlay', id: key, name: mappedOvName, overlays: REELS_BUILTIN_OVERLAY_GROUP_PRESETS[mappedOvName] };
     }
@@ -13689,6 +14134,13 @@ if (typeof module !== 'undefined' && module.exports) {
         getSubtitlePresetCode,
         formatSubtitlePresetDisplayName,
         REELS_OVERLAY_PRESET_ID_MAP,
+        REELS_TEAM_FLAT_ALIAS_MAP,
+        TEAM_FLAT_PRAYER_SPECS,
+        AI_TEMPLATE_DESIGN_PROMPT,
+        encodeTemplateShareCode,
+        decodeTemplateShareCode,
+        convertAiDesignSpecToOverlayLayers,
+        parseImportedTemplatePayload,
         REELS_SCROLL_PRESET_ID_MAP,
         resolveBuiltinPreset,
     };

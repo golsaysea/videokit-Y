@@ -127,7 +127,7 @@ function loadGladiaKeys() {
 
 function saveGladiaKeys(data) {
     let keys = Array.isArray(data?.keys) ? data.keys : [];
-    keys = keys.map(k => String(k || '').trim()).filter(Boolean);
+    keys = require('./apiKeyImport').sanitizeProviderKeyList('gladia', keys);
     const payload = { keys: [...new Set(keys)] };
     const primaryFile = getGladiaKeysPath();
     writeJSON(primaryFile, payload);
@@ -292,6 +292,7 @@ function saveTranscriptionProviders(input = {}) {
         if (Object.prototype.hasOwnProperty.call(input, `${name}_keys`)) {
             keys = (Array.isArray(input[`${name}_keys`]) ? input[`${name}_keys`] : [])
                 .map(k => String(k || '').trim()).filter(Boolean);
+            keys = require('./apiKeyImport').sanitizeProviderKeyList(name, keys);
         } else {
             keys = existing.providers?.[name]?.keys || [];
         }

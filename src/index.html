@@ -5710,6 +5710,16 @@
                       <input type="number" id="reels-box-radius" class="input input-small" value="8"
                         style="width: 45px;" oninput="document.getElementById('reels-box-radius-range').value=this.value; reelsUpdatePreview()">
                     </div>
+                    <div style="display: flex; align-items: center; gap: 4px;" title="给整句/逐行/连体字幕底框添加独立实线外描边（0 为无外框）">
+                      <label style="color:var(--vk-amber-fg);font-weight:600;">外框色:</label>
+                      <input type="color" id="reels-box-border-color" value="#FFE600"
+                        style="width: 32px; height: 26px; border: none; cursor: pointer;"
+                        onchange="reelsUpdatePreview()">
+                      <label>粗细:</label>
+                      <input type="range" id="reels-box-border-width-range" min="0" max="16" step="0.5" value="0" style="width: 50px;" oninput="document.getElementById('reels-box-border-width').value=this.value; reelsUpdatePreview()">
+                      <input type="number" id="reels-box-border-width" class="input input-small" value="0" min="0" max="16" step="0.5"
+                        style="width: 44px;" oninput="document.getElementById('reels-box-border-width-range').value=this.value; reelsUpdatePreview()">
+                    </div>
                     <div style="display: flex; align-items: center; gap: 4px;" title="连体背景多行交接处的内凹圆角半径">
                       <label>内凹圆角:</label>
                       <input type="range" id="reels-box-concave-radius-range" min="0" max="40" value="10" style="width: 50px;" oninput="document.getElementById('reels-box-concave-radius').value=this.value; reelsUpdatePreview()">
@@ -5941,6 +5951,21 @@
                       <label>色块色:</label><input type="color" id="reels-high-bg-color" value="#FFD700"
                         style="width: 36px; height: 28px; border: none; cursor: pointer;"
                         onchange="reelsUpdatePreview()">
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 4px;" title="在填充色块外圈叠加独立颜色的描边（如 FB 爆款蓝底黄框效果，粗细设 > 0 即生效）">
+                      <label style="color:var(--vk-amber-fg);font-weight:600;">外框色:</label><input type="color" id="reels-dynamic-box-border-color" value="#FFE600"
+                        style="width: 32px; height: 26px; border: none; cursor: pointer;"
+                        onchange="reelsUpdatePreview()">
+                      <label>外框粗:</label>
+                      <input type="range" id="reels-dynamic-box-border-width-range" min="0" max="16" step="0.5" value="0" style="width: 50px;" oninput="document.getElementById('reels-dynamic-box-border-width').value=this.value; reelsUpdatePreview()">
+                      <input type="number" id="reels-dynamic-box-border-width" class="input input-small" value="0" min="0" max="16" step="0.5"
+                        style="width: 44px;" oninput="document.getElementById('reels-dynamic-box-border-width-range').value=this.value; reelsUpdatePreview()">
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 4px;" title="高亮色块外发光半径（0 为关闭）">
+                      <label>发光:</label>
+                      <input type="range" id="reels-dynamic-box-glow-blur-range" min="0" max="30" step="1" value="0" style="width: 46px;" oninput="document.getElementById('reels-dynamic-box-glow-blur').value=this.value; reelsUpdatePreview()">
+                      <input type="number" id="reels-dynamic-box-glow-blur" class="input input-small" value="0" min="0" max="30" step="1"
+                        style="width: 42px;" oninput="document.getElementById('reels-dynamic-box-glow-blur-range').value=this.value; reelsUpdatePreview()">
                     </div>
                     <div style="display: flex; align-items: center; gap: 4px;">
                       <label>透明:</label>
@@ -7282,9 +7307,10 @@
                       <!-- (A) 光晕云团 / 聚光白晕跟随蒙版 -->
                       <div class="param-row" style="flex-wrap: wrap; gap: 8px;">
                         <label class="checkbox-label"><input type="checkbox" id="reels-ph-halo-enabled" onchange="reelsUpdatePreview()"><span>光晕蒙版</span></label>
-                        <select id="reels-ph-halo-mode" class="select" style="font-size:11px; min-width:130px;" onchange="reelsUpdatePreview()">
+                        <select id="reels-ph-halo-mode" class="select" style="font-size:11px; min-width:140px;" onchange="reelsUpdatePreview()">
+                          <option value="light_point_sweep">✨ 精致小光点划过显字 (紧凑不遮画面 · 推荐)</option>
                           <option value="cloud">☁️ 柔和云晕托底 (PH-01~03)</option>
-                          <option value="spotlight_follow">🔦 聚光晕球跟随出字 (PH-04)</option>
+                          <option value="spotlight_follow">🔦 聚光晕球跟随出字 (大光球)</option>
                         </select>
                         <label style="font-size:11px;">蒙版色:</label>
                         <input type="color" id="reels-ph-halo-color" value="#FFFFFF" style="width:32px; height:24px; border:none; cursor:pointer;" onchange="reelsUpdatePreview()">
@@ -7293,9 +7319,9 @@
                         <label style="width:72px; font-size:11px;">光晕浓度%:</label>
                         <input type="range" id="reels-ph-halo-opacity-range" min="0" max="100" value="88" style="flex:1; min-width:60px;" oninput="document.getElementById('reels-ph-halo-opacity').value=this.value; reelsUpdatePreview()">
                         <input type="number" id="reels-ph-halo-opacity" class="input input-small" min="0" max="100" value="88" style="width:46px;" oninput="document.getElementById('reels-ph-halo-opacity-range').value=this.value; reelsUpdatePreview()">
-                        <label style="width:54px; font-size:11px;">光晕半径:</label>
-                        <input type="range" id="reels-ph-halo-radius-range" min="80" max="680" value="260" style="flex:1; min-width:60px;" oninput="document.getElementById('reels-ph-halo-radius').value=this.value; reelsUpdatePreview()">
-                        <input type="number" id="reels-ph-halo-radius" class="input input-small" min="80" max="680" value="260" style="width:50px;" oninput="document.getElementById('reels-ph-halo-radius-range').value=this.value; reelsUpdatePreview()">
+                        <label style="width:54px; font-size:11px;" title="小光点模式建议 45~85px，云晕托底建议 160~300px">光点半径:</label>
+                        <input type="range" id="reels-ph-halo-radius-range" min="20" max="680" value="68" style="flex:1; min-width:60px;" oninput="document.getElementById('reels-ph-halo-radius').value=this.value; reelsUpdatePreview()">
+                        <input type="number" id="reels-ph-halo-radius" class="input input-small" min="20" max="680" value="68" style="width:50px;" oninput="document.getElementById('reels-ph-halo-radius-range').value=this.value; reelsUpdatePreview()">
                       </div>
 
                       <!-- (B) 菲律宾神圣词自动标色 -->
@@ -8677,15 +8703,21 @@
                 <span style="width:1px;height:16px;background:var(--border-color);display:inline-block;"></span>
                 <!-- 分辨率 -->
                 <label style="display:flex;align-items:center;gap:4px;font-size:11px;white-space:nowrap;">
-                  分辨率:
-                  <select id="reels-resolution-select" class="select select-small" style="width:130px;font-size:11px;padding:2px 4px;"
+                  画幅:
+                  <select id="reels-resolution-select" class="select select-small" style="width:152px;font-size:11px;padding:2px 4px;"
                     onchange="reelsHandleResolutionChange(this.value)">
-                    <option value="1080x1920">Portrait (1080x1920)</option>
-                    <option value="1920x1080">Landscape (1920x1080)</option>
-                    <option value="800x1000">Square-ish (800x1000)</option>
+                    <option value="1080x1920">9:16 竖屏 (1080x1920)</option>
+                    <option value="1920x1080">16:9 横屏 (1920x1080)</option>
+                    <option value="1080x1080">1:1 正方 (1080x1080)</option>
+                    <option value="1080x1350">4:5 竖方 (1080x1350)</option>
+                    <option value="800x1000">4:5 轻量 (800x1000)</option>
                     <option value="custom">自定义...</option>
                   </select>
                 </label>
+                <button type="button" id="reels-reflow-aspect-btn" class="btn btn-secondary"
+                  style="font-size:10.5px;padding:2px 7px;white-space:nowrap;background:rgba(14,165,233,0.16);border:1px solid rgba(56,189,248,0.45);color:#bae6fd;"
+                  onclick="typeof window.reelsAutoReflowCurrentTab === 'function' && window.reelsAutoReflowCurrentTab()"
+                  title="将当前标签内所有任务的滚动字幕、卡片、小图标与 T 字幕一键居中重排，完美适配当前 16:9 / 1:1 / 9:16 画幅">📐 智能重排</button>
                 <div id="reels-custom-res-inputs" style="display:none; align-items:center; gap:4px; font-size:11px; white-space:nowrap;">
                   宽:
                   <input type="range" id="reels-custom-width-range" min="100" max="8192" step="1" value="1080"
@@ -8943,6 +8975,9 @@
             </div>
 
             <div style="margin: 8px 0 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-secondary" onclick="openSmartApiKeyImportModal()" style="font-size: 12px; padding: 5px 12px; display: inline-flex; align-items: center; gap: 6px; background: rgba(16,185,129,0.16); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); border-radius: 6px; cursor: pointer;">
+                🪄 智能识别批量导入 Key
+              </button>
               <button type="button" id="transcription-quota-toggle-btn" class="btn btn-secondary" onclick="toggleTranscriptionQuotaHelp()" style="font-size: 12px; padding: 5px 12px; display: inline-flex; align-items: center; gap: 6px; background: rgba(74,158,255,0.12); color: #4a9eff; border: 1px solid rgba(74,158,255,0.3); border-radius: 6px; cursor: pointer;">
                 📊 各平台额度与并发限制对比
               </button>
@@ -9034,12 +9069,19 @@
             <div id="groq-key-status" class="hint" style="margin:2px 0 8px;font-size:11px;color:var(--text-muted);"></div>
 
             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
-              <label class="hint" style="font-weight:500;margin:0;">Gladia API Key（老平台，当前官方机房故障时建议作备用）</label>
+              <label class="hint" style="font-weight:500;margin:0;">Gladia API Key（支持新版 workspace_live_sk_... / ge_... 与旧版 UUID，保存时自动清洗账号/Header 杂讯）</label>
               <a href="#" onclick="openExternalUrl('https://app.gladia.io/'); return false;" style="color:#4a9eff; font-size:11px; text-decoration:underline;">🌍 访问 Gladia 控制台获取 Key</a>
             </div>
-            <textarea id="gladia-keys" class="textarea" rows="2" autocomplete="off" spellcheck="false" placeholder="每行一个 Gladia API Key"></textarea>
+            <textarea id="gladia-keys" class="textarea" rows="2" autocomplete="off" spellcheck="false" placeholder="每行一个 Gladia API Key，支持新版 seas-workspace-xxx_live_sk_...、ge_... 与旧版 UUID 格式"></textarea>
             <div id="gladia-provider-key-status" class="hint" style="margin:2px 0 8px;font-size:11px;color:var(--text-muted);"></div>
-            <button class="btn btn-primary" style="margin-top:12px;" onclick="saveTranscriptionProviders()">🔐 保存云端转录设置</button>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px;">
+              <button type="button" class="btn btn-primary" onclick="saveTranscriptionProviders()">🔐 保存云端转录设置</button>
+              <button type="button" class="btn btn-secondary" onclick="openSmartApiKeyImportModal()" style="background: rgba(16,185,129,0.15); color: #6ee7b7; border-color: rgba(16,185,129,0.38);">🪄 智能识别导入 Key</button>
+              <button type="button" class="btn btn-secondary" onclick="testTranscriptionKeysUI('gladia')" title="免扣费检测当前 Gladia Key（支持新版 workspace_live_sk_... 与旧版 UUID）">🔍 测试 Gladia</button>
+              <button type="button" class="btn btn-secondary" onclick="testTranscriptionKeysUI('groq')" title="免扣费检测当前 Groq Key">🔍 测试 Groq</button>
+              <button type="button" class="btn btn-secondary" onclick="testTranscriptionKeysUI('deepgram')" title="免扣费检测当前 Deepgram Key">🔍 测试 Deepgram</button>
+            </div>
+            <div id="transcription-key-test-results" style="display:none; margin-top:10px; padding:10px 12px; background:rgba(0,0,0,0.35); border:1px solid var(--border-color); border-radius:8px; font-size:12px; max-height:220px; overflow-y:auto;"></div>
           </div>
 
           <div class="form-section">
@@ -9998,6 +10040,7 @@ THE HOLY	This is no coincidence...</div>
   <script src="reels-bulk-create.js"></script>
   <script src="reels-ai-director.js"></script>
   <script src="reels-batch-table.js"></script>
+  <script src="reels-table-copilot.js"></script>
   <script src="reels-queue-library.js"></script>
   <script src="reels-preset-library.js"></script>
   <script src="batch-reels.js"></script>

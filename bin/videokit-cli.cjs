@@ -992,6 +992,8 @@ function resolveTaskEngine(task, subConfig = {}, overlays = [], cliArgs = {}, ta
         Boolean(subConfig.ph_line_colors && String(subConfig.ph_line_colors).trim()) ||
         subConfig.ph_alternating_glass_chip === true ||
         Boolean(subConfig.color_high_outline && String(subConfig.color_high_outline).trim()) ||
+        Number(subConfig.box_border_width) > 0 ||
+        Number(subConfig.dynamic_box_border_width) > 0 ||
         (Array.isArray(subConfig.auto_color_rules) && subConfig.auto_color_rules.length > 0)
     ) {
         wysiwygReasons.push('canvas_layout_mode');
@@ -1096,18 +1098,24 @@ function validateTaskFile(taskFilePath, cliArgs = {}) {
         }
     }
 
-    // Validate dimensions (only 720x1280 or 1080x1920 allowed per §3.2)
+    // Validate dimensions (standard 9:16, 16:9, 1:1, 4:5 ratios allowed)
     const width = cliArgs.width !== null && cliArgs.width !== undefined
         ? Number(cliArgs.width)
         : (task.width !== undefined ? Number(task.width) : 720);
     const height = cliArgs.height !== null && cliArgs.height !== undefined
         ? Number(cliArgs.height)
         : (task.height !== undefined ? Number(task.height) : 1280);
-    const validDims = (width === 720 && height === 1280) || (width === 1080 && height === 1920);
+    const SUPPORTED_CLI_DIMS = new Set([
+        '720x1280', '1080x1920', // 9:16 竖屏
+        '1280x720', '1920x1080', // 16:9 横屏
+        '720x720', '1080x1080',  // 1:1 正方
+        '1080x1350',             // 4:5 竖方
+    ]);
+    const validDims = SUPPORTED_CLI_DIMS.has(`${width}x${height}`);
     if (!Number.isInteger(width) || !Number.isInteger(height) || !validDims) {
         throw new CLIError(
             'INVALID_DIMENSIONS',
-            `Invalid dimensions ${width}x${height}; only 720x1280 and 1080x1920 are supported`,
+            `Invalid dimensions ${width}x${height}; supported resolutions: ${[...SUPPORTED_CLI_DIMS].join(', ')}`,
             EXIT_CODES.VALIDATION_ERROR,
             taskId
         );
@@ -1553,7 +1561,7 @@ function getIntroDelaySecForOverlays(overlays, explicitVoiceDelay) {
  */
 function buildTaskASS(plan) {
     const { width, height, segments, subtitle: sub, fontInfo, targetDuration, introDelaySec } = plan;
-    const scale = width / 1080;
+    const scale = Math.min(width, height) / 1080;
 
     const baseFontSize = Number(sub.fontsize) > 0 ? Number(sub.fontsize) : 70;
     const scaledFontSize = Math.max(12, Math.round(baseFontSize * scale));
