@@ -32,6 +32,92 @@ VIDEO_IMAGE_EXTS = {
     ".jpg", ".jpeg", ".png", ".webp", ".bmp",
 }
 AUDIO_EXTS = {".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".opus"}
+ELEVENLABS_PATTERN = re.compile(r"(?:eleven\s*[_-]?labs|11\s*[_-]?labs|elevenlabs\.io|11\.ai)", re.IGNORECASE)
+
+
+def detect_elevenlabs_audio(
+    audio_path: str = "",
+    voice_provider: str = "",
+    elevenlabs_flag: bool = False,
+    overrides: dict = None,
+) -> bool:
+    """Detect whether the task uses ElevenLabs (elevenlabs.io) audio."""
+    if elevenlabs_flag:
+        return True
+    ov = overrides or {}
+    if ov.get("elevenlabs") in (True, "true", "1", 1, "yes"):
+        return True
+    candidates = [
+        voice_provider,
+        audio_path,
+        ov.get("voice_provider", ""),
+        ov.get("tts_provider", ""),
+        ov.get("audio_source", ""),
+        ov.get("voice_source", ""),
+        ov.get("audio_name", ""),
+        ov.get("audio_url", ""),
+    ]
+    return any(isinstance(c, str) and c.strip() and ELEVENLABS_PATTERN.search(c) for c in candidates)
+
+
+def build_ai_deploy_watermarks(
+    *,
+    uses_elevenlabs: bool = False,
+    no_default_watermarks: bool = False,
+) -> list:
+    """
+    Build default AI deployment watermarks:
+      - Top-right:    AI-Generated (Audio & Visuals)
+      - Bottom-right: videokit
+      - Bottom-left:  elevenlabs.io (only when ElevenLabs voice is used)
+    """
+    if no_default_watermarks:
+        return []
+    wms = [
+        {
+            "type": "text",
+            "text": "AI-Generated (Audio & Visuals)",
+            "fontSize": 22,
+            "color": "#FFFFFF",
+            "textOpacity": 0.85,
+            "bgColor": "#000000",
+            "bgOpacity": 0.5,
+            "position": "top-right",
+            "x": 0,
+            "y": 0,
+            "enabled": True,
+        },
+        {
+            "type": "text",
+            "text": "videokit",
+            "fontSize": 20,
+            "color": "#FFFFFF",
+            "textOpacity": 1.0,
+            "bgColor": "#000000",
+            "bgOpacity": 0.5,
+            "position": "bottom-right",
+            "x": 0,
+            "y": 0,
+            "enabled": True,
+        },
+    ]
+    if uses_elevenlabs:
+        wms.append(
+            {
+                "type": "text",
+                "text": "elevenlabs.io",
+                "fontSize": 20,
+                "color": "#FFFFFF",
+                "textOpacity": 1.0,
+                "bgColor": "#000000",
+                "bgOpacity": 0.5,
+                "position": "bottom-left",
+                "x": 0,
+                "y": 0,
+                "enabled": True,
+            }
+        )
+    return wms
 
 
 # ================= 1. 硬件自动检测（GPU / CPU 实测防假驱动） =================
@@ -587,11 +673,27 @@ def build_task_payload(
     overrides: dict,
     work_dir: Path,
     skip_transcribe: bool = False,
+    voice_provider: str = "",
+    elevenlabs: bool = False,
+    no_default_watermarks: bool = False,
 ) -> tuple:
     """Build VideoKit task.json dict + CLI extra flags."""
     bg_path, bg_pool = collect_visual_assets(assets_path)
     srt_file, sub_txt = resolve_subtitle_file_input(subtitle_file)
     effective_text = (script_text or "").strip() or sub_txt
+
+    uses_elevenlabs = detect_elevenlabs_audio(
+        audio_path=audio_path,
+        voice_provider=voice_provider,
+        elevenlabs_flag=elevenlabs,
+        overrides=overrides,
+    )
+    opt_out_wm = bool(
+        no_default_watermarks
+        or overrides.pop("no_default_watermarks", False) in (True, "true", "1", 1, "yes")
+    )
+    for meta_key in ("elevenlabs", "voice_provider", "tts_provider", "audio_source", "voice_source", "audio_name", "audio_url"):
+        overrides.pop(meta_key, None)
 
     has_audio = bool(audio_path and str(audio_path).strip() and os.path.isfile(audio_path))
     raw_style = (style_name or "").strip()
@@ -656,6 +758,17 @@ def build_task_payload(
         "preset": raw_style,
         "output": str(Path(output_path).resolve()),
     }
+    if uses_elevenlabs:
+        task["voiceProvider"] = "elevenlabs"
+        task["elevenlabs"] = True
+    if opt_out_wm:
+        task["noDefaultWatermarks"] = True
+        task["watermarks"] = []
+    else:
+        task["watermarks"] = build_ai_deploy_watermarks(
+            uses_elevenlabs=uses_elevenlabs,
+            no_default_watermarks=False,
+        )
     if bg_path:
         task["bgPath"] = bg_path
     if bg_pool:
@@ -776,6 +889,9 @@ def main(argv=None) -> int:
     parser.add_argument("--vcodec", default="auto", help="auto | h264_nvenc | libx264")
     parser.add_argument("--preset", default="", help="FFmpeg preset (e.g. p4 for NVENC, veryfast for libx264)")
     parser.add_argument("--no-voice-duration", type=float, default=10.0, help="Playback duration (s) when --audio is empty")
+    parser.add_argument("--voice-provider", default="", help="Voice provider hint (e.g. 'elevenlabs' auto-adds elevenlabs.io watermark)")
+    parser.add_argument("--elevenlabs", action="store_true", help="Mark audio as ElevenLabs voice to auto-add bottom-left 'elevenlabs.io' attribution")
+    parser.add_argument("--no-default-watermarks", action="store_true", help="Disable default AI deployment watermarks (AI-Generated + videokit + elevenlabs.io)")
     parser.add_argument("--engine", default="", help="Optional CLI engine override: auto | ass | wysiwyg")
     parser.add_argument("--dry-run", action="store_true", help="Validate generated VideoKit task without encoding MP4")
     parser.add_argument("--skip-transcribe", action="store_true", help="Skip Whisper transcription (for dry-run/testing)")
@@ -876,7 +992,18 @@ def main(argv=None) -> int:
             overrides=overrides,
             work_dir=temp_work_dir,
             skip_transcribe=bool(args.skip_transcribe),
+            voice_provider=args.voice_provider,
+            elevenlabs=bool(args.elevenlabs),
+            no_default_watermarks=bool(args.no_default_watermarks),
         )
+        wm_labels = [
+            f"{w.get('text')} ({w.get('position')})"
+            for w in (task_payload.get("watermarks") or [])
+            if w.get("enabled", True) and w.get("text")
+        ]
+        if wm_labels:
+            extra_tip = "" if task_payload.get("elevenlabs") else "（若为 ElevenLabs 声音可加 --elevenlabs 自动附带 elevenlabs.io）"
+            sys.stderr.write(f"[videokit_cli] 🏷️ AI部署默认署名: {' | '.join(wm_labels)} {extra_tip}\n")
         task_json_path = temp_work_dir / "task.json"
         task_json_path.write_text(json.dumps(task_payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -889,6 +1016,10 @@ def main(argv=None) -> int:
             "--overwrite",
             "--vcodec", resolved_vcodec,
         ]
+        if task_payload.get("elevenlabs"):
+            node_cmd.append("--elevenlabs")
+        if task_payload.get("noDefaultWatermarks"):
+            node_cmd.append("--no-default-watermarks")
         if resolved_preset:
             node_cmd.extend(["--preset", resolved_preset])
         if args.engine:

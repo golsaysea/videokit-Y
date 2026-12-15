@@ -1442,7 +1442,7 @@ function _initReelsModule() {
                 onDeselect: null,
             };
         }
-        _reelsState.overlayPanel = new ReelsOverlayPanel(ovPanelRoot, _reelsState.overlayProxy);
+        _reelsState.overlayPanel = new ReelsOverlayPanel(ovPanelRoot, _reelsState.overlayProxy, { viewMode: 'card' });
         const decorPanelRoot = document.getElementById('reels-decor-panel-root');
         if (decorPanelRoot && typeof window.ReelsDecorPanel === 'function') {
             _reelsState.decorPanel = new window.ReelsDecorPanel(decorPanelRoot, _reelsState.overlayProxy, _reelsState.overlayPanel);
@@ -7244,6 +7244,11 @@ const REELS_DEFAULT_WATERMARK = [
         bgColor: '#000000', bgOpacity: 0.5, position: 'bottom-left', enabled: true
     },
     {
+        type: 'text',
+        text: 'videokit', fontSize: 20, color: '#FFFFFF', textOpacity: 1.0,
+        bgColor: '#000000', bgOpacity: 0.5, position: 'bottom-right', x: 0, y: 0, enabled: true
+    },
+    {
         type: 'image',
         imagePath: (window.electronAPI && window.electronAPI.resolveAssetUrl)
             ? window.electronAPI.resolveAssetUrl('colossyan.png')
@@ -7255,6 +7260,7 @@ const REELS_DEFAULT_WATERMARK = [
         enabled: false
     }
 ];
+const REELS_WM_VIDEOKIT_MIGRATION_KEY = 'reels_wm_default_videokit_v1';
 
 function _reelsCloneWatermarks(list) {
     if (!Array.isArray(list)) return [];
@@ -7626,6 +7632,23 @@ function _reelsLoadWatermarks() {
                     });
                     changed = true;
                 }
+                // 一次性为老用户自动补齐默认右下角小署名 `videokit`（如后续主动删除或关闭则尊重用户选择，不再反复回加）
+                let alreadyMigratedVk = false;
+                try { alreadyMigratedVk = localStorage.getItem(REELS_WM_VIDEOKIT_MIGRATION_KEY) === '1'; } catch (_) {}
+                if (!alreadyMigratedVk) {
+                    const hasVideokitSig = _reelsState.watermarks.some(wm =>
+                        wm && wm.type !== 'image' && String(wm.text || '').trim().toLowerCase() === 'videokit'
+                    );
+                    if (!hasVideokitSig) {
+                        _reelsState.watermarks.push({
+                            type: 'text',
+                            text: 'videokit', fontSize: 20, color: '#FFFFFF', textOpacity: 1.0,
+                            bgColor: '#000000', bgOpacity: 0.5, position: 'bottom-right', x: 0, y: 0, enabled: true
+                        });
+                        changed = true;
+                    }
+                    try { localStorage.setItem(REELS_WM_VIDEOKIT_MIGRATION_KEY, '1'); } catch (_) {}
+                }
                 _reelsState._localDefaultWatermarks = _reelsCloneWatermarks(_reelsState.watermarks);
                 if (changed) _reelsSaveWatermarks();
                 _reelsSyncActiveWatermarksFromContext({ refreshUI: false, refreshPreview: false });
@@ -7635,6 +7658,7 @@ function _reelsLoadWatermarks() {
     } catch (e) { /* parse error */ }
     // No saved data — use default
     _reelsState.watermarks = JSON.parse(JSON.stringify(REELS_DEFAULT_WATERMARK));
+    try { localStorage.setItem(REELS_WM_VIDEOKIT_MIGRATION_KEY, '1'); } catch (_) {}
     _reelsState._localDefaultWatermarks = _reelsCloneWatermarks(_reelsState.watermarks);
     _reelsSyncActiveWatermarksFromContext({ refreshUI: false, refreshPreview: false });
 }
@@ -10353,6 +10377,7 @@ function reelsResetExportSettings() {
     // 多模板区有自己的展开/收起状态，需要主动刷新一次。
     document.getElementById('reels-multi-preset-enabled')?.dispatchEvent(new Event('change'));
     if (typeof _applyPreviewAudioMix === 'function') _applyPreviewAudioMix();
+    window._refreshBgPanelBadges?.(task);
     if (typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
     _saveReelsExportSettings();
     if (typeof showToast === 'function') showToast('导出设置已恢复默认值', 'success');
@@ -12970,6 +12995,7 @@ window.reelsSetNoVoiceDuration = function (val, mode, opts = {}) {
     }
     const sel = typeof _getSelectedTask === 'function' ? _getSelectedTask() : null;
     if (sel) _updateTimelineForTask(sel);
+    window._refreshBgPanelBadges?.(sel);
     if (typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
     window.ReelsPreviewV2?.requestRender?.();
 };
@@ -22347,6 +22373,7 @@ window.reelsSyncBackgroundTabUI = function(task) {
         window.ReelsRoyaltyAudio.refreshSelectedTaskAttributionUI(task);
     }
     _syncAmbientAudioUI(task);
+    window._refreshBgPanelBadges?.(task);
 };
 
 window.reelsOnCvBlurBgChanged = function() {
@@ -22515,6 +22542,7 @@ window.reelsSaveBgConfigUI = function() {
 
     // 重新渲染批量表和预览
     if (typeof _applyPreviewAudioMix === 'function') _applyPreviewAudioMix();
+    window._refreshBgPanelBadges?.(task);
     if (typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
     _flushBgQueueTableAndHistory({ immediate: false });
 };
@@ -23391,6 +23419,62 @@ window.reelsSetBgOffsetUI = function(axis, value) {
     if (el) el.value = value;
     if (elRange) elRange.value = value;
     window.reelsSaveBgConfigUI();
+};
+
+window.reelsSetBgScaleUI = function(pct) {
+    const v = Math.max(50, Math.min(300, Math.round(Number(pct) || 100)));
+    const el = document.getElementById('reels-bg-scale-num');
+    const elRange = document.getElementById('reels-bg-scale-range');
+    if (el) el.value = v;
+    if (elRange) elRange.value = v;
+    window.reelsSaveBgConfigUI();
+};
+
+window.reelsSetBgVolumePresetUI = function(pct) {
+    const v = Math.max(0, Math.min(1000, Math.round(Number(pct) || 0)));
+    const el = document.getElementById('reels-bg-volume-num');
+    const elRange = document.getElementById('reels-bg-volume-range');
+    const isCustom = v !== 100 ? 'true' : 'false';
+    if (el) { el.value = v; el.dataset.isCustom = isCustom; }
+    if (elRange) { elRange.value = v; elRange.dataset.isCustom = isCustom; }
+    window.reelsSaveBgConfigUI();
+};
+
+window.reelsResetBgTransformUI = function() {
+    const setPair = (prefix, val) => {
+        const n = document.getElementById(prefix + '-num');
+        const r = document.getElementById(prefix + '-range');
+        if (n) n.value = val;
+        if (r) r.value = val;
+    };
+    setPair('reels-bg-scale', 100);
+    setPair('reels-bg-x', 0);
+    setPair('reels-bg-y', 0);
+    setPair('reels-bg-rotate', 0);
+    setPair('reels-bg-dur-scale', 100);
+    const fh = document.getElementById('reels-bg-fliph-ui');
+    const fv = document.getElementById('reels-bg-flipv-ui');
+    if (fh) fh.checked = false;
+    if (fv) fv.checked = false;
+    window.reelsSaveBgConfigUI();
+    if (typeof showToast === 'function') showToast('↺ 背景画面变换已恢复默认', 'info');
+};
+
+window._refreshBgPanelBadges = function(task) {
+    const t = task || (typeof _getSelectedTask === 'function' ? _getSelectedTask() : null);
+    const durPoolBadge = document.getElementById('reels-bg-dur-pool-badge');
+    if (durPoolBadge) {
+        const nvVal = parseFloat((document.getElementById('reels-bg-no-voice-duration') || {}).value || '');
+        const durLabel = Number.isFinite(nvVal) && nvVal > 0 ? `${nvVal}s循环` : '自动';
+        const modeLabel = (t && t.bgMode === 'multi') ? '多素材池' : '单素材';
+        durPoolBadge.textContent = `${durLabel} · ${modeLabel}`;
+    }
+    const pipBadge = document.getElementById('reels-bg-pip-badge');
+    if (pipBadge) {
+        const hasPip = !!(t && t.contentVideoPath);
+        pipBadge.textContent = hasPip ? '已叠加' : '未启用';
+        pipBadge.classList.toggle('bg-pip-active-badge', hasPip);
+    }
 };
 
 window.reelsOnGlowBackdropDimChange = function(rawPct) {

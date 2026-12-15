@@ -5199,16 +5199,40 @@
               <!-- 左栏：Inspector (Tab 切换: 字幕/覆层/水印) -->
               <div id="reels-col-subtitle" class="reels-column" style="width:320px; min-width:200px; overflow:hidden; padding:0; display:flex; flex-direction:column;">
 
-                <!-- Inspector Tab 栏 -->
-                <div class="inspector-tabs" style="display:flex; flex-wrap:wrap; gap:2px 4px; padding:2px 4px 0; flex-shrink:0; background:var(--bg-titlebar); border-bottom:1px solid var(--border-color);">
-                  <button class="inspector-tab active" data-tab="subtitle" onclick="reelsInspectorSwitch('subtitle',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:var(--text-secondary); font-size:11px; font-weight:600; cursor:pointer; border-bottom:2px solid var(--accent); white-space:nowrap;">T 字幕</button>
-                  <button class="inspector-tab" data-tab="overlay" onclick="reelsInspectorSwitch('overlay',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:var(--text-secondary); font-size:11px; font-weight:600; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="多层覆层卡片与滚动字幕工作台">🖼️ 覆层</button>
-                  <button class="inspector-tab" data-tab="decor" onclick="reelsInspectorSwitch('decor',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#fde68a; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="独立调节 63 款动态护脸边框、神圣光环粒子、黑色氛围模板、电影颗粒与圣诞装饰">✨ 点缀与颗粒</button>
-                  <button class="inspector-tab" data-tab="sticker" onclick="reelsInspectorSwitch('sticker',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#86efac; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="独立调节 40 款节日/圣诞画面小图标、持续动效、显示时段与跨页同步">🎄 小图标</button>
-                  <button class="inspector-tab" data-tab="intro" onclick="reelsInspectorSwitch('intro',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#fcd34d; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="独立调节光环倒计时、爆款白黄斜体与红色幕布拉开开场效果">🎬 开场效果</button>
-                  <button class="inspector-tab" data-tab="bgm" onclick="reelsInspectorSwitch('bgm',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#7dd3fc; font-size:11px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="独立调节本任务配乐、多配乐池、音量与联网免版权配乐库">🎵 配乐</button>
-                  <button class="inspector-tab" data-tab="watermark" onclick="reelsInspectorSwitch('watermark',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:var(--text-secondary); font-size:11px; font-weight:600; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;">🔒 水印</button>
-                  <button class="inspector-tab" data-tab="background" onclick="reelsInspectorSwitch('background',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:var(--text-secondary); font-size:11px; font-weight:600; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;">🎞️ 背景与内容视频</button>
+                <!-- Inspector Tab 栏（4 大主分组：T字幕与滚动 / 卡片与小话 / 效果与配乐五合一 / 背景与水印） -->
+                <div class="inspector-tabs inspector-tabs-sleek" style="display:flex; flex-wrap:wrap; gap:2px 2px; padding:3px 4px 0; flex-shrink:0; background:var(--bg-titlebar); border-bottom:1px solid var(--border-color);">
+                  <button class="inspector-tab active" data-tab="subtitles_hub" onclick="reelsInspectorSwitch('subtitles_hub',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:var(--text-secondary); font-size:11.5px; font-weight:700; cursor:pointer; border-bottom:2px solid var(--accent); white-space:nowrap;" title="合并管理：T字幕（逐词/标准字幕）↔ 滚动字幕工作台">T 字幕</button>
+                  <button class="inspector-tab" data-tab="overlay" onclick="reelsInspectorSwitch('overlay',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#fbbf24; font-size:11.5px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="独立工作台：祷告词文字卡片、小话卡片、纯色蒙版、文本与媒体覆层（已从滚动字幕分离）">🃏 卡片与小话</button>
+                  <button class="inspector-tab" data-tab="studio_hub" onclick="reelsInspectorSwitch('studio_hub',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#fde68a; font-size:11.5px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="统一创意预览库：边框 / 贴纸 / 开场 / 配乐 / 邀约，点击自动打开侧边预览库">✨ 效果与配乐</button>
+                  <button class="inspector-tab" data-tab="bg_watermark_hub" onclick="reelsInspectorSwitch('bg_watermark_hub',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#7dd3fc; font-size:11.5px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="合并管理：背景与内容视频 ↔ AI 水印设置">🎞️ 背景与水印</button>
+                </div>
+
+                <!-- 二级双切子栏 ①：T 字幕 ↔ 滚动字幕（默认显示；卡片与小话已独立到顶部第 2 栏） -->
+                <div id="inspector-subbar-subtitles" class="inspector-subbar" style="display:flex;">
+                  <div class="inspector-seg-group" role="tablist" aria-label="T字幕与滚动字幕切换">
+                    <button type="button" class="inspector-subtab active" data-tab="subtitle" data-subtab="subtitle" onclick="reelsInspectorSwitch('subtitle', this)" title="逐词高亮、动画与标准 SRT 字幕样式调节">📝 T 字幕</button>
+                    <button type="button" class="inspector-subtab" data-tab="scroll" data-subtab="scroll" onclick="reelsInspectorSwitch('scroll', this)" title="滚动字幕、固定显示小话与 300+ 滚动样式库">📜 滚动字幕</button>
+                  </div>
+                </div>
+
+                <!-- 二级五合一子栏 ②：边框 | 贴纸 | 开场 | 配乐 | 邀约 + 预览库 -->
+                <div id="inspector-subbar-studio" class="inspector-subbar inspector-subbar-studio" style="display:none;">
+                  <div class="inspector-seg-group inspector-seg-5" role="tablist" aria-label="创意效果与配乐分类切换">
+                    <button type="button" class="inspector-subtab active" data-tab="decor" data-subtab="decor" onclick="reelsInspectorSwitch('decor', this)" title="边框、护脸动框、粒子与氛围颗粒">🖼️ 边框</button>
+                    <button type="button" class="inspector-subtab" data-tab="sticker" data-subtab="sticker" onclick="reelsInspectorSwitch('sticker', this)" title="画面贴纸、圣诞静态贴纸与动效小图标">🎁 贴纸</button>
+                    <button type="button" class="inspector-subtab" data-tab="intro" data-subtab="intro" onclick="reelsInspectorSwitch('intro', this)" title="开场动画、倒数光环与开场音效">🎬 开场</button>
+                    <button type="button" class="inspector-subtab" data-tab="bgm" data-subtab="bgm" onclick="reelsInspectorSwitch('bgm', this)" title="主配乐、环境氛围音与免版权曲库">🎵 配乐</button>
+                    <button type="button" class="inspector-subtab" data-tab="cta" data-subtab="cta" onclick="reelsInspectorSwitch('cta', this)" title="邀约电话与动画邀约卡片（支持图片与文字动效）">📞 邀约</button>
+                  </div>
+                  <button type="button" id="inspector-subbar-studio-drawer-btn" class="inspector-drawer-trigger-btn" onclick="window.ReelsEffectDrawer && window.ReelsEffectDrawer.toggle(window._reelsInspectorActiveTab || 'decor')" title="打开或收起侧边可视化预览库">🎨 预览库</button>
+                </div>
+
+                <!-- 二级双切子栏 ③：背景视频 ↔ 水印 -->
+                <div id="inspector-subbar-bg-watermark" class="inspector-subbar" style="display:none;">
+                  <div class="inspector-seg-group" role="tablist" aria-label="背景与水印切换">
+                    <button type="button" class="inspector-subtab active" data-tab="background" data-subtab="background" onclick="reelsInspectorSwitch('background', this)" title="调节我的背景素材大小、位置、旋转、翻转与原声音量">🎞️ 背景素材</button>
+                    <button type="button" class="inspector-subtab" data-tab="watermark" data-subtab="watermark" onclick="reelsInspectorSwitch('watermark', this)" title="AI 水印组合、预设与位置透明度设置">🔒 水印</button>
+                  </div>
                 </div>
 
                 <!-- Tab: 字幕样式 -->
@@ -7409,9 +7433,8 @@
                 </div>
                 </div><!-- /inspector-tab-subtitle -->
 
-                <!-- Tab: 覆层 -->
+                <!-- Tab: 📜 滚动字幕 / 🃏 卡片与小话（共用零重复内核，按视图严格分离） -->
                 <div id="inspector-tab-overlay" style="display:none; flex:1; overflow-y:scroll; scrollbar-gutter: stable; padding:10px;">
-                  <h3 class="section-title">📐 覆层编辑</h3>
                   <div id="reels-overlay-panel-root"></div>
                 </div>
 
@@ -7453,66 +7476,180 @@
                     onclick="reelsAddWatermark()">➕ 添加水印</button>
                 </div>
 
-                <!-- Tab: 背景与内容视频设置 -->
+                <!-- Tab: 我的背景素材（极简主卡 + 默认收拢的高级折叠栏） -->
                 <div id="inspector-tab-background" style="display:none; flex:1; overflow-y:scroll; scrollbar-gutter: stable; padding:10px;">
-                  <h3 class="section-title">🎞️ 背景与内容视频设置</h3>
 
-                  <!-- 整个队列同步调节总控栏 -->
-                  <div id="reels-bg-queue-sync-bar" style="margin-bottom: 10px; padding: 8px 10px; background: linear-gradient(135deg, rgba(59,130,246,0.14), rgba(16,185,129,0.10)); border: 1px solid rgba(59,130,246,0.4); border-radius: 7px; display:flex; flex-direction:column; gap:6px;">
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
-                      <label style="display:flex; align-items:center; gap:6px; margin:0; font-size:12px; font-weight:700; color:#93c5fd; cursor:pointer;" title="开启后，拖动下方任意滑块、切换毛玻璃/翻转/裁切比例等参数时，会自动实时同步到整个队列所有任务（不会覆盖各任务独立的视频文件路径）">
-                        <input type="checkbox" id="reels-bg-sync-all-queue" onchange="window.reelsOnBgSyncAllQueueToggle?.(this.checked)" style="margin:0; width:14px; height:14px; accent-color:#3b82f6;">
-                        <span>🔗 同步调节整个队列所有任务</span>
-                      </label>
-                      <span id="reels-bg-sync-all-badge" style="font-size:10px; padding:1px 6px; border-radius:999px; background:rgba(148,163,184,0.2); color:#cbd5e1; font-weight:600;">仅当前任务</span>
+                  <!-- 主卡：我的背景素材 · 大小 / 位置 / 翻转 / 声音（仿覆层媒体变换极简风格） -->
+                  <div class="inspector-layer-card" style="margin-bottom:8px;">
+                    <div class="inspector-layer-head">
+                      <span class="inspector-layer-title" style="color:var(--vk-sky-fg, #7dd3fc);">🎞️ 我的背景素材</span>
+                      <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 7px;" onclick="window.reelsResetBgTransformUI?.()" title="一键将背景缩放、位置、旋转、翻转与时长全部恢复默认">↺ 恢复默认</button>
                     </div>
-                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                      <span style="font-size:10px; color:var(--text-secondary); flex-shrink:0;">作用范围:</span>
-                      <select id="reels-bg-queue-scope" class="select" style="flex:1; min-width:130px; height:22px; font-size:10px; padding:1px 4px;" onchange="window.reelsOnBgQueueScopeChange?.(this.value)">
-                        <option value="all">📋 整个队列全部任务</option>
-                        <option value="checked">☑️ 仅批量表勾选任务 (未勾选则全部)</option>
-                      </select>
-                      <button type="button" class="btn btn-primary" style="font-size:10px; padding:2px 8px; height:22px; background:#2563eb; border-color:#3b82f6; color:#fff; flex-shrink:0;" onclick="window.reelsApplyAllBgCvBgmToQueue?.()" title="将当前任务的【背景 + 内容视频 + 配乐】所有参数一键复制到队列所有任务（保留各任务原有视频文件路径）">📋 一键同步全部参数到队列</button>
-                    </div>
-                  </div>
-                  
-                  <!-- Section 1: 背景素材设置 (Background Settings) -->
-                  <details open style="margin-bottom: 10px;">
-                    <summary style="cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-color);">1. 背景素材设置</summary>
-                    <div style="padding: 8px; background: var(--bg-secondary); border-radius: 6px; margin-top: 4px; border: 1px solid var(--border-color); display:flex; flex-direction:column; gap:8px;">
 
-                      <!-- 背景队列批量快捷栏 -->
-                      <div style="display:flex; gap:4px; flex-wrap:wrap; padding-bottom:6px; border-bottom:1px dashed var(--border-color);">
-                        <button type="button" class="btn btn-secondary" style="flex:1; font-size:10px; padding:3px 6px; background:rgba(59,130,246,0.14); border:1px solid rgba(59,130,246,0.35); color:#93c5fd; font-weight:600;" onclick="window.reelsApplyBgConfigToAllTasks?.()" title="将当前背景缩放、旋转、偏移、翻转、音量、变速、转场等参数应用到整个队列（不覆盖各行自己的背景文件）">📋 应用当前背景参数到整个队列</button>
-                        <button type="button" class="btn btn-secondary" style="font-size:10px; padding:3px 6px;" onclick="window.reelsCopyCvToBgAllTasks?.()" title="将队列中每个任务各自的内容视频路径复制为该任务的背景素材">🔁 全队列同内容</button>
+                    <!-- 单素材文件行 -->
+                    <div id="reels-bg-single-container" style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;">
+                      <div style="display:flex; gap:4px; align-items:center; min-width:0;">
+                        <input type="text" id="reels-bg-path-ui" class="input file-path" placeholder="(当前任务背景视频 / 图片素材)" title="右键打开文件所在位置" readonly style="flex:1; font-size:10px; height:24px; padding:2px 5px; cursor:context-menu;">
+                        <button class="btn btn-secondary" style="font-size:10px; padding:2px 7px; flex-shrink:0;" onclick="reelsSelectBgPathUI()">选择</button>
+                        <button class="btn btn-secondary" style="font-size:10px; padding:2px 5px; flex-shrink:0;" onclick="window.reelsRevealPathInFolder?.(document.getElementById('reels-bg-path-ui')?.value)" title="打开背景素材所在文件夹 (也可右键输入框)">📂</button>
+                        <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0; color:#f87171;" onclick="reelsClearBgPathUI()">清除</button>
                       </div>
-                      
-                      <!-- 背景模式 -->
-                      <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">背景模式:</label>
-                        <select id="reels-bg-mode-ui" class="select" style="height:26px; font-size:11px; padding:2px 6px;" onchange="reelsToggleBgModeUI(this.value)">
-                          <option value="single">🔁 单素材模式</option>
-                          <option value="multi">🎞 多素材模式 (随机库)</option>
+                    </div>
+
+                    <!-- 多素材模式容器（仅切换到多素材随机库时显示） -->
+                    <div id="reels-bg-multi-container" style="display:none; flex-direction:column; gap:7px; margin-bottom:8px; padding:7px; border-radius:6px; background:rgba(56,189,248,0.06); border:1px solid rgba(56,189,248,0.22);">
+                      <div style="display:flex; gap:6px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+                        <span id="reels-bg-pool-count" style="font-size:11px; color:var(--text-secondary); cursor:context-menu;" title="右键打开首个背景素材位置">已添加 0 个素材</span>
+                        <div style="display:flex; gap:4px;">
+                          <button class="btn btn-secondary" style="font-size:10px; padding:2px 7px; flex-shrink:0;" onclick="reelsManageBgPoolUI()">⚙️ 管理素材池</button>
+                          <button class="btn btn-secondary" style="font-size:10px; padding:2px 5px; flex-shrink:0;" onclick="window.reelsRevealActiveTaskMedia?.('bg')" title="打开背景素材所在位置">📂</button>
+                        </div>
+                      </div>
+                      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                        <select id="reels-bg-cliporder-ui" class="select" style="height:24px; font-size:10.5px; padding:1px 4px;" onchange="reelsSaveBgConfigUI()" title="多素材组合方式">
+                          <option value="random">🎲 随机组合</option>
+                          <option value="sequence">↧ 按顺序组合</option>
+                        </select>
+                        <select id="reels-bg-transition-ui" class="select" style="height:24px; font-size:10.5px; padding:1px 4px;" onchange="reelsSaveBgConfigUI()" title="转场类型">
+                          <option value="none">⚡ 无转场</option>
+                          <option value="crossfade">✨ 交叉淡化</option>
+                          <option value="fade_black">⬛ 黑场过渡</option>
+                          <option value="fade_white">⬜ 白场过渡</option>
+                          <option value="slide_left">◀ 左滑入</option>
+                          <option value="slide_right">▶ 右滑入</option>
+                          <option value="wipe">🔲 擦除</option>
                         </select>
                       </div>
+                      <div class="bg-media-row">
+                        <span class="bg-media-label">转场(s)</span>
+                        <input type="range" id="reels-bg-transdur-range" min="0.1" max="3.0" step="0.1" value="0.5" style="flex:1; min-width:70px;" oninput="document.getElementById('reels-bg-transdur-num').value=this.value; reelsSaveBgConfigUI();">
+                        <input type="number" id="reels-bg-transdur-num" class="input input-small" value="0.5" min="0.1" max="3" step="0.1" style="width:46px; height:21px; font-size:10.5px; padding:1px 3px;" oninput="document.getElementById('reels-bg-transdur-range').value=this.value; reelsSaveBgConfigUI();">
+                        <button class="btn btn-secondary bg-reset-mini" onclick="reelsResetParamUI('reels-bg-transdur', 0.5)" title="恢复默认 0.5s">↺</button>
+                      </div>
+                    </div>
 
-                      <!-- 单素材模式容器 -->
-                      <div id="reels-bg-single-container" style="display:flex; flex-direction:column; gap:8px;">
-                        <!-- 背景文件选择 -->
-                        <div style="display:flex; flex-direction:column; gap:4px;">
-                          <label style="margin:0; font-size:12px; color:var(--text-secondary);">背景素材:</label>
-                          <div style="display:flex; gap:4px; align-items:center; min-width:0;">
-                            <input type="text" id="reels-bg-path-ui" class="input file-path" placeholder="(未选择背景素材)" title="右键打开文件所在位置" readonly style="flex:1; font-size:10px; height:24px; padding:2px 4px; cursor:context-menu;">
-                            <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0;" onclick="reelsSelectBgPathUI()">选择</button>
-                            <button class="btn btn-secondary" style="font-size:10px; padding:2px 5px; flex-shrink:0;" onclick="window.reelsRevealPathInFolder?.(document.getElementById('reels-bg-path-ui')?.value)" title="打开背景素材所在文件夹 (也可右键输入框)">📂</button>
-                            <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0;" onclick="reelsCopyCvToBgUI()" title="将内容视频路径复制 to 背景">同内容</button>
-                            <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0; color:#f87171;" onclick="reelsClearBgPathUI()">清除</button>
-                          </div>
+                    <!-- 核心变换参数（大小 / 位置 / 旋转 / 翻转 / 音量 / 节奏） -->
+                    <div style="display:flex; flex-direction:column; gap:7px;">
+                      <!-- 大小缩放 -->
+                      <div class="bg-media-block">
+                        <div class="bg-media-row">
+                          <span class="bg-media-label">大小 %</span>
+                          <input type="range" id="reels-bg-scale-range" min="50" max="300" value="100" style="flex:1; min-width:76px;" oninput="document.getElementById('reels-bg-scale-num').value=this.value; reelsSaveBgConfigUI();">
+                          <input type="number" id="reels-bg-scale-num" class="input input-small" value="100" min="50" max="300" style="width:50px; height:22px; font-size:11px; padding:1px 4px;" oninput="document.getElementById('reels-bg-scale-range').value=this.value; reelsSaveBgConfigUI();">
+                          <button class="btn btn-secondary bg-reset-mini" onclick="reelsResetParamUI('reels-bg-scale', 100)" title="恢复 100%">↺</button>
+                        </div>
+                        <div class="bg-chip-row">
+                          <button type="button" class="btn btn-secondary bg-chip-btn" onclick="window.reelsSetBgScaleUI?.(100)">100%</button>
+                          <button type="button" class="btn btn-secondary bg-chip-btn" onclick="window.reelsSetBgScaleUI?.(115)">115%</button>
+                          <button type="button" class="btn btn-secondary bg-chip-btn" onclick="window.reelsSetBgScaleUI?.(135)">135%</button>
+                          <button type="button" class="btn btn-secondary bg-chip-btn" onclick="window.reelsSetBgScaleUI?.(160)">160%</button>
                         </div>
                       </div>
 
+                      <!-- 左右位置 X -->
+                      <div class="bg-media-block">
+                        <div class="bg-media-row">
+                          <span class="bg-media-label">左右 X</span>
+                          <input type="range" id="reels-bg-x-range" min="-100" max="100" value="0" style="flex:1; min-width:76px;" oninput="document.getElementById('reels-bg-x-num').value=this.value; reelsSaveBgConfigUI();">
+                          <input type="number" id="reels-bg-x-num" class="input input-small" value="0" min="-100" max="100" style="width:50px; height:22px; font-size:11px; padding:1px 4px;" oninput="document.getElementById('reels-bg-x-range').value=this.value; reelsSaveBgConfigUI();">
+                          <button class="btn btn-secondary bg-reset-mini" onclick="reelsResetParamUI('reels-bg-x', 0)" title="水平居中">↺</button>
+                        </div>
+                        <div class="bg-chip-row">
+                          <button type="button" class="btn btn-secondary bg-chip-btn" onclick="reelsSetBgOffsetUI('x', 100)">靠左</button>
+                          <button type="button" class="btn btn-secondary bg-chip-btn" onclick="reelsSetBgOffsetUI('x', 0)">居中</button>
+                          <button type="button" class="btn btn-secondary bg-chip-btn" onclick="reelsSetBgOffsetUI('x', -100)">靠右</button>
+                        </div>
+                      </div>
+
+                      <!-- 上下位置 Y -->
+                      <div class="bg-media-block">
+                        <div class="bg-media-row">
+                          <span class="bg-media-label">上下 Y</span>
+                          <input type="range" id="reels-bg-y-range" min="-100" max="100" value="0" style="flex:1; min-width:76px;" oninput="document.getElementById('reels-bg-y-num').value=this.value; reelsSaveBgConfigUI();">
+                          <input type="number" id="reels-bg-y-num" class="input input-small" value="0" min="-100" max="100" style="width:50px; height:22px; font-size:11px; padding:1px 4px;" oninput="document.getElementById('reels-bg-y-range').value=this.value; reelsSaveBgConfigUI();">
+                          <button class="btn btn-secondary bg-reset-mini" onclick="reelsResetParamUI('reels-bg-y', 0)" title="垂直居中">↺</button>
+                        </div>
+                        <div class="bg-chip-row">
+                          <button type="button" class="btn btn-secondary bg-chip-btn" onclick="reelsSetBgOffsetUI('y', 100)">靠上</button>
+                          <button type="button" class="btn btn-secondary bg-chip-btn" onclick="reelsSetBgOffsetUI('y', 0)">居中</button>
+                          <button type="button" class="btn btn-secondary bg-chip-btn" onclick="reelsSetBgOffsetUI('y', -100)">靠下</button>
+                        </div>
+                      </div>
+
+                      <!-- 旋转与翻转 -->
+                      <div class="bg-media-row">
+                        <span class="bg-media-label">旋转 °</span>
+                        <input type="range" id="reels-bg-rotate-range" min="-180" max="180" step="1" value="0" style="flex:1; min-width:76px;" oninput="document.getElementById('reels-bg-rotate-num').value=this.value; reelsSaveBgConfigUI();">
+                        <input type="number" id="reels-bg-rotate-num" class="input input-small" value="0" min="-180" max="180" step="1" style="width:50px; height:22px; font-size:11px; padding:1px 4px;" oninput="document.getElementById('reels-bg-rotate-range').value=this.value; reelsSaveBgConfigUI();">
+                        <button class="btn btn-secondary bg-reset-mini" onclick="reelsResetParamUI('reels-bg-rotate', 0)" title="恢复 0°">↺</button>
+                      </div>
+
+                      <div class="bg-media-row" style="padding:2px 0;">
+                        <span class="bg-media-label">翻转</span>
+                        <div style="display:flex; gap:14px; align-items:center; flex:1;">
+                          <label style="display:flex; align-items:center; gap:4px; font-size:11px; margin:0; cursor:pointer;">
+                            <input type="checkbox" id="reels-bg-fliph-ui" onchange="reelsSaveBgConfigUI()"> 左右翻转
+                          </label>
+                          <label style="display:flex; align-items:center; gap:4px; font-size:11px; margin:0; cursor:pointer;">
+                            <input type="checkbox" id="reels-bg-flipv-ui" onchange="reelsSaveBgConfigUI()"> 上下翻转
+                          </label>
+                        </div>
+                      </div>
+
+                      <div style="border-top:1px dashed var(--border-color); padding-top:7px; display:flex; flex-direction:column; gap:7px;">
+                        <!-- 素材原声音量 -->
+                        <div class="bg-media-block">
+                          <div class="bg-media-row">
+                            <span class="bg-media-label">原声 %</span>
+                            <input type="range" id="reels-bg-volume-range" min="0" max="1000" value="100" style="flex:1; min-width:76px;" oninput="document.getElementById('reels-bg-volume-num').value=this.value; reelsSaveBgConfigUI();">
+                            <input type="number" id="reels-bg-volume-num" class="input input-small" value="100" min="0" max="1000" style="width:50px; height:22px; font-size:11px; padding:1px 4px;" oninput="document.getElementById('reels-bg-volume-range').value=this.value; reelsSaveBgConfigUI();">
+                            <button class="btn btn-secondary bg-reset-mini" onclick="reelsResetParamUI('reels-bg-volume', 100)" title="恢复 100%">↺</button>
+                          </div>
+                          <div class="bg-chip-row">
+                            <button type="button" class="btn btn-secondary bg-chip-btn" onclick="window.reelsSetBgVolumePresetUI?.(0)">🔇 静音</button>
+                            <button type="button" class="btn btn-secondary bg-chip-btn" onclick="window.reelsSetBgVolumePresetUI?.(100)">🔊 原声 100%</button>
+                          </div>
+                        </div>
+
+                        <!-- 播放时长/速度 -->
+                        <div class="bg-media-row">
+                          <span class="bg-media-label">时长 %</span>
+                          <input type="range" id="reels-bg-dur-scale-range" min="50" max="200" value="100" style="flex:1; min-width:76px;" oninput="document.getElementById('reels-bg-dur-scale-num').value=this.value; reelsSaveBgConfigUI();">
+                          <input type="number" id="reels-bg-dur-scale-num" class="input input-small" value="100" min="50" max="200" style="width:50px; height:22px; font-size:11px; padding:1px 4px;" oninput="document.getElementById('reels-bg-dur-scale-range').value=this.value; reelsSaveBgConfigUI();">
+                          <button class="btn btn-secondary bg-reset-mini" onclick="reelsResetParamUI('reels-bg-dur-scale', 100)" title="恢复正常语速 100%">↺</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 精简队列同步条 -->
+                  <div id="reels-bg-queue-sync-bar" style="margin-bottom:8px; padding:7px 9px; background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.28); border-radius:7px; display:flex; flex-direction:column; gap:5px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+                      <label style="display:flex; align-items:center; gap:5px; margin:0; font-size:11.5px; font-weight:700; color:#93c5fd; cursor:pointer;" title="开启后，拖动上方滑块或翻转时，自动同步到整个队列所有任务（保留各任务各自的视频文件）">
+                        <input type="checkbox" id="reels-bg-sync-all-queue" onchange="window.reelsOnBgSyncAllQueueToggle?.(this.checked)" style="margin:0; width:13px; height:13px; accent-color:#3b82f6;">
+                        <span>🔗 同步调节全队列</span>
+                      </label>
+                      <span id="reels-bg-sync-all-badge" style="font-size:10px; padding:1px 6px; border-radius:999px; background:rgba(148,163,184,0.2); color:#cbd5e1; font-weight:600;">仅当前任务</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                      <select id="reels-bg-queue-scope" class="select" style="flex:1; min-width:110px; height:22px; font-size:10px; padding:1px 4px;" onchange="window.reelsOnBgQueueScopeChange?.(this.value)">
+                        <option value="all">📋 整个队列全部任务</option>
+                        <option value="checked">☑️ 仅批量表勾选任务</option>
+                      </select>
+                      <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 7px; height:22px; background:rgba(59,130,246,0.18); border-color:rgba(59,130,246,0.45); color:#bfdbfe; font-weight:600; flex-shrink:0;" onclick="window.reelsApplyBgConfigToAllTasks?.()" title="将当前背景大小、位置、旋转、翻转、音量等一键应用到整个队列">📋 应用全队列</button>
+                      <button type="button" class="btn btn-primary" style="font-size:10px; padding:2px 7px; height:22px; background:#2563eb; border-color:#3b82f6; color:#fff; flex-shrink:0;" onclick="window.reelsApplyAllBgCvBgmToQueue?.()" title="将当前任务【背景 + 画中画 + 配乐】全部参数同步到队列（保留各任务文件）">全部同步</button>
+                    </div>
+                  </div>
+
+                  <!-- 折叠栏 1（默认收拢）：无语音时长 + 多素材模式 / 片段池拼接 -->
+                  <details id="bg-acc-duration-pool" class="rop-scroll-accordion rdp-accordion" style="margin-bottom:8px;">
+                    <summary>
+                      <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span>⏱️ 无语音时长 &amp; 多素材随机/拼接</span></span>
+                      <span id="reels-bg-dur-pool-badge" class="rop-acc-badge">自动 · 单素材</span>
+                    </summary>
+                    <div class="rop-scroll-acc-body" style="gap:9px;">
                       <!-- 无语音自动时长与短素材循环设置 -->
-                      <div style="border-top:1px dashed var(--border-color); padding-top:7px; display:flex; flex-direction:column; gap:5px;">
+                      <div style="display:flex; flex-direction:column; gap:5px;">
                         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
                           <label style="margin:0; font-size:11px; font-weight:600; color:#93c5fd;" title="仅对没有语音/人声的任务（如固定显示做小话、纯配乐卡点）生效；有配音的任务仍严格跟随配音时长">⏱️ 无语音时长 (短素材自动循环):</label>
                           <div style="display:flex; gap:3px; align-items:center;">
@@ -7530,296 +7667,148 @@
                             <option value="min">最少此时长（短素材循环 / 长素材播完）</option>
                           </select>
                         </div>
-                        <div style="font-size:10px; color:var(--text-muted); line-height:1.4;">无配音做小话时自动生效（例如填 10 秒，5 秒短视频也会自动无缝循环播满 10 秒；有配音任务不受影响）。</div>
+                        <div style="font-size:10px; color:var(--text-muted); line-height:1.4;">无配音做小话时自动生效（例如填 10 秒，5 秒短视频也会无缝循环播满 10 秒；有配音任务不受影响）。</div>
                       </div>
 
-                      <!-- 多素材模式容器 -->
-                      <div id="reels-bg-multi-container" style="display:none; flex-direction:column; gap:8px;">
-                        <div style="display:flex; flex-direction:column; gap:4px;">
-                          <label style="margin:0; font-size:12px; color:var(--text-secondary);">素材池:</label>
-                          <div style="display:flex; gap:6px; align-items:center; min-width:0;">
-                            <span id="reels-bg-pool-count" style="font-size:11px; color:var(--text-secondary); cursor:context-menu;" title="右键打开首个背景素材位置">已添加 0 个素材</span>
-                            <button class="btn btn-secondary" style="font-size:10px; padding:3px 8px; flex-shrink:0;" onclick="reelsManageBgPoolUI()">⚙️ 管理素材池</button>
-                            <button class="btn btn-secondary" style="font-size:10px; padding:3px 6px; flex-shrink:0;" onclick="window.reelsRevealActiveTaskMedia?.('bg')" title="打开背景素材所在位置">📂</button>
-                          </div>
-                        </div>
-
-                        <!-- 随机拼接转场设置 -->
-                        <div style="border-top:1px dashed var(--border-color); padding-top:6px; display:flex; flex-direction:column; gap:6px;">
-                          <div style="display:flex; flex-direction:column; gap:4px;">
-                            <label style="margin:0; font-size:11px; color:var(--text-secondary);">组合方式:</label>
-                            <select id="reels-bg-cliporder-ui" class="select" style="height:26px; font-size:11px; padding:1px 4px;" onchange="reelsSaveBgConfigUI()">
-                              <option value="random">🎲 随机组合</option>
-                              <option value="sequence">↧ 按顺序组合</option>
-                            </select>
-                          </div>
-
-                          <div style="display:flex; flex-direction:column; gap:4px;">
-                            <label style="margin:0; font-size:11px; color:var(--text-secondary);">转场类型:</label>
-                            <select id="reels-bg-transition-ui" class="select" style="height:26px; font-size:11px; padding:1px 4px;" onchange="reelsSaveBgConfigUI()">
-                              <option value="none">⚡ 无转场（硬切）</option>
-                              <option value="crossfade">✨ 交叉淡化</option>
-                              <option value="fade_black">⬛ 黑场过渡</option>
-                              <option value="fade_white">⬜ 白场过渡</option>
-                              <option value="slide_left">◀ 左滑入</option>
-                              <option value="slide_right">▶ 右滑入</option>
-                              <option value="wipe">🔲 擦除</option>
-                            </select>
-                          </div>
-                          
-                          <div style="display:flex; flex-direction:column; gap:4px;">
-                            <label style="margin:0; font-size:11px; color:var(--text-secondary);">转场时长(s):</label>
-                            <div style="display:flex; gap:8px; align-items:center; min-width:0;">
-                              <input type="range" id="reels-bg-transdur-range" min="0.1" max="3.0" step="0.1" value="0.5" style="flex:1;" oninput="document.getElementById('reels-bg-transdur-num').value=this.value; reelsSaveBgConfigUI();">
-                              <input type="number" id="reels-bg-transdur-num" class="input input-small" value="0.5" min="0.1" max="3" step="0.1" style="width: 44px; height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-bg-transdur-range').value=this.value; reelsSaveBgConfigUI();">
-                              <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetParamUI('reels-bg-transdur', 0.5)" title="恢复默认值">↺</button>
-                            </div>
-                          </div>
-                        </div>
+                      <!-- 素材模式 -->
+                      <div style="border-top:1px dashed var(--border-color); padding-top:8px; display:flex; align-items:center; gap:6px;">
+                        <label style="margin:0; font-size:11px; color:var(--text-secondary); white-space:nowrap;">素材模式:</label>
+                        <select id="reels-bg-mode-ui" class="select" style="flex:1; height:25px; font-size:11px; padding:2px 6px;" onchange="reelsToggleBgModeUI(this.value)">
+                          <option value="single">🔁 单素材模式</option>
+                          <option value="multi">🎞 多素材模式 (随机库)</option>
+                        </select>
                       </div>
 
                       <!-- 片段池自动拼接容器 -->
-                      <div id="reels-bg-clippool-container" style="border-top:1px dashed var(--border-color); padding-top:8px; display:flex; flex-direction:column; gap:8px; margin-top:4px;">
-                        <div style="font-size:12px; font-weight:600; color:var(--text-color); display:flex; align-items:center; gap:4px;">
-                          <span>🎞️ 片段池自动拼接背景</span>
+                      <div id="reels-bg-clippool-container" style="border-top:1px dashed var(--border-color); padding-top:8px; display:flex; flex-direction:column; gap:7px;">
+                        <div style="font-size:11.5px; font-weight:600; color:var(--text-color);">🎞️ 片段池自动拼接背景</div>
+                        <div style="display:flex; gap:4px; align-items:center; min-width:0;">
+                          <input type="text" id="reels-bg-clippool-dir-ui" class="input file-path" placeholder="(未选择片段目录)" title="右键打开文件夹位置" readonly style="flex:1; font-size:10px; height:22px; padding:2px 4px; cursor:context-menu;">
+                          <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0;" onclick="reelsSelectClipPoolUI()">选择</button>
+                          <button class="btn btn-secondary" style="font-size:10px; padding:2px 5px; flex-shrink:0;" onclick="window.reelsRevealPathInFolder?.(document.getElementById('reels-bg-clippool-dir-ui')?.value)" title="打开背景片段池文件夹">📂</button>
+                          <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0; color:#f87171;" onclick="reelsClearClipPoolUI()">清除</button>
                         </div>
-                        
-                        <!-- 选择片段文件夹 -->
-                        <div style="display:flex; flex-direction:column; gap:4px;">
-                          <label style="margin:0; font-size:11px; color:var(--text-secondary);">背景片段池 (文件夹):</label>
-                          <div style="display:flex; gap:4px; align-items:center; min-width:0;">
-                            <input type="text" id="reels-bg-clippool-dir-ui" class="input file-path" placeholder="(未选择片段目录)" title="右键打开文件夹位置" readonly style="flex:1; font-size:10px; height:22px; padding:2px 4px; cursor:context-menu;">
-                            <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0;" onclick="reelsSelectClipPoolUI()">选择</button>
-                            <button class="btn btn-secondary" style="font-size:10px; padding:2px 5px; flex-shrink:0;" onclick="window.reelsRevealPathInFolder?.(document.getElementById('reels-bg-clippool-dir-ui')?.value)" title="打开背景片段池文件夹">📂</button>
-                            <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0; color:#f87171;" onclick="reelsClearClipPoolUI()">清除</button>
-                          </div>
-                        </div>
-
-                        <!-- 片段排序 -->
-                        <div style="display:flex; flex-direction:column; gap:4px;">
-                          <label style="margin:0; font-size:11px; color:var(--text-secondary);">排序规则:</label>
-                          <select id="reels-bg-clippool-order-ui" class="select" style="height:24px; font-size:11px; padding:1px 4px;" onchange="reelsChangeClipOrderUI(this.value)">
+                        <div style="display:flex; align-items:center; gap:6px;">
+                          <select id="reels-bg-clippool-order-ui" class="select" style="width:90px; height:24px; font-size:11px; padding:1px 4px;" onchange="reelsChangeClipOrderUI(this.value)" title="排序规则">
                             <option value="name">文件名</option>
                             <option value="mtime">修改时间</option>
                             <option value="random">随机</option>
                           </select>
-                        </div>
-
-                        <!-- 拼接状态与操作 -->
-                        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:2px;">
-                          <span id="reels-bg-clippool-status-ui" style="font-size:11px; color:var(--text-secondary); max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">0 个片段</span>
-                          <button id="reels-bg-clippool-concat-btn" class="btn btn-primary" style="font-size:10px; padding:4px 8px; flex-shrink:0; background:#255f85; color:#fff;" onclick="reelsConcatClipPoolUI()">⚡ 拼接并设为背景</button>
+                          <span id="reels-bg-clippool-status-ui" style="font-size:11px; color:var(--text-secondary); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">0 个片段</span>
+                          <button id="reels-bg-clippool-concat-btn" class="btn btn-primary" style="font-size:10px; padding:3px 8px; flex-shrink:0; background:#255f85; color:#fff;" onclick="reelsConcatClipPoolUI()">⚡ 拼接设为背景</button>
                         </div>
                       </div>
-
-                      <!-- 背景缩放 -->
-                      <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">背景缩放 (%):</label>
-                        <div style="display:flex; gap:8px; align-items:center; min-width:0;">
-                          <input type="range" id="reels-bg-scale-range" min="50" max="300" value="100" style="flex:1; min-width:80px;" oninput="document.getElementById('reels-bg-scale-num').value=this.value; reelsSaveBgConfigUI();">
-                          <input type="number" id="reels-bg-scale-num" class="input input-small" value="100" min="50" max="300" style="width: 54px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-bg-scale-range').value=this.value; reelsSaveBgConfigUI();">
-                          <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetParamUI('reels-bg-scale', 100)" title="恢复默认值">↺</button>
-                        </div>
-                      </div>
-
-                      <!-- 背景旋转 -->
-                      <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">背景旋转 (°):</label>
-                        <div style="display:flex; gap:8px; align-items:center; min-width:0;">
-                          <input type="range" id="reels-bg-rotate-range" min="-180" max="180" step="1" value="0" style="flex:1; min-width:80px;" oninput="document.getElementById('reels-bg-rotate-num').value=this.value; reelsSaveBgConfigUI();">
-                          <input type="number" id="reels-bg-rotate-num" class="input input-small" value="0" min="-180" max="180" step="1" style="width: 54px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-bg-rotate-range').value=this.value; reelsSaveBgConfigUI();">
-                          <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetParamUI('reels-bg-rotate', 0)" title="恢复默认值">↺</button>
-                        </div>
-                      </div>
-
-                      <!-- 背景翻转 -->
-                      <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">背景翻转:</label>
-                        <div style="display:flex; gap:16px; align-items:center; height:24px;">
-                          <label style="display:flex; align-items:center; gap:4px; font-size:11px; margin:0; cursor:pointer;">
-                            <input type="checkbox" id="reels-bg-fliph-ui" onchange="reelsSaveBgConfigUI()"> 左右翻转
-                          </label>
-                          <label style="display:flex; align-items:center; gap:4px; font-size:11px; margin:0; cursor:pointer;">
-                            <input type="checkbox" id="reels-bg-flipv-ui" onchange="reelsSaveBgConfigUI()"> 上下翻转
-                          </label>
-                        </div>
-                      </div>
-
-                      <!-- 背景X偏移 -->
-                      <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">背景X偏移 (%):</label>
-                        <div style="display:flex; flex-direction:column; gap:4px; min-width:0;">
-                          <div style="display:flex; gap:8px; align-items:center; min-width:0;">
-                            <input type="range" id="reels-bg-x-range" min="-100" max="100" value="0" style="flex:1; min-width:80px;" oninput="document.getElementById('reels-bg-x-num').value=this.value; reelsSaveBgConfigUI();">
-                            <input type="number" id="reels-bg-x-num" class="input input-small" value="0" min="-100" max="100" style="width: 54px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-bg-x-range').value=this.value; reelsSaveBgConfigUI();">
-                            <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetParamUI('reels-bg-x', 0)" title="恢复默认值">↺</button>
-                          </div>
-                          <div style="display:flex; gap:4px;">
-                            <button class="btn btn-secondary" style="font-size:10px; padding:1px 4px; height:18px; line-height:1;" onclick="reelsSetBgOffsetUI('x', 100)">靠左</button>
-                            <button class="btn btn-secondary" style="font-size:10px; padding:1px 4px; height:18px; line-height:1;" onclick="reelsSetBgOffsetUI('x', 0)">居中</button>
-                            <button class="btn btn-secondary" style="font-size:10px; padding:1px 4px; height:18px; line-height:1;" onclick="reelsSetBgOffsetUI('x', -100)">靠右</button>
-                          </div>
-                        </div>
-                      </div>
-
-                      <!-- 背景Y偏移 -->
-                      <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">背景Y偏移 (%):</label>
-                        <div style="display:flex; flex-direction:column; gap:4px; min-width:0;">
-                          <div style="display:flex; gap:8px; align-items:center; min-width:0;">
-                            <input type="range" id="reels-bg-y-range" min="-100" max="100" value="0" style="flex:1; min-width:80px;" oninput="document.getElementById('reels-bg-y-num').value=this.value; reelsSaveBgConfigUI();">
-                            <input type="number" id="reels-bg-y-num" class="input input-small" value="0" min="-100" max="100" style="width: 54px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-bg-y-range').value=this.value; reelsSaveBgConfigUI();">
-                            <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetParamUI('reels-bg-y', 0)" title="恢复默认值">↺</button>
-                          </div>
-                          <div style="display:flex; gap:4px;">
-                            <button class="btn btn-secondary" style="font-size:10px; padding:1px 4px; height:18px; line-height:1;" onclick="reelsSetBgOffsetUI('y', 100)">靠上</button>
-                            <button class="btn btn-secondary" style="font-size:10px; padding:1px 4px; height:18px; line-height:1;" onclick="reelsSetBgOffsetUI('y', 0)">居中</button>
-                            <button class="btn btn-secondary" style="font-size:10px; padding:1px 4px; height:18px; line-height:1;" onclick="reelsSetBgOffsetUI('y', -100)">靠下</button>
-                          </div>
-                        </div>
-                      </div>
-
-                      <!-- 背景音量 -->
-                      <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">背景音量倍率 (%):</label>
-                        <div style="display:flex; gap:8px; align-items:center; min-width:0;">
-                          <input type="range" id="reels-bg-volume-range" min="0" max="1000" value="100" style="flex:1; min-width:80px;" oninput="document.getElementById('reels-bg-volume-num').value=this.value; reelsSaveBgConfigUI();">
-                          <input type="number" id="reels-bg-volume-num" class="input input-small" value="100" min="0" max="1000" style="width: 54px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-bg-volume-range').value=this.value; reelsSaveBgConfigUI();">
-                          <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetParamUI('reels-bg-volume', 100)" title="恢复默认值">↺</button>
-                        </div>
-                      </div>
-
-                      <!-- 背景速度/时长缩放 -->
-                      <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">背景时长 (%):</label>
-                        <div style="display:flex; gap:8px; align-items:center; min-width:0;">
-                          <input type="range" id="reels-bg-dur-scale-range" min="50" max="200" value="100" style="flex:1; min-width:80px;" oninput="document.getElementById('reels-bg-dur-scale-num').value=this.value; reelsSaveBgConfigUI();">
-                          <input type="number" id="reels-bg-dur-scale-num" class="input input-small" value="100" min="50" max="200" style="width: 54px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-bg-dur-scale-range').value=this.value; reelsSaveBgConfigUI();">
-                          <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetParamUI('reels-bg-dur-scale', 100)" title="恢复默认值">↺</button>
-                        </div>
-                      </div>
-
                     </div>
                   </details>
 
-                  <!-- Section 2: 内容视频设置 (Content Video Settings) -->
-                  <details open style="margin-bottom: 10px;">
-                    <summary style="cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-color);">2. 内容视频设置</summary>
-                    <div style="padding: 8px; background: var(--bg-secondary); border-radius: 6px; margin-top: 4px; border: 1px solid var(--border-color); display:flex; flex-direction:column; gap:8px;">
+                  <!-- 折叠栏 2（默认收拢）：画中画 / 双层叠加视频（原「内容视频设置」，仅需要双视频/毛玻璃/裁切/遮罩时再展开） -->
+                  <details id="bg-acc-pip-advanced" class="rop-scroll-accordion rdp-accordion" style="margin-bottom:8px;">
+                    <summary>
+                      <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span>🎬 画中画 / 双层叠加（高级 · 可选）</span></span>
+                      <span id="reels-bg-pip-badge" class="rop-acc-badge">未启用</span>
+                    </summary>
+                    <div class="rop-scroll-acc-body" style="gap:8px;">
+                      <div style="font-size:10.5px; color:var(--text-muted); line-height:1.45; padding:5px 7px; border-radius:6px; background:rgba(148,163,184,0.08); border:1px dashed var(--border-color);">
+                        💡 日常只调背景素材大小/位置用上方主卡即可；这里仅在做「双视频叠放 / 横屏加毛玻璃背景 / 裁切 / 羽化遮罩」时使用。
+                      </div>
 
-                      <!-- 内容视频队列批量快捷栏 -->
-                      <div style="display:flex; flex-direction:column; gap:4px; padding:6px; background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.28); border-radius:5px;">
+                      <!-- 队列快捷同步 -->
+                      <div style="display:flex; flex-direction:column; gap:4px; padding:6px; background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.24); border-radius:5px;">
                         <div style="display:flex; gap:4px; flex-wrap:wrap;">
-                          <button type="button" class="btn btn-secondary" style="flex:1; font-size:10px; padding:3px 6px; background:rgba(59,130,246,0.2); border:1px solid rgba(59,130,246,0.45); color:#93c5fd; font-weight:700;" onclick="window.reelsApplyCvConfigToAllTasks?.()" title="将当前内容视频的毛玻璃、亮度、音量、缩放、位置偏移、翻转、起止时间、画面裁切等参数一键应用到整个队列所有任务（保留各任务自己的视频文件）">📋 应用当前内容视频参数到整个队列</button>
+                          <button type="button" class="btn btn-secondary" style="flex:1; font-size:10px; padding:3px 6px; background:rgba(59,130,246,0.18); border:1px solid rgba(59,130,246,0.4); color:#93c5fd; font-weight:600;" onclick="window.reelsApplyCvConfigToAllTasks?.()" title="将当前叠加视频的毛玻璃、裁切、位置等参数应用到全队列">📋 叠加参数同步全队列</button>
+                          <button type="button" class="btn btn-secondary" style="font-size:10px; padding:3px 6px;" onclick="window.reelsCopyCvToBgAllTasks?.()" title="将全队列叠加视频设为各行背景素材">🔁 全队列设为背景</button>
                         </div>
                         <div style="display:flex; gap:4px; flex-wrap:wrap;">
-                          <button type="button" class="btn btn-secondary" style="flex:1; font-size:10px; padding:2px 6px;" onclick="window.reelsCopyBgToCvAllTasks?.()" title="将队列中每个任务各自的背景视频设为该任务的内容视频，并同步当前内容视频参数">🔁 全队列：同背景 (每行背景→内容视频)</button>
-                          <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px; color:#f87171;" onclick="window.reelsClearCvPathAllTasks?.()" title="清除整个队列所有任务的内容视频">🧹 全队列清除</button>
+                          <button type="button" class="btn btn-secondary" style="flex:1; font-size:10px; padding:2px 6px;" onclick="window.reelsCopyBgToCvAllTasks?.()" title="将队列中每个任务各自的背景视频设为该任务的叠加视频（方便做横屏毛玻璃）">🔁 全队列用背景做叠加</button>
+                          <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px; color:#f87171;" onclick="window.reelsClearCvPathAllTasks?.()" title="清除整个队列所有任务的叠加视频">🧹 全队列清除</button>
                         </div>
                       </div>
-                      
-                      <!-- 内容视频 file selection -->
+
+                      <!-- 叠加视频文件选择 -->
                       <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">内容视频:</label>
+                        <label style="margin:0; font-size:11.5px; color:var(--text-secondary);">叠加/画中画视频:</label>
                         <div style="display:flex; gap:4px; align-items:center; min-width:0;">
-                          <input type="text" id="reels-cv-path-ui" class="input file-path" placeholder="(未选择内容视频)" title="右键打开文件所在位置" readonly style="flex:1; font-size:10px; height:24px; padding:2px 4px; cursor:context-menu;">
+                          <input type="text" id="reels-cv-path-ui" class="input file-path" placeholder="(未叠加第二层视频)" title="右键打开文件所在位置" readonly style="flex:1; font-size:10px; height:24px; padding:2px 4px; cursor:context-menu;">
                           <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0;" onclick="reelsSelectCvPathUI()">选择</button>
-                          <button class="btn btn-secondary" style="font-size:10px; padding:2px 5px; flex-shrink:0;" onclick="window.reelsRevealPathInFolder?.(document.getElementById('reels-cv-path-ui')?.value)" title="打开内容视频所在文件夹 (也可右键输入框)">📂</button>
-                          <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0;" onclick="reelsCopyBgToCvUI()" title="将背景素材路径复制 to 内容视频">同背景</button>
+                          <button class="btn btn-secondary" style="font-size:10px; padding:2px 5px; flex-shrink:0;" onclick="window.reelsRevealPathInFolder?.(document.getElementById('reels-cv-path-ui')?.value)" title="打开文件所在文件夹">📂</button>
+                          <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0;" onclick="reelsCopyBgToCvUI()" title="复制当前背景素材到此处">同背景</button>
+                          <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0;" onclick="reelsCopyCvToBgUI()" title="将此视频设为主背景">设背景</button>
                           <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0; color:#f87171;" onclick="reelsClearCvPathUI()">清除</button>
                         </div>
                       </div>
 
-                      <!-- 开启毛玻璃背景 -->
+                      <!-- 毛玻璃与直接铺满开关 -->
                       <div style="display:flex; align-items:center; gap:8px;">
                         <input type="checkbox" id="reels-cv-blur-bg-ui" onchange="window.reelsOnCvBlurBgChanged();" style="margin:0;">
-                        <label for="reels-cv-blur-bg-ui" style="margin:0; font-size:12px; cursor:pointer;">开启毛玻璃背景</label>
+                        <label for="reels-cv-blur-bg-ui" style="margin:0; font-size:11.5px; cursor:pointer;">开启毛玻璃背景（横屏视频自动垫底模糊）</label>
                       </div>
-
-                      <!-- 直接作为背景 -->
                       <div style="display:flex; align-items:center; gap:8px;">
                         <input type="checkbox" id="reels-cv-direct-bg-ui" onchange="window.reelsOnCvDirectBgChanged();" style="margin:0;">
-                        <label for="reels-cv-direct-bg-ui" style="margin:0; font-size:12px; cursor:pointer;">直接作为背景 (不模糊且铺满)</label>
+                        <label for="reels-cv-direct-bg-ui" style="margin:0; font-size:11.5px; cursor:pointer;">直接作为背景（不模糊且铺满）</label>
                       </div>
 
                       <!-- 毛玻璃细化参数 -->
-                      <div id="reels-cv-blur-params-container" style="display:none; flex-direction:column; gap:6px; padding-left:14px; border-left: 2px solid var(--border-color); margin-left: 4px;">
-                        <div style="display:flex; flex-direction:column; gap:4px;">
-                          <label style="margin:0; font-size:11px; color:var(--text-muted);">模糊程度(px):</label>
-                          <div style="display:flex; gap:8px; align-items:center; min-width:0;">
-                            <input type="range" id="reels-cv-blur-range" min="0" max="100" value="40" style="flex:1; min-width:80px;" oninput="document.getElementById('reels-cv-blur-num').value=this.value; reelsSaveBgConfigUI();">
-                            <input type="number" id="reels-cv-blur-num" class="input input-small" value="40" min="0" max="100" style="width: 44px; height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-blur-range').value=this.value; reelsSaveBgConfigUI();">
-                            <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetParamUI('reels-cv-blur', 40)" title="恢复默认值">↺</button>
-                          </div>
+                      <div id="reels-cv-blur-params-container" style="display:none; flex-direction:column; gap:6px; padding-left:10px; border-left:2px solid var(--border-color); margin-left:4px;">
+                        <div class="bg-media-row">
+                          <span class="bg-media-label">模糊 px</span>
+                          <input type="range" id="reels-cv-blur-range" min="0" max="100" value="40" style="flex:1; min-width:76px;" oninput="document.getElementById('reels-cv-blur-num').value=this.value; reelsSaveBgConfigUI();">
+                          <input type="number" id="reels-cv-blur-num" class="input input-small" value="40" min="0" max="100" style="width:46px; height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-blur-range').value=this.value; reelsSaveBgConfigUI();">
+                          <button class="btn btn-secondary bg-reset-mini" onclick="reelsResetParamUI('reels-cv-blur', 40)" title="恢复默认值">↺</button>
                         </div>
-                        <div style="display:flex; flex-direction:column; gap:4px;">
-                          <label style="margin:0; font-size:11px; color:var(--text-muted);">画面亮度(%):</label>
-                          <div style="display:flex; gap:8px; align-items:center; min-width:0;">
-                            <input type="range" id="reels-cv-brightness-range" min="0" max="200" value="60" style="flex:1; min-width:80px;" oninput="document.getElementById('reels-cv-brightness-num').value=this.value; reelsSaveBgConfigUI();">
-                            <input type="number" id="reels-cv-brightness-num" class="input input-small" value="60" min="0" max="200" style="width: 44px; height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-brightness-range').value=this.value; reelsSaveBgConfigUI();">
-                            <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetParamUI('reels-cv-brightness', 60)" title="恢复默认值">↺</button>
-                          </div>
+                        <div class="bg-media-row">
+                          <span class="bg-media-label">亮度 %</span>
+                          <input type="range" id="reels-cv-brightness-range" min="0" max="200" value="60" style="flex:1; min-width:76px;" oninput="document.getElementById('reels-cv-brightness-num').value=this.value; reelsSaveBgConfigUI();">
+                          <input type="number" id="reels-cv-brightness-num" class="input input-small" value="60" min="0" max="200" style="width:46px; height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-brightness-range').value=this.value; reelsSaveBgConfigUI();">
+                          <button class="btn btn-secondary bg-reset-mini" onclick="reelsResetParamUI('reels-cv-brightness', 60)" title="恢复默认值">↺</button>
                         </div>
                       </div>
 
-                      <!-- 内容视频-音量 -->
-                      <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">内容视频-音量 (%):</label>
-                        <div style="display:flex; gap:8px; align-items:center; min-width:0;">
-                          <input type="range" id="reels-cv-volume-range" min="0" max="100" value="100" style="flex:1; min-width:80px;" oninput="document.getElementById('reels-cv-volume-num').value=this.value; reelsSaveBgConfigUI();">
-                          <input type="number" id="reels-cv-volume-num" class="input input-small" value="100" min="0" max="100" style="width: 54px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-cv-volume-range').value=this.value; reelsSaveBgConfigUI();">
-                          <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetParamUI('reels-cv-volume', 100)" title="恢复默认值">↺</button>
+                      <!-- 叠加视频基础参数 -->
+                      <div class="bg-media-row">
+                        <span class="bg-media-label">音量 %</span>
+                        <input type="range" id="reels-cv-volume-range" min="0" max="100" value="100" style="flex:1; min-width:76px;" oninput="document.getElementById('reels-cv-volume-num').value=this.value; reelsSaveBgConfigUI();">
+                        <input type="number" id="reels-cv-volume-num" class="input input-small" value="100" min="0" max="100" style="width:50px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-cv-volume-range').value=this.value; reelsSaveBgConfigUI();">
+                        <button class="btn btn-secondary bg-reset-mini" onclick="reelsResetParamUI('reels-cv-volume', 100)" title="恢复默认值">↺</button>
+                      </div>
+
+                      <div class="bg-media-row">
+                        <span class="bg-media-label">缩放 %</span>
+                        <input type="range" id="reels-cv-scale-range" min="10" max="300" value="100" style="flex:1; min-width:76px;" oninput="document.getElementById('reels-cv-scale-num').value=this.value; reelsSaveBgConfigUI();">
+                        <input type="number" id="reels-cv-scale-num" class="input input-small" value="100" min="10" max="300" style="width:50px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-cv-scale-range').value=this.value; reelsSaveBgConfigUI();">
+                        <button class="btn btn-secondary bg-reset-mini" onclick="reelsResetParamUI('reels-cv-scale', 100)" title="恢复默认值">↺</button>
+                      </div>
+
+                      <div class="bg-media-block">
+                        <div class="bg-media-row">
+                          <span class="bg-media-label">位置 X</span>
+                          <input type="range" id="reels-cv-x-range" min="-540" max="540" step="1" value="0" style="flex:1; min-width:76px;" oninput="document.getElementById('reels-cv-x-num').value=this.value; reelsSaveBgConfigUI();">
+                          <input type="number" id="reels-cv-x-num" class="input input-small" value="0" min="-1080" max="1080" step="1" style="width:50px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-cv-x-range').value=this.value; reelsSaveBgConfigUI();">
+                          <button class="btn btn-secondary bg-reset-mini" onclick="reelsSetCvOffsetUI('x', 0)" title="恢复居中">↺</button>
+                        </div>
+                        <div class="bg-chip-row">
+                          <button type="button" class="btn btn-secondary bg-chip-btn" onclick="reelsSetCvOffsetUI('x', -200)">偏左</button>
+                          <button type="button" class="btn btn-secondary bg-chip-btn" onclick="reelsSetCvOffsetUI('x', 0)">居中</button>
+                          <button type="button" class="btn btn-secondary bg-chip-btn" onclick="reelsSetCvOffsetUI('x', 200)">偏右</button>
                         </div>
                       </div>
 
-                      <!-- 内容视频-缩放 -->
-                      <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">内容视频-缩放 (%):</label>
-                        <div style="display:flex; gap:8px; align-items:center; min-width:0;">
-                          <input type="range" id="reels-cv-scale-range" min="10" max="300" value="100" style="flex:1; min-width:80px;" oninput="document.getElementById('reels-cv-scale-num').value=this.value; reelsSaveBgConfigUI();">
-                          <input type="number" id="reels-cv-scale-num" class="input input-small" value="100" min="10" max="300" style="width: 54px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-cv-scale-range').value=this.value; reelsSaveBgConfigUI();">
-                          <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetParamUI('reels-cv-scale', 100)" title="恢复默认值">↺</button>
+                      <div class="bg-media-block">
+                        <div class="bg-media-row">
+                          <span class="bg-media-label">位置 Y</span>
+                          <input type="range" id="reels-cv-y-range" min="-960" max="960" step="1" value="0" style="flex:1; min-width:76px;" oninput="document.getElementById('reels-cv-y-num').value=this.value; reelsSaveBgConfigUI();">
+                          <input type="number" id="reels-cv-y-num" class="input input-small" value="0" min="-1920" max="1920" step="1" style="width:50px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-cv-y-range').value=this.value; reelsSaveBgConfigUI();">
+                          <button class="btn btn-secondary bg-reset-mini" onclick="reelsSetCvOffsetUI('y', 0)" title="恢复居中">↺</button>
+                        </div>
+                        <div class="bg-chip-row">
+                          <button type="button" class="btn btn-secondary bg-chip-btn" onclick="reelsSetCvOffsetUI('y', -300)">偏上</button>
+                          <button type="button" class="btn btn-secondary bg-chip-btn" onclick="reelsSetCvOffsetUI('y', 0)">居中</button>
+                          <button type="button" class="btn btn-secondary bg-chip-btn" onclick="reelsSetCvOffsetUI('y', 300)">偏下</button>
                         </div>
                       </div>
 
-                      <!-- 内容视频-位置X偏移 -->
-                      <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">内容视频-X偏移 (px):</label>
-                        <div style="display:flex; flex-direction:column; gap:4px; min-width:0;">
-                          <div style="display:flex; gap:8px; align-items:center; min-width:0;">
-                            <input type="range" id="reels-cv-x-range" min="-540" max="540" step="1" value="0" style="flex:1; min-width:80px;" oninput="document.getElementById('reels-cv-x-num').value=this.value; reelsSaveBgConfigUI();">
-                            <input type="number" id="reels-cv-x-num" class="input input-small" value="0" min="-1080" max="1080" step="1" style="width: 54px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-cv-x-range').value=this.value; reelsSaveBgConfigUI();">
-                            <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsSetCvOffsetUI('x', 0)" title="恢复居中">↺</button>
-                          </div>
-                          <div style="display:flex; gap:4px;">
-                            <button type="button" class="btn btn-secondary" style="font-size:10px; padding:1px 4px; height:18px; line-height:1;" onclick="reelsSetCvOffsetUI('x', -200)">偏左</button>
-                            <button type="button" class="btn btn-secondary" style="font-size:10px; padding:1px 4px; height:18px; line-height:1;" onclick="reelsSetCvOffsetUI('x', 0)">居中</button>
-                            <button type="button" class="btn btn-secondary" style="font-size:10px; padding:1px 4px; height:18px; line-height:1;" onclick="reelsSetCvOffsetUI('x', 200)">偏右</button>
-                          </div>
-                        </div>
-                      </div>
-
-                      <!-- 内容视频-位置Y偏移 -->
-                      <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">内容视频-Y偏移 (px):</label>
-                        <div style="display:flex; flex-direction:column; gap:4px; min-width:0;">
-                          <div style="display:flex; gap:8px; align-items:center; min-width:0;">
-                            <input type="range" id="reels-cv-y-range" min="-960" max="960" step="1" value="0" style="flex:1; min-width:80px;" oninput="document.getElementById('reels-cv-y-num').value=this.value; reelsSaveBgConfigUI();">
-                            <input type="number" id="reels-cv-y-num" class="input input-small" value="0" min="-1920" max="1920" step="1" style="width: 54px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-cv-y-range').value=this.value; reelsSaveBgConfigUI();">
-                            <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsSetCvOffsetUI('y', 0)" title="恢复居中">↺</button>
-                          </div>
-                          <div style="display:flex; gap:4px;">
-                            <button type="button" class="btn btn-secondary" style="font-size:10px; padding:1px 4px; height:18px; line-height:1;" onclick="reelsSetCvOffsetUI('y', -300)">偏上</button>
-                            <button type="button" class="btn btn-secondary" style="font-size:10px; padding:1px 4px; height:18px; line-height:1;" onclick="reelsSetCvOffsetUI('y', 0)">居中</button>
-                            <button type="button" class="btn btn-secondary" style="font-size:10px; padding:1px 4px; height:18px; line-height:1;" onclick="reelsSetCvOffsetUI('y', 300)">偏下</button>
-                          </div>
-                        </div>
-                      </div>
-
-                      <!-- 内容视频-翻转 -->
-                      <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">内容视频-翻转:</label>
-                        <div style="display:flex; gap:16px; align-items:center; height:24px;">
+                      <div class="bg-media-row">
+                        <span class="bg-media-label">翻转</span>
+                        <div style="display:flex; gap:14px; align-items:center; flex:1;">
                           <label style="display:flex; align-items:center; gap:4px; font-size:11px; margin:0; cursor:pointer;">
                             <input type="checkbox" id="reels-cv-fliph-ui" onchange="reelsSaveBgConfigUI()"> 左右翻转
                           </label>
@@ -7829,80 +7818,71 @@
                         </div>
                       </div>
 
-                      <!-- 内容视频-时间段 -->
-                      <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">内容视频-时间段(起) (s):</label>
-                        <div style="display:flex; gap:8px; align-items:center; min-width:0;">
-                          <input type="number" id="reels-cv-trim-start" class="input input-small" placeholder="0.0 (未裁剪)" min="0" step="0.1" style="flex:1; height:22px; font-size:11px; padding:1px 3px;" oninput="reelsSaveBgConfigUI()">
-                          <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetTrimUI('reels-cv-trim-start')" title="恢复默认值">↺</button>
+                      <!-- 裁剪起止时间 -->
+                      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                        <div style="display:flex; gap:4px; align-items:center;">
+                          <input type="number" id="reels-cv-trim-start" class="input input-small" placeholder="起(s)" min="0" step="0.1" style="flex:1; height:22px; font-size:10.5px; padding:1px 4px;" oninput="reelsSaveBgConfigUI()" title="裁剪开始秒数">
+                          <button class="btn btn-secondary bg-reset-mini" onclick="reelsResetTrimUI('reels-cv-trim-start')" title="恢复默认">↺</button>
                         </div>
-                      </div>
-                      <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">内容视频-时间段(止) (s):</label>
-                        <div style="display:flex; gap:8px; align-items:center; min-width:0;">
-                          <input type="number" id="reels-cv-trim-end" class="input input-small" placeholder="视频结尾 (未裁剪)" min="0" step="0.1" style="flex:1; height:22px; font-size:11px; padding:1px 3px;" oninput="reelsSaveBgConfigUI()">
-                          <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetTrimUI('reels-cv-trim-end')" title="恢复默认值">↺</button>
+                        <div style="display:flex; gap:4px; align-items:center;">
+                          <input type="number" id="reels-cv-trim-end" class="input input-small" placeholder="止(s)" min="0" step="0.1" style="flex:1; height:22px; font-size:10.5px; padding:1px 4px;" oninput="reelsSaveBgConfigUI()" title="裁剪结束秒数">
+                          <button class="btn btn-secondary bg-reset-mini" onclick="reelsResetTrimUI('reels-cv-trim-end')" title="恢复默认">↺</button>
                         </div>
                       </div>
 
                       <!-- 空间画面裁切 -->
-                      <div style="border-top: 1px solid var(--border-color); padding-top: 8px; margin-top: 4px;">
-                        <div style="font-size:12px; font-weight:600; margin-bottom: 6px; display:flex; align-items:center; justify-content:space-between;">
-                          <span>📐 内容视频-裁切 (%)</span>
-                          <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px;" onclick="reelsResetCvCropUI()">重置</button>
+                      <div style="border-top:1px solid var(--border-color); padding-top:7px;">
+                        <div style="font-size:11.5px; font-weight:600; margin-bottom:5px; display:flex; align-items:center; justify-content:space-between;">
+                          <span>📐 画面裁切 (%)</span>
+                          <button class="btn btn-secondary" style="font-size:10px; padding:1px 6px;" onclick="reelsResetCvCropUI()">重置</button>
                         </div>
-                        <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px; align-items:center;">
-                          <button class="btn btn-secondary" style="font-size:9px; padding:2px 4px; background:var(--bg-secondary); border:1px solid var(--border-color);" onclick="reelsApplyCropPresetUI('full')">全画</button>
-                          <button class="btn btn-secondary" style="font-size:9px; padding:2px 4px; background:var(--bg-secondary); border:1px solid var(--border-color);" onclick="reelsApplyCropPresetUI('16_9')">16:9</button>
-                          <button class="btn btn-secondary" style="font-size:9px; padding:2px 4px; background:var(--bg-secondary); border:1px solid var(--border-color);" onclick="reelsApplyCropPresetUI('4_5')">4:5</button>
-                          <button class="btn btn-secondary" style="font-size:9px; padding:2px 4px; background:var(--bg-secondary); border:1px solid var(--border-color);" onclick="reelsApplyCropPresetUI('1_1')">1:1</button>
-                          <button class="btn btn-secondary" style="font-size:9px; padding:2px 4px; background:var(--bg-secondary); border:1px solid var(--border-color);" onclick="reelsApplyCropPresetUI('9_16')">9:16</button>
-                          <button class="btn btn-secondary" style="font-size:9px; padding:2px 4px; background:var(--bg-secondary); border:1px solid var(--border-color);" onclick="reelsApplyCropPresetUI('1_2')">1:2</button>
-                          <button class="btn btn-secondary" style="font-size:9px; padding:2px 4px; background:var(--bg-secondary); border:1px solid var(--border-color);" onclick="reelsApplyCropPresetUI('half_height')">1/2高</button>
+                        <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:6px; align-items:center;">
+                          <button class="btn btn-secondary bg-chip-btn" onclick="reelsApplyCropPresetUI('full')">全画</button>
+                          <button class="btn btn-secondary bg-chip-btn" onclick="reelsApplyCropPresetUI('16_9')">16:9</button>
+                          <button class="btn btn-secondary bg-chip-btn" onclick="reelsApplyCropPresetUI('4_5')">4:5</button>
+                          <button class="btn btn-secondary bg-chip-btn" onclick="reelsApplyCropPresetUI('1_1')">1:1</button>
+                          <button class="btn btn-secondary bg-chip-btn" onclick="reelsApplyCropPresetUI('9_16')">9:16</button>
+                          <button class="btn btn-secondary bg-chip-btn" onclick="reelsApplyCropPresetUI('1_2')">1:2</button>
+                          <button class="btn btn-secondary bg-chip-btn" onclick="reelsApplyCropPresetUI('half_height')">1/2高</button>
                         </div>
-                        <div style="display:flex; flex-direction:column; gap:6px;">
-                          
-                          <div style="display:grid; grid-template-columns:30px 1fr; gap:6px; align-items:center;">
+                        <div style="display:flex; flex-direction:column; gap:5px;">
+                          <div style="display:grid; grid-template-columns:28px 1fr; gap:6px; align-items:center;">
                             <label style="margin:0; font-size:11px; color:var(--text-secondary);">左:</label>
                             <div style="display:flex; gap:6px; align-items:center; min-width:0;">
                               <input type="range" id="reels-cv-crop-left-range" min="0" max="100" value="0" style="flex:1;" oninput="document.getElementById('reels-cv-crop-left').value=this.value; reelsSaveBgConfigUI();">
-                              <input type="number" id="reels-cv-crop-left" value="0" min="0" max="100" style="width: 44px; height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-crop-left-range').value=this.value; reelsSaveBgConfigUI();">
+                              <input type="number" id="reels-cv-crop-left" value="0" min="0" max="100" style="width:44px; height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-crop-left-range').value=this.value; reelsSaveBgConfigUI();">
                             </div>
                           </div>
-
-                          <div style="display:grid; grid-template-columns:30px 1fr; gap:6px; align-items:center;">
+                          <div style="display:grid; grid-template-columns:28px 1fr; gap:6px; align-items:center;">
                             <label style="margin:0; font-size:11px; color:var(--text-secondary);">上:</label>
                             <div style="display:flex; gap:6px; align-items:center; min-width:0;">
                               <input type="range" id="reels-cv-crop-top-range" min="0" max="100" value="0" style="flex:1;" oninput="document.getElementById('reels-cv-crop-top').value=this.value; reelsSaveBgConfigUI();">
-                              <input type="number" id="reels-cv-crop-top" value="0" min="0" max="100" style="width: 44px; height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-crop-top-range').value=this.value; reelsSaveBgConfigUI();">
+                              <input type="number" id="reels-cv-crop-top" value="0" min="0" max="100" style="width:44px; height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-crop-top-range').value=this.value; reelsSaveBgConfigUI();">
                             </div>
                           </div>
-
-                          <div style="display:grid; grid-template-columns:30px 1fr; gap:6px; align-items:center;">
+                          <div style="display:grid; grid-template-columns:28px 1fr; gap:6px; align-items:center;">
                             <label style="margin:0; font-size:11px; color:var(--text-secondary);">宽:</label>
                             <div style="display:flex; gap:6px; align-items:center; min-width:0;">
                               <input type="range" id="reels-cv-crop-width-range" min="1" max="100" value="100" style="flex:1;" oninput="document.getElementById('reels-cv-crop-width').value=this.value; reelsSaveBgConfigUI();">
-                              <input type="number" id="reels-cv-crop-width" value="100" min="1" max="100" style="width: 44px; height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-crop-width-range').value=this.value; reelsSaveBgConfigUI();">
+                              <input type="number" id="reels-cv-crop-width" value="100" min="1" max="100" style="width:44px; height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-crop-width-range').value=this.value; reelsSaveBgConfigUI();">
                             </div>
                           </div>
-
-                          <div style="display:grid; grid-template-columns:30px 1fr; gap:6px; align-items:center;">
+                          <div style="display:grid; grid-template-columns:28px 1fr; gap:6px; align-items:center;">
                             <label style="margin:0; font-size:11px; color:var(--text-secondary);">高:</label>
                             <div style="display:flex; gap:6px; align-items:center; min-width:0;">
                               <input type="range" id="reels-cv-crop-height-range" min="1" max="100" value="100" style="flex:1;" oninput="document.getElementById('reels-cv-crop-height').value=this.value; reelsSaveBgConfigUI();">
-                              <input type="number" id="reels-cv-crop-height" value="100" min="1" max="100" style="width: 44px; height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-crop-height-range').value=this.value; reelsSaveBgConfigUI();">
+                              <input type="number" id="reels-cv-crop-height" value="100" min="1" max="100" style="width:44px; height:20px; font-size:10px; padding:1px 3px;" oninput="document.getElementById('reels-cv-crop-height-range').value=this.value; reelsSaveBgConfigUI();">
                             </div>
                           </div>
-
                         </div>
                       </div>
 
-                      <!-- 前景遮罩、四边独立羽化与混合模式 -->
-                      <details open style="border-top: 1px solid var(--border-color); padding-top: 8px; margin-top: 4px;">
-                        <summary style="cursor:pointer; font-size:12px; font-weight:700; color:#7dd3fc; display:flex; align-items:center; justify-content:space-between; gap:6px;">
-                          <span>🎭 前景遮罩与混合 (四边羽化 / 滤色)</span>
+                      <!-- 前景遮罩与混合（也默认收拢，避免展开画中画时依然过长） -->
+                      <details id="bg-acc-pip-mask" class="rop-scroll-accordion rdp-accordion" style="margin-top:2px;">
+                        <summary>
+                          <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span>🎭 遮罩羽化与混合模式</span></span>
                         </summary>
-                        <div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">
+                        <div class="rop-scroll-acc-body" style="gap:6px;">
                           <div style="display:flex; gap:4px; flex-wrap:wrap;">
                             <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px; background:rgba(14,165,233,0.18); border-color:rgba(56,189,248,0.45); color:#bae6fd;" onclick="window.reelsApplyCvMaskPresetUI?.('fb_top_right_blend')">🌟 右上融背景</button>
                             <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px;" onclick="window.reelsApplyCvMaskPresetUI?.('screen_mist_overlay')">🌫️ 滤色去黑底</button>
@@ -7990,53 +7970,87 @@
                           </label>
                         </div>
                       </details>
-
                     </div>
                   </details>
-
-                  <!-- Section 3: 配乐快捷入口 (独立「🎵 配乐」标签页已置顶对齐) -->
-                  <div style="margin-bottom:10px; padding:8px 10px; border-radius:6px; background:rgba(14,165,233,0.08); border:1px solid rgba(56,189,248,0.28); display:flex; align-items:center; justify-content:space-between; gap:6px;">
-                    <span style="font-size:11.5px; color:#bae6fd;">🎵 本地配乐与联网曲库已移至独立标签页</span>
-                    <button type="button" class="btn btn-secondary" style="font-size:10.5px; padding:3px 8px; flex-shrink:0; color:#7dd3fc; border-color:rgba(56,189,248,0.4);" onclick="var btn=document.querySelector('.inspector-tab[data-tab=\'bgm\']'); if(typeof reelsInspectorSwitch==='function') reelsInspectorSwitch('bgm', btn);">↗ 前往「🎵 配乐」</button>
-                  </div>
                 </div>
 
-                <!-- Tab: 🎵 独立配乐与联网曲库 -->
+                <!-- Tab: 🎵 独立配乐与联网曲库 (右侧专注参数调节，配乐/环境音浏览统一进入侧边预览库) -->
                 <div id="inspector-tab-bgm" style="display:none; flex:1; overflow-y:scroll; scrollbar-gutter: stable; padding:10px;">
-                  <h3 class="section-title" style="margin-bottom:8px;">🎵 配乐 &amp; 🌿 环境氛围音（双轨融合）</h3>
-
-                  <!-- 配乐+环境音队列批量快捷栏 -->
-                  <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:8px;">
-                    <button type="button" class="btn btn-secondary" style="flex:1; font-size:10px; padding:3px 6px; background:rgba(59,130,246,0.14); border:1px solid rgba(59,130,246,0.35); color:#93c5fd; font-weight:600;" onclick="window.reelsApplyBgmConfigToAllTasks?.()" title="将当前配乐与环境音音量、组合方式应用到整个队列（不覆盖各任务自己的配乐文件）">📋 应用音量/参数到队列</button>
-                    <button type="button" class="btn btn-secondary" style="flex:1; font-size:10px; padding:3px 6px;" onclick="window.reelsApplyBgmMediaAndConfigToAllTasks?.()" title="将当前配乐素材、内置环境音与音量参数一键同步复制到整个队列所有任务">🎵 同步配乐+环境音到队列</button>
-                  </div>
-
-                  <div style="padding: 8px; background: var(--bg-secondary); border-radius: 6px; border: 1px solid var(--border-color); display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
-                    <!-- 配乐模式 -->
-                    <div style="display:flex; flex-direction:column; gap:4px;">
-                      <label style="margin:0; font-size:12px; color:var(--text-secondary);">配乐模式:</label>
-                      <select id="reels-bgm-mode-ui" class="select" style="height:26px; font-size:11px; padding:2px 6px;" onchange="reelsToggleBgmModeUI(this.value)">
-                        <option value="single">🔁 单素材模式</option>
-                        <option value="multi">🎞 多素材模式 (随机库)</option>
-                      </select>
+                  <!-- 第 1 层：主配乐与音量 (默认展开，一目了然) -->
+                  <div class="inspector-layer-card" style="margin-bottom:8px;">
+                    <div class="inspector-layer-head">
+                      <span class="inspector-layer-title" style="color:var(--vk-sky-fg, #7dd3fc);">🎵 主配乐与音量</span>
+                      <div style="display:flex; gap:4px;">
+                        <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px; background:rgba(59,130,246,0.14); border:1px solid rgba(59,130,246,0.35); color:#93c5fd; font-weight:600;" onclick="window.reelsApplyBgmConfigToAllTasks?.()" title="将当前配乐与环境音音量、组合方式应用到整个队列（不覆盖各任务自己的配乐文件）">📋 仅同步音量</button>
+                        <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px;" onclick="window.reelsApplyBgmMediaAndConfigToAllTasks?.()" title="将当前配乐素材、内置环境音与音量参数一键同步复制到整个队列所有任务">🎵 同步全队列</button>
+                      </div>
                     </div>
 
-                    <!-- 单配乐模式容器 -->
-                    <div id="reels-bgm-single-container" style="display:flex; flex-direction:column; gap:8px;">
+                    <div style="display:flex; flex-direction:column; gap:8px;">
+                      <!-- 配乐模式 -->
+                      <div style="display:flex; align-items:center; gap:6px;">
+                        <label style="margin:0; font-size:11.5px; color:var(--text-secondary); white-space:nowrap;">模式:</label>
+                        <select id="reels-bgm-mode-ui" class="select" style="flex:1; height:26px; font-size:11px; padding:2px 6px;" onchange="reelsToggleBgmModeUI(this.value)">
+                          <option value="single">🔁 单素材模式</option>
+                          <option value="multi">🎞 多素材模式 (随机库)</option>
+                        </select>
+                      </div>
+
+                      <!-- 单配乐模式容器 -->
+                      <div id="reels-bgm-single-container" style="display:flex; flex-direction:column; gap:7px;">
+                        <div style="display:flex; flex-direction:column; gap:4px;">
+                          <div style="display:flex; gap:4px; align-items:center; min-width:0;">
+                            <input type="text" id="reels-bgm-path-ui" class="input file-path" placeholder="(未选择配乐素材)" title="右键打开文件所在位置" readonly style="flex:1; font-size:10px; height:24px; padding:2px 4px; cursor:context-menu;">
+                            <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0;" onclick="reelsSelectBgmPathUI()">本地</button>
+                            <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0; background:rgba(14,165,233,0.18); border-color:rgba(56,189,248,0.45); color:#7dd3fc;" onclick="window.openRoyaltyAudioDialog?.({ mode: 'bgm' })" title="弹窗打开大图版在线试听/下载无版权配乐 (Incompetech + Openverse CC0/CC-BY)">☁️ 曲库</button>
+                            <button class="btn btn-secondary" style="font-size:10px; padding:2px 5px; flex-shrink:0;" onclick="window.reelsRevealPathInFolder?.(document.getElementById('reels-bgm-path-ui')?.value)" title="打开配乐所在文件夹 (也可右键输入框)">📂</button>
+                            <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0; color:#f87171;" onclick="reelsClearBgmPathUI()">清除</button>
+                          </div>
+                          <div id="reels-bgm-attribution-bar" style="display:none; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; padding:4px 6px; border-radius:6px; background:rgba(15,23,42,0.55); border:1px solid rgba(255,255,255,0.08);">
+                            <span id="reels-bgm-attribution-badge" style="font-size:10px; padding:1px 6px; border-radius:999px; border:1px solid transparent; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:210px;"></span>
+                            <button type="button" id="reels-bgm-copy-credit-btn" class="btn btn-secondary" style="display:none; font-size:10px; padding:1px 6px; color:#fcd34d;" onclick="window.ReelsRoyaltyAudio?.copyCreditsForTasks([window._reelsState?.tasks?.[window._reelsState?.selectedIdx]])">📋 复制署名</button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- 多配乐模式容器 -->
+                      <div id="reels-bgm-multi-container" style="display:none; flex-direction:column; gap:8px;">
+                        <div style="display:flex; flex-direction:column; gap:4px;">
+                          <label style="margin:0; font-size:12px; color:var(--text-secondary);">配乐池:</label>
+                          <div style="display:flex; gap:6px; align-items:center; min-width:0;">
+                            <span id="reels-bgm-pool-count" style="font-size:11px; color:var(--text-secondary); cursor:context-menu;" title="右键打开首个配乐文件位置">已添加 0 个配乐</span>
+                            <button class="btn btn-secondary" style="font-size:10px; padding:3px 8px; flex-shrink:0;" onclick="reelsManageBgmPoolUI()">⚙️ 管理配乐池</button>
+                            <button class="btn btn-secondary" style="font-size:10px; padding:3px 6px; flex-shrink:0;" onclick="window.reelsRevealActiveTaskMedia?.('bgm')" title="打开配乐文件所在位置">📂</button>
+                          </div>
+                        </div>
+                        <div style="border-top:1px dashed var(--border-color); padding-top:6px; display:flex; flex-direction:column; gap:6px;">
+                          <div style="display:flex; flex-direction:column; gap:4px;">
+                            <label style="margin:0; font-size:11px; color:var(--text-secondary);">组合方式:</label>
+                            <select id="reels-bgm-cliporder-ui" class="select" style="height:26px; font-size:11px; padding:1px 4px;" onchange="reelsSaveBgConfigUI()">
+                              <option value="random">🎲 随机组合</option>
+                              <option value="sequence">↧ 按顺序组合</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- 配乐音量 -->
                       <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">当前任务配乐:</label>
-                        <div style="display:flex; gap:4px; align-items:center; min-width:0;">
-                          <input type="text" id="reels-bgm-path-ui" class="input file-path" placeholder="(未选择配乐素材)" title="右键打开文件所在位置" readonly style="flex:1; font-size:10px; height:24px; padding:2px 4px; cursor:context-menu;">
-                          <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0;" onclick="reelsSelectBgmPathUI()">本地</button>
-                          <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0; background:rgba(14,165,233,0.18); border-color:rgba(56,189,248,0.45); color:#7dd3fc;" onclick="window.openRoyaltyAudioDialog?.({ mode: 'bgm' })" title="弹窗打开大图版在线试听/下载无版权配乐 (Incompetech + Openverse CC0/CC-BY)">☁️ 弹窗曲库</button>
-                          <button class="btn btn-secondary" style="font-size:10px; padding:2px 5px; flex-shrink:0;" onclick="window.reelsRevealPathInFolder?.(document.getElementById('reels-bgm-path-ui')?.value)" title="打开配乐所在文件夹 (也可右键输入框)">📂</button>
-                          <button class="btn btn-secondary" style="font-size:10px; padding:2px 6px; flex-shrink:0; color:#f87171;" onclick="reelsClearBgmPathUI()">清除</button>
+                        <div style="display:flex; align-items:center; justify-content:space-between;">
+                          <label style="margin:0; font-size:11.5px; color:var(--text-secondary);">配乐音量 (%):</label>
+                          <span style="font-size:10px; color:var(--text-muted);">建议 20~35%</span>
                         </div>
-                        <div id="reels-bgm-attribution-bar" style="display:none; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; padding:4px 6px; border-radius:6px; background:rgba(15,23,42,0.55); border:1px solid rgba(255,255,255,0.08);">
-                          <span id="reels-bgm-attribution-badge" style="font-size:10px; padding:1px 6px; border-radius:999px; border:1px solid transparent; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:210px;"></span>
-                          <button type="button" id="reels-bgm-copy-credit-btn" class="btn btn-secondary" style="display:none; font-size:10px; padding:1px 6px; color:#fcd34d;" onclick="window.ReelsRoyaltyAudio?.copyCreditsForTasks([window._reelsState?.tasks?.[window._reelsState?.selectedIdx]])">📋 复制署名</button>
+                        <div style="display:flex; gap:8px; align-items:center; min-width:0;">
+                          <input type="range" id="reels-bgm-task-volume-range" min="0" max="100" value="30" style="flex:1; min-width:80px;" oninput="document.getElementById('reels-bgm-task-volume-num').value=this.value; reelsSaveBgConfigUI();">
+                          <input type="number" id="reels-bgm-task-volume-num" class="input input-small" value="30" min="0" max="100" style="width: 54px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-bgm-task-volume-range').value=this.value; reelsSaveBgConfigUI();">
+                          <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetParamUI('reels-bgm-task-volume', 30)" title="重置为全局默认">↺</button>
                         </div>
-                        <div style="display:flex; flex-direction:column; gap:3px; padding:4px 2px 0; font-size:10.5px; color:var(--text-secondary);">
+                      </div>
+
+                      <!-- 署名选项（次级轻折叠） -->
+                      <details class="inspector-mini-details">
+                        <summary style="font-size:10.5px; color:var(--text-secondary); cursor:pointer;">📄 版权署名选项（仅 CC-BY 生效）</summary>
+                        <div style="display:flex; flex-direction:column; gap:4px; padding:6px 2px 2px; font-size:10.5px; color:var(--text-secondary);">
                           <label style="display:flex; align-items:center; gap:5px; cursor:pointer; margin:0;" title="仅当选用云端 CC-BY 需署名曲目时才会输出，选用 CC0 或内置音效不会生成任何署名文件">
                             <input type="checkbox" id="reels-bgm-auto-credits-cb" checked onchange="window.ReelsRoyaltyAudio?.setAutoCreditsTxtEnabled?.(this.checked)">
                             <span>仅用 CC-BY 配乐时生成「署名清单_credits.txt」</span>
@@ -8046,119 +8060,100 @@
                             <span>可选：在画面左下角显示极简配乐署名小字</span>
                           </label>
                         </div>
-                      </div>
+                      </details>
                     </div>
+                  </div>
 
-                    <!-- 多配乐模式容器 -->
-                    <div id="reels-bgm-multi-container" style="display:none; flex-direction:column; gap:8px;">
-                      <div style="display:flex; flex-direction:column; gap:4px;">
-                        <label style="margin:0; font-size:12px; color:var(--text-secondary);">配乐池:</label>
-                        <div style="display:flex; gap:6px; align-items:center; min-width:0;">
-                          <span id="reels-bgm-pool-count" style="font-size:11px; color:var(--text-secondary); cursor:context-menu;" title="右键打开首个配乐文件位置">已添加 0 个配乐</span>
-                          <button class="btn btn-secondary" style="font-size:10px; padding:3px 8px; flex-shrink:0;" onclick="reelsManageBgmPoolUI()">⚙️ 管理配乐池</button>
-                          <button class="btn btn-secondary" style="font-size:10px; padding:3px 6px; flex-shrink:0;" onclick="window.reelsRevealActiveTaskMedia?.('bgm')" title="打开配乐文件所在位置">📂</button>
+                  <!-- 第 2 层：🌿 内置环境氛围音（折叠分层，保持简洁） -->
+                  <details id="bgm-acc-ambient" class="rop-scroll-accordion rdp-accordion" style="margin-bottom:8px;">
+                    <summary>
+                      <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span>🌿 环境氛围音（雪/雨/壁炉/海浪 · 12款 CC0）</span></span>
+                      <span id="reels-ambient-status-pill" class="rop-acc-badge">可叠加</span>
+                    </summary>
+                    <div id="reels-ambient-card" class="rop-scroll-acc-body" style="gap:7px;">
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+                        <span id="reels-ambient-cc0-badge" style="font-size:9.5px; padding:1px 6px; border-radius:999px; background:var(--vk-emerald-bg); color:var(--vk-emerald-fg); border:1px solid var(--vk-emerald-border); font-weight:700;" title="内置 12 套自然环境音全部为 CC0 公有领域授权，商用免署名">🟢 CC0 免署名</span>
+                        <div style="display:flex; gap:4px; align-items:center;">
+                          <button type="button" id="reels-ambient-audition-btn" class="btn btn-secondary" style="font-size:10px; padding:2px 7px; color:#a7f3d0; border-color:rgba(52,211,153,0.45);" onclick="window.reelsToggleAmbientAuditionUI?.()" title="试听当前环境氛围音（与配乐叠加效果请在中间播放器点击播放）">🔊 试听</button>
+                          <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px;" onclick="window.reelsSelectAmbientFileUI?.()" title="选择本地自定义雨雪/风声/海浪音频文件">本地</button>
+                          <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px; color:#f87171;" onclick="window.reelsClearAmbientUI?.()" title="关闭并清空当前任务环境音">清除</button>
                         </div>
                       </div>
-                      <div style="border-top:1px dashed var(--border-color); padding-top:6px; display:flex; flex-direction:column; gap:6px;">
-                        <div style="display:flex; flex-direction:column; gap:4px;">
-                          <label style="margin:0; font-size:11px; color:var(--text-secondary);">组合方式:</label>
-                          <select id="reels-bgm-cliporder-ui" class="select" style="height:26px; font-size:11px; padding:1px 4px;" onchange="reelsSaveBgConfigUI()">
-                            <option value="random">🎲 随机组合</option>
-                            <option value="sequence">↧ 按顺序组合</option>
-                          </select>
+
+                      <!-- 场景快选芯片 -->
+                      <div id="reels-ambient-quick-chips" style="display:flex; gap:4px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="none" onclick="window.reelsSelectAmbientPresetUI?.('none')" style="font-size:10px; padding:2px 6px;">🔕 关闭</button>
+                        <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_heavy_snow_blizzard" onclick="window.reelsSelectAmbientPresetUI?.('ambient_heavy_snow_blizzard')" style="font-size:10px; padding:2px 6px;">❄️ 大雪</button>
+                        <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_soft_snowfall" onclick="window.reelsSelectAmbientPresetUI?.('ambient_soft_snowfall')" style="font-size:10px; padding:2px 6px;">🌨️ 静雪</button>
+                        <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_heavy_rain" onclick="window.reelsSelectAmbientPresetUI?.('ambient_heavy_rain')" style="font-size:10px; padding:2px 6px;">⛈️ 大雨</button>
+                        <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_light_rain" onclick="window.reelsSelectAmbientPresetUI?.('ambient_light_rain')" style="font-size:10px; padding:2px 6px;">🌧️ 小雨</button>
+                        <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_window_rain" onclick="window.reelsSelectAmbientPresetUI?.('ambient_window_rain')" style="font-size:10px; padding:2px 6px;">🪟 窗雨</button>
+                        <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_ocean_waves" onclick="window.reelsSelectAmbientPresetUI?.('ambient_ocean_waves')" style="font-size:10px; padding:2px 6px;">🌊 海边</button>
+                        <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_crackling_fireplace" onclick="window.reelsSelectAmbientPresetUI?.('ambient_crackling_fireplace')" style="font-size:10px; padding:2px 6px;">🔥 壁炉</button>
+                        <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_forest_stream" onclick="window.reelsSelectAmbientPresetUI?.('ambient_forest_stream')" style="font-size:10px; padding:2px 6px;">🏞️ 溪流</button>
+                        <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_morning_forest_birds" onclick="window.reelsSelectAmbientPresetUI?.('ambient_morning_forest_birds')" style="font-size:10px; padding:2px 6px;">🐦 森林</button>
+                        <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_night_crickets" onclick="window.reelsSelectAmbientPresetUI?.('ambient_night_crickets')" style="font-size:10px; padding:2px 6px;">🌃 夜虫</button>
+                      </div>
+
+                      <select id="reels-ambient-preset-ui" class="select" style="height:26px; font-size:11px; padding:2px 6px;" onchange="window.reelsSelectAmbientPresetUI?.(this.value)">
+                        <option value="none">🔕 无环境氛围音</option>
+                        <optgroup label="❄️ 风雪冬日">
+                          <option value="ambient_heavy_snow_blizzard">❄️ 暴风雪呼啸 · 漫天大雪寒风 (CC0免署名 · 无缝循环)</option>
+                          <option value="ambient_soft_snowfall">🌨️ 静谧落雪 · 冬夜轻雪微风 (CC0免署名 · 无缝循环)</option>
+                        </optgroup>
+                        <optgroup label="🌧️ 雨声系列">
+                          <option value="ambient_heavy_rain">⛈️ 大雨倾盆 · 密集暴雨洗刷 (CC0免署名 · 无缝循环)</option>
+                          <option value="ambient_light_rain">🌧️ 温柔小雨 · 细雨绵绵治愈 (CC0免署名 · 无缝循环)</option>
+                          <option value="ambient_window_rain">🪟 窗檐听雨 · 室内雨滴轻敲玻璃 (CC0免署名 · 无缝循环)</option>
+                          <option value="ambient_thunder_rain">🌩️ 远雷深雨 · 轻雨配遥远闷雷 (CC0免署名 · 无缝循环)</option>
+                        </optgroup>
+                        <optgroup label="🌊 海岸 / 溪流">
+                          <option value="ambient_ocean_waves">🌊 海边浪潮 · 海岸轻浪拍岸潮汐 (CC0免署名 · 无缝循环)</option>
+                          <option value="ambient_forest_stream">🏞️ 山间溪流 · 松林流水潺潺 (CC0免署名 · 无缝循环)</option>
+                        </optgroup>
+                        <optgroup label="🔥 壁炉 / 风铃">
+                          <option value="ambient_crackling_fireplace">🔥 圣诞壁炉 · 木柴炉火噼啪作响 (CC0免署名 · 无缝循环)</option>
+                          <option value="ambient_winter_wind_chime">🎐 冬夜风铃 · 柔风轻拂清脆铃音 (CC0免署名 · 无缝循环)</option>
+                        </optgroup>
+                        <optgroup label="🌲 森林 / 夜声">
+                          <option value="ambient_morning_forest_birds">🐦 清晨森林 · 松林微风雀鸣鸟叫 (CC0免署名 · 无缝循环)</option>
+                          <option value="ambient_night_crickets">🌃 静谧夜晚 · 湖畔虫鸣宁静夜声 (CC0免署名 · 无缝循环)</option>
+                        </optgroup>
+                        <option value="custom">📁 自定义本地环境音文件...</option>
+                      </select>
+
+                      <input type="text" id="reels-ambient-path-ui" class="input file-path" placeholder="(未启用环境音 · 选择上方内置场景即可与配乐融合)" readonly style="font-size:10px; height:22px; padding:2px 5px; display:none;">
+
+                      <!-- 环境音音量 -->
+                      <div style="display:flex; flex-direction:column; gap:3px;">
+                        <div style="display:flex; align-items:center; justify-content:space-between;">
+                          <label style="margin:0; font-size:11.5px; color:var(--vk-emerald-fg, #a7f3d0);">环境音音量 (%):</label>
+                          <span style="font-size:10px; color:var(--text-secondary);">建议 25~40%</span>
+                        </div>
+                        <div style="display:flex; gap:8px; align-items:center; min-width:0;">
+                          <input type="range" id="reels-ambient-volume-range" min="0" max="150" value="30" style="flex:1; min-width:80px; accent-color:#34d399;" oninput="document.getElementById('reels-ambient-volume-num').value=this.value; reelsSaveBgConfigUI();">
+                          <input type="number" id="reels-ambient-volume-num" class="input input-small" value="30" min="0" max="150" style="width: 54px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-ambient-volume-range').value=this.value; reelsSaveBgConfigUI();">
+                          <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetParamUI('reels-ambient-volume', 30)" title="重置环境音量为 30%">↺</button>
                         </div>
                       </div>
                     </div>
+                  </details>
 
-                    <!-- 配乐音量 -->
-                    <div style="display:flex; flex-direction:column; gap:4px;">
-                      <label style="margin:0; font-size:12px; color:var(--text-secondary);">配乐音量 (%):</label>
-                      <div style="display:flex; gap:8px; align-items:center; min-width:0;">
-                        <input type="range" id="reels-bgm-task-volume-range" min="0" max="100" value="30" style="flex:1; min-width:80px;" oninput="document.getElementById('reels-bgm-task-volume-num').value=this.value; reelsSaveBgConfigUI();">
-                        <input type="number" id="reels-bgm-task-volume-num" class="input input-small" value="30" min="0" max="100" style="width: 54px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-bgm-task-volume-range').value=this.value; reelsSaveBgConfigUI();">
-                        <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetParamUI('reels-bgm-task-volume', 30)" title="重置为全局默认">↺</button>
-                      </div>
+                  <!-- 第 3 层：☁️ 联网免版权配乐云库（按需展开） -->
+                  <details id="bgm-acc-royalty" class="rop-scroll-accordion rdp-accordion">
+                    <summary>
+                      <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span>☁️ 联网免版权配乐库 (CC0 / CC-BY)</span></span>
+                      <span class="rop-acc-badge">点击展开</span>
+                    </summary>
+                    <div class="rop-scroll-acc-body">
+                      <div id="reels-bgm-inline-royalty-container"></div>
                     </div>
-                  </div>
+                  </details>
+                </div>
 
-                  <!-- 🌿 内置环境氛围音（与配乐独立叠加融合 · 无缝循环） -->
-                  <div id="reels-ambient-card" style="padding: 8px; background: rgba(16, 185, 129, 0.06); border-radius: 6px; border: 1px solid rgba(52, 211, 153, 0.32); display:flex; flex-direction:column; gap:7px; margin-bottom:10px;">
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
-                      <div style="display:flex; align-items:center; gap:5px; min-width:0; flex-wrap:wrap;">
-                        <span style="font-size:12px; font-weight:700; color:#6ee7b7;">🌿 环境氛围音</span>
-                        <span id="reels-ambient-cc0-badge" style="font-size:9.5px; padding:1px 6px; border-radius:999px; background:rgba(16,185,129,0.24); color:#6ee7b7; border:1px solid rgba(52,211,153,0.55); font-weight:700;" title="内置 12 套自然环境音全部为 CC0 公有领域授权，商用免署名">🟢 CC0 免署名</span>
-                        <span id="reels-ambient-status-pill" style="font-size:9.5px; padding:1px 6px; border-radius:999px; background:rgba(16,185,129,0.18); color:#a7f3d0; border:1px solid rgba(52,211,153,0.35); font-weight:700;">可与配乐叠加</span>
-                      </div>
-                      <div style="display:flex; gap:4px; align-items:center;">
-                        <button type="button" id="reels-ambient-audition-btn" class="btn btn-secondary" style="font-size:10px; padding:2px 7px; color:#a7f3d0; border-color:rgba(52,211,153,0.45);" onclick="window.reelsToggleAmbientAuditionUI?.()" title="试听当前环境氛围音（与配乐叠加效果请在中间播放器点击播放）">🔊 试听</button>
-                        <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px;" onclick="window.reelsSelectAmbientFileUI?.()" title="选择本地自定义雨雪/风声/海浪音频文件">本地</button>
-                        <button type="button" class="btn btn-secondary" style="font-size:10px; padding:2px 6px; color:#f87171;" onclick="window.reelsClearAmbientUI?.()" title="关闭并清空当前任务环境音">清除</button>
-                      </div>
-                    </div>
-
-                    <!-- 场景快选芯片 -->
-                    <div id="reels-ambient-quick-chips" style="display:flex; gap:4px; flex-wrap:wrap;">
-                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="none" onclick="window.reelsSelectAmbientPresetUI?.('none')" style="font-size:10px; padding:2px 6px;">🔕 关闭</button>
-                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_heavy_snow_blizzard" onclick="window.reelsSelectAmbientPresetUI?.('ambient_heavy_snow_blizzard')" style="font-size:10px; padding:2px 6px;">❄️ 大雪</button>
-                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_soft_snowfall" onclick="window.reelsSelectAmbientPresetUI?.('ambient_soft_snowfall')" style="font-size:10px; padding:2px 6px;">🌨️ 静雪</button>
-                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_heavy_rain" onclick="window.reelsSelectAmbientPresetUI?.('ambient_heavy_rain')" style="font-size:10px; padding:2px 6px;">⛈️ 大雨</button>
-                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_light_rain" onclick="window.reelsSelectAmbientPresetUI?.('ambient_light_rain')" style="font-size:10px; padding:2px 6px;">🌧️ 小雨</button>
-                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_window_rain" onclick="window.reelsSelectAmbientPresetUI?.('ambient_window_rain')" style="font-size:10px; padding:2px 6px;">🪟 窗雨</button>
-                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_ocean_waves" onclick="window.reelsSelectAmbientPresetUI?.('ambient_ocean_waves')" style="font-size:10px; padding:2px 6px;">🌊 海边</button>
-                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_crackling_fireplace" onclick="window.reelsSelectAmbientPresetUI?.('ambient_crackling_fireplace')" style="font-size:10px; padding:2px 6px;">🔥 壁炉</button>
-                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_forest_stream" onclick="window.reelsSelectAmbientPresetUI?.('ambient_forest_stream')" style="font-size:10px; padding:2px 6px;">🏞️ 溪流</button>
-                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_morning_forest_birds" onclick="window.reelsSelectAmbientPresetUI?.('ambient_morning_forest_birds')" style="font-size:10px; padding:2px 6px;">🐦 森林</button>
-                      <button type="button" class="btn btn-secondary reels-ambient-chip" data-ambient-id="ambient_night_crickets" onclick="window.reelsSelectAmbientPresetUI?.('ambient_night_crickets')" style="font-size:10px; padding:2px 6px;">🌃 夜虫</button>
-                    </div>
-
-                    <select id="reels-ambient-preset-ui" class="select" style="height:26px; font-size:11px; padding:2px 6px;" onchange="window.reelsSelectAmbientPresetUI?.(this.value)">
-                      <option value="none">🔕 无环境氛围音</option>
-                      <optgroup label="❄️ 风雪冬日">
-                        <option value="ambient_heavy_snow_blizzard">❄️ 暴风雪呼啸 · 漫天大雪寒风 (CC0免署名 · 无缝循环)</option>
-                        <option value="ambient_soft_snowfall">🌨️ 静谧落雪 · 冬夜轻雪微风 (CC0免署名 · 无缝循环)</option>
-                      </optgroup>
-                      <optgroup label="🌧️ 雨声系列">
-                        <option value="ambient_heavy_rain">⛈️ 大雨倾盆 · 密集暴雨洗刷 (CC0免署名 · 无缝循环)</option>
-                        <option value="ambient_light_rain">🌧️ 温柔小雨 · 细雨绵绵治愈 (CC0免署名 · 无缝循环)</option>
-                        <option value="ambient_window_rain">🪟 窗檐听雨 · 室内雨滴轻敲玻璃 (CC0免署名 · 无缝循环)</option>
-                        <option value="ambient_thunder_rain">🌩️ 远雷深雨 · 轻雨配遥远闷雷 (CC0免署名 · 无缝循环)</option>
-                      </optgroup>
-                      <optgroup label="🌊 海岸 / 溪流">
-                        <option value="ambient_ocean_waves">🌊 海边浪潮 · 海岸轻浪拍岸潮汐 (CC0免署名 · 无缝循环)</option>
-                        <option value="ambient_forest_stream">🏞️ 山间溪流 · 松林流水潺潺 (CC0免署名 · 无缝循环)</option>
-                      </optgroup>
-                      <optgroup label="🔥 壁炉 / 风铃">
-                        <option value="ambient_crackling_fireplace">🔥 圣诞壁炉 · 木柴炉火噼啪作响 (CC0免署名 · 无缝循环)</option>
-                        <option value="ambient_winter_wind_chime">🎐 冬夜风铃 · 柔风轻拂清脆铃音 (CC0免署名 · 无缝循环)</option>
-                      </optgroup>
-                      <optgroup label="🌲 森林 / 夜声">
-                        <option value="ambient_morning_forest_birds">🐦 清晨森林 · 松林微风雀鸣鸟叫 (CC0免署名 · 无缝循环)</option>
-                        <option value="ambient_night_crickets">🌃 静谧夜晚 · 湖畔虫鸣宁静夜声 (CC0免署名 · 无缝循环)</option>
-                      </optgroup>
-                      <option value="custom">📁 自定义本地环境音文件...</option>
-                    </select>
-
-                    <input type="text" id="reels-ambient-path-ui" class="input file-path" placeholder="(未启用环境音 · 选择上方内置场景即可与配乐融合)" readonly style="font-size:10px; height:22px; padding:2px 5px; display:none;">
-
-                    <!-- 环境音音量 -->
-                    <div style="display:flex; flex-direction:column; gap:3px;">
-                      <div style="display:flex; align-items:center; justify-content:space-between;">
-                        <label style="margin:0; font-size:11.5px; color:#a7f3d0;">环境音音量 (%):</label>
-                        <span style="font-size:10px; color:var(--text-secondary);">建议：配乐 20~30% + 环境音 25~40%</span>
-                      </div>
-                      <div style="display:flex; gap:8px; align-items:center; min-width:0;">
-                        <input type="range" id="reels-ambient-volume-range" min="0" max="150" value="30" style="flex:1; min-width:80px; accent-color:#34d399;" oninput="document.getElementById('reels-ambient-volume-num').value=this.value; reelsSaveBgConfigUI();">
-                        <input type="number" id="reels-ambient-volume-num" class="input input-small" value="30" min="0" max="150" style="width: 54px; height:22px; font-size:11px; padding:1px 3px;" oninput="document.getElementById('reels-ambient-volume-range').value=this.value; reelsSaveBgConfigUI();">
-                        <button class="btn btn-secondary" style="font-size:10px; padding:1px 3px; min-width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;" onclick="reelsResetParamUI('reels-ambient-volume', 30)" title="重置环境音量为 30%">↺</button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- 联网无版权配乐云库 (直接内嵌在本标签页) -->
-                  <div style="display:flex; align-items:center; justify-content:space-between; margin:4px 0 6px;">
-                    <span style="font-size:12px; font-weight:700; color:#7dd3fc;">☁️ 联网免版权配乐库 (CC0 / CC-BY)</span>
-                  </div>
-                  <div id="reels-bgm-inline-royalty-container"></div>
+                <!-- Tab: 📞 邀约电话与动画邀约卡片 (升级为与边框/贴纸/开场/配乐同级的独立分类) -->
+                <div id="inspector-tab-cta" style="display:none; flex:1; overflow-y:scroll; scrollbar-gutter: stable; padding:10px;">
+                  <div id="reels-cta-panel-root"></div>
                 </div>
 
               </div><!-- /reels-col-subtitle -->
@@ -8409,33 +8404,127 @@
             </div>
           </div><!-- 上部可压缩区域结束 -->
 
-          <!-- Inspector Tab 切换函数 -->
+          <!-- Inspector Tab 切换函数（4 大分组：T字幕/滚动字幕、卡片与小话、效果与配乐五合一、背景与水印） -->
           <script>
-          function reelsInspectorSwitch(tab, btn) {
-            // 切换 Tab 内容可见性
-            var tabs = ['subtitle', 'overlay', 'decor', 'sticker', 'intro', 'bgm', 'watermark', 'background'];
+          window._reelsInspectorLastSub = window._reelsInspectorLastSub || {
+            subtitles_hub: 'subtitle',
+            studio_hub: 'decor',
+            bg_watermark_hub: 'background',
+            decor_sticker: 'decor',
+            intro_bgm: 'intro',
+          };
+          var _REELS_SUBTITLE_SUBTABS = ['subtitle', 'scroll'];
+          var _REELS_CARD_SUBTABS = ['overlay'];
+          var _REELS_STUDIO_SUBTABS = ['decor', 'sticker', 'intro', 'bgm', 'cta'];
+          var _REELS_BG_WM_SUBTABS = ['background', 'watermark'];
+          function reelsInspectorSwitch(tab, btn, opts) {
+            var resolvedTab = tab;
+            if (tab === 'cards_hub' || tab === 'cards') {
+              resolvedTab = 'overlay';
+            } else if (tab === 'subtitles_hub') {
+              var lastSub = window._reelsInspectorLastSub.subtitles_hub || 'subtitle';
+              resolvedTab = _REELS_SUBTITLE_SUBTABS.indexOf(lastSub) !== -1 ? lastSub : 'subtitle';
+            } else if (tab === 'studio_hub') {
+              resolvedTab = window._reelsInspectorLastSub.studio_hub || 'decor';
+            } else if (tab === 'bg_watermark_hub' || tab === 'bg_overlay_hub') {
+              resolvedTab = window._reelsInspectorLastSub.bg_watermark_hub || 'background';
+            } else if (tab === 'decor_sticker') {
+              resolvedTab = window._reelsInspectorLastSub.decor_sticker || 'decor';
+            } else if (tab === 'intro_bgm') {
+              resolvedTab = window._reelsInspectorLastSub.intro_bgm || 'intro';
+            }
+
+            var isSubtitleSub = _REELS_SUBTITLE_SUBTABS.indexOf(resolvedTab) !== -1;
+            var isCardSub = _REELS_CARD_SUBTABS.indexOf(resolvedTab) !== -1;
+            var isStudioSub = _REELS_STUDIO_SUBTABS.indexOf(resolvedTab) !== -1;
+            var isBgWmSub = _REELS_BG_WM_SUBTABS.indexOf(resolvedTab) !== -1;
+
+            if (isSubtitleSub) {
+              window._reelsInspectorLastSub.subtitles_hub = resolvedTab;
+            } else if (isStudioSub) {
+              window._reelsInspectorLastSub.studio_hub = resolvedTab;
+              if (resolvedTab === 'decor' || resolvedTab === 'sticker') {
+                window._reelsInspectorLastSub.decor_sticker = resolvedTab;
+              } else if (resolvedTab === 'intro' || resolvedTab === 'bgm') {
+                window._reelsInspectorLastSub.intro_bgm = resolvedTab;
+              }
+            } else if (isBgWmSub) {
+              window._reelsInspectorLastSub.bg_watermark_hub = resolvedTab;
+            }
+            window._reelsInspectorActiveTab = resolvedTab;
+
+            // 切换 Tab 内容可见性（scroll 与 overlay 共用 #inspector-tab-overlay 并通过 setViewMode 严格分栏隔离）
+            var activePaneKey = resolvedTab === 'scroll' ? 'overlay' : resolvedTab;
+            var tabs = ['subtitle', 'overlay', 'decor', 'sticker', 'intro', 'bgm', 'cta', 'watermark', 'background'];
             for (var i = 0; i < tabs.length; i++) {
               var el = document.getElementById('inspector-tab-' + tabs[i]);
-              if (el) el.style.display = tabs[i] === tab ? '' : 'none';
+              if (el) el.style.display = tabs[i] === activePaneKey ? '' : 'none';
             }
-            // 更新 Tab 按钮样式
-            if (btn && btn.parentElement) {
-              var buttons = btn.parentElement.querySelectorAll('.inspector-tab');
+
+            // 解析对应顶部 4 大主分组按钮
+            var topGroupKey = isSubtitleSub
+              ? 'subtitles_hub'
+              : (isCardSub ? 'overlay' : (isStudioSub ? 'studio_hub' : 'bg_watermark_hub'));
+            var topBar = document.querySelector('#reels-col-subtitle .inspector-tabs');
+            if (topBar) {
+              var buttons = topBar.querySelectorAll('.inspector-tab');
               for (var j = 0; j < buttons.length; j++) {
-                buttons[j].style.borderBottomColor = buttons[j] === btn ? 'var(--accent)' : 'transparent';
-                buttons[j].classList.toggle('active', buttons[j] === btn);
+                var isTopActive = buttons[j].dataset.tab === topGroupKey;
+                buttons[j].style.borderBottomColor = isTopActive ? 'var(--accent)' : 'transparent';
+                buttons[j].classList.toggle('active', isTopActive);
               }
             }
-            if (tab === 'decor' && window._reelsState && window._reelsState.decorPanel && typeof window._reelsState.decorPanel.refresh === 'function') {
+
+            // 切换对应二级分段子栏可见性与选中态（卡片与小话独享整栏，不占二级栏高度）
+            var subSubtitlesBar = document.getElementById('inspector-subbar-subtitles');
+            if (subSubtitlesBar) {
+              subSubtitlesBar.style.display = isSubtitleSub ? 'flex' : 'none';
+              subSubtitlesBar.querySelectorAll('.inspector-subtab').forEach(function (sb) {
+                sb.classList.toggle('active', sb.dataset.subtab === resolvedTab);
+              });
+            }
+            var subStudioBar = document.getElementById('inspector-subbar-studio');
+            if (subStudioBar) {
+              subStudioBar.style.display = isStudioSub ? 'flex' : 'none';
+              subStudioBar.querySelectorAll('.inspector-subtab').forEach(function (sb) {
+                sb.classList.toggle('active', sb.dataset.subtab === resolvedTab);
+              });
+            }
+            var subBgWmBar = document.getElementById('inspector-subbar-bg-watermark');
+            if (subBgWmBar) {
+              subBgWmBar.style.display = isBgWmSub ? 'flex' : 'none';
+              subBgWmBar.querySelectorAll('.inspector-subtab').forEach(function (sb) {
+                sb.classList.toggle('active', sb.dataset.subtab === resolvedTab);
+              });
+            }
+
+            if ((resolvedTab === 'scroll' || resolvedTab === 'overlay') && window._reelsState && window._reelsState.overlayPanel && typeof window._reelsState.overlayPanel.setViewMode === 'function') {
+              window._reelsState.overlayPanel.setViewMode(resolvedTab === 'scroll' ? 'scroll' : 'card', opts);
+            }
+
+            // 点击进入边框/贴纸/开场/配乐/邀约时自动打开侧边预览库；切到其他主分组时自动收起腾出画布空间
+            if (window.ReelsEffectDrawer) {
+              if (isStudioSub) {
+                if (!(opts && opts.skipAutoDrawer) && typeof window.ReelsEffectDrawer.open === 'function') {
+                  window.ReelsEffectDrawer.open(resolvedTab, { skipTabSwitch: true });
+                } else if (typeof window.ReelsEffectDrawer.isOpen === 'function' && window.ReelsEffectDrawer.isOpen() && typeof window.ReelsEffectDrawer.setMode === 'function') {
+                  window.ReelsEffectDrawer.setMode(resolvedTab, { skipTabSwitch: true });
+                }
+              } else if (typeof window.ReelsEffectDrawer.isOpen === 'function' && window.ReelsEffectDrawer.isOpen() && typeof window.ReelsEffectDrawer.close === 'function') {
+                window.ReelsEffectDrawer.close();
+              }
+            }
+
+            if ((resolvedTab === 'decor' || resolvedTab === 'cta') && window._reelsState && window._reelsState.decorPanel && typeof window._reelsState.decorPanel.refresh === 'function') {
               window._reelsState.decorPanel.refresh();
             }
-            if (tab === 'sticker' && window._reelsState && window._reelsState.stickerPanel && typeof window._reelsState.stickerPanel.refresh === 'function') {
+            if (resolvedTab === 'sticker' && window._reelsState && window._reelsState.stickerPanel && typeof window._reelsState.stickerPanel.refresh === 'function') {
               window._reelsState.stickerPanel.refresh();
             }
-            if (tab === 'intro' && window._reelsState && window._reelsState.introPanel && typeof window._reelsState.introPanel.refresh === 'function') {
+            if (resolvedTab === 'intro' && window._reelsState && window._reelsState.introPanel && typeof window._reelsState.introPanel.refresh === 'function') {
               window._reelsState.introPanel.refresh();
             }
-            if (tab === 'bgm') {
+            if (resolvedTab === 'bgm') {
               var host = document.getElementById('reels-bgm-inline-royalty-container');
               if (host && window.ReelsRoyaltyAudio && typeof window.ReelsRoyaltyAudio.mountInlineRoyaltyAudioBrowser === 'function') {
                 window.ReelsRoyaltyAudio.mountInlineRoyaltyAudioBrowser(host, { mode: 'bgm' });
@@ -10036,7 +10125,8 @@ THE HOLY	This is no coincidence...</div>
   <script src="reels-richtext-editor.js"></script>
   <script src="reels-timeline-editor.js"></script>
   <script src="reels-nle-editor.js"></script>
-  <script src="reels-overlay-panel.js?v=20260911-preset-gallery-4"></script>
+  <script src="reels-overlay-panel.js"></script>
+  <script src="reels-effect-drawer.js"></script>
   <script src="reels-branch-panels.js"></script>
   <script src="reels-task-derivation.js"></script>
   <script src="reels-bulk-create.js"></script>

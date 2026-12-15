@@ -79,6 +79,130 @@ const ASS_SUPPORTED_ANIMATIONS = new Set([
     'word_pop_random_pulse',
 ]);
 
+const AI_DEPLOY_DEFAULT_WATERMARKS = Object.freeze({
+    topRight: Object.freeze({
+        type: 'text',
+        text: 'AI-Generated (Audio & Visuals)',
+        fontSize: 22,
+        color: '#FFFFFF',
+        textOpacity: 0.85,
+        bgColor: '#000000',
+        bgOpacity: 0.5,
+        position: 'top-right',
+        x: 0,
+        y: 0,
+        enabled: true,
+    }),
+    bottomRight: Object.freeze({
+        type: 'text',
+        text: 'videokit',
+        fontSize: 20,
+        color: '#FFFFFF',
+        textOpacity: 1.0,
+        bgColor: '#000000',
+        bgOpacity: 0.5,
+        position: 'bottom-right',
+        x: 0,
+        y: 0,
+        enabled: true,
+    }),
+    elevenLabs: Object.freeze({
+        type: 'text',
+        text: 'elevenlabs.io',
+        fontSize: 20,
+        color: '#FFFFFF',
+        textOpacity: 1.0,
+        bgColor: '#000000',
+        bgOpacity: 0.5,
+        position: 'bottom-left',
+        x: 0,
+        y: 0,
+        enabled: true,
+    }),
+});
+
+const ELEVENLABS_DETECT_RE = /(?:eleven\s*[_-]?labs|11\s*[_-]?labs|elevenlabs\.io|11\.ai)/i;
+
+function detectUsesElevenLabsAudio(task = {}, cliArgs = {}, resolvedAudioPath = '') {
+    if (cliArgs && cliArgs.elevenlabs === true) return true;
+    if (cliArgs && ELEVENLABS_DETECT_RE.test(String(cliArgs.voiceProvider || ''))) return true;
+    if (task.elevenlabs === true || task.useElevenLabs === true || task.uses_elevenlabs === true) return true;
+
+    const candidates = [
+        task.voiceProvider,
+        task.voice_provider,
+        task.ttsProvider,
+        task.tts_provider,
+        task.audioSource,
+        task.audio_source,
+        task.voiceSource,
+        task.voice_source,
+        task.audioName,
+        task.audio_name,
+        task.audioUrl,
+        task.audio_url,
+        task._aiDirectorMeta && task._aiDirectorMeta.voiceProvider,
+        task._aiDirectorMeta && task._aiDirectorMeta.voiceLabel,
+        resolvedAudioPath,
+        task.audioPath,
+        task.audio,
+    ];
+    return candidates.some(val => typeof val === 'string' && val.trim() && ELEVENLABS_DETECT_RE.test(val));
+}
+
+function resolveTaskWatermarks(task = {}, cliArgs = {}, extra = {}) {
+    const audioPath = extra.audioPath || task.audioPath || '';
+    const subtitle = extra.subtitle || task.subtitle || {};
+    const usesElevenLabs = detectUsesElevenLabsAudio(task, cliArgs, audioPath);
+
+    const optOut = Boolean(
+        (cliArgs && cliArgs.noDefaultWatermarks === true) ||
+        task.noDefaultWatermarks === true ||
+        task.no_default_watermarks === true ||
+        task.useDefaultWatermarks === false
+    );
+    const hasExplicitWatermarksProp = Array.isArray(task.watermarks);
+    const explicitEmpty = hasExplicitWatermarksProp && task.watermarks.length === 0;
+
+    const list = hasExplicitWatermarksProp
+        ? task.watermarks.filter(w => w && typeof w === 'object').map(w => ({ ...w, enabled: w.enabled !== false }))
+        : [];
+
+    if (!optOut && !explicitEmpty) {
+        const hasCreditTopRight = Boolean(
+            typeof subtitle.credit === 'string' &&
+            subtitle.credit.trim() &&
+            String(subtitle.credit_position || 'top-right').toLowerCase() === 'top-right'
+        );
+        const hasAiGen = list.some(w =>
+            w.type !== 'image' && /ai[\s-]*generated/i.test(String(w.text || ''))
+        );
+        if (!hasCreditTopRight && !hasAiGen) {
+            list.push({ ...AI_DEPLOY_DEFAULT_WATERMARKS.topRight });
+        }
+
+        const hasVideokit = list.some(w =>
+            w.type !== 'image' && String(w.text || '').trim().toLowerCase() === 'videokit'
+        );
+        if (!hasVideokit) {
+            list.push({ ...AI_DEPLOY_DEFAULT_WATERMARKS.bottomRight });
+        }
+
+        const hasElevenLabsWm = list.some(w =>
+            w.type !== 'image' && /(?:elevenlabs|11\.ai)/i.test(String(w.text || ''))
+        );
+        if (usesElevenLabs && !hasElevenLabsWm) {
+            list.push({ ...AI_DEPLOY_DEFAULT_WATERMARKS.elevenLabs });
+        }
+    }
+
+    const summary = list
+        .filter(w => w.enabled !== false && w.type !== 'image' && String(w.text || '').trim())
+        .map(w => `${String(w.text).trim()} [${w.position || 'top-right'}]`);
+
+    return { watermarks: list, usesElevenLabs, summary };
+}
+
 const EXIT_CODES = {
     OK: 0,
     GENERAL_ERROR: 1,
@@ -147,6 +271,14 @@ Options:
   --no-voice-duration <sec>  Duration in seconds when task has no voice audio (short backgrounds loop)
   --engine <auto|ass|wysiwyg> Rendering engine (default: auto)
   --intro <presetId>         Opener preset ID (e.g. cardinal_snow_pine, flag_usa_wave) or 'none'
+  --voice-provider <name>    Voice provider hint (e.g. 'elevenlabs' auto-adds elevenlabs.io attribution)
+  --elevenlabs               Force-add 'elevenlabs.io' (bottom-left) attribution watermark
+  --no-default-watermarks    Disable automatic AI deployment corner signatures
+
+Default AI Deployment Signatures (automatically applied unless --no-default-watermarks):
+  - Top-right:    AI-Generated (Audio & Visuals)
+  - Bottom-right: videokit
+  - Bottom-left:  elevenlabs.io (auto-added when ElevenLabs voice is used / detected)
   --dry-run                  Validate task and print ffmpeg command without rendering
   --overwrite                Overwrite existing output file
   --skip-existing            Skip tasks whose output file already exists
@@ -190,6 +322,9 @@ function parseArgs(argv) {
         noVoiceDuration: null,
         engine: null,
         intro: null,
+        voiceProvider: null,
+        elevenlabs: false,
+        noDefaultWatermarks: false,
         width: null,
         height: null,
         fps: null,
@@ -264,6 +399,14 @@ function parseArgs(argv) {
             args.json = true;
             continue;
         }
+        if (token === '--elevenlabs') {
+            args.elevenlabs = true;
+            continue;
+        }
+        if (token === '--no-default-watermarks') {
+            args.noDefaultWatermarks = true;
+            continue;
+        }
 
         const readValue = (flagName) => {
             if (i + 1 >= argv.length) {
@@ -328,6 +471,10 @@ function parseArgs(argv) {
             args.intro = readValue('--intro');
         } else if (token.startsWith('--intro=')) {
             args.intro = token.slice('--intro='.length);
+        } else if (token === '--voice-provider') {
+            args.voiceProvider = readValue('--voice-provider');
+        } else if (token.startsWith('--voice-provider=')) {
+            args.voiceProvider = token.slice('--voice-provider='.length);
         } else if (token === '--width') {
             args.width = Number(readValue('--width'));
         } else if (token.startsWith('--width=')) {
@@ -1440,6 +1587,11 @@ function validateTaskFile(taskFilePath, cliArgs = {}) {
         outputPath = path.join(outDir, `${taskId}.mp4`);
     }
 
+    const resolvedWatermarks = resolveTaskWatermarks(task, cliArgs, {
+        audioPath,
+        subtitle: subConfig,
+    });
+
     const planResult = {
         taskId,
         taskFilePath: absTaskPath,
@@ -1460,6 +1612,9 @@ function validateTaskFile(taskFilePath, cliArgs = {}) {
         showSubtitle,
         preset: presetName,
         overlays,
+        watermarks: resolvedWatermarks.watermarks,
+        watermarkSummary: resolvedWatermarks.summary,
+        usesElevenLabs: resolvedWatermarks.usesElevenLabs,
         engine,
         engineReason,
         fontInfo,
@@ -1621,6 +1776,7 @@ function buildTaskASS(plan) {
         videoH: height,
         karaokeHighlight,
         duration: targetDuration,
+        watermarks: Array.isArray(plan.watermarks) ? plan.watermarks : [],
     });
 }
 
@@ -1665,7 +1821,8 @@ function buildFFmpegArgs(plan, tmpOutputPath, options = {}) {
     const filterParts = [];
     let inputIdx = 0;
 
-    const hasAssOverlay = segments.length > 0 || Boolean(subtitle && subtitle.credit);
+    const hasTextWatermarks = Array.isArray(plan.watermarks) && plan.watermarks.some(w => w && w.enabled !== false && w.type !== 'image' && String(w.text || '').trim());
+    const hasAssOverlay = segments.length > 0 || Boolean(subtitle && subtitle.credit) || hasTextWatermarks;
     const assFilter = hasAssOverlay ? `,ass=filename=subtitles.ass:fontsdir=fonts` : '';
 
     // 1. Visual Inputs
@@ -1890,6 +2047,7 @@ function runElectronWysiwygWorker(plan, cliArgs, tmpOutputPath, tempDir) {
             showIntro: true,
             segments: segmentsWithWords,
             overlays: plan.overlays || [],
+            watermarks: plan.watermarks || [],
             insertAudioClips: cliIntroAudioClip ? [cliIntroAudioClip] : [],
             backgroundPath: plan.bgPath || '',
             bgMode: (plan.bgClipPool && plan.bgClipPool.length > 0) ? 'multi' : 'single',
@@ -2063,6 +2221,9 @@ async function renderReelsTask(taskFilePath, cliArgs = {}, isBatch = false) {
 
     const tmpOutputPath = `${outputPath}.tmp`;
     const ffmpegArgs = buildFFmpegArgs(plan, tmpOutputPath);
+    if (Array.isArray(plan.watermarkSummary) && plan.watermarkSummary.length > 0) {
+        logStderr(`[videokit-cli] 🏷️ 导出署名: ${plan.watermarkSummary.join(' | ')}`);
+    }
 
     if (cliArgs.dryRun) {
         logStderr(`[videokit-cli] [dry-run] [engine=${engine} reason=${engineReason}] ${binaries.ffmpeg} ${ffmpegArgs.map(a => (/\s/.test(a) ? `"${a}"` : a)).join(' ')}`);
@@ -2079,6 +2240,8 @@ async function renderReelsTask(taskFilePath, cliArgs = {}, isBatch = false) {
             intro_preset: plan.introPreset || null,
             intro_layout: plan.introLayout || null,
             intro_delay_sec: plan.introDelaySec || 0,
+            watermarks: plan.watermarkSummary || [],
+            uses_elevenlabs: Boolean(plan.usesElevenLabs),
             output: outputPath,
             duration: targetDuration,
             width,
@@ -2124,6 +2287,8 @@ async function renderReelsTask(taskFilePath, cliArgs = {}, isBatch = false) {
                 intro_preset: plan.introPreset || null,
                 intro_layout: plan.introLayout || null,
                 intro_delay_sec: plan.introDelaySec || 0,
+                watermarks: plan.watermarkSummary || [],
+                uses_elevenlabs: Boolean(plan.usesElevenLabs),
                 output: outputPath,
                 duration: Math.round(actualDuration * 100) / 100,
                 width,
@@ -2285,6 +2450,8 @@ async function renderReelsTask(taskFilePath, cliArgs = {}, isBatch = false) {
                 intro_preset: plan.introPreset || null,
                 intro_layout: plan.introLayout || null,
                 intro_delay_sec: plan.introDelaySec || 0,
+                watermarks: plan.watermarkSummary || [],
+                uses_elevenlabs: Boolean(plan.usesElevenLabs),
                 output: outputPath,
                 duration: Math.round(actualDuration * 100) / 100,
                 width,
@@ -2975,6 +3142,9 @@ if (require.main === module) {
 module.exports = {
     EXIT_CODES,
     CLIError,
+    AI_DEPLOY_DEFAULT_WATERMARKS,
+    detectUsesElevenLabsAudio,
+    resolveTaskWatermarks,
     CANVAS_EXCLUSIVE_ANIMATIONS,
     ASS_SUPPORTED_ANIMATIONS,
     getPackageVersion,

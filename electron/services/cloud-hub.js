@@ -1957,6 +1957,15 @@ async function syncFromCloudHub(input = {}) {
         nextDailyProjects = normalizeDailyProjects([...dedupByUrl.values()]);
     }
 
+    let prunedArchived = { count: 0, freed_bytes: 0, entries: [], live_removed: 0, folders_removed: 0 };
+    if (scannedRootIds.size > 0) {
+        prunedArchived = pruneArchivedOrRemovedLocalCloudCaches({
+            scannedRootIds,
+            activeProjects: nextDailyProjects,
+            ignoreKeywords: activeIgnoreKeywords,
+        });
+    }
+
     const nextHubFingerprint = computeCloudHubFingerprint(payload, currentRemoteUrls.join('|') || singleGoogleUrl, nextDailyProjects);
     const hubChanged = Boolean(nextHubFingerprint && nextHubFingerprint !== saved.last_hub_fingerprint);
 
@@ -1974,6 +1983,7 @@ async function syncFromCloudHub(input = {}) {
         hub_changed: hubChanged,
         remote_single_changed: remoteSingleChanged,
         folder_warning: folderWarning,
+        pruned_archived: prunedArchived,
         counts: {
             groq: nextGroq.length,
             gladia: nextGladia.length,
@@ -2025,6 +2035,7 @@ async function syncFromCloudHub(input = {}) {
         stats: summary.counts,
         summary,
         folder_warning: folderWarning,
+        pruned_archived: prunedArchived,
         settings: updatedSettings,
     };
 }
@@ -2889,6 +2900,126 @@ function clearLocalCloudProjectCache(input = {}) {
         cleared_count: clearedCount,
         deleted_media_dirs: deletedMediaDirs,
         registry: loadLocalCloudProjectsRegistry(),
+    };
+}
+
+/**
+ * Automatically deletes local cached cloud projects (JSON + unreferenced media cache dirs +
+ * synced copies inside 「☁️ 云端同步工程」) when a cloud folder sync succeeds and detects that
+ * previously downloaded projects were moved into 「历史记录 / 归档」 or removed from the active cloud folder.
+ * Guarded strictly by `scannedRootIds` so transient offline/network failures NEVER delete local caches.
+ */
+function pruneArchivedOrRemovedLocalCloudCaches({
+    scannedRootIds = new Set(),
+    activeProjects = [],
+    ignoreKeywords = [],
+} = {}) {
+    const rootSet = scannedRootIds instanceof Set
+        ? scannedRootIds
+        : new Set(Array.isArray(scannedRootIds) ? scannedRootIds.filter(Boolean).map(String) : []);
+    const regPath = getCloudProjectsRegistryPath();
+    const existing = settings.readJSON(regPath) || { version: 1, items: {} };
+    const rawItems = (existing.items && typeof existing.items === 'object' && !Array.isArray(existing.items))
+        ? existing.items
+        : {};
+    const entriesList = Object.entries(rawItems);
+    if (entriesList.length === 0) {
+        return { count: 0, freed_bytes: 0, entries: [], live_removed: 0, folders_removed: 0 };
+    }
+
+    const activeKeys = new Set();
+    const activeUrls = new Set();
+    const activeFileIds = new Set();
+    for (const p of (Array.isArray(activeProjects) ? activeProjects : [])) {
+        if (!p) continue;
+        const u = String(p.url || p.drive_url || '').trim();
+        if (u) {
+            activeUrls.add(u);
+            const k = computeCloudProjectKey(u);
+            if (k) activeKeys.add(k);
+            const fid = extractGoogleDriveFileId(u) || extractGoogleDriveFolderId(u);
+            if (fid) activeFileIds.add(fid);
+        }
+        if (p.key) activeKeys.add(String(p.key).trim());
+    }
+
+    const materialRoot = getCloudMaterialRootDir();
+    const toPrune = [];
+    for (const [k, entry] of entriesList) {
+        if (!entry || typeof entry !== 'object') continue;
+        const entryKey = String(entry.key || k).trim();
+        const entryUrl = String(entry.url || '').trim();
+        const entryResolvedUrl = String(entry.resolved_url || '').trim();
+        const entryFileId = extractGoogleDriveFileId(entryUrl || entryResolvedUrl) || extractGoogleDriveFolderId(entryUrl || entryResolvedUrl);
+
+        if (
+            activeKeys.has(entryKey) ||
+            (entryUrl && activeUrls.has(entryUrl)) ||
+            (entryResolvedUrl && activeUrls.has(entryResolvedUrl)) ||
+            (entryFileId && activeFileIds.has(entryFileId))
+        ) {
+            continue;
+        }
+
+        const isExplicitlyIgnored = _entryMatchesIgnoredFolder(entry, ignoreKeywords);
+        const entryRootId = String(entry.discovery_root_id || '').trim();
+        const parentFolderId = extractGoogleDriveFolderId(entry.parent_folder_url || '');
+        const belongsToScannedRoot = Boolean(
+            (entryRootId && rootSet.has(entryRootId)) ||
+            (parentFolderId && rootSet.has(parentFolderId))
+        );
+        if (!isExplicitlyIgnored && !belongsToScannedRoot) continue;
+
+        let estBytes = Number(entry.json_size_bytes || 0);
+        const mediaDir = String(entry.media_cache_dir || '').trim();
+        if (mediaDir && _isStrictlyInsideDir(mediaDir, materialRoot) && path.basename(mediaDir) !== 'projects' && fs.existsSync(mediaDir)) {
+            const stillReferencedByActive = entriesList.some(([ok, oe]) =>
+                ok !== k && oe && String(oe.media_cache_dir || '').trim() === mediaDir && !toPrune.some(p => p.key === String(oe.key || ok).trim())
+            );
+            if (!stillReferencedByActive) {
+                estBytes += _sumDirSizeBytes(mediaDir);
+            }
+        }
+        toPrune.push({
+            key: entryKey,
+            cloudKey: entryKey,
+            title: String(entry.title || '云端工程'),
+            date: String(entry.date || ''),
+            url: entryUrl || entryResolvedUrl,
+            resolved_url: entryResolvedUrl,
+            freed_bytes: estBytes,
+        });
+    }
+
+    if (toPrune.length === 0) {
+        return { count: 0, freed_bytes: 0, entries: [], live_removed: 0, folders_removed: 0 };
+    }
+
+    let totalFreed = 0;
+    for (const item of toPrune) {
+        try {
+            clearLocalCloudProjectCache({ key: item.key, url: item.url, delete_media: true });
+            totalFreed += Number(item.freed_bytes || 0);
+        } catch (_) {}
+    }
+
+    let liveRemoved = 0;
+    let foldersRemoved = 0;
+    try {
+        const templatesService = require('./templates');
+        if (typeof templatesService.pruneCloudLibraryItemsByCloudMeta === 'function') {
+            const libRes = templatesService.pruneCloudLibraryItemsByCloudMeta(toPrune);
+            liveRemoved = Number(libRes?.removedItems || 0);
+            foldersRemoved = Number(libRes?.removedFolders || 0);
+        }
+    } catch (_) {}
+
+    return {
+        count: toPrune.length,
+        freed_bytes: totalFreed,
+        entries: toPrune,
+        live_removed: liveRemoved,
+        folders_removed: foldersRemoved,
     };
 }
 
@@ -3911,17 +4042,37 @@ async function downloadCloudProject(input = {}) {
             explicitCategory: input.explicit_category || null,
         });
         if (folderProjects.length === 0) {
+            const prunedEmpty = pruneArchivedOrRemovedLocalCloudCaches({
+                scannedRootIds: new Set([targetFolderIdPre]),
+                activeProjects: [],
+                ignoreKeywords: input.ignore_keywords || input.ignore_folder_keywords || cfgForList.ignore_folder_keywords,
+            });
+            if (input.persist_local !== false) {
+                const prevCfg = loadCloudHubSettings();
+                const remainingList = (prevCfg.daily_projects || []).filter(p => p && p.discovery_root_id !== targetFolderIdPre);
+                saveCloudHubSettings({
+                    single_google_drive_url: targetUrl,
+                    ...(input.pin_direct_folder === true ? { local_pinned_drive_url: targetUrl } : {}),
+                    daily_projects: remainingList,
+                });
+            }
             if (input.list_only === true) {
                 return {
                     ok: true,
                     status: 'folder_listed',
                     discovery_root_id: targetFolderIdPre,
                     projects: [],
+                    pruned_archived: prunedEmpty,
                     message: '文件夹中暂无新的待处理工程（历史记录与屏蔽目录已自动跳过）',
                 };
             }
             throw new Error('该 Google Drive 文件夹里暂无可编辑的 .json / .reels-project.json / .vktpl 工程文件（请确认已在网盘放入软件保存的工程文件，且未放在历史记录文件夹中）');
         }
+        const prunedFolderSync = pruneArchivedOrRemovedLocalCloudCaches({
+            scannedRootIds: new Set([targetFolderIdPre]),
+            activeProjects: folderProjects,
+            ignoreKeywords: input.ignore_keywords || input.ignore_folder_keywords || cfgForList.ignore_folder_keywords,
+        });
         if (folderProjects.length > 1 || input.list_only === true) {
             if (input.persist_local !== false) {
                 const prevCfg = loadCloudHubSettings();
@@ -3944,6 +4095,7 @@ async function downloadCloudProject(input = {}) {
                 status: 'folder_listed',
                 discovery_root_id: targetFolderIdPre,
                 projects: folderProjects,
+                pruned_archived: prunedFolderSync,
                 message: `已从谷歌文件夹读取到 ${folderProjects.length} 个可编辑工程，请点击对应工程卡片加载`,
             };
         }
@@ -4550,5 +4702,6 @@ module.exports = {
     readLocalCloudProject,
     readLocalCloudProjectAsync,
     clearLocalCloudProjectCache,
+    pruneArchivedOrRemovedLocalCloudCaches,
     getWorkerTemplateCode,
 };

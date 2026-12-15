@@ -998,6 +998,34 @@ function generateEnhancedASS(segments, style, opts = {}) {
         creditStyleLine = `\nStyle: Credit,${fontFamily},${creditFontSize},${toASSColor('#FFFFFF', 35)},${toASSColor('#FFFFFF', 35)},${toASSColor('#000000', 80)},${toASSColor('#000000', 160)},0,0,0,0,100,100,0,0,1,2,1,${creditAlign},${creditMargin},${creditMargin},${creditMargin},1`;
     }
 
+    // ── 多角标/AI 署名水印样式 (支持 top-right / bottom-right / bottom-left 等 9 宫格半透明底盒) ──
+    const activeTextWatermarks = (Array.isArray(opts.watermarks) ? opts.watermarks : (Array.isArray(s.watermarks) ? s.watermarks : []))
+        .filter(wm => wm && wm.enabled !== false && wm.type !== 'image' && String(wm.text || '').trim());
+    let wmStyleLines = '';
+    const wmScale = Math.min(videoW, videoH) / 1080;
+    const wmAlignMap = {
+        'bottom-left': 1, 'bottom-center': 2, 'bottom-right': 3,
+        'center-left': 4, 'center': 5, 'center-right': 6,
+        'top-left': 7, 'top-center': 8, 'top-right': 9,
+    };
+    activeTextWatermarks.forEach((wm, idx) => {
+        const posKey = String(wm.position || 'top-right').toLowerCase();
+        const align = wmAlignMap[posKey] || 9;
+        const wmFs = Math.max(12, Math.round((Number(wm.fontSize) || 20) * wmScale));
+        const txtAlpha = Math.max(0, Math.min(255, Math.round((1 - (wm.textOpacity ?? 1.0)) * 255)));
+        const bgAlpha = Math.max(0, Math.min(255, Math.round((1 - (wm.bgOpacity ?? 0.5)) * 255)));
+        const primary = toASSColor(wm.color || '#FFFFFF', txtAlpha);
+        const boxColor = toASSColor(wm.bgColor || '#000000', bgAlpha);
+        const boxPad = Math.max(4, Math.round(wmFs * 0.35));
+        const baseMargin = Math.max(12, Math.round(16 * wmScale));
+        const offX = Math.round((Number(wm.x) || 0) * wmScale);
+        const offY = Math.round((Number(wm.y) || 0) * wmScale);
+        const marginL = Math.max(0, baseMargin + (posKey.includes('left') ? offX : 0));
+        const marginR = Math.max(0, baseMargin - (posKey.includes('right') ? offX : 0));
+        const marginV = Math.max(0, baseMargin + (posKey.includes('top') ? offY : (posKey.includes('bottom') ? -offY : 0)));
+        wmStyleLines += `\nStyle: WM_${idx},${fontFamily},${wmFs},${primary},${primary},${boxColor},${boxColor},0,0,0,0,100,100,0,0,3,${boxPad},0,${align},${marginL},${marginR},${marginV},1`;
+    });
+
     const header = `[Script Info]
 Title: Batch Reels Enhanced Subtitle
 ScriptType: v4.00+
@@ -1007,7 +1035,7 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,${fontFamily},${fontSize},${primaryColor},${secondaryColor},${outlineColor},${backColor},${bold},${italic},${useUnderline},0,100,100,${spacing},0,${borderStyle},${borderW},${shadowDist},5,0,0,0,1${seStyles}${creditStyleLine}
+Style: Default,${fontFamily},${fontSize},${primaryColor},${secondaryColor},${outlineColor},${backColor},${bold},${italic},${useUnderline},0,100,100,${spacing},0,${borderStyle},${borderW},${shadowDist},5,0,0,0,1${seStyles}${creditStyleLine}${wmStyleLines}
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text`;
@@ -1237,11 +1265,19 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text`
     }
 
     // ── 水印 Credit ──
-    if (creditText) {
+    if (creditText || activeTextWatermarks.length > 0) {
         const maxSegEnd = segments.reduce((m, seg) => Math.max(m, Number(seg.end) || 0), 0);
         const totalEndSec = Number(opts.duration) > 0 ? Number(opts.duration) : (maxSegEnd > 0 ? maxSegEnd : 3600);
-        const safeCredit = creditText.replace(/\r?\n/g, '\\N');
-        events.push(`Dialogue: 10,0:00:00.00,${toASSTime(totalEndSec)},Credit,,0,0,0,,${safeCredit}`);
+        if (creditText) {
+            const safeCredit = creditText.replace(/\r?\n/g, '\\N');
+            events.push(`Dialogue: 10,0:00:00.00,${toASSTime(totalEndSec)},Credit,,0,0,0,,${safeCredit}`);
+        }
+        activeTextWatermarks.forEach((wm, idx) => {
+            const safeWm = String(wm.text || '').trim().replace(/[{}]/g, '').replace(/\r?\n/g, '\\N');
+            if (safeWm) {
+                events.push(`Dialogue: 10,0:00:00.00,${toASSTime(totalEndSec)},WM_${idx},,0,0,0,,${safeWm}`);
+            }
+        });
     }
 
     // ── 全局蒙版 ──

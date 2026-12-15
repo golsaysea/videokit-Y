@@ -682,6 +682,344 @@ function createLibraryStore({ dirName, idPrefix = 'tpl_', entityLabel = '模板'
         return { success: true };
     }
 
+    function isTaskRowIncomplete(task) {
+        if (!task || typeof task !== 'object') return false;
+        const hasBg = Boolean(
+            (task.bgPath && String(task.bgPath).trim()) ||
+            (task.videoPath && String(task.videoPath).trim()) ||
+            (Array.isArray(task.bgClipPool) && task.bgClipPool.some(p => {
+                if (typeof p === 'string') return Boolean(p.trim());
+                return Boolean(p && typeof p === 'object' && String(p.path || p.filePath || '').trim());
+            })) ||
+            (task.contentVideoPath && String(task.contentVideoPath).trim()) ||
+            (task.concatVideoPath && String(task.concatVideoPath).trim()) ||
+            (Array.isArray(task.clipPool) && task.clipPool.some(p => p && String(p).trim()))
+        );
+        return !hasBg;
+    }
+
+    function extractCalendarDateIso(rawText, refNow) {
+        const s = String(rawText || '').trim();
+        if (!s) return '';
+        const todayUtcMs = Date.UTC(refNow.getFullYear(), refNow.getMonth(), refNow.getDate());
+        const pickClosestYear = (mon, day) => {
+            if (mon < 1 || mon > 12 || day < 1 || day > 31) return '';
+            const y = refNow.getFullYear();
+            let bestIso = '';
+            let bestDiff = Infinity;
+            for (const cy of [y - 1, y, y + 1]) {
+                const d = new Date(Date.UTC(cy, mon - 1, day));
+                if (d.getUTCFullYear() !== cy || d.getUTCMonth() !== (mon - 1) || d.getUTCDate() !== day) continue;
+                const diff = Math.abs(d.getTime() - todayUtcMs);
+                if (diff < bestDiff) {
+                    bestDiff = diff;
+                    bestIso = `${cy}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                }
+            }
+            return bestIso;
+        };
+        let m = s.match(/(?:^|[^\d])(20\d{2})[-_./年](\d{1,2})[-_./月](\d{1,2})[日号]?(?:[^\d]|$)/);
+        if (m) {
+            const cy = parseInt(m[1], 10), mon = parseInt(m[2], 10), day = parseInt(m[3], 10);
+            const d = new Date(Date.UTC(cy, mon - 1, day));
+            if (d.getUTCFullYear() === cy && d.getUTCMonth() === (mon - 1) && d.getUTCDate() === day) {
+                return `${cy}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            }
+        }
+        m = s.match(/(?:^|[^\d])(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?:[^\d]|$)/);
+        if (m) {
+            const cy = parseInt(m[1], 10), mon = parseInt(m[2], 10), day = parseInt(m[3], 10);
+            const d = new Date(Date.UTC(cy, mon - 1, day));
+            if (d.getUTCFullYear() === cy && d.getUTCMonth() === (mon - 1) && d.getUTCDate() === day) {
+                return `${cy}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            }
+        }
+        m = s.match(/(?:^|[^\d])(\d{1,2})[-_./月](\d{1,2})[日号]?(?:[^\d]|$)/);
+        if (m) return pickClosestYear(parseInt(m[1], 10), parseInt(m[2], 10));
+        m = s.match(/(?:^|[^\d])(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?:[^\d]|$)/);
+        if (m) return pickClosestYear(parseInt(m[1], 10), parseInt(m[2], 10));
+        return '';
+    }
+
+    function isProtectedTodayOrFuture({ name = '', folderPath = '', createdAt = '', updatedAt = '', nowDate = new Date() } = {}) {
+        const refNow = (nowDate instanceof Date && !Number.isNaN(nowDate.getTime())) ? nowDate : new Date();
+        const todayStartMs = new Date(refNow.getFullYear(), refNow.getMonth(), refNow.getDate(), 0, 0, 0, 0).getTime();
+        const todayIso = `${refNow.getFullYear()}-${String(refNow.getMonth() + 1).padStart(2, '0')}-${String(refNow.getDate()).padStart(2, '0')}`;
+
+        const updMs = Date.parse(updatedAt || '');
+        if (Number.isFinite(updMs) && updMs >= todayStartMs) return true;
+        const crtMs = Date.parse(createdAt || '');
+        if (Number.isFinite(crtMs) && crtMs >= todayStartMs) return true;
+
+        const nameDate = extractCalendarDateIso(name, refNow);
+        if (nameDate && nameDate >= todayIso) return true;
+        const folderDate = extractCalendarDateIso(folderPath, refNow);
+        if (folderDate && folderDate >= todayIso) return true;
+        return false;
+    }
+
+    function buildFolderPathLookup(foldersState) {
+        const byId = new Map((foldersState?.folders || []).filter(f => f && f.id).map(f => [String(f.id), f]));
+        const getPath = (fid) => {
+            const parts = [];
+            let cur = String(fid || '').trim();
+            const guard = new Set();
+            while (cur && byId.has(cur) && !guard.has(cur)) {
+                guard.add(cur);
+                const f = byId.get(cur);
+                parts.unshift(String(f.name || '').trim());
+                cur = String(f.parentId || '').trim();
+            }
+            return parts.filter(Boolean).join(' / ');
+        };
+        return { byId, getPath };
+    }
+
+    function countProjectDataEmptyRows(projectData) {
+        if (!projectData || typeof projectData !== 'object') return 0;
+        const tabs = Array.isArray(projectData.tabs) ? projectData.tabs : [];
+        if (tabs.length > 0) {
+            let cnt = 0;
+            for (const tab of tabs) {
+                if (Array.isArray(tab?.tasks)) {
+                    cnt += tab.tasks.filter(isTaskRowIncomplete).length;
+                }
+            }
+            return cnt;
+        }
+        return Array.isArray(projectData.tasks) ? projectData.tasks.filter(isTaskRowIncomplete).length : 0;
+    }
+
+    function scanHistoricalEmptyRows(options = {}) {
+        const nowDate = Number.isFinite(Number(options.nowMs)) ? new Date(Number(options.nowMs)) : new Date();
+        const excludeIds = new Set(Array.isArray(options.excludeIds) ? options.excludeIds.map(String) : []);
+        const index = readIndex();
+        const foldersState = readFolders();
+        const assignments = foldersState?.assignments || {};
+        const { getPath } = buildFolderPathLookup(foldersState);
+        const affectedProjects = [];
+        let totalEmptyRows = 0;
+        let protectedTodayCount = 0;
+
+        for (const item of index) {
+            if (!item || !item.id || excludeIds.has(String(item.id))) continue;
+            const fid = String(assignments[item.id] || '').trim();
+            const folderPath = fid ? getPath(fid) : '';
+            if (isProtectedTodayOrFuture({
+                name: item.name,
+                folderPath,
+                createdAt: item.createdAt,
+                updatedAt: item.updatedAt,
+                nowDate,
+            })) {
+                protectedTodayCount++;
+                continue;
+            }
+            let full = null;
+            try { full = getItem(item.id); } catch (_) { continue; }
+            const emptyCount = countProjectDataEmptyRows(full?.projectData);
+            if (emptyCount > 0) {
+                totalEmptyRows += emptyCount;
+                affectedProjects.push({
+                    id: String(item.id),
+                    name: String(item.name || '未命名工程'),
+                    folderId: fid,
+                    folderPath,
+                    emptyCount,
+                    updatedAt: item.updatedAt || item.createdAt || '',
+                });
+            }
+        }
+        return {
+            ok: true,
+            totalEmptyRows,
+            affectedProjects,
+            protectedTodayCount,
+        };
+    }
+
+    function cleanHistoricalEmptyRows(options = {}) {
+        const nowDate = Number.isFinite(Number(options.nowMs)) ? new Date(Number(options.nowMs)) : new Date();
+        const excludeIds = new Set(Array.isArray(options.excludeIds) ? options.excludeIds.map(String) : []);
+        const allowedIds = Array.isArray(options.projectIds) && options.projectIds.length > 0
+            ? new Set(options.projectIds.map(String))
+            : null;
+        const index = readIndex();
+        const foldersState = readFolders();
+        const assignments = foldersState?.assignments || {};
+        const { getPath } = buildFolderPathLookup(foldersState);
+        let cleanedRows = 0;
+        let cleanedProjects = 0;
+        const affectedProjects = [];
+        let indexDirty = false;
+
+        for (const item of index) {
+            if (!item || !item.id) continue;
+            const idStr = String(item.id);
+            if (excludeIds.has(idStr)) continue;
+            if (allowedIds && !allowedIds.has(idStr)) continue;
+            const fid = String(assignments[idStr] || '').trim();
+            const folderPath = fid ? getPath(fid) : '';
+            if (isProtectedTodayOrFuture({
+                name: item.name,
+                folderPath,
+                createdAt: item.createdAt,
+                updatedAt: item.updatedAt,
+                nowDate,
+            })) {
+                continue;
+            }
+            let full = null;
+            try { full = getItem(idStr); } catch (_) { continue; }
+            const pd = full?.projectData;
+            if (!pd || typeof pd !== 'object') continue;
+            const beforeCount = countProjectDataEmptyRows(pd);
+            if (beforeCount <= 0) continue;
+
+            if (Array.isArray(pd.tabs) && pd.tabs.length > 0) {
+                for (const tab of pd.tabs) {
+                    if (Array.isArray(tab?.tasks)) {
+                        tab.tasks = tab.tasks.filter(t => !isTaskRowIncomplete(t));
+                    }
+                }
+            }
+            if (Array.isArray(pd.tasks)) {
+                pd.tasks = pd.tasks.filter(t => !isTaskRowIncomplete(t));
+                if (typeof pd.selectedIdx === 'number' && pd.selectedIdx >= pd.tasks.length) {
+                    pd.selectedIdx = pd.tasks.length > 0 ? 0 : -1;
+                }
+            }
+
+            try { backupItem(idStr); } catch (_) {}
+            const safeId = safeItemId(idStr);
+            const targetPath = path.join(getDir(), `${safeId}.json`);
+            _atomicWriteTextSync(targetPath, JSON.stringify(full, null, 2));
+
+            const remainingTaskCount = Array.isArray(pd.tasks)
+                ? pd.tasks.length
+                : (Array.isArray(pd.tabs) ? pd.tabs.reduce((s, t) => s + (Array.isArray(t?.tasks) ? t.tasks.length : 0), 0) : 0);
+            item.taskCount = remainingTaskCount;
+            indexDirty = true;
+            cleanedRows += beforeCount;
+            cleanedProjects++;
+            affectedProjects.push({ id: idStr, name: String(item.name || ''), folderPath, cleaned: beforeCount });
+        }
+
+        if (indexDirty) {
+            writeIndex(index);
+        }
+
+        return {
+            ok: true,
+            cleanedRows,
+            cleanedProjects,
+            affectedProjects,
+        };
+    }
+
+    function pruneCloudLibraryItemsByCloudMeta(archivedEntries = [], cloudRootName = '☁️ 云端同步工程') {
+        if (!Array.isArray(archivedEntries) || archivedEntries.length === 0) {
+            return { removedItems: 0, removedFolders: 0, removedItemIds: [], removedFolderIds: [] };
+        }
+        const foldersState = readFolders();
+        const folders = Array.isArray(foldersState?.folders) ? foldersState.folders : [];
+        const assignments = foldersState?.assignments || {};
+        const cloudRoot = folders.find(f => f && String(f.name || '').trim() === cloudRootName);
+        if (!cloudRoot?.id) {
+            return { removedItems: 0, removedFolders: 0, removedItemIds: [], removedFolderIds: [] };
+        }
+        const cloudTreeIds = new Set([String(cloudRoot.id)]);
+        let expanded = true;
+        while (expanded) {
+            expanded = false;
+            for (const f of folders) {
+                if (f && f.id && cloudTreeIds.has(String(f.parentId || '')) && !cloudTreeIds.has(String(f.id))) {
+                    cloudTreeIds.add(String(f.id));
+                    expanded = true;
+                }
+            }
+        }
+        const archivedKeys = new Set();
+        const archivedUrls = new Set();
+        const archivedNames = new Set();
+        for (const ent of archivedEntries) {
+            if (!ent) continue;
+            if (ent.key) archivedKeys.add(String(ent.key).trim());
+            if (ent.cloudKey) archivedKeys.add(String(ent.cloudKey).trim());
+            if (ent.url) archivedUrls.add(String(ent.url).trim());
+            if (ent.resolved_url) archivedUrls.add(String(ent.resolved_url).trim());
+            if (ent.title) archivedNames.add(String(ent.title).trim().toLowerCase());
+            if (ent.date && ent.title) archivedNames.add(`${ent.date}_${ent.title}`.trim().toLowerCase());
+        }
+
+        const index = readIndex();
+        const removedItemIds = [];
+        for (const item of index) {
+            if (!item?.id) continue;
+            const assignedFid = String(assignments[item.id] || '').trim();
+            if (!cloudTreeIds.has(assignedFid)) continue;
+            let hit = Boolean(item.cloudKey && archivedKeys.has(String(item.cloudKey).trim()));
+            if (!hit) {
+                try {
+                    const full = getItem(item.id);
+                    const cm = full?.projectData?.cloudMeta || full?.cloudMeta || {};
+                    const ck = String(cm.cloudKey || '').trim();
+                    const cu = String(cm.cloudUrl || '').trim();
+                    if ((ck && archivedKeys.has(ck)) || (cu && archivedUrls.has(cu))) {
+                        hit = true;
+                    }
+                } catch (_) {}
+            }
+            if (!hit) {
+                const subFolder = folders.find(f => String(f.id) === assignedFid && String(f.id) !== String(cloudRoot.id));
+                const subNameLow = String(subFolder?.name || '').trim().toLowerCase();
+                const itemNameLow = String(item.name || '').trim().toLowerCase();
+                if (archivedNames.has(itemNameLow) || (subNameLow && archivedNames.has(subNameLow))) {
+                    hit = true;
+                }
+            }
+            if (hit) {
+                try {
+                    deleteItem(item.id);
+                    removedItemIds.push(String(item.id));
+                } catch (_) {}
+            }
+        }
+
+        // Clean up any child subfolders under ☁️ 云端同步工程 that became empty (never delete cloudRoot itself)
+        const removedFolderIds = [];
+        const childFolders = folders.filter(f => f && String(f.id) !== String(cloudRoot.id) && cloudTreeIds.has(String(f.id)));
+        // Deepest folders first
+        for (let pass = 0; pass < 3; pass++) {
+            const latestFolders = readFolders();
+            const latestAssignments = latestFolders?.assignments || {};
+            const latestList = Array.isArray(latestFolders?.folders) ? latestFolders.folders : [];
+            let passRemoved = 0;
+            for (const f of childFolders) {
+                const fid = String(f.id);
+                if (removedFolderIds.includes(fid)) continue;
+                if (!latestList.some(x => String(x.id) === fid)) continue;
+                const hasItems = Object.values(latestAssignments).some(v => String(v || '') === fid);
+                const hasChildren = latestList.some(x => String(x.parentId || '') === fid);
+                if (!hasItems && !hasChildren) {
+                    try {
+                        deleteEmptyFolder(fid);
+                        removedFolderIds.push(fid);
+                        passRemoved++;
+                    } catch (_) {}
+                }
+            }
+            if (passRemoved === 0) break;
+        }
+
+        return {
+            removedItems: removedItemIds.length,
+            removedFolders: removedFolderIds.length,
+            removedItemIds,
+            removedFolderIds,
+        };
+    }
+
     return {
         getDir,
         list: listItems,
@@ -700,6 +1038,9 @@ function createLibraryStore({ dirName, idPrefix = 'tpl_', entityLabel = '模板'
         deleteEmptyFolder,
         reorderLibrary,
         dedupeCloudLibraryItems,
+        scanHistoricalEmptyRows,
+        cleanHistoricalEmptyRows,
+        pruneCloudLibraryItemsByCloudMeta,
     };
 }
 
@@ -868,4 +1209,7 @@ module.exports = {
     moveLiveProjectFolders: liveProjectStore.moveFolders,
     deleteEmptyLiveProjectFolder: liveProjectStore.deleteEmptyFolder,
     reorderLiveProjectLibrary: liveProjectStore.reorderLibrary,
+    scanHistoricalEmptyRows: liveProjectStore.scanHistoricalEmptyRows,
+    cleanHistoricalEmptyRows: liveProjectStore.cleanHistoricalEmptyRows,
+    pruneCloudLibraryItemsByCloudMeta: liveProjectStore.pruneCloudLibraryItemsByCloudMeta,
 };

@@ -103,3 +103,17 @@ videokit-cli --help
 | **A9** | 断点续跑（`--skip-existing`） | PASS | 已存在输出文件耗时 `< 0.5s` 跳过，`status: "skipped"` |
 | **A10** | 批量单任务失败隔离与 `--fail-fast` | PASS | 默认隔离失败任务并继续其余任务；`--fail-fast` 遇错立即停止 |
 | **A11** | 超时保护与原子输出（`--timeout`） | PASS | 超时强杀 `ffmpeg`，退出码 `4`（`RENDER_TIMEOUT`），自动清理 `.tmp` 文件 |
+
+---
+
+## AI 部署默认署名规范（v4.7.28+）
+
+所有无头 CLI / 云端 Worker（`run_tasks.py` / `videokit_cli.py` / `bin/videokit-cli.cjs`）及 MCP / AI 制片导演导出默认自动附带以下角标署名（ASS 与 WYSIWYG 双引擎一致生效）：
+
+| 位置 | 默认文字 | 样式 | 触发条件 |
+| :--- | :--- | :--- | :--- |
+| **右上角 (`top-right`)** | `AI-Generated (Audio & Visuals)` | 字号 22 · 白字 85% · 黑底 50% | AI 部署导出默认启用 |
+| **右下角 (`bottom-right`)** | `videokit` | 字号 20 · 白字 100% · 黑底 50% | 软件与 AI 部署导出默认启用 |
+| **左下角 (`bottom-left`)** | `elevenlabs.io` | 字号 20 · 白字 100% · 黑底 50% | 使用 ElevenLabs 声音时自动添加（支持 `--elevenlabs` / `--voice-provider elevenlabs` / 路径或表格含 `elevenlabs` 自动识别） |
+
+> 如需在特定任务关闭默认署名，可传入 `--no-default-watermarks` 或在任务 JSON 中设置 `"watermarks": []` / `"noDefaultWatermarks": true`。

@@ -984,6 +984,12 @@ async function _handleLibraryRoute(ep, data = {}) {
     if (isLiveProject && action === 'import-from-templates') {
         return templateService.importTemplatesIntoLiveProjects(data || {});
     }
+    if (isLiveProject && action === 'scan-historical-empty-rows') {
+        return store.scanHistoricalEmptyRows(data || {});
+    }
+    if (isLiveProject && action === 'clean-historical-empty-rows') {
+        return store.cleanHistoricalEmptyRows(data || {});
+    }
 
     switch (action) {
         case 'folders/delete': return store.deleteEmptyFolder(data.id);

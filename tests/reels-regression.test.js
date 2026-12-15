@@ -5095,8 +5095,9 @@ test('Decor panel & inline decor inspector organize controls into collapsibles w
     assert.ok(rdpStart !== -1, 'ReelsDecorPanel class must exist');
     const rdpBlock = panelSrc.slice(rdpStart);
 
-    assert.match(rdpBlock, /<details class="rop-scroll-accordion rdp-accordion" id="rdp-acc-presets" open>/);
-    for (const collapsedId of ['rdp-acc-effects', 'rdp-acc-dark', 'rdp-acc-grain', 'rdp-acc-layout']) {
+    assert.match(rdpBlock, /<details class="rop-scroll-accordion rdp-accordion" id="rdp-acc-presets">/, 'rdp-acc-presets must be collapsed by default so heavy 94-card list does not crowd inspector');
+    assert.match(rdpBlock, /id="rdp-layer-params-group"/, 'ReelsDecorPanel must bind layer parameters into collapsible #rdp-layer-params-group');
+    for (const collapsedId of ['rdp-acc-layout', 'rdp-acc-effects', 'rdp-acc-dark', 'rdp-acc-grain', 'rdp-acc-presets']) {
         assert.match(rdpBlock, new RegExp(`<details class="rop-scroll-accordion rdp-accordion" id="${collapsedId}">`), `${collapsedId} must be collapsed by default`);
     }
     assert.match(rdpBlock, /<details class="rop-scroll-subacc rdp-cta-subacc" id="rdp-acc-cta">/);
@@ -10795,6 +10796,7 @@ test('Opening multiple live projects deduplicates watermarks and keeps watermark
     const w2 = { type: 'text', text: 'Attribution to11.ai', fontSize: 20, color: '#FFFFFF', textOpacity: 1.0, bgColor: '#000000', bgOpacity: 0.5, position: 'bottom-left', enabled: true };
     const w3Pkg = { type: 'image', imagePath: 'local-media:///C:/Users/User/AppData/Local/Programs/VideoKit/resources/assets/colossyan.png', imageScale: 100, imageAnchor: 'center', opacity: 1.0, position: 'center', enabled: false };
     const w3Dev = { type: 'image', imagePath: 'assets/colossyan.png', imageScale: 100, imageAnchor: 'center', opacity: 1.0, position: 'center', enabled: false };
+    store.set('reels_wm_default_videokit_v1', '1');
     store.set('reels_watermarks', JSON.stringify([w1, w2, w3Pkg, { ...w1 }, { ...w2 }, { ...w3Dev }]));
     vm.runInContext(`_reelsLoadWatermarks();`, sandbox);
     assert.equal(vm.runInContext(`window._reelsState.watermarks.length`, sandbox), 3);
@@ -14442,7 +14444,7 @@ test('Dual-layer masked compositor standalone tab (🧩 双层拼接), 4-edge fe
     assert.ok(htmlSrc.includes('data-tab="dual-composite">🧩 双层拼接</button>'), 'Top nav must expose 🧩 双层拼接 tab');
     assert.ok(htmlSrc.includes('id="dual-composite-panel"'), 'index.html must mount standalone dual-composite-panel');
     assert.ok(htmlSrc.includes('reels-composite-mask.js') && htmlSrc.includes('reels-dual-compositor.js'), 'index.html must load mask & dual compositor scripts');
-    assert.ok(!htmlSrc.includes('>🌫️ 背景与内容视频<') && htmlSrc.includes('>🎞️ 背景与内容视频<'), 'Replace tofu fog emoji in inspector tab');
+    assert.ok(!htmlSrc.includes('>🌫️ 背景与内容视频<') && htmlSrc.includes('>🎞️ 背景与水印<'), 'Replace tofu fog emoji in inspector tab');
     assert.ok(htmlSrc.includes('id="reels-cv-mask-shape-ui"') && htmlSrc.includes('id="reels-cv-blend-ui"'), 'Inline background inspector must include mask/blend controls');
     assert.ok(mainSrc.includes("'reels-composite-mask.js'"), 'electron/main.js workers must load reels-composite-mask.js');
     assert.ok(rawvideoSrc.includes('reels-composite-mask.js') && rawvideoSrc.includes('contentVideoMaskFeatherLeft'), 'Parallel renderer must load mask engine & forward mask params');
@@ -17276,7 +17278,7 @@ test('Neon Bulb Digit stickers, custom text/color, and Royalty Audio audition + 
     const royaltyUiSrc = fs.readFileSync(path.join(ROOT, 'src/reels-royalty-audio.js'), 'utf8');
 
     // 1. UI category chips & custom digit/color controls
-    assert.ok(panelSrc.includes('data-cat="霓虹数字"'), 'Sticker panels must expose 霓虹数字 category chip');
+    assert.ok(panelSrc.includes('data-cat="霓虹数字"') || (panelSrc.includes('data-theme="neon_text"') && panelSrc.includes('data-type="neon_fx"')), 'Sticker panels must expose neon digit/fx filter chip');
     assert.ok(panelSrc.includes('id="rsp-neon-custom-row"') && panelSrc.includes('id="rsp-sticker-text"') && panelSrc.includes('id="rsp-sticker-color"'), 'ReelsStickerPanel must expose custom neon digit text & glow color controls');
 
     // 2. VM verification of custom neon digit rendering & createStickerOverlay defaults
@@ -26373,7 +26375,7 @@ test('Scroll AE mode / preset clean reset, card style sync, T-subtitle preset un
 
     const sampleEntry = {
         id: 'dp_1213',
-        date: '2026-12-13',
+        date: new Date().toISOString().slice(0, 10),
         title: '日期贴 · 1213 · 10个任务',
         url: 'https://drive.google.com/file/d/CLOUD_1213_ID/view',
         content_hash: 'hash_1213_v1',
@@ -28693,4 +28695,548 @@ test('Unified organization: 3-way border split + clean no-particle mode + sticke
     const fmSrc = fs.readFileSync(path.join(ROOT, 'src/reels-font-manager.js'), 'utf8');
     assert.ok(mainSrc.includes('font-favorite-folders:assign') && preloadSrc.includes('assignFontFavoriteFolders'));
     assert.ok(fmSrc.includes('fp-fav-folders-list') && fmSrc.includes('fp-folder-btn') && fmSrc.includes('__ungrouped__'));
+});
+
+test('4-tab inspector (T字幕/滚动字幕, standalone 卡片与小话, 5-in-1 studio_hub, 背景/水印), auto-open Preview Library, and standalone CTA tier', () => {
+    const indexHtml = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    const overlaySrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay.js'), 'utf8');
+    const drawerSrc = fs.readFileSync(path.join(ROOT, 'src/reels-effect-drawer.js'), 'utf8');
+    const stylesSrc = fs.readFileSync(path.join(ROOT, 'src/styles.css'), 'utf8');
+
+    // 1. 4 top-level tabs + 3 segmented sub-bars (subtitles: subtitle/scroll, standalone overlay card tab, studio: 5-in-1, bg_watermark: background/watermark)
+    const topTabsMatch = indexHtml.match(/<div class="inspector-tabs inspector-tabs-sleek"[\s\S]*?<\/div>/);
+    assert.ok(topTabsMatch, 'Must contain sleek 4-tab inspector-tabs bar');
+    const topTabBtns = topTabsMatch[0].match(/class="inspector-tab(?:\s+active)?"/g) || [];
+    assert.equal(topTabBtns.length, 4, `Top inspector bar must have 4 tabs, got ${topTabBtns.length}`);
+    for (const grp of ['subtitles_hub', 'overlay', 'studio_hub', 'bg_watermark_hub']) {
+        assert.ok(topTabsMatch[0].includes(`data-tab="${grp}"`), `Top bar must include ${grp}`);
+    }
+    assert.ok(topTabsMatch[0].includes('🃏 卡片与小话'), 'Standalone 2nd tab must be labeled 🃏 卡片与小话');
+    assert.ok(indexHtml.includes('id="inspector-subbar-subtitles"'), 'Must include T-subtitle + scroll dual sub-bar');
+    assert.ok(indexHtml.includes('id="inspector-subbar-studio"'), 'Must include unified 5-category studio sub-bar');
+    assert.ok(indexHtml.includes('id="inspector-subbar-bg-watermark"'), 'Must include background + watermark dual sub-bar');
+    for (const sub of ['subtitle', 'scroll', 'decor', 'sticker', 'intro', 'bgm', 'cta', 'background', 'watermark']) {
+        assert.ok(indexHtml.includes(`data-subtab="${sub}"`), `Sub-bars must expose ${sub} subtab`);
+    }
+    for (const pane of ['subtitle', 'overlay', 'decor', 'sticker', 'intro', 'bgm', 'cta', 'background', 'watermark']) {
+        assert.ok(indexHtml.includes(`id="inspector-tab-${pane}"`), `Inspector must include #inspector-tab-${pane} pane`);
+    }
+    assert.ok(indexHtml.includes('id="reels-cta-panel-root"'), 'CTA must have its own dedicated top-level root #reels-cta-panel-root');
+    assert.ok(indexHtml.includes('<script src="reels-effect-drawer.js"></script>'), 'index.html must load reels-effect-drawer.js');
+
+    // 2. Expanded animated PHONE_CTA_STYLES (15 presets including holiday/faith/social cards)
+    const ctaStylesMatch = overlaySrc.match(/const PHONE_CTA_STYLES = \{[\s\S]*?\n\};/);
+    assert.ok(ctaStylesMatch, 'PHONE_CTA_STYLES must exist in reels-overlay.js');
+    const ctaCtx = {};
+    vm.runInNewContext(`${ctaStylesMatch[0]}; this.P = PHONE_CTA_STYLES;`, ctaCtx);
+    assert.ok(Object.keys(ctaCtx.P).length >= 15, `PHONE_CTA_STYLES must contain at least 15 CTA card presets, got ${Object.keys(ctaCtx.P).length}`);
+    assert.ok(ctaCtx.P.xmas_crimson_gold_card && ctaCtx.P.sacred_ivory_gold_card && ctaCtx.P.whatsapp_chat_bubble, 'Must include new holiday/faith/social animated CTA presets');
+
+    // 3. Layered BGM + deduplicated panels + prominent expand hints + scroll vs card view separation
+    assert.ok(indexHtml.includes('<details id="bgm-acc-ambient"'), '#inspector-tab-bgm must layer ambient sound into collapsible details');
+    assert.ok(indexHtml.includes('<details id="bgm-acc-royalty"'), '#inspector-tab-bgm must layer royalty audio library into collapsible details');
+    for (const bgmId of ['reels-bgm-mode-ui', 'reels-bgm-path-ui', 'reels-bgm-task-volume-range', 'reels-ambient-preset-ui', 'reels-bgm-inline-royalty-container']) {
+        assert.ok(indexHtml.includes(`id="${bgmId}"`), `BGM control #${bgmId} must be preserved`);
+    }
+    assert.ok(panelSrc.includes('applyCtaPreset(styleId)'), 'ReelsDecorPanel must expose applyCtaPreset(styleId)');
+    assert.ok(panelSrc.includes('setViewMode(mode, opts = {})') && panelSrc.includes('_isOverlayInView(') && panelSrc.includes('_addXiaohuaCardOverlay()'), 'ReelsOverlayPanel must separate scroll vs card views and support quick xiaohua card creation');
+    assert.ok(panelSrc.includes('id="rop-add-xiaohua-card"') && panelSrc.includes('id="rop-scroll-quick-library-btn"') && panelSrc.includes('id="rop-other-view-pill"'), 'ReelsOverlayPanel must provide xiaohua quick-add, scroll library shortcut, and cross-view jump pill');
+    assert.ok(!panelSrc.includes('id="rdp-studio-launcher"'), 'Decor panel must not repeat bulky launcher box when top subbar already has 预览库');
+    assert.ok(!panelSrc.includes('id="rsp-studio-launcher"'), 'Sticker panel must not repeat bulky launcher box');
+    assert.ok(!drawerSrc.includes('red-mode-tabs-5'), 'Side Preview Library header must not duplicate the 5 subtabs already in Inspector');
+    assert.ok(drawerSrc.includes('id="red-header-label"') && drawerSrc.includes('id="red-header-count"'), 'Side Preview Library must render clean single-title header');
+    assert.ok(panelSrc.includes('<details class="rop-scroll-subacc" id="rdp-acc-intro-inline-grid">'), 'Intro inline grid must be collapsed inside details');
+    assert.ok(panelSrc.includes('<details class="rop-scroll-accordion rdp-accordion" id="rsp-acc-catalog">'), 'Sticker inline catalog must be collapsed by default');
+    assert.ok(indexHtml.includes('<details id="bg-acc-duration-pool" class="rop-scroll-accordion rdp-accordion"'), 'Background no-voice duration & multi-clip pool must be collapsed by default');
+    assert.ok(indexHtml.includes('<details id="bg-acc-pip-advanced" class="rop-scroll-accordion rdp-accordion"'), 'Advanced PIP/dual-layer video settings must be collapsed by default');
+    assert.ok(indexHtml.includes('<details id="bg-acc-pip-mask" class="rop-scroll-accordion rdp-accordion"'), 'PIP mask/feather controls must be collapsed by default');
+    assert.ok(!indexHtml.includes('2. 内容视频设置'), 'Old confusing split "2. 内容视频设置" expanded wall must be replaced');
+    const batchSrc = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
+    assert.ok(batchSrc.includes("new ReelsOverlayPanel(ovPanelRoot, _reelsState.overlayProxy, { viewMode: 'card' })"), 'Main inspector overlayPanel must boot in split card view mode');
+    assert.ok(batchSrc.includes('window.reelsResetBgTransformUI') && batchSrc.includes('window.reelsSetBgScaleUI') && batchSrc.includes('window.reelsSetBgVolumePresetUI'), 'batch-reels.js must wire sleek background transform quick helpers');
+
+    // 4. Execute reelsInspectorSwitch in isolated VM to verify 4-tab routing, scroll/card setViewMode separation, and auto-open/close drawer
+    const switchFnMatch = indexHtml.match(/window\._reelsInspectorLastSub[\s\S]*?function reelsInspectorSwitch\(tab, btn, opts\)[\s\S]*?\n          \}/);
+    assert.ok(switchFnMatch, 'reelsInspectorSwitch function must exist');
+
+    const makeMockEl = (id, attrs = {}) => {
+        const classes = new Set((attrs.className || '').split(/\s+/).filter(Boolean));
+        return {
+            id,
+            dataset: { ...(attrs.dataset || {}) },
+            style: { display: attrs.display ?? '', borderBottomColor: '' },
+            classList: {
+                add: (c) => classes.add(c),
+                remove: (c) => classes.delete(c),
+                toggle: (c, force) => (force === undefined ? (classes.has(c) ? classes.delete(c) : classes.add(c)) : (force ? classes.add(c) : classes.delete(c))),
+                contains: (c) => classes.has(c),
+            },
+            querySelectorAll(sel) {
+                return (attrs.children || []).filter(ch => sel.split(',').some(s => ch.classList.contains(s.trim().replace(/^\./, ''))));
+            },
+        };
+    };
+
+    const topBtns = ['subtitles_hub', 'overlay', 'studio_hub', 'bg_watermark_hub']
+        .map(t => makeMockEl(`top-${t}`, { className: 'inspector-tab', dataset: { tab: t } }));
+    const topBar = makeMockEl('top-bar', { children: topBtns });
+    const subSubtitleBtns = ['subtitle', 'scroll'].map(t => makeMockEl(`sub-${t}`, { className: 'inspector-subtab', dataset: { tab: t, subtab: t } }));
+    const subStudioBtns = ['decor', 'sticker', 'intro', 'bgm', 'cta'].map(t => makeMockEl(`sub-${t}`, { className: 'inspector-subtab', dataset: { tab: t, subtab: t } }));
+    const subBgWmBtns = ['background', 'watermark'].map(t => makeMockEl(`sub-${t}`, { className: 'inspector-subtab', dataset: { tab: t, subtab: t } }));
+    const subSubtitlesBar = makeMockEl('inspector-subbar-subtitles', { display: 'flex', children: subSubtitleBtns });
+    const subStudioBar = makeMockEl('inspector-subbar-studio', { display: 'none', children: subStudioBtns });
+    const subBgWmBar = makeMockEl('inspector-subbar-bg-watermark', { display: 'none', children: subBgWmBtns });
+    const panes = Object.fromEntries(
+        ['subtitle', 'overlay', 'decor', 'sticker', 'intro', 'bgm', 'cta', 'watermark', 'background']
+            .map(t => [`inspector-tab-${t}`, makeMockEl(`inspector-tab-${t}`, { display: t === 'subtitle' ? '' : 'none' })])
+    );
+    const byId = {
+        ...panes,
+        'inspector-subbar-subtitles': subSubtitlesBar,
+        'inspector-subbar-studio': subStudioBar,
+        'inspector-subbar-bg-watermark': subBgWmBar,
+    };
+    let drawerOpenState = false;
+    const drawerEvents = [];
+    const viewModeEvents = [];
+    const switchCtx = {
+        window: {},
+        document: {
+            getElementById: (id) => byId[id] || null,
+            querySelector: (sel) => (sel.includes('.inspector-tabs') ? topBar : null),
+        },
+        _reelsState: {
+            overlayPanel: {
+                setViewMode: (m) => viewModeEvents.push(m),
+            },
+        },
+    };
+    switchCtx.window = switchCtx;
+    switchCtx.ReelsEffectDrawer = {
+        isOpen: () => drawerOpenState,
+        open: (m, opts) => { drawerOpenState = true; drawerEvents.push({ action: 'open', m, opts }); },
+        close: () => { drawerOpenState = false; drawerEvents.push({ action: 'close' }); },
+        setMode: (m, opts) => { drawerEvents.push({ action: 'setMode', m, opts }); },
+    };
+    vm.runInNewContext(switchFnMatch[0], switchCtx);
+
+    // Switching to 'scroll' stays inside subtitles_hub, shows #inspector-tab-overlay, and puts overlayPanel in 'scroll' mode!
+    switchCtx.reelsInspectorSwitch('scroll');
+    assert.equal(panes['inspector-tab-overlay'].style.display, '');
+    assert.equal(panes['inspector-tab-subtitle'].style.display, 'none');
+    assert.equal(subSubtitlesBar.style.display, 'flex');
+    assert.ok(topBtns.find(b => b.dataset.tab === 'subtitles_hub').classList.contains('active'));
+    assert.ok(subSubtitleBtns.find(b => b.dataset.subtab === 'scroll').classList.contains('active'));
+    assert.equal(viewModeEvents[viewModeEvents.length - 1], 'scroll');
+
+    // Switching to standalone 'overlay' (🃏 卡片与小话) activates top tab 'overlay', hides all sub-bars, and puts overlayPanel in 'card' mode!
+    switchCtx.reelsInspectorSwitch('overlay');
+    assert.equal(panes['inspector-tab-overlay'].style.display, '');
+    assert.equal(subSubtitlesBar.style.display, 'none');
+    assert.equal(subStudioBar.style.display, 'none');
+    assert.equal(subBgWmBar.style.display, 'none');
+    assert.ok(topBtns.find(b => b.dataset.tab === 'overlay').classList.contains('active'));
+    assert.ok(!topBtns.find(b => b.dataset.tab === 'subtitles_hub').classList.contains('active'));
+    assert.equal(viewModeEvents[viewModeEvents.length - 1], 'card');
+
+    // Switching to 'bg_watermark_hub' activates background, then 'watermark' stays inside bg_watermark_hub!
+    switchCtx.reelsInspectorSwitch('bg_watermark_hub');
+    assert.equal(panes['inspector-tab-background'].style.display, '');
+    assert.equal(subBgWmBar.style.display, 'flex');
+    assert.equal(subSubtitlesBar.style.display, 'none');
+
+    switchCtx.reelsInspectorSwitch('watermark');
+    assert.equal(panes['inspector-tab-watermark'].style.display, '');
+    assert.equal(subBgWmBar.style.display, 'flex');
+    assert.ok(topBtns.find(b => b.dataset.tab === 'bg_watermark_hub').classList.contains('active'));
+    assert.ok(subBgWmBtns.find(b => b.dataset.subtab === 'watermark').classList.contains('active'));
+
+    // Clicking studio_hub opens default 'decor' AND auto-opens Side Preview Library!
+    switchCtx.reelsInspectorSwitch('studio_hub');
+    assert.equal(panes['inspector-tab-decor'].style.display, '');
+    assert.equal(subStudioBar.style.display, 'flex');
+    assert.equal(drawerOpenState, true, 'Clicking studio_hub must auto-open Side Preview Library');
+    assert.equal(drawerEvents[drawerEvents.length - 1].m, 'decor');
+
+    // Switching to 'cta' auto-opens cta drawer mode
+    switchCtx.reelsInspectorSwitch('cta', null);
+    assert.equal(panes['inspector-tab-cta'].style.display, '');
+    assert.equal(drawerEvents[drawerEvents.length - 1].m, 'cta');
+
+    // Returning to 'subtitles_hub' remembers 'scroll' AND auto-closes Side Preview Library!
+    switchCtx.reelsInspectorSwitch('subtitles_hub');
+    assert.equal(panes['inspector-tab-overlay'].style.display, '');
+    assert.equal(subSubtitlesBar.style.display, 'flex');
+    assert.equal(viewModeEvents[viewModeEvents.length - 1], 'scroll');
+    assert.equal(drawerOpenState, false, 'Switching away from studio_hub must auto-close Side Preview Library');
+
+    // 4b. Verify ReelsOverlayPanel._isOverlayInView strictly separates scroll vs card/xiaohua/mask/media while keeping 'all' intact
+    const helperCtx = {};
+    const managedMatch = panelSrc.match(/_isManagedOverlay\(ov\)[\s\S]*?\n    \}\n\n    _isOverlayInView\(ov, mode = this\._viewMode\)[\s\S]*?\n    \}/);
+    assert.ok(managedMatch, 'ReelsOverlayPanel must define _isManagedOverlay and _isOverlayInView');
+    vm.runInNewContext(`class MockPanel { ${managedMatch[0]} } this.MockPanel = MockPanel;`, helperCtx);
+    const mp = new helperCtx.MockPanel();
+    const sampleScroll = { id: '1', type: 'scroll' };
+    const sampleCard = { id: '2', type: 'textcard' };
+    const sampleMask = { id: '3', type: 'solid_mask' };
+    const sampleText = { id: '4', type: 'text' };
+    const sampleImg = { id: '5', type: 'image' };
+    const sampleDecor = { id: '6', type: 'decor' };
+    assert.equal(mp._isOverlayInView(sampleScroll, 'scroll'), true);
+    assert.equal(mp._isOverlayInView(sampleCard, 'scroll'), false);
+    assert.equal(mp._isOverlayInView(sampleMask, 'scroll'), false);
+    assert.equal(mp._isOverlayInView(sampleScroll, 'card'), false);
+    assert.equal(mp._isOverlayInView(sampleCard, 'card'), true);
+    assert.equal(mp._isOverlayInView(sampleMask, 'card'), true);
+    assert.equal(mp._isOverlayInView(sampleText, 'card'), true);
+    assert.equal(mp._isOverlayInView(sampleImg, 'card'), true);
+    assert.equal(mp._isOverlayInView(sampleDecor, 'card'), false);
+    assert.equal(mp._isOverlayInView(sampleScroll, 'all'), true);
+    assert.equal(mp._isOverlayInView(sampleCard, 'all'), true);
+
+    // 5. Verify 5-mode ReelsEffectDrawer controller syntax, API, and dark/light CSS support
+    const drawerCtx = { window: {}, document: {}, localStorage: { getItem: () => null, setItem: () => {} } };
+    drawerCtx.window = drawerCtx;
+    vm.runInNewContext(drawerSrc, drawerCtx);
+    assert.ok(drawerCtx.ReelsEffectDrawer, 'ReelsEffectDrawer singleton must attach to window');
+    for (const fn of ['open', 'close', 'toggle', 'setMode', 'isOpen', 'getMode', 'refreshActiveHighlight', 'reposition']) {
+        assert.equal(typeof drawerCtx.ReelsEffectDrawer[fn], 'function', `ReelsEffectDrawer.${fn} must be a function`);
+    }
+    assert.ok(drawerSrc.includes("const VALID_MODES = ['decor', 'sticker', 'intro', 'bgm', 'cta'];"), 'ReelsEffectDrawer must support all 5 modes');
+    assert.ok(stylesSrc.includes('#reels-effect-drawer.red-drawer-docked { order: 4;'), 'Side Visual Drawer must dock cleanly beside Inspector so left project tasks stay uncovered');
+    assert.ok(stylesSrc.includes('.red-card-audio') && stylesSrc.includes('.red-card-cta') && stylesSrc.includes('.rop-mode-banner'), 'styles.css must style audio, CTA preview cards, and split scroll/card mode banner');
+    const rdpSection = panelSrc.slice(panelSrc.indexOf('class ReelsDecorPanel'));
+    assert.ok(rdpSection.indexOf('id="rdp-acc-layout">') < rdpSection.indexOf('id="rdp-acc-presets">'), 'Collapsed parameter controls must sit bound under layer group above preset archive');
+    assert.ok(rdpSection.includes('rdp-layer-toggle-params-btn') && rdpSection.includes('点击展开 ▾'), 'Layer row must include prominent 点击展开 ▾ toggle bound to layer parameters');
+    assert.ok(stylesSrc.includes("content: '点击展开 ▾';") && stylesSrc.includes("content: '点击收起 ▴';"), 'styles.css must display prominent 点击展开/点击收起 hints on collapsible summaries');
+});
+
+test('Default videokit small signature (desktop + AI deploy), AI-Generated (Audio & Visuals) top-right, and conditional elevenlabs.io attribution', () => {
+    const batchSrc = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
+    const cliMod = require('../bin/videokit-cli.cjs');
+    const aiDirector = require('../electron/services/ai-director.js');
+    const mcpSrc = fs.readFileSync(path.join(ROOT, 'bin/videokit-mcp-server.cjs'), 'utf8');
+    const aiDirUiSrc = fs.readFileSync(path.join(ROOT, 'src/reels-ai-director.js'), 'utf8');
+
+    // 1. Desktop REELS_DEFAULT_WATERMARK includes bottom-right `videokit` (fontSize 20, #FFFFFF 100%, #000000 50%)
+    const defMatch = batchSrc.match(/const REELS_DEFAULT_WATERMARK = \[[\s\S]*?\];/);
+    assert.ok(defMatch, 'REELS_DEFAULT_WATERMARK must exist in batch-reels.js');
+    const defCtx = { window: {} };
+    vm.runInNewContext(`${defMatch[0]}; this.W = REELS_DEFAULT_WATERMARK;`, defCtx);
+    const vkWm = defCtx.W.find(w => w.type === 'text' && w.text === 'videokit');
+    assert.ok(vkWm, 'REELS_DEFAULT_WATERMARK must include videokit small signature');
+    assert.equal(vkWm.enabled, true);
+    assert.equal(vkWm.position, 'bottom-right');
+    assert.equal(vkWm.fontSize, 20);
+    assert.equal(vkWm.color, '#FFFFFF');
+    assert.equal(vkWm.textOpacity, 1.0);
+    assert.equal(vkWm.bgColor, '#000000');
+    assert.equal(vkWm.bgOpacity, 0.5);
+    assert.ok(batchSrc.includes("REELS_WM_VIDEOKIT_MIGRATION_KEY = 'reels_wm_default_videokit_v1'"), 'Existing desktop installs must get one-time videokit watermark migration');
+
+    // 2. CLI AI deploy default watermarks: top-right AI-Generated (Audio & Visuals) + bottom-right videokit
+    const nonEl = cliMod.resolveTaskWatermarks({ bgPath: 'bg.mp4', audioPath: 'C:/audio/edge_prayer.mp3' }, {});
+    assert.equal(nonEl.usesElevenLabs, false);
+    assert.ok(nonEl.watermarks.some(w => w.text === 'AI-Generated (Audio & Visuals)' && w.position === 'top-right' && w.enabled));
+    assert.ok(nonEl.watermarks.some(w => w.text === 'videokit' && w.position === 'bottom-right' && w.enabled));
+    assert.ok(!nonEl.watermarks.some(w => /elevenlabs/i.test(w.text)), 'Non-ElevenLabs audio must not add elevenlabs.io watermark');
+
+    // 3. ElevenLabs audio (by path, voiceProvider, or --elevenlabs flag) auto-adds bottom-left elevenlabs.io
+    const byPath = cliMod.resolveTaskWatermarks({ bgPath: 'bg.mp4', audioPath: 'C:/Downloads/ElevenLabs_Pro/01.mp3' }, {});
+    assert.equal(byPath.usesElevenLabs, true);
+    assert.ok(byPath.watermarks.some(w => w.text === 'elevenlabs.io' && w.position === 'bottom-left' && w.enabled));
+
+    const byFlag = cliMod.resolveTaskWatermarks({ bgPath: 'bg.mp4', audioPath: 'voice.mp3' }, { elevenlabs: true });
+    assert.equal(byFlag.usesElevenLabs, true);
+    assert.ok(byFlag.watermarks.some(w => w.text === 'elevenlabs.io' && w.position === 'bottom-left'));
+
+    // 4. Explicit opt-out (--no-default-watermarks or watermarks: []) respected
+    const optOut = cliMod.resolveTaskWatermarks({ bgPath: 'bg.mp4' }, { noDefaultWatermarks: true });
+    assert.equal(optOut.watermarks.length, 0);
+    const explicitEmpty = cliMod.resolveTaskWatermarks({ bgPath: 'bg.mp4', watermarks: [] }, {});
+    assert.equal(explicitEmpty.watermarks.length, 0);
+
+    // 5. ASS renderer emits WM_0 / WM_1 / WM_2 styles & full-duration dialogue lines
+    const assText = cliMod.buildTaskASS({
+        width: 1080,
+        height: 1920,
+        segments: [{ start: 0, end: 5, text: 'Amen' }],
+        subtitle: {},
+        fontInfo: { fontFamily: 'Arial', assFontFamily: 'Arimo' },
+        targetDuration: 5,
+        introDelaySec: 0,
+        watermarks: byPath.watermarks,
+    });
+    assert.ok(assText.includes('Style: WM_0,') && assText.includes('AI-Generated (Audio & Visuals)'), 'ASS must burn top-right AI-Generated (Audio & Visuals)');
+    assert.ok(assText.includes('Style: WM_1,') && assText.includes(',videokit'), 'ASS must burn bottom-right videokit');
+    assert.ok(assText.includes('Style: WM_2,') && assText.includes(',elevenlabs.io'), 'ASS must burn bottom-left elevenlabs.io when ElevenLabs audio is used');
+
+    // 6. AI Director, MCP server, and UI hint all wire default AI deployment signatures
+    const aiWmsEdge = aiDirector.buildAiDeploymentWatermarks({ voiceProvider: 'edge' });
+    assert.equal(aiWmsEdge.length, 2);
+    assert.equal(aiWmsEdge[0].text, 'AI-Generated (Audio & Visuals)');
+    assert.equal(aiWmsEdge[1].text, 'videokit');
+    const aiWmsEl = aiDirector.buildAiDeploymentWatermarks({ voiceProvider: 'elevenlabs' });
+    assert.equal(aiWmsEl.length, 3);
+    assert.equal(aiWmsEl[2].text, 'elevenlabs.io');
+    assert.ok(mcpSrc.includes('AI-Generated (Audio & Visuals)') && mcpSrc.includes('elevenlabs.io') && mcpSrc.includes('videokit'), 'MCP server prompts must remind AI agents about default signatures');
+    assert.ok(aiDirUiSrc.includes('AI-Generated (Audio &amp; Visuals)') && aiDirUiSrc.includes('elevenlabs.io'), 'Desktop AI Director UI must show default signature reminder');
+});
+
+test('Cloud subfolder isolation + anti-duplicate open, cloud 历史记录 local auto-pruning, and 22:00 local nightly empty-row cleanup (protecting today)', async () => {
+    const tmpProfile = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-cloud-nightly-test-'));
+    const prevTestProfile = process.env.VIDEOKIT_TEST_PROFILE;
+    const prevDataDir = process.env.VIDEOKIT_DATA_DIR;
+    process.env.VIDEOKIT_TEST_PROFILE = '1';
+    process.env.VIDEOKIT_DATA_DIR = tmpProfile;
+
+    const clearMod = (relPath) => {
+        try { delete require.cache[require.resolve(path.join(ROOT, relPath))]; } catch (_) {}
+    };
+    clearMod('electron/services/sharedProfile.js');
+    clearMod('electron/services/settings.js');
+    clearMod('electron/services/templates.js');
+    clearMod('electron/services/cloud-hub.js');
+
+    try {
+        const settingsSvc = require('../electron/services/settings.js');
+        const tplSvc = require('../electron/services/templates.js');
+        const cloudHub = require('../electron/services/cloud-hub.js');
+
+        // ── PART A: Live-project historical empty-row scan & clean (strictly protecting today & future!) ──
+        const nowDate = new Date(2026, 11, 15, 22, 5, 0); // 2026-12-15 22:05 local time
+        const yesterdayIso = new Date(2026, 11, 14, 15, 0, 0).toISOString();
+        const todayIsoTs = new Date(2026, 11, 15, 14, 0, 0).toISOString();
+
+        const oldFolder = tplSvc.createLiveProjectFolder('1213 圣诞旧工程', '');
+        const todayFolder = tplSvc.createLiveProjectFolder('1215 今日工作区', '');
+        const pOld = tplSvc.saveLiveProject({
+            name: '1213 祷告贴',
+            folderId: oldFolder.folder.id,
+            projectData: {
+                tasks: [
+                    { id: 'v1', bgPath: 'C:/vid/ok.mp4', text: 'Valid' },
+                    { id: 'e1', bgPath: '', videoPath: '', text: 'Empty 1' },
+                    { id: 'e2', bgPath: '', videoPath: '', text: 'Empty 2' },
+                ],
+            },
+        });
+        const pToday = tplSvc.saveLiveProject({
+            name: '1215 今日在制',
+            folderId: todayFolder.folder.id,
+            projectData: {
+                tasks: [
+                    { id: 'tv1', bgPath: 'C:/vid/today.mp4' },
+                    { id: 'te1', bgPath: '', videoPath: '' },
+                ],
+            },
+        });
+        const pFuture = tplSvc.saveLiveProject({
+            name: '1216 明日预备',
+            folderId: oldFolder.folder.id,
+            projectData: {
+                tasks: [{ id: 'fe1', bgPath: '', videoPath: '' }],
+            },
+        });
+        // Backdate pOld & pFuture timestamps in index.json to yesterday so only pOld is genuinely historical (pFuture is protected by its future date 1216!)
+        const idxPath = path.join(tplSvc.liveProjectStore.getDir(), 'index.json');
+        const idxData = JSON.parse(fs.readFileSync(idxPath, 'utf8'));
+        for (const it of idxData) {
+            if (it.id === pOld.id || it.id === pFuture.id) {
+                it.createdAt = yesterdayIso;
+                it.updatedAt = yesterdayIso;
+            } else if (it.id === pToday.id) {
+                it.createdAt = todayIsoTs;
+                it.updatedAt = todayIsoTs;
+            }
+        }
+        fs.writeFileSync(idxPath, JSON.stringify(idxData, null, 2), 'utf8');
+
+        const scanRes = tplSvc.scanHistoricalEmptyRows({ nowMs: nowDate.getTime() });
+        assert.equal(scanRes.totalEmptyRows, 2, 'Scan must find ONLY the 2 historical empty rows in 1213');
+        assert.equal(scanRes.affectedProjects.length, 1);
+        assert.equal(scanRes.affectedProjects[0].id, pOld.id);
+        assert.equal(scanRes.protectedTodayCount, 2, 'Both today (1215) and future (1216) projects must be protected');
+
+        const cleanRes = tplSvc.cleanHistoricalEmptyRows({ nowMs: nowDate.getTime() });
+        assert.equal(cleanRes.cleanedRows, 2);
+        assert.equal(cleanRes.cleanedProjects, 1);
+        assert.equal(tplSvc.getLiveProject(pOld.id).projectData.tasks.length, 1, 'Valid task in 1213 must remain intact');
+        assert.equal(tplSvc.getLiveProject(pToday.id).projectData.tasks.length, 2, 'Today project empty rows must NOT be cleaned');
+        assert.equal(tplSvc.getLiveProject(pFuture.id).projectData.tasks.length, 1, 'Future project empty rows must NOT be cleaned');
+
+        // ── PART B: Cloud 历史记录 auto-prune local cache + ☁️ 云端同步工程 subfolder cleanup ──
+        const cloudRoot = tplSvc.createLiveProjectFolder('☁️ 云端同步工程', '');
+        const subKeep = tplSvc.createLiveProjectFolder('1215 · 活跃工程', cloudRoot.folder.id);
+        const subArch = tplSvc.createLiveProjectFolder('1212 · 已归档工程', cloudRoot.folder.id);
+        const userCopyFolder = tplSvc.createLiveProjectFolder('我的保留副本', '');
+
+        const urlKeep = 'https://drive.google.com/file/d/FILE_KEEP_001/view';
+        const urlArch = 'https://drive.google.com/file/d/FILE_ARCH_002/view';
+        const urlUnscanned = 'https://drive.google.com/file/d/FILE_OTHER_003/view';
+        const keyKeep = cloudHub.computeCloudProjectKey(urlKeep);
+        const keyArch = cloudHub.computeCloudProjectKey(urlArch);
+        const keyUnscanned = cloudHub.computeCloudProjectKey(urlUnscanned);
+
+        const projectsDir = cloudHub.getCloudProjectsCacheDir();
+        const matRoot = cloudHub.getCloudMaterialRootDir();
+        fs.mkdirSync(projectsDir, { recursive: true });
+        const jsonKeep = path.join(projectsDir, `${keyKeep}.json`);
+        const jsonArch = path.join(projectsDir, `${keyArch}.json`);
+        const jsonUnscanned = path.join(projectsDir, `${keyUnscanned}.json`);
+        const mediaArchDir = path.join(matRoot, 'media_arch_002');
+        fs.mkdirSync(mediaArchDir, { recursive: true });
+        fs.writeFileSync(path.join(mediaArchDir, 'clip.mp4'), Buffer.alloc(4096, 1));
+        fs.writeFileSync(jsonKeep, JSON.stringify({ name: '活跃工程', tasks: [] }));
+        fs.writeFileSync(jsonArch, JSON.stringify({ name: '已归档工程', tasks: [] }));
+        fs.writeFileSync(jsonUnscanned, JSON.stringify({ name: '其他目录工程', tasks: [] }));
+
+        const regPath = path.join(settingsSvc.getBackendDir(), 'cloud_projects_registry.json');
+        settingsSvc.writeJSON(regPath, {
+            version: 1,
+            items: {
+                [keyKeep]: { key: keyKeep, url: urlKeep, title: '活跃工程', date: '2026-12-15', discovery_root_id: 'ROOT_A', local_json_path: jsonKeep, json_size_bytes: 120 },
+                [keyArch]: { key: keyArch, url: urlArch, title: '已归档工程', date: '2026-12-12', discovery_root_id: 'ROOT_A', local_json_path: jsonArch, json_size_bytes: 120, media_cache_dir: mediaArchDir },
+                [keyUnscanned]: { key: keyUnscanned, url: urlUnscanned, title: '其他目录工程', date: '2026-12-11', discovery_root_id: 'ROOT_B', local_json_path: jsonUnscanned, json_size_bytes: 120 },
+            },
+        });
+
+        const liveKeep = tplSvc.saveLiveProject({ name: '活跃工程', folderId: subKeep.folder.id, projectData: { tasks: [], cloudMeta: { cloudKey: keyKeep, cloudUrl: urlKeep } } });
+        const liveArch = tplSvc.saveLiveProject({ name: '已归档工程', folderId: subArch.folder.id, projectData: { tasks: [], cloudMeta: { cloudKey: keyArch, cloudUrl: urlArch } } });
+        const liveUserCopy = tplSvc.saveLiveProject({ name: '已归档工程', folderId: userCopyFolder.folder.id, projectData: { tasks: [], copiedFromCloudMeta: { cloudKey: keyArch } } });
+
+        const pruned = cloudHub.pruneArchivedOrRemovedLocalCloudCaches({
+            scannedRootIds: new Set(['ROOT_A']),
+            activeProjects: [{ url: urlKeep, title: '活跃工程', discovery_root_id: 'ROOT_A' }],
+        });
+        assert.equal(pruned.count, 1, 'Only the archived project in scanned ROOT_A should be pruned');
+        assert.equal(pruned.entries[0].key, keyArch);
+        assert.ok(pruned.freed_bytes >= 4096, 'Freed bytes must include deleted media cache dir');
+        assert.equal(fs.existsSync(jsonArch), false, 'Archived cloud JSON must be deleted from disk');
+        assert.equal(fs.existsSync(mediaArchDir), false, 'Archived cloud media cache dir must be deleted from disk');
+        assert.equal(fs.existsSync(jsonKeep), true, 'Active cloud JSON must stay');
+        assert.equal(fs.existsSync(jsonUnscanned), true, 'Project from unscanned ROOT_B must NOT be falsely deleted');
+
+        const remainingIds = new Set(tplSvc.listLiveProjects().map(i => i.id));
+        assert.equal(remainingIds.has(liveArch.id), false, 'Archived item inside ☁️ 云端同步工程 must be removed');
+        assert.equal(remainingIds.has(liveKeep.id), true, 'Active item inside ☁️ 云端同步工程 must remain');
+        assert.equal(remainingIds.has(liveUserCopy.id), true, 'User copy outside ☁️ 云端同步工程 must NEVER be deleted');
+        const remainingFolderIds = new Set(tplSvc.readLiveProjectFolders().folders.map(f => f.id));
+        assert.equal(remainingFolderIds.has(subArch.folder.id), false, 'Emptied archived cloud subfolder must be cleaned');
+        assert.equal(remainingFolderIds.has(cloudRoot.folder.id), true, '☁️ 云端同步工程 root folder must remain');
+
+        // ── PART C: Frontend wiring for cloud subfolder isolation, anti-duplicate open, and 22:00 nightly prompt ──
+        const batchTableSrc = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
+        assert.ok(batchTableSrc.includes('async function _ensureCloudProjectSubfolder('), 'reels-batch-table.js must create dedicated subfolders inside ☁️ 云端同步工程');
+        assert.ok(batchTableSrc.includes('async function _tryOpenExistingCloudSubfolderWithoutRedownload('), 'reels-batch-table.js must support anti-duplicate direct open without re-download');
+        assert.ok(batchTableSrc.includes('function _handleCloudArchivedPrunedEntries('), 'reels-batch-table.js must sync pruned archived cloud projects in workspace');
+        assert.ok(batchTableSrc.includes('window.reelsInitNightlyEmptyRowCleanupScheduler = function()'), 'reels-batch-table.js must register 22:00 local nightly empty-row cleanup scheduler');
+
+        // Run frontend nightly scheduler logic inside VM sandbox (before 22:00 vs at 22:05 vs same-day repeat)
+        const lsMap = new Map();
+        const bodyChildren = [];
+        const makeEl = (tag) => {
+            const el = {
+                tagName: tag.toUpperCase(),
+                id: '',
+                innerHTML: '',
+                style: {},
+                listeners: {},
+                addEventListener(ev, fn) { this.listeners[ev] = fn; },
+                querySelector() { return null; },
+                remove() { const idx = bodyChildren.indexOf(el); if (idx >= 0) bodyChildren.splice(idx, 1); },
+            };
+            return el;
+        };
+        const sandbox = {
+            console,
+            Date,
+            Math,
+            JSON,
+            Set,
+            Map,
+            Array,
+            Object,
+            String,
+            Number,
+            Boolean,
+            RegExp,
+            Promise,
+            setTimeout: () => 0,
+            clearTimeout: () => {},
+            setInterval: () => 1,
+            clearInterval: () => {},
+            localStorage: {
+                getItem: k => (lsMap.has(k) ? lsMap.get(k) : null),
+                setItem: (k, v) => lsMap.set(k, String(v)),
+                removeItem: k => lsMap.delete(k),
+            },
+            document: {
+                body: { appendChild: (el) => bodyChildren.push(el) },
+                createElement: makeEl,
+                getElementById: (id) => bodyChildren.find(e => e.id === id) || null,
+                addEventListener: () => {},
+                querySelector: () => null,
+                querySelectorAll: () => [],
+            },
+            window: {},
+            addEventListener: () => {},
+            removeEventListener: () => {},
+            API_BASE: 'http://local',
+            apiFetch: async (url) => {
+                if (url.includes('scan-historical-empty-rows')) {
+                    return { ok: true, json: async () => ({ totalEmptyRows: 0, affectedProjects: [], protectedTodayCount: 1 }) };
+                }
+                if (url.includes('clean-historical-empty-rows')) {
+                    return { ok: true, json: async () => ({ cleanedRows: 0, cleanedProjects: 0 }) };
+                }
+                return { ok: true, json: async () => ({}) };
+            },
+            showToast: () => {},
+            _reelsState: { tasks: [] },
+        };
+        sandbox.window = sandbox;
+        vm.createContext(sandbox);
+        vm.runInContext(batchTableSrc, sandbox, { filename: 'src/reels-batch-table.js' });
+
+        // Seed 2 workspace tabs: active today tab (1 empty row, MUST be protected) + yesterday tab (2 empty rows, MUST be cleaned)
+        vm.runInContext(`
+            _batchTableState.activeTabId = 'tab_today';
+            _batchTableState.tabs = [
+                { id: 'tab_today', name: '1215 今日在做', updatedAt: ${JSON.stringify(todayIsoTs)}, tasks: [{ id: 't_ok', bgPath: 'a.mp4' }, { id: 't_empty', bgPath: '' }] },
+                { id: 'tab_old', name: '1213 旧标签', updatedAt: ${JSON.stringify(yesterdayIso)}, tasks: [{ id: 'o_ok', bgPath: 'b.mp4' }, { id: 'o_e1', bgPath: '' }, { id: 'o_e2', bgPath: '' }] },
+            ];
+        `, sandbox);
+
+        const before22 = await sandbox.window.reelsCheckNightlyEmptyRowCleanup({ nowDate: new Date(2026, 11, 15, 21, 59, 0) });
+        assert.equal(before22.skipped, true);
+        assert.equal(before22.reason, 'before_22_00');
+
+        const at22 = await sandbox.window.reelsCheckNightlyEmptyRowCleanup({ nowDate: new Date(2026, 11, 15, 22, 5, 0) });
+        assert.equal(at22.prompted, true, 'At 22:05 local time with historical empty rows, prompt must show');
+        assert.equal(at22.scan.workspaceEmptyRows, 2, 'Only yesterday tab empty rows must be counted');
+
+        const cleaned = await sandbox.window.reelsCleanHistoricalEmptyRows({ nowDate: new Date(2026, 11, 15, 22, 5, 0) });
+        assert.equal(cleaned.cleanedWorkspaceRows, 2);
+        const tabCounts = JSON.parse(vm.runInContext(`JSON.stringify(_batchTableState.tabs.map(t => ({ id: t.id, len: t.tasks.length })))`, sandbox));
+        assert.deepEqual(tabCounts, [
+            { id: 'tab_today', len: 2 }, // Today's empty row strictly preserved!
+            { id: 'tab_old', len: 1 },   // Yesterday's 2 empty rows cleaned, 1 valid kept!
+        ]);
+
+        const repeatSameNight = await sandbox.window.reelsCheckNightlyEmptyRowCleanup({ nowDate: new Date(2026, 11, 15, 22, 30, 0) });
+        assert.equal(repeatSameNight.skipped, true);
+        assert.equal(repeatSameNight.reason, 'already_handled_today');
+    } finally {
+        if (prevTestProfile === undefined) delete process.env.VIDEOKIT_TEST_PROFILE;
+        else process.env.VIDEOKIT_TEST_PROFILE = prevTestProfile;
+        if (prevDataDir === undefined) delete process.env.VIDEOKIT_DATA_DIR;
+        else process.env.VIDEOKIT_DATA_DIR = prevDataDir;
+        clearMod('electron/services/sharedProfile.js');
+        clearMod('electron/services/settings.js');
+        clearMod('electron/services/templates.js');
+        clearMod('electron/services/cloud-hub.js');
+        try { fs.rmSync(tmpProfile, { recursive: true, force: true }); } catch (_) {}
+    }
 });

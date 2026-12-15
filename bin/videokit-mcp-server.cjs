@@ -98,7 +98,7 @@ const MCP_TOOLS = [
     },
     {
         name: 'videokit_create_prayer_batch',
-        description: '一键制作 N 套（如 20 套）不重样祷告视频工程：支持 AI 助手直接传入编写好的差异化 customPrayers，或调用内置多模态看图写词；自动按画面明暗分配不撞色样式、轮换北美音色合成配音、执行 5 项自动质检，并自动推送到桌面端 VideoKit「🗂️ 工程项目 -> 🤖 AI助手交片待审」供用户预览墙审片。',
+        description: '一键制作 N 套（如 20 套）不重样祷告视频工程：支持 AI 助手直接传入编写好的差异化 customPrayers，或调用内置多模态看图写词；自动按画面明暗分配不撞色样式、轮换北美音色合成配音、执行 5 项自动质检，并自动推送到桌面端 VideoKit「🗂️ 工程项目 -> 🤖 AI助手交片待审」供用户预览墙审片。【默认署名】自动附带右上角「AI-Generated (Audio & Visuals)」+ 右下角「videokit」；使用 ElevenLabs 声音时自动附带左下角「elevenlabs.io」。',
         inputSchema: {
             type: 'object',
             properties: {
@@ -181,7 +181,7 @@ const MCP_TOOLS = [
     },
     {
         name: 'videokit_render_batch',
-        description: '将审核通过的工程（liveProjectId）按工程自身画幅（9:16 1080x1920 / 16:9 1920x1080 / 1:1 1080x1080 / 4:5 1080x1350）批量渲染导出为 MP4 成片（自动识别 NVIDIA GPU h264_nvenc 或 CPU 加速），并输出可直接回填 Google Sheets 的 CSV 与 JSON 任务清单。',
+        description: '将审核通过的工程（liveProjectId）按工程自身画幅（9:16 1080x1920 / 16:9 1920x1080 / 1:1 1080x1080 / 4:5 1080x1350）批量渲染导出为 MP4 成片（自动识别 NVIDIA GPU h264_nvenc 或 CPU 加速），并输出可直接回填 Google Sheets 的 CSV 与 JSON 任务清单。【AI部署默认署名】自动附带右上角「AI-Generated (Audio & Visuals)」+ 右下角「videokit」；检测到 ElevenLabs 声音时自动附加左下角「elevenlabs.io」。',
         inputSchema: {
             type: 'object',
             properties: {
@@ -194,7 +194,7 @@ const MCP_TOOLS = [
     },
     {
         name: 'videokit_create_multi_set_batch',
-        description: '多套智能拆装批产：指定要制作几套（setCount）以及每套多少个视频（videosPerSet），支持喂入现成音频文件夹（audioFolderPath）或现有工程（sourceLiveProjectId/sourceProjectPath）+ 多套素材目录；若某一套素材数量不足（例如第1套20个、第2套只有10个），第2套会自动循环补齐至20个，并按套同步至桌面端多个独立标签。',
+        description: '多套智能拆装批产：指定要制作几套（setCount）以及每套多少个视频（videosPerSet），支持喂入现成音频文件夹（audioFolderPath）或现有工程（sourceLiveProjectId/sourceProjectPath）+ 多套素材目录；若某一套素材数量不足（例如第1套20个、第2套只有10个），第2套会自动循环补齐至20个，并按套同步至桌面端多个独立标签。【默认署名】自动附带右上角「AI-Generated (Audio & Visuals)」+ 右下角「videokit」；含 ElevenLabs 声音自动附带「elevenlabs.io」。',
         inputSchema: {
             type: 'object',
             properties: {
@@ -249,12 +249,21 @@ const MCP_TOOLS = [
 /**
  * Convert an AI Director workspace task into `videokit-cli.cjs` headless task JSON schema.
  */
-function convertDirectorTaskToCliTaskJson(task, outMp4Path) {
+function convertDirectorTaskToCliTaskJson(task, outMp4Path, projWatermarks = null) {
     const pool = Array.isArray(task.bgClipPool)
         ? task.bgClipPool.map(c => (typeof c === 'string' ? c : c?.path)).filter(Boolean)
         : [];
     const targetW = Number(task.targetWidth || task._aiDirectorMeta?.targetWidth) || 1080;
     const targetH = Number(task.targetHeight || task._aiDirectorMeta?.targetHeight) || 1920;
+    const voiceProvider = task.voiceProvider || task._aiDirectorMeta?.voiceProvider || '';
+    const defaultWms = aiDirector.buildAiDeploymentWatermarks({
+        voiceProvider,
+        audioPath: task.audioPath || '',
+        voiceLabel: task._aiDirectorMeta?.voiceLabel || '',
+    });
+    const resolvedWatermarks = Array.isArray(projWatermarks) && projWatermarks.length > 0
+        ? projWatermarks
+        : defaultWms;
     const cliTask = {
         id: task.id || task.baseName || '0001',
         width: targetW,
@@ -264,11 +273,13 @@ function convertDirectorTaskToCliTaskJson(task, outMp4Path) {
         bgPath: task.bgPath || task.videoPath || pool[0] || '',
         ...(pool.length > 1 ? { bgClipPool: pool } : {}),
         ...(task.audioPath ? { audioPath: task.audioPath } : {}),
+        ...(voiceProvider ? { voiceProvider } : {}),
         ...(task.noVoiceDurationSec ? { duration: Number(task.noVoiceDurationSec) } : {}),
         segments: task.hideSubtitles ? [] : (Array.isArray(task.segments) ? task.segments : []),
         subtitle: task.subtitleStyle || {},
         ...(task._subtitlePreset ? { preset: task._subtitlePreset } : {}),
         overlays: Array.isArray(task.overlays) ? task.overlays : [],
+        watermarks: resolvedWatermarks,
         output: outMp4Path,
     };
     return cliTask;
@@ -343,6 +354,7 @@ async function executeMcpTool(name, args = {}) {
                 taskCount: res.taskCount,
                 voiceWarning: res.voiceWarning || undefined,
                 qaSummary: res.qaSummary,
+                watermarkNote: '已自动配置 AI 部署默认署名：右上角「AI-Generated (Audio & Visuals)」+ 右下角「videokit」（若含 ElevenLabs 声音自动附带左下角「elevenlabs.io」）。',
                 previewNote: '工程已同步至桌面端 VideoKit「🤖 AI制片导演 -> 外部AI助手交片」，用户可直接打开 20 宫格 9:16 效果预览墙审片或一键导出。',
                 items: res.tasks.map((t, i) => ({
                     slot: i + 1,
@@ -472,20 +484,28 @@ async function executeMcpTool(name, args = {}) {
             const tmpJsonDir = path.join(settingsService.getSecureTmpDir('mcp_render_tasks'), `job_${Date.now()}`);
             fs.mkdirSync(tmpJsonDir, { recursive: true });
 
+            const projWms = proj?.projectData?.watermarks || proj?.projectData?.tabs?.[0]?.watermarks || null;
             const renderResults = [];
             try {
                 for (let i = 0; i < targetTasks.length; i++) {
                     const t = targetTasks[i];
                     const safeBase = String(t.exportName || t.baseName || `prayer_${String(i + 1).padStart(2, '0')}`).replace(/[\\/:*?"<>|]/g, '_');
                     const outMp4 = path.join(outDir, `${safeBase}.mp4`);
-                    const cliJson = convertDirectorTaskToCliTaskJson(t, outMp4);
+                    const cliJson = convertDirectorTaskToCliTaskJson(t, outMp4, projWms);
                     const taskJsonFile = path.join(tmpJsonDir, `task_${String(i + 1).padStart(3, '0')}.json`);
                     fs.writeFileSync(taskJsonFile, JSON.stringify(cliJson, null, 2), 'utf8');
 
                     try {
-                        await cliMod.renderReelsTask(taskJsonFile, { output: outMp4, width: cliJson.width, height: cliJson.height }, true);
+                        const renderRes = await cliMod.renderReelsTask(taskJsonFile, { output: outMp4, width: cliJson.width, height: cliJson.height }, true);
                         t.outputPath = outMp4;
-                        renderResults.push({ slot: i + 1, ok: true, output: outMp4, width: cliJson.width, height: cliJson.height });
+                        renderResults.push({
+                            slot: i + 1,
+                            ok: true,
+                            output: outMp4,
+                            width: cliJson.width,
+                            height: cliJson.height,
+                            watermarks: renderRes?.watermarks || [],
+                        });
                     } catch (renderErr) {
                         renderResults.push({ slot: i + 1, ok: false, error: renderErr?.message || String(renderErr) });
                     }
@@ -500,6 +520,7 @@ async function executeMcpTool(name, args = {}) {
                 total: targetTasks.length,
                 succeeded: renderResults.filter(r => r.ok).length,
                 failed: renderResults.filter(r => !r.ok).length,
+                watermarkNote: 'AI部署导出默认已附带：右上角「AI-Generated (Audio & Visuals)」+ 右下角「videokit」（检测到 ElevenLabs 声音时已自动附加左下角「elevenlabs.io」）。',
                 csvManifestPath: manifest.csvPath,
                 jsonManifestPath: manifest.jsonPath,
                 results: renderResults,

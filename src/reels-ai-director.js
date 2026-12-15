@@ -476,6 +476,7 @@
                                    ${qa.autoFixed > 0 ? `<span class="vk-aidir-pill" style="background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;">🛡️ 亮景防撞色/时长自愈 ${qa.autoFixed} 条</span>` : ''}
                                    <span style="color:#94a3b8;">质检均分 <b>${qa.avgScore}</b> · 已勾选 <b>${selectedCount}</b> 条准备交付</span>`
                                 : '<span>👆 选择素材目录后点击「🎬 生成方案并出预览墙」，3 秒即可在下方一屏审阅 20 套差异化祷告词与真实 9:16 视觉效果</span>'}
+                            <span class="vk-aidir-pill" style="background:rgba(245,158,11,0.14);border:1px solid rgba(251,191,36,0.42);color:#fde68a;" title="AI 部署导出与交付工程默认附带小署名，使用 ElevenLabs 配音时自动加注 elevenlabs.io">🏷️ 默认署名: 右上 AI-Generated (Audio &amp; Visuals) · 右下 videokit${_aidState.voiceProvider === 'elevenlabs' ? ' · 左下 elevenlabs.io' : '（ElevenLabs自动加 elevenlabs.io）'}</span>
                         </div>
                         ${_aidState.tasks.length > 0 ? `
                             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">

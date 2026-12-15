@@ -138,6 +138,18 @@ assert len(segs) >= 2
 joined = " ".join(s["text"] for s in segs)
 assert "🚒💔" in joined and "Amen." in joined
 assert segs[0]["start"] >= 0 and segs[-1]["end"] <= 3.05
+
+# 5b) AI deployment default watermarks + ElevenLabs auto-detection in videokit_cli.py & run_tasks.py
+wms_default = videokit_cli.build_ai_deploy_watermarks(uses_elevenlabs=False)
+assert any(w["text"] == "AI-Generated (Audio & Visuals)" and w["position"] == "top-right" for w in wms_default)
+assert any(w["text"] == "videokit" and w["position"] == "bottom-right" for w in wms_default)
+assert not any("elevenlabs" in w["text"].lower() for w in wms_default)
+wms_el = videokit_cli.build_ai_deploy_watermarks(uses_elevenlabs=True)
+assert any(w["text"] == "elevenlabs.io" and w["position"] == "bottom-left" for w in wms_el)
+assert videokit_cli.detect_elevenlabs_audio(audio_path="C:/Downloads/ElevenLabs_Pro/voice.mp3") is True
+assert videokit_cli.detect_elevenlabs_audio(audio_path="C:/Downloads/edge_voice.mp3") is False
+assert run_tasks.detect_row_uses_elevenlabs(["T1", "ElevenLabs"], {"任务编号": 1, "配音来源": 2}) is True
+assert run_tasks.detect_row_uses_elevenlabs(["T1", "Edge"], {"任务编号": 1, "配音来源": 2}) is False
 print("PYTHON_CLOUD_CHECKS_OK")
 `,
         ],
@@ -181,6 +193,32 @@ print("PYTHON_CLOUD_CHECKS_OK")
         assert.equal(resultJson.status, 'ok');
         assert.equal(resultJson.dry_run, true);
         assert.equal(resultJson.duration, 12);
+        assert.ok(Array.isArray(resultJson.watermarks) && resultJson.watermarks.includes('AI-Generated (Audio & Visuals) [top-right]'));
+        assert.ok(resultJson.watermarks.includes('videokit [bottom-right]'));
+        assert.equal(resultJson.uses_elevenlabs, false);
+
+        // 7) End-to-end dry-run with --elevenlabs flag adds elevenlabs.io (bottom-left)
+        const elDryRes = spawnSync(
+            pyBin,
+            [
+                path.join(ROOT, 'videokit_cli.py'),
+                '--assets', bgImgPath,
+                '--style', 'sc-24',
+                '--text', 'God bless your family tonight.',
+                '--output', path.join(tmpDir, 'quote_el.mp4'),
+                '--vcodec', 'libx264',
+                '--preset', 'veryfast',
+                '--no-voice-duration', '10',
+                '--elevenlabs',
+                '--dry-run',
+            ],
+            { cwd: ROOT, encoding: 'utf8', timeout: 30000 }
+        );
+        assert.equal(elDryRes.status, 0, `videokit_cli.py --elevenlabs dry-run failed: ${elDryRes.stderr || elDryRes.stdout}`);
+        const elLines = elDryRes.stdout.trim().split(/\r?\n/).filter(Boolean);
+        const elJson = JSON.parse(elLines[elLines.length - 1]);
+        assert.equal(elJson.uses_elevenlabs, true);
+        assert.ok(elJson.watermarks.includes('elevenlabs.io [bottom-left]'));
     } finally {
         try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {}
     }

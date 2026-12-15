@@ -175,11 +175,13 @@ const ROP_TEXTCARD_DEFAULT_TRANSFORM = {
 };
 
 class ReelsOverlayPanel {
-    constructor(containerEl, videoCanvas) {
+    constructor(containerEl, videoCanvas, options = {}) {
         this.container = containerEl;
         this.videoCanvas = videoCanvas;
         this._selectedOv = null;
         this._renderRaf = null;
+        this._viewMode = (options?.viewMode === 'scroll' || options?.viewMode === 'card') ? options.viewMode : 'all';
+        this._pendingSelectOnModeSwitch = null;
         this._init();
     }
 
@@ -245,7 +247,15 @@ class ReelsOverlayPanel {
 
     _init() {
         this.container.innerHTML = `
-        <div class="rop-panel">
+        <div class="rop-panel" data-view-mode="${this._viewMode}">
+            <!-- 分栏模式识别条（滚动字幕 ↔ 卡片与小话严格分离；嵌入模态框 all 模式自动隐藏） -->
+            <div id="rop-mode-banner" class="rop-mode-banner" style="display:none;">
+                <div class="rop-mode-banner-text">
+                    <span id="rop-mode-banner-title" class="rop-mode-banner-title">🃏 卡片与小话</span>
+                    <span id="rop-mode-banner-desc" class="rop-mode-banner-desc">专注祷告词卡片、小话卡片、蒙版与媒体覆层</span>
+                </div>
+                <button type="button" id="rop-other-view-pill" class="rop-other-view-pill" style="display:none;" title="切换到另一栏查看本任务已有的对应图层"></button>
+            </div>
             <!-- 覆层组预设 (多层) -->
             <div class="rop-section">
                 <div class="rop-group">
@@ -258,7 +268,7 @@ class ReelsOverlayPanel {
                             <option value="all">🌐 全部标签页 (所有队列)</option>
                         </select>
                     </div>
-                    <div class="rop-group-title">覆层组预设</div>
+                    <div class="rop-group-title" id="rop-preset-group-title">覆层组预设</div>
                     <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
                         <select id="rop-group-preset-select" class="rop-select" style="flex:1;min-width:110px;"></select>
                         <div style="display:flex;gap:4px;flex-shrink:0;">
@@ -289,18 +299,20 @@ class ReelsOverlayPanel {
             <div class="rop-section">
                 <div class="rop-header">
                     <div style="display:flex;justify-content:space-between;align-items:center;">
-                        <span>覆层列表</span>
+                        <span id="rop-layer-list-title">覆层列表</span>
                     </div>
                     <div class="rop-header-actions">
-                        <button class="btn btn-secondary rop-btn" id="rop-add-text" title="添加文本覆层">+ 文本</button>
-                        <button class="btn btn-secondary rop-btn" id="rop-add-textcard" title="添加文字卡片" style="background:#FFD700;color:#000;">+ 文字卡片</button>
+                        <button class="btn btn-secondary rop-btn" id="rop-add-textcard" title="添加祷告词文字卡片（标题 + 正文 + 结尾）" style="background:#FFD700;color:#000;font-weight:700;">+ 🙏 祷告词卡片</button>
+                        <button class="btn btn-secondary rop-btn" id="rop-add-xiaohua-card" title="一键添加爆款小话卡片（单句奶油白连体胶囊 + 重点词自动变色，支持卡片模板与批量表）" style="background:linear-gradient(135deg,#fde68a,#f59e0b);color:#1e1b18;font-weight:700;">+ 💬 小话卡片</button>
+                        <button class="btn btn-secondary rop-btn" id="rop-add-text" title="添加普通文本覆层">+ 文本</button>
                         <button class="btn btn-secondary rop-btn" id="rop-add-solidmask" title="添加纯色蒙版" style="background:#4CAF50;color:#fff;">+ 纯色蒙版</button>
                         <button class="btn btn-secondary rop-btn" id="rop-add-image" title="添加图片/视频/动图覆层">+ 媒体</button>
                         <button class="btn btn-secondary rop-btn" id="rop-media-library" title="打开固定覆层素材库" style="padding:2px 6px;">📂 素材</button>
-                        <button class="btn btn-secondary rop-btn" id="rop-add-scroll" title="添加滚动字幕" style="background:#FF6B35;color:#fff;">+ 滚动字幕</button>
-                        <button class="btn btn-secondary rop-btn" id="rop-add-decor" title="添加边缘点缀 / 圣诞装饰 / 发光星星 / 复古画框图层" style="background:linear-gradient(135deg,#dc2626,#d97706);color:#fff;font-weight:700;border:1px solid #fde68a;">+ ✨ 点缀图层</button>
+                        <button class="btn btn-secondary rop-btn" id="rop-add-scroll" title="添加滚动字幕（可在参数中勾选“固定显示”做小话）" style="background:#FF6B35;color:#fff;font-weight:700;">+ 滚动字幕</button>
+                        <button type="button" class="btn btn-secondary rop-btn" id="rop-scroll-quick-library-btn" title="打开 300+ 滚动字幕样式可视化预览库（若当前无滚动图层将自动新建）" style="display:none;background:linear-gradient(135deg,#ea580c,#f59e0b);color:#fff;font-weight:700;">🎨 滚动样式库</button>
+                        <button class="btn btn-secondary rop-btn" id="rop-add-decor" title="添加边缘点缀 / 圣诞装饰 / 发光星星 / 复古画框图层" style="display:none;background:linear-gradient(135deg,#dc2626,#d97706);color:#fff;font-weight:700;border:1px solid #fde68a;">+ ✨ 点缀图层</button>
                     </div>
-                    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px;align-items:center;">
+                    <div id="rop-dove-quick-bar" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px;align-items:center;">
                         <button type="button" class="btn btn-secondary rop-btn rop-builtin-dove-btn" data-dove-preset="dove_envelope_hover" title="FB Reel 1350050363840120 同款：叼红丝带信封白鸽从左上角弧线俯冲飞入并无限自然悬停振翅" style="padding:2px 7px;font-size:10.5px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.48);color:#e0f2fe;font-weight:600;">🕊️ 飞入信鸽GIF(FB同款)</button>
                         <button type="button" class="btn btn-secondary rop-btn rop-builtin-dove-btn" data-dove-preset="dove_pure_hover" title="纯净写实白鸽（无信封）从左上角弧线俯冲飞入并无限自然悬停振翅" style="padding:2px 7px;font-size:10.5px;background:rgba(148,163,184,0.16);border:1px solid rgba(203,213,225,0.4);color:#f1f5f9;">🕊️ 纯净飞入白鸽GIF</button>
                         <button type="button" class="btn btn-secondary rop-btn rop-builtin-dove-btn" data-dove-preset="dove_envelope_flyin_9s" title="直接插入内置 9 秒完整左上角飞入+悬停透明 GIF 文件" style="padding:2px 7px;font-size:10.5px;">🎬 9秒直出飞入GIF</button>
@@ -3159,6 +3171,112 @@ class ReelsOverlayPanel {
         this._setupCollapsibleGroups();
         this._enhanceColorInputs();
         this._bindEvents();
+        this._applyViewModeUI();
+    }
+
+    getViewMode() {
+        return this._viewMode || 'all';
+    }
+
+    _isManagedOverlay(ov) {
+        return Boolean(
+            ov
+            && ov.type !== 'decor'
+            && ov.type !== 'sticker'
+            && !ov.is_phone_cta
+            && !ov.is_intro_countdown
+            && ov.type !== 'intro_countdown'
+            && ov._branch_kind !== 'xiaohua'
+            && ov._branch_kind !== 'reels_prayer'
+        );
+    }
+
+    _isOverlayInView(ov, mode = this._viewMode) {
+        if (!this._isManagedOverlay(ov)) return false;
+        if (mode === 'scroll') return ov.type === 'scroll';
+        if (mode === 'card') return ov.type !== 'scroll';
+        return true;
+    }
+
+    _applyViewModeUI() {
+        const mode = this.getViewMode();
+        const panelEl = this.container?.querySelector('.rop-panel');
+        if (panelEl) panelEl.dataset.viewMode = mode;
+
+        const isScroll = mode === 'scroll';
+        const isCard = mode === 'card';
+        const isSplit = isScroll || isCard;
+
+        const banner = this.container?.querySelector('#rop-mode-banner');
+        if (banner) banner.style.display = isSplit ? 'flex' : 'none';
+        const bannerTitle = this.container?.querySelector('#rop-mode-banner-title');
+        const bannerDesc = this.container?.querySelector('#rop-mode-banner-desc');
+        if (bannerTitle && bannerDesc) {
+            if (isScroll) {
+                bannerTitle.textContent = '📜 滚动字幕';
+                bannerDesc.textContent = '滚动祷告 · 固定显示小话 · 300+ 滚动样式';
+            } else if (isCard) {
+                bannerTitle.textContent = '🃏 卡片与小话';
+                bannerDesc.textContent = '祷告词卡片 · 小话卡片 · 蒙版与图文覆层';
+            }
+        }
+
+        const presetTitle = this.container?.querySelector('#rop-preset-group-title');
+        if (presetTitle) {
+            presetTitle.textContent = isScroll ? '滚动字幕组预设' : (isCard ? '卡片与小话组预设' : '覆层组预设');
+        }
+        const listTitle = this.container?.querySelector('#rop-layer-list-title');
+        if (listTitle) {
+            listTitle.textContent = isScroll ? '滚动字幕列表' : (isCard ? '祷告词卡片 / 小话 / 覆层列表' : '覆层列表');
+        }
+        const galleryBtn = this.container?.querySelector('#rop-group-preset-gallery');
+        if (galleryBtn) {
+            galleryBtn.title = isScroll ? '打开滚动字幕预设库（默认筛选滚动类预设）' : '打开卡片与覆层可视化预设库';
+        }
+
+        const showEl = (sel, visible, displayVal = '') => {
+            const el = this.container?.querySelector(sel);
+            if (el) el.style.display = visible ? displayVal : 'none';
+        };
+        const showCardTools = !isScroll;
+        const showScrollTools = !isCard;
+
+        showEl('#rop-add-textcard', showCardTools);
+        showEl('#rop-add-xiaohua-card', showCardTools);
+        showEl('#rop-add-text', showCardTools);
+        showEl('#rop-add-solidmask', showCardTools);
+        showEl('#rop-add-image', showCardTools);
+        showEl('#rop-media-library', showCardTools);
+        showEl('#rop-dove-quick-bar', showCardTools, 'flex');
+
+        showEl('#rop-add-scroll', showScrollTools);
+        showEl('#rop-scroll-quick-library-btn', isScroll);
+        showEl('#rop-add-decor', false);
+    }
+
+    setViewMode(mode, opts = {}) {
+        const nextMode = (mode === 'scroll' || mode === 'card') ? mode : 'all';
+        this._viewMode = nextMode;
+        this._applyViewModeUI();
+
+        if (!opts?.skipAutoSelect && !this._pendingSelectOnModeSwitch) {
+            const rawOverlays = this.videoCanvas?.getOrderedOverlays?.() || this.videoCanvas?.overlayMgr?.overlays || [];
+            const matching = rawOverlays.filter(ov => this._isOverlayInView(ov, nextMode));
+            if (!this._selectedOv || !this._isOverlayInView(this._selectedOv, nextMode)) {
+                if (matching.length > 0) {
+                    const preferred = nextMode === 'card'
+                        ? (matching.slice().reverse().find(o => o.type === 'textcard') || matching[matching.length - 1])
+                        : matching[matching.length - 1];
+                    this.selectOverlay(preferred, { allowAutoSwitch: false });
+                    return;
+                }
+                if (this._selectedOv) {
+                    this.deselectOverlay({ keepCanvasSelection: true });
+                    return;
+                }
+            }
+        }
+        this._refreshList();
     }
 
     _normalizeHexColor(value) {
@@ -3535,11 +3653,36 @@ class ReelsOverlayPanel {
         // 添加覆层
         this.container.querySelector('#rop-add-text').addEventListener('click', () => this._addTextOverlay());
         this.container.querySelector('#rop-add-textcard').addEventListener('click', () => this._addTextCardOverlay());
+        this.container.querySelector('#rop-add-xiaohua-card')?.addEventListener('click', () => this._addXiaohuaCardOverlay());
         this.container.querySelector('#rop-add-phone-cta')?.addEventListener('click', () => this._addPhoneCtaOverlay());
         this.container.querySelector('#rop-add-solidmask')?.addEventListener('click', () => this._addSolidMaskOverlay());
         this.container.querySelector('#rop-add-image').addEventListener('click', () => this._addImageOverlay());
         this.container.querySelector('#rop-media-library').addEventListener('click', () => this._openMediaLibrary());
         this.container.querySelector('#rop-add-scroll').addEventListener('click', () => this._addScrollOverlay());
+        this.container.querySelector('#rop-scroll-quick-library-btn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const raw = this.videoCanvas?.overlayMgr?.overlays || [];
+            let targetScroll = (this._selectedOv && this._selectedOv.type === 'scroll')
+                ? this._selectedOv
+                : raw.find(o => o && o.type === 'scroll');
+            if (!targetScroll) {
+                this._addScrollOverlay();
+                targetScroll = this._selectedOv;
+            } else if (this._selectedOv?.id !== targetScroll.id) {
+                this.selectOverlay(targetScroll, { allowAutoSwitch: false });
+            }
+            if (targetScroll && typeof this._openScrollStylePresetPicker === 'function') {
+                this._openScrollStylePresetPicker(e.currentTarget);
+            }
+        });
+        this.container.querySelector('#rop-other-view-pill')?.addEventListener('click', () => {
+            const targetTab = this._viewMode === 'scroll' ? 'overlay' : 'scroll';
+            if (typeof window !== 'undefined' && typeof window.reelsInspectorSwitch === 'function') {
+                window.reelsInspectorSwitch(targetTab);
+            } else {
+                this.setViewMode(targetTab === 'scroll' ? 'scroll' : 'card');
+            }
+        });
         this.container.querySelector('#rop-add-intro')?.addEventListener('click', () => this._addIntroCountdownOverlay());
         this.container.querySelector('#rop-add-decor')?.addEventListener('click', () => this._addDecorOverlay());
         this.container.querySelector('#rop-add-sticker')?.addEventListener('click', () => this._addStickerOverlay());
@@ -3626,7 +3769,10 @@ class ReelsOverlayPanel {
         this.container.querySelector('#rop-group-preset-save')?.addEventListener('click', () => this._saveOverlayGroupPreset());
         this.container.querySelector('#rop-group-preset-load')?.addEventListener('click', () => this._loadOverlayGroupPreset());
         this.container.querySelector('#rop-group-preset-append')?.addEventListener('click', () => this._loadOverlayGroupPreset('merge'));
-        this.container.querySelector('#rop-group-preset-gallery')?.addEventListener('click', () => this._showPresetGallery());
+        this.container.querySelector('#rop-group-preset-gallery')?.addEventListener('click', () => {
+            const defaultFilter = this._viewMode === 'scroll' ? 'cat-scroll' : 'all';
+            this._showPresetGallery(null, false, defaultFilter);
+        });
         this.container.querySelector('#rop-group-preset-del')?.addEventListener('click', () => this._deleteOverlayGroupPreset());
         this.container.querySelector('#rop-group-preset-rename')?.addEventListener('click', () => this._renameOverlayGroupPreset());
         this.container.querySelector('#rop-group-preset-import')?.addEventListener('click', () => this._importOverlayGroupPresets());
@@ -4730,11 +4876,11 @@ class ReelsOverlayPanel {
         if (openDedicatedDecorBtn) {
             openDedicatedDecorBtn.addEventListener('click', (e) => {
                 e.preventDefault();
-                const tabBtn = document.querySelector('.inspector-tab[data-tab="decor"]');
-                if (tabBtn && typeof window.reelsInspectorSwitch === 'function') {
-                    window.reelsInspectorSwitch('decor', tabBtn);
-                } else if (tabBtn) {
-                    tabBtn.click();
+                if (typeof window.reelsInspectorSwitch === 'function') {
+                    window.reelsInspectorSwitch('decor');
+                } else {
+                    const tabBtn = document.querySelector('.inspector-tab[data-tab="decor"], .inspector-subtab[data-tab="decor"], .inspector-tab[data-tab="decor_sticker"]');
+                    if (tabBtn) tabBtn.click();
                 }
             });
         }
@@ -5938,6 +6084,64 @@ class ReelsOverlayPanel {
         this.selectOverlay(ov);
     }
 
+    _addXiaohuaCardOverlay() {
+        const ReelsOverlay = window.ReelsOverlay;
+        if (!ReelsOverlay) return;
+        const ov = ReelsOverlay.createTextCardOverlay({
+            title_text: '',
+            body_text: 'Stop scrolling right now.\nGod saw your silent tears\nand your breakthrough\nis arriving today. Amen.',
+            footer_text: '',
+            x: 60,
+            y: 1080,
+            w: 960,
+            h: 0,
+            rotation: 0,
+            opacity: 255,
+            start: 0,
+            end: 9999,
+            body_font_family: 'Inter',
+            body_fontsize: 58,
+            body_font_weight: 800,
+            body_bold: true,
+            body_color: '#111111',
+            body_align: 'center',
+            body_valign: 'top',
+            body_line_spacing: 12,
+            body_bg_enabled: true,
+            body_bg_mode: 'inline-joined',
+            body_bg_color: '#EFECE6',
+            body_bg_opacity: 96,
+            body_bg_radius: 22,
+            body_bg_pad_h: 26,
+            body_bg_pad_top: 14,
+            body_bg_pad_bottom: 14,
+            independent_effects: true,
+            body_stroke_width: 0,
+            body_shadow_blur: 0,
+            auto_fit: true,
+            auto_center_v: false,
+            padding_top: 16,
+            padding_bottom: 16,
+            padding_left: 20,
+            padding_right: 20,
+            auto_color_rules: [{
+                type: 'keyword',
+                keywords: ['God', 'Jesus', 'Lord', 'Christ', 'Holy Spirit', 'Amen'],
+                color: '#8B1A1A',
+                bold: true,
+                case_sensitive: false,
+            }],
+            anim_in_type: 'fade',
+            anim_in_duration: 0.25,
+        });
+        ov.name = '小话卡片';
+        ov.card_enabled = false;
+        ov.auto_color_targets = ['body'];
+        if (this.videoCanvas) this.videoCanvas.addOverlay(ov);
+        this._refreshList();
+        this.selectOverlay(ov);
+    }
+
     _addSolidMaskOverlay() {
         const ReelsOverlay = window.ReelsOverlay;
         if (!ReelsOverlay) return;
@@ -6258,10 +6462,10 @@ class ReelsOverlayPanel {
     }
 
     _addIntroCountdownOverlay(presetId = 'xmas_cp01') {
-        const hasIntroTab = typeof document !== 'undefined' && Boolean(document.querySelector('.inspector-tab[data-tab="intro"]'));
+        const hasIntroTab = typeof document !== 'undefined' && Boolean(document.querySelector('.inspector-tab[data-tab="intro"], .inspector-tab[data-tab="intro_bgm"], .inspector-subtab[data-tab="intro"]'));
         const targetTab = hasIntroTab ? 'intro' : 'decor';
         if (typeof window.reelsInspectorSwitch === 'function') {
-            window.reelsInspectorSwitch(targetTab, document.querySelector(`.inspector-tab[data-tab="${targetTab}"]`));
+            window.reelsInspectorSwitch(targetTab);
         } else if (typeof window.switchReelsInspectorTab === 'function') {
             window.switchReelsInspectorTab(targetTab);
         }
@@ -7055,9 +7259,35 @@ class ReelsOverlayPanel {
         // getOrderedOverlays 会返回底到顶的普通覆层；列表反转后仍保持“顶层在最上”。
         // 点缀(decor)、画面小图标(sticker)、开场效果(intro_countdown)、邀约电话(is_phone_cta)以及小话视频(xiaohua)/Reels祷告卡(reels_prayer)已在顶部各自独立标签页管理，不混入覆层列表。
         const rawOverlays = this.videoCanvas.getOrderedOverlays?.() || this.videoCanvas.overlayMgr.overlays || [];
-        const overlays = rawOverlays.filter(ov => ov && ov.type !== 'decor' && ov.type !== 'sticker' && !ov.is_phone_cta && !ov.is_intro_countdown && ov.type !== 'intro_countdown' && ov._branch_kind !== 'xiaohua' && ov._branch_kind !== 'reels_prayer');
+        const mode = this.getViewMode();
+        const overlays = rawOverlays.filter(ov => this._isOverlayInView(ov, mode));
+
+        // 跨栏图层计数提示（让用户在“卡片与小话”和“滚动字幕”之间一眼看到另一栏是否已有图层，点击直达）
+        const otherPill = this.container.querySelector('#rop-other-view-pill');
+        if (otherPill) {
+            if (mode === 'scroll' || mode === 'card') {
+                const otherMode = mode === 'scroll' ? 'card' : 'scroll';
+                const otherCount = rawOverlays.filter(ov => this._isOverlayInView(ov, otherMode)).length;
+                if (otherCount > 0) {
+                    otherPill.style.display = 'inline-flex';
+                    otherPill.textContent = otherMode === 'scroll'
+                        ? `📜 另有 ${otherCount} 个滚动 ↗`
+                        : `🃏 另有 ${otherCount} 个卡片 ↗`;
+                } else {
+                    otherPill.style.display = 'none';
+                }
+            } else {
+                otherPill.style.display = 'none';
+            }
+        }
+
         if (overlays.length === 0) {
-            list.innerHTML = '<div class="rop-empty">暂无覆层，点击上方按钮添加</div>';
+            const emptyHint = mode === 'scroll'
+                ? '暂无滚动字幕，点击上方「+ 滚动字幕」或「🎨 滚动样式库」添加'
+                : (mode === 'card'
+                    ? '暂无祷告词卡片或小话，点击上方「+ 🙏 祷告词卡片」或「+ 💬 小话卡片」添加'
+                    : '暂无滚动字幕或覆层，点击上方按钮添加');
+            list.innerHTML = `<div class="rop-empty">${emptyHint}</div>`;
             return;
         }
 
@@ -7284,7 +7514,7 @@ class ReelsOverlayPanel {
         }
     }
 
-    selectOverlay(ov) {
+    selectOverlay(ov, opts = {}) {
         this._flushPendingScopeSync();
         if (!ov || typeof ov !== 'object') {
             this.deselectOverlay();
@@ -7306,6 +7536,24 @@ class ReelsOverlayPanel {
             }
             ov._selected = true;
             return;
+        }
+        // 分栏自动跟随：在“滚动字幕”与“卡片与小话”分离视图下，选中另一类图层时自动切到对应视图/分栏
+        if (this._viewMode === 'scroll' || this._viewMode === 'card') {
+            const targetMode = ov.type === 'scroll' ? 'scroll' : 'card';
+            if (targetMode !== this._viewMode && opts.allowAutoSwitch !== false) {
+                const activeTab = typeof window !== 'undefined' ? window._reelsInspectorActiveTab : null;
+                if (typeof window !== 'undefined' && typeof window.reelsInspectorSwitch === 'function'
+                    && (opts.forceSwitchTab || activeTab === 'scroll' || activeTab === 'overlay')) {
+                    this._pendingSelectOnModeSwitch = ov;
+                    try {
+                        window.reelsInspectorSwitch(targetMode === 'scroll' ? 'scroll' : 'overlay');
+                    } finally {
+                        this._pendingSelectOnModeSwitch = null;
+                    }
+                } else {
+                    this.setViewMode(targetMode, { skipAutoSelect: true });
+                }
+            }
         }
         // 清除之前选中的标记
         if (this._selectedOv) {
@@ -12633,10 +12881,16 @@ class ReelsOverlayPanel {
             }
 
             this._applyPresetLayersToScopeTasks(name, layers, { loadMode: 'merge', textMode: 'keep' });
-            this._selectedOv = newlyAdded.find(o => o && o.type !== 'decor' && !o.is_phone_cta && !o.is_intro_countdown && o.type !== 'intro_countdown')
+            const nextMergeTarget = newlyAdded.find(o => this._isOverlayInView(o))
+                || newlyAdded.find(o => this._isManagedOverlay(o))
                 || newlyAdded[0] || mgr.overlays[0] || null;
-            this._refreshList();
-            if (this._selectedOv) this._syncFromOverlay(this._selectedOv);
+            if (nextMergeTarget && this._isManagedOverlay(nextMergeTarget)) {
+                this.selectOverlay(nextMergeTarget);
+            } else {
+                this._selectedOv = nextMergeTarget;
+                this._refreshList();
+                if (this._selectedOv) this._syncFromOverlay(this._selectedOv);
+            }
             try { window._reelsState?.decorPanel?.refresh?.(); } catch (_) {}
             try {
                 if (typeof window._applyPreviewLoopMode === 'function') window._applyPreviewLoopMode();
@@ -12790,11 +13044,17 @@ class ReelsOverlayPanel {
         }
 
         this._applyPresetLayersToScopeTasks(name, layers, { loadMode: 'replace', textMode: 'keep' });
-        // Refresh UI
-        this._selectedOv = mgr.overlays.find(o => o && o.type !== 'decor' && !o.is_phone_cta && !o.is_intro_countdown && o.type !== 'intro_countdown')
+        // Refresh UI（优先选中当前视图对应图层；若整套预设属于另一栏则自动跳转展示）
+        const nextReplaceTarget = mgr.overlays.find(o => this._isOverlayInView(o))
+            || mgr.overlays.find(o => this._isManagedOverlay(o))
             || mgr.overlays[0] || null;
-        this._refreshList();
-        if (this._selectedOv) this._syncFromOverlay(this._selectedOv);
+        if (nextReplaceTarget && this._isManagedOverlay(nextReplaceTarget)) {
+            this.selectOverlay(nextReplaceTarget);
+        } else {
+            this._selectedOv = nextReplaceTarget;
+            this._refreshList();
+            if (this._selectedOv) this._syncFromOverlay(this._selectedOv);
+        }
         try { window._reelsState?.decorPanel?.refresh?.(); } catch (_) {}
         try {
             if (typeof window._applyPreviewLoopMode === 'function') window._applyPreviewLoopMode();
@@ -15586,7 +15846,10 @@ function _buildScopeCardHtml({
     return `
         <div class="rdp-layer-card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-                <div style="font-weight:800;font-size:12px;color:var(--vk-amber-fg);white-space:nowrap;">${titleText}</div>
+                <div style="display:flex;align-items:center;gap:5px;min-width:0;">
+                    <span style="font-weight:800;font-size:12px;color:var(--vk-amber-fg);white-space:nowrap;">${titleText}</span>
+                    <span id="${badgeId}" style="font-size:10px;padding:1px 6px;border-radius:999px;background:var(--vk-emerald-bg);color:var(--vk-emerald-fg);border:1px solid var(--vk-emerald-border);white-space:nowrap;">📂 队列同步</span>
+                </div>
                 <div style="display:flex;align-items:center;gap:4px;">
                     <span style="font-size:10.5px;color:var(--text-secondary);white-space:nowrap;">范围:</span>
                     <select id="${scopeId}" class="rop-select" style="width:auto;padding:2px 5px;font-size:10.5px;">
@@ -15601,10 +15864,9 @@ function _buildScopeCardHtml({
                     </label>
                 </div>
             </div>
-            <div class="rdp-scope-quick-bar" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
-                <button type="button" id="${pageBtnId}" class="rop-btn rdp-scope-btn" style="flex:1;min-width:0;padding:3px 6px;font-size:10.5px;border-radius:6px;cursor:pointer;white-space:nowrap;" title="${pageTitle}">📄 仅应用本页</button>
-                <button type="button" id="${tabBtnId}" class="rop-btn rdp-scope-btn" style="flex:1;min-width:0;padding:3px 6px;font-size:10.5px;border-radius:6px;cursor:pointer;white-space:nowrap;" title="${tabTitle}">📑 应用本标签页</button>
-                <span id="${badgeId}" style="font-size:10px;padding:2px 6px;border-radius:999px;background:var(--vk-emerald-bg);color:var(--vk-emerald-fg);border:1px solid var(--vk-emerald-border);white-space:nowrap;">📂 队列同步</span>
+            <div class="rdp-scope-quick-bar" style="display:none;">
+                <button type="button" id="${pageBtnId}" class="rop-btn rdp-scope-btn" title="${pageTitle}">📄 仅应用本页</button>
+                <button type="button" id="${tabBtnId}" class="rop-btn rdp-scope-btn" title="${tabTitle}">📑 应用本标签页</button>
             </div>
             ${extraHtml}
         </div>
@@ -16329,6 +16591,13 @@ function _bindIntroCardEventsOnPanel(panel) {
             }
         });
     }
+
+    q('#rdp-intro-open-drawer-btn')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (window.ReelsEffectDrawer && typeof window.ReelsEffectDrawer.open === 'function') {
+            window.ReelsEffectDrawer.open('intro');
+        }
+    });
 
     q('#rdp-intro-preview-btn')?.addEventListener('click', (e) => {
         e.preventDefault();
@@ -17407,13 +17676,20 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
                     <span class="rop-acc-badge" id="rdp-acc-intro-badge">${visibleIntroEntries.length}款 · 自动延后朗读</span>
                 </summary>
                 <div class="rop-scroll-subacc-body" style="display:flex;flex-direction:column;gap:7px;">
-                    <div class="rdp-intro-search-wrap">
-                        <input type="text" id="rdp-intro-search" class="rdp-intro-search-input" placeholder="🔍 搜索开场（如：镂空 / 黑场 / 鸽子 / 2027 / 圣光）">
-                        <button type="button" id="rdp-intro-search-clear" class="rdp-intro-search-clear" title="清空搜索" style="display:none;">✕</button>
-                    </div>
-                    <div id="rdp-intro-cat-bar" class="rdp-intro-cat-bar">${introCatBarHtml}</div>
-                    <div id="rdp-intro-preset-grid" class="rdp-intro-preset-grid">${introPresetButtonsHtml}</div>
-                    <div id="rdp-intro-empty-hint" class="rdp-intro-empty-hint" style="display:none;">未找到匹配的开场预设，请换个关键词或点「✨ 全部」</div>
+                    <details class="rop-scroll-subacc" id="rdp-acc-intro-inline-grid">
+                        <summary>
+                            <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span>📂 页内展开全部开场模板 (${visibleIntroEntries.length}款)</span></span>
+                        </summary>
+                        <div class="rop-scroll-subacc-body" style="display:flex;flex-direction:column;gap:6px;">
+                            <div class="rdp-intro-search-wrap">
+                                <input type="text" id="rdp-intro-search" class="rdp-intro-search-input" placeholder="🔍 搜索开场（如：镂空 / 黑场 / 鸽子 / 2027 / 圣光）">
+                                <button type="button" id="rdp-intro-search-clear" class="rdp-intro-search-clear" title="清空搜索" style="display:none;">✕</button>
+                            </div>
+                            <div id="rdp-intro-cat-bar" class="rdp-intro-cat-bar">${introCatBarHtml}</div>
+                            <div id="rdp-intro-preset-grid" class="rdp-intro-preset-grid">${introPresetButtonsHtml}</div>
+                            <div id="rdp-intro-empty-hint" class="rdp-intro-empty-hint" style="display:none;">未找到匹配的开场预设，请换个关键词或点「✨ 全部」</div>
+                        </div>
+                    </details>
 
                     <div class="rdp-card-section">
                         <div class="rop-row rop-num-row">
@@ -18035,6 +18311,7 @@ class ReelsDecorPanel {
         this.videoCanvas = videoCanvasProxy;
         this.linkedOverlayPanel = linkedOverlayPanel;
         this._selectedDecorId = null;
+        this._layerParamsExpanded = false; // 默认收拢，点击图层 1 / 选中图层可展开或收拢绑定参数区
         this._activeCategory = 'all';
         this._activeCustomPresetName = '';
         this._renderedCustomNames = [];
@@ -18203,6 +18480,10 @@ class ReelsDecorPanel {
         this._ctaPreviewRaf = requestAnimationFrame(step);
     }
 
+    _getCtaRoot() {
+        return this._ctaHost || this.container;
+    }
+
     enablePhoneCta(preferredMode = null) {
         const ov = this._ensurePhoneCtaOverlay(preferredMode ? { cta_mode: preferredMode } : {});
         if (!ov) return null;
@@ -18211,11 +18492,37 @@ class ReelsDecorPanel {
         if (typeof window !== 'undefined' && window._reelsState) {
             window._reelsState.overlaySelectedId = ov.id;
         }
-        const ctaAcc = this.container?.querySelector('#rdp-acc-cta');
+        const ctaAcc = this._getCtaRoot()?.querySelector('#rdp-acc-cta');
         if (ctaAcc) ctaAcc.open = true;
         this._syncPhoneCtaUI(ov);
         this._syncScopeAndRender(ov);
         this._previewPhoneCtaAnim(ov);
+        return ov;
+    }
+
+    applyCtaPreset(styleId) {
+        if (!styleId) return null;
+        const ov = this._ensurePhoneCtaOverlay({ cta_mode: 'text', cta_style_id: styleId });
+        if (!ov) return null;
+        ov.disabled = false;
+        ov.cta_mode = 'text';
+        if (window.ReelsOverlay && typeof window.ReelsOverlay.applyPhoneCtaStylePreset === 'function') {
+            window.ReelsOverlay.applyPhoneCtaStylePreset(ov, styleId);
+        }
+        const preset = window.ReelsOverlay?.PHONE_CTA_STYLES?.[styleId];
+        if (preset?.default_anim_in) ov.anim_in_type = preset.default_anim_in;
+        if (preset?.default_loop_anim) ov.cta_loop_anim = preset.default_loop_anim;
+        if (typeof window !== 'undefined' && window._reelsState) {
+            window._reelsState.overlaySelectedId = ov.id;
+        }
+        const ctaAcc = this._getCtaRoot()?.querySelector('#rdp-acc-cta');
+        if (ctaAcc) ctaAcc.open = true;
+        this._syncPhoneCtaUI(ov);
+        this._syncScopeAndRender(ov);
+        this._previewPhoneCtaAnim(ov);
+        if (window.ReelsEffectDrawer && typeof window.ReelsEffectDrawer.refreshActiveHighlight === 'function') {
+            window.ReelsEffectDrawer.refreshActiveHighlight();
+        }
         return ov;
     }
 
@@ -18357,7 +18664,10 @@ class ReelsDecorPanel {
                 <!-- 顶部作用范围与多层管理栏 -->
                 <div class="rdp-layer-card">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-                        <div style="font-weight:800;font-size:12px;color:var(--vk-amber-fg);white-space:nowrap;">✨ 图层管理</div>
+                        <div style="display:flex;align-items:center;gap:5px;min-width:0;">
+                            <span style="font-weight:800;font-size:12px;color:var(--vk-amber-fg);white-space:nowrap;">✨ 图层管理</span>
+                            <span id="rdp-scope-badge" style="font-size:10px;padding:1px 6px;border-radius:999px;background:var(--vk-emerald-bg);color:var(--vk-emerald-fg);border:1px solid var(--vk-emerald-border);white-space:nowrap;">📂 队列同步</span>
+                        </div>
                         <div style="display:flex;align-items:center;gap:4px;">
                             <span style="font-size:10.5px;color:var(--text-secondary);white-space:nowrap;">范围:</span>
                             <select id="rdp-style-scope" class="rop-select" style="width:auto;padding:2px 5px;font-size:10.5px;">
@@ -18373,10 +18683,9 @@ class ReelsDecorPanel {
                         </div>
                     </div>
 
-                    <div class="rdp-scope-quick-bar" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
-                        <button type="button" id="rdp-apply-page-btn" class="rop-btn rdp-scope-btn" style="flex:1;min-width:0;padding:3px 6px;font-size:10.5px;border-radius:6px;cursor:pointer;white-space:nowrap;" title="仅将当前点缀与电话设置应用到本页（当前选中这一条任务），不影响同标签页其他任务">📄 仅应用本页</button>
-                        <button type="button" id="rdp-apply-tab-btn" class="rop-btn rdp-scope-btn" style="flex:1;min-width:0;padding:3px 6px;font-size:10.5px;border-radius:6px;cursor:pointer;white-space:nowrap;" title="立即将当前点缀与电话设置应用到本标签页的全部任务">📑 应用本标签页</button>
-                        <span id="rdp-scope-badge" style="font-size:10px;padding:2px 6px;border-radius:999px;background:var(--vk-emerald-bg);color:var(--vk-emerald-fg);border:1px solid var(--vk-emerald-border);white-space:nowrap;">📂 队列同步</span>
+                    <div class="rdp-scope-quick-bar" style="display:none;">
+                        <button type="button" id="rdp-apply-page-btn" class="rop-btn rdp-scope-btn" title="仅将当前点缀与电话设置应用到本页（当前选中这一条任务），不影响同标签页其他任务">📄 仅应用本页</button>
+                        <button type="button" id="rdp-apply-tab-btn" class="rop-btn rdp-scope-btn" title="立即将当前点缀与电话设置应用到本标签页的全部任务">📑 应用本标签页</button>
                     </div>
 
                     <div style="display:flex;gap:4px;flex-wrap:nowrap;">
@@ -18391,10 +18700,160 @@ class ReelsDecorPanel {
 
                 ${_hasStandaloneIntroRootInDom() ? '' : _buildIntroCardHtml({ openAccordion: false })}
 
-                <!-- 折叠区 ①: 🎨 预设模板库（默认展开，点击即用） -->
-                <details class="rop-scroll-accordion rdp-accordion" id="rdp-acc-presets" open>
+                <!-- 🔗 与当前选中图层（图层 1 等）绑定的参数调节容器（默认收拢，点击图层行展开/收起） -->
+                <div id="rdp-layer-params-group" class="rdp-layer-params-group" style="display:none;">
+                    <div class="rdp-layer-params-head">
+                        <span id="rdp-layer-params-binding-label">🔗 正在调节：图层 1</span>
+                        <button type="button" id="rdp-layer-params-collapse-btn" class="rdp-expand-hint-pill is-open" title="收拢当前图层的全部参数调节区">点击收起 ▴</button>
+                    </div>
+
+                    <!-- 折叠区 ①：📐 布局、密度、尺寸、护脸与配色精调（默认全部收拢） -->
+                    <details class="rop-scroll-accordion rdp-accordion" id="rdp-acc-layout">
+                        <summary>
+                            <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span>📐 布局、大小、透明度与配色调节</span></span>
+                            <span class="rop-acc-badge" id="rdp-acc-layout-badge">边缘+漂浮</span>
+                        </summary>
+                        <div class="rop-scroll-acc-body">
+                            <div class="rop-grid">
+                                <label>分布位置</label>
+                                <select id="rdp-layout" class="rop-select">
+                                    <option value="edges_and_float">四周边缘环绕 + 少量轻柔漂浮</option>
+                                    <option value="edges_only">仅四周边缘环绕 (中心留空)</option>
+                                    <option value="corners_only">仅四角精致点缀</option>
+                                    <option value="top_bottom">仅上下边缘点缀 (顶部+底部)</option>
+                                    <option value="full_scatter">全画面均匀漫天分布 (适合粒子/颗粒)</option>
+                                </select>
+
+                                <label>粒子/点缀密度</label>
+                                <div class="rop-slider-combo"><input type="range" id="rdp-density" class="rop-range" min="5" max="200" step="5" value="75"><input type="number" class="rop-num-readout" data-link="rdp-density" min="5" max="200" step="5" value="75"></div>
+
+                                <label>元素尺寸缩放%</label>
+                                <div class="rop-slider-combo"><input type="range" id="rdp-size" class="rop-range" min="25" max="250" step="5" value="100"><input type="number" class="rop-num-readout" data-link="rdp-size" min="20" max="300" step="5" value="100"></div>
+
+                                <label>发光光晕强度%</label>
+                                <div class="rop-slider-combo"><input type="range" id="rdp-glow" class="rop-range" min="0" max="200" step="5" value="100"><input type="number" class="rop-num-readout" data-link="rdp-glow" min="0" max="200" step="5" value="100"></div>
+
+                                <label>飘动/闪烁速度%</label>
+                                <div class="rop-slider-combo"><input type="range" id="rdp-speed" class="rop-range" min="0" max="250" step="10" value="100"><input type="number" class="rop-num-readout" data-link="rdp-speed" min="0" max="300" step="10" value="100"></div>
+
+                                <label>距画布边缘px</label>
+                                <div class="rop-slider-combo"><input type="range" id="rdp-margin" class="rop-range" min="0" max="220" step="4" value="36"><input type="number" class="rop-num-readout" data-link="rdp-margin" min="0" max="300" step="4" value="36"></div>
+
+                                <label>中心留白保护%</label>
+                                <div class="rop-slider-combo"><input type="range" id="rdp-center-clear" class="rop-range" min="0" max="90" step="5" value="40"><input type="number" class="rop-num-readout" data-link="rdp-center-clear" min="0" max="95" step="5" value="40"></div>
+
+                                <label>图层总不透明度</label>
+                                <div class="rop-slider-combo"><input type="range" id="rdp-opacity" class="rop-range" min="0" max="255" step="5" value="255"><input type="number" class="rop-num-readout" data-link="rdp-opacity" min="0" max="255" step="5" value="255"></div>
+
+                                <label>主色调</label><input type="color" id="rdp-color1" class="rop-color" value="#E2E8F0">
+                                <label>副色/星核色</label><input type="color" id="rdp-color2" class="rop-color" value="#FFFDF5">
+                            </div>
+                        </div>
+                    </details>
+
+                    <!-- 折叠区 ②：✨ 效果开关与粒子形态（默认全部收拢） -->
+                    <details class="rop-scroll-accordion rdp-accordion" id="rdp-acc-effects">
+                        <summary>
+                            <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span>✨ 效果开关与粒子形态</span></span>
+                            <span class="rop-acc-badge" id="rdp-acc-effects-badge">默认</span>
+                        </summary>
+                        <div class="rop-scroll-acc-body">
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:6px;background:var(--vk-emerald-soft-bg);border:1px solid var(--vk-emerald-border);margin-bottom:5px;">
+                                <label style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--vk-emerald-fg);cursor:pointer;margin:0;" title="开启后：点击纯静态边框或动画边框时自动关闭多余飘浮粒子/满屏星芒/飘雪；选粒子特效类时不受影响">
+                                    <input type="checkbox" id="rdp-clean-border-mode" ${cleanBorderSaved ? 'checked' : ''} style="width:14px;height:14px;accent-color:#10b981;cursor:pointer;">
+                                    <span>🧹 纯净边框（选边框不带多余粒子）</span>
+                                </label>
+                            </div>
+                            <div class="rop-grid">
+                                <label>✨ 启用飘浮粒子</label><input type="checkbox" id="rdp-floating-particles" checked>
+                                <label>飘浮粒子形态</label>
+                                <select id="rdp-particle-mode" class="rop-select">
+                                    <option value="dust">🖤 悬浮微尘粒子 (Dust)</option>
+                                    <option value="embers">🔥 升腾火星余烬 (Embers)</option>
+                                    <option value="fireflies">✨ 森林萤火虫 (Fireflies)</option>
+                                    <option value="ash">🌨️ 银白灰烬细雪 (Ash)</option>
+                                    <option value="neon">⚡ 赛博霓虹微粒 (Neon)</option>
+                                    <option value="sunset_bokeh">🌇 落日暖阳大光斑 (Bokeh)</option>
+                                    <option value="prism">💎 钻石棱镜星芒 (Prism)</option>
+                                    <option value="prism_bokeh">🌈 幻彩棱镜色散光斑 (Prism Bokeh)</option>
+                                    <option value="gold_petals">🕊️ 圣光金色花瓣飘落 (Gold Petals)</option>
+                                    <option value="halo_rim_aura">😇 人物中心神圣呼吸光环 (Sacred Halo)</option>
+                                    <option value="curl_gold_river">🌌 流金星河飘带粒子 (Curl Gold River)</option>
+                                    <option value="holy_feather_drift">🪶 发光天使圣羽飘落 (Holy Feathers)</option>
+                                    <option value="tyndall_god_rays">☀️ 穹顶丁达尔斜射圣光柱 (Tyndall Rays)</option>
+                                    <option value="heartbeat_ripple_sparks">💓 祈祷金光涟漪扩散波 (Heartbeat Ripple)</option>
+                                    <option value="rose_gold_heart_float">🌸 玫瑰金微光爱心升腾 (Rose-Gold Hearts)</option>
+                                </select>
+                                <label>🌟 启用发光闪烁星芒</label><input type="checkbox" id="rdp-glow-stars">
+                                <label>❄️ 启用漫天飘雪与冰晶</label><input type="checkbox" id="rdp-snowflakes">
+                                <label>🎀 启用四角主题挂饰</label><input type="checkbox" id="rdp-corner-ornaments">
+                                <label>🌿 启用边缘花环/串灯/画框</label><input type="checkbox" id="rdp-edge-garland">
+                                <label title="顶部圣诞松枝+双帽等横标点缀的定制英文/祝福文案">✍️ 顶部横标文案</label><input type="text" id="rdp-decor-header-text" class="rop-input" maxlength="40" placeholder="Merry Christmas" value="Merry Christmas" style="font-size:11px;padding:3px 6px;">
+                            </div>
+                        </div>
+                    </details>
+
+                    <!-- 折叠区 ③: 🖤 黑色氛围模板 & 宽银幕暗角 -->
+                    <details class="rop-scroll-accordion rdp-accordion" id="rdp-acc-dark">
+                        <summary>
+                            <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span>🖤 黑色氛围模板 & 电影暗角</span></span>
+                            <span class="rop-acc-badge" id="rdp-acc-dark-badge">已关闭</span>
+                        </summary>
+                        <div class="rop-scroll-acc-body">
+                            <div class="rop-grid">
+                                <label title="勾选后启用黑色氛围模板和电影暗角；取消勾选则关闭黑底暗角">启用黑色模板</label>
+                                <input type="checkbox" id="rdp-dark-enabled" checked style="width:14px;height:14px;accent-color:#ef4444;cursor:pointer;">
+
+                                <label title="四周暗黑遮罩与上下宽银幕暗角浓度">黑色模板浓度%</label>
+                                <div class="rop-slider-combo"><input type="range" id="rdp-dark-vignette" class="rop-range" min="0" max="100" step="2" value="78"><input type="number" class="rop-num-readout" data-link="rdp-dark-vignette" min="0" max="100" step="2" value="78"></div>
+
+                                <label title="暗角向画面中心聚拢扩散的范围">暗角扩散范围%</label>
+                                <div class="rop-slider-combo"><input type="range" id="rdp-vignette-spread" class="rop-range" min="10" max="95" step="5" value="62"><input type="number" class="rop-num-readout" data-link="rdp-vignette-spread" min="10" max="95" step="5" value="62"></div>
+
+                                <label>暗底氛围色调</label>
+                                <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                                    <input type="color" id="rdp-dark-tint" class="rop-color" value="#05070C" style="width:32px;height:24px;">
+                                    <button type="button" class="rdp-tint-chip" data-tint="#05070C" style="padding:2px 5px;font-size:10px;background:#05070C;color:#e2e8f0;border:1px solid #475569;border-radius:4px;cursor:pointer;">纯黑</button>
+                                    <button type="button" class="rdp-tint-chip" data-tint="#0B0503" style="padding:2px 5px;font-size:10px;background:#1c0a05;color:#fdba74;border:1px solid #9a3412;border-radius:4px;cursor:pointer;">黑金余烬</button>
+                                    <button type="button" class="rdp-tint-chip" data-tint="#261507" style="padding:2px 5px;font-size:10px;background:#261507;color:#fde68a;border:1px solid #b45309;border-radius:4px;cursor:pointer;">怀旧深褐</button>
+                                    <button type="button" class="rdp-tint-chip" data-tint="#040814" style="padding:2px 5px;font-size:10px;background:#040814;color:#93c5fd;border:1px solid #1d4ed8;border-radius:4px;cursor:pointer;">暗夜蓝</button>
+                                    <button type="button" class="rdp-tint-chip" data-tint="#040C08" style="padding:2px 5px;font-size:10px;background:#040C08;color:#86efac;border:1px solid #15803d;border-radius:4px;cursor:pointer;">森林暗绿</button>
+                                </div>
+                            </div>
+                        </div>
+                    </details>
+
+                    <!-- 折叠区 ④: 🎞️ 电影颗粒 & 怀旧回忆颗粒感 -->
+                    <details class="rop-scroll-accordion rdp-accordion" id="rdp-acc-grain">
+                        <summary>
+                            <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span>🎞️ 电影颗粒、划痕与胶片漏光</span></span>
+                            <span class="rop-acc-badge" id="rdp-acc-grain-badge">已关闭</span>
+                        </summary>
+                        <div class="rop-scroll-acc-body">
+                            <div class="rop-grid">
+                                <label title="勾选后启用电影胶片颗粒与怀旧暖调；取消勾选则关闭颗粒噪点">启用电影颗粒</label>
+                                <input type="checkbox" id="rdp-grain-enabled" checked style="width:14px;height:14px;accent-color:#f59e0b;cursor:pointer;">
+
+                                <label title="35mm/8mm胶片噪点与回忆颗粒感强度">电影颗粒强度%</label>
+                                <div class="rop-slider-combo"><input type="range" id="rdp-grain-intensity" class="rop-range" min="0" max="100" step="2" value="24"><input type="number" class="rop-num-readout" data-link="rdp-grain-intensity" min="0" max="100" step="2" value="24"></div>
+
+                                <label title="胶片颗粒的粗细大小">颗粒粗细度%</label>
+                                <div class="rop-slider-combo"><input type="range" id="rdp-grain-size" class="rop-range" min="50" max="250" step="5" value="100"><input type="number" class="rop-num-readout" data-link="rdp-grain-size" min="50" max="250" step="5" value="100"></div>
+
+                                <label title="老照片泛黄暖调回忆感">怀旧泛黄暖调%</label>
+                                <div class="rop-slider-combo"><input type="range" id="rdp-grain-warmth" class="rop-range" min="0" max="100" step="5" value="0"><input type="number" class="rop-num-readout" data-link="rdp-grain-warmth" min="0" max="100" step="5" value="0"></div>
+
+                                <label>📽️ 启用老电影划痕/扫描线</label><input type="checkbox" id="rdp-film-scratches">
+                                <label>🌅 启用复古胶片边缘漏光</label><input type="checkbox" id="rdp-light-leak">
+                            </div>
+                        </div>
+                    </details>
+                </div>
+
+                <!-- 折叠区 ⑤: ⭐ 我的点缀预设 & 页内备用模板列表（默认折叠收底，不占调节区） -->
+                <details class="rop-scroll-accordion rdp-accordion" id="rdp-acc-presets">
                     <summary>
-                        <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span>🎨 预设模板库 (${styleEntries.length}款)</span></span>
+                        <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span>⭐ 我的收藏预设 & 页内备用库 (${styleEntries.length}款)</span></span>
                         <span class="rop-acc-badge" id="rdp-acc-presets-badge">未选择</span>
                     </summary>
                     <div class="rop-scroll-acc-body">
@@ -18424,13 +18883,6 @@ class ReelsDecorPanel {
                             </select>
                             <div id="rdp-custom-preset-grid" class="rdp-custom-preset-grid"></div>
                         </div>
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:6px;background:var(--vk-emerald-soft-bg);border:1px solid var(--vk-emerald-border);margin-bottom:5px;">
-                            <label style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--vk-emerald-fg);cursor:pointer;margin:0;" title="开启后：点击纯静态边框或动画边框时自动关闭多余飘浮粒子/满屏星芒/飘雪；选粒子特效类时不受影响">
-                                <input type="checkbox" id="rdp-clean-border-mode" ${cleanBorderSaved ? 'checked' : ''} style="width:14px;height:14px;accent-color:#10b981;cursor:pointer;">
-                                <span>🧹 纯净边框（选边框不带多余粒子）</span>
-                            </label>
-                            <span style="font-size:10px;opacity:0.78;color:var(--text-secondary);">粒子可随时手开</span>
-                        </div>
                         <div class="rdp-kind-bar" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px;">
                             <button type="button" class="rdp-kind-btn active" data-kind="all" style="padding:3px 8px;border-radius:999px;font-size:11px;cursor:pointer;border:1px solid #6366f1;background:#4f46e5;color:#fff;font-weight:700;">全部 (${styleEntries.length})</button>
                             <button type="button" class="rdp-kind-btn" data-kind="static_border" style="padding:3px 8px;border-radius:999px;font-size:11px;cursor:pointer;border:1px solid #22c55e;background:linear-gradient(135deg,#14532d,#166534);color:#dcfce7;font-weight:700;">🖼️ 纯静态边框 (${staticCount})</button>
@@ -18448,142 +18900,6 @@ class ReelsDecorPanel {
                         </div>
                         <div id="rdp-preset-grid" class="rdp-preset-grid">
                             ${cardsHtml}
-                        </div>
-                    </div>
-                </details>
-
-                <!-- 折叠区 ②: ✨ 子效果自由勾选与粒子形态 -->
-                <details class="rop-scroll-accordion rdp-accordion" id="rdp-acc-effects">
-                    <summary>
-                        <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span>✨ 效果开关与粒子形态</span></span>
-                        <span class="rop-acc-badge" id="rdp-acc-effects-badge">默认</span>
-                    </summary>
-                    <div class="rop-scroll-acc-body">
-                        <div class="rop-grid">
-                            <label>✨ 启用飘浮粒子</label><input type="checkbox" id="rdp-floating-particles" checked>
-                            <label>飘浮粒子形态</label>
-                            <select id="rdp-particle-mode" class="rop-select">
-                                <option value="dust">🖤 悬浮微尘粒子 (Dust)</option>
-                                <option value="embers">🔥 升腾火星余烬 (Embers)</option>
-                                <option value="fireflies">✨ 森林萤火虫 (Fireflies)</option>
-                                <option value="ash">🌨️ 银白灰烬细雪 (Ash)</option>
-                                <option value="neon">⚡ 赛博霓虹微粒 (Neon)</option>
-                                <option value="sunset_bokeh">🌇 落日暖阳大光斑 (Bokeh)</option>
-                                <option value="prism">💎 钻石棱镜星芒 (Prism)</option>
-                                <option value="prism_bokeh">🌈 幻彩棱镜色散光斑 (Prism Bokeh)</option>
-                                <option value="gold_petals">🕊️ 圣光金色花瓣飘落 (Gold Petals)</option>
-                                <option value="halo_rim_aura">😇 人物中心神圣呼吸光环 (Sacred Halo)</option>
-                                <option value="curl_gold_river">🌌 流金星河飘带粒子 (Curl Gold River)</option>
-                                <option value="holy_feather_drift">🪶 发光天使圣羽飘落 (Holy Feathers)</option>
-                                <option value="tyndall_god_rays">☀️ 穹顶丁达尔斜射圣光柱 (Tyndall Rays)</option>
-                                <option value="heartbeat_ripple_sparks">💓 祈祷金光涟漪扩散波 (Heartbeat Ripple)</option>
-                                <option value="rose_gold_heart_float">🌸 玫瑰金微光爱心升腾 (Rose-Gold Hearts)</option>
-                            </select>
-                            <label>🌟 启用发光闪烁星芒</label><input type="checkbox" id="rdp-glow-stars">
-                            <label>❄️ 启用漫天飘雪与冰晶</label><input type="checkbox" id="rdp-snowflakes">
-                            <label>🎀 启用四角主题挂饰</label><input type="checkbox" id="rdp-corner-ornaments">
-                            <label>🌿 启用边缘花环/串灯/画框</label><input type="checkbox" id="rdp-edge-garland">
-                            <label title="顶部圣诞松枝+双帽等横标点缀的定制英文/祝福文案">✍️ 顶部横标文案</label><input type="text" id="rdp-decor-header-text" class="rop-input" maxlength="40" placeholder="Merry Christmas" value="Merry Christmas" style="font-size:11px;padding:3px 6px;">
-                        </div>
-                    </div>
-                </details>
-
-                <!-- 折叠区 ③: 🖤 黑色氛围模板 & 宽银幕暗角 -->
-                <details class="rop-scroll-accordion rdp-accordion" id="rdp-acc-dark">
-                    <summary>
-                        <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span>🖤 黑色氛围模板 & 电影暗角</span></span>
-                        <span class="rop-acc-badge" id="rdp-acc-dark-badge">已关闭</span>
-                    </summary>
-                    <div class="rop-scroll-acc-body">
-                        <div class="rop-grid">
-                            <label title="勾选后启用黑色氛围模板和电影暗角；取消勾选则关闭黑底暗角">启用黑色模板</label>
-                            <input type="checkbox" id="rdp-dark-enabled" checked style="width:14px;height:14px;accent-color:#ef4444;cursor:pointer;">
-
-                            <label title="四周暗黑遮罩与上下宽银幕暗角浓度">黑色模板浓度%</label>
-                            <div class="rop-slider-combo"><input type="range" id="rdp-dark-vignette" class="rop-range" min="0" max="100" step="2" value="78"><input type="number" class="rop-num-readout" data-link="rdp-dark-vignette" min="0" max="100" step="2" value="78"></div>
-
-                            <label title="暗角向画面中心聚拢扩散的范围">暗角扩散范围%</label>
-                            <div class="rop-slider-combo"><input type="range" id="rdp-vignette-spread" class="rop-range" min="10" max="95" step="5" value="62"><input type="number" class="rop-num-readout" data-link="rdp-vignette-spread" min="10" max="95" step="5" value="62"></div>
-
-                            <label>暗底氛围色调</label>
-                            <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
-                                <input type="color" id="rdp-dark-tint" class="rop-color" value="#05070C" style="width:32px;height:24px;">
-                                <button type="button" class="rdp-tint-chip" data-tint="#05070C" style="padding:2px 5px;font-size:10px;background:#05070C;color:#e2e8f0;border:1px solid #475569;border-radius:4px;cursor:pointer;">纯黑</button>
-                                <button type="button" class="rdp-tint-chip" data-tint="#0B0503" style="padding:2px 5px;font-size:10px;background:#1c0a05;color:#fdba74;border:1px solid #9a3412;border-radius:4px;cursor:pointer;">黑金余烬</button>
-                                <button type="button" class="rdp-tint-chip" data-tint="#261507" style="padding:2px 5px;font-size:10px;background:#261507;color:#fde68a;border:1px solid #b45309;border-radius:4px;cursor:pointer;">怀旧深褐</button>
-                                <button type="button" class="rdp-tint-chip" data-tint="#040814" style="padding:2px 5px;font-size:10px;background:#040814;color:#93c5fd;border:1px solid #1d4ed8;border-radius:4px;cursor:pointer;">暗夜蓝</button>
-                                <button type="button" class="rdp-tint-chip" data-tint="#040C08" style="padding:2px 5px;font-size:10px;background:#040C08;color:#86efac;border:1px solid #15803d;border-radius:4px;cursor:pointer;">森林暗绿</button>
-                            </div>
-                        </div>
-                    </div>
-                </details>
-
-                <!-- 折叠区 ④: 🎞️ 电影颗粒 & 怀旧回忆颗粒感 -->
-                <details class="rop-scroll-accordion rdp-accordion" id="rdp-acc-grain">
-                    <summary>
-                        <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span>🎞️ 电影颗粒、划痕与胶片漏光</span></span>
-                        <span class="rop-acc-badge" id="rdp-acc-grain-badge">已关闭</span>
-                    </summary>
-                    <div class="rop-scroll-acc-body">
-                        <div class="rop-grid">
-                            <label title="勾选后启用电影胶片颗粒与怀旧暖调；取消勾选则关闭颗粒噪点">启用电影颗粒</label>
-                            <input type="checkbox" id="rdp-grain-enabled" checked style="width:14px;height:14px;accent-color:#f59e0b;cursor:pointer;">
-
-                            <label title="35mm/8mm胶片噪点与回忆颗粒感强度">电影颗粒强度%</label>
-                            <div class="rop-slider-combo"><input type="range" id="rdp-grain-intensity" class="rop-range" min="0" max="100" step="2" value="24"><input type="number" class="rop-num-readout" data-link="rdp-grain-intensity" min="0" max="100" step="2" value="24"></div>
-
-                            <label title="胶片颗粒的粗细大小">颗粒粗细度%</label>
-                            <div class="rop-slider-combo"><input type="range" id="rdp-grain-size" class="rop-range" min="50" max="250" step="5" value="100"><input type="number" class="rop-num-readout" data-link="rdp-grain-size" min="50" max="250" step="5" value="100"></div>
-
-                            <label title="老照片泛黄暖调回忆感">怀旧泛黄暖调%</label>
-                            <div class="rop-slider-combo"><input type="range" id="rdp-grain-warmth" class="rop-range" min="0" max="100" step="5" value="0"><input type="number" class="rop-num-readout" data-link="rdp-grain-warmth" min="0" max="100" step="5" value="0"></div>
-
-                            <label>📽️ 启用老电影划痕/扫描线</label><input type="checkbox" id="rdp-film-scratches">
-                            <label>🌅 启用复古胶片边缘漏光</label><input type="checkbox" id="rdp-light-leak">
-                        </div>
-                    </div>
-                </details>
-
-                <!-- 折叠区 ⑤: 📐 分布区域 / 密度 / 尺寸 / 速度 / 边距 / 配色 -->
-                <details class="rop-scroll-accordion rdp-accordion" id="rdp-acc-layout">
-                    <summary>
-                        <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span>📐 分布区域、密度与配色精调</span></span>
-                        <span class="rop-acc-badge" id="rdp-acc-layout-badge">边缘+漂浮</span>
-                    </summary>
-                    <div class="rop-scroll-acc-body">
-                        <div class="rop-grid">
-                            <label>分布位置</label>
-                            <select id="rdp-layout" class="rop-select">
-                                <option value="edges_and_float">四周边缘环绕 + 少量轻柔漂浮</option>
-                                <option value="edges_only">仅四周边缘环绕 (中心留空)</option>
-                                <option value="corners_only">仅四角精致点缀</option>
-                                <option value="top_bottom">仅上下边缘点缀 (顶部+底部)</option>
-                                <option value="full_scatter">全画面均匀漫天分布 (适合粒子/颗粒)</option>
-                            </select>
-
-                            <label>粒子/点缀密度</label>
-                            <div class="rop-slider-combo"><input type="range" id="rdp-density" class="rop-range" min="5" max="200" step="5" value="75"><input type="number" class="rop-num-readout" data-link="rdp-density" min="5" max="200" step="5" value="75"></div>
-
-                            <label>元素尺寸缩放%</label>
-                            <div class="rop-slider-combo"><input type="range" id="rdp-size" class="rop-range" min="25" max="250" step="5" value="100"><input type="number" class="rop-num-readout" data-link="rdp-size" min="20" max="300" step="5" value="100"></div>
-
-                            <label>发光光晕强度%</label>
-                            <div class="rop-slider-combo"><input type="range" id="rdp-glow" class="rop-range" min="0" max="200" step="5" value="100"><input type="number" class="rop-num-readout" data-link="rdp-glow" min="0" max="200" step="5" value="100"></div>
-
-                            <label>飘动/闪烁速度%</label>
-                            <div class="rop-slider-combo"><input type="range" id="rdp-speed" class="rop-range" min="0" max="250" step="10" value="100"><input type="number" class="rop-num-readout" data-link="rdp-speed" min="0" max="300" step="10" value="100"></div>
-
-                            <label>距画布边缘px</label>
-                            <div class="rop-slider-combo"><input type="range" id="rdp-margin" class="rop-range" min="0" max="220" step="4" value="36"><input type="number" class="rop-num-readout" data-link="rdp-margin" min="0" max="300" step="4" value="36"></div>
-
-                            <label>中心留白保护%</label>
-                            <div class="rop-slider-combo"><input type="range" id="rdp-center-clear" class="rop-range" min="0" max="90" step="5" value="40"><input type="number" class="rop-num-readout" data-link="rdp-center-clear" min="0" max="95" step="5" value="40"></div>
-
-                            <label>图层总不透明度</label>
-                            <div class="rop-slider-combo"><input type="range" id="rdp-opacity" class="rop-range" min="0" max="255" step="5" value="255"><input type="number" class="rop-num-readout" data-link="rdp-opacity" min="0" max="255" step="5" value="255"></div>
-
-                            <label>主色调</label><input type="color" id="rdp-color1" class="rop-color" value="#E2E8F0">
-                            <label>副色/星核色</label><input type="color" id="rdp-color2" class="rop-color" value="#FFFDF5">
                         </div>
                     </div>
                 </details>
@@ -18839,6 +19155,24 @@ class ReelsDecorPanel {
                 </div>
             </div>
         `;
+
+        // 若页面存在独立的「📞 邀约」顶级面板容器 (#reels-cta-panel-root)，将邀约卡片直接迁出到专属页签（清爽零冗余）
+        const ctaHost = (typeof document !== 'undefined' && typeof document.getElementById === 'function')
+            ? document.getElementById('reels-cta-panel-root')
+            : null;
+        const ctaCardNode = this.container.querySelector('#rdp-phone-cta-card');
+        if (ctaHost && ctaCardNode && ctaHost !== this.container && typeof document.createElement === 'function') {
+            ctaHost.innerHTML = '';
+            const wrap = document.createElement('div');
+            wrap.className = 'rop-root rdp-root';
+            wrap.appendChild(ctaCardNode);
+            ctaHost.appendChild(wrap);
+            const ctaAcc = ctaCardNode.querySelector('#rdp-acc-cta');
+            if (ctaAcc) ctaAcc.open = false; // 默认收拢，点击明显提示展开
+            this._ctaHost = ctaHost;
+        } else {
+            this._ctaHost = null;
+        }
     }
 
     _syncMasterEnableUI(enabled) {
@@ -18851,6 +19185,14 @@ class ReelsDecorPanel {
 
     _bindEvents() {
         if (!this.container) return;
+
+        // 绑定图层参数区收拢按钮
+        this.container.querySelector('#rdp-layer-params-collapse-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            this._layerParamsExpanded = false;
+            this._syncLayerParamsGroupVisibility();
+            this._renderLayerList();
+        });
 
         // 顶部独立启用总开关（与底部预览栏 #reels-decor-toggle 和 V2 [data-role="decor"] 双向联动）
         const masterCheck = this.container.querySelector('#rdp-master-enable');
@@ -19074,6 +19416,7 @@ class ReelsDecorPanel {
                     }
                 });
                 this._selectedDecorId = null;
+        this._layerParamsExpanded = false; // 默认收拢，点击图层 1 / 选中图层可展开或收拢绑定参数区
                 this._syncDecorStackToScopeTasks();
                 this.refresh();
                 if (this.linkedOverlayPanel) this.linkedOverlayPanel._refreshList();
@@ -19097,13 +19440,21 @@ class ReelsDecorPanel {
     }
 
     _bindPhoneCtaModuleEvents() {
-        if (!this.container) return;
-        const q = (sel) => this.container.querySelector(sel);
+        const ctaRoot = this._getCtaRoot();
+        if (!ctaRoot) return;
+        const q = (sel) => ctaRoot.querySelector(sel);
+
+        q('#rdp-cta-open-drawer-btn')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (window.ReelsEffectDrawer && typeof window.ReelsEffectDrawer.open === 'function') {
+                window.ReelsEffectDrawer.open('cta');
+            }
+        });
 
         // 绑定 range <-> number readout (data-cta-link)
-        this.container.querySelectorAll('.rop-num-readout[data-cta-link]').forEach(numEl => {
+        ctaRoot.querySelectorAll('.rop-num-readout[data-cta-link]').forEach(numEl => {
             const rangeId = numEl.dataset.ctaLink;
-            const rangeEl = this.container.querySelector('#' + rangeId);
+            const rangeEl = ctaRoot.querySelector('#' + rangeId);
             if (!rangeEl) return;
             rangeEl.addEventListener('input', () => {
                 numEl.value = rangeEl.value;
@@ -19180,7 +19531,7 @@ class ReelsDecorPanel {
         });
 
         // 模式切换按钮 (🖼️ 上传电话图片 vs 📝 文字蒙版号码)
-        this.container.querySelectorAll('.rdp-cta-mode-btn').forEach(btn => {
+        ctaRoot.querySelectorAll('.rdp-cta-mode-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.preventDefault();
                 const targetMode = btn.dataset.mode === 'image' ? 'image' : 'text';
@@ -19292,7 +19643,7 @@ class ReelsDecorPanel {
         });
 
         // 快捷蒙版色块
-        this.container.querySelectorAll('.rdp-cta-mask-chip').forEach(chip => {
+        ctaRoot.querySelectorAll('.rdp-cta-mask-chip').forEach(chip => {
             chip.addEventListener('click', (e) => {
                 e.preventDefault();
                 const col = chip.dataset.color || '#E0FF14';
@@ -19302,7 +19653,7 @@ class ReelsDecorPanel {
         });
 
         // 快速定位按钮 (顶部 / 正中 / 中下黄金位 / 底部 / 水平居中)
-        this.container.querySelectorAll('.rdp-cta-pos-btn').forEach(btn => {
+        ctaRoot.querySelectorAll('.rdp-cta-pos-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.preventDefault();
                 const ov = this._ensurePhoneCtaOverlay();
@@ -19324,7 +19675,7 @@ class ReelsDecorPanel {
         });
 
         // 快速出现秒数按钮 (0s / 5s / 10s / 15s / 20s / 25s / 30s / 45s / 60s)
-        this.container.querySelectorAll('.rdp-cta-time-chip').forEach(chip => {
+        ctaRoot.querySelectorAll('.rdp-cta-time-chip').forEach(chip => {
             chip.addEventListener('click', (e) => {
                 e.preventDefault();
                 const sec = Math.max(0, parseFloat(chip.dataset.sec) || 0);
@@ -19410,7 +19761,7 @@ class ReelsDecorPanel {
             if (typeof window !== 'undefined' && window._reelsState) {
                 window._reelsState.overlaySelectedId = ov.id;
             }
-            const ctaAcc = this.container?.querySelector('#rdp-acc-cta');
+            const ctaAcc = this._getCtaRoot()?.querySelector('#rdp-acc-cta');
             if (ctaAcc) ctaAcc.open = true;
             this._syncPhoneCtaUI(ov);
             this._syncScopeAndRender(ov);
@@ -19430,7 +19781,8 @@ class ReelsDecorPanel {
     }
 
     _updatePhoneCtaBadges(target, isEnabled) {
-        if (!this.container) return;
+        const ctaRoot = this._getCtaRoot();
+        if (!ctaRoot) return;
         const startSec = Number(target?.start ?? 30);
         const endSec = Number(target?.end ?? 9999);
         const endLabel = endSec >= 9999 ? '全程' : `${endSec}s`;
@@ -19457,13 +19809,21 @@ class ReelsDecorPanel {
         const animIn = animInMap[target?.anim_in_type || 'ring_shake'] || '来电震动';
         const loopAnim = loopMap[target?.cta_loop_anim || 'pulse'] || '呼吸脉冲';
 
-        _setAccBadge(this.container, 'rdp-acc-cta-badge', target ? `${modeTag} · ${startSec}s弹出` : '图片 / 文字 · 30s弹出', Boolean(isEnabled));
-        _setAccBadge(this.container, 'rdp-acc-cta-timing-badge', `Y:${pos.y} · ${startSec}s→${endLabel}`, Boolean(isEnabled));
-        _setAccBadge(this.container, 'rdp-acc-cta-anim-badge', `${animIn} · ${loopAnim}`, Boolean(isEnabled && (target?.anim_in_type !== 'none' || target?.cta_loop_anim !== 'none')));
+        _setAccBadge(ctaRoot, 'rdp-acc-cta-badge', target ? `${modeTag} · ${startSec}s弹出` : '图片 / 文字 · 30s弹出', Boolean(isEnabled));
+        _setAccBadge(ctaRoot, 'rdp-acc-cta-timing-badge', `Y:${pos.y} · ${startSec}s→${endLabel}`, Boolean(isEnabled));
+        _setAccBadge(ctaRoot, 'rdp-acc-cta-anim-badge', `${animIn} · ${loopAnim}`, Boolean(isEnabled && (target?.anim_in_type !== 'none' || target?.cta_loop_anim !== 'none')));
+        const launcherVal = ctaRoot.querySelector('#rdp-cta-launcher-active-name');
+        if (launcherVal) {
+            const stCfg = target?.cta_style_id ? window.ReelsOverlay?.PHONE_CTA_STYLES?.[target.cta_style_id] : null;
+            launcherVal.textContent = isEnabled
+                ? (target?.cta_mode === 'image' && target?.cta_image_src ? `🖼️ ${target.cta_image_name || '自定义邀约图片'}` : (stCfg?.name || '📞 文字邀约卡片'))
+                : '未启用（点下方打开预览库）';
+        }
     }
 
     _syncPhoneCtaUI(ov = undefined) {
-        if (!this.container) return;
+        const ctaRoot = this._getCtaRoot();
+        if (!ctaRoot) return;
         const target = ov !== undefined ? ov : this._getPhoneCta();
         this._syncingCta = true;
         try {
@@ -19472,12 +19832,12 @@ class ReelsDecorPanel {
             this._setVal('rdp-cta-enable', isEnabled);
             if (!this._hasSyncedCtaOnce) {
                 this._hasSyncedCtaOnce = true;
-                const ctaAcc = this.container.querySelector('#rdp-acc-cta');
-                if (ctaAcc && isEnabled) ctaAcc.open = true;
+                const ctaAcc = ctaRoot.querySelector('#rdp-acc-cta');
+                if (ctaAcc && (isEnabled || this._ctaHost)) ctaAcc.open = true;
             }
             this._updatePhoneCtaBadges(target, isEnabled);
 
-            const badge = this.container.querySelector('#rdp-cta-status-badge');
+            const badge = ctaRoot.querySelector('#rdp-cta-status-badge');
             if (badge) {
                 if (!exists) {
                     badge.textContent = '未添加 (勾选或上传图片即启用)';
@@ -19500,7 +19860,7 @@ class ReelsDecorPanel {
             }
 
             // 检查是否有上次保存的电话图可供一键复用
-            const reuseBtn = this.container.querySelector('#rdp-cta-reuse-last-btn');
+            const reuseBtn = ctaRoot.querySelector('#rdp-cta-reuse-last-btn');
             if (reuseBtn) {
                 let hasSaved = false;
                 try { hasSaved = Boolean(localStorage.getItem('vk_last_phone_cta_image')); } catch (_) {}
@@ -19508,8 +19868,8 @@ class ReelsDecorPanel {
             }
 
             const mode = (target?.cta_mode === 'image' || (!target?.cta_mode && target?.cta_image_src)) ? 'image' : 'text';
-            const imgBtn = this.container.querySelector('#rdp-cta-mode-image');
-            const txtBtn = this.container.querySelector('#rdp-cta-mode-text');
+            const imgBtn = ctaRoot.querySelector('#rdp-cta-mode-image');
+            const txtBtn = ctaRoot.querySelector('#rdp-cta-mode-text');
             if (imgBtn) {
                 const act = mode === 'image';
                 imgBtn.style.background = act ? 'linear-gradient(135deg,#0284c7,#2563eb)' : 'var(--vk-neutral-pill-bg)';
@@ -19525,16 +19885,16 @@ class ReelsDecorPanel {
                 txtBtn.style.boxShadow = act ? '0 0 0 1px rgba(16,185,129,0.4)' : 'none';
             }
 
-            const imgSec = this.container.querySelector('#rdp-cta-image-section');
-            const txtSec = this.container.querySelector('#rdp-cta-text-section');
+            const imgSec = ctaRoot.querySelector('#rdp-cta-image-section');
+            const txtSec = ctaRoot.querySelector('#rdp-cta-text-section');
             if (imgSec) imgSec.style.display = mode === 'image' ? 'flex' : 'none';
             if (txtSec) txtSec.style.display = mode === 'text' ? 'flex' : 'none';
 
             // 同步图片预览
             const imgSrc = target?.cta_image_src || '';
-            const thumbEl = this.container.querySelector('#rdp-cta-img-thumb');
-            const nameEl = this.container.querySelector('#rdp-cta-img-name');
-            const clearImgBtn = this.container.querySelector('#rdp-cta-clear-img-btn');
+            const thumbEl = ctaRoot.querySelector('#rdp-cta-img-thumb');
+            const nameEl = ctaRoot.querySelector('#rdp-cta-img-name');
+            const clearImgBtn = ctaRoot.querySelector('#rdp-cta-clear-img-btn');
             if (thumbEl) {
                 if (imgSrc) {
                     thumbEl.src = this._resolvePreviewImgUrl(imgSrc);
@@ -19557,10 +19917,10 @@ class ReelsDecorPanel {
             if (!target) return;
 
             const setCtaVal = (id, val) => {
-                const el = this.container.querySelector('#' + id);
+                const el = ctaRoot.querySelector('#' + id);
                 if (!el) return;
                 el.value = val;
-                const ro = this.container.querySelector(`.rop-num-readout[data-cta-link="${id}"]`);
+                const ro = ctaRoot.querySelector(`.rop-num-readout[data-cta-link="${id}"]`);
                 if (ro) ro.value = val;
             };
 
@@ -19596,7 +19956,7 @@ class ReelsDecorPanel {
             const endSec = Number(target.end ?? 9999);
             setCtaVal('rdp-cta-start', startSec);
             setCtaVal('rdp-cta-end', endSec);
-            this.container.querySelectorAll('.rdp-cta-time-chip').forEach(btn => {
+            ctaRoot.querySelectorAll('.rdp-cta-time-chip').forEach(btn => {
                 const chipSec = parseFloat(btn.dataset.sec);
                 const active = Math.abs(chipSec - startSec) < 0.01;
                 btn.style.borderColor = active ? 'var(--vk-emerald-border)' : '';
@@ -20053,19 +20413,20 @@ class ReelsDecorPanel {
     }
 
     _setVal(id, val) {
-        const el = this.container?.querySelector('#' + id);
+        const el = this.container?.querySelector('#' + id) || this._ctaHost?.querySelector('#' + id);
         if (!el) return;
         if (el.type === 'checkbox') {
             el.checked = Boolean(val);
         } else {
             el.value = val;
-            const readout = this.container.querySelector(`.rop-num-readout[data-link="${id}"]`);
+            const readout = this.container?.querySelector(`.rop-num-readout[data-link="${id}"]`)
+                || this._ctaHost?.querySelector(`.rop-num-readout[data-cta-link="${id}"]`);
             if (readout) readout.value = val;
         }
     }
 
     _getVal(id) {
-        const el = this.container?.querySelector('#' + id);
+        const el = this.container?.querySelector('#' + id) || this._ctaHost?.querySelector('#' + id);
         if (!el) return undefined;
         if (el.type === 'checkbox') return el.checked;
         if (el.type === 'range' || el.type === 'number') return Number(el.value);
@@ -20080,6 +20441,13 @@ class ReelsDecorPanel {
         _setAccBadge(this.container, 'rdp-acc-dark-badge', summary.darkLabel, summary.darkActive);
         _setAccBadge(this.container, 'rdp-acc-grain-badge', summary.grainLabel, summary.grainActive);
         _setAccBadge(this.container, 'rdp-acc-layout-badge', summary.layoutLabel, summary.layoutActive);
+        const launcherVal = this.container.querySelector('#rdp-launcher-active-name');
+        if (launcherVal) {
+            launcherVal.textContent = summary.presetActive ? summary.presetLabel : '未选择（点下方打开预览库）';
+        }
+        if (window.ReelsEffectDrawer && typeof window.ReelsEffectDrawer.refreshActiveHighlight === 'function') {
+            window.ReelsEffectDrawer.refreshActiveHighlight();
+        }
     }
 
     _syncFromDecorOverlay(ov) {
@@ -20336,6 +20704,23 @@ class ReelsDecorPanel {
         this._scheduleDecorScopeSync(ov, { structuralChange, delayMs: options?.delayMs ?? 200 });
     }
 
+    _syncLayerParamsGroupVisibility(decorsOverride = null, selectedOverride = null) {
+        const grp = this.container?.querySelector('#rdp-layer-params-group');
+        if (!grp) return;
+        const decors = decorsOverride || this._getDecorOverlays();
+        const selected = selectedOverride || this._getSelectedDecor();
+        const hasLayer = Boolean(decors.length && selected);
+        const show = hasLayer && Boolean(this._layerParamsExpanded);
+        grp.style.display = show ? 'flex' : 'none';
+        const lbl = this.container?.querySelector('#rdp-layer-params-binding-label');
+        if (lbl && selected) {
+            const idx = Math.max(0, decors.findIndex(d => d.id === selected.id));
+            const styles = window.ReelsOverlay?.DECOR_OVERLAY_STYLES || {};
+            const title = styles[selected.decor_style]?.name || selected.name || `点缀图层 #${idx + 1}`;
+            lbl.textContent = `🔗 正在调节：图层 ${idx + 1} · ${title}`;
+        }
+    }
+
     _renderLayerList() {
         if (this._decorUiRaf && typeof cancelAnimationFrame === 'function') {
             cancelAnimationFrame(this._decorUiRaf);
@@ -20347,17 +20732,22 @@ class ReelsDecorPanel {
         const decors = this._getDecorOverlays();
         const styles = window.ReelsOverlay?.DECOR_OVERLAY_STYLES || {};
         if (!decors.length) {
-            listEl.innerHTML = `<div style="padding:5px 8px;border-radius:6px;background:var(--vk-violet-bg);border:1px dashed var(--vk-violet-border);color:var(--vk-violet-fg);font-size:11px;">💡 暂未添加点缀层，点击下方 ${Object.keys(styles).length || 40} 款预设卡片即可一键叠加预览！</div>`;
+            this._layerParamsExpanded = false;
+            this._syncLayerParamsGroupVisibility(decors, null);
+            listEl.innerHTML = `<div style="padding:5px 8px;border-radius:6px;background:var(--vk-violet-bg);border:1px dashed var(--vk-violet-border);color:var(--vk-violet-fg);font-size:11px;">💡 暂未添加边框/点缀，在左侧预览库点选任意样式即可添加！</div>`;
             return;
         }
         const selected = this._getSelectedDecor();
+        this._syncLayerParamsGroupVisibility(decors, selected);
         listEl.innerHTML = decors.map((d, idx) => {
             const isSel = selected && selected.id === d.id;
+            const isOpen = isSel && Boolean(this._layerParamsExpanded);
             const title = styles[d.decor_style]?.name || d.name || `点缀图层 #${idx + 1}`;
             const isHidden = Boolean(d.disabled) || (d.opacity !== undefined && d.opacity <= 0);
             return `
-                <div class="rdp-layer-item" data-ov-id="${d.id}"
-                    style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:6px;cursor:pointer;background:${isSel ? 'var(--vk-violet-bg)' : 'var(--vk-neutral-pill-bg)'};border:1px solid ${isSel ? 'var(--vk-violet-border)' : 'var(--vk-neutral-pill-border)'};">
+                <div class="rdp-layer-item ${isOpen ? 'is-expanded' : ''}" data-ov-id="${d.id}"
+                    style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:6px;cursor:pointer;background:${isSel ? 'var(--vk-violet-bg)' : 'var(--vk-neutral-pill-bg)'};border:1px solid ${isSel ? 'var(--vk-violet-border)' : 'var(--vk-neutral-pill-border)'};"
+                    title="点击展开或收拢该图层的参数调节项">
                     <label style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;cursor:pointer;margin:0;" onclick="event.stopPropagation()">
                         <input type="checkbox" class="rdp-layer-enable-check" data-ov-id="${d.id}" ${!isHidden ? 'checked' : ''} title="打勾启用该点缀层 / 取消勾选隐藏并跳过该层" style="width:14px;height:14px;accent-color:#10b981;cursor:pointer;flex-shrink:0;">
                         <span class="rdp-layer-title-span" data-ov-id="${d.id}" style="font-size:11px;font-weight:${isSel ? '700' : '500'};color:${isHidden ? 'var(--text-muted)' : 'var(--text-primary)'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
@@ -20365,6 +20755,7 @@ class ReelsDecorPanel {
                         </span>
                     </label>
                     <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                        <button type="button" class="rdp-layer-toggle-params-btn rdp-expand-hint-pill ${isOpen ? 'is-open' : ''}" data-ov-id="${d.id}" title="${isOpen ? '收起该图层参数' : '点击展开调节该图层参数'}">${isOpen ? '收起 ▴' : '点击展开 ▾'}</button>
                         <button type="button" class="rdp-layer-vis-btn" data-ov-id="${d.id}" title="显示/隐藏该层" style="background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:12px;padding:0 3px;">${isHidden ? '🚫' : '👁️'}</button>
                         <button type="button" class="rdp-layer-del-btn" data-ov-id="${d.id}" title="删除该点缀层" style="background:none;border:none;color:var(--vk-rose-fg);cursor:pointer;font-size:12px;padding:0 3px;">✕</button>
                     </div>
@@ -20372,13 +20763,27 @@ class ReelsDecorPanel {
             `;
         }).join('');
 
+        const onSelectOrToggleLayer = (targetId) => {
+            if (!targetId) return;
+            const wasSelected = this._selectedDecorId === targetId;
+            this._selectedDecorId = targetId;
+            this._layerParamsExpanded = wasSelected ? !this._layerParamsExpanded : true;
+            const ov = this._getSelectedDecor();
+            if (ov) this._syncFromDecorOverlay(ov);
+            this._renderLayerList();
+        };
+
         listEl.querySelectorAll('.rdp-layer-item, .rdp-layer-title-span').forEach(row => {
             row.addEventListener('click', (e) => {
                 if (e.target.closest('button') || e.target.classList.contains('rdp-layer-enable-check')) return;
-                this._selectedDecorId = row.dataset.ovId || row.closest('.rdp-layer-item')?.dataset.ovId;
-                const ov = this._getSelectedDecor();
-                if (ov) this._syncFromDecorOverlay(ov);
-                this._renderLayerList();
+                onSelectOrToggleLayer(row.dataset.ovId || row.closest('.rdp-layer-item')?.dataset.ovId);
+            });
+        });
+
+        listEl.querySelectorAll('.rdp-layer-toggle-params-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                onSelectOrToggleLayer(btn.dataset.ovId);
             });
         });
 
@@ -20611,7 +21016,7 @@ class ReelsIntroPanel {
                     descText: '📌 独立开场层（含🆕剪映镂空穿字/真扑翅鸽子/霓虹数字/黑场/幕布/木门/百叶/光环；「爆款出字」在 T 字幕）',
                     accentColor: '#f59e0b',
                 })}
-                ${_buildIntroCardHtml({ openAccordion: true })}
+                ${_buildIntroCardHtml({ openAccordion: false })}
                 ${_buildScopeCardHtml({
                     titleText: '🎬 作用范围与同步',
                     scopeId: 'rip-style-scope',
@@ -21150,8 +21555,10 @@ class ReelsStickerPanel {
             return;
         }
         const selected = this._getSelectedSticker();
+        const adjAcc = this.container?.querySelector('#rsp-acc-adjust');
         listEl.innerHTML = stickers.map((s, idx) => {
             const isSel = selected && selected.id === s.id;
+            const isOpen = isSel && Boolean(adjAcc?.open);
             const meta = (typeof window !== 'undefined' && window.HOLIDAY_ICON_MAP?.[s.sticker_kind]) || null;
             const label = s.name || (meta ? `${meta.emoji} ${meta.label}` : `🎄 图标 #${idx + 1}`);
             const isHidden = Boolean(s.disabled) || (s.opacity !== undefined && s.opacity <= 0);
@@ -21159,20 +21566,33 @@ class ReelsStickerPanel {
                 ? '全程'
                 : `${Number(s.start || 0).toFixed(1)}-${Number(s.end || 5).toFixed(1)}s`;
             return `
-                <div class="rsp-layer-item" data-ov-id="${s.id}" style="display:flex;align-items:center;justify-content:space-between;gap:5px;padding:4px 7px;border-radius:6px;cursor:pointer;border:1px solid ${isSel ? 'var(--vk-amber-border)' : 'var(--vk-neutral-pill-border)'};background:${isSel ? 'var(--vk-amber-bg)' : 'var(--vk-neutral-pill-bg)'};">
+                <div class="rsp-layer-item" data-ov-id="${s.id}" style="display:flex;align-items:center;justify-content:space-between;gap:5px;padding:4px 7px;border-radius:6px;cursor:pointer;border:1px solid ${isSel ? 'var(--vk-amber-border)' : 'var(--vk-neutral-pill-border)'};background:${isSel ? 'var(--vk-amber-bg)' : 'var(--vk-neutral-pill-bg)'};" title="点击展开或收拢该贴纸参数">
                     <label style="display:flex;align-items:center;gap:5px;min-width:0;flex:1;cursor:pointer;margin:0;">
                         <input type="checkbox" class="rsp-layer-enable-chk" data-ov-id="${s.id}" ${isHidden ? '' : 'checked'} style="accent-color:#22c55e;flex-shrink:0;">
-                        <span class="rsp-layer-title" style="font-size:11px;font-weight:${isSel ? '700' : '500'};color:${isHidden ? 'var(--text-muted)' : (isSel ? 'var(--vk-amber-fg)' : 'var(--text-primary)')};text-decoration:${isHidden ? 'line-through' : 'none'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${label} <span style="opacity:0.65;font-size:10px;">(${Math.round(Number(s.w) || 250)}px · ${durText})</span></span>
+                        <span class="rsp-layer-title" style="font-size:11px;font-weight:${isSel ? '700' : '500'};color:${isHidden ? 'var(--text-muted)' : (isSel ? 'var(--vk-amber-fg)' : 'var(--text-primary)')};text-decoration:${isHidden ? 'line-through' : 'none'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">图层 ${idx + 1}: ${label} <span style="opacity:0.65;font-size:10px;">(${Math.round(Number(s.w) || 250)}px · ${durText})</span></span>
                     </label>
+                    <button type="button" class="rsp-layer-toggle-btn rdp-expand-hint-pill ${isOpen ? 'is-open' : ''}" data-ov-id="${s.id}" title="${isOpen ? '收起参数' : '点击展开调节该贴纸参数'}">${isOpen ? '收起 ▴' : '点击展开 ▾'}</button>
                     <button type="button" class="rsp-layer-del-btn" data-ov-id="${s.id}" style="padding:1px 5px;font-size:10px;border:none;background:var(--vk-rose-bg);color:var(--vk-rose-fg);border-radius:4px;cursor:pointer;" title="删除该图标">🗑️</button>
                 </div>
             `;
         }).join('');
 
+        const onToggleStickerRow = (id) => {
+            const wasSel = this._selectedStickerId === id;
+            const acc = this.container?.querySelector('#rsp-acc-adjust');
+            if (acc) acc.open = wasSel ? !acc.open : true;
+            this.selectSticker(id);
+        };
         listEl.querySelectorAll('.rsp-layer-item').forEach(row => {
             row.addEventListener('click', (e) => {
                 if (e.target.closest('button') || e.target.classList.contains('rsp-layer-enable-chk')) return;
-                this.selectSticker(row.dataset.ovId);
+                onToggleStickerRow(row.dataset.ovId);
+            });
+        });
+        listEl.querySelectorAll('.rsp-layer-toggle-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                onToggleStickerRow(btn.dataset.ovId);
             });
         });
         listEl.querySelectorAll('.rsp-layer-enable-chk').forEach(chk => {
@@ -21210,11 +21630,20 @@ class ReelsStickerPanel {
         try {
             const setVal = (id, val) => _setPanelInputVal(this.container, 'data-sticker-link', id, val);
             const labelEl = this.container.querySelector('#rsp-active-label');
+            const activeTitle = target
+                ? (target.name || ((window.HOLIDAY_ICON_MAP?.[target.sticker_kind]) ? `${window.HOLIDAY_ICON_MAP[target.sticker_kind].emoji} ${window.HOLIDAY_ICON_MAP[target.sticker_kind].label}` : '画面小图标'))
+                : '';
             if (labelEl) {
-                const meta = target ? (window.HOLIDAY_ICON_MAP?.[target.sticker_kind] || null) : null;
                 labelEl.textContent = target
-                    ? `🎛 当前: ${target.name || (meta ? `${meta.emoji} ${meta.label}` : '圣诞小图标')}`
-                    : '🎛 尚未选中图标（点下方图标即可放置）';
+                    ? `🎛 当前: ${activeTitle}`
+                    : '🎛 调整当前小图标（点侧栏选贴纸）';
+            }
+            const launcherVal = this.container.querySelector('#rsp-launcher-active-name');
+            if (launcherVal) {
+                launcherVal.textContent = activeTitle || '未放置（点下方打开预览库）';
+            }
+            if (window.ReelsEffectDrawer && typeof window.ReelsEffectDrawer.refreshActiveHighlight === 'function') {
+                window.ReelsEffectDrawer.refreshActiveHighlight();
             }
             const sz = target ? Math.max(40, Math.min(1200, Math.round(Number(target.w) || 250))) : 250;
             const cx = target ? ((Number(target.x) || 0) + (Number(target.w) || sz) / 2) : 540;
@@ -21432,79 +21861,8 @@ class ReelsStickerPanel {
                     extraHtml: layerAndActionHtml,
                 })}
 
-                <details class="rop-scroll-accordion rdp-accordion" id="rsp-acc-local-gif" open>
-                    <summary>
-                        <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span id="rsp-local-title-text">🎞️ 本地 GIF / 贴纸收藏库 (拖入即识别加载 · 升级不丢)</span></span>
-                        <div style="display:flex;gap:3px;" onclick="event.stopPropagation()">
-                            <button type="button" id="rsp-local-pick-btn" class="rop-btn" style="padding:1px 6px;font-size:10px;border-radius:999px;border:1px solid var(--vk-emerald-border);background:var(--vk-emerald-bg);color:var(--vk-emerald-fg);cursor:pointer;">+ 选GIF</button>
-                            <button type="button" id="rsp-local-clear-btn" class="rop-btn" style="padding:1px 6px;font-size:10px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;" title="清空本地收藏列表（不会删除硬盘原文件）">清空</button>
-                        </div>
-                    </summary>
-                    <div class="rop-scroll-acc-body" style="gap:6px;">
-                        <div id="rsp-local-dropzone" role="button" tabindex="0" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 8px;border-radius:8px;border:1.5px dashed var(--vk-emerald-border);background:var(--vk-emerald-soft-bg);color:var(--vk-emerald-fg);cursor:pointer;text-align:center;transition:all 0.15s;">
-                            <div style="font-size:11.5px;font-weight:700;">📥 拖拽本地 .gif / .png / .mp4 或整个文件夹到这里</div>
-                            <div style="font-size:10px;opacity:0.85;">也可直接拖到中间视频预览画面定点放置 · 透明 GIF 自动保留透明通道</div>
-                        </div>
-                        <div id="rsp-local-status" style="display:none;font-size:10.5px;padding:4px 7px;border-radius:5px;background:var(--vk-emerald-soft-bg);color:var(--vk-emerald-fg);border:1px solid var(--vk-emerald-border);"></div>
-                        <div id="rsp-local-cats-wrap" style="display:none;gap:4px;flex-wrap:wrap;"></div>
-                        <div id="rsp-local-gif-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:210px;overflow-y:auto;padding-right:2px;"></div>
-                    </div>
-                </details>
-
-                <details class="rop-scroll-accordion rdp-accordion" id="rsp-acc-cloud" open>
-                    <summary>
-                        <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span id="rsp-cloud-title-text">☁️ 云端谷歌素材库 (内部图标 / 绿幕视频自动抠图 · 0打包进软件)</span></span>
-                    </summary>
-                    <div class="rop-scroll-acc-body" style="gap:6px;">
-                        <div style="display:flex;gap:4px;align-items:center;">
-                            <input type="text" id="rsp-cloud-url-input" class="rop-input" placeholder="粘贴 Google Drive 文件夹或文件共享链接（不打包进安装包）..." style="flex:1;min-width:0;font-size:10.5px;padding:4px 7px;border-radius:6px;border:1px solid var(--vk-sky-border);">
-                            <button type="button" id="rsp-cloud-add-btn" class="rop-btn" style="padding:4px 8px;font-size:10.5px;font-weight:700;border-radius:6px;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;border:1px solid #38bdf8;cursor:pointer;white-space:nowrap;">🔗 识别链接</button>
-                            <button type="button" id="rsp-cloud-refresh-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;border-radius:6px;background:var(--vk-sky-bg);color:var(--vk-sky-fg);border:1px solid var(--vk-sky-border);cursor:pointer;" title="重新扫描全部已绑定的谷歌云盘文件夹">↻</button>
-                            <button type="button" id="rsp-cloud-cache-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;border-radius:6px;background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);border:1px solid var(--vk-neutral-pill-border);cursor:pointer;" title="打开本地云端素材按需缓存文件夹">📂</button>
-                        </div>
-                        <div id="rsp-cloud-status" style="display:none;font-size:10.5px;padding:4px 7px;border-radius:5px;background:var(--vk-sky-soft-bg);color:var(--vk-sky-fg);border:1px solid var(--vk-sky-border);"></div>
-                        <div id="rsp-cloud-sources-wrap" style="display:none;gap:4px;flex-wrap:wrap;align-items:center;"></div>
-                        <div id="rsp-cloud-cats-wrap" style="display:none;gap:4px;flex-wrap:wrap;"></div>
-                        <div id="rsp-cloud-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:230px;overflow-y:auto;padding-right:2px;">
-                            <div style="grid-column:1/-1;font-size:10.5px;color:var(--text-secondary);padding:6px 8px;border-radius:6px;background:var(--vk-neutral-pill-bg);border:1px dashed var(--vk-neutral-pill-border);">
-                                💡 粘贴内部 Google Drive 共享文件夹链接（右键云盘文件夹 → 共享 → 知道链接的任何人），软件会自动识别子文件夹分类、绿幕小视频与图标；点击按需下载到本地缓存并自动启用 GPU 绿幕抠像叠加，内部素材绝不打包进软件！
-                            </div>
-                        </div>
-                    </div>
-                </details>
-
-                <details class="rop-scroll-accordion rdp-accordion" id="rsp-acc-catalog" open>
-                    <summary>
-                        <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span id="rsp-catalog-title-text">🎄 103款全库动画小图标 (霓虹数字/跨年翻牌/美加花卉/国旗/火鸡/红雀/白鸽/小羊/驯鹿/十字架)</span></span>
-                        <div style="display:flex;gap:3px;" onclick="event.stopPropagation()">
-                            <button type="button" id="rsp-mode-replace" class="rop-btn is-active" style="padding:1px 6px;font-size:10px;border-radius:999px;border:1px solid var(--vk-amber-border);background:var(--vk-amber-bg);color:var(--vk-amber-fg);cursor:pointer;">切换当前</button>
-                            <button type="button" id="rsp-mode-add" class="rop-btn" style="padding:1px 6px;font-size:10px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">➕叠加新图标</button>
-                        </div>
-                    </summary>
-                    <div class="rop-scroll-acc-body" style="gap:6px;">
-                        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px;">
-                            <button type="button" class="rop-btn rsp-type-chip active" data-type="all" style="font-size:10.5px;padding:3px 8px;border-radius:999px;background:var(--vk-amber-bg);border:1px solid var(--vk-amber-border);color:var(--vk-amber-fg);font-weight:700;cursor:pointer;">全部</button>
-                            <button type="button" class="rop-btn rsp-type-chip" data-type="static_sticker" style="font-size:10.5px;padding:3px 8px;border-radius:999px;border:1px solid #f87171;background:linear-gradient(135deg,#991b1b,#15803d);color:#fef9c3;font-weight:700;cursor:pointer;">🎁 纯静态贴纸</button>
-                            <button type="button" class="rop-btn rsp-type-chip" data-type="static_frame" style="font-size:10.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--vk-amber-border);background:var(--vk-amber-soft-bg);color:var(--vk-amber-fg);font-weight:700;cursor:pointer;">🖼️ 静态小边框</button>
-                            <button type="button" class="rop-btn rsp-type-chip" data-type="anim_icon" style="font-size:10.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--vk-sky-border);background:var(--vk-sky-bg);color:var(--vk-sky-fg);font-weight:700;cursor:pointer;">🎬 动态小图标</button>
-                            <button type="button" class="rop-btn rsp-type-chip" data-type="neon_fx" style="font-size:10.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--vk-rose-border);background:var(--vk-rose-bg);color:var(--vk-rose-fg);font-weight:700;cursor:pointer;">✨ 霓虹/光影/蜕变</button>
-                            <button type="button" class="rop-btn rsp-type-chip" data-type="writing_tip" style="font-size:10.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">✏️ 书写笔尖</button>
-                        </div>
-                        <div style="display:flex;gap:4px;flex-wrap:wrap;padding-top:3px;border-top:1px dashed rgba(255,255,255,0.10);">
-                            <span style="font-size:10px;color:var(--text-secondary);align-self:center;">节日/主题:</span>
-                            <button type="button" class="rop-btn rsp-theme-chip active" data-theme="all" style="font-size:10px;padding:2px 7px;border-radius:999px;background:var(--vk-amber-bg);border:1px solid var(--vk-amber-border);color:var(--vk-amber-fg);cursor:pointer;">全部主题</button>
-                            <button type="button" class="rop-btn rsp-theme-chip" data-theme="xmas" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🎄 圣诞节</button>
-                            <button type="button" class="rop-btn rsp-theme-chip" data-theme="nye" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🎆 跨年2027</button>
-                            <button type="button" class="rop-btn rsp-theme-chip" data-theme="faith" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🙏 信仰/菲律宾</button>
-                            <button type="button" class="rop-btn rsp-theme-chip" data-theme="usa_autumn" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🇺🇸 美加/感恩/花卉</button>
-                            <button type="button" class="rop-btn rsp-theme-chip" data-theme="cute_food" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🐾 萌物/红雀/美食</button>
-                            <button type="button" class="rop-btn rsp-theme-chip" data-theme="neon_text" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">💡 霓虹/数字/光影</button>
-                        </div>
-                        <div id="rsp-catalog-grid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;max-height:240px;overflow-y:auto;padding-right:2px;"></div>
-                    </div>
-                </details>
-
-                <details class="rop-scroll-accordion rdp-accordion" id="rsp-acc-adjust" open>
+                <!-- 🎛 常用尺寸位置与动效精调（默认收拢，点上方图层行或本栏明显提示即可展开） -->
+                <details class="rop-scroll-accordion rdp-accordion" id="rsp-acc-adjust">
                     <summary>
                         <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span id="rsp-active-label">🎛 调整当前小图标</span></span>
                     </summary>
@@ -21609,6 +21967,79 @@ class ReelsStickerPanel {
                     </div>
                 </details>
 
+                <!-- 折叠素材库分组（默认折叠保持整洁，需要本地拖拽或页内快选时按需展开） -->
+                <details class="rop-scroll-accordion rdp-accordion" id="rsp-acc-local-gif">
+                    <summary>
+                        <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span id="rsp-local-title-text">🎞️ 本地 GIF / 贴纸收藏库 (支持直接拖入面板)</span></span>
+                        <div style="display:flex;gap:3px;" onclick="event.stopPropagation()">
+                            <button type="button" id="rsp-local-pick-btn" class="rop-btn" style="padding:1px 6px;font-size:10px;border-radius:999px;border:1px solid var(--vk-emerald-border);background:var(--vk-emerald-bg);color:var(--vk-emerald-fg);cursor:pointer;">+ 选GIF</button>
+                            <button type="button" id="rsp-local-clear-btn" class="rop-btn" style="padding:1px 6px;font-size:10px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;" title="清空本地收藏列表（不会删除硬盘原文件）">清空</button>
+                        </div>
+                    </summary>
+                    <div class="rop-scroll-acc-body" style="gap:6px;">
+                        <div id="rsp-local-dropzone" role="button" tabindex="0" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 8px;border-radius:8px;border:1.5px dashed var(--vk-emerald-border);background:var(--vk-emerald-soft-bg);color:var(--vk-emerald-fg);cursor:pointer;text-align:center;transition:all 0.15s;">
+                            <div style="font-size:11.5px;font-weight:700;">📥 拖拽本地 .gif / .png / .mp4 或整个文件夹到这里</div>
+                            <div style="font-size:10px;opacity:0.85;">也可直接拖到中间视频预览画面定点放置 · 透明 GIF 自动保留透明通道</div>
+                        </div>
+                        <div id="rsp-local-status" style="display:none;font-size:10.5px;padding:4px 7px;border-radius:5px;background:var(--vk-emerald-soft-bg);color:var(--vk-emerald-fg);border:1px solid var(--vk-emerald-border);"></div>
+                        <div id="rsp-local-cats-wrap" style="display:none;gap:4px;flex-wrap:wrap;"></div>
+                        <div id="rsp-local-gif-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:210px;overflow-y:auto;padding-right:2px;"></div>
+                    </div>
+                </details>
+
+                <details class="rop-scroll-accordion rdp-accordion" id="rsp-acc-cloud">
+                    <summary>
+                        <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span id="rsp-cloud-title-text">☁️ 云端谷歌素材库 (绿幕自动抠图 · 0打包)</span></span>
+                    </summary>
+                    <div class="rop-scroll-acc-body" style="gap:6px;">
+                        <div style="display:flex;gap:4px;align-items:center;">
+                            <input type="text" id="rsp-cloud-url-input" class="rop-input" placeholder="粘贴 Google Drive 文件夹或文件共享链接（不打包进安装包）..." style="flex:1;min-width:0;font-size:10.5px;padding:4px 7px;border-radius:6px;border:1px solid var(--vk-sky-border);">
+                            <button type="button" id="rsp-cloud-add-btn" class="rop-btn" style="padding:4px 8px;font-size:10.5px;font-weight:700;border-radius:6px;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;border:1px solid #38bdf8;cursor:pointer;white-space:nowrap;">🔗 识别链接</button>
+                            <button type="button" id="rsp-cloud-refresh-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;border-radius:6px;background:var(--vk-sky-bg);color:var(--vk-sky-fg);border:1px solid var(--vk-sky-border);cursor:pointer;" title="重新扫描全部已绑定的谷歌云盘文件夹">↻</button>
+                            <button type="button" id="rsp-cloud-cache-btn" class="rop-btn" style="padding:4px 7px;font-size:10.5px;border-radius:6px;background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);border:1px solid var(--vk-neutral-pill-border);cursor:pointer;" title="打开本地云端素材按需缓存文件夹">📂</button>
+                        </div>
+                        <div id="rsp-cloud-status" style="display:none;font-size:10.5px;padding:4px 7px;border-radius:5px;background:var(--vk-sky-soft-bg);color:var(--vk-sky-fg);border:1px solid var(--vk-sky-border);"></div>
+                        <div id="rsp-cloud-sources-wrap" style="display:none;gap:4px;flex-wrap:wrap;align-items:center;"></div>
+                        <div id="rsp-cloud-cats-wrap" style="display:none;gap:4px;flex-wrap:wrap;"></div>
+                        <div id="rsp-cloud-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:230px;overflow-y:auto;padding-right:2px;">
+                            <div style="grid-column:1/-1;font-size:10.5px;color:var(--text-secondary);padding:6px 8px;border-radius:6px;background:var(--vk-neutral-pill-bg);border:1px dashed var(--vk-neutral-pill-border);">
+                                💡 粘贴内部 Google Drive 共享文件夹链接（右键云盘文件夹 → 共享 → 知道链接的任何人），软件会自动识别子文件夹分类、绿幕小视频与图标；点击按需下载到本地缓存并自动启用 GPU 绿幕抠像叠加，内部素材绝不打包进软件！
+                            </div>
+                        </div>
+                    </div>
+                </details>
+
+                <details class="rop-scroll-accordion rdp-accordion" id="rsp-acc-catalog">
+                    <summary>
+                        <span class="rop-acc-title-wrap"><span class="rop-acc-caret">▸</span><span id="rsp-catalog-title-text">📂 页内展开全库贴纸与小图标</span></span>
+                        <div style="display:flex;gap:3px;" onclick="event.stopPropagation()">
+                            <button type="button" id="rsp-mode-replace" class="rop-btn is-active" style="padding:1px 6px;font-size:10px;border-radius:999px;border:1px solid var(--vk-amber-border);background:var(--vk-amber-bg);color:var(--vk-amber-fg);cursor:pointer;">切换当前</button>
+                            <button type="button" id="rsp-mode-add" class="rop-btn" style="padding:1px 6px;font-size:10px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">➕叠加新图标</button>
+                        </div>
+                    </summary>
+                    <div class="rop-scroll-acc-body" style="gap:6px;">
+                        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px;">
+                            <button type="button" class="rop-btn rsp-type-chip active" data-type="all" style="font-size:10.5px;padding:3px 8px;border-radius:999px;background:var(--vk-amber-bg);border:1px solid var(--vk-amber-border);color:var(--vk-amber-fg);font-weight:700;cursor:pointer;">全部</button>
+                            <button type="button" class="rop-btn rsp-type-chip" data-type="static_sticker" style="font-size:10.5px;padding:3px 8px;border-radius:999px;border:1px solid #f87171;background:linear-gradient(135deg,#991b1b,#15803d);color:#fef9c3;font-weight:700;cursor:pointer;">🎁 纯静态贴纸</button>
+                            <button type="button" class="rop-btn rsp-type-chip" data-type="static_frame" style="font-size:10.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--vk-amber-border);background:var(--vk-amber-soft-bg);color:var(--vk-amber-fg);font-weight:700;cursor:pointer;">🖼️ 静态小边框</button>
+                            <button type="button" class="rop-btn rsp-type-chip" data-type="anim_icon" style="font-size:10.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--vk-sky-border);background:var(--vk-sky-bg);color:var(--vk-sky-fg);font-weight:700;cursor:pointer;">🎬 动态小图标</button>
+                            <button type="button" class="rop-btn rsp-type-chip" data-type="neon_fx" style="font-size:10.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--vk-rose-border);background:var(--vk-rose-bg);color:var(--vk-rose-fg);font-weight:700;cursor:pointer;">✨ 霓虹/光影/蜕变</button>
+                            <button type="button" class="rop-btn rsp-type-chip" data-type="writing_tip" style="font-size:10.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">✏️ 书写笔尖</button>
+                        </div>
+                        <div style="display:flex;gap:4px;flex-wrap:wrap;padding-top:3px;border-top:1px dashed rgba(255,255,255,0.10);">
+                            <span style="font-size:10px;color:var(--text-secondary);align-self:center;">节日/主题:</span>
+                            <button type="button" class="rop-btn rsp-theme-chip active" data-theme="all" style="font-size:10px;padding:2px 7px;border-radius:999px;background:var(--vk-amber-bg);border:1px solid var(--vk-amber-border);color:var(--vk-amber-fg);cursor:pointer;">全部主题</button>
+                            <button type="button" class="rop-btn rsp-theme-chip" data-theme="xmas" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🎄 圣诞节</button>
+                            <button type="button" class="rop-btn rsp-theme-chip" data-theme="nye" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🎆 跨年2027</button>
+                            <button type="button" class="rop-btn rsp-theme-chip" data-theme="faith" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🙏 信仰/菲律宾</button>
+                            <button type="button" class="rop-btn rsp-theme-chip" data-theme="usa_autumn" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🇺🇸 美加/感恩/花卉</button>
+                            <button type="button" class="rop-btn rsp-theme-chip" data-theme="cute_food" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">🐾 萌物/红雀/美食</button>
+                            <button type="button" class="rop-btn rsp-theme-chip" data-theme="neon_text" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;">💡 霓虹/数字/光影</button>
+                        </div>
+                        <div id="rsp-catalog-grid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;max-height:240px;overflow-y:auto;padding-right:2px;"></div>
+                    </div>
+                </details>
+
                 ${combos.length ? `
                 <details class="rop-scroll-accordion rdp-accordion" id="rsp-acc-combos">
                     <summary>
@@ -21653,6 +22084,10 @@ class ReelsStickerPanel {
             onApplyMode: (targetScope, opts) => this.applyStickerScopeMode(targetScope, opts),
         });
         this._updateScopeQuickUI();
+
+        q('#rsp-acc-adjust')?.addEventListener('toggle', () => {
+            this._renderLayerList();
+        });
 
         q('#rsp-add-btn')?.addEventListener('click', (e) => {
             e.preventDefault();

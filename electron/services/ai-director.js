@@ -1624,6 +1624,72 @@ function distributeWordsInRange(text, startSec, endSec) {
     });
 }
 
+const AI_ELEVENLABS_RE = /(?:eleven\s*[_-]?labs|11\s*[_-]?labs|elevenlabs\.io|11\.ai)/i;
+
+/**
+ * Build default AI deployment watermarks:
+ *   - Top-right:    AI-Generated (Audio & Visuals)
+ *   - Bottom-right: videokit
+ *   - Bottom-left:  elevenlabs.io (auto-included whenever ElevenLabs voice is used)
+ */
+function buildAiDeploymentWatermarks({ voiceProvider = '', audioPath = '', voiceLabel = '', tasks = null } = {}) {
+    let usesElevenLabs = AI_ELEVENLABS_RE.test(String(voiceProvider || ''))
+        || AI_ELEVENLABS_RE.test(String(audioPath || ''))
+        || AI_ELEVENLABS_RE.test(String(voiceLabel || ''));
+    if (!usesElevenLabs && Array.isArray(tasks)) {
+        usesElevenLabs = tasks.some(t => t && (
+            t.elevenlabs === true
+            || AI_ELEVENLABS_RE.test(String(t.voiceProvider || t._aiDirectorMeta?.voiceProvider || ''))
+            || AI_ELEVENLABS_RE.test(String(t._aiDirectorMeta?.voiceLabel || ''))
+            || AI_ELEVENLABS_RE.test(String(t.audioPath || ''))
+        ));
+    }
+    const watermarks = [
+        {
+            type: 'text',
+            text: 'AI-Generated (Audio & Visuals)',
+            fontSize: 22,
+            color: '#FFFFFF',
+            textOpacity: 0.85,
+            bgColor: '#000000',
+            bgOpacity: 0.5,
+            position: 'top-right',
+            x: 0,
+            y: 0,
+            enabled: true,
+        },
+        {
+            type: 'text',
+            text: 'videokit',
+            fontSize: 20,
+            color: '#FFFFFF',
+            textOpacity: 1.0,
+            bgColor: '#000000',
+            bgOpacity: 0.5,
+            position: 'bottom-right',
+            x: 0,
+            y: 0,
+            enabled: true,
+        },
+    ];
+    if (usesElevenLabs) {
+        watermarks.push({
+            type: 'text',
+            text: 'elevenlabs.io',
+            fontSize: 20,
+            color: '#FFFFFF',
+            textOpacity: 1.0,
+            bgColor: '#000000',
+            bgOpacity: 0.5,
+            position: 'bottom-left',
+            x: 0,
+            y: 0,
+            enabled: true,
+        });
+    }
+    return watermarks;
+}
+
 /**
  * Build a complete VideoKit task object from a Material + Prayer + StyleRecipe + optional Audio.
  */
@@ -1633,6 +1699,7 @@ function buildTaskFromRecipe({
     prayer,
     recipe,
     voiceEntry = null,
+    voiceProvider = '',
     audioPath = '',
     audioDurationSec = 0,
     srtText = '',
@@ -1787,6 +1854,7 @@ function buildTaskFromRecipe({
             familyLabel: recipe.familyLabel,
             prayerTitle: prayer.title,
             prayerSource: prayer.source,
+            voiceProvider: voiceProvider || voiceEntry?.provider || (AI_ELEVENLABS_RE.test(String(audioPath || '') + ' ' + String(voiceEntry?.label || '')) ? 'elevenlabs' : (hasAudio ? 'edge' : 'none')),
             voiceLabel: voiceEntry?.label || (hasAudio ? '自定义配音' : '无声小话循环'),
             materialBrightness: material.brightnessClass || 'medium',
             materialCenterLuma: material.centerBoxLuma ?? 110,
@@ -1995,10 +2063,16 @@ async function synthesizeBatchVoices(prayers, options = {}) {
             const keys = settingsService.loadElevenLabsKeys?.() || [];
             if (keys.length > 0) {
                 const voiceId = String(voiceEntry.id || '').replace(/^edge:/, '');
+                const elevenFile = path.join(outDir, `prayer_${String(idx + 1).padStart(2, '0')}_elevenlabs.mp3`);
                 const audioBuf = await elevenlabsService.textToSpeech(prayer.body, voiceId, keys);
-                fs.writeFileSync(safeFile, audioBuf);
-                const prof = await probeMaterialVisualProfile(safeFile, { skipFfmpegVisual: true }).catch(() => ({ duration: 10 }));
-                return { audioPath: safeFile, durationSec: prof.duration || 10, srt: '', voiceEntry };
+                fs.writeFileSync(elevenFile, audioBuf);
+                const prof = await probeMaterialVisualProfile(elevenFile, { skipFfmpegVisual: true }).catch(() => ({ duration: 10 }));
+                return {
+                    audioPath: elevenFile,
+                    durationSec: prof.duration || 10,
+                    srt: '',
+                    voiceEntry: { ...voiceEntry, provider: 'elevenlabs', label: `${voiceEntry.label || voiceId} (ElevenLabs)` },
+                };
             }
         }
 
@@ -2023,7 +2097,7 @@ async function synthesizeBatchVoices(prayers, options = {}) {
             audioPath: safeFile,
             durationSec: Math.round((dur || 10) * 100) / 100,
             srt: res.srt || '',
-            voiceEntry,
+            voiceEntry: { ...voiceEntry, provider: 'edge' },
         };
     });
 }
@@ -2056,10 +2130,15 @@ function saveBatchToLiveProjects(projectName, tasks, extraMeta = {}) {
         extraMeta.targetWidth || tasks[0]?.targetWidth,
         extraMeta.targetHeight || tasks[0]?.targetHeight
     );
+    const defaultWatermarks = buildAiDeploymentWatermarks({
+        voiceProvider: extraMeta.voiceProvider || '',
+        tasks: clonedTasks,
+    });
     const projectData = {
         version: '2.0.0',
         subtitleStyleScopeVersion: 2,
         subtitleStyleScope: 'task',
+        watermarks: defaultWatermarks,
         uiState: {
             targetWidth: aspectSpec.width,
             targetHeight: aspectSpec.height,
@@ -2081,6 +2160,7 @@ function saveBatchToLiveProjects(projectName, tasks, extraMeta = {}) {
                 subtitleStyleScope: 'task',
                 targetWidth: aspectSpec.width,
                 targetHeight: aspectSpec.height,
+                watermarks: JSON.parse(JSON.stringify(defaultWatermarks)),
                 tasks: clonedTasks,
             },
         ],
@@ -2263,6 +2343,7 @@ async function createDifferentiatedPrayerBatch(options = {}) {
             {
                 source: options.source || 'ai_director',
                 mode: options.mode || 'fresh',
+                voiceProvider: options.voiceProvider || '',
                 aspectRatio: aspectSpec.key,
                 targetWidth: aspectSpec.width,
                 targetHeight: aspectSpec.height,
@@ -4301,6 +4382,7 @@ async function createMultiSetBatch(options = {}) {
             sets,
             {
                 source: options.source || 'ai_director_multiset',
+                voiceProvider: options.voiceProvider || '',
                 aspectRatio: aspectSpec.key,
                 targetWidth: aspectSpec.width,
                 targetHeight: aspectSpec.height,
@@ -4350,6 +4432,10 @@ function saveMultiSetToLiveProjects(projectName, sets = [], extraMeta = {}) {
             st.targetWidth || extraMeta.targetWidth || cleaned[0]?.targetWidth,
             st.targetHeight || extraMeta.targetHeight || cleaned[0]?.targetHeight
         );
+        const tabWms = buildAiDeploymentWatermarks({
+            voiceProvider: extraMeta.voiceProvider || '',
+            tasks: cleaned,
+        });
         tabs.push({
             id: tabId,
             name: st.setName || `第${idx + 1}套`,
@@ -4358,6 +4444,7 @@ function saveMultiSetToLiveProjects(projectName, sets = [], extraMeta = {}) {
             subtitleStyleApplyAll: false,
             targetWidth: tabAspect.width,
             targetHeight: tabAspect.height,
+            watermarks: tabWms,
             tasks: cleaned,
         });
         flatTasks.push(...cleaned);
@@ -4368,6 +4455,10 @@ function saveMultiSetToLiveProjects(projectName, sets = [], extraMeta = {}) {
         extraMeta.targetWidth || tabs[0]?.targetWidth,
         extraMeta.targetHeight || tabs[0]?.targetHeight
     );
+    const projectWms = buildAiDeploymentWatermarks({
+        voiceProvider: extraMeta.voiceProvider || '',
+        tasks: flatTasks,
+    });
     const saved = templateService.saveLiveProject({
         name: cleanName,
         description: `🤖 AI多套批产 (${firstTabAspect.key}) · ${sets.length}套共${flatTasks.length}条 · 质检均分 ${extraMeta.qaSummary?.avgScore ?? 100}`,
@@ -4377,6 +4468,7 @@ function saveMultiSetToLiveProjects(projectName, sets = [], extraMeta = {}) {
             version: '2.0.0',
             subtitleStyleScopeVersion: 2,
             subtitleStyleScope: 'folder',
+            watermarks: projectWms,
             uiState: {
                 targetWidth: firstTabAspect.width,
                 targetHeight: firstTabAspect.height,
@@ -4955,6 +5047,7 @@ module.exports = {
     generatePrayersForMaterials,
     parseSrtToWordTimedSegments,
     buildTaskFromRecipe,
+    buildAiDeploymentWatermarks,
     applyRecipeToTaskPreservingContent,
     inspectAndHealBatchTasks,
     synthesizeBatchVoices,

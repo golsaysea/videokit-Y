@@ -197,17 +197,35 @@ def download_drive_file(drive, file_id, dest_path, retries=3):
 
 
 def download_audio_file(drive, url, work_dir):
-    """下载音频并保留 Google Drive 原始后缀（如 .mp3 / .wav / .m4a）"""
+    """下载音频并保留 Google Drive 原始后缀（如含 ElevenLabs 关键词一并保留便于自动识别署名）"""
     file_id = extract_drive_id(url)
     if not file_id:
         return ""
     meta = drive.files().get(
         fileId=file_id, fields="id, name, mimeType", supportsAllDrives=True
     ).execute()
-    ext = Path(meta.get("name", "")).suffix or ".mp3"
-    dest_path = os.path.join(work_dir, f"audio{ext}")
+    orig_name = str(meta.get("name", "") or "")
+    ext = Path(orig_name).suffix or ".mp3"
+    tag = "_elevenlabs" if re.search(r"(?:eleven\s*[_-]?labs|11\s*[_-]?labs|elevenlabs\.io|11\.ai)", orig_name, re.I) else ""
+    dest_path = os.path.join(work_dir, f"audio{tag}{ext}")
     download_drive_file(drive, file_id, dest_path)
     return dest_path
+
+
+def detect_row_uses_elevenlabs(row_vals, col_map, audio_path: str = "", raw_overrides: str = "") -> bool:
+    """根据音频文件名、表格配音来源/音色/备注/调参指令自动判断是否使用了 ElevenLabs (elevenlabs.io) 声音"""
+    pattern = re.compile(r"(?:eleven\s*[_-]?labs|11\s*[_-]?labs|elevenlabs\.io|11\.ai)", re.IGNORECASE)
+    if audio_path and pattern.search(str(audio_path)):
+        return True
+    if raw_overrides and pattern.search(str(raw_overrides)):
+        return True
+    for col_name in ("配音来源", "配音引擎", "音色", "配音音色", "声音来源", "音频链接", "备注/问题"):
+        idx = col_map.get(col_name)
+        if idx and idx - 1 < len(row_vals):
+            val = str(row_vals[idx - 1] or "").strip()
+            if val and pattern.search(val):
+                return True
+    return False
 
 
 def download_asset(drive, url, dest_dir):
@@ -295,6 +313,9 @@ def main():
     cfg = load_worker_config()
     worker_name = cfg["worker_name"]
     hw = detect_hardware(worker_name)
+    print(
+        f"[{worker_name}] 🏷️ AI部署默认署名已开启：右上角「AI-Generated (Audio & Visuals)」+ 右下角「videokit」（检测到 ElevenLabs 声音自动附加左下角「elevenlabs.io」）"
+    )
     gc, drive = init_google_clients(cfg)
 
     sheet = gc.open_by_key(cfg["spreadsheet_id"]).worksheet(cfg["sheet_name"])
@@ -393,13 +414,16 @@ def main():
             if sub_path:
                 cmd.extend(["--subtitle-file", sub_path])
 
+            raw_overrides = get_val(row_vals, "调参指令") if "调参指令" in col_map else ""
+            if detect_row_uses_elevenlabs(row_vals, col_map, audio_path=audio_path, raw_overrides=raw_overrides):
+                cmd.append("--elevenlabs")
+                print(f"[{task_id}] 🎙️ 检测到 ElevenLabs 声音，自动附带左下角署名 elevenlabs.io")
+
             # 读取「调参指令」列（需返工或预设覆盖参数时均支持生效）
-            if "调参指令" in col_map:
-                raw_overrides = get_val(row_vals, "调参指令")
-                if raw_overrides and (status == "需返工" or raw_overrides):
-                    overrides = parse_overrides(raw_overrides)
-                    for k, v in overrides.items():
-                        cmd.extend([f"--{k.replace('_', '-')}", str(v)])
+            if raw_overrides and (status == "需返工" or raw_overrides):
+                overrides = parse_overrides(raw_overrides)
+                for k, v in overrides.items():
+                    cmd.extend([f"--{k.replace('_', '-')}", str(v)])
 
             print(f"[{task_id}] 执行命令: {' '.join(cmd)}")
             subprocess.run(cmd, check=True)
