@@ -89,7 +89,12 @@ function parseGladiaErrorText(body) {
     try {
         const data = JSON.parse(text);
         if (data && typeof data === 'object') {
-            return data.message || data.error || text;
+            const base = data.message || data.error || '';
+            const validationErrors = Array.isArray(data.validation_errors)
+                ? data.validation_errors.map(item => (typeof item === 'string' ? item : JSON.stringify(item))).filter(Boolean).join('; ')
+                : '';
+            if (base && validationErrors) return `${base}: ${validationErrors}`;
+            return validationErrors || base || text;
         }
     } catch (_) { }
     return text;
@@ -541,10 +546,13 @@ async function startTranscription(apiKey, audioUrl, language = 'english', signal
             payloadObj.language_config = { languages: [langCode] };
         }
         if (includeVocab && vocabTerms.length > 0) {
-            payloadObj.custom_vocabulary = vocabTerms;
+            // Gladia V2 `/v2/pre-recorded` requires boolean `custom_vocabulary: true` + `custom_vocabulary_config.vocabulary`
+            payloadObj.custom_vocabulary = true;
+            payloadObj.custom_vocabulary_config = { vocabulary: vocabTerms };
         }
         const payload = JSON.stringify(payloadObj);
-        return gladiaRequest('POST', `${GLADIA_API_URL}/v2/pre-recorded`, {
+        const requester = options?._requestFn || gladiaRequest;
+        return requester('POST', `${GLADIA_API_URL}/v2/pre-recorded`, {
             'x-gladia-key': apiKey,
             'Content-Type': 'application/json',
             'Content-Length': Buffer.byteLength(payload),
@@ -555,7 +563,9 @@ async function startTranscription(apiKey, audioUrl, language = 'english', signal
     let res = await postGladiaPreRecorded(true, includeVocabFlag);
     if ((res.status === 400 || res.status === 422) && includeVocabFlag) {
         const errPreview = parseGladiaErrorText(res.body).toLowerCase();
-        if (errPreview.includes('vocab') || errPreview.includes('custom_vocabulary')) {
+        // 即使 Gladia 仅返回通用 400/422 或套餐不支持 custom_vocabulary，也自动降级去掉词表重试一次
+        if (!errPreview.includes('audio_url')) {
+            console.warn(`[Gladia] custom_vocabulary 参数未通过校验 (${res.status})，自动去掉词表引导重试`);
             includeVocabFlag = false;
             res = await postGladiaPreRecorded(true, false);
         }
@@ -984,5 +994,7 @@ module.exports = {
     splitAudioOnSilence,
     getJsonResult,
     extractPromptVocabularyTerms,
+    classifyGladiaError,
+    parseGladiaErrorText,
     _test: { classifyGladiaError, parseGladiaErrorText },
 };

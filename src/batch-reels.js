@@ -5689,6 +5689,7 @@ window.reelsInitChristmasIconPickers = function() {
             catBar.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;';
             const cats = [
                 { val: 'all', label: `全部 (${catalog.length})` },
+                { val: '圣诞静态贴纸', label: '🎁 Canva圣诞贴纸(100)' },
                 { val: '菲律宾圣像', label: '🇵🇭 菲律宾效果' },
                 { val: '高清写实', label: '✨ 高清实拍' },
                 { val: '飞羽红雀', label: '🪶 红雀羽毛' },

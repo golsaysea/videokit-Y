@@ -1170,6 +1170,11 @@ function createScrollOverlay(opts = {}) {
             : (opts.scroll_tw_hide_unread === false ? 100 : 0), // 0~100 (%)
         scroll_tw_active_highlight: opts.scroll_tw_active_highlight !== false,
         scroll_tw_active_color: opts.scroll_tw_active_color || '#FFD700',
+        scroll_tw_active_color2: opts.scroll_tw_active_color2 || '',
+        scroll_tw_active_grad_dir: opts.scroll_tw_active_grad_dir || '',
+        scroll_tw_active_stroke_color: opts.scroll_tw_active_stroke_color || '',
+        scroll_tw_active_glow_color: opts.scroll_tw_active_glow_color || '',
+        scroll_tw_active_glow_blur: opts.scroll_tw_active_glow_blur ?? 0,
         scroll_tw_keep_read_color: Boolean(opts.scroll_tw_keep_read_color),
         scroll_tw_active_char_sweep: Boolean(opts.scroll_tw_active_char_sweep),
         scroll_tw_active_scale_enabled: opts.scroll_tw_active_scale_enabled !== undefined
@@ -1293,22 +1298,24 @@ function createDecorOverlay(opts = {}) {
 /**
  * 将指定 30 款点缀/黑色模板/颗粒预设的默认参数应用到已有 decor 覆层上
  */
-function applyDecorStylePreset(ov, styleId) {
+function applyDecorStylePreset(ov, styleId, opts = {}) {
     if (!ov || !styleId) return ov;
     const preset = DECOR_OVERLAY_STYLES[styleId];
     ov.decor_style = styleId;
     if (!preset) return ov;
+    const kind = getDecorStyleKind(styleId, preset);
+    const stripBorderParticles = kind !== 'particle_fx' && Boolean(opts.stripParticles);
     ov.decor_color1 = preset.color1 || '#FFD700';
     ov.decor_color2 = preset.color2 || '#FFFDF5';
-    ov.decor_glow_stars = Boolean(preset.glow_stars);
-    ov.decor_snowflakes = Boolean(preset.snowflakes);
+    ov.decor_glow_stars = stripBorderParticles ? false : Boolean(preset.glow_stars);
+    ov.decor_snowflakes = stripBorderParticles ? false : Boolean(preset.snowflakes);
     ov.decor_corner_ornaments = Boolean(preset.corner_ornaments);
     ov.decor_edge_garland = Boolean(preset.edge_garland);
     ov.decor_dark_enabled = (preset.dark_vignette ?? 0) > 0;
     ov.decor_dark_vignette = preset.dark_vignette ?? 0;
     ov.decor_vignette_spread = preset.vignette_spread ?? 55;
     ov.decor_dark_tint = preset.dark_tint || '#05070B';
-    ov.decor_floating_particles = Boolean(preset.floating_particles);
+    ov.decor_floating_particles = stripBorderParticles ? false : Boolean(preset.floating_particles);
     ov.decor_particle_mode = preset.particle_mode || 'dust';
     ov.decor_grain_enabled = ((preset.grain_intensity ?? 0) > 0) || ((preset.grain_warmth ?? 0) > 0);
     ov.decor_grain_intensity = preset.grain_intensity ?? 0;
@@ -3869,8 +3876,10 @@ function createStickerOverlay(opts = {}) {
     const kind = String(opts.sticker_kind || opts.kind || 'jingle_bell').trim() || 'jingle_bell';
     const isLux = kind.startsWith('lux_') || kind.startsWith('morph_') || kind.startsWith('neon_word_') || kind.startsWith('warn_');
     const meta = (typeof window !== 'undefined' && window.HOLIDAY_ICON_MAP && window.HOLIDAY_ICON_MAP[kind]) || null;
+    const isStaticCanva = kind.startsWith('canva_xmas_') || Boolean(meta && meta.defaultStatic);
+    const isCanvaMiniFrame = Boolean(meta && meta.isCanvaMiniFrame) || kind.startsWith('canva_xmas_frame_');
     const defaultLabel = meta ? `${meta.emoji} ${meta.label}` : `🎄 ${kind}`;
-    const defaultSize = isLux ? 380 : 260;
+    const defaultSize = isCanvaMiniFrame ? 460 : (isLux ? 380 : 260);
     const size = Math.max(48, Math.min(2400, Number(opts.w ?? opts.size ?? defaultSize) || defaultSize));
     const h = Math.max(48, Math.min(2400, Number(opts.h ?? size) || size));
     return {
@@ -3895,10 +3904,10 @@ function createStickerOverlay(opts = {}) {
         cloud_drive_file_id: opts.cloud_drive_file_id ? String(opts.cloud_drive_file_id) : '',
         cloud_asset_name: opts.cloud_asset_name ? String(opts.cloud_asset_name) : '',
         cloud_source_id: opts.cloud_source_id ? String(opts.cloud_source_id) : '',
-        sticker_shadow: opts.sticker_shadow !== undefined ? Boolean(opts.sticker_shadow) : !isLux,
+        sticker_shadow: opts.sticker_shadow !== undefined ? Boolean(opts.sticker_shadow) : !(isLux || isCanvaMiniFrame),
         sticker_sparkles: Boolean(opts.sticker_sparkles),
-        x: opts.x !== undefined ? Number(opts.x) : (isLux ? Math.round(540 - size / 2) : 410),
-        y: opts.y !== undefined ? Number(opts.y) : (kind.startsWith('morph_xmas_') ? 135 : (isLux ? 185 : 230)),
+        x: opts.x !== undefined ? Number(opts.x) : ((isLux || isCanvaMiniFrame) ? Math.round(540 - size / 2) : 410),
+        y: opts.y !== undefined ? Number(opts.y) : (kind.startsWith('morph_xmas_') ? 135 : (isCanvaMiniFrame ? 240 : (isLux ? 185 : 230))),
         w: size,
         h,
         rotation: opts.rotation !== undefined ? Number(opts.rotation) : 0,
@@ -3906,11 +3915,11 @@ function createStickerOverlay(opts = {}) {
         start: opts.start !== undefined ? Number(opts.start) : 0,
         end: opts.end !== undefined ? Number(opts.end) : 9999,
         scroll_end_auto: opts.scroll_end_auto !== undefined ? Boolean(opts.scroll_end_auto) : (opts.end === undefined || Number(opts.end) >= 9999),
-        anim_in_type: opts.anim_in_type || 'elastic_pop',
+        anim_in_type: opts.anim_in_type || (isStaticCanva ? 'none' : 'elastic_pop'),
         anim_in_duration: opts.anim_in_duration ?? 0.45,
-        anim_out_type: opts.anim_out_type || 'fade',
+        anim_out_type: opts.anim_out_type || (isStaticCanva ? 'none' : 'fade'),
         anim_out_duration: opts.anim_out_duration ?? 0.25,
-        cta_loop_anim: opts.cta_loop_anim || (isLux ? 'float' : (kind.startsWith('neon_digit_') ? 'pulse' : 'sway_bell')),
+        cta_loop_anim: opts.cta_loop_anim || (isStaticCanva ? 'none' : (isLux ? 'float' : (kind.startsWith('neon_digit_') ? 'pulse' : 'sway_bell'))),
         transition_preset: opts.transition_preset || 'none',
         intro_keep_visible: Boolean(opts.intro_keep_visible),
         _xmasComboTag: opts._xmasComboTag || undefined,
@@ -12894,18 +12903,44 @@ function _renderScrollTypewriterBody(ctx, ov, lines, textX, drawY, textW, lineHe
                 ctx.translate(-cx, -cy);
             }
 
-            // 1) Shadow
-            if (ov.shadow_enabled) {
+            const isActiveRun = run.state === 'active' && activeHighlight;
+            const activeGlowColor = isActiveRun ? String(ov.scroll_tw_active_glow_color || '').trim() : '';
+            const activeGlowBlur = isActiveRun ? Math.max(0, parseFloat(ov.scroll_tw_active_glow_blur) || 0) : 0;
+            const hasActiveGlow = Boolean(activeGlowColor && activeGlowBlur > 0);
+            const activeStrokeCol = (isActiveRun && ov.scroll_tw_active_stroke_color)
+                ? ov.scroll_tw_active_stroke_color
+                : (ov.stroke_color || '#000000');
+
+            // 1) Shadow / Outer Halo Glow
+            if (ov.shadow_enabled || hasActiveGlow) {
                 ctx.save();
-                ctx.shadowColor = _withAlpha(ov.shadow_color || '#000000', (ov.shadow_opacity || 120) / 255);
-                ctx.shadowBlur = parseFloat(ov.shadow_blur || 4);
-                ctx.shadowOffsetX = parseFloat(ov.scroll_shadow_x ?? ov.shadow_offset_x ?? 2);
-                ctx.shadowOffsetY = parseFloat(ov.scroll_shadow_y ?? ov.shadow_offset_y ?? 2);
-                ctx.fillStyle = String(run.color || '#000000').split(',')[0].trim() || '#000000';
-                if (typeof _fillTextWithLetterSpacing !== 'undefined' && bLetterSpacing !== 0 && typeof ctx.letterSpacing === 'undefined') {
-                    _fillTextWithLetterSpacing(ctx, run.text, runX, yc, bLetterSpacing);
+                const shX = hasActiveGlow ? 0 : parseFloat(ov.scroll_shadow_x ?? ov.shadow_offset_x ?? 2);
+                const shY = hasActiveGlow ? 0 : parseFloat(ov.scroll_shadow_y ?? ov.shadow_offset_y ?? 2);
+                const shBlur = hasActiveGlow ? activeGlowBlur : parseFloat(ov.shadow_blur || 4);
+                ctx.shadowColor = hasActiveGlow
+                    ? activeGlowColor
+                    : _withAlpha(ov.shadow_color || '#000000', (ov.shadow_opacity || 120) / 255);
+                ctx.shadowBlur = shBlur;
+                ctx.shadowOffsetX = shX;
+                ctx.shadowOffsetY = shY;
+                const isOuterHaloGlow = ov.use_stroke && (ov.stroke_width || 0) > 0 && shX === 0 && shY === 0 && shBlur >= 8;
+                if (isOuterHaloGlow) {
+                    ctx.strokeStyle = activeStrokeCol;
+                    ctx.lineWidth = parseFloat(ov.stroke_width || 2) * 2;
+                    ctx.lineJoin = 'round';
+                    ctx.miterLimit = 2;
+                    if (typeof _strokeTextWithLetterSpacing !== 'undefined' && bLetterSpacing !== 0 && typeof ctx.letterSpacing === 'undefined') {
+                        _strokeTextWithLetterSpacing(ctx, run.text, runX, yc, bLetterSpacing);
+                    } else {
+                        ctx.strokeText(run.text, runX, yc);
+                    }
                 } else {
-                    ctx.fillText(run.text, runX, yc);
+                    ctx.fillStyle = String(run.color || '#000000').split(',')[0].trim() || '#000000';
+                    if (typeof _fillTextWithLetterSpacing !== 'undefined' && bLetterSpacing !== 0 && typeof ctx.letterSpacing === 'undefined') {
+                        _fillTextWithLetterSpacing(ctx, run.text, runX, yc, bLetterSpacing);
+                    } else {
+                        ctx.fillText(run.text, runX, yc);
+                    }
                 }
                 ctx.restore();
             }
@@ -12913,7 +12948,7 @@ function _renderScrollTypewriterBody(ctx, ov, lines, textX, drawY, textW, lineHe
             // 2) Stroke
             if (ov.use_stroke && (ov.stroke_width || 0) > 0) {
                 ctx.save();
-                ctx.strokeStyle = ov.stroke_color || '#000000';
+                ctx.strokeStyle = activeStrokeCol;
                 ctx.lineWidth = parseFloat(ov.stroke_width || 2) * 2;
                 ctx.lineJoin = 'round';
                 ctx.miterLimit = 2;
@@ -12930,6 +12965,9 @@ function _renderScrollTypewriterBody(ctx, ov, lines, textX, drawY, textW, lineHe
                 _drawRichLine(ctx, run.text, rawContent, _scrollBodyRanges, runX, yc, run.color, fontSize, bodyFamily, bodyFallback, bodyWeight, bLetterSpacing, undefined, undefined, undefined, gradDir);
             } else {
                 let effectiveActiveRunColor = run.color;
+                if (isActiveRun && ov.scroll_tw_active_color2 && typeof effectiveActiveRunColor === 'string' && !effectiveActiveRunColor.includes(',')) {
+                    effectiveActiveRunColor = `${effectiveActiveRunColor},${ov.scroll_tw_active_color2}`;
+                }
                 if (run.state === 'active' && !activeHighlight && Array.isArray(ov.auto_color_rules) && ov.auto_color_rules.length > 0 && typeof ReelsRichText !== 'undefined') {
                     const quickAuto = ReelsRichText.getCachedAutoColor(run.text, ov.auto_color_rules);
                     if (Array.isArray(quickAuto) && quickAuto.length > 0 && quickAuto[0]?.color) {
@@ -12939,7 +12977,9 @@ function _renderScrollTypewriterBody(ctx, ov, lines, textX, drawY, textW, lineHe
                 const isSingleWordGrad = (run.state === 'active' && !keepReadColor && typeof effectiveActiveRunColor === 'string' && effectiveActiveRunColor.includes(','));
                 const fillSpanX = isSingleWordGrad ? runX : lx;
                 const fillSpanW = isSingleWordGrad ? Math.max(1, runW) : lineW;
-                const fillGradDir = isSingleWordGrad ? 'horizontal' : gradDir;
+                const fillGradDir = isSingleWordGrad
+                    ? (ov.scroll_tw_active_grad_dir || (ov.scroll_tw_active_color2 ? 'vertical' : 'horizontal'))
+                    : gradDir;
                 ctx.fillStyle = _resolveOverlayTextFill(ctx, effectiveActiveRunColor, fillSpanX, yc, fontSize, fillSpanW, fillGradDir);
                 if (typeof _fillTextWithLetterSpacing !== 'undefined' && bLetterSpacing !== 0 && typeof ctx.letterSpacing === 'undefined') {
                     _fillTextWithLetterSpacing(ctx, run.text, runX, yc, bLetterSpacing);
@@ -24312,7 +24352,7 @@ const DECOR_OVERLAY_CATEGORIES = [
     { id: 'film_grain',       name: '🎞️ 电影颗粒 & 回忆质感 (10款)' },
     { id: 'stars',            name: '🌟 发光星芒 & 梦幻光斑 (7款)' },
     { id: 'clouds',           name: '☁️ 穿云转场 & 云雾噪波 (4款)' },
-    { id: 'xmas',             name: '🎄 圣诞节限定点缀 (8款)' },
+    { id: 'xmas',             name: '🎄 圣诞节限定点缀 (37款)' },
     { id: 'veterans',         name: '🇺🇸 美国退伍军人节限定 (4款)' },
     { id: 'frame',            name: '⚜️ 复古画框 & 边缘装饰 (6款)' },
 ];
@@ -25035,6 +25075,11 @@ const DECOR_OVERLAY_STYLES = {
         edge_garland: true,
         layout: 'full_border',
     },
+    // ── D2. 🎀 Canva 高质感圣诞全屏边框合集 (新增20款 · 护脸不挡字幕) ──
+    ...((typeof window !== 'undefined' && window.CANVA_XMAS_BORDER_STYLES)
+        || ((typeof module !== 'undefined' && typeof require === 'function')
+            ? (() => { try { return require('./reels-xmas-canva-frames.js').CANVA_XMAS_BORDER_STYLES || {}; } catch (_) { return {}; } })()
+            : {})),
 
     // ── E. ⚜️ 复古画框 & 边缘装饰 (5款) ──
     vintage_gold_filigree: {
@@ -25487,8 +25532,50 @@ const DECOR_OVERLAY_STYLES = {
     },
 };
 
+const _ANIMATED_BORDER_DECOR_IDS = new Set([
+    'doodle_jump_xmas_lights',
+    'doodle_jump_chalk_white',
+    'doodle_jump_sacred_gold',
+    'xmas_streetlamp_snow_beam',
+    'xmas_candlelight_vigil_sea',
+    'xmas_retro_c9_ceramic_bulbs',
+    'xmas_hearth_fire_stockings',
+    'xmas_advent_four_candles',
+    'xmas_amen_cta_velvet_bar',
+    'xmas_hanging_baubles',
+    'xmas_garland_candy_lights',
+]);
+
+const _PARTICLE_FX_DECOR_IDS = new Set([
+    'xmas_snowfall_frost',
+    'vet_salute_fireworks_stars',
+]);
+
+function getDecorStyleKind(styleId, preset = null) {
+    const cfg = preset || DECOR_OVERLAY_STYLES[styleId] || null;
+    if (cfg && (cfg.decor_kind === 'static_border' || cfg.decor_kind === 'animated_border' || cfg.decor_kind === 'particle_fx')) {
+        return cfg.decor_kind;
+    }
+    const id = String(styleId || '');
+    const cat = String(cfg?.category || '');
+    if (_PARTICLE_FX_DECOR_IDS.has(id) || ['sacred_particles', 'dark_particles', 'film_grain', 'stars', 'clouds'].includes(cat)) {
+        return 'particle_fx';
+    }
+    if (cat === 'dynamic_frame' || _ANIMATED_BORDER_DECOR_IDS.has(id)) {
+        return 'animated_border';
+    }
+    return 'static_border';
+}
+
+for (const [decorId, decorCfg] of Object.entries(DECOR_OVERLAY_STYLES)) {
+    if (decorCfg && typeof decorCfg === 'object') {
+        decorCfg.decor_kind = getDecorStyleKind(decorId, decorCfg);
+    }
+}
+
 ReelsBrushEngine.DECOR_OVERLAY_CATEGORIES = DECOR_OVERLAY_CATEGORIES;
 ReelsBrushEngine.DECOR_OVERLAY_STYLES = DECOR_OVERLAY_STYLES;
+ReelsBrushEngine.getDecorStyleKind = getDecorStyleKind;
 
 function _decorHash(n) {
     const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
@@ -27373,6 +27460,15 @@ function _drawDecorOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH) {
                 ctx.rect(x + 32 * sizeMul, y + 32 * sizeMul, Math.max(20, w - 64 * sizeMul), Math.max(20, h - 64 * sizeMul));
                 ctx.stroke();
                 ctx.restore();
+            }
+        } else if (styleId.startsWith('xmas_canva_')) {
+            const drawCanvaBorderFn = (typeof window !== 'undefined' && typeof window.drawCanvaXmasBorderStyle === 'function')
+                ? window.drawCanvaXmasBorderStyle
+                : ((typeof module !== 'undefined' && typeof require === 'function')
+                    ? (() => { try { return require('./reels-xmas-canva-frames.js').drawCanvaXmasBorderStyle; } catch (_) { return null; } })()
+                    : null);
+            if (typeof drawCanvaBorderFn === 'function') {
+                drawCanvaBorderFn(ctx, styleId, { x, y, w, h, t, sizeMul, color1, color2 });
             }
         }
 
@@ -34315,12 +34411,42 @@ function _getIntroCutoutBuffer(canvasW, canvasH) {
     return { canvas: _introCutoutCanvas, ctx: c };
 }
 
+let _introAssetsReadyEmitTimer = null;
+function _scheduleIntroAssetsReadyEmit() {
+    if (typeof window === 'undefined') return;
+    if (_introAssetsReadyEmitTimer) return;
+    const emit = () => {
+        _introAssetsReadyEmitTimer = null;
+        try {
+            window.ReelsPreviewV2?.requestRender?.();
+            if (typeof window.reelsUpdatePreview === 'function') window.reelsUpdatePreview();
+            if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+                window.dispatchEvent(new CustomEvent('reels-intro-assets-ready'));
+            }
+        } catch (_) {}
+    };
+    if (typeof setTimeout === 'function') _introAssetsReadyEmitTimer = setTimeout(emit, 45);
+    else emit();
+}
+
 function _getIntroAssetDataMap() {
-    if (typeof window !== 'undefined' && window.REELS_INTRO_ASSETS) return window.REELS_INTRO_ASSETS;
-    if (typeof module !== 'undefined' && typeof require === 'function') {
-        try { return require('./reels-intro-assets.js'); } catch (_) {}
+    let base = null;
+    if (typeof window !== 'undefined' && window.REELS_INTRO_ASSETS) base = window.REELS_INTRO_ASSETS;
+    else if (typeof module !== 'undefined' && typeof require === 'function') {
+        try { base = require('./reels-intro-assets.js'); } catch (_) {}
     }
-    return null;
+    const extraSvgs = (typeof window !== 'undefined' && window.CANVA_XMAS_STATIC_STICKER_SVGS)
+        || ((typeof module !== 'undefined' && typeof require === 'function')
+            ? (() => { try { return require('./reels-xmas-canva-stickers.js').CANVA_XMAS_STATIC_STICKER_SVGS; } catch (_) { return null; } })()
+            : null);
+    if (base && extraSvgs) {
+        if (!base._canvaXmasMerged) {
+            Object.assign(base, extraSvgs);
+            try { Object.defineProperty(base, '_canvaXmasMerged', { value: true, enumerable: false }); } catch (_) {}
+        }
+        return base;
+    }
+    return base || extraSvgs || null;
 }
 
 function _getIntroAssetImage(key) {
@@ -34332,17 +34458,7 @@ function _getIntroAssetImage(key) {
         return (cached.complete && (cached.naturalWidth || cached.width) > 0) ? cached : null;
     }
     const img = new Image();
-    img.onload = () => {
-        try {
-            if (typeof window !== 'undefined') {
-                window.ReelsPreviewV2?.requestRender?.();
-                if (typeof window.reelsUpdatePreview === 'function') window.reelsUpdatePreview();
-                if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
-                    window.dispatchEvent(new CustomEvent('reels-intro-assets-ready'));
-                }
-            }
-        } catch (_) {}
-    };
+    img.onload = _scheduleIntroAssetsReadyEmit;
     img.src = src;
     _introAssetImgCache[key] = img;
     return (img.complete && (img.naturalWidth || img.width) > 0) ? img : null;
@@ -34372,7 +34488,10 @@ function primeIntroAssets() {
             }
         });
     });
-    return Promise.all(promises);
+    return Promise.all(promises).then((res) => {
+        _scheduleIntroAssetsReadyEmit();
+        return res;
+    });
 }
 
 if (typeof window !== 'undefined' && typeof Image !== 'undefined') {
@@ -36901,6 +37020,7 @@ const ReelsOverlay = {
     applyDecorStylePreset,
     DECOR_OVERLAY_CATEGORIES,
     DECOR_OVERLAY_STYLES,
+    getDecorStyleKind,
     createIntroCountdownOverlay,
     applyIntroCountdownPreset,
     listIntroPresets,

@@ -174,6 +174,7 @@ function showToast(message, type = 'info', duration = 4000) {
 
 // 初始化
 document.addEventListener('DOMContentLoaded', () => {
+    try { window.electronAPI?.reportBootStage?.(84, '正在初始化界面与实时工程...'); } catch (_) {}
     try {
         const saved = JSON.parse(localStorage.getItem('videokit_autoedit_batch_review') || 'null');
         if (saved?.tasks?.length && !autoEditBatchTasks.length) {
@@ -206,6 +207,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 启动心跳检测（每30秒检查一次后端状态）
     startHeartbeat();
+
+    // 通知主进程首屏界面与工作区已完成挂载，平滑结束启动界面
+    try {
+        window.electronAPI?.reportBootStage?.(96, '准备就绪，即将进入工作台...');
+        const emitBootReady = () => {
+            try { window.electronAPI?.notifyAppBootReady?.(); } catch (_) {}
+        };
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(() => requestAnimationFrame(emitBootReady));
+        } else {
+            setTimeout(emitBootReady, 0);
+        }
+    } catch (_) {}
 });
 
 function organizeReelsExportLayout() {
@@ -12870,8 +12884,8 @@ async function saveGladiaKeys() {
 }
 
 async function saveGeminiKeys() {
-    const keysText = document.getElementById('gemini-keys').value;
-    const keys = keysText.split('\n').map(k => k.trim()).filter(Boolean);
+    const keysRaw = _syncAndGetKeysFromTextareaId('gemini-keys');
+    const keys = keysRaw;
     const prompt = document.getElementById('gemini-prompt').value;
     const model = document.getElementById('gemini-model')?.value || null;
     const ttsEl = document.getElementById('gemini-tts-keys');
@@ -12998,8 +13012,8 @@ function initGeminiUnsavedChangesWarning() {
 }
 
 async function testGeminiKeys() {
-    const keysText = document.getElementById('gemini-keys').value;
-    const keysRaw = keysText.split('\n').map(s => s.trim()).filter(s => s);
+    const keysRaw = _syncAndGetKeysFromTextareaId('gemini-keys');
+    // 已由 _syncAndGetKeysFromTextareaId 同步表格模式与文本模式
     const model = document.getElementById('gemini-model')?.value || 'gemini-3.5-flash-lite';
     const resultsDiv = document.getElementById('gemini-test-results');
     const statusEl = document.getElementById('gemini-test-status');
@@ -13049,9 +13063,10 @@ async function testGeminiKeys() {
         const keyLabel = r.key && r.key.length > 12 ? r.key.slice(0, 6) + '...' + r.key.slice(-4) : (r.key || '?');
         if (r.success) {
             okCount++;
-            html += `<div style="color:#6ee7b7;margin:2px 0;">✅ #${r.idx+1} (${keyLabel}) — ${r.latency}ms</div>`;
+            const modeBadge = r.mode ? ` [${_escapeApiKeyUiHtml(r.mode)}]` : '';
+            html += `<div style="color:#6ee7b7;margin:2px 0;">✅ #${r.idx+1} (${_escapeApiKeyUiHtml(keyLabel)})${modeBadge} — ${Number(r.latency) || 0}ms</div>`;
         } else {
-            html += `<div style="color:#f87171;margin:2px 0;">❌ #${r.idx+1} (${keyLabel}) — ${r.error || '未知错误'}</div>`;
+            html += `<div style="color:#f87171;margin:3px 0;line-height:1.45;">❌ #${r.idx+1} (${_escapeApiKeyUiHtml(keyLabel)}) — ${_escapeApiKeyUiHtml(r.error || '未知错误')}</div>`;
         }
     }
     const failCount = allResults.length - okCount;

@@ -518,24 +518,34 @@ function _resolveBrightSpriteFrame(spec, t, opts = {}) {
     return { img, phase: rawPhase, animated: !Number.isInteger(opts.spriteFrame) };
 }
 
+let _brightSpriteReadyEmitTimer = null;
+function _scheduleBrightSpriteAssetsReady() {
+    if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function' || typeof CustomEvent !== 'function') return;
+    if (_brightSpriteReadyEmitTimer) return;
+    const emit = () => {
+        _brightSpriteReadyEmitTimer = null;
+        try { window.dispatchEvent(new CustomEvent('reels-intro-assets-ready')); } catch (_) {}
+    };
+    if (typeof setTimeout === 'function') _brightSpriteReadyEmitTimer = setTimeout(emit, 45);
+    else emit();
+}
+
 function _resolveBrightSpriteImage(spriteKey) {
     if (!spriteKey) return null;
     if (typeof window !== 'undefined' && typeof window._getReelsIntroAssetImage === 'function') {
         const img = window._getReelsIntroAssetImage(spriteKey);
         if (img) return img;
     }
-    if (typeof window !== 'undefined' && window.REELS_INTRO_ASSETS && window.REELS_INTRO_ASSETS[spriteKey] && typeof Image !== 'undefined') {
+    const rawSrc = (typeof window !== 'undefined' && (
+        (window.REELS_INTRO_ASSETS && window.REELS_INTRO_ASSETS[spriteKey])
+        || (window.CANVA_XMAS_STATIC_STICKER_SVGS && window.CANVA_XMAS_STATIC_STICKER_SVGS[spriteKey])
+    )) || (_CANVA_XMAS_MOD && _CANVA_XMAS_MOD.CANVA_XMAS_STATIC_STICKER_SVGS && _CANVA_XMAS_MOD.CANVA_XMAS_STATIC_STICKER_SVGS[spriteKey]) || '';
+    if (rawSrc && typeof Image !== 'undefined') {
         const cached = _BRIGHT_SPRITE_FALLBACK_CACHE[spriteKey];
         if (cached) return (cached.complete && (cached.naturalWidth || cached.width) > 0) ? cached : null;
         const img = new Image();
-        img.onload = () => {
-            try {
-                if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
-                    window.dispatchEvent(new CustomEvent('reels-intro-assets-ready'));
-                }
-            } catch (_) {}
-        };
-        img.src = window.REELS_INTRO_ASSETS[spriteKey];
+        img.onload = _scheduleBrightSpriteAssetsReady;
+        img.src = rawSrc;
         _BRIGHT_SPRITE_FALLBACK_CACHE[spriteKey] = img;
         return (img.complete && (img.naturalWidth || img.width) > 0) ? img : null;
     }
@@ -951,11 +961,40 @@ for (const phItem of _PHILIPPINE_SACRED_STICKER_SPECS) {
 }
 const _PHILIPPINE_SACRED_SPEC_MAP = Object.fromEntries(_PHILIPPINE_SACRED_STICKER_SPECS.map((s) => [s.id, s]));
 
+// ── 🎁 100 款 Canva 爆款圣诞静态贴纸 / 圣诞元素小图标 / 圣诞迷你边框（离线高清矢量 · 默认静止不动）──
+const _CANVA_XMAS_MOD = (typeof window !== 'undefined' && Array.isArray(window.CANVA_XMAS_STATIC_STICKERS))
+    ? {
+        CANVA_XMAS_STATIC_STICKERS: window.CANVA_XMAS_STATIC_STICKERS,
+        CANVA_XMAS_STATIC_STICKER_SVGS: window.CANVA_XMAS_STATIC_STICKER_SVGS || {},
+    }
+    : ((typeof module !== 'undefined' && typeof require === 'function')
+        ? (() => { try { return require('./reels-xmas-canva-stickers.js'); } catch (_) { return null; } })()
+        : null);
+if (_CANVA_XMAS_MOD && Array.isArray(_CANVA_XMAS_MOD.CANVA_XMAS_STATIC_STICKERS)) {
+    for (const cItem of _CANVA_XMAS_MOD.CANVA_XMAS_STATIC_STICKERS) {
+        if (!cItem || !cItem.id) continue;
+        HOLIDAY_ICON_CATALOG.push({
+            id: cItem.id,
+            emoji: cItem.emoji || '🎄',
+            label: cItem.label || cItem.id,
+            category: cItem.category || '圣诞静态贴纸',
+            subGroup: cItem.subGroup || '3D立体贴纸',
+            accent: cItem.accent || '#DC2626',
+            spriteKey: cItem.spriteKey || `canva_xmas_svg_${cItem.id}`,
+            isStaticCanvaXmas: true,
+            defaultStatic: true,
+            isCanvaMiniFrame: Boolean(cItem.isCanvaMiniFrame),
+        });
+        _BRIGHT_SPRITE_ICON_ASSETS[cItem.id] = cItem.spriteKey || `canva_xmas_svg_${cItem.id}`;
+    }
+}
+
 const HOLIDAY_ICON_SET = new Set(HOLIDAY_ICON_CATALOG.map((item) => item.id));
 const HOLIDAY_ICON_MAP = Object.fromEntries(HOLIDAY_ICON_CATALOG.map((item) => [item.id, item]));
 
 const BUILTIN_WRITING_TIP_KINDS = new Set([
     ...HOLIDAY_ICON_CATALOG.map((item) => item.id),
+    'crimson_laser_wand',
 ]);
 function isImageOrVectorWritingTip(kind) {
     return kind === 'image' || BUILTIN_WRITING_TIP_KINDS.has(kind);
@@ -1594,7 +1633,7 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
         if (spriteImg && typeof ctx.drawImage === 'function') {
             const iw = Number(spriteImg.naturalWidth || spriteImg.width || 400);
             const ih = Number(spriteImg.naturalHeight || spriteImg.height || 400);
-            const box = 0.94;
+            const box = HOLIDAY_ICON_MAP[kind]?.isCanvaMiniFrame ? 0.98 : 0.94;
             const fit = box / Math.max(iw, ih, 1);
             const dw = iw * fit;
             const dh = ih * fit;
@@ -9004,6 +9043,80 @@ function _drawClassicWritingTipLocal(ctx, kind) {
         for (const ld of leaves) {
             shape(ld, '#8a9a86', '#4f5e4a', .014);
         }
+    } else if (kind === 'crimson_laser_wand') {
+        // 🔥 绯红发光光笔 (FB 1673652004204160 同款：左下白黄炽亮接触星芒 + 35°通透霓虹绯红光束笔杆 + 右上晶亮小白光球尾尖)
+        ctx.save();
+        const x1 = 0.74, y1 = -1.06;
+        // 1) 外层宽绯红霓虹光晕
+        ctx.strokeStyle = 'rgba(255, 22, 46, 0.28)';
+        ctx.lineWidth = 0.24;
+        ctx.beginPath();
+        ctx.moveTo(0.02, -0.02);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+
+        // 2) 中层炽烈激光红辉光
+        ctx.strokeStyle = 'rgba(255, 36, 58, 0.68)';
+        ctx.lineWidth = 0.115;
+        ctx.beginPath();
+        ctx.moveTo(0.02, -0.02);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+
+        // 3) 笔杆主体：底部暖橙红 -> 中段烈焰绯红 -> 上段高亮玫瑰红
+        const shaftGrad = _holidayLinGrad(ctx, 0, 0, x1, y1, [
+            [0, '#FF6A1A'],
+            [0.28, '#FF1E38'],
+            [0.82, '#FF1744'],
+            [1, '#FF5277'],
+        ], '#FF1E38');
+        ctx.strokeStyle = shaftGrad;
+        ctx.lineWidth = 0.058;
+        ctx.beginPath();
+        ctx.moveTo(0.01, -0.01);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+
+        // 4) 笔杆白粉炽热内芯高光
+        ctx.strokeStyle = 'rgba(255, 236, 238, 0.92)';
+        ctx.lineWidth = 0.022;
+        ctx.beginPath();
+        ctx.moveTo(0.02, -0.02);
+        ctx.lineTo(x1 * 0.96, y1 * 0.96);
+        ctx.stroke();
+
+        // 5) 左下笔尖接触点：白黄暖橙星芒（贴紧正在书写的字母）
+        const nibGlow = _holidayRadGrad(ctx, 0, 0, 0, 0, 0, 0.20, [
+            [0, 'rgba(255, 255, 255, 1)'],
+            [0.28, 'rgba(255, 238, 130, 0.95)'],
+            [0.62, 'rgba(255, 82, 24, 0.48)'],
+            [1, 'rgba(255, 24, 48, 0)'],
+        ], '#FFF3A0');
+        ctx.fillStyle = nibGlow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 0.20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(0, 0, 0.044, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 6) 右上笔尾晶亮小白光球
+        const tailGlow = _holidayRadGrad(ctx, x1, y1, 0, x1, y1, 0.19, [
+            [0, 'rgba(255, 255, 255, 1)'],
+            [0.34, 'rgba(255, 224, 230, 0.92)'],
+            [0.68, 'rgba(255, 42, 74, 0.34)'],
+            [1, 'rgba(255, 24, 48, 0)'],
+        ], '#FFFFFF');
+        ctx.fillStyle = tailGlow;
+        ctx.beginPath();
+        ctx.arc(x1, y1, 0.19, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(x1, y1, 0.052, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
     } else if (kind === 'santa_hat') {
         // 🎅 圣诞帽游标 (FB 1341539294764375 同款：独立微斜绒边圣诞红帽，左沿贴齐当前字尾不遮字)
         ctx.save();
@@ -9048,7 +9161,7 @@ const CLASSIC_TIP_DIRECT_SET = new Set([
     'crown', 'music_note', 'cross_light', 'feather_gold',
     'candy_cane', 'christmas_tree', 'holly_berry', 'snowflake_wand', 'santa_feather', 'santa_hat',
     'us_flag_shield', 'purple_heart_medal', 'bald_eagle_crest', 'veteran_poppy', 'military_dog_tag',
-    'maple_leaf', 'wheat_stalk', 'acorn', 'minimal_pumpkin', 'warm_mug', 'olive_branch',
+    'maple_leaf', 'wheat_stalk', 'acorn', 'minimal_pumpkin', 'warm_mug', 'olive_branch', 'crimson_laser_wand',
 ]);
 
 // The origin is the writing tip. Size/rotation always pivot around that point.
@@ -9056,7 +9169,7 @@ function drawSpeechWritingTip(ctx, kind, x, y, size, angle, time = 0) {
     const t = Number(time) || 0;
     ctx.save();
     ctx.translate(x, y);
-    const liveTilt = (t > 0 && (kind === 'pencil' || kind === 'quill' || kind === 'fountain_pen' || kind === 'brush'))
+    const liveTilt = (t > 0 && (kind === 'pencil' || kind === 'quill' || kind === 'fountain_pen' || kind === 'brush' || kind === 'crimson_laser_wand'))
         ? Math.sin(t * 9.5) * 2.5
         : 0;
     ctx.rotate((angle + liveTilt) * Math.PI / 180);

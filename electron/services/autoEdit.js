@@ -1414,8 +1414,16 @@ async function autoEditByScript(opts = {}) {
     const manualTranscripts = opts.manualTranscripts || opts.manual_transcripts || {};
     const transcriptionConfig = opts.transcriptionConfig || settingsService.loadTranscriptionProviders();
     const everyClipHasLocalText = clips.every(clip => manualTranscripts[clip] || manualSubtitleMap[clip]);
-    if (!Object.values(transcriptionConfig.providers || {}).some(provider => provider.keys?.length) && !everyClipHasLocalText) {
-        throw new Error('部分片段没有本地字幕或手动转录，请配置 Deepgram 或 Groq API Key 后再分析');
+    const hasCloudTranscriptionKey = Object.values(transcriptionConfig.providers || {}).some(provider => provider.keys?.length);
+    let localWhisperReady = false;
+    try {
+        const localSvc = require('./localFasterWhisper');
+        localWhisperReady = Boolean(localSvc?.isLocalWhisperInstalledSync?.());
+    } catch (_) { }
+    const allowLocalWhisper = transcriptionConfig?.primary === 'local_whisper'
+        || (transcriptionConfig?.localWhisper?.autoFallback !== false && localWhisperReady);
+    if (!hasCloudTranscriptionKey && !allowLocalWhisper && !everyClipHasLocalText) {
+        throw new Error('部分片段没有本地字幕或手动转录，请配置 Deepgram、Groq 或 Gladia API Key，或启用本地离线 Whisper 后再分析');
     }
 
     const now = new Date();
@@ -1810,7 +1818,7 @@ async function autoEditByScript(opts = {}) {
             const clipResults = new Array(clipCount);
             let completedCount = 0;
             let startedCount = 0;
-            const providerLabel = ({ deepgram: 'Deepgram', groq: 'Groq', gladia: 'Gladia' })[transcriptionConfig?.primary] || '自动选择';
+            const providerLabel = ({ deepgram: 'Deepgram', groq: 'Groq', gladia: 'Gladia', local_whisper: '本地离线 Whisper' })[transcriptionConfig?.primary] || '自动选择';
 
             await asyncPool(concurrency, Array.from({ length: clipCount }, (_, idx) => idx), async (i) => {
                 if (opts.signal?.aborted) throw new Error('任务已停止');
@@ -1843,7 +1851,7 @@ async function autoEditByScript(opts = {}) {
                             manualSubtitleMap[clipPath], opts.signal, outputDir,
                             message => {
                                 const actualProvider = /Deepgram/i.test(message) ? 'Deepgram'
-                                    : (/Groq/i.test(message) ? 'Groq' : (/Gladia/i.test(message) ? 'Gladia' : providerLabel));
+                                    : (/Groq/i.test(message) ? 'Groq' : (/Gladia/i.test(message) ? 'Gladia' : (/本地离线|Whisper/i.test(message) ? '本地离线 Whisper' : providerLabel)));
                                 emitProgress({
                                     stage: 'transcribe', current: completedCount, total: clipCount,
                                     active_count: Math.max(0, startedCount - completedCount),
@@ -1880,7 +1888,7 @@ async function autoEditByScript(opts = {}) {
 
                 const completedProviderLabel = isCache
                     ? '缓存'
-                    : (({ deepgram: 'Deepgram', groq: 'Groq', gladia: 'Gladia' })[transcription.provider] || providerLabel);
+                    : (({ deepgram: 'Deepgram', groq: 'Groq', gladia: 'Gladia', local_whisper: '本地离线 Whisper' })[transcription.provider] || providerLabel);
                 completedCount++;
                 emitProgress({
                     percent: 8 + Math.round((completedCount / Math.max(clipCount, 1)) * 42),

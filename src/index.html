@@ -9102,13 +9102,13 @@
                 <option value="gemma-4-26b-a4b-it">💎 Gemma 4 26B A4B (256K·30RPM)</option>
             </select>
 
-            <p class="hint" style="margin-top: 8px; font-size: 10px; color: var(--text-muted);">💡 自动识别：AIza... 开头走 AI Studio，其他 Key 自动走 Vertex AI — 无需手动设置</p>
+            <p class="hint" style="margin-top: 8px; font-size: 10px; color: var(--text-muted);">💡 自动识别：AIza... 走 AI Studio；AQ... 等新版 Key 自动探测 Vertex AI / AI Studio 双通道并记忆最佳路线 — 无需手动设置</p>
 
             <div style="display: flex; gap: 8px; align-items: center; margin-top: 12px;">
                 <button class="btn btn-secondary" onclick="testGeminiKeys()" style="font-size: 12px; padding: 5px 14px; background: rgba(110,231,183,0.1); color: #6ee7b7; border: 1px solid rgba(110,231,183,0.3);">🔍 测试 Key</button>
                 <span id="gemini-test-status" style="font-size: 11px; color: var(--text-muted);"></span>
             </div>
-            <div id="gemini-test-results" style="display:none; margin-top: 8px; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; font-size: 12px; font-family: monospace; max-height: 150px; overflow-y: auto;"></div>
+            <div id="gemini-test-results" style="display:none; margin-top: 8px; padding: 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 6px; font-size: 12px; font-family: monospace; line-height: 1.5; word-break: break-word; max-height: 180px; overflow-y: auto;"></div>
 
             <p class="hint" style="margin-top: 12px; font-weight: 500;">自定义系统提示词 (Prompt)</p>
             <textarea id="gemini-prompt" class="textarea" rows="12" placeholder="在此输入自定义系统指令..."></textarea>
@@ -10005,6 +10005,8 @@ THE HOLY	This is no coincidence...</div>
   <script src="reels-anim-engine.js"></script>
   <script src="reels-style-engine.js"></script>
   <script src="reels-presets-init.js"></script>
+  <script src="reels-xmas-canva-stickers.js"></script>
+  <script src="reels-xmas-canva-frames.js"></script>
   <script src="reels-canvas-renderer.js"></script>
   <script src="reels-ae-typography.js"></script>
   <script src="reels-subtitle-processor.js"></script>

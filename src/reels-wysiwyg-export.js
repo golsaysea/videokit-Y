@@ -869,9 +869,12 @@ async function _reelsWysiwygExportAttempt(params) {
         }));
     }
 
-    // ── 检测覆层是否使用了非默认混合模式（screen/multiply 等需要背景像素才能生效）──
-    const _hasBlendOverlay = (taskOverlays || []).some(ov =>
-        !ov.disabled && ov.blend_mode && ov.blend_mode !== 'source-over'
+    // ── 检测覆层/字幕光效/内容视频是否使用了非默认混合模式（lighter/screen/multiply 等需要背景像素才能生效，极速直通透明通道无法执行）──
+    const _hasBlendOverlay = Boolean(
+        (taskOverlays || []).some(ov => !ov.disabled && ov.blend_mode && ov.blend_mode !== 'source-over')
+        || (contentVideoPath && params.contentVideoBlendMode && params.contentVideoBlendMode !== 'source-over')
+        || (style && style.ambient_glow_enabled && (style.ambient_glow_blend_mode || 'lighter') !== 'source-over')
+        || (style && style.ph_halo_mask_enabled && style.ph_halo_mask_mode === 'light_point_sweep')
     );
 
     // ── 智能补偿：如果处于单视频且开启了循环渐变，但实际合成短于视频本身（允许 0.5s 尾帧容差），抢回极速模式！ ──

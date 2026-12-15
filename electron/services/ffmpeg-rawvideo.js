@@ -809,10 +809,11 @@ async function prepareBg(opts) {
             let totalDur = 0;
             const transOverlap = bgTransition !== 'none' ? bgTransDur : 0;
             let attempts = 0;
+            const maxPoolAttempts = Math.max(200, Math.ceil(duration / 0.25) + 20);
             let preventedTailWrap = false;
             // Allow 50ms tolerance so float/probe rounding does not append an extra wrap-around
             // copy of clip 0 for a tiny flash right before EOF.
-            while (totalDur < duration - 0.05 && attempts < 200) {
+            while (totalDur < duration - 0.05 && attempts < maxPoolAttempts) {
                 const pick = orderedClipDurations[selectedClips.length % orderedClipDurations.length];
                 const clipInstance = { ...pick };
                 const nextGain = clipInstance.duration - (selectedClips.length > 0 ? transOverlap : 0);
@@ -1120,13 +1121,13 @@ async function prepareBg(opts) {
 
     if (fadeEnabled && bgDuration > 0 && duration > bgDuration + 0.5) {
         const plan = computeLoopFadePlan(bgDuration, duration, requestedFadeDur, fps);
-        const { safeFps, fadeDur, step, segCount } = plan;
+        const { safeFps, fadeDur, step, segCount, neededSegments, useCyclicTile } = plan;
 
         // ── 智能避让：确保背景视频不会在转场过渡中结束 ──
         // xfade 发生在 offset = i * step，持续 fadeDur 秒
         // 如果 duration 落在 [offset, offset + fadeDur] 区间内，画面会是半透明重叠
         let bgTrimDuration = duration;
-        for (let i = 1; i < segCount; i++) {
+        for (let i = 1; i < neededSegments; i++) {
             const xfadeStart = i * step;
             const xfadeEnd = xfadeStart + fadeDur;
             if (bgTrimDuration > xfadeStart && bgTrimDuration < xfadeEnd) {
@@ -1138,7 +1139,40 @@ async function prepareBg(opts) {
             }
         }
 
-        if (segCount >= 2) {
+        if (useCyclicTile) {
+            const cycle = await buildSeamlessLoopFadeCycle({
+                ffmpeg,
+                sourcePath: backgroundPath,
+                scaleCropFilter,
+                ptsFilter,
+                fps: safeFps,
+                fadeFrames: plan.fadeFrames,
+                stepFrames: plan.stepFrames,
+                fadeDur,
+                step,
+            });
+            try {
+                const tileReadDur = Math.max(10, Math.ceil(bgTrimDuration) + 5);
+                const args = [
+                    '-y',
+                    '-i', cycle.prefixPath,
+                    '-fflags', '+genpts', '-stream_loop', '-1', '-t', String(tileReadDur), '-i', cycle.tilePath,
+                    '-filter_complex', `[0:v]settb=1/${safeFps},setpts=PTS-STARTPTS[bgp];[1:v]settb=1/${safeFps},setpts=PTS-STARTPTS[bgt];[bgp][bgt]concat=n=2:v=1:a=0,fps=${safeFps}[vout]`,
+                    '-map', '[vout]',
+                    '-t', String(bgTrimDuration),
+                    '-r', String(safeFps),
+                    '-an',
+                    ...stableJpegEncoderArgs(),
+                    `${framesDir}/frame_%06d.jpg`,
+                ];
+                console.log(`[WYSIWYG-BG] 超长无缝周期循环 (O(1) 瓦片): 需 ${neededSegments} 段, step=${step.toFixed(3)}s, fadeDur=${fadeDur.toFixed(3)}s, bgTrim=${bgTrimDuration.toFixed(2)}s`);
+                await runFFmpegSync(ffmpeg, args);
+            } finally {
+                for (const fp of cycle.cleanupFiles) {
+                    try { if (fp && fs.existsSync(fp)) fs.unlinkSync(fp); } catch (_) { }
+                }
+            }
+        } else if (segCount >= 2) {
             const args = ['-y'];
             for (let i = 0; i < segCount; i++) {
                 args.push(...videoInputStabilizeArgs(backgroundPath), '-i', backgroundPath);
@@ -1364,6 +1398,15 @@ function probeVideoColorProfile(filePath) {
         ], { timeout: 15000 }).toString().trim();
         const stream = JSON.parse(rawJson || '{}')?.streams?.[0] || null;
         const profile = classifyVideoColorProfile(stream);
+        if (stream && typeof stream === 'object') {
+            profile.streamTags = {
+                pixFmt: String(stream.pix_fmt || ''),
+                colorRange: String(stream.color_range || ''),
+                colorSpace: String(stream.color_space || ''),
+                colorTransfer: String(stream.color_transfer || ''),
+                colorPrimaries: String(stream.color_primaries || ''),
+            };
+        }
         _cachedColorProfiles.set(cacheKey, profile);
         return profile;
     } catch (_) {
@@ -1393,18 +1436,67 @@ function _canUseLibplacebo(ffmpegPath = findFFmpeg()) {
     }
 }
 
+function _sanitizeSetparamsInputTags(profile = {}) {
+    const rawP = String(profile.safeInputPrimaries || '').trim().toLowerCase();
+    const rawT = String(profile.safeInputTransfer || '').trim().toLowerCase();
+    const rawS = String(profile.safeInputSpace || '').trim().toLowerCase();
+    const primMap = {
+        bt2020: 'bt2020',
+        smpte432: 'smpte432',
+        smpte431: 'smpte431',
+        p3: 'smpte432',
+        'display-p3': 'smpte432',
+        ebe: 'smpte432',
+        bt709: 'bt709',
+        smpte170m: 'smpte170m',
+        bt470bg: 'bt470bg',
+    };
+    const trcMap = {
+        'arib-std-b67': 'arib-std-b67',
+        smpte2084: 'smpte2084',
+        bt709: 'bt709',
+        'iec61966-2-1': 'iec61966-2-1',
+        'bt2020-10': 'bt2020_10bit',
+        'bt2020-12': 'bt2020_12bit',
+        bt2020_10bit: 'bt2020_10bit',
+        bt2020_12bit: 'bt2020_12bit',
+    };
+    const spaceMap = {
+        bt2020nc: 'bt2020nc',
+        bt2020_ncl: 'bt2020nc',
+        bt2020c: 'bt2020c',
+        bt2020_cl: 'bt2020c',
+        bt709: 'bt709',
+        smpte170m: 'smpte170m',
+        bt470bg: 'bt470bg',
+    };
+    return {
+        primaries: primMap[rawP] || (profile.isHdr ? 'bt2020' : 'bt709'),
+        transfer: trcMap[rawT] || (profile.isHdr ? 'arib-std-b67' : 'bt709'),
+        space: spaceMap[rawS] || (profile.isHdr ? 'bt2020nc' : 'bt709'),
+    };
+}
+
 function buildInputBt709ConvertFilter(sourcePathOrProfile, ffmpegPath = findFFmpeg()) {
     const profile = (sourcePathOrProfile && typeof sourcePathOrProfile === 'object')
         ? sourcePathOrProfile
         : probeVideoColorProfile(sourcePathOrProfile);
     const cleanHdrMeta = 'sidedata=mode=delete:type=MASTERING_DISPLAY_METADATA,sidedata=mode=delete:type=CONTENT_LIGHT_LEVEL,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv';
     if (profile && profile.needsConversion) {
-        if (!(profile.hasIncompleteMetadata && !profile.isHdr) && _canUseLibplacebo(ffmpegPath)) {
-            const tonemap = profile.isHdr ? ':tonemapping=bt.2390:apply_dolbyvision=true' : '';
-            return `libplacebo=format=yuv420p:colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv${tonemap}:gamut_mode=perceptual,format=yuv420p,${cleanHdrMeta}`;
+        // 半缺失色彩标签的宽色域/HDR 素材先补全安全输入标签再交给 libplacebo/zscale，避免跳过色域映射或裸贴 bt709 导致偏暗偏紫
+        let incompletePrefix = '';
+        if (profile.hasIncompleteMetadata && (profile.isHdr || profile.isWideGamut)) {
+            const safeIn = _sanitizeSetparamsInputTags(profile);
+            incompletePrefix = `setparams=color_primaries=${safeIn.primaries}:color_trc=${safeIn.transfer}:colorspace=${safeIn.space},`;
+        }
+        if ((profile.isHdr || profile.isWideGamut) && _canUseLibplacebo(ffmpegPath)) {
+            // 使用 mobius + peak_detect=false：避免 bt.2390 动态峰值检测在夜景高光场景下过度压暗整帧中亮部与暗部
+            const tonemap = profile.isHdr ? ':tonemapping=mobius:peak_detect=false:apply_dolbyvision=true' : '';
+            return `${incompletePrefix}libplacebo=format=yuv420p:colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv${tonemap}:gamut_mode=perceptual,format=yuv420p,${cleanHdrMeta}`;
         }
         if (profile.isHdr) {
-            return `zscale=t=linear:npl=100,format=gbrpf32le,tonemap=tonemap=hable:desat=0,zscale=t=bt709:p=bt709:m=bt709:r=tv,format=yuv420p,${cleanHdrMeta}`;
+            // 无 libplacebo 兜底（如部分静态构建）：使用 npl=203 + mobius + desat=2 保留中亮部亮度与暖光色相（旧 hable:desat=0 会把暖橙压成暗血红）
+            return `${incompletePrefix}zscale=t=linear:npl=203,format=gbrpf32le,tonemap=tonemap=mobius:desat=2,zscale=t=bt709:p=bt709:m=bt709:r=tv,format=yuv420p,${cleanHdrMeta}`;
         }
         return `scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,${cleanHdrMeta}`;
     }
@@ -1436,26 +1528,103 @@ function computeLoopFadePlan(scaledBgDuration, targetDuration, rawLoopFadeDur, f
     const stepFrames = Math.max(3, bgFrames - fadeFrames - 2);
     const step = stepFrames / safeFps;
 
-    let segCount = 2;
-    const maxSegments = 20;
-    while (segCount < maxSegments) {
-        const coveredByCurrent = ((segCount - 1) * step) + bgDur;
+    let neededSegments = 2;
+    const MAX_DIRECT_XFADE_SEGMENTS = 16;
+    const MAX_SAFE_SEGMENTS = 10000;
+    while (neededSegments < MAX_SAFE_SEGMENTS) {
+        const coveredByCurrent = ((neededSegments - 1) * step) + bgDur;
         if (coveredByCurrent >= targetDur - 0.001) break;
-        const nextOffset = segCount * step;
+        const nextOffset = neededSegments * step;
         if (nextOffset >= targetDur - fadeDur - 0.4 && (targetDur - coveredByCurrent) <= 0.6) {
             break;
         }
-        segCount++;
+        neededSegments++;
     }
+    const useCyclicTile = neededSegments > MAX_DIRECT_XFADE_SEGMENTS
+        && bgDur > fadeDur + 0.15
+        && stepFrames >= 3
+        && fadeFrames >= 1;
+    const segCount = useCyclicTile ? MAX_DIRECT_XFADE_SEGMENTS : neededSegments;
 
     return {
         safeFps,
         fadeFrames,
         fadeDur,
+        bgFrames,
         stepFrames,
         step,
         segCount,
+        neededSegments,
+        useCyclicTile,
     };
+}
+
+/**
+ * 为 3 分钟以上的长视频预构建 O(1) 无缝交叉淡化单周期瓦片（prefix + tile）：
+ * - prefix: 原片开头 fadeFrames 帧（只播一次，确保 t=0 就是原片起点）
+ * - tile:   精确 stepFrames 帧（主体 + 尾到头 xfade），通过 `-stream_loop -1` 无限无缝循环
+ * 无论导出 3 分钟、15 分钟还是 2 小时，FFmpeg 始终只打开 2 路输入、占用恒定极低内存，彻底消除 20 段后背景冻结 Bug。
+ */
+async function buildSeamlessLoopFadeCycle({
+    ffmpeg,
+    sourcePath,
+    scaleCropFilter,
+    ptsFilter,
+    fps,
+    fadeFrames,
+    stepFrames,
+    fadeDur,
+    step,
+}) {
+    const safeFps = Math.max(1, Number(fps) || 30);
+    const settings = require('./settings');
+    const tmpDir = settings.getSecureTmpDir();
+    const cycleId = generateId();
+    const prefixPath = path.join(tmpDir, `reels_loop_prefix_${cycleId}.mp4`);
+    const tilePath = path.join(tmpDir, `reels_loop_tile_${cycleId}.mp4`);
+    const cleanupFiles = [prefixPath, tilePath];
+
+    const filterComplex = [
+        normalizedDirectBackgroundFilter(0, scaleCropFilter, ptsFilter, safeFps, 'b0', 2, sourcePath),
+        normalizedDirectBackgroundFilter(1, scaleCropFilter, ptsFilter, safeFps, 'b1', 2, sourcePath),
+        `[b0][b1]xfade=transition=fade:duration=${fadeDur.toFixed(6)}:offset=${step.toFixed(6)},settb=1/${safeFps},setpts=N,split=2[p_in][t_in]`,
+        `[p_in]trim=start_frame=0:end_frame=${fadeFrames},setpts=PTS-STARTPTS[pref]`,
+        `[t_in]trim=start_frame=${fadeFrames}:end_frame=${fadeFrames + stepFrames},setpts=PTS-STARTPTS[tile]`,
+    ].join(';');
+
+    const tileEncArgs = [
+        '-c:v', 'libx264',
+        ...(process.platform === 'win32' ? ['-threads', '1'] : []),
+        '-preset', 'ultrafast',
+        '-crf', '14',
+        '-bf', '0',
+        '-r', String(safeFps),
+        '-pix_fmt', 'yuv420p',
+        '-an',
+        '-movflags', '+faststart',
+    ];
+
+    const args = [
+        '-y',
+        ...videoInputStabilizeArgs(sourcePath), '-fflags', '+genpts', '-i', sourcePath,
+        ...videoInputStabilizeArgs(sourcePath), '-fflags', '+genpts', '-i', sourcePath,
+        '-filter_complex', filterComplex,
+        '-map', '[pref]', ...tileEncArgs, prefixPath,
+        '-map', '[tile]', ...tileEncArgs, tilePath,
+    ];
+
+    try {
+        await runFFmpegSync(ffmpeg, args, { action: '构建背景无缝循环周期瓦片' });
+        if (!fs.existsSync(prefixPath) || !fs.existsSync(tilePath)) {
+            throw new Error('无缝循环瓦片生成不完整');
+        }
+        return { prefixPath, tilePath, cleanupFiles };
+    } catch (err) {
+        for (const fp of cleanupFiles) {
+            try { if (fp && fs.existsSync(fp)) fs.unlinkSync(fp); } catch (_) { }
+        }
+        throw err;
+    }
 }
 
 function normalizedDirectBackgroundFilter(inputIndex, scaleCropFilter, ptsFilter, fps, outputLabel, stopPadSeconds = 0, sourcePathOrProfile = null) {
@@ -1464,16 +1633,25 @@ function normalizedDirectBackgroundFilter(inputIndex, scaleCropFilter, ptsFilter
         ? `,tpad=stop_mode=clone:stop_duration=${Number(stopPadSeconds).toFixed(2)}`
         : '';
     const isImageSource = typeof sourcePathOrProfile === 'string' && isImageMedia(sourcePathOrProfile);
-    // Downscale & normalize FPS first so 4K/60fps sources process 4x fewer pixels during BT.709 / HDR tone-mapping.
+    const colorProfile = isImageSource
+        ? null
+        : ((sourcePathOrProfile && typeof sourcePathOrProfile === 'object')
+            ? sourcePathOrProfile
+            : probeVideoColorProfile(sourcePathOrProfile));
     // For video sources (especially 24/25fps AI zoom/pan clips), framerate interpolates sub-frame positions before fps=${safeFps}
     // to eliminate 6Hz 3:2 nearest-frame duplication stutter, while settb=1/${safeFps},setpts=N prevents AVTB microsecond rounding drift in xfade/overlay.
     const fpsFilter = isImageSource
         ? `fps=${safeFps}`
         : `framerate=fps=${safeFps}:interp_start=0:interp_end=255:scene=8.2,fps=${safeFps}`;
-    const postScaleColorFilter = isImageSource
+    const colorFilter = isImageSource
         ? 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,sidedata=mode=delete:type=MASTERING_DISPLAY_METADATA,sidedata=mode=delete:type=CONTENT_LIGHT_LEVEL,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv'
-        : buildInputBt709ConvertFilter(sourcePathOrProfile);
-    return `[${inputIndex}:v]${scaleCropFilter},${ptsFilter},${fpsFilter},${postScaleColorFilter}${padFilter},settb=1/${safeFps},setpts=N[${outputLabel}]`;
+        : buildInputBt709ConvertFilter(colorProfile);
+    // HDR / wide-gamut sources MUST complete color-space & tone-mapping conversion BEFORE scale and framerate interpolation,
+    // so 10-bit PQ/HLG/Dolby Vision frames and mastering metadata are preserved intact and never blended in non-linear HDR YUV.
+    if (!isImageSource && colorProfile && (colorProfile.isHdr || colorProfile.isWideGamut)) {
+        return `[${inputIndex}:v]${colorFilter},${scaleCropFilter},${ptsFilter},${fpsFilter}${padFilter},settb=1/${safeFps},setpts=N[${outputLabel}]`;
+    }
+    return `[${inputIndex}:v]${scaleCropFilter},${ptsFilter},${fpsFilter},${colorFilter}${padFilter},settb=1/${safeFps},setpts=N[${outputLabel}]`;
 }
 
 // A GIF is a short repeating animation. Decode one complete cycle once, even
@@ -1829,11 +2007,17 @@ async function startSession(opts) {
     }
 
     let args = ['-y'];
+    const extraTempFiles = [];
 
     if (opts.alphaOverlayBgPath) {
         // Fast Alpha Overlay 模式：直接由 FFmpeg 解码背景图像/视频
         const bgExt = require('path').extname(opts.alphaOverlayBgPath).toLowerCase();
         const isAlphaBgImage = ['.jpg', '.jpeg', '.png', '.webp', '.bmp'].includes(bgExt);
+        if (!isAlphaBgImage) {
+            const alphaColorProf = probeVideoColorProfile(opts.alphaOverlayBgPath);
+            const st = alphaColorProf?.streamTags || {};
+            console.log(`[WYSIWYG] 极速直通背景色彩档案: reason=${alphaColorProf?.reason || 'unknown'}, hdr=${Boolean(alphaColorProf?.isHdr)}, wcg=${Boolean(alphaColorProf?.isWideGamut)}, incomplete=${Boolean(alphaColorProf?.hasIncompleteMetadata)}, pix=${st.pixFmt || '?'}, range=${st.colorRange || '?'}, space=${st.colorSpace || '?'}, trc=${st.colorTransfer || '?'}, prim=${st.colorPrimaries || '?'}`);
+        }
         const rawBgFromOpts = Math.max(0, Number(opts.alphaBgDuration) || 0);
         // 核验视频流真实有效时长（防止容器/音轨长于视频轨，如视频轨 8s、音轨 15.85s 导致 xfade offset 越界并在第 240 帧提前以 code=0 退出）
         const probedVideoDur = !isAlphaBgImage ? await getMediaDuration(opts.alphaOverlayBgPath) : 0;
@@ -1854,6 +2038,29 @@ async function startSession(opts) {
         const { safeFps, fadeDur, step } = loopFadePlan;
         const useDirectLoopFade = !disableDirectBgLoop && !isAlphaBgImage && opts.loopFade && scaledBgDuration > fadeDur + 0.05
             && targetDuration > scaledBgDuration + 0.5;
+        // Build scaling & speed filters up front so both direct xfade and O(1) cyclic loop tiles reuse the exact same transform
+        const rotationDeg = Math.max(-180, Math.min(180, Number(bgRotation) || 0));
+        const rotationFilter = Math.abs(rotationDeg) < 0.01 ? '' : `,rotate=${(rotationDeg * Math.PI / 180).toFixed(8)}:ow=rotw(iw):oh=roth(ih)`;
+        const scaleFactor = Math.abs(rotationDeg) < 0.01 ? (bgScale || 100) / 100 : Math.max(1, (bgScale || 100) / 100);
+        let scaleCropFilter;
+        const scaledW = Math.round(width * scaleFactor);
+        const scaledH = Math.round(height * scaleFactor);
+        if (scaleFactor >= 1.0) {
+            scaleCropFilter = `${normalizeDisplayAspectFilter()}${rotationFilter},scale=${scaledW}:${scaledH}:force_original_aspect_ratio=increase,crop=${width}:${height}:'max(0, min(in_w-out_w, ((in_w-out_w)/2)*(1-(${bgX}/100))))':'max(0, min(in_h-out_h, ((in_h-out_h)/2)*(1-(${bgY}/100))))',setsar=1`;
+        } else {
+            scaleCropFilter = `${normalizeDisplayAspectFilter()}${rotationFilter},scale=${scaledW}:${scaledH}:force_original_aspect_ratio=decrease,pad=${width}:${height}:'max(0, min(ow-iw, ((ow-iw)/2)*(1+(${bgX}/100))))':'max(0, min(oh-ih, ((oh-ih)/2)*(1+(${bgY}/100))))':color=black,setsar=1`;
+        }
+        if (opts.bgFlipH) scaleCropFilter += ',hflip';
+        if (opts.bgFlipV) scaleCropFilter += ',vflip';
+
+        let ptsFilter = 'setpts=PTS-STARTPTS';
+        if (!isAlphaBgImage) {
+            const ptsFactor = (bgDurScale || 100) / 100;
+            if (Math.abs(ptsFactor - 1.0) > 0.01) {
+                ptsFilter = `setpts=(PTS-STARTPTS)*${ptsFactor.toFixed(3)}`;
+            }
+        }
+
         // 仅当目标合成时长明确超过背景视频时长（例如短背景循环配长语音，且未启用 xfade）时才开启 -stream_loop -1。
         // 单段口播/快剪素材（targetDuration <= scaledBgDuration + 0.5 或 voiceSameAsBg/isAutoEditTask）不挂无限 -stream_loop -1：
         // 1) 挂了 -stream_loop -1 后输入 0 永远不会触发 EOF，导致下方 tpad=stop_mode=clone 完全失效；
@@ -1866,7 +2073,27 @@ async function startSession(opts) {
         const ptsFactorForInput = Math.max(0.01, (bgDurScale || 100) / 100);
         const maxBgReadDuration = Math.max(10, Math.ceil((Number(targetDuration) || 60) / ptsFactorForInput) + 5);
         let bgInputCount = 1;
-        if (useDirectLoopFade) {
+        let usedCyclicLoopTile = false;
+        if (useDirectLoopFade && loopFadePlan.useCyclicTile) {
+            const cycle = await buildSeamlessLoopFadeCycle({
+                ffmpeg,
+                sourcePath: opts.alphaOverlayBgPath,
+                scaleCropFilter,
+                ptsFilter,
+                fps: safeFps,
+                fadeFrames: loopFadePlan.fadeFrames,
+                stepFrames: loopFadePlan.stepFrames,
+                fadeDur,
+                step,
+            });
+            extraTempFiles.push(...cycle.cleanupFiles);
+            const cyclicTileReadDur = Math.max(10, Math.ceil(Number(targetDuration) || 60) + 5);
+            args.push('-i', cycle.prefixPath);
+            args.push('-fflags', '+genpts', '-stream_loop', '-1', '-t', String(cyclicTileReadDur), '-i', cycle.tilePath);
+            bgInputCount = 2;
+            usedCyclicLoopTile = true;
+            console.log(`[WYSIWYG] 背景直通 O(1) 无缝周期循环: 需 ${loopFadePlan.neededSegments} 段 (>16段切换无限瓦片), rawVideoDur=${rawBgDuration.toFixed(3)}s, step=${step.toFixed(3)}s, fade=${fadeDur.toFixed(3)}s, target=${Number(targetDuration).toFixed(2)}s`);
+        } else if (useDirectLoopFade) {
             bgInputCount = loopFadePlan.segCount;
             for (let i = 0; i < bgInputCount; i++) {
                 args.push(...videoInputStabilizeArgs(opts.alphaOverlayBgPath));
@@ -1893,36 +2120,14 @@ async function startSession(opts) {
             '-an'
         );
 
-        // Build scaling filter for alpha overlay background
-        const rotationDeg = Math.max(-180, Math.min(180, Number(bgRotation) || 0));
-        const rotationFilter = Math.abs(rotationDeg) < 0.01 ? '' : `,rotate=${(rotationDeg * Math.PI / 180).toFixed(8)}:ow=rotw(iw):oh=roth(ih)`;
-        const scaleFactor = Math.abs(rotationDeg) < 0.01 ? (bgScale || 100) / 100 : Math.max(1, (bgScale || 100) / 100);
-        let scaleCropFilter;
-        const scaledW = Math.round(width * scaleFactor);
-        const scaledH = Math.round(height * scaleFactor);
-        if (scaleFactor >= 1.0) {
-            scaleCropFilter = `${normalizeDisplayAspectFilter()}${rotationFilter},scale=${scaledW}:${scaledH}:force_original_aspect_ratio=increase,crop=${width}:${height}:'max(0, min(in_w-out_w, ((in_w-out_w)/2)*(1-(${bgX}/100))))':'max(0, min(in_h-out_h, ((in_h-out_h)/2)*(1-(${bgY}/100))))',setsar=1`;
-        } else {
-            scaleCropFilter = `${normalizeDisplayAspectFilter()}${rotationFilter},scale=${scaledW}:${scaledH}:force_original_aspect_ratio=decrease,pad=${width}:${height}:'max(0, min(ow-iw, ((ow-iw)/2)*(1+(${bgX}/100))))':'max(0, min(oh-ih, ((oh-ih)/2)*(1+(${bgY}/100))))':color=black,setsar=1`;
-        }
-        if (opts.bgFlipH) scaleCropFilter += ',hflip';
-        if (opts.bgFlipV) scaleCropFilter += ',vflip';
-
-        // Build speed filter for background video (only if not an image)
-        let ptsFilter = 'setpts=PTS-STARTPTS';
-        if (!isAlphaBgImage) {
-            const ptsFactor = (bgDurScale || 100) / 100;
-            if (Math.abs(ptsFactor - 1.0) > 0.01) {
-                ptsFilter = `setpts=(PTS-STARTPTS)*${ptsFactor.toFixed(3)}`;
-            }
-        }
-
         // 背景素材可能是 50/60fps，而 Canvas 前景通常按 25/30fps 写入。
         // overlay 默认可继承高帧率背景的时间基，导致 FFmpeg 输出帧数约为写入帧数的 2 倍，
         // 提前达到 -frames:v 后以 code=0 正常退出，随后的管道写入却会被上层误报为失败。
         // 在最终输出端固定任务帧率，保证一个 Canvas 帧对应一个输出帧。
         let bgFilter;
-        if (useDirectLoopFade) {
+        if (usedCyclicLoopTile) {
+            bgFilter = `[0:v]settb=1/${safeFps},setpts=PTS-STARTPTS[bgp];[1:v]settb=1/${safeFps},setpts=PTS-STARTPTS[bgt];[bgp][bgt]concat=n=2:v=1:a=0,fps=${safeFps},format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv,settb=1/${safeFps},setpts=N[bg]`;
+        } else if (useDirectLoopFade) {
             const parts = [];
             for (let i = 0; i < bgInputCount; i++) {
                 const padSec = i === bgInputCount - 1 ? Math.max(10, Math.ceil(targetDuration) + 5) : 2;
@@ -1981,11 +2186,17 @@ async function startSession(opts) {
     const proc = spawn(ffmpeg, args, { stdio: ['pipe', 'ignore', 'pipe'] });
     if (process.platform === 'win32') {
         try { await proc._cpuBudget; }
-        catch (error) { proc.kill(); throw error; }
+        catch (error) {
+            proc.kill();
+            for (const fp of extraTempFiles) {
+                try { if (fp && fs.existsSync(fp)) fs.unlinkSync(fp); } catch (_) { }
+            }
+            throw error;
+        }
     }
 
     const session = {
-        id: sessionId, proc, tempVideo, outputPath,
+        id: sessionId, proc, tempVideo, outputPath, extraTempFiles,
         voicePath, voiceVolume, bgVolume, backgroundPath, bgHasAudio,
         bgmPath, bgmVolume, bgmStart: Math.max(0, Number(bgmStart) || 0),
         ambientAudioId: ambientAudioId || '',
@@ -2049,7 +2260,7 @@ async function startSession(opts) {
     await new Promise(r => setTimeout(r, 300));
     if (session.encoderExited) {
         console.error(`[WYSIWYG] FFmpeg 启动失败! stderr: ${session.stderr}`);
-        sessions.delete(sessionId);
+        cleanup(session);
         const detailErr = formatMediaError(session.stderr, {
             action: 'FFmpeg 编码器启动',
             code: session.encoderExitCode,
@@ -3006,11 +3217,21 @@ function abortSession(sessionId) {
     cleanup(session);
 }
 
+function cleanupExtraTempFiles(session) {
+    if (Array.isArray(session?.extraTempFiles)) {
+        for (const fp of session.extraTempFiles) {
+            try { if (fp && fs.existsSync(fp)) fs.unlinkSync(fp); } catch (_) { }
+        }
+        session.extraTempFiles.length = 0;
+    }
+}
+
 function cleanup(session) {
     sessions.delete(session.id);
     try {
         if (session.tempVideo && fs.existsSync(session.tempVideo)) fs.unlinkSync(session.tempVideo);
     } catch (_) { }
+    cleanupExtraTempFiles(session);
 }
 
 function cleanupBg(framesDir) {
@@ -3078,6 +3299,7 @@ async function finishVideoOnly(sessionId) {
 
     if (session.encoderExitCode !== 0) {
         console.error(`[WYSIWYG-VO] 编码失败 (code=${session.encoderExitCode}):\n${session.stderr}`);
+        cleanupExtraTempFiles(session);
         sessions.delete(sessionId);
         return {
             error: formatMediaError(session.stderr, {
@@ -3088,12 +3310,14 @@ async function finishVideoOnly(sessionId) {
     }
 
     if (!fs.existsSync(session.tempVideo) || fs.statSync(session.tempVideo).size < 1024) {
+        cleanupExtraTempFiles(session);
         sessions.delete(sessionId);
         return { error: '临时视频无效' };
     }
 
-    // 不删除 tempVideo! 返回路径供拼接使用
+    // 不删除 tempVideo! 返回路径供拼接使用，但需清理无缝循环瓦片等辅助临时文件
     const videoPath = session.tempVideo;
+    cleanupExtraTempFiles(session);
     sessions.delete(sessionId);
     console.log(`[WYSIWYG-VO] 纯视频输出: ${videoPath} (${(fs.statSync(videoPath).size / 1024 / 1024).toFixed(1)}MB)`);
     return { videoPath };
@@ -3593,6 +3817,7 @@ module.exports = {
         videoInputStabilizeArgs,
         normalizedDirectBackgroundFilter,
         computeLoopFadePlan,
+        buildSeamlessLoopFadeCycle,
         probeVideoColorProfile,
         buildInputBt709ConvertFilter,
         mixAudio,

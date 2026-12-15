@@ -5,6 +5,7 @@ const https = require('https');
 const { GoogleGenAI } = require('@google/genai');
 const settings = require('./settings');
 const edgeTts = require('./edgeTts');
+const geminiService = require('./gemini');
 
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36';
 
@@ -650,16 +651,8 @@ async function convertToMp3WithSpeed(inputBuffer, inputExt = '.wav', rateStr = '
     }
 }
 
-function createAiInstance(apiKey) {
-    const key = String(apiKey || '').trim();
-    if (key.startsWith('AIza')) {
-        return new GoogleGenAI({ apiKey: key });
-    }
-    return new GoogleGenAI({
-        apiKey: key,
-        vertexai: true,
-        httpOptions: { baseUrl: 'https://aiplatform.googleapis.com/' },
-    });
+function createAiInstance(apiKey, modeOverride = '') {
+    return geminiService.createAiInstance(apiKey, modeOverride);
 }
 
 const STYLE_PROMPTS = {
@@ -697,8 +690,7 @@ async function synthesizeGeminiVoice(text, voiceName, rate = '+0%', style = 'nat
         for (let attempt = 0; attempt < orderedKeys.length; attempt++) {
             const apiKey = orderedKeys[attempt];
             try {
-                const ai = createAiInstance(apiKey);
-                const response = await ai.models.generateContent({
+                const { response } = await geminiService.generateContentAutoMode(apiKey, {
                     model: modelId,
                     contents: [{ parts: [{ text: promptText }] }],
                     config: {
@@ -746,7 +738,9 @@ async function synthesizeGeminiVoice(text, voiceName, rate = '+0%', style = 'nat
             }
         }
     }
-    const safeErrMsg = String(lastErr?.message || '请检查 Gemini API Key 或网络连接').replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED_KEY]');
+    const safeErrMsg = lastErr
+        ? geminiService.classifyGeminiError(lastErr, preferredModel[0])
+        : '请检查 Gemini API Key 或网络连接';
     throw new Error(`Google Gemini 语音合成失败：${safeErrMsg}`);
 }
 
@@ -846,8 +840,7 @@ async function testKeys(data = {}) {
     for (const key of rawKeys) {
         const masked = key.length > 10 ? `${key.slice(0, 6)}...${key.slice(-4)}` : '***';
         try {
-            const ai = createAiInstance(key);
-            const response = await ai.models.generateContent({
+            const { response, modeLabel } = await geminiService.generateContentAutoMode(key, {
                 model: modelId,
                 contents: [{ parts: [{ text: 'Hello, Google Gemini voice studio is ready.' }] }],
                 config: {
@@ -867,10 +860,11 @@ async function testKeys(data = {}) {
                 masked,
                 valid: true,
                 model: modelId,
-                message: `✅ 语音合成测试通过 (${modelId})`,
+                mode: modeLabel,
+                message: `✅ 语音合成测试通过 (${modelId} · ${modeLabel})`,
             });
         } catch (err) {
-            const safeMsg = String(err?.message || err).replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED_KEY]').slice(0, 140);
+            const safeMsg = geminiService.classifyGeminiError(err, modelId);
             results.push({
                 masked,
                 valid: false,

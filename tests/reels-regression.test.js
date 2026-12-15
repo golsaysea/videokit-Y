@@ -1550,7 +1550,13 @@ test('export HDR / wide-gamut color conversion filter normalizes input to SDR BT
         colorSpace: 'bt2020nc',
         pixFmt: 'yuv420p10le',
     }, 'nonexistent_ffmpeg');
-    assert.ok(hdrFilter.includes('tonemap=tonemap=hable') || hdrFilter.includes('tonemapping=bt.2390'), 'HDR input filter should tone-map HDR to SDR');
+    assert.ok(
+        hdrFilter.includes('tonemap=tonemap=mobius')
+        || hdrFilter.includes('tonemap=tonemap=hable')
+        || hdrFilter.includes('tonemapping=mobius')
+        || hdrFilter.includes('tonemapping=bt.2390'),
+        'HDR input filter should tone-map HDR to SDR'
+    );
     assert.ok(hdrFilter.includes('setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv'), 'HDR input filter should enforce bt709 stream params');
 
     const bgChain = rawvideo._test.normalizedDirectBackgroundFilter(
@@ -7852,8 +7858,8 @@ test('All 256 scroll presets (sc-01..sc-256) + all boards & 78 emblems render cl
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, REELS_SCROLL_PRESET_ID_MAP, resolveBuiltinPreset } = sandbox.window;
 
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 308, 'Expected all 308 built-in scroll style presets');
-    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 616, 'Expected all 616 scroll preset ID mappings (sc-01..308 & scroll-01..308)');
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 309, 'Expected all 309 built-in scroll style presets');
+    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 618, 'Expected all 618 scroll preset ID mappings (sc-01..309 & scroll-01..309)');
 
     const newBoardIds = [
         'kraft_torn_note', 'kraft_stamped_letter', 'kraft_espresso_prayer',
@@ -8245,7 +8251,7 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     const modal = appendedById['rop-scroll-style-picker-popover'];
     assert.ok(modal && modal.classList.contains('rsl-backdrop'), 'Modal #rop-scroll-style-picker-popover must use rsl-backdrop class');
     assert.ok(modal.innerHTML.includes('rsl-dialog'), 'Modal must render centered .rsl-dialog');
-    assert.strictEqual(modal.querySelectorAll('.rsl-card').length, 308, 'All 308 scroll cards must render inside studio grid');
+    assert.strictEqual(modal.querySelectorAll('.rsl-card').length, 309, 'All 309 scroll cards must render inside studio grid');
     assert.ok(modal.querySelectorAll('.rsl-chip').length >= 12, 'Expected full material/element filter chips including life and christmas');
     assert.ok(rafQueue.length > 0, 'Lazy canvas thumbnail & stage RAF loops must be scheduled');
 
@@ -8259,8 +8265,8 @@ test('Atmospheric Scroll Style Preview Studio Modal (.rsl-dialog): categories, m
     assert.ok(oldPhotoChip, 'Expected 老照片 filter chip');
     oldPhotoChip.dispatchEvent({ type: 'click' });
     const visibleAfterChip = modal.querySelectorAll('.rsl-card').filter(c => c.style.display !== 'none');
-    assert.ok(visibleAfterChip.length > 0 && visibleAfterChip.length < 308, 'Selecting oldphoto chip should filter cards');
-    assert.ok(modal.querySelector('.rsl-count-readout').textContent.includes(`显示 ${visibleAfterChip.length} / 308`));
+    assert.ok(visibleAfterChip.length > 0 && visibleAfterChip.length < 309, 'Selecting oldphoto chip should filter cards');
+    assert.ok(modal.querySelector('.rsl-count-readout').textContent.includes(`显示 ${visibleAfterChip.length} / 309`));
 
     // Verify Christmas chip shows all 50 Christmas cards sc-149..sc-198 (and does NOT include sc-199..sc-214 Thanksgiving cards)
     oldPhotoChip.dispatchEvent({ type: 'click' });
@@ -11406,7 +11412,7 @@ test('Christian devotional creative card presets (ov-16..ov-35) & Muse template 
     const { resolveFontFamily } = require('../bin/videokit-cli.cjs');
 
     const ovKeys = Object.keys(REELS_OVERLAY_PRESET_ID_MAP);
-    assert.equal(ovKeys.length, 96);
+    assert.equal(ovKeys.length, 97);
     assert.ok(resolveBuiltinPreset('ov-41')?.overlays?.length === 1);
     const sigs = new Set();
     const newStructuralSigs = new Set();
@@ -18352,7 +18358,7 @@ test('Breakthrough 3D-ornamented scroll cards (sc-233..sc-240) & sculpted card s
     loadBrowserScript('src/reels-presets-init.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 308);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 309);
 
     const newShapes = ['cathedral_pointed', 'baroque_cartouche', 'herald_shield', 'scallop_cloud'];
     const ctx = makeCtx();
@@ -18490,7 +18496,7 @@ test('Winter snow scenery ornaments (47 assets), sc-241..sc-248 scroll cards & w
     loadBrowserScript('src/reels-presets-init.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 308);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 309);
 
     const ctx = makeCtx();
     for (let n = 241; n <= 248; n++) {
@@ -18595,7 +18601,7 @@ test('NYE 2026->2027 viral suite: 4 baked ornaments (47 assets), 8 animated icon
     loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, ReelsCanvasRenderer, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset, HOLIDAY_ICON_CATALOG, drawHolidayStickerIcon, drawSpeechWritingTip } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 308);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 309);
     assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 293);
 
     // Verify all 8 NYE 2026->2027 icons exist, render as both sticker & cursor, and animate across t=0 vs t=0.42
@@ -18823,7 +18829,7 @@ test('Wave-2 NYE 2026->2027 suite: 6 kinetic openers (145 visible), 4 animated i
     const visibleIntros = Object.entries(ReelsOverlay.INTRO_COUNTDOWN_PRESETS).filter(([, v]) => !v.hiddenFromIntroPicker);
     assert.strictEqual(visibleIntros.length, 225, 'Expected 225 visible intro openers including 12 Christmas story openers');
     assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 293, 'Expected 293 animated icons in catalog including 24 new Christmas icons');
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 308, 'Expected 308 built-in scroll cards');
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 309, 'Expected 309 built-in scroll cards');
 
     // 1. All 6 Wave-2 openers render cleanly, animate across t=0.4 vs t=2.2, map audio & timeline label
     const wave2Openers = [
@@ -22203,7 +22209,7 @@ test('Christmas 2026 Holiday Innovations: 10 animated icons (sticker+cursor), 6 
     }
 
     // 4. All 16 new Christmas 2026->2027 scroll presets sc-267..sc-282 & aliases scroll-267..scroll-282 render cleanly
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 308);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 309);
     const scCtx = makeCtx();
     for (let n = 267; n <= 282; n++) {
         const scId = `sc-${n}`;
@@ -27900,4 +27906,791 @@ test('Smart API Key recognizer: Gladia V2 workspace_live_sk_*, enterprise, UUID,
     assert.ok(scriptMatch, 'Rendered Cloudflare Worker Admin HTML must contain <script>');
     assert.doesNotThrow(() => new Function(scriptMatch[1]), 'Embedded Cloudflare Worker admin <script> must parse with zero syntax errors');
     assert.ok(scriptMatch[1].includes('function smartDistributeKeys()'), 'Embedded admin script must define smartDistributeKeys()');
+});
+
+test('Gemini AQ.* key dual-endpoint auto-probe (Vertex AI <-> AI Studio), caching, and precise Chinese 403 diagnosis', async () => {
+    const gemini = require('../electron/services/gemini');
+    assert.equal(typeof gemini.callWithRetry, 'function', 'gemini.js must export callWithRetry for AI Director & Table Copilot');
+    assert.equal(typeof gemini.generateContentAutoMode, 'function');
+    assert.equal(typeof gemini.classifyGeminiError, 'function');
+
+    gemini._clearResolvedKeyModeCache();
+    const fakeAqKey = 'AQ.Ab8RN6TestDualEndpointKey1234567890abcdMGeQ';
+    const fakeAizaKey = 'AIzaSyTestAiStudioOnlyKey1234567890abcdef';
+
+    // 1. AQ.* key fails Vertex (aiplatform disabled) -> auto-falls back to AI Studio and caches 'aistudio'
+    const triedModes1 = [];
+    const res1 = await gemini.generateContentAutoMode(
+        fakeAqKey,
+        { model: 'gemini-3.5-flash-lite', contents: 'Hi' },
+        {
+            createClient: (_k, mode) => ({
+                models: {
+                    generateContent: async () => {
+                        triedModes1.push(mode);
+                        if (mode === 'vertex') {
+                            const err = new Error('Agent Platform API has not been used in project 727190700260 before or it is disabled.');
+                            err.status = 403;
+                            throw err;
+                        }
+                        return { text: 'ok-from-aistudio' };
+                    },
+                },
+            }),
+        }
+    );
+    assert.deepEqual(triedModes1, ['vertex', 'aistudio'], 'First AQ. call should probe Vertex AI then fall back to AI Studio');
+    assert.equal(res1.mode, 'aistudio');
+    assert.equal(res1.modeLabel, 'AI Studio');
+    assert.equal(res1.response.text, 'ok-from-aistudio');
+
+    // Second call with same AQ. key must go directly to cached AI Studio in 1 hop
+    const triedModes2 = [];
+    const res2 = await gemini.generateContentAutoMode(
+        fakeAqKey,
+        { model: 'gemini-3.5-flash-lite', contents: 'Hi again' },
+        {
+            createClient: (_k, mode) => ({
+                models: {
+                    generateContent: async () => {
+                        triedModes2.push(mode);
+                        return { text: 'cached-hit' };
+                    },
+                },
+            }),
+        }
+    );
+    assert.deepEqual(triedModes2, ['aistudio'], 'Cached AQ. key should hit AI Studio directly without retrying Vertex');
+    assert.equal(res2.mode, 'aistudio');
+
+    // 2. Dual failure (Vertex disabled + AI Studio free tier unavailable) produces clear Chinese diagnosis & redacts key
+    gemini._clearResolvedKeyModeCache();
+    let dualErr = null;
+    try {
+        await gemini.generateContentAutoMode(
+            fakeAqKey,
+            { model: 'gemini-3.5-flash-lite', contents: 'Hi' },
+            {
+                createClient: (_k, mode) => ({
+                    models: {
+                        generateContent: async () => {
+                            if (mode === 'vertex') {
+                                const err = new Error(`Agent Platform API has not been used in project 727190700260 before or it is disabled (${fakeAqKey})`);
+                                err.status = 403;
+                                throw err;
+                            }
+                            const err = new Error('The Gemini API free tier is not available for this project. Upgrade at https://aistudio.google.com/billing.');
+                            err.status = 403;
+                            throw err;
+                        },
+                    },
+                }),
+            }
+        );
+    } catch (e) {
+        dualErr = e;
+    }
+    assert.ok(dualErr, 'Dual failure must throw');
+    const diagnosis = gemini.classifyGeminiError(dualErr, 'gemini-3.5-flash-lite');
+    assert.ok(diagnosis.includes('727190700260'), 'Diagnosis should include GCP project id');
+    assert.ok(diagnosis.includes('未启用 Vertex AI API') && diagnosis.includes('AI Studio 无免费额度'), `Expected actionable combined Chinese diagnosis, got: ${diagnosis}`);
+    assert.ok(!diagnosis.includes(fakeAqKey), 'Diagnosis must never leak raw AQ. API key');
+
+    // 3. AIza* keys strictly use AI Studio only, and 429 rate-limit does not switch endpoints
+    assert.deepEqual(gemini.getCandidateModesForKey(fakeAizaKey), ['aistudio']);
+    const tried429 = [];
+    await assert.rejects(
+        () => gemini.generateContentAutoMode(
+            'AQ.Ab8RateLimitedKey1234567890abcdef123456',
+            { model: 'gemini-3.5-flash-lite', contents: 'Hi' },
+            {
+                createClient: (_k, mode) => ({
+                    models: {
+                        generateContent: async () => {
+                            tried429.push(mode);
+                            const err = new Error('RESOURCE_EXHAUSTED 429');
+                            err.status = 429;
+                            throw err;
+                        },
+                    },
+                }),
+            }
+        ),
+        /429/
+    );
+    assert.deepEqual(tried429, ['vertex'], '429 rate limit must NOT trigger cross-endpoint fallback');
+});
+
+test('FB Reel 1673652004204160 preset (sc-309 / ov-97): crimson_laser_wand cursor, vertical gold-to-orange active gradient, maroon sticker stroke & outer halo glow', () => {
+    const sandbox = loadBrowserScript('src/reels-style-engine.js', { window: { addEventListener() {} } });
+    loadBrowserScript('src/reels-presets-init.js', sandbox);
+    loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
+    loadBrowserScript('src/reels-overlay.js', sandbox);
+
+    // 1. Verify crimson_laser_wand registration & balanced rendering
+    assert.equal(sandbox.window.isImageOrVectorWritingTip('crimson_laser_wand'), true);
+    let saves = 0, restores = 0, arcs = 0, strokes = 0;
+    const tipCtx = {
+        save() { saves++; },
+        restore() { restores++; },
+        translate() {},
+        rotate() {},
+        scale() {},
+        beginPath() {},
+        moveTo() {},
+        lineTo() {},
+        arc() { arcs++; },
+        fill() {},
+        stroke() { strokes++; },
+        createLinearGradient: () => ({ addColorStop() {} }),
+        createRadialGradient: () => ({ addColorStop() {} }),
+    };
+    sandbox.window.drawSpeechWritingTip(tipCtx, 'crimson_laser_wand', 320, 900, 96, 4, 1.2);
+    assert.equal(saves, restores, 'crimson_laser_wand draw must balance ctx.save/restore');
+    assert.ok(strokes >= 4, 'crimson_laser_wand must draw layered glowing crimson beam strokes');
+    assert.ok(arcs >= 4, 'crimson_laser_wand must draw nib contact spark and top white orb');
+
+    // 2. Verify sc-309 / scroll-309 and ov-97 resolve properly
+    const resolvedSc = sandbox.window.resolveBuiltinPreset('sc-309');
+    const resolvedScrollAlias = sandbox.window.resolveBuiltinPreset('scroll-309');
+    const resolvedOv = sandbox.window.resolveBuiltinPreset('ov-97');
+    assert.ok(resolvedSc && resolvedSc.kind === 'scroll_style', 'sc-309 must resolve as a builtin scroll_style preset');
+    assert.equal(resolvedScrollAlias?.name, resolvedSc.name);
+    assert.ok(resolvedOv && resolvedOv.kind === 'overlay' && Array.isArray(resolvedOv.overlays), 'ov-97 must resolve as a builtin overlay preset');
+    assert.equal(resolvedSc.style.font_family, 'Boogaloo');
+    assert.equal(resolvedSc.style.stroke_color, '#5B0814');
+    assert.equal(resolvedSc.style.scroll_tw_cursor_kind, 'crimson_laser_wand');
+    assert.equal(resolvedSc.style.scroll_tw_active_color, '#FFE44D');
+    assert.equal(resolvedSc.style.scroll_tw_active_color2, '#FF8A14,#FF3B00');
+    assert.equal(resolvedSc.style.scroll_tw_active_grad_dir, 'vertical');
+
+    // 3. Render sc-309 mid-writing and verify vertical active gradient, maroon vs active strokes, outer halo glow, and cursor invocation
+    const createdGrads = [];
+    const strokeCalls = [];
+    const tipCalls = [];
+    const origDrawTip = sandbox.window.drawSpeechWritingTip;
+    sandbox.window.drawSpeechWritingTip = function (c, kind, x, y, sz, ang, tm) {
+        tipCalls.push({ kind, x, y, sz });
+        return origDrawTip.apply(this, arguments);
+    };
+    sandbox.drawSpeechWritingTip = sandbox.window.drawSpeechWritingTip;
+
+    const makeMockCtx = () => ({
+        canvas: { width: 1080, height: 1920 },
+        font: '700 76px Boogaloo',
+        direction: 'ltr',
+        globalAlpha: 1,
+        globalCompositeOperation: 'source-over',
+        fillStyle: '#fff',
+        strokeStyle: '#000',
+        shadowColor: 'transparent',
+        shadowBlur: 0,
+        shadowOffsetX: 0,
+        shadowOffsetY: 0,
+        lineWidth: 1,
+        lineJoin: 'round',
+        miterLimit: 2,
+        save() {}, restore() {}, translate() {}, rotate() {}, scale() {},
+        beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {}, arcTo() {},
+        quadraticCurveTo() {}, bezierCurveTo() {}, rect() {}, clip() {},
+        fill() {}, stroke() {}, fillRect() {}, strokeRect() {}, clearRect() {}, drawImage() {},
+        setLineDash() {},
+        measureText: (t) => ({ width: String(t || '').length * 32 }),
+        fillText() {},
+        strokeText(txt) {
+            strokeCalls.push({ text: String(txt), strokeStyle: String(this.strokeStyle), shadowColor: String(this.shadowColor), shadowBlur: this.shadowBlur });
+        },
+        createLinearGradient(x0, y0, x1, y1) {
+            const rec = { x0, y0, x1, y1, stops: [] };
+            createdGrads.push(rec);
+            return { addColorStop(off, col) { rec.stops.push([off, col]); } };
+        },
+        createRadialGradient: () => ({ addColorStop() {} }),
+    });
+
+    const ov = sandbox.window.ReelsOverlay.createScrollOverlay({
+        ...resolvedSc.style,
+        content: "asking God to\nremove three things\nfrom your life",
+        start: 0,
+        end: 6,
+        _exporting: true,
+        _taskSegments: [{
+            start: 0,
+            end: 6,
+            text: 'asking God to remove three things from your life',
+            words: [
+                { word: 'asking', start: 0.0, end: 0.6 },
+                { word: 'God', start: 0.6, end: 1.2 },
+                { word: 'to', start: 1.2, end: 1.8 },
+                { word: 'remove', start: 1.8, end: 2.5 },
+                { word: 'three', start: 2.5, end: 3.2 },
+                { word: 'things', start: 3.2, end: 4.0 },
+                { word: 'from', start: 4.0, end: 4.6 },
+                { word: 'your', start: 4.6, end: 5.3 },
+                { word: 'life', start: 5.3, end: 6.0 },
+            ],
+        }],
+    });
+    const ovSandbox2 = loadBrowserScript('src/reels-overlay.js', {
+        drawSpeechWritingTip: sandbox.window.drawSpeechWritingTip,
+        document: {
+            createElement: () => ({ width: 1080, height: 1920, getContext: () => makeMockCtx() }),
+        },
+    });
+    ovSandbox2.window.ReelsOverlay.drawOverlay(makeMockCtx(), ov, 2.2, 1080, 1920);
+
+    assert.ok(
+        createdGrads.some(g => g.x0 === g.x1 && g.y0 !== g.y1 && g.stops.some(s => s[1] === '#FFE44D') && g.stops.some(s => s[1] === '#FF3B00')),
+        'Active word must render a vertical gold-to-orange linear gradient (#FFE44D -> #FF8A14 -> #FF3B00)'
+    );
+    assert.ok(strokeCalls.some(c => c.strokeStyle.toUpperCase() === '#5B0814'), 'Completed words must use thick dark maroon stroke #5B0814');
+    assert.ok(strokeCalls.some(c => c.strokeStyle.toUpperCase() === '#7A0D08' && c.shadowBlur >= 16), 'Active word must use warm crimson stroke #7A0D08 with outer halo glow');
+    assert.ok(tipCalls.some(c => c.kind === 'crimson_laser_wand'), 'Active writing tip must invoke drawSpeechWritingTip with crimson_laser_wand');
+
+    // 4. Verify overlay panel exposes crimson_laser_wand option and syncs all 5 active-word fields
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    assert.ok(panelSrc.includes('value="crimson_laser_wand"'));
+    assert.ok(panelSrc.includes("'scroll_tw_active_color2'") && panelSrc.includes("'scroll_tw_active_glow_blur'"));
+});
+
+test('Long video (>3 min / >20 loop-fade segments) uses O(1) seamless cyclic tile and never freezes background past segment 20', async () => {
+    const { execFileSync } = require('node:child_process');
+    const rawvideo = require('../electron/services/ffmpeg-rawvideo');
+    const ffmpegSvc = require('../electron/services/ffmpeg');
+    const settingsSvc = require('../electron/services/settings');
+    const cpuBudget = require('../resources/export-cpu-budget');
+    const ff = ffmpegSvc.resolveCommand('ffmpeg');
+    const fp = ffmpegSvc.resolveCommand('ffprobe');
+
+    // 1. Verify computeLoopFadePlan math on 10s BG -> 240s (4 min) & 900s (15 min) (previously frozen at 179.7s!)
+    const longPlan = rawvideo._test.computeLoopFadePlan(10.0, 240.0, 1.0, 30);
+    assert.ok(longPlan.neededSegments >= 26, `4-min video on 10s BG needs >=26 segments, got ${longPlan.neededSegments}`);
+    assert.equal(longPlan.useCyclicTile, true, 'Long video (>16 segments) must activate O(1) cyclic tile instead of capping at 20');
+
+    const ultraLongPlan = rawvideo._test.computeLoopFadePlan(10.0, 900.0, 1.0, 30);
+    assert.ok(ultraLongPlan.neededSegments >= 100, `15-min video on 10s BG needs >=100 segments, got ${ultraLongPlan.neededSegments}`);
+    assert.equal(ultraLongPlan.useCyclicTile, true, '15-min video must stay on O(1) cyclic tile');
+
+    const shortPlan = rawvideo._test.computeLoopFadePlan(8.0, 15.067, 1.0, 30);
+    assert.equal(shortPlan.segCount, 2);
+    assert.equal(shortPlan.useCyclicTile, false, 'Short video must keep fast direct xfade chain');
+
+    // 2. Real FFmpeg end-to-end verification past 20 segments on BOTH Fast Alpha Overlay AND Precise prepare-bg
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-longloop-e2e-'));
+    const secureTmpDir = settingsSvc.getSecureTmpDir();
+    const listLoopTileFiles = () => new Set(
+        fs.readdirSync(secureTmpDir).filter(n => n.startsWith('reels_loop_prefix_') || n.startsWith('reels_loop_tile_'))
+    );
+    const tilesBefore = listLoopTileFiles();
+    let activeSessionId = null;
+    try {
+        const srcMp4 = path.join(tmpDir, 'moving_0_9s.mp4');
+        const outMp4 = path.join(tmpDir, 'out_12s.mp4');
+        // Generate 0.9s animated moving pattern @ 10fps, 160x160
+        // With loopFadeDur=0.2s -> fadeFrames=2, stepFrames=5 (0.5s).
+        // Old 20-segment freeze cap ended at 19*0.5 + 0.9 = 10.4s; 12.0s needs 24 segments (>20)!
+        execFileSync(ff, [
+            '-y', '-f', 'lavfi', '-i', 'testsrc2=size=160x160:rate=10:duration=0.9',
+            '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
+            srcMp4,
+        ], { stdio: 'ignore' });
+
+        // 2a) Fast Alpha Overlay export for 12s (120 frames @ 10fps, 24 segments > old 20-segment freeze cap!)
+        const fps = 10;
+        const duration = 12;
+        const totalFrames = duration * fps;
+        const plan12 = rawvideo._test.computeLoopFadePlan(0.9, duration, 0.2, fps);
+        assert.ok(plan12.neededSegments >= 22 && plan12.useCyclicTile, `Expected >=22 cyclic segments for 12s test, got ${JSON.stringify(plan12)}`);
+
+        activeSessionId = await rawvideo.handleWysiwygIPC('start', {
+            width: 160,
+            height: 160,
+            fps,
+            outputPath: outMp4,
+            alphaOverlayBgPath: srcMp4,
+            alphaBgDuration: 0.9,
+            backgroundPath: srcMp4,
+            bgHasAudio: false,
+            loopFade: true,
+            loopFadeDur: 0.2,
+            targetDuration: duration,
+            totalFrames,
+            useGPU: false,
+            qualityPreset: 'ultrafast',
+        });
+        assert.ok(activeSessionId && typeof activeSessionId === 'string');
+
+        const transparentFrame = Buffer.alloc(160 * 160 * 4, 0);
+        for (let i = 0; i < totalFrames; i++) {
+            const wRes = await rawvideo.handleWysiwygIPC('frame', { sessionId: activeSessionId, raw: transparentFrame });
+            assert.equal(wRes?.ok, true, `Frame ${i} write failed: ${wRes?.error}`);
+        }
+        const fin = await rawvideo.handleWysiwygIPC('finish', { sessionId: activeSessionId });
+        activeSessionId = null;
+        assert.ok(fin && !fin.error && fs.existsSync(outMp4), `Alpha overlay long export failed: ${fin?.error}`);
+
+        const outDur = parseFloat(execFileSync(fp, [
+            '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', outMp4,
+        ]).toString().trim());
+        assert.ok(outDur >= 11.5, `Expected >=11.5s output video, got ${outDur}s`);
+
+        // Sample raw RGB frames strictly AFTER the old 20-segment freeze point (10.4s): 10.8s vs 11.1s and 11.3s vs 11.6s
+        const grabRgb = (sec) => execFileSync(ff, [
+            '-v', 'error', '-ss', String(sec), '-i', outMp4,
+            '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1',
+        ]);
+        const meanDiff = (a, b) => {
+            let sum = 0;
+            const n = Math.min(a.length, b.length);
+            for (let i = 0; i < n; i++) sum += Math.abs(a[i] - b[i]);
+            return n > 0 ? sum / n : 0;
+        };
+        const f108 = grabRgb(10.8);
+        const f111 = grabRgb(11.1);
+        const f113 = grabRgb(11.3);
+        const f116 = grabRgb(11.6);
+        assert.ok(meanDiff(f108, f111) > 5, `Background at 10.8s..11.1s (past segment 20) must keep moving, diff=${meanDiff(f108, f111).toFixed(2)}`);
+        assert.ok(meanDiff(f113, f116) > 5, `Background at 11.3s..11.6s (past segment 20) must keep moving, diff=${meanDiff(f113, f116).toFixed(2)}`);
+
+        // Verify temporary cyclic loop tile files created by this test were cleaned up
+        const leftoverTiles = [...listLoopTileFiles()].filter(n => !tilesBefore.has(n));
+        assert.equal(leftoverTiles.length, 0, `Temporary seamless loop tile files must be cleaned up, leaked: ${leftoverTiles.join(', ')}`);
+
+        // 2b) Precise Canvas prepare-bg past 20 segments (12s @ 10fps = 120 frames)
+        const prep = await rawvideo.handleWysiwygIPC('prepare-bg', {
+            backgroundPath: srcMp4,
+            bgMode: 'single',
+            targetWidth: 160,
+            targetHeight: 160,
+            fps: 10,
+            duration: 12,
+            loopFade: true,
+            loopFadeDur: 0.2,
+        });
+        try {
+            assert.ok(prep && !prep.error && prep.frameCount >= 118, `prepare-bg must produce full >=118 frames, got ${prep?.frameCount}`);
+            const j108 = fs.readFileSync(path.join(prep.framesDir, 'frame_000108.jpg'));
+            const j112 = fs.readFileSync(path.join(prep.framesDir, 'frame_000112.jpg'));
+            const j116 = fs.readFileSync(path.join(prep.framesDir, 'frame_000116.jpg'));
+            assert.ok(!j108.equals(j112) && !j112.equals(j116), 'Extracted frames past segment 20 in precise mode must keep changing (not frozen)');
+        } finally {
+            if (prep?.framesDir) await rawvideo.handleWysiwygIPC('cleanup-bg', { framesDir: prep.framesDir });
+        }
+        const leftoverAfterPrep = [...listLoopTileFiles()].filter(n => !tilesBefore.has(n));
+        assert.equal(leftoverAfterPrep.length, 0, `prepare-bg cyclic loop tiles must be cleaned up, leaked: ${leftoverAfterPrep.join(', ')}`);
+    } finally {
+        if (activeSessionId) {
+            try { await rawvideo.handleWysiwygIPC('abort', { sessionId: activeSessionId }); } catch (_) { }
+        }
+        try { await cpuBudget.close(); } catch (_) { }
+        try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) { }
+    }
+});
+
+test('Fast Alpha Overlay color fidelity: HDR/WCG converts before scale+framerate, mobius+peak_detect=false avoids dark crush, partial P3/BT.2020 repairs tags, and blend guard covers ambient_glow/light_point_sweep', () => {
+    const { execFileSync, spawnSync } = require('node:child_process');
+    const rawvideo = require('../electron/services/ffmpeg-rawvideo');
+    const ffmpegSvc = require('../electron/services/ffmpeg');
+    const ff = ffmpegSvc.resolveCommand('ffmpeg');
+    const buildFilter = rawvideo._test.buildInputBt709ConvertFilter;
+    const normFilter = rawvideo._test.normalizedDirectBackgroundFilter;
+
+    // 1. HDR libplacebo filter uses mobius + peak_detect=false; non-libplacebo fallback uses npl=203 + mobius + desat=2
+    const hdrProfile = {
+        needsConversion: true,
+        isHdr: true,
+        isWideGamut: true,
+        hasIncompleteMetadata: false,
+        safeInputPrimaries: 'bt2020',
+        safeInputTransfer: 'arib-std-b67',
+        safeInputSpace: 'bt2020nc',
+    };
+    const hdrLp = buildFilter(hdrProfile, ff);
+    assert.ok(hdrLp.includes('tonemapping=mobius:peak_detect=false:apply_dolbyvision=true'), `Expected bright-preserving mobius+peak_detect=false in libplacebo, got: ${hdrLp}`);
+
+    const hdrFallback = buildFilter(hdrProfile, 'nonexistent_ffmpeg');
+    assert.ok(hdrFallback.includes('zscale=t=linear:npl=203') && hdrFallback.includes('tonemap=tonemap=mobius:desat=2'), `Expected bright-preserving zscale mobius:desat=2 fallback, got: ${hdrFallback}`);
+
+    // 2. Partial-metadata wide-gamut (Display P3 / BT.2020) prepends safe input setparams before libplacebo instead of skipping conversion
+    const partialP3 = {
+        needsConversion: true,
+        isHdr: false,
+        isWideGamut: true,
+        hasIncompleteMetadata: true,
+        safeInputPrimaries: 'smpte432',
+        safeInputTransfer: 'bt709',
+        safeInputSpace: 'bt709',
+    };
+    const p3Filt = buildFilter(partialP3, ff);
+    assert.ok(p3Filt.startsWith('setparams=color_primaries=smpte432:color_trc=bt709:colorspace=bt709,libplacebo='), `Partial P3 must inject input setparams before libplacebo, got: ${p3Filt}`);
+
+    // 3. normalizedDirectBackgroundFilter places HDR/WCG color conversion BEFORE scale and framerate
+    const hdrBgChain = normFilter(0, 'scale=1080:1920,setsar=1', 'setpts=PTS-STARTPTS', 30, 'bg', 2, hdrProfile);
+    const idxColor = hdrBgChain.indexOf('libplacebo=');
+    const idxScale = hdrBgChain.indexOf('scale=1080:1920');
+    const idxFramerate = hdrBgChain.indexOf('framerate=fps=30');
+    assert.ok(idxColor > 0 && idxColor < idxScale && idxScale < idxFramerate, `HDR conversion must precede scale and framerate in Fast Alpha: ${hdrBgChain}`);
+    assert.ok(hdrBgChain.includes('tpad=stop_mode=clone:stop_duration=2.00,settb=1/30,setpts=N[bg]'));
+
+    // 4. Real FFmpeg pixel fidelity on HLG, PQ, partial P3, and standard BT.709 through Fast Alpha Overlay
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-fastalpha-color-'));
+    try {
+        const grabRgb = (file) => {
+            const b = execFileSync(ff, ['-v', 'error', '-i', file, '-frames:v', '1', '-vf', 'scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1']);
+            return [b[0], b[1], b[2]];
+        };
+        const fgRaw = path.join(tmpDir, 'fg.rgba');
+        fs.writeFileSync(fgRaw, Buffer.alloc(64 * 64 * 4, 0));
+
+        const cases = [
+            ['sdr709', ['-f', 'lavfi', '-i', 'color=c=0xf5b478:s=96x96:r=24:d=0.4', '-vf', 'format=rgb24,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-threads', '1', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv'], 230, 165],
+            ['hlg10',  ['-f', 'lavfi', '-i', 'color=c=0xf5b478:s=96x96:r=24:d=0.4', '-vf', 'format=rgb24,libplacebo=format=yuv420p10le:colorspace=bt2020nc:color_primaries=bt2020:color_trc=arib-std-b67:range=tv', '-c:v', 'libx265', '-color_primaries', 'bt2020', '-color_trc', 'arib-std-b67', '-colorspace', 'bt2020nc', '-color_range', 'tv'], 210, 150],
+            ['pq10',   ['-f', 'lavfi', '-i', 'color=c=0xf5b478:s=96x96:r=24:d=0.4', '-vf', 'format=rgb24,libplacebo=format=yuv420p10le:colorspace=bt2020nc:color_primaries=bt2020:color_trc=smpte2084:range=tv', '-c:v', 'libx265', '-color_primaries', 'bt2020', '-color_trc', 'smpte2084', '-colorspace', 'bt2020nc', '-color_range', 'tv'], 205, 145],
+            ['p3part', ['-f', 'lavfi', '-i', 'color=c=0xf5b478:s=96x96:r=24:d=0.4', '-vf', 'format=rgb24,libplacebo=format=yuv420p:colorspace=bt709:color_primaries=smpte432:color_trc=bt709:range=tv', '-c:v', 'libx264', '-threads', '1', '-color_primaries', 'smpte432'], 225, 165],
+        ];
+        for (const [name, genArgs, minR, minG] of cases) {
+            const src = path.join(tmpDir, `${name}.mp4`);
+            const out = path.join(tmpDir, `${name}_out.mp4`);
+            const gRes = spawnSync(ff, ['-y', ...genArgs, src], { stdio: 'pipe' });
+            assert.equal(gRes.status, 0, `${name} generate failed: ${gRes.stderr?.toString().slice(-200)}`);
+            const bgF = normFilter(0, 'scale=64:64:force_original_aspect_ratio=increase,crop=64:64,setsar=1', 'setpts=PTS-STARTPTS', 30, 'bg', 1, src);
+            const fc = `${bgF};[1:v]scale=in_range=full:in_color_matrix=bt709:out_range=limited:out_color_matrix=bt709,format=yuva420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv,settb=1/30,setpts=N[fg];[bg][fg]overlay=0:0:format=auto:shortest=1,fps=30,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv[outv]`;
+            const eRes = spawnSync(ff, ['-y', '-reinit_filter', '0', '-i', src, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', '64x64', '-framerate', '30', '-color_range', 'pc', '-i', fgRaw, '-filter_complex', fc, '-map', '[outv]', '-frames:v', '1', '-c:v', 'libx264', '-threads', '1', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', out], { stdio: 'pipe' });
+            assert.equal(eRes.status, 0, `${name} Fast Alpha export failed: ${eRes.stderr?.toString().slice(-250)}`);
+            const [r, g, b] = grabRgb(out);
+            assert.ok(r >= minR && g >= minG, `${name} Fast Alpha warm orange [245,180,120] should stay bright without dark/red crush, got [${r},${g},${b}]`);
+        }
+    } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+
+    // 5. Verify reels-wysiwyg-export.js guards Fast Alpha when ambient_glow / light_point_sweep / contentVideoBlendMode uses non-source-over blending
+    const wysiwygSrc = fs.readFileSync(path.join(ROOT, 'src/reels-wysiwyg-export.js'), 'utf8');
+    assert.ok(wysiwygSrc.includes('style.ambient_glow_enabled') && wysiwygSrc.includes("style.ph_halo_mask_mode === 'light_point_sweep'") && wysiwygSrc.includes('params.contentVideoBlendMode'), 'Fast Alpha blend guard must detect ambient_glow, light_point_sweep, and contentVideoBlendMode');
+});
+
+test('Portable ZIP runtime guard + Quick-Cut analysis fixes: temp archive detection, Win Zone.Identifier unblock, Gladia multi-key rotation, V2 custom_vocabulary_config, and local_whisper gate', async () => {
+    const portableGuard = require('../electron/services/portableRuntimeGuard');
+    const gladiaSvc = require('../electron/services/gladia');
+    const cloudTrans = require('../electron/services/cloudTranscription');
+    const ffmpegSvc = require('../electron/services/ffmpeg');
+
+    // 1. Archive temp-launch detection (Windows ZIP/WinRAR/7z + macOS App Translocation)
+    assert.equal(portableGuard.detectUnextractedArchiveLaunch('C:\\Users\\test\\AppData\\Local\\Temp\\Temp1_VideoKit-Setup-4.7.26.zip\\VideoKit.exe', 'win32').isTempArchive, true);
+    assert.equal(portableGuard.detectUnextractedArchiveLaunch('C:\\Users\\test\\AppData\\Local\\Temp\\Rar$EXa1234.567\\VideoKit.exe', 'win32').isTempArchive, true);
+    assert.equal(portableGuard.detectUnextractedArchiveLaunch('C:\\Users\\test\\AppData\\Local\\Temp\\7zO9A12.tmp\\VideoKit.exe', 'win32').isTempArchive, true);
+    assert.equal(portableGuard.detectUnextractedArchiveLaunch('/private/var/folders/ab/cd/T/AppTranslocation/1234/d/VideoKit.app/Contents/MacOS/VideoKit', 'darwin').isTempArchive, true);
+    assert.equal(portableGuard.detectUnextractedArchiveLaunch('D:\\VideoKit\\VideoKit.exe', 'win32').isTempArchive, false);
+    assert.equal(portableGuard.detectUnextractedArchiveLaunch('/Applications/VideoKit.app/Contents/MacOS/VideoKit', 'darwin').isTempArchive, false);
+
+    // 2. Real NTFS Zone.Identifier ADS removal + binary usability probe on Windows
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-portable-guard-'));
+    try {
+        const dummyExe = path.join(tmpDir, 'broken.exe');
+        fs.writeFileSync(dummyExe, 'not-an-exe');
+        assert.equal(portableGuard.isUsableWinMediaBinary(dummyExe), false, 'Broken binary must fail usability check');
+        if (process.platform === 'win32') {
+            const ffBin = ffmpegSvc.resolveCommand('ffmpeg');
+            assert.equal(portableGuard.isUsableWinMediaBinary(ffBin), true, 'Bundled ffmpeg.exe must pass Windows usability probe');
+            try {
+                fs.writeFileSync(`${dummyExe}:Zone.Identifier`, '[ZoneTransfer]\r\nZoneId=3\r\n');
+                assert.equal(fs.existsSync(`${dummyExe}:Zone.Identifier`), true);
+                const removed = portableGuard.unblockWindowsZoneIdentifier([dummyExe]);
+                assert.equal(removed.length, 1, 'Should remove Windows Zone.Identifier ADS');
+                assert.equal(fs.existsSync(`${dummyExe}:Zone.Identifier`), false);
+            } catch (_) {
+                // Non-NTFS temp volume fallback
+            }
+        }
+    } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+
+    // 3. Gladia V2 parseGladiaErrorText preserves validation_errors + startTranscription uses custom_vocabulary_config and auto-retries on 400
+    const parsedErr = gladiaSvc.parseGladiaErrorText(JSON.stringify({
+        message: 'Bad Request',
+        validation_errors: ['custom_vocabulary must be a boolean value'],
+    }));
+    assert.ok(parsedErr.includes('Bad Request') && parsedErr.includes('custom_vocabulary'), `Expected validation_errors in parsed text, got: ${parsedErr}`);
+
+    const payloadsSeen = [];
+    const mockReq = async (_method, _url, _headers, body) => {
+        const parsed = JSON.parse(body);
+        payloadsSeen.push(parsed);
+        if (payloadsSeen.length === 1) {
+            return { status: 400, body: Buffer.from(JSON.stringify({ message: 'Bad Request', validation_errors: ['custom_vocabulary_config not allowed on free tier'] })) };
+        }
+        return { status: 201, body: Buffer.from(JSON.stringify({ id: 'job-v2-ok' })) };
+    };
+    const resultUrl = await gladiaSvc.startTranscription('seas-workspace-test_live_sk_1234567890abcd', 'https://api.gladia.io/file/abc', 'en', null, {
+        promptHint: 'Hallelujah Bethlehem Emmanuel',
+        _requestFn: mockReq,
+    });
+    assert.equal(resultUrl, 'https://api.gladia.io/v2/pre-recorded/job-v2-ok');
+    assert.equal(payloadsSeen.length, 2);
+    assert.equal(payloadsSeen[0].custom_vocabulary, true, 'Gladia V2 must pass boolean custom_vocabulary: true');
+    assert.ok(Array.isArray(payloadsSeen[0].custom_vocabulary_config?.vocabulary) && payloadsSeen[0].custom_vocabulary_config.vocabulary.length >= 2);
+    assert.equal(payloadsSeen[1].custom_vocabulary, undefined, 'Fallback retry must omit custom_vocabulary');
+
+    // 4. Gladia multi-key rotation in cloudTranscription when key #1 returns 401
+    const triedKeys = [];
+    const res = await cloudTrans.transcribeWithFallback(
+        path.join(ROOT, 'package.json'),
+        {
+            primary: 'gladia',
+            fallback: 'groq',
+            rescue: 'deepgram',
+            providers: {
+                gladia: { keys: ['00000000-0000-0000-0000-000000000001', 'seas-workspace-l7mdrm_live_sk_validkey12345678'] },
+                groq: { keys: [] },
+                deepgram: { keys: [] },
+            },
+        },
+        'en',
+        null,
+        null,
+        5,
+        null,
+        null,
+        {
+            _gladiaRunner: async (_m, kList) => {
+                triedKeys.push(kList[0]);
+                if (kList[0].startsWith('00000000')) {
+                    throw new Error('Gladia 上传失败: 401 - Unauthorized');
+                }
+                return { wordTimeInfo: [{ text: 'Amen', audio_start: 0, audio_end: 1, words: [{ word: 'Amen', start: 0, end: 1 }] }], fullText: 'Amen' };
+            },
+        }
+    );
+    assert.equal(res.fullText, 'Amen');
+    assert.deepEqual(triedKeys, ['00000000-0000-0000-0000-000000000001', 'seas-workspace-l7mdrm_live_sk_validkey12345678']);
+
+    // 5. autoEdit.js permits local_whisper without cloud keys and main.js invokes portableRuntimeGuard
+    const autoEditSrc = fs.readFileSync(path.join(ROOT, 'electron/services/autoEdit.js'), 'utf8');
+    assert.ok(autoEditSrc.includes("transcriptionConfig?.primary === 'local_whisper'") && autoEditSrc.includes('allowLocalWhisper'));
+    const mainSrc = fs.readFileSync(path.join(ROOT, 'electron/main.js'), 'utf8');
+    assert.ok(mainSrc.includes('portableRuntimeGuard') && mainSrc.includes('detectUnextractedArchiveLaunch') && mainSrc.includes('unblockBundledWindowsVendorBinaries'));
+});
+
+test('Canva 100 static Christmas stickers + 20 Christmas borders + Splash Screen wiring', () => {
+    // 1. 100 static Canva Christmas stickers bundle integrity & catalog registration
+    const stickersMod = require('../src/reels-xmas-canva-stickers.js');
+    assert.equal(stickersMod.CANVA_XMAS_STATIC_STICKERS.length, 100, 'Expected exactly 100 Canva static Christmas stickers');
+    const uniqueStickerIds = new Set(stickersMod.CANVA_XMAS_STATIC_STICKERS.map(s => s.id));
+    assert.equal(uniqueStickerIds.size, 100, 'All 100 sticker IDs must be unique');
+
+    const subgroupCounts = {};
+    for (const s of stickersMod.CANVA_XMAS_STATIC_STICKERS) {
+        subgroupCounts[s.subGroup] = (subgroupCounts[s.subGroup] || 0) + 1;
+        const uri = stickersMod.CANVA_XMAS_STATIC_STICKER_SVGS[s.spriteKey];
+        assert.ok(uri && uri.startsWith('data:image/svg+xml;charset=utf-8,'), `Valid SVG data URI required for ${s.id}`);
+        const decoded = decodeURIComponent(uri.slice('data:image/svg+xml;charset=utf-8,'.length));
+        assert.ok(decoded.startsWith('<svg') && decoded.endsWith('</svg>') && decoded.includes('width="512"'), `Valid 512px SVG markup required for ${s.id}`);
+    }
+    assert.equal(subgroupCounts['3D立体贴纸'], 55);
+    assert.equal(subgroupCounts['手绘圣诞元素'], 15);
+    assert.equal(subgroupCounts['徽章邮票丝带'], 10);
+    assert.equal(subgroupCounts['静态迷你边框'], 20);
+
+    // Load canvas renderer + overlay runtime in sandbox to verify catalog + rendering + static defaults
+    const sandbox = {
+        window: {},
+        console,
+        Math,
+        Number,
+        String,
+        Boolean,
+        Array,
+        Object,
+        Set,
+        Map,
+        Date,
+        JSON,
+        RegExp,
+        Error,
+        setTimeout,
+        clearTimeout,
+        require,
+        module: { exports: {} },
+    };
+    sandbox.window = sandbox;
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/reels-xmas-canva-stickers.js'), 'utf8'), sandbox);
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/reels-xmas-canva-frames.js'), 'utf8'), sandbox);
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/reels-canvas-renderer.js'), 'utf8'), sandbox);
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/reels-overlay.js'), 'utf8'), sandbox);
+
+    const catalog = sandbox.HOLIDAY_ICON_CATALOG || [];
+    const canvaInCatalog = catalog.filter(i => i.category === '圣诞静态贴纸');
+    assert.equal(canvaInCatalog.length, 100, 'All 100 static Canva stickers must register into HOLIDAY_ICON_CATALOG');
+
+    // Static defaults check: non-animated by default, mini-frames larger without shadow
+    const sampleEl = sandbox.ReelsOverlay.createStickerOverlay({ sticker_kind: 'canva_xmas_3d_tree' });
+    assert.equal(sampleEl.cta_loop_anim, 'none');
+    assert.equal(sampleEl.anim_in_type, 'none');
+    assert.equal(sampleEl.anim_out_type, 'none');
+    const sampleMiniFrame = sandbox.ReelsOverlay.createStickerOverlay({ sticker_kind: 'canva_xmas_frame_gold_filigree' });
+    assert.equal(sampleMiniFrame.cta_loop_anim, 'none');
+    assert.equal(sampleMiniFrame.w, 460);
+    assert.equal(sampleMiniFrame.sticker_shadow, false);
+
+    // Draw all 100 stickers against mock 2D context
+    const makeMockCtx = () => {
+        let ops = 0;
+        const grad = { addColorStop() {} };
+        return {
+            get ops() { return ops; },
+            save() {}, restore() {}, translate() {}, rotate() {}, scale() {},
+            beginPath() { ops++; }, closePath() {}, moveTo() {}, lineTo() {},
+            quadraticCurveTo() {}, bezierCurveTo() {}, arc() { ops++; }, ellipse() { ops++; },
+            rect() { ops++; }, fill() { ops++; }, stroke() { ops++; },
+            fillRect() { ops++; }, strokeRect() { ops++; }, fillText() { ops++; },
+            setLineDash() {}, createLinearGradient() { return grad; }, createRadialGradient() { return grad; },
+            globalAlpha: 1, fillStyle: '', strokeStyle: '', lineWidth: 1, lineCap: 'round', lineJoin: 'round',
+        };
+    };
+    for (const s of stickersMod.CANVA_XMAS_STATIC_STICKERS) {
+        const ctx = makeMockCtx();
+        const ok = sandbox.drawHolidayStickerIcon(ctx, s.id, 540, 540, 260, { time: 0.25 });
+        assert.equal(ok, true, `drawHolidayStickerIcon should succeed for ${s.id}`);
+        assert.ok(ctx.ops > 0, `drawHolidayStickerIcon should draw fallback/art for ${s.id}`);
+    }
+
+    // 2. 20 Canva full-screen Christmas borders integrity, UI options & Canvas rendering
+    const framesMod = require('../src/reels-xmas-canva-frames.js');
+    const borderIds = Object.keys(framesMod.CANVA_XMAS_BORDER_STYLES);
+    assert.equal(borderIds.length, 20, 'Expected exactly 20 new Canva Christmas full-screen borders');
+    const decorStyles = sandbox.ReelsOverlay.DECOR_OVERLAY_STYLES;
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    for (const id of borderIds) {
+        assert.equal(framesMod.CANVA_XMAS_BORDER_STYLES[id].category, 'xmas', `${id} must be in xmas category`);
+        assert.ok(decorStyles[id], `${id} must be merged into DECOR_OVERLAY_STYLES`);
+        assert.ok(panelSrc.includes(`value="${id}"`), `${id} must exist in rop-decor-style dropdown`);
+        const ctx = makeMockCtx();
+        const drawn = framesMod.drawCanvaXmasBorderStyle(ctx, id, { x: 0, y: 0, w: 1080, h: 1920, t: 0.5, sizeMul: 1 });
+        assert.equal(drawn, true, `drawCanvaXmasBorderStyle should render ${id}`);
+        assert.ok(ctx.ops > 0, `drawCanvaXmasBorderStyle should emit canvas draw ops for ${id}`);
+    }
+
+    // 3. Splash Screen & build/worker wiring verification
+    const splashHtml = fs.readFileSync(path.join(ROOT, 'electron/splash.html'), 'utf8');
+    assert.ok(splashHtml.includes('__vkUpdateSplash') && splashHtml.includes('__vkFadeOutSplash'));
+    assert.ok(!/https?:\/\//i.test(splashHtml.replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '')), 'Splash screen must have zero external network dependencies');
+
+    const mainSrc = fs.readFileSync(path.join(ROOT, 'electron/main.js'), 'utf8');
+    assert.ok(mainSrc.includes('shouldShowSplashScreen') && mainSrc.includes('createSplashWindow') && mainSrc.includes('app:boot-ready') && mainSrc.includes('app:boot-stage'));
+    assert.ok(mainSrc.includes("VIDEOKIT_TEST_PROFILE === '1'") && mainSrc.includes('--headless-wysiwyg-worker'));
+    assert.equal((mainSrc.match(/reels-xmas-canva-stickers\.js/g) || []).length, 2, 'Stickers bundle must be in both WYSIWYG worker script arrays');
+    assert.equal((mainSrc.match(/reels-xmas-canva-frames\.js/g) || []).length, 2, 'Frames bundle must be in both WYSIWYG worker script arrays');
+
+    const preloadSrc = fs.readFileSync(path.join(ROOT, 'electron/preload.js'), 'utf8');
+    assert.ok(preloadSrc.includes('reportBootStage') && preloadSrc.includes('notifyAppBootReady'));
+    const appSrc = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+    assert.ok(appSrc.includes('notifyAppBootReady') && appSrc.includes('reportBootStage'));
+
+    const indexHtml = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    assert.ok(indexHtml.includes('reels-xmas-canva-stickers.js') && indexHtml.includes('reels-xmas-canva-frames.js'));
+    const pkgJson = fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8');
+    assert.ok(pkgJson.includes('src/reels-xmas-canva-stickers.js') && pkgJson.includes('src/reels-xmas-canva-frames.js'));
+});
+
+test('Unified organization: 3-way border split + clean no-particle mode + sticker Type/Holiday + subtitle/scroll/font favorite folders', (t) => {
+    // 1. Decor 3-way classification & clean no-particle border mode
+    const sb = {
+        window: {}, document: { getElementById: () => ({}), head: { appendChild() {} }, createElement: () => ({}) },
+        console, Math, Number, String, Boolean, Array, Object, Set, Map, Date, JSON, RegExp, Error,
+        setTimeout, clearTimeout, require, module: { exports: {} },
+    };
+    sb.window = sb;
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/reels-xmas-canva-stickers.js'), 'utf8'), sb);
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/reels-xmas-canva-frames.js'), 'utf8'), sb);
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/reels-canvas-renderer.js'), 'utf8'), sb);
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/reels-overlay.js'), 'utf8'), sb);
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8'), sb);
+
+    const styles = sb.ReelsOverlay.DECOR_OVERLAY_STYLES;
+    const counts = { static_border: 0, animated_border: 0, particle_fx: 0 };
+    for (const [id, cfg] of Object.entries(styles)) {
+        const k = sb.ReelsOverlay.getDecorStyleKind(id, cfg);
+        assert.ok(counts[k] !== undefined, `Unexpected decor_kind ${k} for ${id}`);
+        counts[k]++;
+        if (id.startsWith('xmas_canva_')) {
+            assert.equal(k, 'static_border');
+            assert.equal(cfg.glow_stars, false);
+            assert.equal(cfg.snowflakes, false);
+            assert.equal(cfg.floating_particles, false);
+        }
+    }
+    assert.equal(counts.static_border, 36);
+    assert.equal(counts.animated_border, 21);
+    assert.equal(counts.particle_fx, 37);
+
+    // Strip particles applies to borders, NOT to particle_fx presets
+    const ovBorder = sb.ReelsOverlay.createDecorOverlay({ decor_style: 'xmas_tartan_velvet_bow_frame' });
+    sb.ReelsOverlay.applyDecorStylePreset(ovBorder, 'xmas_tartan_velvet_bow_frame', { stripParticles: true });
+    assert.equal(ovBorder.decor_glow_stars, false);
+    assert.equal(ovBorder.decor_snowflakes, false);
+    assert.equal(ovBorder.decor_floating_particles, false);
+
+    const ovParticle = sb.ReelsOverlay.createDecorOverlay({ decor_style: 'dark_gold_embers' });
+    sb.ReelsOverlay.applyDecorStylePreset(ovParticle, 'dark_gold_embers', { stripParticles: true });
+    assert.equal(ovParticle.decor_floating_particles, true);
+
+    // 2. Sticker catalog Type + Holiday dual classification
+    const visibleStickers = (sb.HOLIDAY_ICON_CATALOG || []).filter(i => i && !i.hiddenFromStickerPicker);
+    const stkCounts = { static_sticker: 0, static_frame: 0, anim_icon: 0, neon_fx: 0, writing_tip: 0 };
+    for (const item of visibleStickers) {
+        const cls = sb._classifyStickerCatalogItem(item);
+        assert.ok(stkCounts[cls.typeGroup] !== undefined, `Unexpected sticker typeGroup ${cls.typeGroup}`);
+        stkCounts[cls.typeGroup]++;
+    }
+    assert.equal(stkCounts.static_sticker, 80);
+    assert.equal(stkCounts.static_frame, 20);
+    assert.ok(stkCounts.anim_icon > 100 && stkCounts.neon_fx > 80 && stkCounts.writing_tip >= 5);
+
+    // 3. T-subtitle & Scroll preset libraries have Type + Holiday + Favorite Folder controls
+    const subLibSrc = fs.readFileSync(path.join(ROOT, 'src/reels-preset-library.js'), 'utf8');
+    assert.ok(subLibSrc.includes('__type_word_pop__') && subLibSrc.includes('__favfolder_:') && subLibSrc.includes('reels_subtitle_preset_fav_folders_v1'));
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    assert.ok(panelSrc.includes('rdp-clean-border-mode') && panelSrc.includes('rdp-kind-btn') && panelSrc.includes('rsp-type-chip') && panelSrc.includes('rsp-theme-chip'));
+    assert.ok(panelSrc.includes('__type_clean_scroll__') && panelSrc.includes('reels_scroll_preset_fav_folders_v1'));
+
+    // 4. Font favorite folders real disk persistence & legacy v1 migration
+    const { createFontPreferences } = require('../electron/services/fontPreferences.js');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-font-folders-'));
+    t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+    fs.writeFileSync(path.join(tmpDir, 'font-preferences.json'), JSON.stringify({ version: 1, favorites: ['Lora', 'Playfair Display'] }), 'utf8');
+
+    const prefs1 = createFontPreferences(tmpDir);
+    assert.deepEqual(prefs1.read(), ['Lora', 'Playfair Display']);
+    assert.deepEqual(prefs1.readFolders(), []);
+
+    let folders = prefs1.createFolder('圣诞常用');
+    assert.equal(folders.length, 1);
+    const xmasId = folders[0].id;
+    folders = prefs1.createFolder('粗体爆款');
+    assert.equal(folders.length, 2);
+
+    const assigned = prefs1.setFontFolders('Cinzel', [xmasId]);
+    assert.ok(assigned.favorites.includes('Cinzel'), 'Assigning a font to a folder must auto-favorite it');
+    assert.ok(assigned.folders.find(f => f.id === xmasId).fonts.includes('Cinzel'));
+
+    prefs1.renameFolder(xmasId, '圣诞手写体');
+
+    // Reload from disk in fresh instance to verify atomic persistence
+    const prefs2 = createFontPreferences(tmpDir);
+    assert.equal(prefs2.readFolders().find(f => f.id === xmasId).name, '圣诞手写体');
+    assert.ok(prefs2.read().includes('Cinzel'));
+
+    // Deleting folder preserves font in favorites
+    prefs2.deleteFolder(xmasId);
+    assert.equal(prefs2.readFolders().length, 1);
+    assert.ok(prefs2.read().includes('Cinzel'), 'Deleting folder must NOT delete font from favorites');
+    assert.ok(prefs2.read().includes('Lora'));
+
+    // Check preload + main + font-manager wiring
+    const mainSrc = fs.readFileSync(path.join(ROOT, 'electron/main.js'), 'utf8');
+    const preloadSrc = fs.readFileSync(path.join(ROOT, 'electron/preload.js'), 'utf8');
+    const fmSrc = fs.readFileSync(path.join(ROOT, 'src/reels-font-manager.js'), 'utf8');
+    assert.ok(mainSrc.includes('font-favorite-folders:assign') && preloadSrc.includes('assignFontFavoriteFolders'));
+    assert.ok(fmSrc.includes('fp-fav-folders-list') && fmSrc.includes('fp-folder-btn') && fmSrc.includes('__ungrouped__'));
 });

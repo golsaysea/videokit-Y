@@ -1883,6 +1883,17 @@ class ReelsFontManager {
             <div class="fp-side-item" data-cat="trending">🔥 热门精选</div>
             <div class="fp-side-item" data-cat="recent">🕘 最近使用</div>
             <div class="fp-side-item" data-cat="favorites">❤️ 我的收藏</div>
+            <div class="fp-fav-folders-box" style="margin:4px 0 8px 6px;padding-left:6px;border-left:2px solid rgba(250,204,21,0.28);">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:4px;padding:0 4px;">
+                    <span style="font-size:11px;color:#fde68a;font-weight:700;">📁 收藏文件夹</span>
+                    <button type="button" class="fp-folder-add-btn" title="在收藏中新建字体文件夹" style="font-size:10.5px;padding:1px 6px;border-radius:4px;border:1px solid rgba(250,204,21,0.45);background:rgba(250,204,21,0.14);color:#fde68a;cursor:pointer;">+ 新建</button>
+                </div>
+                <div class="fp-folder-create-row" style="display:none;gap:4px;margin-bottom:5px;padding:0 4px;">
+                    <input type="text" class="fp-folder-create-input" maxlength="40" placeholder="如：圣诞手写 / 粗体标题" style="flex:1;min-width:0;font-size:11px;padding:3px 6px;border-radius:5px;border:1px solid rgba(250,204,21,0.45);background:#0f172a;color:#f8fafc;">
+                    <button type="button" class="fp-folder-create-confirm" style="font-size:10.5px;padding:3px 7px;border-radius:5px;border:none;background:#16a34a;color:#fff;cursor:pointer;">建</button>
+                </div>
+                <div class="fp-fav-folders-list"></div>
+            </div>
             
             <div class="fp-side-title">风格</div>
             <div class="fp-side-item" data-cat="sans">Aa 无衬线 (Sans)</div>
@@ -2018,6 +2029,7 @@ class ReelsFontManager {
         let currentDisplayNames = {};
         let currentGroups = {};
         let activeCategory = 'all';
+        let activeFavFolder = null;
         let activeRegion = null;
         let activeSource = null;
         let activeUseCase = null;
@@ -2055,7 +2067,244 @@ class ReelsFontManager {
             if (sysItem) sysItem.textContent = `💻 系统与自带 (${sysCount})`;
             const customItem = sidebar.querySelector('.fp-side-item[data-source="custom"]');
             if (customItem) customItem.textContent = `📤 我的上传 (${customCount})`;
+            const favItem = sidebar.querySelector('.fp-side-item[data-cat="favorites"]');
+            if (favItem) favItem.textContent = `❤️ 我的收藏 (${getFavorites().length})`;
+            renderFavFoldersSidebar();
         };
+
+        const getFavoriteFolders = () => {
+            try {
+                const saved = window.electronAPI?.getFontFavoriteFolders?.();
+                if (Array.isArray(saved)) return saved;
+                const local = JSON.parse(localStorage.getItem('fp_favorite_folders') || '[]');
+                return Array.isArray(local) ? local : [];
+            } catch (_) { return []; }
+        };
+        const saveFavoriteFoldersLocal = (folders) => {
+            try { localStorage.setItem('fp_favorite_folders', JSON.stringify(folders)); } catch (_) {}
+        };
+        const createFavoriteFolder = (name) => {
+            const trimmed = String(name || '').trim().slice(0, 60);
+            if (!trimmed) return getFavoriteFolders();
+            if (window.electronAPI?.createFontFavoriteFolder) {
+                return window.electronAPI.createFontFavoriteFolder(trimmed);
+            }
+            const list = getFavoriteFolders();
+            if (!list.some(f => f.name.toLowerCase() === trimmed.toLowerCase())) {
+                list.push({ id: `ff_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`, name: trimmed, fonts: [] });
+                saveFavoriteFoldersLocal(list);
+            }
+            return list;
+        };
+        const renameFavoriteFolder = (id, name) => {
+            const trimmed = String(name || '').trim().slice(0, 60);
+            if (!trimmed) return getFavoriteFolders();
+            if (window.electronAPI?.renameFontFavoriteFolder) {
+                return window.electronAPI.renameFontFavoriteFolder(id, trimmed);
+            }
+            const list = getFavoriteFolders().map(f => (f.id === id ? { ...f, name: trimmed } : f));
+            saveFavoriteFoldersLocal(list);
+            return list;
+        };
+        const deleteFavoriteFolder = (id) => {
+            if (window.electronAPI?.deleteFontFavoriteFolder) {
+                return window.electronAPI.deleteFontFavoriteFolder(id);
+            }
+            const list = getFavoriteFolders().filter(f => f.id !== id);
+            saveFavoriteFoldersLocal(list);
+            return list;
+        };
+        const assignFontToFolders = (font, folderIds) => {
+            if (window.electronAPI?.assignFontFavoriteFolders) {
+                return window.electronAPI.assignFontFavoriteFolders(font, folderIds);
+            }
+            const idSet = new Set(Array.isArray(folderIds) ? folderIds : []);
+            const list = getFavoriteFolders().map(f => ({
+                ...f,
+                fonts: idSet.has(f.id)
+                    ? (f.fonts.includes(font) ? f.fonts : [...f.fonts, font])
+                    : f.fonts.filter(x => x !== font),
+            }));
+            saveFavoriteFoldersLocal(list);
+            if (idSet.size > 0) {
+                const favs = getFavorites();
+                if (!favs.includes(font)) {
+                    try { localStorage.setItem('fp_favorites', JSON.stringify([...favs, font])); } catch (_) {}
+                }
+            }
+            return { folders: list, favorites: getFavorites() };
+        };
+
+        const favFoldersListEl = sidebar.querySelector('.fp-fav-folders-list');
+        const folderAddBtn = sidebar.querySelector('.fp-folder-add-btn');
+        const folderCreateRow = sidebar.querySelector('.fp-folder-create-row');
+        const folderCreateInput = sidebar.querySelector('.fp-folder-create-input');
+        const folderCreateConfirm = sidebar.querySelector('.fp-folder-create-confirm');
+
+        const activateFavFolderView = (folderId) => {
+            activeCategory = 'favorites';
+            activeFavFolder = folderId;
+            activeRegion = null;
+            activeSource = null;
+            activeUseCase = null;
+            sideItems.forEach(i => i.classList.remove('fp-active'));
+            recoTags.forEach(t => t.classList.remove('fp-active-filter'));
+            searchInput.value = '';
+            renderGrid();
+        };
+
+        const renderFavFoldersSidebar = () => {
+            if (!favFoldersListEl) return;
+            const favs = getFavorites();
+            const folders = getFavoriteFolders();
+            const groupedSet = new Set();
+            for (const f of folders) for (const fn of (f.fonts || [])) groupedSet.add(fn);
+            const ungroupedCount = favs.filter(fn => !groupedSet.has(fn)).length;
+            const ungroupedActive = activeCategory === 'favorites' && activeFavFolder === '__ungrouped__';
+            let html = `<div class="fp-side-item fp-folder-item${ungroupedActive ? ' fp-active' : ''}" data-fav-folder="__ungrouped__" style="font-size:11.5px;padding:4px 6px;display:flex;justify-content:space-between;align-items:center;">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📂 未分组收藏</span>
+                <small style="opacity:0.7;">${ungroupedCount}</small>
+            </div>`;
+            for (const f of folders) {
+                const act = activeCategory === 'favorites' && activeFavFolder === f.id;
+                html += `<div class="fp-folder-row" data-fid="${self._escapeHtml(f.id)}" style="display:flex;align-items:center;gap:2px;">
+                    <div class="fp-side-item fp-folder-item${act ? ' fp-active' : ''}" data-fav-folder="${self._escapeHtml(f.id)}" style="flex:1;min-width:0;font-size:11.5px;padding:4px 6px;display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                        <span class="fp-folder-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${self._escapeHtml(f.name)}">📁 ${self._escapeHtml(f.name)}</span>
+                        <small style="opacity:0.75;flex-shrink:0;">${(f.fonts || []).length}</small>
+                    </div>
+                    <button type="button" class="fp-folder-rename-btn" data-fid="${self._escapeHtml(f.id)}" title="重命名文件夹" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:10.5px;padding:2px;">✏️</button>
+                    <button type="button" class="fp-folder-del-btn" data-fid="${self._escapeHtml(f.id)}" title="删除文件夹（保留字体收藏）" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:10.5px;padding:2px;">✕</button>
+                </div>`;
+            }
+            favFoldersListEl.innerHTML = html;
+
+            favFoldersListEl.querySelectorAll('.fp-folder-item').forEach(el => {
+                el.addEventListener('click', () => activateFavFolderView(el.dataset.favFolder));
+            });
+            favFoldersListEl.querySelectorAll('.fp-folder-del-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const fid = btn.dataset.fid;
+                    try {
+                        deleteFavoriteFolder(fid);
+                        if (activeFavFolder === fid) activeFavFolder = null;
+                        renderGrid();
+                    } catch (err) {
+                        if (typeof showToast === 'function') showToast(err.message, 'error');
+                    }
+                });
+            });
+            favFoldersListEl.querySelectorAll('.fp-folder-rename-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const fid = btn.dataset.fid;
+                    const row = btn.closest('.fp-folder-row');
+                    const folder = getFavoriteFolders().find(x => x.id === fid);
+                    if (!row || !folder) return;
+                    row.innerHTML = `<input type="text" class="fp-folder-inline-rename" value="${self._escapeHtml(folder.name)}" maxlength="40" style="flex:1;min-width:0;font-size:11px;padding:3px 5px;border-radius:4px;border:1px solid #facc15;background:#0f172a;color:#f8fafc;">
+                        <button type="button" class="fp-folder-inline-save" style="font-size:10.5px;padding:2px 6px;border-radius:4px;border:none;background:#16a34a;color:#fff;cursor:pointer;">存</button>`;
+                    const inp = row.querySelector('.fp-folder-inline-rename');
+                    const commitRename = () => {
+                        const nextName = String(inp?.value || '').trim();
+                        if (nextName && nextName !== folder.name) {
+                            try { renameFavoriteFolder(fid, nextName); } catch (_) {}
+                        }
+                        renderGrid();
+                    };
+                    row.querySelector('.fp-folder-inline-save')?.addEventListener('click', commitRename);
+                    inp?.addEventListener('keydown', (ke) => {
+                        if (ke.key === 'Enter') commitRename();
+                        else if (ke.key === 'Escape') renderFavFoldersSidebar();
+                    });
+                    inp?.focus();
+                    inp?.select();
+                });
+            });
+        };
+
+        const openFontFolderPopover = (anchorBtn, font) => {
+            overlay.querySelector('.fp-folder-popover')?.remove();
+            const pop = document.createElement('div');
+            pop.className = 'fp-folder-popover';
+            pop.style.cssText = 'position:fixed;z-index:1000020;min-width:220px;max-width:270px;padding:10px;border-radius:10px;background:#111827;border:1px solid rgba(250,204,21,0.5);box-shadow:0 14px 34px rgba(0,0,0,0.68);color:#f8fafc;font-size:12px;';
+            const rect = anchorBtn.getBoundingClientRect ? anchorBtn.getBoundingClientRect() : { left: 420, bottom: 200 };
+            pop.style.top = Math.min(window.innerHeight - 250, Math.max(16, rect.bottom + 6)) + 'px';
+            pop.style.left = Math.min(window.innerWidth - 280, Math.max(16, rect.left - 150)) + 'px';
+            const renderPop = () => {
+                const folders = getFavoriteFolders();
+                pop.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                        <span style="font-weight:700;color:#fde68a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📁 归类「${self._escapeHtml(font)}」</span>
+                        <button type="button" class="fp-pop-close" style="background:none;border:none;color:#94a3b8;cursor:pointer;">✕</button>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:4px;max-height:160px;overflow-y:auto;margin-bottom:8px;">
+                        ${folders.length ? folders.map(f => `<label style="display:flex;align-items:center;gap:6px;cursor:pointer;padding:4px 6px;border-radius:6px;background:rgba(255,255,255,0.05);">
+                            <input type="checkbox" class="fp-pop-chk" data-fid="${self._escapeHtml(f.id)}" ${(f.fonts || []).includes(font) ? 'checked' : ''}>
+                            <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📁 ${self._escapeHtml(f.name)}</span>
+                            <small style="opacity:0.65;">${(f.fonts || []).length}</small>
+                        </label>`).join('') : '<div style="font-size:11px;color:#94a3b8;padding:4px;">还没有收藏文件夹，下方直接新建并加入👇</div>'}
+                    </div>
+                    <div style="display:flex;gap:4px;">
+                        <input type="text" class="fp-pop-new-input" maxlength="40" placeholder="新建文件夹名..." style="flex:1;min-width:0;font-size:11px;padding:4px 6px;border-radius:5px;border:1px solid #334155;background:#0f172a;color:#f8fafc;">
+                        <button type="button" class="fp-pop-new-btn" style="padding:4px 8px;border-radius:5px;border:none;background:#16a34a;color:#fff;font-size:11px;cursor:pointer;white-space:nowrap;">新建并加入</button>
+                    </div>`;
+                pop.querySelector('.fp-pop-close')?.addEventListener('click', () => pop.remove());
+                pop.querySelectorAll('.fp-pop-chk').forEach(chk => {
+                    chk.addEventListener('change', () => {
+                        const checkedIds = Array.from(pop.querySelectorAll('.fp-pop-chk:checked')).map(c => c.dataset.fid);
+                        try {
+                            assignFontToFolders(font, checkedIds);
+                            renderGrid();
+                            renderPop();
+                        } catch (err) {
+                            if (typeof showToast === 'function') showToast(err.message, 'error');
+                        }
+                    });
+                });
+                const createAndAssign = () => {
+                    const name = String(pop.querySelector('.fp-pop-new-input')?.value || '').trim();
+                    if (!name) return;
+                    try {
+                        const nextList = createFavoriteFolder(name);
+                        const created = nextList.find(f => f.name.toLowerCase() === name.toLowerCase());
+                        if (created) {
+                            const curIds = nextList.filter(f => (f.fonts || []).includes(font)).map(f => f.id);
+                            if (!curIds.includes(created.id)) curIds.push(created.id);
+                            assignFontToFolders(font, curIds);
+                        }
+                        renderGrid();
+                        renderPop();
+                    } catch (err) {
+                        if (typeof showToast === 'function') showToast(err.message, 'error');
+                    }
+                };
+                pop.querySelector('.fp-pop-new-btn')?.addEventListener('click', createAndAssign);
+                pop.querySelector('.fp-pop-new-input')?.addEventListener('keydown', (ke) => { if (ke.key === 'Enter') createAndAssign(); });
+            };
+            renderPop();
+            overlay.appendChild(pop);
+        };
+
+        const commitCreateFolderFromSidebar = () => {
+            const name = String(folderCreateInput?.value || '').trim();
+            if (!name) return;
+            try {
+                createFavoriteFolder(name);
+                if (folderCreateInput) folderCreateInput.value = '';
+                if (folderCreateRow) folderCreateRow.style.display = 'none';
+                renderFavFoldersSidebar();
+            } catch (err) {
+                if (typeof showToast === 'function') showToast(err.message, 'error');
+            }
+        };
+        folderAddBtn?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (!folderCreateRow) return;
+            const show = folderCreateRow.style.display === 'none';
+            folderCreateRow.style.display = show ? 'flex' : 'none';
+            if (show) folderCreateInput?.focus();
+        });
+        folderCreateConfirm?.addEventListener('click', commitCreateFolderFromSidebar);
+        folderCreateInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') commitCreateFolderFromSidebar(); });
         
         const getFavorites = () => {try{const saved=window.electronAPI?.getFontFavorites?.();if(Array.isArray(saved))return saved;const local=JSON.parse(localStorage.getItem('fp_favorites')||'[]');return Array.isArray(local)?local:[];}catch(_){return [];}};
         const toggleFavorite = (font) => {
@@ -2213,6 +2462,7 @@ class ReelsFontManager {
             }
             const previewText = previewInput.value || 'Make it unforgettable';
             const favs = getFavorites();
+            const allFavFolders = getFavoriteFolders();
             const slice = currentFiltered.slice(renderedCount, renderedCount + PAGE_SIZE);
             renderedCount += slice.length;
 
@@ -2249,6 +2499,10 @@ class ReelsFontManager {
                     tagsHtml += `<span class="fp-share-badge fp-local-only">本机字体</span>`;
                 }
                 tagsHtml += `<span class="fp-card-tag" style="background:rgba(255,255,255,0.1);">${self._escapeHtml(self._sourceLabel(source))}</span>`;
+                const fontFolders = allFavFolders.filter(f => (f.fonts || []).includes(font));
+                for (const ff of fontFolders.slice(0, 2)) {
+                    tagsHtml += `<span class="fp-card-tag" style="background:rgba(250,204,21,0.16);color:#fde68a;border:1px solid rgba(250,204,21,0.35);">📁 ${self._escapeHtml(ff.name)}</span>`;
+                }
                 const safeFont = self._escapeHtml(font);
                 const safeName = self._escapeHtml(currentDisplayNames[font] || font);
                 const safePreview = self._escapeHtml(previewText);
@@ -2256,9 +2510,12 @@ class ReelsFontManager {
                 card.innerHTML = `
                     <div class="fp-card-head">
                         <div class="fp-card-name" style="font-family: '${safeFont}', sans-serif;" title="${safeFont}">${safeName}</div>
-                        <button class="fp-fav-btn" style="background:none; border:none; cursor:pointer; font-size:16px; color:${isFav ? '#f38ba8' : '#555'};" title="收藏">
-                            ${isFav ? '❤️' : '♡'}
-                        </button>
+                        <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                            <button class="fp-folder-btn" type="button" style="background:${fontFolders.length ? 'rgba(250,204,21,0.18)' : 'none'}; border:1px solid ${fontFolders.length ? 'rgba(250,204,21,0.45)' : 'transparent'}; border-radius:5px; cursor:pointer; font-size:13px; padding:1px 4px; color:${fontFolders.length ? '#fde68a' : '#888'};" title="${fontFolders.length ? ('已归入: ' + self._escapeHtml(fontFolders.map(f => f.name).join(' / '))) : '整理到收藏文件夹'}">📁</button>
+                            <button class="fp-fav-btn" style="background:none; border:none; cursor:pointer; font-size:16px; color:${isFav ? '#f38ba8' : '#555'};" title="收藏">
+                                ${isFav ? '❤️' : '♡'}
+                            </button>
+                        </div>
                     </div>
                     <div class="fp-card-preview" style="font-family: '${safeFont}', sans-serif;">
                         <span class="fp-card-preview-en">${safePreview}</span>
@@ -2273,6 +2530,10 @@ class ReelsFontManager {
                     </div>
                 `;
                 
+                card.querySelector('.fp-folder-btn')?.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openFontFolderPopover(e.currentTarget, font);
+                });
                 card.querySelector('.fp-fav-btn').addEventListener('click', (e) => {
                     e.stopPropagation();
                     toggleFavorite(font);
@@ -2333,6 +2594,13 @@ class ReelsFontManager {
             if (gridWrap) gridWrap.scrollTop = 0;
             const query = searchInput.value.toLowerCase().trim();
             const favs = getFavorites();
+            const favFolders = getFavoriteFolders();
+            const activeFolderObj = (activeCategory === 'favorites' && activeFavFolder && activeFavFolder !== '__ungrouped__')
+                ? favFolders.find(f => f.id === activeFavFolder)
+                : null;
+            const allGroupedFonts = (activeCategory === 'favorites' && activeFavFolder === '__ungrouped__')
+                ? new Set(favFolders.flatMap(f => f.fonts || []))
+                : null;
             const recs = getRecents();
             
             let allFonts = [];
@@ -2358,7 +2626,13 @@ class ReelsFontManager {
                 if (activeCategory === 'subtitled') {
                     if (meta.importedFrom !== 'subtitled') return false;
                 } else if (activeCategory === 'favorites') {
-                    if (!favs.includes(font)) return false;
+                    if (activeFavFolder === '__ungrouped__') {
+                        if (!favs.includes(font) || allGroupedFonts.has(font)) return false;
+                    } else if (activeFolderObj) {
+                        if (!(activeFolderObj.fonts || []).includes(font)) return false;
+                    } else if (!favs.includes(font)) {
+                        return false;
+                    }
                 } else if (activeCategory === 'recent') {
                     if (!recs.includes(font)) return false;
                 } else if (activeCategory !== 'all' && activeCategory !== 'trending') {
@@ -2430,7 +2704,7 @@ class ReelsFontManager {
             });
         }
         
-        const closeModal = () => { overlay.classList.remove('fp-open'); previewObserver?.disconnect(); previewQueue = []; };
+        const closeModal = () => { overlay.querySelector('.fp-folder-popover')?.remove(); overlay.classList.remove('fp-open'); previewObserver?.disconnect(); previewQueue = []; };
         closeBtn.addEventListener('click', closeModal);
         overlay.addEventListener('mousedown', e => { if (e.target === overlay) closeModal(); });
         
@@ -2499,6 +2773,7 @@ class ReelsFontManager {
                 sideItems.forEach(i => i.classList.remove('fp-active'));
                 item.classList.add('fp-active');
                 activeCategory = item.dataset.cat || 'all';
+                activeFavFolder = null;
                 activeRegion = item.dataset.reg || null;
                 activeSource = item.dataset.source || null;
                 if (activeSource === 'portable') portableOnly = true;
@@ -2543,6 +2818,7 @@ class ReelsFontManager {
                 candidateFonts = currentFont ? [currentFont] : [];
                 previewMode = 'candidate';
                 activeCategory = getFavorites().length ? 'favorites' : 'all';
+                activeFavFolder = null;
                 activeRegion = null;
                 activeSource = null;
                 activeUseCase = null;

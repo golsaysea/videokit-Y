@@ -121,9 +121,9 @@ function chooseAvailableGladiaKey(keys) {
     return null;
 }
 
-function acquireGladiaKey(keys, signal) {
-    const candidates = normalizeGladiaKeys(keys);
-    if (!candidates.length) return Promise.reject(new Error('Gladia 未配置 API Key'));
+function acquireGladiaKey(keys, signal, excludeKeys = null) {
+    const candidates = normalizeGladiaKeys(keys).filter(k => !(excludeKeys && excludeKeys.has(k)));
+    if (!candidates.length) return Promise.reject(new Error('Gladia 未配置可用 API Key'));
     const available = chooseAvailableGladiaKey(candidates);
     if (available) {
         activeGladiaKeys.add(available);
@@ -689,66 +689,96 @@ async function transcribeProvider(mediaPath, provider, keys, language, jsonPath,
     if (signal?.aborted) throw new Error('任务已停止');
     if (!keys?.length) throw new Error(`${PROVIDER_LABEL[provider]} 未配置 API Key`);
     if (provider === 'gladia') {
-        // 不让同一 Gladia Key 同时处理两个媒体。这样“每任务 3 路 × 同时 2
-        // 个任务”在配置 6 个 Key 时恰好可以跑满 6 路，第 7 路自动排队。
-        const slot = await acquireGladiaKey(keys, signal);
-        const recordId = crypto.randomUUID();
-        const startTime = Date.now();
-        const record = {
-            id: recordId,
-            mediaName: path.basename(mediaPath),
-            segmentIndex: 1,
-            totalSegments: 1,
-            provider: 'gladia',
-            providerLabel: 'Gladia',
-            model: options?.musicMode ? 'whisper (MV歌唱增强)' : 'whisper',
-            language: language || 'auto',
-            fileSize: '',
-            keyPreview: `${slot.key.slice(0, 4)}••••${slot.key.slice(-4)}`,
-            sendTime: formatTimeWithMs(startTime),
-            status: 'sending',
-            durationMs: null,
-            durationSec: null,
-            finishTime: null,
-            textPreview: '',
-            wordsCount: 0,
-            error: null,
+        // 不让同一 Gladia Key 同时处理两个媒体；且当池中某把 Key 401/403/402/429 失效或限流时，
+        // 释放该槽并自动轮换尝试池中剩余未试过的其他 Key，避免第一把过期 Key 直接阻断整段转录。
+        const maskKey = (k) => {
+            const s = String(k || '');
+            if (s.length <= 8) return '••••••••';
+            return `${s.slice(0, 4)}••••${s.slice(-4)}`;
         };
-        addTranscriptionRecord(record);
-        console.log(`[云端转录] 🚀 [Gladia] 发送请求 [${record.mediaName}] 时间: ${record.sendTime}`);
-        try {
-            const result = await gladiaService.transcribeAudioFull(mediaPath, [slot.key], language, jsonPath, txtPath, minMinutes, onProgress, signal, options);
-            const durationMs = Date.now() - startTime;
-            const durationSec = (durationMs / 1000).toFixed(2) + 's';
-            const finishTime = formatTimeWithMs(Date.now());
-            const textPreview = (result.fullText || '').trim().slice(0, 80);
-            const wordsCount = Array.isArray(result.wordTimeInfo) ? result.wordTimeInfo.reduce((acc, u) => acc + (u.words?.length || 0), 0) : 0;
-            updateTranscriptionRecord(recordId, {
-                status: 'success',
-                durationMs,
-                durationSec,
-                finishTime,
-                textPreview,
-                wordsCount,
-            });
-            console.log(`[云端转录] ⚡ [Gladia] 完成转录 [${record.mediaName}] 耗时: ${durationSec} 字数: ${wordsCount}`);
-            return { ...result, provider };
-        } catch (err) {
-            const durationMs = Date.now() - startTime;
-            const durationSec = (durationMs / 1000).toFixed(2) + 's';
-            const finishTime = formatTimeWithMs(Date.now());
-            updateTranscriptionRecord(recordId, {
-                status: 'failed',
-                durationMs,
-                durationSec,
-                finishTime,
-                error: err.message,
-            });
-            console.warn(`[云端转录] ❌ [Gladia] 转录失败 [${record.mediaName}] 耗时: ${durationSec} 错误: ${err.message}`);
-            throw err;
-        } finally {
-            slot.release();
+        const allGladiaKeys = normalizeGladiaKeys(keys);
+        const triedKeys = new Set();
+        const keyAttemptErrors = [];
+        const gladiaRunner = options?._gladiaRunner
+            || ((mPath, kList, lang, jPath, tPath, minM, prog, sig, opts) =>
+                gladiaService.transcribeAudioFull(mPath, kList, lang, jPath, tPath, minM, prog, sig, opts));
+
+        while (triedKeys.size < allGladiaKeys.length) {
+            if (signal?.aborted) throw new Error('任务已停止');
+            const slot = await acquireGladiaKey(allGladiaKeys, signal, triedKeys);
+            triedKeys.add(slot.key);
+            const recordId = crypto.randomUUID();
+            const startTime = Date.now();
+            const record = {
+                id: recordId,
+                mediaName: path.basename(mediaPath),
+                segmentIndex: 1,
+                totalSegments: 1,
+                provider: 'gladia',
+                providerLabel: 'Gladia',
+                model: options?.musicMode ? 'whisper (MV歌唱增强)' : 'whisper',
+                language: language || 'auto',
+                fileSize: '',
+                keyPreview: maskKey(slot.key),
+                sendTime: formatTimeWithMs(startTime),
+                status: 'sending',
+                durationMs: null,
+                durationSec: null,
+                finishTime: null,
+                textPreview: '',
+                wordsCount: 0,
+                error: null,
+            };
+            addTranscriptionRecord(record);
+            console.log(`[云端转录] 🚀 [Gladia] 发送请求 [${record.mediaName}] (Key ${triedKeys.size}/${allGladiaKeys.length}) 时间: ${record.sendTime}`);
+            try {
+                const result = await gladiaRunner(mediaPath, [slot.key], language, jsonPath, txtPath, minMinutes, onProgress, signal, options);
+                const durationMs = Date.now() - startTime;
+                const durationSec = (durationMs / 1000).toFixed(2) + 's';
+                const finishTime = formatTimeWithMs(Date.now());
+                const textPreview = (result.fullText || '').trim().slice(0, 80);
+                const wordsCount = Array.isArray(result.wordTimeInfo) ? result.wordTimeInfo.reduce((acc, u) => acc + (u.words?.length || 0), 0) : 0;
+                updateTranscriptionRecord(recordId, {
+                    status: 'success',
+                    durationMs,
+                    durationSec,
+                    finishTime,
+                    textPreview,
+                    wordsCount,
+                });
+                console.log(`[云端转录] ⚡ [Gladia] 完成转录 [${record.mediaName}] 耗时: ${durationSec} 字数: ${wordsCount}`);
+                return { ...result, provider };
+            } catch (err) {
+                if (signal?.aborted || String(err?.message || '') === '任务已停止') throw err;
+                const durationMs = Date.now() - startTime;
+                const durationSec = (durationMs / 1000).toFixed(2) + 's';
+                const finishTime = formatTimeWithMs(Date.now());
+                updateTranscriptionRecord(recordId, {
+                    status: 'failed',
+                    durationMs,
+                    durationSec,
+                    finishTime,
+                    error: err.message,
+                });
+                console.warn(`[云端转录] ❌ [Gladia] 转录失败 [${record.mediaName}] (Key ${triedKeys.size}/${allGladiaKeys.length}) 耗时: ${durationSec} 错误: ${err.message}`);
+                keyAttemptErrors.push(`Key #${triedKeys.size} (${maskKey(slot.key)}): ${err.message}`);
+                const classified = typeof gladiaService.classifyGladiaError === 'function'
+                    ? gladiaService.classifyGladiaError(err.message)
+                    : { type: 'other' };
+                const canRotate = triedKeys.size < allGladiaKeys.length
+                    && ['auth', 'quota', 'concurrency', 'rate_limit', 'service', 'timeout', 'network'].includes(classified.type);
+                if (!canRotate) {
+                    throw keyAttemptErrors.length > 1
+                        ? new Error(`Gladia 全部 ${triedKeys.size} 把 Key 均失败：\n${keyAttemptErrors.join('\n')}`)
+                        : err;
+                }
+                console.log(`[云端转录] 🔄 [Gladia] 当前 Key 不可用 (${classified.type})，自动轮换下一把 Gladia Key (${triedKeys.size + 1}/${allGladiaKeys.length})...`);
+                onProgress?.(`🔄 Gladia Key #${triedKeys.size} 不可用，自动切换下一把 Key 重试...`);
+            } finally {
+                slot.release();
+            }
         }
+        throw new Error(`Gladia 全部 ${allGladiaKeys.length} 把 Key 均失败：\n${keyAttemptErrors.join('\n')}`);
     }
     const tmpDir = path.join(settings.getSecureTmpDir(), `transcription_${provider}_${crypto.randomUUID()}`);
     try {
@@ -908,6 +938,7 @@ async function transcribeWithFallback(mediaPath, config, language, jsonPath, txt
         localWhisperModel: String(options?.localWhisperModel || config?.localWhisper?.model || 'auto'),
         ...(options?._audioSegments ? { _audioSegments: options._audioSegments } : {}),
         ...(options?._transcribeSegmentFn ? { _transcribeSegmentFn: options._transcribeSegmentFn } : {}),
+        ...(options?._gladiaRunner ? { _gladiaRunner: options._gladiaRunner } : {}),
     };
     const errors = [];
     for (const provider of order) {

@@ -1138,6 +1138,40 @@
         const countNew = items.filter(it => it.isNewViral).length;
         const countFav = items.filter(it => favorites.has(it.name)).length;
         const countOnline = items.filter(it => it.isOnlineImported).length;
+        const isNewYearSub = (it) => Boolean(it && (it.category.includes('跨年') || /2027|跨年|新年|元旦|new year/i.test(it.name)));
+        const isFaithSub = (it) => Boolean(it && (it.category.includes('祈祷') || it.category.includes('圣经') || it.category.includes('信仰') || /祷告|圣经|神圣|十字|天堂|阿门|amen|prayer|bible|jesus|god|blessing/i.test(it.name)));
+        const matchSubTypeGroup = (it, grp) => {
+            if (!it) return false;
+            if (grp === '__type_word_pop__') return it.featureKeys.has('word_pop');
+            if (grp === '__type_box__') return it.featureKeys.has('box') || /底框|胶囊|贴条|底带|丝带|便签|卡片/.test(it.name);
+            if (grp === '__type_glow_3d__') return it.featureKeys.has('glow') || it.featureKeys.has('3d') || it.featureKeys.has('gradient');
+            if (grp === '__type_brush_type__') return it.featureKeys.has('cutout') || it.featureKeys.has('laser_type') || /手写|笔刷|剪报|打字/.test(it.name);
+            if (grp === '__type_clean_roll__') return it.featureKeys.has('rolling') || (!it.featureKeys.has('box') && !it.featureKeys.has('3d') && !it.featureKeys.has('cutout'));
+            return true;
+        };
+        const countTypeWordPop = items.filter(it => matchSubTypeGroup(it, '__type_word_pop__')).length;
+        const countTypeBox = items.filter(it => matchSubTypeGroup(it, '__type_box__')).length;
+        const countTypeGlow3d = items.filter(it => matchSubTypeGroup(it, '__type_glow_3d__')).length;
+        const countTypeBrushType = items.filter(it => matchSubTypeGroup(it, '__type_brush_type__')).length;
+        const countTypeCleanRoll = items.filter(it => matchSubTypeGroup(it, '__type_clean_roll__')).length;
+        const countNewYear = items.filter(isNewYearSub).length;
+        const countFaith = items.filter(isFaithSub).length;
+        const SUB_FAV_FOLDERS_KEY = 'reels_subtitle_preset_fav_folders_v1';
+        const loadSubFavFolders = () => {
+            try {
+                const raw = JSON.parse(localStorage.getItem(SUB_FAV_FOLDERS_KEY) || '[]');
+                if (!Array.isArray(raw)) return [];
+                return raw.filter(f => f && f.id && f.name).map(f => ({
+                    id: String(f.id),
+                    name: String(f.name).trim(),
+                    items: Array.isArray(f.items) ? [...new Set(f.items.map(String))] : [],
+                }));
+            } catch (_) { return []; }
+        };
+        const saveSubFavFolders = (list) => {
+            try { localStorage.setItem(SUB_FAV_FOLDERS_KEY, JSON.stringify(list)); } catch (_) {}
+        };
+        let subFavFolders = loadSubFavFolders();
         const maxSubCodeNum = items.reduce((mx, it) => {
             const m = String(it.code || '').match(/^sub-(\d+)$/i);
             return m ? Math.max(mx, Number(m[1])) : mx;
@@ -1184,15 +1218,35 @@
             <div class="rsp-online-drawer" hidden></div>
             <div class="rsp-main">
                 <aside>
-                    <div class="rsp-aside-label">⚡ 快速筛选</div>
+                    <div class="rsp-aside-label">🎭 按效果类型</div>
                     <button type="button" class="rsp-nav-btn active" data-group="all"><span>全部字幕效果</span><small>${countAll}</small></button>
-                    <button type="button" class="rsp-nav-btn" data-group="__philippines__" style="border-color:rgba(56,189,248,0.45);background:rgba(14,165,233,0.12);"><span style="color:#bae6fd;font-weight:700;">📂 🇵🇭 菲律宾效果专区</span><small>${countPhilippines}</small></button>
+                    <button type="button" class="rsp-nav-btn" data-group="__type_word_pop__"><span>🔥 逐词焦点 / 口播爆款</span><small>${countTypeWordPop}</small></button>
+                    <button type="button" class="rsp-nav-btn" data-group="__type_box__"><span>🎯 底框 / 胶囊贴条</span><small>${countTypeBox}</small></button>
+                    <button type="button" class="rsp-nav-btn" data-group="__type_glow_3d__"><span>✨ 辉光霓虹 / 3D渐变</span><small>${countTypeGlow3d}</small></button>
+                    <button type="button" class="rsp-nav-btn" data-group="__type_brush_type__"><span>✍️ 笔刷剪报 / 激光打字</span><small>${countTypeBrushType}</small></button>
+                    <button type="button" class="rsp-nav-btn" data-group="__type_clean_roll__"><span>🎤 多行滚词 / 极简纯净</span><small>${countTypeCleanRoll}</small></button>
+
+                    <div class="rsp-aside-label">🎉 节日与主题专区</div>
                     <button type="button" class="rsp-nav-btn" data-group="__christmas__" style="border-color:rgba(248,113,113,0.55);background:linear-gradient(135deg,rgba(185,28,28,0.18),rgba(21,128,61,0.16));"><span style="color:#fef08a;font-weight:700;">🎄 圣诞节字幕大爆贴</span><small>${countChristmas}</small></button>
-                    <button type="button" class="rsp-nav-btn" data-group="__thanksgiving__"><span>🍂 感恩节 · 极简秋日与祈祷</span><small>${countThanksgiving}</small></button>
+                    <button type="button" class="rsp-nav-btn" data-group="__newyear__"><span>🎆 跨年 2027 专区</span><small>${countNewYear}</small></button>
+                    <button type="button" class="rsp-nav-btn" data-group="__thanksgiving__"><span>🍂 感恩节 · 极简秋日</span><small>${countThanksgiving}</small></button>
+                    <button type="button" class="rsp-nav-btn" data-group="__philippines__" style="border-color:rgba(56,189,248,0.45);background:rgba(14,165,233,0.12);"><span style="color:#bae6fd;font-weight:700;">🇵🇭 菲律宾效果专区</span><small>${countPhilippines}</small></button>
+                    <button type="button" class="rsp-nav-btn" data-group="__faith__"><span>🕊️ 祷告 / 圣经信仰</span><small>${countFaith}</small></button>
                     <button type="button" class="rsp-nav-btn" data-group="__new_viral__"><span>✨ 2026新增100款爆款</span><small>${countNew}</small></button>
-                    <button type="button" class="rsp-nav-btn" data-group="__favorites__"><span>⭐ 我的收藏</span><small class="rsp-fav-count">${countFav}</small></button>
+
+                    <div class="rsp-aside-label" style="display:flex;justify-content:space-between;align-items:center;">
+                        <span>⭐ 我的收藏与文件夹</span>
+                        <button type="button" class="rsp-add-fav-folder-btn" title="新建收藏文件夹" style="font-size:10px;padding:1px 6px;border-radius:4px;border:1px solid rgba(250,204,21,0.45);background:rgba(250,204,21,0.14);color:#fde68a;cursor:pointer;">+ 文件夹</button>
+                    </div>
+                    <div class="rsp-fav-folder-creator" style="display:none;gap:4px;margin-bottom:4px;">
+                        <input type="text" class="rsp-fav-folder-input" maxlength="24" placeholder="如：圣诞常用 / 祷告金句" style="flex:1;min-width:0;font-size:11px;padding:3px 6px;border-radius:5px;border:1px solid rgba(250,204,21,0.4);background:rgba(15,23,42,0.7);color:#f8fafc;">
+                        <button type="button" class="rsp-fav-folder-confirm" style="font-size:10.5px;padding:3px 7px;border-radius:5px;border:1px solid #22c55e;background:#15803d;color:#fff;cursor:pointer;">建</button>
+                    </div>
+                    <button type="button" class="rsp-nav-btn" data-group="__favorites__"><span>⭐ 全部收藏</span><small class="rsp-fav-count">${countFav}</small></button>
+                    <div class="rsp-fav-folders-list"></div>
                     <button type="button" class="rsp-nav-btn" data-group="__online_imported__"><span>🌐 网络/ASS导入效果</span><small>${countOnline}</small></button>
-                    <div class="rsp-aside-label">🎛️ 特效类型</div>
+
+                    <div class="rsp-aside-label">🎛️ 细节特性叠加筛选</div>
                     <div class="rsp-feature-chips">
                         <button type="button" class="rsp-chip" data-feat="word_pop">🔥 逐词焦点</button>
                         <button type="button" class="rsp-chip" data-feat="glow">✨ 辉光霓虹</button>
@@ -1203,8 +1257,10 @@
                         <button type="button" class="rsp-chip" data-feat="gradient">🎨 渐变色</button>
                         <button type="button" class="rsp-chip" data-feat="box">🎯 底框</button>
                     </div>
-                    <div class="rsp-aside-label">📂 全部分类</div>
-                    ${categoryButtonsHtml}
+                    <details class="rsp-more-cats-details" style="margin-top:6px;">
+                        <summary class="rsp-aside-label" style="cursor:pointer;list-style:none;">📂 展开更多细分目录 (${categorized.length}) ▸</summary>
+                        <div style="margin-top:4px;">${categoryButtonsHtml}</div>
+                    </details>
                 </aside>
                 <section class="rsp-grid-pane">
                     <div class="rsp-filter-status"></div>
@@ -1216,6 +1272,7 @@
                             <span class="rsp-stage-code"></span>
                             <h3 class="rsp-stage-name">点击左侧任意效果即时预览</h3>
                         </div>
+                        <button type="button" class="rsp-stage-folder" title="归类到收藏文件夹" style="margin-right:4px;padding:3px 7px;border-radius:6px;border:1px solid rgba(250,204,21,0.4);background:rgba(250,204,21,0.12);color:#fde68a;cursor:pointer;font-size:12px;">📁</button>
                         <button type="button" class="rsp-stage-fav" title="收藏当前效果">☆</button>
                     </div>
                     <div class="rsp-stage-viewport">
@@ -1574,8 +1631,16 @@
                 if (!it) return;
                 let matchGroup = true;
                 if (activeGroup === '__favorites__') matchGroup = favorites.has(it.name);
+                else if (activeGroup.startsWith('__favfolder_:')) {
+                    const fid = activeGroup.slice('__favfolder_:'.length);
+                    const folder = subFavFolders.find(f => f.id === fid);
+                    matchGroup = Boolean(folder && folder.items.includes(it.name));
+                }
+                else if (activeGroup.startsWith('__type_')) matchGroup = matchSubTypeGroup(it, activeGroup);
                 else if (activeGroup === '__philippines__') matchGroup = it.category.includes('菲律宾') || it.name.includes('🇵🇭') || /^sub-(38[89]|39\d|40\d|41[0-6])$/i.test(it.code);
                 else if (activeGroup === '__christmas__') matchGroup = isChristmasSubtitleItem(it);
+                else if (activeGroup === '__newyear__') matchGroup = isNewYearSub(it);
+                else if (activeGroup === '__faith__') matchGroup = isFaithSub(it);
                 else if (activeGroup === '__thanksgiving__') matchGroup = it.category.includes('感恩节') || /^sub-(229|23\d|24[0-4])$/i.test(it.code);
                 else if (activeGroup === '__new_viral__') matchGroup = it.isNewViral;
                 else if (activeGroup === '__online_imported__') matchGroup = it.isOnlineImported;
@@ -1599,19 +1664,128 @@
         }
         applyFilters();
 
+        // ── Favorite Folders Sidebar UI ──
+        const favFoldersListEl = modal.querySelector('.rsp-fav-folders-list');
+        const activateSubNavBtn = (btn) => {
+            if (!btn) return;
+            modal.querySelectorAll('aside .rsp-nav-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            activeGroup = btn.dataset.group || 'all';
+            applyFilters();
+        };
+        const renderSubFavFolders = () => {
+            if (!favFoldersListEl) return;
+            favFoldersListEl.innerHTML = subFavFolders.map(f => {
+                const grp = `__favfolder_:${f.id}`;
+                const act = activeGroup === grp ? ' active' : '';
+                return `<div style="display:flex;align-items:center;gap:2px;">
+                    <button type="button" class="rsp-nav-btn${act}" data-group="${_esc(grp)}" style="flex:1;min-width:0;"><span>📁 ${_esc(f.name)}</span><small>${f.items.length}</small></button>
+                    <button type="button" class="rsp-del-fav-folder" data-fid="${_esc(f.id)}" title="删除文件夹（不删预设）" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:11px;padding:2px 4px;">✕</button>
+                </div>`;
+            }).join('');
+            favFoldersListEl.querySelectorAll('.rsp-nav-btn').forEach(btn => {
+                btn.addEventListener('click', () => activateSubNavBtn(btn));
+            });
+            favFoldersListEl.querySelectorAll('.rsp-del-fav-folder').forEach(delBtn => {
+                delBtn.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    const fid = delBtn.dataset.fid;
+                    subFavFolders = subFavFolders.filter(f => f.id !== fid);
+                    saveSubFavFolders(subFavFolders);
+                    if (activeGroup === `__favfolder_:${fid}`) activeGroup = '__favorites__';
+                    renderSubFavFolders();
+                    applyFilters();
+                });
+            });
+        };
+        renderSubFavFolders();
+
+        const openSubFolderAssignPopover = (anchorBtn, presetName) => {
+            if (!presetName) return;
+            modal.querySelector('.rsp-folder-assign-pop')?.remove();
+            const pop = document.createElement('div');
+            pop.className = 'rsp-folder-assign-pop';
+            pop.style.cssText = 'position:fixed;z-index:1000010;min-width:210px;max-width:260px;padding:10px;border-radius:10px;background:#111827;border:1px solid rgba(250,204,21,0.45);box-shadow:0 12px 30px rgba(0,0,0,0.65);color:#f8fafc;font-size:12px;';
+            const rect = anchorBtn.getBoundingClientRect ? anchorBtn.getBoundingClientRect() : { right: 400, bottom: 200 };
+            pop.style.top = Math.min(window.innerHeight - 240, Math.max(20, rect.bottom + 6)) + 'px';
+            pop.style.left = Math.min(window.innerWidth - 270, Math.max(20, rect.left - 140)) + 'px';
+            const renderPop = () => {
+                pop.innerHTML = `<div style="font-weight:700;color:#fde68a;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;"><span>📁 归类到收藏文件夹</span><button type="button" class="pop-x" style="background:none;border:none;color:#94a3b8;cursor:pointer;">✕</button></div>
+                    <div style="display:flex;flex-direction:column;gap:4px;max-height:150px;overflow-y:auto;margin-bottom:8px;">
+                        ${subFavFolders.length ? subFavFolders.map(f => `<label style="display:flex;align-items:center;gap:6px;cursor:pointer;padding:3px 4px;border-radius:5px;background:rgba(255,255,255,0.04);"><input type="checkbox" class="pop-chk" data-fid="${_esc(f.id)}" ${f.items.includes(presetName) ? 'checked' : ''}><span>📁 ${_esc(f.name)}</span></label>`).join('') : '<div style="color:#94a3b8;font-size:11px;">还没有文件夹，在下方新建一个吧</div>'}
+                    </div>
+                    <div style="display:flex;gap:4px;">
+                        <input type="text" class="pop-new-name" maxlength="24" placeholder="新建文件夹名..." style="flex:1;min-width:0;font-size:11px;padding:4px 6px;border-radius:5px;border:1px solid #334155;background:#0f172a;color:#f8fafc;">
+                        <button type="button" class="pop-new-btn" style="padding:4px 8px;border-radius:5px;border:none;background:#16a34a;color:#fff;font-size:11px;cursor:pointer;">新建并加入</button>
+                    </div>`;
+                pop.querySelector('.pop-x')?.addEventListener('click', () => pop.remove());
+                pop.querySelectorAll('.pop-chk').forEach(chk => {
+                    chk.addEventListener('change', () => {
+                        const f = subFavFolders.find(x => x.id === chk.dataset.fid);
+                        if (!f) return;
+                        if (chk.checked) {
+                            if (!f.items.includes(presetName)) f.items.push(presetName);
+                            if (!favorites.has(presetName)) toggleFavorite(presetName);
+                        } else {
+                            f.items = f.items.filter(x => x !== presetName);
+                        }
+                        saveSubFavFolders(subFavFolders);
+                        renderSubFavFolders();
+                        if (activeGroup.startsWith('__favfolder_:')) applyFilters();
+                    });
+                });
+                const createAndAdd = () => {
+                    const name = String(pop.querySelector('.pop-new-name')?.value || '').trim();
+                    if (!name) return;
+                    let f = subFavFolders.find(x => x.name === name);
+                    if (!f) { f = { id: 'sf_' + Date.now().toString(36), name, items: [] }; subFavFolders.push(f); }
+                    if (!f.items.includes(presetName)) f.items.push(presetName);
+                    if (!favorites.has(presetName)) toggleFavorite(presetName);
+                    saveSubFavFolders(subFavFolders);
+                    renderSubFavFolders();
+                    renderPop();
+                    if (activeGroup.startsWith('__favfolder_:')) applyFilters();
+                };
+                pop.querySelector('.pop-new-btn')?.addEventListener('click', createAndAdd);
+                pop.querySelector('.pop-new-name')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') createAndAdd(); });
+            };
+            renderPop();
+            modal.appendChild(pop);
+        };
+
+        const addFolderBtn = modal.querySelector('.rsp-add-fav-folder-btn');
+        const folderCreator = modal.querySelector('.rsp-fav-folder-creator');
+        const folderInput = modal.querySelector('.rsp-fav-folder-input');
+        const commitNewFolder = () => {
+            const name = String(folderInput?.value || '').trim();
+            if (!name) return;
+            if (!subFavFolders.some(f => f.name === name)) {
+                subFavFolders.push({ id: 'sf_' + Date.now().toString(36), name, items: [] });
+                saveSubFavFolders(subFavFolders);
+                renderSubFavFolders();
+            }
+            if (folderInput) folderInput.value = '';
+            if (folderCreator) folderCreator.style.display = 'none';
+        };
+        addFolderBtn?.addEventListener('click', () => {
+            if (!folderCreator) return;
+            const show = folderCreator.style.display === 'none';
+            folderCreator.style.display = show ? 'flex' : 'none';
+            if (show) folderInput?.focus();
+        });
+        modal.querySelector('.rsp-fav-folder-confirm')?.addEventListener('click', commitNewFolder);
+        folderInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') commitNewFolder(); });
+
+        modal.querySelector('.rsp-stage-folder')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const curName = (previewOverrideItem || selectedItem)?.name;
+            if (curName) openSubFolderAssignPopover(e.currentTarget, curName);
+        });
+
         // ── Wire Card & Sidebar Events ──
         modal.querySelectorAll('aside .rsp-nav-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                modal.querySelectorAll('aside .rsp-nav-btn').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                activeGroup = btn.dataset.group || 'all';
-                const activeNavBtn = Array.from(modal.querySelectorAll('aside .rsp-nav-btn')).find(b => b.dataset.group === activeGroup);
-        if (activeNavBtn) {
-            modal.querySelectorAll('aside .rsp-nav-btn').forEach(b => b.classList.remove('active'));
-            activeNavBtn.classList.add('active');
-        }
-        applyFilters();
-            });
+            if (btn.closest && btn.closest('.rsp-fav-folders-list')) return;
+            btn.addEventListener('click', () => activateSubNavBtn(btn));
         });
 
         modal.querySelectorAll('.rsp-chip').forEach(chip => {

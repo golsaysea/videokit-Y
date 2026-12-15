@@ -38,6 +38,8 @@ function getWysiwygWorkerScriptPaths() {
         'reels-rich-text.js',
         'reels-scroll-timing.js',
         'reels-intro-assets.js',
+        'reels-xmas-canva-stickers.js',
+        'reels-xmas-canva-frames.js',
         'reels-intro-audio.js',
         'reels-overlay.js',
         'reels-composite-mask.js',
@@ -67,7 +69,116 @@ ipcMain.on('profile:runtime-paths', (event) => {
 
 ipcMain.on('workspace:read-startup', (event) => { try { assertTrustedRenderer(event); event.returnValue = sharedProfile.readUnifiedBatchWorkspace(); } catch (_) { event.returnValue = ''; } });
 let mainWindow;
+let splashWindow = null;
+let splashRevealCallback = null;
 let reelsExportService = null;
+
+function shouldShowSplashScreen() {
+    if (process.env.VIDEOKIT_TEST_PROFILE === '1') return false;
+    if (process.env.VIDEOKIT_DISABLE_SPLASH === '1') return false;
+    if (process.argv.includes('--headless') || process.argv.includes('--headless-wysiwyg-worker')) return false;
+    return true;
+}
+
+function getDisplayAppVersion() {
+    if (!app.isPackaged) {
+        try {
+            const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
+            if (pkg && pkg.version) return String(pkg.version);
+        } catch (_) {}
+    }
+    return app.getVersion();
+}
+
+function createSplashWindow() {
+    if (!shouldShowSplashScreen()) return null;
+    if (splashWindow && !splashWindow.isDestroyed()) return splashWindow;
+    const splashHtml = path.join(__dirname, 'splash.html');
+    if (!fs.existsSync(splashHtml)) return null;
+    try {
+        splashWindow = new BrowserWindow({
+            width: 480,
+            height: 304,
+            frame: false,
+            transparent: true,
+            resizable: false,
+            movable: false,
+            minimizable: false,
+            maximizable: false,
+            fullscreenable: false,
+            center: true,
+            show: false,
+            alwaysOnTop: false,
+            skipTaskbar: false,
+            icon: getResourcePath(process.platform === 'win32' ? 'assets/icon.ico' : (process.platform === 'darwin' ? 'assets/icon.icns' : 'assets/icon.png')),
+            webPreferences: {
+                nodeIntegration: false,
+                contextIsolation: true,
+                sandbox: true,
+            },
+        });
+        splashWindow.once('ready-to-show', () => {
+            try {
+                if (splashWindow && !splashWindow.isDestroyed()) splashWindow.show();
+            } catch (_) {}
+        });
+        splashWindow.on('closed', () => { splashWindow = null; });
+        const ver = getDisplayAppVersion();
+        const mode = app.isPackaged ? (_portableMode ? 'Portable Edition' : 'Desktop Studio') : 'Dev Preview';
+        splashWindow.loadFile(splashHtml, { query: { v: ver, mode } }).catch(() => {});
+        return splashWindow;
+    } catch (err) {
+        log(`[Splash] 创建启动界面失败: ${err.message}`);
+        splashWindow = null;
+        return null;
+    }
+}
+
+function updateSplashProgress(pct, text = '') {
+    if (!splashWindow || splashWindow.isDestroyed()) return;
+    try {
+        const safePct = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+        const safeText = JSON.stringify(String(text || ''));
+        splashWindow.webContents.executeJavaScript(`window.__vkUpdateSplash && window.__vkUpdateSplash(${safePct}, ${safeText});`, true).catch(() => {});
+    } catch (_) {}
+}
+
+function closeSplashWindow(withFade = true) {
+    const win = splashWindow;
+    if (!win || win.isDestroyed()) {
+        splashWindow = null;
+        return;
+    }
+    splashWindow = null;
+    if (withFade) {
+        try {
+            win.webContents.executeJavaScript('window.__vkFadeOutSplash && window.__vkFadeOutSplash();', true).catch(() => {});
+        } catch (_) {}
+        setTimeout(() => {
+            try { if (!win.isDestroyed()) win.destroy(); } catch (_) {}
+        }, 180);
+    } else {
+        try { win.destroy(); } catch (_) {}
+    }
+}
+
+ipcMain.on('app:boot-stage', (event, payload = {}) => {
+    try {
+        assertTrustedRenderer(event);
+        updateSplashProgress(payload?.pct, payload?.stage);
+    } catch (_) {}
+});
+
+ipcMain.on('app:boot-ready', (event) => {
+    try {
+        assertTrustedRenderer(event);
+        if (typeof splashRevealCallback === 'function') {
+            const cb = splashRevealCallback;
+            splashRevealCallback = null;
+            cb();
+        }
+    } catch (_) {}
+});
 let appIsReady = false;
 let powerSaveId = null;
 let isQuitting = false;
@@ -1023,6 +1134,11 @@ function setupFFmpegPath() {
             log(`[FFmpeg] WARNING: ffmpeg/ffprobe not found in any candidate path! Fallback to system PATH: ${process.env.PATH}`);
         }
     } else if (process.platform === 'win32') {
+        const portableGuard = require('./services/portableRuntimeGuard');
+        const unblocked = portableGuard.unblockBundledWindowsVendorBinaries(getResourcePath('vendor'));
+        if (unblocked.length > 0) {
+            log(`[FFmpeg] 已自动解除 Windows 压缩包下载拦截标记 (${unblocked.length} 个组件)`);
+        }
         // Packaged: extraResources maps vendor/windows/ffmpeg → vendor/ffmpeg
         // Dev: files sit at vendor/windows/ffmpeg/bin
         const candidates = [
@@ -1037,27 +1153,43 @@ function setupFFmpegPath() {
         ];
         log(`[FFmpeg] Windows resource path: ${getResourcePath('vendor')}`);
         let found = false;
+        let fallbackPartialDir = '';
         for (const vendorFfmpeg of candidates) {
             log(`[FFmpeg] Checking candidate: ${vendorFfmpeg} exists=${fs.existsSync(vendorFfmpeg)}`);
             if (fs.existsSync(vendorFfmpeg)) {
                 const ffmpegExe = path.join(vendorFfmpeg, 'ffmpeg.exe');
                 const ffprobeExe = path.join(vendorFfmpeg, 'ffprobe.exe');
-                log(`[FFmpeg]   ffmpeg.exe: ${ffmpegExe} exists=${fs.existsSync(ffmpegExe)}`);
-                log(`[FFmpeg]   ffprobe.exe: ${ffprobeExe} exists=${fs.existsSync(ffprobeExe)}`);
-                if (fs.existsSync(ffmpegExe) || fs.existsSync(ffprobeExe)) {
-                    log(`Using vendor FFmpeg on Windows: ${vendorFfmpeg}`);
+                const hasFfmpeg = fs.existsSync(ffmpegExe);
+                const hasFfprobe = fs.existsSync(ffprobeExe);
+                log(`[FFmpeg]   ffmpeg.exe: ${ffmpegExe} exists=${hasFfmpeg}`);
+                log(`[FFmpeg]   ffprobe.exe: ${ffprobeExe} exists=${hasFfprobe}`);
+                if (hasFfmpeg && hasFfprobe && portableGuard.isUsableWinMediaBinary(ffmpegExe) && portableGuard.isUsableWinMediaBinary(ffprobeExe)) {
+                    log(`Using verified vendor FFmpeg on Windows: ${vendorFfmpeg}`);
                     process.env.PATH = `${vendorFfmpeg}${path.delimiter}${process.env.PATH || ''}`;
-                    if (fs.existsSync(ffmpegExe)) process.env.FFMPEG_PATH = ffmpegExe;
-                    if (fs.existsSync(ffprobeExe)) process.env.FFPROBE_PATH = ffprobeExe;
+                    process.env.FFMPEG_PATH = ffmpegExe;
+                    process.env.FFPROBE_PATH = ffprobeExe;
                     found = true;
                     break;
                 }
+                if ((hasFfmpeg || hasFfprobe) && !fallbackPartialDir) {
+                    fallbackPartialDir = vendorFfmpeg;
+                }
             }
         }
-        if (!found) {
-            log(`[FFmpeg] WARNING: ffmpeg/ffprobe not found in any candidate path!`);
+        if (!found && fallbackPartialDir) {
+            const ffmpegExe = path.join(fallbackPartialDir, 'ffmpeg.exe');
+            const ffprobeExe = path.join(fallbackPartialDir, 'ffprobe.exe');
+            log(`[FFmpeg] WARNING: 内置 FFmpeg 探活未通过，暂保留目录 ${fallbackPartialDir}（可能被安全软件拦截或压缩包未完整解压）`);
+            process.env.PATH = `${fallbackPartialDir}${path.delimiter}${process.env.PATH || ''}`;
+            if (fs.existsSync(ffmpegExe)) process.env.FFMPEG_PATH = ffmpegExe;
+            if (fs.existsSync(ffprobeExe)) process.env.FFPROBE_PATH = ffprobeExe;
         }
+        if (!found) {
+            log(`[FFmpeg] WARNING: verified ffmpeg.exe/ffprobe.exe not found in any candidate path!`);
+        }
+        return { ok: found };
     }
+    return { ok: true };
 }
 
 // 创建主窗口
@@ -1159,14 +1291,54 @@ function createWindow() {
 
     mainWindow = new BrowserWindow(windowOptions);
     let mainWindowShown = false;
-    const revealMainWindow = () => {
+    let mainWindowReadyToShow = false;
+    let mainWindowBootReady = !splashWindow || splashWindow.isDestroyed();
+    let revealFadeTimer = null;
+    const doShowMainWindow = () => {
         if (mainWindowShown || !mainWindow || mainWindow.isDestroyed()) return;
         mainWindowShown = true;
-        try { mainWindow.show(); } catch (_) {}
+        splashRevealCallback = null;
+        clearTimeout(revealFallbackTimer);
+        if (splashWindow && !splashWindow.isDestroyed()) {
+            updateSplashProgress(100, '准备就绪，正在进入工作台...');
+            revealFadeTimer = setTimeout(() => {
+                try {
+                    if (mainWindow && !mainWindow.isDestroyed()) {
+                        mainWindow.show();
+                        mainWindow.focus();
+                    }
+                } catch (_) {}
+                closeSplashWindow(true);
+            }, 130);
+        } else {
+            try { mainWindow.show(); } catch (_) {}
+        }
     };
-    mainWindow.once('ready-to-show', revealMainWindow);
-    const revealFallbackTimer = setTimeout(revealMainWindow, 1500);
-    mainWindow.once('closed', () => clearTimeout(revealFallbackTimer));
+    const maybeRevealMainWindow = () => {
+        if (mainWindowReadyToShow && mainWindowBootReady) doShowMainWindow();
+    };
+    splashRevealCallback = () => {
+        mainWindowBootReady = true;
+        maybeRevealMainWindow();
+    };
+    mainWindow.once('ready-to-show', () => {
+        mainWindowReadyToShow = true;
+        updateSplashProgress(78, '正在渲染工作区界面...');
+        maybeRevealMainWindow();
+    });
+    mainWindow.webContents.once('did-fail-load', () => {
+        mainWindowReadyToShow = true;
+        mainWindowBootReady = true;
+        doShowMainWindow();
+    });
+    const revealFallbackMs = (splashWindow && !splashWindow.isDestroyed()) ? 6000 : 1500;
+    const revealFallbackTimer = setTimeout(doShowMainWindow, revealFallbackMs);
+    mainWindow.once('closed', () => {
+        clearTimeout(revealFallbackTimer);
+        if (revealFadeTimer) clearTimeout(revealFadeTimer);
+        splashRevealCallback = null;
+        closeSplashWindow(false);
+    });
     mainWindow.on('focus', () => {
         try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.flashFrame(false); } catch (_) {}
     });
@@ -1890,17 +2062,64 @@ app.whenReady().then(async () => {
     appIsReady = true;
     log('=== App Ready (Node.js Backend) ===');
 
+    // 先弹出轻量专业启动界面，再在后台并行完成 FFmpeg 检测、组件注册与主窗口加载
+    createSplashWindow();
+    updateSplashProgress(18, '正在启动核心服务...');
+
     registerLocalMediaProtocol();
 
-    // 设置 FFmpeg 环境
-    setupFFmpegPath();
-    log(`FFmpeg PATH configured`);
+    // 让出事件循环一帧，确保启动界面立即绘制首帧后再执行 FFmpeg 探活
+    await new Promise(resolve => setImmediate(resolve));
+    updateSplashProgress(32, '正在检测运行环境与 FFmpeg 组件...');
+
+    // 设置 FFmpeg 环境（含压缩包下载标记解封与可执行探活）
+    const ffmpegRuntimeStatus = setupFFmpegPath() || { ok: true };
+    log(`FFmpeg PATH configured (verified=${ffmpegRuntimeStatus.ok !== false})`);
+    updateSplashProgress(52, '正在加载渲染引擎与爆款预设库...');
+
+    if (app.isPackaged && process.env.VIDEOKIT_TEST_PROFILE !== '1') {
+        try {
+            const portableGuard = require('./services/portableRuntimeGuard');
+            const archiveLaunch = portableGuard.detectUnextractedArchiveLaunch(process.execPath, process.platform);
+            if (archiveLaunch.isTempArchive) {
+                log(`[PortableGuard] 检测到从压缩包临时目录启动: ${archiveLaunch.reason} (${process.execPath})`);
+                setTimeout(() => {
+                    dialog.showMessageBox(mainWindow || undefined, {
+                        type: 'warning',
+                        title: '请先完整解压压缩包（或改用安装版）',
+                        message: `检测到您正直接从「${archiveLaunch.reason}」运行 VideoKit，快速剪辑分析视频与导出可能无法调用内置组件。`,
+                        detail: `${archiveLaunch.advice}\n\n当前启动路径：\n${process.execPath}`,
+                        buttons: ['知道了'],
+                    }).catch(() => {});
+                }, 900);
+            } else if (process.platform === 'win32' && ffmpegRuntimeStatus.ok === false) {
+                log(`[PortableGuard] 打包版 Windows 未检测到可启动的 ffmpeg.exe / ffprobe.exe`);
+                setTimeout(() => {
+                    dialog.showMessageBox(mainWindow || undefined, {
+                        type: 'warning',
+                        title: '内置视频分析组件受阻或缺失',
+                        message: 'VideoKit 无法启动内置的 ffmpeg.exe / ffprobe.exe，视频分析与导出将会报错。',
+                        detail: '常见原因：\n1. 从压缩包解压不完整，或被 Windows 互联网下载标记/安全软件拦截；\n2. 强烈建议改用 .exe 安装版，或先右键 .zip 压缩包「属性 → 解除锁定」后完整解压到纯英文短路径（如 D:\\VideoKit）再打开。',
+                        buttons: ['知道了'],
+                    }).catch(() => {});
+                }, 900);
+            }
+        } catch (guardErr) {
+            log(`[PortableGuard] 自检异常: ${guardErr.message}`);
+        }
+    }
 
     // ==================== IPC 处理 - 基本功能 ====================
     const fontPreferences=require('./services/fontPreferences').createFontPreferences(app.getPath('userData'));
     ipcMain.on('font-favorites:get',(event,seed)=>{try{assertTrustedRenderer(event);event.returnValue={ok:true,favorites:fontPreferences.read(seed)};}catch(error){event.returnValue={ok:false,error:error.message};}});
     ipcMain.on('font-favorites:toggle',(event,family)=>{try{assertTrustedRenderer(event);event.returnValue={ok:true,favorites:fontPreferences.toggle(family)};}catch(error){event.returnValue={ok:false,error:error.message};}});
     ipcMain.on('font-favorites:set',(event,values)=>{try{assertTrustedRenderer(event);if(!Array.isArray(values))throw Error('无效的字体收藏');event.returnValue={ok:true,favorites:fontPreferences.save(values)};}catch(error){event.returnValue={ok:false,error:error.message};}});
+    ipcMain.on('font-favorite-folders:get',(event,seed)=>{try{assertTrustedRenderer(event);event.returnValue={ok:true,folders:fontPreferences.readFolders(seed),favorites:fontPreferences.read()};}catch(error){event.returnValue={ok:false,error:error.message};}});
+    ipcMain.on('font-favorite-folders:save',(event,folders)=>{try{assertTrustedRenderer(event);event.returnValue={ok:true,folders:fontPreferences.saveFolders(folders),favorites:fontPreferences.read()};}catch(error){event.returnValue={ok:false,error:error.message};}});
+    ipcMain.on('font-favorite-folders:create',(event,name)=>{try{assertTrustedRenderer(event);event.returnValue={ok:true,folders:fontPreferences.createFolder(name),favorites:fontPreferences.read()};}catch(error){event.returnValue={ok:false,error:error.message};}});
+    ipcMain.on('font-favorite-folders:rename',(event,payload)=>{try{assertTrustedRenderer(event);event.returnValue={ok:true,folders:fontPreferences.renameFolder(payload?.id,payload?.name),favorites:fontPreferences.read()};}catch(error){event.returnValue={ok:false,error:error.message};}});
+    ipcMain.on('font-favorite-folders:delete',(event,id)=>{try{assertTrustedRenderer(event);event.returnValue={ok:true,folders:fontPreferences.deleteFolder(id),favorites:fontPreferences.read()};}catch(error){event.returnValue={ok:false,error:error.message};}});
+    ipcMain.on('font-favorite-folders:assign',(event,payload)=>{try{assertTrustedRenderer(event);const res=fontPreferences.setFontFolders(payload?.family,payload?.folderIds);event.returnValue={ok:true,folders:res.folders,favorites:res.favorites};}catch(error){event.returnValue={ok:false,error:error.message};}});
 
     // 预设先在 preload 同步恢复，确保页面脚本读取 localStorage 前已经拿到
     // 免安装包之间共用的用户目录副本。
@@ -2496,6 +2715,8 @@ app.whenReady().then(async () => {
             'reels-rich-text.js',
             'reels-scroll-timing.js',
             'reels-intro-assets.js',
+            'reels-xmas-canva-stickers.js',
+            'reels-xmas-canva-frames.js',
             'reels-intro-audio.js',
             'reels-overlay.js',
             'reels-composite-mask.js',
@@ -3557,7 +3778,8 @@ app.whenReady().then(async () => {
         try { Menu.setApplicationMenu(null); } catch (_) {}
     }
 
-    // 直接创建窗口（不需要等待后端启动了！）
+    // 直接创建窗口（主窗口后台加载，完成后由启动界面平滑切入）
+    updateSplashProgress(60, '正在打开创作工作台...');
     createWindow();
 
     try { startIdleCacheMaintenance(); } catch (error) { log('[IdleCache] 初始化失败: '+error.message); }
@@ -3624,6 +3846,8 @@ app.on('activate', () => {
 
 app.on('before-quit', () => {
     isQuitting = true;
+    app.isQuitting = true;
+    closeSplashWindow(false);
     idleCacheMaintenance?.stop();
     reelsExportService?.close().catch(error => console.warn('[ExportWorker] close', error.message));
     app.isQuitting = true;

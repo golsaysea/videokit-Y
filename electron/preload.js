@@ -29,6 +29,7 @@ try {
         }
     }
 } catch (_) { /* The main process may not have registered during an abnormal early startup. */ }
+try { ipcRenderer.send('app:boot-stage', { pct: 68, stage: '正在恢复预设与工程工作区...' }); } catch (_) {}
 let _persistentPresetLast = '';
 const _savePersistentPresets = () => {
     const values = _readPersistentPresetValues();
@@ -539,6 +540,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getFontFavorites:()=>_getGlobalFontFavorites(),
     toggleFontFavorite:(family)=>{_getGlobalFontFavorites();const response=ipcRenderer.sendSync('font-favorites:toggle',family);if(!response?.ok)throw Error(response?.error || '字体收藏保存失败');try{localStorage.setItem('fp_favorites',JSON.stringify(response.favorites));}catch(_){}return response.favorites;},
     saveFontFavorites:(values)=>{const response=ipcRenderer.sendSync('font-favorites:set',values);if(!response?.ok)throw Error(response?.error || '字体收藏保存失败');try{localStorage.setItem('fp_favorites',JSON.stringify(response.favorites));}catch(_){}return response.favorites;},
+    getFontFavoriteFolders:()=>{let seed=[];try{seed=JSON.parse(localStorage.getItem('fp_favorite_folders')||'[]');}catch(_){}const response=ipcRenderer.sendSync('font-favorite-folders:get',seed);if(response?.ok){try{localStorage.setItem('fp_favorite_folders',JSON.stringify(response.folders));}catch(_){}return response.folders;}return Array.isArray(seed)?seed:[];},
+    createFontFavoriteFolder:(name)=>{const response=ipcRenderer.sendSync('font-favorite-folders:create',name);if(!response?.ok)throw Error(response?.error || '创建收藏文件夹失败');try{localStorage.setItem('fp_favorite_folders',JSON.stringify(response.folders));}catch(_){}return response.folders;},
+    renameFontFavoriteFolder:(id,name)=>{const response=ipcRenderer.sendSync('font-favorite-folders:rename',{id,name});if(!response?.ok)throw Error(response?.error || '重命名收藏文件夹失败');try{localStorage.setItem('fp_favorite_folders',JSON.stringify(response.folders));}catch(_){}return response.folders;},
+    deleteFontFavoriteFolder:(id)=>{const response=ipcRenderer.sendSync('font-favorite-folders:delete',id);if(!response?.ok)throw Error(response?.error || '删除收藏文件夹失败');try{localStorage.setItem('fp_favorite_folders',JSON.stringify(response.folders));}catch(_){}return response.folders;},
+    assignFontFavoriteFolders:(family,folderIds)=>{const response=ipcRenderer.sendSync('font-favorite-folders:assign',{family,folderIds});if(!response?.ok)throw Error(response?.error || '字体归类保存失败');try{localStorage.setItem('fp_favorite_folders',JSON.stringify(response.folders));localStorage.setItem('fp_favorites',JSON.stringify(response.favorites));}catch(_){}return response;},
     readReelsOutputDirectory: () => {
         for (const profile of _getAllProfileDataDirs()) {
             try {
@@ -1029,6 +1035,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
     setTitlebarTheme: (themeInfo) => ipcRenderer.invoke('window:set-titlebar-theme', themeInfo),
     triggerSystemShutdown: () => ipcRenderer.invoke('system:shutdown-now'),
     cancelSystemShutdown: () => ipcRenderer.invoke('system:cancel-shutdown'),
+    reportBootStage: (pct, stage) => {
+        try { ipcRenderer.send('app:boot-stage', { pct, stage }); } catch (_) {}
+    },
+    notifyAppBootReady: () => {
+        try { ipcRenderer.send('app:boot-ready'); } catch (_) {}
+    },
 });
 
 // 兼容 ITEN 原生桥接层 bridge 对象

@@ -11293,6 +11293,48 @@ for (const spec of TEAM_FLAT_PRAYER_SPECS) {
     REELS_TEAM_FLAT_ALIAS_MAP[spec.recipeId] = spec.fullName;
 }
 
+// ── 🔥 FB 热播同款：绯红发光光笔手写 + 金橙竖向渐变当前词 + 厚酒红描边滚屏 (ov-97 / sc-309) ──
+const _FB_CRIMSON_WAND_SCROLL_STYLE = {
+    x: 90, y: 480, w: 900, h: 900,
+    scroll_from_x: 540, scroll_to_x: 540, scroll_from_y: 960,
+    font_family: 'Boogaloo', fontsize: 76, font_weight: 700, bold: true, italic: false,
+    color: '#FFFFFF', text_align: 'center', text_width: 840, line_spacing: 24,
+    scroll_letter_spacing: 1, scroll_uppercase: false,
+    use_stroke: true, stroke_color: '#5B0814', stroke_width: 8,
+    shadow_enabled: true, shadow_color: '#DC143C', shadow_opacity: 165, shadow_blur: 16,
+    scroll_shadow_x: 0, scroll_shadow_y: 0,
+    bg_enabled: false, scroll_body_bg_enabled: false,
+    feather_mode: 'clip', feather_top: 140, feather_bottom: 24,
+    scroll_focus_flow_enabled: true, scroll_focus_start_pct: 52, scroll_focus_end_pct: 74,
+    scroll_typewriter_enabled: true, scroll_tw_speech_sync: true, scroll_tw_reveal_type: 'char',
+    scroll_tw_hide_unread: true, scroll_tw_unrevealed_opacity: 0,
+    scroll_tw_active_highlight: true,
+    scroll_tw_active_color: '#FFE44D',
+    scroll_tw_active_color2: '#FF8A14,#FF3B00',
+    scroll_tw_active_grad_dir: 'vertical',
+    scroll_tw_active_stroke_color: '#7A0D08',
+    scroll_tw_active_glow_color: 'rgba(255, 78, 12, 0.78)',
+    scroll_tw_active_glow_blur: 20,
+    scroll_tw_keep_read_color: false,
+    scroll_tw_cursor_enabled: true,
+    scroll_tw_cursor_kind: 'crimson_laser_wand',
+    scroll_tw_cursor_scale: 135,
+    scroll_tw_cursor_angle: 4,
+    scroll_tw_cursor_offset_x: -10,
+    scroll_tw_cursor_offset_y: -14,
+};
+const _FB_CRIMSON_WAND_PRESET_NAME = '🔥 绯红光笔手写_金橙逐字滚屏 (FB热播同款)';
+REELS_BUILTIN_OVERLAY_GROUP_PRESETS[_FB_CRIMSON_WAND_PRESET_NAME] = [
+    {
+        type: 'scroll',
+        start: 0,
+        end: 9999,
+        scroll_end_auto: true,
+        content: "Don't scroll past\njust yet. Can I pray\nfor you today? I'm\nasking God to\nremove three things\nfrom your life\ntoday: your worry,\nyour fear, and your\npain, and replace\nthem with peace,\nfaith, and joy.",
+        ..._FB_CRIMSON_WAND_SCROLL_STYLE,
+    },
+];
+
 const AI_TEMPLATE_DESIGN_PROMPT = `你是 VideoKit 爆款 Reels 排版设计师。请观察我发送的参考截图，严格只输出一个标准 JSON 对象（不要加多余解释），用于直接导入 VideoKit 生成平铺祈祷/爆款图文模板：
 {
   "name": "给模板起一个简短中文名（如：酒红金字圆角卡）",
@@ -11815,6 +11857,7 @@ const REELS_OVERLAY_PRESET_ID_MAP = {
 for (const spec of TEAM_FLAT_PRAYER_SPECS) {
     REELS_OVERLAY_PRESET_ID_MAP[spec.presetId] = spec.fullName;
 }
+REELS_OVERLAY_PRESET_ID_MAP['ov-97'] = _FB_CRIMSON_WAND_PRESET_NAME;
 
 function _buildScrollPreset(presetId, category, overrides = {}) {
     return {
@@ -11925,6 +11968,11 @@ function _buildScrollPreset(presetId, category, overrides = {}) {
         scroll_tw_unrevealed_opacity: 100,
         scroll_tw_active_highlight: false,
         scroll_tw_active_color: '#FFD700',
+        scroll_tw_active_color2: '',
+        scroll_tw_active_grad_dir: '',
+        scroll_tw_active_stroke_color: '',
+        scroll_tw_active_glow_color: '',
+        scroll_tw_active_glow_blur: 0,
         scroll_tw_keep_read_color: false,
         scroll_tw_active_scale_enabled: false,
         scroll_tw_active_scale: 100,
@@ -14042,6 +14090,13 @@ for (const [xmScId, xmScName, xmScCfg] of _XMAS_STORY_SCROLL_ENTRIES) {
     REELS_BUILTIN_SCROLL_STYLE_PRESETS[xmScName] = _buildScrollPreset(xmScId, "🎄 圣诞节大爆贴 · 糖帽船羊逐行跟随胶囊", xmScCfg);
     REELS_SCROLL_PRESET_ID_MAP[xmScId] = xmScName;
 }
+
+REELS_BUILTIN_SCROLL_STYLE_PRESETS[_FB_CRIMSON_WAND_PRESET_NAME] = _buildScrollPreset(
+    'sc-309',
+    '✍️ 朗诵写出 / 手写跟读滚屏',
+    _FB_CRIMSON_WAND_SCROLL_STYLE
+);
+REELS_SCROLL_PRESET_ID_MAP['sc-309'] = _FB_CRIMSON_WAND_PRESET_NAME;
 
 for (const [scId, scName] of Object.entries({ ...REELS_SCROLL_PRESET_ID_MAP })) {
     const num = scId.replace(/^sc-/, '');
