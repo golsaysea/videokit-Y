@@ -28830,7 +28830,7 @@ test('4-tab inspector (T字幕/滚动字幕, standalone 卡片与小话, 5-in-1 
     assert.ok(subSubtitleBtns.find(b => b.dataset.subtab === 'scroll').classList.contains('active'));
     assert.equal(viewModeEvents[viewModeEvents.length - 1], 'scroll');
 
-    // Switching to standalone 'overlay' (🃏 卡片与小话) activates top tab 'overlay', hides all sub-bars, and puts overlayPanel in 'card' mode!
+    // Switching to standalone 'overlay' (🃏 卡片与小话) activates top tab 'overlay', hides all sub-bars, puts overlayPanel in 'card' mode, AND auto-opens Side Preview Library in 'card' mode!
     switchCtx.reelsInspectorSwitch('overlay');
     assert.equal(panes['inspector-tab-overlay'].style.display, '');
     assert.equal(subSubtitlesBar.style.display, 'none');
@@ -28839,12 +28839,15 @@ test('4-tab inspector (T字幕/滚动字幕, standalone 卡片与小话, 5-in-1 
     assert.ok(topBtns.find(b => b.dataset.tab === 'overlay').classList.contains('active'));
     assert.ok(!topBtns.find(b => b.dataset.tab === 'subtitles_hub').classList.contains('active'));
     assert.equal(viewModeEvents[viewModeEvents.length - 1], 'card');
+    assert.equal(drawerOpenState, true, 'Clicking overlay (卡片与小话) must auto-open Side Preview Library in card mode');
+    assert.equal(drawerEvents[drawerEvents.length - 1].m, 'card');
 
-    // Switching to 'bg_watermark_hub' activates background, then 'watermark' stays inside bg_watermark_hub!
+    // Switching to 'bg_watermark_hub' activates background and auto-closes Side Preview Library!
     switchCtx.reelsInspectorSwitch('bg_watermark_hub');
     assert.equal(panes['inspector-tab-background'].style.display, '');
     assert.equal(subBgWmBar.style.display, 'flex');
     assert.equal(subSubtitlesBar.style.display, 'none');
+    assert.equal(drawerOpenState, false, 'Switching to bg_watermark_hub must auto-close Side Preview Library');
 
     switchCtx.reelsInspectorSwitch('watermark');
     assert.equal(panes['inspector-tab-watermark'].style.display, '');
@@ -28895,7 +28898,7 @@ test('4-tab inspector (T字幕/滚动字幕, standalone 卡片与小话, 5-in-1 
     assert.equal(mp._isOverlayInView(sampleScroll, 'all'), true);
     assert.equal(mp._isOverlayInView(sampleCard, 'all'), true);
 
-    // 5. Verify 5-mode ReelsEffectDrawer controller syntax, API, and dark/light CSS support
+    // 5. Verify 6-mode ReelsEffectDrawer controller syntax, API, and dark/light CSS support
     const drawerCtx = { window: {}, document: {}, localStorage: { getItem: () => null, setItem: () => {} } };
     drawerCtx.window = drawerCtx;
     vm.runInNewContext(drawerSrc, drawerCtx);
@@ -28903,7 +28906,7 @@ test('4-tab inspector (T字幕/滚动字幕, standalone 卡片与小话, 5-in-1 
     for (const fn of ['open', 'close', 'toggle', 'setMode', 'isOpen', 'getMode', 'refreshActiveHighlight', 'reposition']) {
         assert.equal(typeof drawerCtx.ReelsEffectDrawer[fn], 'function', `ReelsEffectDrawer.${fn} must be a function`);
     }
-    assert.ok(drawerSrc.includes("const VALID_MODES = ['decor', 'sticker', 'intro', 'bgm', 'cta'];"), 'ReelsEffectDrawer must support all 5 modes');
+    assert.ok(drawerSrc.includes("const VALID_MODES = ['decor', 'sticker', 'intro', 'bgm', 'cta', 'card'];"), 'ReelsEffectDrawer must support all 6 modes including card');
     assert.ok(stylesSrc.includes('#reels-effect-drawer.red-drawer-docked { order: 4;'), 'Side Visual Drawer must dock cleanly beside Inspector so left project tasks stay uncovered');
     assert.ok(stylesSrc.includes('.red-card-audio') && stylesSrc.includes('.red-card-cta') && stylesSrc.includes('.rop-mode-banner'), 'styles.css must style audio, CTA preview cards, and split scroll/card mode banner');
     const rdpSection = panelSrc.slice(panelSrc.indexOf('class ReelsDecorPanel'));
@@ -29106,9 +29109,10 @@ test('Cloud subfolder isolation + anti-duplicate open, cloud 历史记录 local 
         const liveArch = tplSvc.saveLiveProject({ name: '已归档工程', folderId: subArch.folder.id, projectData: { tasks: [], cloudMeta: { cloudKey: keyArch, cloudUrl: urlArch } } });
         const liveUserCopy = tplSvc.saveLiveProject({ name: '已归档工程', folderId: userCopyFolder.folder.id, projectData: { tasks: [], copiedFromCloudMeta: { cloudKey: keyArch } } });
 
-        const pruned = cloudHub.pruneArchivedOrRemovedLocalCloudCaches({
+        const pruned = await cloudHub.pruneArchivedOrRemovedLocalCloudCachesAsync({
             scannedRootIds: new Set(['ROOT_A']),
             activeProjects: [{ url: urlKeep, title: '活跃工程', discovery_root_id: 'ROOT_A' }],
+            awaitMediaDelete: true,
         });
         assert.equal(pruned.count, 1, 'Only the archived project in scanned ROOT_A should be pruned');
         assert.equal(pruned.entries[0].key, keyArch);
@@ -29125,6 +29129,11 @@ test('Cloud subfolder isolation + anti-duplicate open, cloud 历史记录 local 
         const remainingFolderIds = new Set(tplSvc.readLiveProjectFolders().folders.map(f => f.id));
         assert.equal(remainingFolderIds.has(subArch.folder.id), false, 'Emptied archived cloud subfolder must be cleaned');
         assert.equal(remainingFolderIds.has(cloudRoot.folder.id), true, '☁️ 云端同步工程 root folder must remain');
+
+        // Verify async historical scan & clean helpers exist and work identically without blocking
+        const asyncScan = await tplSvc.scanHistoricalEmptyRowsAsync({ nowMs: nowDate.getTime() });
+        assert.equal(asyncScan.ok, true);
+        assert.equal(asyncScan.totalEmptyRows, 0, 'Already-cleaned historical projects should report 0 empty rows asynchronously');
 
         // ── PART C: Frontend wiring for cloud subfolder isolation, anti-duplicate open, and 22:00 nightly prompt ──
         const batchTableSrc = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
@@ -29239,4 +29248,237 @@ test('Cloud subfolder isolation + anti-duplicate open, cloud 历史记录 local 
         clearMod('electron/services/cloud-hub.js');
         try { fs.rmSync(tmpProfile, { recursive: true, force: true }); } catch (_) {}
     }
+});
+
+test('Card & Xiaohua unified preset catalog (110+ non-scroll presets), favorites/folders, text-preserving apply, and side drawer wiring', () => {
+    const branchSrc = fs.readFileSync(path.join(ROOT, 'src/reels-branch-panels.js'), 'utf8');
+    const presetsInitSrc = fs.readFileSync(path.join(ROOT, 'src/reels-presets-init.js'), 'utf8');
+    const catalogSrc = fs.readFileSync(path.join(ROOT, 'src/reels-card-preset-catalog.js'), 'utf8');
+    const drawerSrc = fs.readFileSync(path.join(ROOT, 'src/reels-effect-drawer.js'), 'utf8');
+    const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    const indexHtml = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    const stylesSrc = fs.readFileSync(path.join(ROOT, 'src/styles.css'), 'utf8');
+
+    const store = new Map();
+    store.set('reels_card_templates', JSON.stringify({
+        '我的自定义祷告卡': {
+            card_color: '#1f2937',
+            body_font_family: 'Lora',
+            body_fontsize: 46,
+        },
+    }));
+    const localStorageMock = {
+        getItem: (k) => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => { store.set(k, String(v)); },
+    };
+
+    const ctx = {
+        window: {},
+        document: {
+            addEventListener: () => {},
+            removeEventListener: () => {},
+            getElementById: () => null,
+        },
+        localStorage: localStorageMock,
+        console,
+        Date,
+        Math,
+        JSON,
+        Set,
+        Map,
+        Array,
+        Object,
+        String,
+        Number,
+        Boolean,
+        RegExp,
+        ReelsOverlay: {
+            createTextCardOverlay: (o = {}) => Object.assign({
+                type: 'textcard',
+                x: 85,
+                y: 310,
+                w: 910,
+                h: 1300,
+                start: 0,
+                end: 15,
+                card_enabled: true,
+                title_text: '',
+                body_text: '',
+                footer_text: '',
+            }, o),
+            createTextOverlay: (o = {}) => Object.assign({ type: 'text', content: '' }, o),
+            createSolidMaskOverlay: (o = {}) => Object.assign({ type: 'solid_mask' }, o),
+            drawOverlay: () => {},
+        },
+    };
+    ctx.window = ctx;
+    ctx.globalThis = ctx;
+
+    // Load BUILTIN_XIAOHUA_PRESETS, BUILTIN_REELS_PRAYER_PRESETS, REELS_BUILTIN_OVERLAY_GROUP_PRESETS, and ReelsCardPresetCatalog
+    vm.runInNewContext(presetsInitSrc, ctx);
+    vm.runInNewContext(branchSrc, ctx);
+    vm.runInNewContext(catalogSrc, ctx);
+
+    const catalog = ctx.ReelsCardPresetCatalog;
+    assert.ok(catalog, 'ReelsCardPresetCatalog must attach to window');
+
+    const all = catalog.getAllItems();
+    assert.ok(all.length >= 110, `Expected >= 110 unified card/xiaohua presets, got ${all.length}`);
+    assert.ok(all.some(it => it.category === 'xiaohua'), 'Must include 爆款小话卡片 presets');
+    assert.ok(all.some(it => it.category === 'prayer'), 'Must include 祷告词卡片 presets');
+    assert.ok(all.some(it => it.category === 'team_flat'), 'Must include 团队平铺祈祷 presets');
+    assert.ok(all.some(it => it.category === 'custom' && it.rawName === '我的自定义祷告卡'), 'Must include user saved reels_card_templates');
+
+    // Strictly zero scroll layers leaked into card catalog, and _branch_kind stripped!
+    for (const it of all) {
+        assert.ok(!it.layers.some(l => l.type === 'scroll'), `Scroll layer must not leak into card catalog: ${it.key}`);
+        assert.ok(!it.layers.some(l => l._branch_kind), `_branch_kind must be stripped for editable main cards: ${it.key}`);
+    }
+
+    // Favorites & custom folders round-trip cleanly
+    const xhFirst = all.find(it => it.category === 'xiaohua');
+    assert.equal(catalog.toggleFavorite(xhFirst.key), true);
+    assert.equal(catalog.isFavorite(xhFirst.key), true);
+    const folder = catalog.createFavoriteFolder('我的爆款小话');
+    assert.ok(folder && folder.id);
+    assert.equal(catalog.assignItemToFolder(xhFirst.key, folder.id), true);
+    const reloadedFolders = catalog.getFavoriteFolders();
+    assert.equal(reloadedFolders.length, 1);
+    assert.ok(reloadedFolders[0].keys.includes(xhFirst.key));
+
+    // applyPresetToWorkspace preserves user copy + leaves scroll & decor layers intact
+    const scrollLayer = { id: 'sc_1', type: 'scroll', content: 'Keep my scroll text!' };
+    const decorLayer = { id: 'dc_1', type: 'decor', decor_style: 'xmas_border' };
+    const existingCard = {
+        id: 'card_1',
+        type: 'textcard',
+        title_text: 'MY TITLE',
+        body_text: 'God bless my family today.',
+        footer_text: 'Amen',
+        start: 1.5,
+        end: 12.5,
+    };
+    const fakeMgr = { overlays: [scrollLayer, decorLayer, existingCard] };
+    const fakePanel = {
+        videoCanvas: { overlayMgr: fakeMgr, render: () => {} },
+        _selectedOv: existingCard,
+        getViewMode: () => 'card',
+        setViewMode: () => {},
+        selectOverlay: (ov) => { fakePanel._selectedOv = ov; },
+        _shouldSyncStyleToScope: () => false,
+        _refreshList: () => {},
+    };
+    ctx._reelsState = {
+        overlayPanel: fakePanel,
+        overlayProxy: fakePanel.videoCanvas,
+        selectedIdx: 0,
+        tasks: [{ id: 't1', overlays: fakeMgr.overlays }],
+    };
+
+    const applied = catalog.applyPresetToWorkspace(xhFirst, { preserveText: true, silent: true });
+    assert.equal(applied.ok, true);
+    assert.equal(fakeMgr.overlays.some(o => o.id === 'sc_1'), true, 'Scroll layer must stay untouched');
+    assert.equal(fakeMgr.overlays.some(o => o.id === 'dc_1'), true, 'Decor layer must stay untouched');
+    assert.equal(existingCard.body_text, 'God bless my family today.', 'Existing card body text must be preserved');
+    assert.equal(existingCard.start, 1.5);
+    assert.equal(existingCard.end, 12.5);
+    assert.equal(existingCard._cardPresetKey, xhFirst.key);
+
+    // Wiring checks across index.html, reels-effect-drawer.js, reels-overlay-panel.js, and styles.css
+    assert.ok(indexHtml.includes('<script src="reels-card-preset-catalog.js"></script>'));
+    assert.ok(drawerSrc.includes('red-expand-card-gallery-btn') && drawerSrc.includes('_paintCardPresetThumb'));
+    assert.ok(panelSrc.includes('rop-card-open-drawer-btn') && panelSrc.includes('rop-card-open-gallery-btn') && panelSrc.includes('catalog::'));
+    assert.ok(stylesSrc.includes('.rcpg-dialog') && stylesSrc.includes('.red-grid-card') && stylesSrc.includes('.rop-card-lib-btn'));
+});
+
+test('Batch Reels persistent right-side AI Copilot sidebar & dual-brain tiered confirmation', async () => {
+    const service = require('../electron/services/workspace-copilot.js');
+    const apiRouterSrc = fs.readFileSync(path.join(ROOT, 'electron/apiRouter.js'), 'utf8');
+    const uiSrc = fs.readFileSync(path.join(ROOT, 'src/reels-workspace-copilot.js'), 'utf8');
+    const indexHtml = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    const stylesSrc = fs.readFileSync(path.join(ROOT, 'src/styles.css'), 'utf8');
+
+    const snapshot = {
+        activeTabName: '1215 圣诞祷告',
+        tabCount: 3,
+        taskCount: 12,
+        emptyRowCount: 2,
+        missingBgCount: 1,
+        missingAudioCount: 0,
+        missingSrtCount: 3,
+        hasScrollCount: 10,
+        hasCardCount: 0,
+        hasDecorCount: 0,
+        hasIntroCount: 4,
+        aspectRatio: '9:16',
+        styleScope: 'folder',
+        cardPresetCount: 111,
+    };
+
+    // 1. Read-only workspace diagnosis (riskLevel: none, no confirmation needed)
+    const diag = service.planDeterministicWorkspaceActions('先帮我体检一下当前工程', snapshot, {});
+    assert.ok(diag && diag.reply.includes('1215 圣诞祷告') && diag.reply.includes('2 条空白行'));
+    assert.equal(diag.riskLevel, 'none');
+    assert.equal(diag.requiresConfirm, false);
+    assert.equal(diag.actions.length, 0);
+
+    // 2. Multi-intent low-risk edits -> auto-execute immediately (requiresConfirm: false)
+    const low = service.planDeterministicWorkspaceActions(
+        '换成奶油小话卡片，加上圣诞纯净静态边框不要粒子，无语音时长设为 10 秒循环，背景原声静音',
+        snapshot,
+        {}
+    );
+    assert.ok(low);
+    assert.equal(low.riskLevel, 'low');
+    assert.equal(low.requiresConfirm, false);
+    const lowTypes = low.actions.map(a => a.type);
+    assert.ok(lowTypes.includes('apply_card_preset'), 'Should parse card preset action');
+    assert.ok(lowTypes.includes('set_decor'), 'Should parse clean Christmas decor action');
+    assert.ok(lowTypes.includes('set_batch_params'), 'Should parse 10s duration action');
+    assert.ok(lowTypes.includes('set_audio_bgm'), 'Should parse bg mute action');
+
+    // 3. High-risk actions -> MUST require explicit Plan Card confirmation!
+    for (const highMsg of [
+        '清空当前工作区任务',
+        '帮我清理今天之前的历史空行',
+        '清理空白行',
+        '开始批量导出视频',
+        '全部标签页随机换圣诞开场效果',
+    ]) {
+        const res = service.planDeterministicWorkspaceActions(highMsg, snapshot, {});
+        assert.ok(res && res.actions.length > 0, `Expected actions for "${highMsg}"`);
+        assert.equal(res.riskLevel, 'high', `Expected high risk for "${highMsg}"`);
+        assert.equal(res.requiresConfirm, true, `Expected requiresConfirm=true for "${highMsg}"`);
+        assert.ok(res.confirmSummary.length > 0, `Expected non-empty confirmSummary for "${highMsg}"`);
+    }
+
+    // 4. Verify chatWithWorkspaceCopilot end-to-end deterministic path
+    const chatRes = await service.chatWithWorkspaceCopilot({
+        message: '打开卡片与小话大图库',
+        workspaceSnapshot: snapshot,
+    });
+    assert.equal(chatRes.ok, true);
+    assert.equal(chatRes.requiresConfirm, false);
+    assert.equal(chatRes.actions[0].type, 'open_panel');
+    assert.equal(chatRes.actions[0].target, 'card_gallery');
+
+    // 5. Verify frontend controller parses & attaches cleanly in VM + route/HTML/CSS wiring
+    const uiCtx = {
+        window: {},
+        document: { readyState: 'complete', getElementById: () => null, addEventListener: () => {} },
+        localStorage: { getItem: () => null, setItem: () => {} },
+        setTimeout: () => 0,
+        console,
+    };
+    uiCtx.window = uiCtx;
+    uiCtx.globalThis = uiCtx;
+    vm.runInNewContext(uiSrc, uiCtx);
+    assert.ok(uiCtx.ReelsWorkspaceCopilot, 'ReelsWorkspaceCopilot singleton must attach to window');
+    for (const fn of ['open', 'close', 'toggle', 'isOpen', 'sendMessage']) {
+        assert.equal(typeof uiCtx.ReelsWorkspaceCopilot[fn], 'function', `ReelsWorkspaceCopilot.${fn} must be a function`);
+    }
+
+    assert.ok(apiRouterSrc.includes("case 'workspace-copilot/chat':"), 'apiRouter must register workspace-copilot/chat');
+    assert.ok(indexHtml.includes('id="reels-workspace-copilot-toggle-btn"') && indexHtml.includes('<script src="reels-workspace-copilot.js"></script>'));
+    assert.ok(stylesSrc.includes('#reels-ai-copilot-sidebar.rwc-sidebar') && stylesSrc.includes('.rwc-plan-card') && stylesSrc.includes('.rwc-undo-btn'));
 });

@@ -3503,15 +3503,50 @@ function _getParentFolder(st, folderId) {
 }
 
 async function _newLibraryFolder(st, parentOverride) {
-    const parentId = typeof parentOverride === 'string' ? parentOverride : st.folderId;
-    const parentLabel = parentId ? `（位于「${_buildTemplateFolderPathText(parentId, st.folderData.folders, st.cfg.homeLabel)}」）` : `（位于${st.cfg.homeLabel}）`;
-    const name = await _tplShowInputDialog(`新建文件夹 ${parentLabel}`, '输入文件夹名称', '新建文件夹');
+    let parentId = typeof parentOverride === 'string' ? parentOverride : (st.folderId || '');
+    const allFolders = Array.isArray(st.folderData?.folders) ? st.folderData.folders : [];
+    if (parentId && !allFolders.some(f => f && f.id === parentId)) {
+        parentId = '';
+        st.folderId = '';
+    }
+    const parentLabel = parentId ? `（位于「${_buildTemplateFolderPathText(parentId, allFolders, st.cfg.homeLabel)}」）` : `（位于${st.cfg.homeLabel}）`;
+    // 自动计算当前目录下不重名的默认文件夹名（如已有「新建文件夹」则自动默认「新建文件夹 (2)」），避免直接点确定碰壁
+    const siblingNames = new Set(
+        allFolders
+            .filter(f => f && (f.parentId || '') === (parentId || ''))
+            .map(f => String(f.name || '').trim())
+    );
+    let defaultName = '新建文件夹';
+    let suffix = 2;
+    while (siblingNames.has(defaultName)) {
+        defaultName = `新建文件夹 (${suffix++})`;
+    }
+    const name = await _tplShowInputDialog(`新建文件夹 ${parentLabel}`, '输入文件夹名称', defaultName);
     if (!name?.trim()) return;
+    const cleanName = name.trim();
     try {
-        await _libFolderRequest(st, 'create', { name: name.trim(), parentId });
+        const res = await _libFolderRequest(st, 'create', { name: cleanName, parentId });
+        const createdId = String(res?.folder?.id || res?.id || '').trim();
+        // 若搜索框有残留筛选，自动清空以便立刻看到刚建好的文件夹
+        if (st.searchTerm) {
+            st.searchTerm = '';
+            const modal = document.getElementById(st.cfg.modalId);
+            const searchInput = modal?.querySelector('[data-role="search-input"]');
+            const searchClear = modal?.querySelector('[data-role="search-clear"]');
+            if (searchInput) searchInput.value = '';
+            if (searchClear) searchClear.style.display = 'none';
+        }
         await _refreshLibraryView(st);
+        if (createdId) {
+            const modal = document.getElementById(st.cfg.modalId);
+            const createdCard = modal?.querySelector(`.tpl-folder-card[data-folder-id="${CSS.escape ? CSS.escape(createdId) : createdId}"]`);
+            if (createdCard) {
+                try { createdCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+            }
+        }
+        showToast?.(`📁 已新建文件夹「${cleanName}」`, 'success');
     } catch (e) {
-        showToast?.(e.message, 'error');
+        showToast?.(e?.message || '新建文件夹失败', 'error');
     }
 }
 

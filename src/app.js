@@ -895,7 +895,7 @@ function addToastStyles() {
             display: flex;
             align-items: center;
             gap: 10px;
-            z-index: 9999;
+            z-index: 2500000;
             opacity: 0;
             transition: all 0.3s ease;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);

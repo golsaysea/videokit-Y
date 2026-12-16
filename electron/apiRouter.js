@@ -37,6 +37,7 @@ const cloudAssetLibrary = require('./services/cloud-asset-library');
 const royaltyAudioService = require('./services/royaltyAudio');
 const aiDirectorService = require('./services/ai-director');
 const tableCopilotService = require('./services/table-copilot');
+const workspaceCopilotService = require('./services/workspace-copilot');
 const apiKeyImportService = require('./services/apiKeyImport');
 const activeAutoEditRequests = new Map();
 const activeBatchCutAsrRequests = new Map();
@@ -985,10 +986,14 @@ async function _handleLibraryRoute(ep, data = {}) {
         return templateService.importTemplatesIntoLiveProjects(data || {});
     }
     if (isLiveProject && action === 'scan-historical-empty-rows') {
-        return store.scanHistoricalEmptyRows(data || {});
+        return typeof store.scanHistoricalEmptyRowsAsync === 'function'
+            ? await store.scanHistoricalEmptyRowsAsync(data || {})
+            : store.scanHistoricalEmptyRows(data || {});
     }
     if (isLiveProject && action === 'clean-historical-empty-rows') {
-        return store.cleanHistoricalEmptyRows(data || {});
+        return typeof store.cleanHistoricalEmptyRowsAsync === 'function'
+            ? await store.cleanHistoricalEmptyRowsAsync(data || {})
+            : store.cleanHistoricalEmptyRows(data || {});
     }
 
     switch (action) {
@@ -3877,6 +3882,10 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
         // ==================== 🤖 批量表格底栏 AI 智能操盘手 ====================
         case 'table-copilot/chat':
             return await tableCopilotService.chatWithTableCopilot(data || {});
+
+        // ==================== ✨ 批量 Reels 常驻右侧 AI 智能对话助手 ====================
+        case 'workspace-copilot/chat':
+            return await workspaceCopilotService.chatWithWorkspaceCopilot(data || {});
 
         case 'table-copilot/schema':
             return { ok: true, schema: tableCopilotService.BATCH_TABLE_PARAM_SCHEMA };

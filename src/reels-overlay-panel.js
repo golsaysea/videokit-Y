@@ -254,6 +254,10 @@ class ReelsOverlayPanel {
                     <span id="rop-mode-banner-title" class="rop-mode-banner-title">🃏 卡片与小话</span>
                     <span id="rop-mode-banner-desc" class="rop-mode-banner-desc">专注祷告词卡片、小话卡片、蒙版与媒体覆层</span>
                 </div>
+                <div id="rop-card-library-actions" class="rop-card-library-actions" style="display:none;">
+                    <button type="button" id="rop-card-open-drawer-btn" class="rop-card-lib-btn" title="展开/收起侧边卡片与小话可视化预览库">🎨 预览库</button>
+                    <button type="button" id="rop-card-open-gallery-btn" class="rop-card-lib-btn rop-card-lib-btn-accent" title="一键展开全屏大网格卡片与小话预设库（支持自定义试看文案与收藏夹）">⛶ 大图库</button>
+                </div>
                 <button type="button" id="rop-other-view-pill" class="rop-other-view-pill" style="display:none;" title="切换到另一栏查看本任务已有的对应图层"></button>
             </div>
             <!-- 覆层组预设 (多层) -->
@@ -494,9 +498,10 @@ class ReelsOverlayPanel {
                     </div>
                     <div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap;">
                         <select id="rop-card-tpl-select" class="rop-select" style="flex:1;min-width:110px;">
-                            <option value="">-- 选择模板 --</option>
+                            <option value="">-- 选择卡片/小话预设或模板 --</option>
                         </select>
                         <button class="btn btn-secondary rop-btn" id="rop-card-load-tpl" style="padding:2px 8px;">加载</button>
+                        <button type="button" class="btn btn-secondary rop-btn" id="rop-card-tpl-gallery-btn" style="padding:2px 8px;background:linear-gradient(135deg,#d97706,#f59e0b);color:#111827;font-weight:700;border:none;" title="打开全屏卡片与小话可视化预览图库">🎨 预览库</button>
                     </div>
                     <div class="rop-btn-grid" style="margin-top:4px;">
                         <button class="btn btn-secondary rop-btn" id="rop-card-save-tpl">保存</button>
@@ -3248,6 +3253,7 @@ class ReelsOverlayPanel {
         showEl('#rop-add-image', showCardTools);
         showEl('#rop-media-library', showCardTools);
         showEl('#rop-dove-quick-bar', showCardTools, 'flex');
+        showEl('#rop-card-library-actions', isCard, 'flex');
 
         showEl('#rop-add-scroll', showScrollTools);
         showEl('#rop-scroll-quick-library-btn', isScroll);
@@ -3675,6 +3681,24 @@ class ReelsOverlayPanel {
                 this._openScrollStylePresetPicker(e.currentTarget);
             }
         });
+        this.container.querySelector('#rop-card-open-drawer-btn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (typeof window.ReelsEffectDrawer?.toggle === 'function') {
+                window.ReelsEffectDrawer.toggle('card', { skipTabSwitch: true });
+            }
+        });
+        this.container.querySelector('#rop-card-open-gallery-btn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (typeof window.ReelsCardPresetCatalog?.openFullGallery === 'function') {
+                window.ReelsCardPresetCatalog.openFullGallery();
+            }
+        });
+        this.container.querySelector('#rop-card-tpl-gallery-btn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (typeof window.ReelsCardPresetCatalog?.openFullGallery === 'function') {
+                window.ReelsCardPresetCatalog.openFullGallery();
+            }
+        });
         this.container.querySelector('#rop-other-view-pill')?.addEventListener('click', () => {
             const targetTab = this._viewMode === 'scroll' ? 'overlay' : 'scroll';
             if (typeof window !== 'undefined' && typeof window.reelsInspectorSwitch === 'function') {
@@ -3770,6 +3794,10 @@ class ReelsOverlayPanel {
         this.container.querySelector('#rop-group-preset-load')?.addEventListener('click', () => this._loadOverlayGroupPreset());
         this.container.querySelector('#rop-group-preset-append')?.addEventListener('click', () => this._loadOverlayGroupPreset('merge'));
         this.container.querySelector('#rop-group-preset-gallery')?.addEventListener('click', () => {
+            if (this._viewMode === 'card' && typeof window.ReelsCardPresetCatalog?.openFullGallery === 'function') {
+                window.ReelsCardPresetCatalog.openFullGallery();
+                return;
+            }
             const defaultFilter = this._viewMode === 'scroll' ? 'cat-scroll' : 'all';
             this._showPresetGallery(null, false, defaultFilter);
         });
@@ -11556,14 +11584,50 @@ class ReelsOverlayPanel {
         if (!select) return;
         const current = select.value;
         const templates = this._getCardTemplates();
-        select.innerHTML = '<option value="">-- 选择模板 --</option>';
-        for (const name of Object.keys(templates)) {
-            const opt = document.createElement('option');
-            opt.value = name;
-            opt.textContent = name;
-            select.appendChild(opt);
+        select.innerHTML = '<option value="">-- 选择卡片/小话预设或模板 --</option>';
+
+        const customNames = Object.keys(templates);
+        if (customNames.length > 0) {
+            const grp = document.createElement('optgroup');
+            grp.label = `💾 我的卡片模板 (${customNames.length})`;
+            for (const name of customNames) {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = name;
+                grp.appendChild(opt);
+            }
+            select.appendChild(grp);
         }
-        if (current && templates[current]) select.value = current;
+
+        const catalog = (typeof window !== 'undefined' && window.ReelsCardPresetCatalog) ? window.ReelsCardPresetCatalog : null;
+        if (catalog && typeof catalog.getAllItems === 'function') {
+            const builtins = catalog.getAllItems().filter(it => !it.isCustom);
+            const groupOrder = [
+                { id: 'xiaohua', label: '💬 爆款小话卡片' },
+                { id: 'prayer', label: '🙏 祷告词卡片' },
+                { id: 'team_flat', label: '📚 团队平铺祈祷' },
+                { id: 'christmas', label: '🎄 圣诞大爆贴卡片' },
+                { id: 'ph', label: '🇵🇭 菲律宾风格卡片' },
+                { id: 'brush', label: '🎨 笔刷与纸张卡片' },
+            ];
+            for (const g of groupOrder) {
+                const list = builtins.filter(it => it.category === g.id);
+                if (!list.length) continue;
+                const og = document.createElement('optgroup');
+                og.label = `${g.label} (${list.length})`;
+                for (const it of list) {
+                    const opt = document.createElement('option');
+                    opt.value = `catalog::${it.key}`;
+                    opt.textContent = `[${it.code}] ${it.title}`;
+                    og.appendChild(opt);
+                }
+                select.appendChild(og);
+            }
+        }
+
+        if (current && Array.from(select.options).some(o => o.value === current)) {
+            select.value = current;
+        }
     }
 
     /**
@@ -12116,20 +12180,29 @@ class ReelsOverlayPanel {
         this._setCardTemplates(templates);
         this._refreshCardTemplateSelect();
         if (select) select.value = name;
-        alert(`✅ 卡片模板 "${name}" 已保存`);
+        if (window.ReelsEffectDrawer?.isOpen?.() && window.ReelsEffectDrawer?.getMode?.() === 'card') {
+            window.ReelsEffectDrawer.setMode('card', { skipTabSwitch: true });
+        }
+        if (typeof showToast === 'function') showToast(`✅ 卡片模板「${name}」已保存`, 'success', 2600);
+        else alert(`✅ 卡片模板 "${name}" 已保存`);
     }
 
     async _loadCardTemplate() {
+        const select = this.container.querySelector('#rop-card-tpl-select');
+        if (!select || !select.value) {
+            alert('请先在下拉列表中选择一个模板或内置预设');
+            return;
+        }
+        const name = select.value;
+        if (name.startsWith('catalog::') && typeof window.ReelsCardPresetCatalog?.applyPresetToWorkspace === 'function') {
+            const key = name.slice('catalog::'.length);
+            window.ReelsCardPresetCatalog.applyPresetToWorkspace(key, { preserveText: true });
+            return;
+        }
         if (!this._selectedOv || this._selectedOv.type !== 'textcard') {
             alert('请先选择一个文字卡片覆层');
             return;
         }
-        const select = this.container.querySelector('#rop-card-tpl-select');
-        if (!select || !select.value) {
-            alert('请先在下拉列表中选择一个模板');
-            return;
-        }
-        const name = select.value;
         const templates = this._getCardTemplates();
         if (!templates[name]) return;
 
@@ -12192,12 +12265,20 @@ class ReelsOverlayPanel {
             return;
         }
         const name = select.value;
+        if (name.startsWith('catalog::')) {
+            if (typeof showToast === 'function') showToast('内置卡片/小话预设不可删除，仅支持删除自己保存的自定义模板', 'info', 2800);
+            else alert('内置卡片/小话预设不可删除，仅支持删除自己保存的自定义模板');
+            return;
+        }
         if (!confirm(`确定要删除模板 "${name}" 吗？`)) return;
 
         const templates = this._getCardTemplates();
         delete templates[name];
         this._setCardTemplates(templates);
         this._refreshCardTemplateSelect();
+        if (window.ReelsEffectDrawer?.isOpen?.() && window.ReelsEffectDrawer?.getMode?.() === 'card') {
+            window.ReelsEffectDrawer.setMode('card', { skipTabSwitch: true });
+        }
     }
 
     _exportCardTemplates() {

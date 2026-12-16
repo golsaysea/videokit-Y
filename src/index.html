@@ -4970,6 +4970,9 @@
                 <button class="btn btn-secondary" id="reels-ai-director-btn"
                   style="font-size:11px;padding:4px 9px;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-weight:700;border:1px solid rgba(125,211,252,0.55);box-shadow:0 0 10px rgba(14,165,233,0.35);"
                   onclick="typeof window.openReelsAiDirectorModal === 'function' ? window.openReelsAiDirectorModal() : alert('AI制片导演模块加载中...')" title="AI 制片导演：拖入20套素材自动看图写20篇差异化祷告词 + 智能明暗避撞色配20套不同样式 + 20宫格真实9:16预览墙 + 自动质检 + 爆款一键续贴 + 外部 MCP 智能体互通">🤖 AI制片导演</button>
+                <button class="btn btn-secondary" id="reels-workspace-copilot-toggle-btn"
+                  style="font-size:11px;padding:4px 9px;background:linear-gradient(135deg,#10b981,#06b6d4);color:#04131c;font-weight:800;border:1px solid rgba(110,231,183,0.7);box-shadow:0 0 10px rgba(16,185,129,0.32);"
+                  onclick="typeof window.ReelsWorkspaceCopilot?.toggle === 'function' ? window.ReelsWorkspaceCopilot.toggle() : alert('AI对话助手模块加载中...')" title="打开/收起右侧常驻 AI 对话助手（类 Antigravity 对话框：沟通批量 Reels 调参、卡片小话/边框/开场/字幕换皮、拖入截图模仿、拖入文件夹建表、智能分级确认 + 一键撤销）">✨ AI对话助手</button>
                 <button class="btn btn-secondary"
                   style="font-size:11px;padding:4px 8px;background:#255f85;color:#fff;font-weight:600;border:none;"
                   onclick="openAutoEditFromReels()" title="按文案自动裁切片段，拼接后送入批量 Reels">✂️ 文案拼接</button>
@@ -8502,13 +8505,14 @@
               window._reelsState.overlayPanel.setViewMode(resolvedTab === 'scroll' ? 'scroll' : 'card', opts);
             }
 
-            // 点击进入边框/贴纸/开场/配乐/邀约时自动打开侧边预览库；切到其他主分组时自动收起腾出画布空间
+            // 点击进入卡片与小话或边框/贴纸/开场/配乐/邀约时自动打开对应侧边预览库；切到其他主分组时自动收起腾出画布空间
             if (window.ReelsEffectDrawer) {
-              if (isStudioSub) {
+              var autoDrawerMode = isStudioSub ? resolvedTab : (isCardSub ? 'card' : null);
+              if (autoDrawerMode) {
                 if (!(opts && opts.skipAutoDrawer) && typeof window.ReelsEffectDrawer.open === 'function') {
-                  window.ReelsEffectDrawer.open(resolvedTab, { skipTabSwitch: true });
+                  window.ReelsEffectDrawer.open(autoDrawerMode, { skipTabSwitch: true });
                 } else if (typeof window.ReelsEffectDrawer.isOpen === 'function' && window.ReelsEffectDrawer.isOpen() && typeof window.ReelsEffectDrawer.setMode === 'function') {
-                  window.ReelsEffectDrawer.setMode(resolvedTab, { skipTabSwitch: true });
+                  window.ReelsEffectDrawer.setMode(autoDrawerMode, { skipTabSwitch: true });
                 }
               } else if (typeof window.ReelsEffectDrawer.isOpen === 'function' && window.ReelsEffectDrawer.isOpen() && typeof window.ReelsEffectDrawer.close === 'function') {
                 window.ReelsEffectDrawer.close();
@@ -10128,6 +10132,7 @@ THE HOLY	This is no coincidence...</div>
   <script src="reels-overlay-panel.js"></script>
   <script src="reels-effect-drawer.js"></script>
   <script src="reels-branch-panels.js"></script>
+  <script src="reels-card-preset-catalog.js"></script>
   <script src="reels-task-derivation.js"></script>
   <script src="reels-bulk-create.js"></script>
   <script src="reels-ai-director.js"></script>
@@ -10136,6 +10141,7 @@ THE HOLY	This is no coincidence...</div>
   <script src="reels-queue-library.js"></script>
   <script src="reels-preset-library.js"></script>
   <script src="batch-reels.js"></script>
+  <script src="reels-workspace-copilot.js"></script>
   <script src="reels-preview-v2.js"></script>
   <script src="reels-dual-compositor.js"></script>
   <script src="global-edit-history.js"></script>

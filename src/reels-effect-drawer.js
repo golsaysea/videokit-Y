@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// 🎨 VideoKit 统一五合一侧边可视化预览库 (ReelsEffectDrawer)
-// 统一承接「🖼️ 边框点缀 / 🎁 贴纸图标 / 🎬 开场效果 / 🎵 配乐音效 / 📞 邀约卡片」
+// 🎨 VideoKit 统一六合一侧边可视化预览库 (ReelsEffectDrawer)
+// 统一承接「🖼️ 边框点缀 / 🎁 贴纸图标 / 🎬 开场效果 / 🎵 配乐音效 / 📞 邀约卡片 / 🃏 卡片与小话」
 // 点击顶部或二级标签即自动展开，紧贴参数调节栏左侧，绝不遮挡左侧工程素材与中间视频。
 // ═══════════════════════════════════════════════════════════════════════════
 (function () {
@@ -8,7 +8,7 @@
 
     const DOCK_STORAGE_KEY = 'videokit_effect_drawer_dock';
     const CLEAN_BORDER_STORAGE_KEY = 'videokit_decor_clean_border_mode';
-    const VALID_MODES = ['decor', 'sticker', 'intro', 'bgm', 'cta'];
+    const VALID_MODES = ['decor', 'sticker', 'intro', 'bgm', 'cta', 'card'];
 
     const DECOR_THEME_MAP = {
         all: '全部主题',
@@ -190,6 +190,8 @@
             this._bgmView = 'ambient'; // 'ambient' | 'royalty'
             this._ambientCat = 'all';
             this._ctaCat = 'all';
+            this._cardCat = 'all';
+            this._cardFavFolder = '';
 
             this._io = null;
             this._renderQueue = [];
@@ -225,6 +227,7 @@
                         <span class="red-count" id="red-header-count">0</span>
                     </div>
                     <div class="red-header-actions">
+                        <button type="button" id="red-expand-card-gallery-btn" class="red-mini-btn red-mini-accent" style="display:none;padding:3px 7px;font-size:11px;white-space:nowrap;" title="一键展开全屏大网格卡片预设库（支持自定义试看文案与收藏夹管理）">⛶ 大图库</button>
                         <button type="button" id="red-close-btn" class="red-icon-btn" title="收起预览库 (ESC)">✕</button>
                     </div>
                 </div>
@@ -265,6 +268,15 @@
                     e.preventDefault();
                     this.setMode(btn.dataset.mode || 'decor');
                 });
+            });
+            root.querySelector('#red-expand-card-gallery-btn')?.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (typeof window.ReelsCardPresetCatalog?.openFullGallery === 'function') {
+                    const initialGroup = this._cardFavFolder
+                        ? `favfolder:${this._cardFavFolder}`
+                        : (this._cardCat === 'favorites' ? '__favorites__' : this._cardCat);
+                    window.ReelsCardPresetCatalog.openFullGallery({ initialGroup });
+                }
             });
             root.querySelector('#red-close-btn')?.addEventListener('click', (e) => {
                 e.preventDefault();
@@ -330,8 +342,9 @@
                 window.addEventListener('keydown', this._boundKeydown);
             }
             if (!opts.skipTabSwitch && typeof window.reelsInspectorSwitch === 'function') {
-                if (window._reelsInspectorActiveTab !== this._mode) {
-                    window.reelsInspectorSwitch(this._mode, null, { skipAutoDrawer: true });
+                const targetTab = this._mode === 'card' ? 'overlay' : this._mode;
+                if (window._reelsInspectorActiveTab !== targetTab) {
+                    window.reelsInspectorSwitch(targetTab, null, { skipAutoDrawer: true });
                 }
             }
             this._syncTriggerButtonStates();
@@ -385,8 +398,9 @@
             this._renderToolbarAndFilters();
             this._renderGrid();
             if (!opts.skipTabSwitch && typeof window.reelsInspectorSwitch === 'function') {
-                if (window._reelsInspectorActiveTab !== this._mode) {
-                    window.reelsInspectorSwitch(this._mode, null, { skipAutoDrawer: true });
+                const targetTab = this._mode === 'card' ? 'overlay' : this._mode;
+                if (window._reelsInspectorActiveTab !== targetTab) {
+                    window.reelsInspectorSwitch(targetTab, null, { skipAutoDrawer: true });
                 }
             }
             this._syncTriggerButtonStates();
@@ -409,9 +423,11 @@
             const rowW = workspaceRow?.clientWidth || vw;
             const tasksW = tasksEl?.offsetWidth || 200;
             const inspectorW = inspectorEl?.offsetWidth || 320;
+            const aiSidebarEl = document.getElementById('reels-ai-copilot-sidebar');
+            const aiSidebarW = (aiSidebarEl && aiSidebarEl.style.display !== 'none') ? (aiSidebarEl.offsetWidth || 0) : 0;
 
             const drawerW = Math.round(Math.max(312, Math.min(386, rowW * 0.27)));
-            const remainingForPreview = rowW - tasksW - inspectorW - drawerW;
+            const remainingForPreview = rowW - tasksW - inspectorW - drawerW - aiSidebarW;
             const canInlineDock = Boolean(workspaceRow) && this._dockMode === 'right-dock' && remainingForPreview >= 240;
 
             if (canInlineDock) {
@@ -505,6 +521,13 @@
             return Object.entries(styles);
         }
 
+        _getCardEntries() {
+            if (typeof window.ReelsCardPresetCatalog?.getAllItems === 'function') {
+                return window.ReelsCardPresetCatalog.getAllItems();
+            }
+            return [];
+        }
+
         _updateModeCounts() {
             if (!this._root) return;
             const labelMap = {
@@ -513,6 +536,7 @@
                 intro: '🎬 开场效果',
                 bgm: '🎵 配乐与环境音',
                 cta: '📞 邀约动画卡片',
+                card: '🃏 卡片与小话预览库',
             };
             const countMap = {
                 decor: this._getDecorEntries().length,
@@ -520,11 +544,20 @@
                 intro: this._getIntroEntries().length,
                 bgm: this._getAmbientEntries().length || 12,
                 cta: this._getCtaEntries().length,
+                card: this._getCardEntries().length,
             };
             const lblEl = this._root.querySelector('#red-header-label');
             const cntEl = this._root.querySelector('#red-header-count');
+            const expandBtn = this._root.querySelector('#red-expand-card-gallery-btn');
+            const searchEl = this._root.querySelector('#red-search-input');
             if (lblEl) lblEl.textContent = labelMap[this._mode] || '🎨 预览库';
             if (cntEl) cntEl.textContent = `${countMap[this._mode] ?? 0}款`;
+            if (expandBtn) expandBtn.style.display = this._mode === 'card' ? 'inline-flex' : 'none';
+            if (searchEl) {
+                searchEl.placeholder = this._mode === 'card'
+                    ? '搜索小话、祷告词卡片、团队平铺、圣诞、菲律宾、奶油、羊皮纸...'
+                    : '搜索边框、贴纸、开场、环境音或邀约卡片...';
+            }
         }
 
         _syncModeTabs() {
@@ -763,6 +796,82 @@
                 return;
             }
 
+            if (this._mode === 'card') {
+                const entries = this._getCardEntries();
+                const catalog = window.ReelsCardPresetCatalog;
+                const favs = new Set(catalog?.getFavorites?.() || []);
+                const favFolders = catalog?.getFavoriteFolders?.() || [];
+                const countCat = (catId) => {
+                    if (catId === 'all') return entries.length;
+                    if (catId === 'favorites') return entries.filter(it => favs.has(it.key)).length;
+                    if (catId === 'christmas') return entries.filter(it => it.category === 'christmas' || it.themes?.includes('christmas')).length;
+                    if (catId === 'ph') return entries.filter(it => it.category === 'ph' || it.themes?.includes('ph')).length;
+                    if (catId === 'brush') return entries.filter(it => it.category === 'brush' || it.themes?.includes('brush')).length;
+                    return entries.filter(it => it.category === catId).length;
+                };
+
+                toolbar.innerHTML = `
+                    <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                        <button type="button" id="red-card-open-full-btn" class="red-mini-btn red-mini-accent" title="一键展开全屏大网格图库（支持实时自定义试看文案与收藏夹管理）">⛶ 大网格图库</button>
+                        <button type="button" id="red-card-add-xh-btn" class="red-mini-btn" title="新增一个爆款小话卡片图层">💬 +小话</button>
+                    </div>
+                    <button type="button" id="red-card-save-tpl-btn" class="red-mini-btn" title="把当前选中的文字卡片样式存为我的模板">💾 存模板</button>
+                `;
+                toolbar.querySelector('#red-card-open-full-btn')?.addEventListener('click', () => {
+                    const initialGroup = this._cardFavFolder
+                        ? `favfolder:${this._cardFavFolder}`
+                        : (this._cardCat === 'favorites' ? '__favorites__' : this._cardCat);
+                    catalog?.openFullGallery?.({ initialGroup });
+                });
+                toolbar.querySelector('#red-card-add-xh-btn')?.addEventListener('click', () => {
+                    document.getElementById('rop-add-xiaohua-card')?.click();
+                    this.refreshActiveHighlight();
+                });
+                toolbar.querySelector('#red-card-save-tpl-btn')?.addEventListener('click', () => {
+                    document.getElementById('rop-card-save-tpl')?.click();
+                });
+
+                const cardTabs = [
+                    ['all', `全部 (${countCat('all')})`],
+                    ['xiaohua', `💬 小话 (${countCat('xiaohua')})`],
+                    ['prayer', `🙏 祷告 (${countCat('prayer')})`],
+                    ['team_flat', `📚 平铺 (${countCat('team_flat')})`],
+                    ['christmas', `🎄 圣诞 (${countCat('christmas')})`],
+                    ['ph', `🇵🇭 菲律宾 (${countCat('ph')})`],
+                    ['brush', `🎨 笔刷 (${countCat('brush')})`],
+                    ['favorites', `⭐ 收藏 (${countCat('favorites')})`],
+                    ['custom', `💾 我的 (${countCat('custom')})`],
+                ];
+                const catRow = cardTabs.map(([k, lbl]) => `
+                    <button type="button" class="red-chip red-chip-primary ${!this._cardFavFolder && this._cardCat === k ? 'is-active' : ''}" data-cardcat="${k}">${lbl}</button>
+                `).join('');
+                const folderRow = favFolders.length
+                    ? `<div class="red-chip-row red-chip-row-sub">${favFolders.map(f => `
+                        <button type="button" class="red-chip ${this._cardFavFolder === f.id ? 'is-active' : ''}" data-cardfolder="${_escHtml(f.id)}">📁 ${_escHtml(f.name)} (${f.keys.length})</button>
+                    `).join('')}</div>`
+                    : '';
+
+                filters.style.display = '';
+                filters.innerHTML = `<div class="red-chip-row">${catRow}</div>${folderRow}`;
+                filters.querySelectorAll('[data-cardcat]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        this._cardCat = btn.dataset.cardcat || 'all';
+                        this._cardFavFolder = '';
+                        this._renderToolbarAndFilters();
+                        this._renderGrid();
+                    });
+                });
+                filters.querySelectorAll('[data-cardfolder]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const fid = btn.dataset.cardfolder || '';
+                        this._cardFavFolder = (this._cardFavFolder === fid) ? '' : fid;
+                        this._renderToolbarAndFilters();
+                        this._renderGrid();
+                    });
+                });
+                return;
+            }
+
             // cta mode
             const entries = this._getCtaEntries();
             const catCounts = { all: entries.length, inline_viral: 0, holiday_faith: 0, banner_classic: 0, minimal_glass: 0 };
@@ -857,6 +966,12 @@
             if (this._mode === 'cta') {
                 const ov = window._reelsState?.decorPanel?._getPhoneCta?.();
                 return (ov && !ov.disabled && ov.cta_mode !== 'image') ? (ov.cta_style_id || '') : '';
+            }
+            if (this._mode === 'card') {
+                const selOv = window._reelsState?.overlayPanel?._selectedOv;
+                if (selOv && selOv._cardPresetKey) return String(selOv._cardPresetKey);
+                const curTask = window._reelsState?.tasks?.[window._reelsState?.selectedIdx];
+                return curTask?._cardPresetKey ? String(curTask._cardPresetKey) : '';
             }
             return '';
         }
@@ -1200,6 +1315,95 @@
                     registerCanvas(cvs, (c) => this._paintCtaThumb(c, id, cfg));
                 }
                 grid.appendChild(frag);
+            } else if (this._mode === 'card') {
+                const entries = this._getCardEntries();
+                const catalog = window.ReelsCardPresetCatalog;
+                const favs = new Set(catalog?.getFavorites?.() || []);
+                const favFolders = catalog?.getFavoriteFolders?.() || [];
+                const activeFolder = this._cardFavFolder ? favFolders.find(f => f.id === this._cardFavFolder) : null;
+                const frag = document.createDocumentFragment();
+                for (const it of entries) {
+                    if (activeFolder) {
+                        if (!activeFolder.keys.includes(it.key)) continue;
+                    } else if (this._cardCat === 'favorites') {
+                        if (!favs.has(it.key)) continue;
+                    } else if (this._cardCat === 'christmas') {
+                        if (it.category !== 'christmas' && !it.themes?.includes('christmas')) continue;
+                    } else if (this._cardCat === 'ph') {
+                        if (it.category !== 'ph' && !it.themes?.includes('ph')) continue;
+                    } else if (this._cardCat === 'brush') {
+                        if (it.category !== 'brush' && !it.themes?.includes('brush')) continue;
+                    } else if (this._cardCat !== 'all') {
+                        if (it.category !== this._cardCat) continue;
+                    }
+                    if (tokens.length) {
+                        const hay = `${it.code} ${it.title} ${it.categoryLabel} ${it.fontFamily} ${(it.themes || []).join(' ')}`.toLowerCase();
+                        if (!tokens.every(tok => hay.includes(tok))) continue;
+                    }
+                    shownCount++;
+
+                    const isFav = favs.has(it.key);
+                    const card = document.createElement('div');
+                    card.className = `red-card red-card-preset${activeId === it.key ? ' is-active' : ''}`;
+                    card.dataset.itemId = it.key;
+                    card.setAttribute('role', 'button');
+                    card.tabIndex = 0;
+                    card.title = `[${it.code}] ${it.title}（点击立即套用，保留现有文字）`;
+
+                    const thumbWrap = document.createElement('div');
+                    thumbWrap.className = 'red-thumb-wrap red-thumb-916';
+                    const cvs = document.createElement('canvas');
+                    cvs.width = 120;
+                    cvs.height = 212;
+                    cvs.className = 'red-thumb-canvas';
+                    thumbWrap.appendChild(cvs);
+
+                    const badge = document.createElement('span');
+                    badge.className = 'red-card-badge red-badge-card';
+                    badge.textContent = it.categoryLabel || '卡片';
+                    thumbWrap.appendChild(badge);
+
+                    const favBtn = document.createElement('button');
+                    favBtn.type = 'button';
+                    favBtn.className = `red-card-fav-btn${isFav ? ' is-fav' : ''}`;
+                    favBtn.title = isFav ? '取消收藏' : '加入收藏';
+                    favBtn.textContent = isFav ? '★' : '☆';
+                    favBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const nowFav = catalog?.toggleFavorite?.(it.key);
+                        favBtn.classList.toggle('is-fav', Boolean(nowFav));
+                        favBtn.textContent = nowFav ? '★' : '☆';
+                        this._renderToolbarAndFilters();
+                        if (this._cardCat === 'favorites' && !nowFav) this._renderGrid();
+                    });
+                    thumbWrap.appendChild(favBtn);
+
+                    const title = document.createElement('div');
+                    title.className = 'red-card-title';
+                    title.textContent = it.title || it.code;
+
+                    card.appendChild(thumbWrap);
+                    card.appendChild(title);
+
+                    const applyCard = (e) => {
+                        e.preventDefault();
+                        if (typeof catalog?.applyPresetToWorkspace === 'function') {
+                            catalog.applyPresetToWorkspace(it, { preserveText: true });
+                            if (window._reelsInspectorActiveTab !== 'overlay' && typeof window.reelsInspectorSwitch === 'function') {
+                                window.reelsInspectorSwitch('overlay', null, { skipAutoDrawer: true });
+                            }
+                            this.refreshActiveHighlight();
+                        }
+                    };
+                    card.addEventListener('click', applyCard);
+                    card.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') applyCard(e);
+                    });
+                    frag.appendChild(card);
+
+                    registerCanvas(cvs, (c) => this._paintCardPresetThumb(c, it));
+                }
+                grid.appendChild(frag);
             }
 
             if (emptyEl) emptyEl.style.display = shownCount === 0 ? 'block' : 'none';
@@ -1210,6 +1414,7 @@
                     intro: '开场效果',
                     bgm: '内置环境音',
                     cta: '邀约动画卡片',
+                    card: '卡片与小话预设',
                 };
                 statusEl.textContent = `当前筛选：${labelMap[this._mode] || ''} 共 ${shownCount} 款 · 点击即刻预览应用`;
             }
@@ -1417,6 +1622,33 @@
                 snap.getContext('2d')?.drawImage(cvs, 0, 0);
                 this._thumbCache.set(cacheKey, snap);
             } catch (_) {}
+        }
+
+        _paintCardPresetThumb(cvs, item) {
+            const ctx = cvs.getContext('2d');
+            if (!ctx || !item) return;
+            const W = cvs.width;
+            const H = cvs.height;
+            const cacheKey = `card:${item.key}`;
+            if (!item.isCustom && this._thumbCache.has(cacheKey)) {
+                try {
+                    ctx.clearRect(0, 0, W, H);
+                    ctx.drawImage(this._thumbCache.get(cacheKey), 0, 0);
+                    return;
+                } catch (_) {}
+            }
+            if (typeof window.ReelsCardPresetCatalog?.paintCardThumb === 'function') {
+                window.ReelsCardPresetCatalog.paintCardThumb(cvs, item, null);
+            }
+            if (!item.isCustom) {
+                try {
+                    const snap = document.createElement('canvas');
+                    snap.width = W;
+                    snap.height = H;
+                    snap.getContext('2d')?.drawImage(cvs, 0, 0);
+                    this._thumbCache.set(cacheKey, snap);
+                } catch (_) {}
+            }
         }
     }
 

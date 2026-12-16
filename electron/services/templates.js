@@ -333,45 +333,130 @@ function createLibraryStore({ dirName, idPrefix = 'tpl_', entityLabel = '模板'
         return { removed: removedCount };
     }
 
+    function _computeTemplateTypeFromProjectData(projectData) {
+        const tasks = projectData?.tasks || [];
+        if (tasks.length === 0) return '空白标签';
+        const types = new Set();
+        for (const task of tasks) {
+            for (const overlay of task.overlays || []) {
+                if (overlay.type === 'scroll') types.add('滚动字幕');
+                if (overlay.type === 'textcard') types.add('文字卡片');
+            }
+            if (task.segments?.length) types.add('普通字幕');
+        }
+        return [...types].sort().join(' / ') || '视频';
+    }
+
+    let _asyncHydrationActive = false;
+    function _scheduleAsyncMetadataHydration(pending) {
+        if (_asyncHydrationActive || !Array.isArray(pending) || pending.length === 0) return;
+        _asyncHydrationActive = true;
+        const batch = pending.slice(0, 800);
+        (async () => {
+            const updates = new Map();
+            try {
+                for (let i = 0; i < batch.length; i++) {
+                    const { id, file, key, sizeBytes } = batch[i];
+                    try {
+                        const raw = await fs.promises.readFile(file, 'utf8');
+                        const data = JSON.parse(raw);
+                        const templateType = _computeTemplateTypeFromProjectData(data?.projectData);
+                        metadataCache.set(id, { key, templateType, sizeBytes });
+                        updates.set(id, { templateType, sizeBytes });
+                    } catch (_) {}
+                    if ((i & 3) === 3) {
+                        await new Promise(resolve => setImmediate(resolve));
+                    }
+                }
+                if (updates.size > 0) {
+                    const latestIdx = readIndex();
+                    let dirty = false;
+                    for (const entry of latestIdx) {
+                        if (!entry?.id) continue;
+                        const u = updates.get(entry.id);
+                        if (u && (entry.templateType !== u.templateType || entry.sizeBytes !== u.sizeBytes)) {
+                            entry.templateType = u.templateType;
+                            entry.sizeBytes = u.sizeBytes;
+                            dirty = true;
+                        }
+                    }
+                    if (dirty) writeIndex(latestIdx);
+                }
+            } catch (_) {
+            } finally {
+                _asyncHydrationActive = false;
+            }
+        })();
+    }
+
     function listItems() {
         if (!dedupeChecked && idPrefix === 'prj_') {
             dedupeChecked = true;
             const initialIdx = readIndex();
             if (initialIdx.length > 50) {
-                dedupeCloudLibraryItems();
+                // Defer legacy cloud-library dedupe off startup hot path so main process stays responsive
+                const dedupeTimer = setTimeout(() => {
+                    try { dedupeCloudLibraryItems(); } catch (_) {}
+                }, 4000);
+                if (typeof dedupeTimer.unref === 'function') dedupeTimer.unref();
             }
         }
-        return readIndex().map(item => {
-            for (const dir of getAllDirs()) {
+        const dirs = getAllDirs();
+        const pendingAsyncHydration = [];
+        let syncReadCount = 0;
+        const MAX_SYNC_METADATA_READS = 8;
+        const MAX_SYNC_FILE_BYTES = 256 * 1024;
+
+        const result = readIndex().map(item => {
+            for (const dir of dirs) {
                 const file = path.join(dir, `${safeItemId(item.id)}.json`);
-                if (!fs.existsSync(file)) continue;
+                let stat = null;
+                try { stat = fs.statSync(file); } catch (_) { continue; }
                 try {
-                    const stat = fs.statSync(file);
                     const key = `${file}:${stat.size}:${stat.mtimeMs}`;
                     let metadata = metadataCache.get(item.id);
                     if (!metadata || metadata.key !== key) {
-                        const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-                        const tasks = data.projectData?.tasks || [];
-                        const types = new Set();
-                        for (const task of tasks) {
-                            for (const overlay of task.overlays || []) {
-                                if (overlay.type === 'scroll') types.add('滚动字幕');
-                                if (overlay.type === 'textcard') types.add('文字卡片');
-                            }
-                            if (task.segments?.length) types.add('普通字幕');
+                        if (item.templateType) {
+                            metadata = { key, templateType: item.templateType, sizeBytes: stat.size };
+                            metadataCache.set(item.id, metadata);
+                        } else if (syncReadCount < MAX_SYNC_METADATA_READS && stat.size <= MAX_SYNC_FILE_BYTES) {
+                            syncReadCount++;
+                            const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+                            metadata = {
+                                key,
+                                templateType: _computeTemplateTypeFromProjectData(data?.projectData),
+                                sizeBytes: stat.size,
+                            };
+                            metadataCache.set(item.id, metadata);
+                        } else {
+                            // Never freeze Electron's main thread reading hundreds of MBs synchronously on startup
+                            const fallbackType = Number(item.taskCount || 0) === 0 ? '空白标签' : '视频';
+                            pendingAsyncHydration.push({ id: item.id, file, key, sizeBytes: stat.size });
+                            return { ...item, templateType: fallbackType, sizeBytes: stat.size };
                         }
-                        metadata = {
-                            key,
-                            templateType: tasks.length === 0 ? '空白标签' : ([...types].sort().join(' / ') || '视频'),
-                            sizeBytes: stat.size,
-                        };
-                        metadataCache.set(item.id, metadata);
                     }
                     return { ...item, templateType: metadata.templateType, sizeBytes: metadata.sizeBytes };
                 } catch (_) { }
             }
-            return { ...item, templateType: '未知', sizeBytes: 0 };
+            return { ...item, templateType: item.templateType || '未知', sizeBytes: item.sizeBytes || 0 };
         });
+
+        if (pendingAsyncHydration.length > 0) {
+            setImmediate(() => _scheduleAsyncMetadataHydration(pendingAsyncHydration));
+        }
+        return result;
+    }
+
+    async function getItemAsync(id) {
+        const safeId = safeItemId(id);
+        for (const dir of getAllDirs()) {
+            const filePath = path.join(dir, `${safeId}.json`);
+            try {
+                const raw = await fs.promises.readFile(filePath, 'utf-8');
+                return JSON.parse(raw);
+            } catch (_) {}
+        }
+        throw new Error(`${entityLabel}不存在: ${safeId}`);
     }
 
     function getItem(id) {
@@ -441,6 +526,8 @@ function createLibraryStore({ dirName, idPrefix = 'tpl_', entityLabel = '模板'
         const index = readIndex();
         const existingIdx = index.findIndex(t => t.id === itemId);
         const cloudKey = String(projectData?.cloudMeta?.cloudKey || '').trim();
+        const templateType = _computeTemplateTypeFromProjectData(projectData);
+        const sizeBytes = Buffer.byteLength(fullBody, 'utf8');
         const indexEntry = {
             id: itemId,
             name,
@@ -448,6 +535,8 @@ function createLibraryStore({ dirName, idPrefix = 'tpl_', entityLabel = '模板'
             thumbnail: thumbnail || '',
             tags: tags || [],
             ...(cloudKey ? { cloudKey } : {}),
+            templateType,
+            sizeBytes,
             createdAt: fullData.createdAt,
             updatedAt: now,
             taskCount: projectData?.tasks?.length || 0,
@@ -1020,10 +1109,296 @@ function createLibraryStore({ dirName, idPrefix = 'tpl_', entityLabel = '模板'
         };
     }
 
+    async function scanHistoricalEmptyRowsAsync(options = {}) {
+        const nowDate = Number.isFinite(Number(options.nowMs)) ? new Date(Number(options.nowMs)) : new Date();
+        const excludeIds = new Set(Array.isArray(options.excludeIds) ? options.excludeIds.map(String) : []);
+        const index = readIndex();
+        const foldersState = readFolders();
+        const assignments = foldersState?.assignments || {};
+        const { getPath } = buildFolderPathLookup(foldersState);
+        const affectedProjects = [];
+        let totalEmptyRows = 0;
+        let protectedTodayCount = 0;
+
+        for (let i = 0; i < index.length; i++) {
+            const item = index[i];
+            if (!item || !item.id || excludeIds.has(String(item.id))) continue;
+            const fid = String(assignments[item.id] || '').trim();
+            const folderPath = fid ? getPath(fid) : '';
+            if (isProtectedTodayOrFuture({
+                name: item.name,
+                folderPath,
+                createdAt: item.createdAt,
+                updatedAt: item.updatedAt,
+                nowDate,
+            })) {
+                protectedTodayCount++;
+                continue;
+            }
+            let full = null;
+            try { full = await getItemAsync(item.id); } catch (_) { continue; }
+            const emptyCount = countProjectDataEmptyRows(full?.projectData);
+            if (emptyCount > 0) {
+                totalEmptyRows += emptyCount;
+                affectedProjects.push({
+                    id: String(item.id),
+                    name: String(item.name || '未命名工程'),
+                    folderId: fid,
+                    folderPath,
+                    emptyCount,
+                    updatedAt: item.updatedAt || item.createdAt || '',
+                });
+            }
+            if ((i & 7) === 7) {
+                await new Promise(resolve => setImmediate(resolve));
+            }
+        }
+        return {
+            ok: true,
+            totalEmptyRows,
+            affectedProjects,
+            protectedTodayCount,
+        };
+    }
+
+    async function cleanHistoricalEmptyRowsAsync(options = {}) {
+        const nowDate = Number.isFinite(Number(options.nowMs)) ? new Date(Number(options.nowMs)) : new Date();
+        const excludeIds = new Set(Array.isArray(options.excludeIds) ? options.excludeIds.map(String) : []);
+        const allowedIds = Array.isArray(options.projectIds) && options.projectIds.length > 0
+            ? new Set(options.projectIds.map(String))
+            : null;
+        const index = readIndex();
+        const foldersState = readFolders();
+        const assignments = foldersState?.assignments || {};
+        const { getPath } = buildFolderPathLookup(foldersState);
+        let cleanedRows = 0;
+        let cleanedProjects = 0;
+        const affectedProjects = [];
+        let indexDirty = false;
+
+        for (let i = 0; i < index.length; i++) {
+            const item = index[i];
+            if (!item || !item.id) continue;
+            const idStr = String(item.id);
+            if (excludeIds.has(idStr)) continue;
+            if (allowedIds && !allowedIds.has(idStr)) continue;
+            const fid = String(assignments[idStr] || '').trim();
+            const folderPath = fid ? getPath(fid) : '';
+            if (isProtectedTodayOrFuture({
+                name: item.name,
+                folderPath,
+                createdAt: item.createdAt,
+                updatedAt: item.updatedAt,
+                nowDate,
+            })) {
+                continue;
+            }
+            let full = null;
+            try { full = await getItemAsync(idStr); } catch (_) { continue; }
+            const pd = full?.projectData;
+            if (!pd || typeof pd !== 'object') continue;
+            const beforeCount = countProjectDataEmptyRows(pd);
+            if (beforeCount <= 0) {
+                if ((i & 7) === 7) await new Promise(resolve => setImmediate(resolve));
+                continue;
+            }
+
+            if (Array.isArray(pd.tabs) && pd.tabs.length > 0) {
+                for (const tab of pd.tabs) {
+                    if (Array.isArray(tab?.tasks)) {
+                        tab.tasks = tab.tasks.filter(t => !isTaskRowIncomplete(t));
+                    }
+                }
+            }
+            if (Array.isArray(pd.tasks)) {
+                pd.tasks = pd.tasks.filter(t => !isTaskRowIncomplete(t));
+                if (typeof pd.selectedIdx === 'number' && pd.selectedIdx >= pd.tasks.length) {
+                    pd.selectedIdx = pd.tasks.length > 0 ? 0 : -1;
+                }
+            }
+
+            try { backupItem(idStr); } catch (_) {}
+            const safeId = safeItemId(idStr);
+            const targetPath = path.join(getDir(), `${safeId}.json`);
+            _atomicWriteTextSync(targetPath, JSON.stringify(full, null, 2));
+
+            const remainingTaskCount = Array.isArray(pd.tasks)
+                ? pd.tasks.length
+                : (Array.isArray(pd.tabs) ? pd.tabs.reduce((s, t) => s + (Array.isArray(t?.tasks) ? t.tasks.length : 0), 0) : 0);
+            item.taskCount = remainingTaskCount;
+            indexDirty = true;
+            cleanedRows += beforeCount;
+            cleanedProjects++;
+            affectedProjects.push({ id: idStr, name: String(item.name || ''), folderPath, cleaned: beforeCount });
+            await new Promise(resolve => setImmediate(resolve));
+        }
+
+        if (indexDirty) {
+            writeIndex(index);
+        }
+
+        return {
+            ok: true,
+            cleanedRows,
+            cleanedProjects,
+            affectedProjects,
+        };
+    }
+
+    async function pruneCloudLibraryItemsByCloudMetaAsync(archivedEntries = [], cloudRootName = '☁️ 云端同步工程') {
+        if (!Array.isArray(archivedEntries) || archivedEntries.length === 0) {
+            return { removedItems: 0, removedFolders: 0, removedItemIds: [], removedFolderIds: [] };
+        }
+        const foldersState = readFolders();
+        const folders = Array.isArray(foldersState?.folders) ? foldersState.folders : [];
+        const assignments = foldersState?.assignments || {};
+        const cloudRoot = folders.find(f => f && String(f.name || '').trim() === cloudRootName);
+        if (!cloudRoot?.id) {
+            return { removedItems: 0, removedFolders: 0, removedItemIds: [], removedFolderIds: [] };
+        }
+        const cloudTreeIds = new Set([String(cloudRoot.id)]);
+        let expanded = true;
+        while (expanded) {
+            expanded = false;
+            for (const f of folders) {
+                if (f && f.id && cloudTreeIds.has(String(f.parentId || '')) && !cloudTreeIds.has(String(f.id))) {
+                    cloudTreeIds.add(String(f.id));
+                    expanded = true;
+                }
+            }
+        }
+        const archivedKeys = new Set();
+        const archivedUrls = new Set();
+        const archivedNames = new Set();
+        for (const ent of archivedEntries) {
+            if (!ent) continue;
+            if (ent.key) archivedKeys.add(String(ent.key).trim());
+            if (ent.cloudKey) archivedKeys.add(String(ent.cloudKey).trim());
+            if (ent.url) archivedUrls.add(String(ent.url).trim());
+            if (ent.resolved_url) archivedUrls.add(String(ent.resolved_url).trim());
+            if (ent.title) archivedNames.add(String(ent.title).trim().toLowerCase());
+            if (ent.date && ent.title) archivedNames.add(`${ent.date}_${ent.title}`.trim().toLowerCase());
+        }
+
+        const folderById = new Map(folders.map(f => [String(f.id), f]));
+        const index = readIndex();
+        const removedItemIdSet = new Set();
+        let diskReads = 0;
+
+        for (let i = 0; i < index.length; i++) {
+            const item = index[i];
+            if (!item?.id) continue;
+            const assignedFid = String(assignments[item.id] || '').trim();
+            if (!cloudTreeIds.has(assignedFid)) continue;
+
+            const itemCloudKey = String(item.cloudKey || '').trim();
+            let hit = Boolean(itemCloudKey && archivedKeys.has(itemCloudKey));
+            if (!hit) {
+                const subFolder = assignedFid !== String(cloudRoot.id) ? folderById.get(assignedFid) : null;
+                const subNameLow = String(subFolder?.name || '').trim().toLowerCase();
+                const itemNameLow = String(item.name || '').trim().toLowerCase();
+                if (archivedNames.has(itemNameLow) || (subNameLow && archivedNames.has(subNameLow))) {
+                    hit = true;
+                }
+            }
+            if (!hit && !itemCloudKey) {
+                // Only inspect JSON asynchronously for legacy untagged cloud entries, yielding to keep UI responsive
+                try {
+                    const full = await getItemAsync(item.id);
+                    diskReads++;
+                    const cm = full?.projectData?.cloudMeta || full?.cloudMeta || {};
+                    const ck = String(cm.cloudKey || '').trim();
+                    const cu = String(cm.cloudUrl || '').trim();
+                    if ((ck && archivedKeys.has(ck)) || (cu && archivedUrls.has(cu))) {
+                        hit = true;
+                    }
+                } catch (_) {}
+                if ((diskReads & 3) === 3) {
+                    await new Promise(resolve => setImmediate(resolve));
+                }
+            }
+            if (hit) {
+                removedItemIdSet.add(String(item.id));
+            }
+        }
+
+        const removedItemIds = [...removedItemIdSet];
+        if (removedItemIds.length > 0) {
+            const dirs = getAllDirs();
+            for (let i = 0; i < removedItemIds.length; i++) {
+                const safeId = safeItemId(removedItemIds[i]);
+                for (const dir of dirs) {
+                    try { await fs.promises.rm(path.join(dir, `${safeId}.json`), { force: true }); } catch (_) {}
+                }
+                metadataCache.delete(removedItemIds[i]);
+                if ((i & 7) === 7) await new Promise(resolve => setImmediate(resolve));
+            }
+            // Batch-write index.json and folders.json ONCE instead of N times inside the loop
+            const nextIndex = readIndex().filter(t => t && !removedItemIdSet.has(String(t.id)));
+            writeIndex(nextIndex);
+            const latestFolders = readFolders();
+            let foldersDirty = false;
+            for (const delId of removedItemIds) {
+                if (latestFolders.assignments && delId in latestFolders.assignments) {
+                    delete latestFolders.assignments[delId];
+                    foldersDirty = true;
+                }
+            }
+            if (latestFolders.folderOrders && typeof latestFolders.folderOrders === 'object') {
+                for (const fid of Object.keys(latestFolders.folderOrders)) {
+                    if (Array.isArray(latestFolders.folderOrders[fid])) {
+                        const prevLen = latestFolders.folderOrders[fid].length;
+                        latestFolders.folderOrders[fid] = latestFolders.folderOrders[fid].filter(
+                            tok => !tok.startsWith('t:') || !removedItemIdSet.has(tok.slice(2))
+                        );
+                        if (latestFolders.folderOrders[fid].length !== prevLen) foldersDirty = true;
+                    }
+                }
+            }
+            if (foldersDirty) writeFolders(latestFolders);
+        }
+
+        const removedFolderIds = [];
+        const childFolders = folders.filter(f => f && String(f.id) !== String(cloudRoot.id) && cloudTreeIds.has(String(f.id)));
+        if (childFolders.length > 0) {
+            const latestFolders = readFolders();
+            let foldersChanged = false;
+            for (let pass = 0; pass < 3; pass++) {
+                const latestAssignments = latestFolders?.assignments || {};
+                const latestList = Array.isArray(latestFolders?.folders) ? latestFolders.folders : [];
+                let passRemoved = 0;
+                for (const f of childFolders) {
+                    const fid = String(f.id);
+                    if (removedFolderIds.includes(fid)) continue;
+                    if (!latestList.some(x => String(x.id) === fid)) continue;
+                    const hasItems = Object.values(latestAssignments).some(v => String(v || '') === fid);
+                    const hasChildren = latestList.some(x => String(x.parentId || '') === fid);
+                    if (!hasItems && !hasChildren) {
+                        latestFolders.folders = latestFolders.folders.filter(x => String(x.id) !== fid);
+                        if (latestFolders.folderOrders) delete latestFolders.folderOrders[fid];
+                        removedFolderIds.push(fid);
+                        foldersChanged = true;
+                        passRemoved++;
+                    }
+                }
+                if (passRemoved === 0) break;
+            }
+            if (foldersChanged) writeFolders(latestFolders);
+        }
+
+        return {
+            removedItems: removedItemIds.length,
+            removedFolders: removedFolderIds.length,
+            removedItemIds,
+            removedFolderIds,
+        };
+    }
+
     return {
         getDir,
         list: listItems,
         get: getItem,
+        getAsync: getItemAsync,
         getByIds: getItemsByIds,
         save: saveItem,
         delete: deleteItem,
@@ -1039,8 +1414,11 @@ function createLibraryStore({ dirName, idPrefix = 'tpl_', entityLabel = '模板'
         reorderLibrary,
         dedupeCloudLibraryItems,
         scanHistoricalEmptyRows,
+        scanHistoricalEmptyRowsAsync,
         cleanHistoricalEmptyRows,
+        cleanHistoricalEmptyRowsAsync,
         pruneCloudLibraryItemsByCloudMeta,
+        pruneCloudLibraryItemsByCloudMetaAsync,
     };
 }
 
@@ -1210,6 +1588,9 @@ module.exports = {
     deleteEmptyLiveProjectFolder: liveProjectStore.deleteEmptyFolder,
     reorderLiveProjectLibrary: liveProjectStore.reorderLibrary,
     scanHistoricalEmptyRows: liveProjectStore.scanHistoricalEmptyRows,
+    scanHistoricalEmptyRowsAsync: liveProjectStore.scanHistoricalEmptyRowsAsync,
     cleanHistoricalEmptyRows: liveProjectStore.cleanHistoricalEmptyRows,
+    cleanHistoricalEmptyRowsAsync: liveProjectStore.cleanHistoricalEmptyRowsAsync,
     pruneCloudLibraryItemsByCloudMeta: liveProjectStore.pruneCloudLibraryItemsByCloudMeta,
+    pruneCloudLibraryItemsByCloudMetaAsync: liveProjectStore.pruneCloudLibraryItemsByCloudMetaAsync,
 };

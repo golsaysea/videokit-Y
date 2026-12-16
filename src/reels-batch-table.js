@@ -27476,10 +27476,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     _initBatchTable();
     window.reelsUpdateActiveFolderBar?.();
     if (_batchTableState.activeLibraryFolderId || (_batchTableState.tabs || []).some(t => t && t.libraryTemplateId)) {
-        setTimeout(() => { reelsRefreshLibraryThumbCache(); }, 300);
+        setTimeout(() => { reelsRefreshLibraryThumbCache(); }, 1200);
     }
 
     // 启动时自动检查 Cloudflare / Google Drive 云端日期贴更新，并按配置的定时周期高频无感巡检（类软件版本更新）
+    // 延迟至首屏工作区与预览就绪后再运行，避免启动瞬间抢占主进程资源
     setTimeout(() => {
         if (typeof window.reelsCheckCloudProjectUpdates === 'function') {
             window.reelsCheckCloudProjectUpdates({ reason: 'startup' }).catch(err => {
@@ -27492,7 +27493,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (typeof window.reelsInitNightlyEmptyRowCleanupScheduler === 'function') {
             window.reelsInitNightlyEmptyRowCleanupScheduler();
         }
-    }, 1200);
+    }, 3500);
 
     window.addEventListener('focus', () => {
         if (typeof window.reelsMaybeCheckCloudUpdatesOnFocus === 'function') {

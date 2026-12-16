@@ -1959,7 +1959,7 @@ async function syncFromCloudHub(input = {}) {
 
     let prunedArchived = { count: 0, freed_bytes: 0, entries: [], live_removed: 0, folders_removed: 0 };
     if (scannedRootIds.size > 0) {
-        prunedArchived = pruneArchivedOrRemovedLocalCloudCaches({
+        prunedArchived = await pruneArchivedOrRemovedLocalCloudCachesAsync({
             scannedRootIds,
             activeProjects: nextDailyProjects,
             ignoreKeywords: activeIgnoreKeywords,
@@ -2900,6 +2900,216 @@ function clearLocalCloudProjectCache(input = {}) {
         cleared_count: clearedCount,
         deleted_media_dirs: deletedMediaDirs,
         registry: loadLocalCloudProjectsRegistry(),
+    };
+}
+
+const _asyncMediaRmQueue = [];
+let _asyncMediaRmRunning = false;
+function _enqueueAsyncMediaDirDeletion(dirPath) {
+    if (!dirPath) return;
+    if (_asyncMediaRmQueue.includes(dirPath)) return;
+    _asyncMediaRmQueue.push(dirPath);
+    if (_asyncMediaRmRunning) return;
+    _asyncMediaRmRunning = true;
+    setImmediate(async () => {
+        try {
+            while (_asyncMediaRmQueue.length > 0) {
+                const target = _asyncMediaRmQueue.shift();
+                if (!target) continue;
+                try {
+                    await fs.promises.rm(target, { recursive: true, force: true, maxRetries: 2, retryDelay: 120 });
+                } catch (_) {}
+                await new Promise(resolve => setImmediate(resolve));
+            }
+        } finally {
+            _asyncMediaRmRunning = false;
+        }
+    });
+}
+
+async function _sumDirSizeBytesAsync(dirPath, depth = 0, deadlineAt = 0) {
+    if (!dirPath || depth > 6) return 0;
+    if (deadlineAt && Date.now() > deadlineAt) return 0;
+    let total = 0;
+    try {
+        const entries = await fs.promises.readdir(dirPath, { withFileTypes: true });
+        for (let i = 0; i < entries.length; i++) {
+            if (deadlineAt && Date.now() > deadlineAt) break;
+            const ent = entries[i];
+            const full = path.join(dirPath, ent.name);
+            try {
+                if (ent.isSymbolicLink()) continue;
+                if (ent.isDirectory()) {
+                    total += await _sumDirSizeBytesAsync(full, depth + 1, deadlineAt);
+                } else if (ent.isFile()) {
+                    const st = await fs.promises.stat(full);
+                    total += st.size || 0;
+                }
+            } catch (_) {}
+            if ((i & 15) === 15) {
+                await new Promise(resolve => setImmediate(resolve));
+            }
+        }
+    } catch (_) {}
+    return total;
+}
+
+/**
+ * Non-blocking async version of `pruneArchivedOrRemovedLocalCloudCaches`.
+ * Never blocks Electron's main thread with synchronous recursive `rmSync`/`readdirSync`:
+ * updates registry once, deletes JSON files via `fs.promises.rm`, removes unreferenced
+ * media folders in a background libuv queue, and prunes cloud library entries asynchronously.
+ */
+async function pruneArchivedOrRemovedLocalCloudCachesAsync({
+    scannedRootIds = new Set(),
+    activeProjects = [],
+    ignoreKeywords = [],
+    awaitMediaDelete = false,
+} = {}) {
+    const rootSet = scannedRootIds instanceof Set
+        ? scannedRootIds
+        : new Set(Array.isArray(scannedRootIds) ? scannedRootIds.filter(Boolean).map(String) : []);
+    const regPath = getCloudProjectsRegistryPath();
+    const existing = settings.readJSON(regPath) || { version: 1, items: {} };
+    const rawItems = (existing.items && typeof existing.items === 'object' && !Array.isArray(existing.items))
+        ? existing.items
+        : {};
+    const entriesList = Object.entries(rawItems);
+    if (entriesList.length === 0) {
+        return { count: 0, freed_bytes: 0, entries: [], live_removed: 0, folders_removed: 0 };
+    }
+
+    const activeKeys = new Set();
+    const activeUrls = new Set();
+    const activeFileIds = new Set();
+    for (const p of (Array.isArray(activeProjects) ? activeProjects : [])) {
+        if (!p) continue;
+        const u = String(p.url || p.drive_url || '').trim();
+        if (u) {
+            activeUrls.add(u);
+            const k = computeCloudProjectKey(u);
+            if (k) activeKeys.add(k);
+            const fid = extractGoogleDriveFileId(u) || extractGoogleDriveFolderId(u);
+            if (fid) activeFileIds.add(fid);
+        }
+        if (p.key) activeKeys.add(String(p.key).trim());
+    }
+
+    const materialRoot = getCloudMaterialRootDir();
+    const toPrune = [];
+    const prunedRegKeys = new Set();
+    for (const [k, entry] of entriesList) {
+        if (!entry || typeof entry !== 'object') continue;
+        const entryKey = String(entry.key || k).trim();
+        const entryUrl = String(entry.url || '').trim();
+        const entryResolvedUrl = String(entry.resolved_url || '').trim();
+        const entryFileId = extractGoogleDriveFileId(entryUrl || entryResolvedUrl) || extractGoogleDriveFolderId(entryUrl || entryResolvedUrl);
+
+        if (
+            activeKeys.has(entryKey) ||
+            (entryUrl && activeUrls.has(entryUrl)) ||
+            (entryResolvedUrl && activeUrls.has(entryResolvedUrl)) ||
+            (entryFileId && activeFileIds.has(entryFileId))
+        ) {
+            continue;
+        }
+
+        const isExplicitlyIgnored = _entryMatchesIgnoredFolder(entry, ignoreKeywords);
+        const entryRootId = String(entry.discovery_root_id || '').trim();
+        const parentFolderId = extractGoogleDriveFolderId(entry.parent_folder_url || '');
+        const belongsToScannedRoot = Boolean(
+            (entryRootId && rootSet.has(entryRootId)) ||
+            (parentFolderId && rootSet.has(parentFolderId))
+        );
+        if (!isExplicitlyIgnored && !belongsToScannedRoot) continue;
+
+        prunedRegKeys.add(k);
+        toPrune.push({
+            regKey: k,
+            key: entryKey,
+            cloudKey: entryKey,
+            title: String(entry.title || '云端工程'),
+            date: String(entry.date || ''),
+            url: entryUrl || entryResolvedUrl,
+            resolved_url: entryResolvedUrl,
+            local_json_path: String(entry.local_json_path || '').trim(),
+            media_cache_dir: String(entry.media_cache_dir || '').trim(),
+            freed_bytes: Number(entry.json_size_bytes || 0),
+        });
+    }
+
+    if (toPrune.length === 0) {
+        return { count: 0, freed_bytes: 0, entries: [], live_removed: 0, folders_removed: 0 };
+    }
+
+    // 1. Batch-update registry ONCE instead of rewriting on every pruned item
+    const nextItems = {};
+    const remainingMediaDirs = new Set();
+    for (const [k, entry] of entriesList) {
+        if (prunedRegKeys.has(k)) continue;
+        nextItems[k] = entry;
+        const md = String(entry?.media_cache_dir || '').trim();
+        if (md) remainingMediaDirs.add(md);
+    }
+    try {
+        settings.writeJSON(regPath, { version: 1, items: nextItems });
+    } catch (_) {}
+
+    // 2. Delete cached JSON files asynchronously & queue unreferenced media dirs off main thread
+    const dirsToDelete = new Set();
+    let totalFreed = 0;
+    const sizeDeadline = Date.now() + 250; // hard cap so estimation never stalls startup
+    for (const item of toPrune) {
+        if (item.local_json_path) {
+            try { await fs.promises.rm(item.local_json_path, { force: true }); } catch (_) {}
+        }
+        const mediaDir = item.media_cache_dir;
+        if (
+            mediaDir
+            && !remainingMediaDirs.has(mediaDir)
+            && !dirsToDelete.has(mediaDir)
+            && _isStrictlyInsideDir(mediaDir, materialRoot)
+            && path.basename(mediaDir) !== 'projects'
+        ) {
+            dirsToDelete.add(mediaDir);
+            if (Date.now() <= sizeDeadline) {
+                const mediaBytes = await _sumDirSizeBytesAsync(mediaDir, 0, sizeDeadline);
+                item.freed_bytes += mediaBytes;
+            }
+        }
+        totalFreed += Number(item.freed_bytes || 0);
+    }
+
+    for (const dirPath of dirsToDelete) {
+        if (awaitMediaDelete) {
+            try { await fs.promises.rm(dirPath, { recursive: true, force: true, maxRetries: 2, retryDelay: 80 }); } catch (_) {}
+        } else {
+            _enqueueAsyncMediaDirDeletion(dirPath);
+        }
+    }
+
+    // 3. Prune matching synced entries inside 「☁️ 云端同步工程」 asynchronously
+    let liveRemoved = 0;
+    let foldersRemoved = 0;
+    try {
+        const templatesService = require('./templates');
+        if (typeof templatesService.pruneCloudLibraryItemsByCloudMetaAsync === 'function') {
+            const libRes = await templatesService.pruneCloudLibraryItemsByCloudMetaAsync(toPrune);
+            liveRemoved = Number(libRes?.removedItems || 0);
+            foldersRemoved = Number(libRes?.removedFolders || 0);
+        } else if (typeof templatesService.pruneCloudLibraryItemsByCloudMeta === 'function') {
+            const libRes = templatesService.pruneCloudLibraryItemsByCloudMeta(toPrune);
+            liveRemoved = Number(libRes?.removedItems || 0);
+            foldersRemoved = Number(libRes?.removedFolders || 0);
+        }
+    } catch (_) {}
+
+    return {
+        count: toPrune.length,
+        freed_bytes: totalFreed,
+        entries: toPrune.map(({ regKey, local_json_path, media_cache_dir, ...pub }) => pub),
+        live_removed: liveRemoved,
+        folders_removed: foldersRemoved,
     };
 }
 
@@ -4042,7 +4252,7 @@ async function downloadCloudProject(input = {}) {
             explicitCategory: input.explicit_category || null,
         });
         if (folderProjects.length === 0) {
-            const prunedEmpty = pruneArchivedOrRemovedLocalCloudCaches({
+            const prunedEmpty = await pruneArchivedOrRemovedLocalCloudCachesAsync({
                 scannedRootIds: new Set([targetFolderIdPre]),
                 activeProjects: [],
                 ignoreKeywords: input.ignore_keywords || input.ignore_folder_keywords || cfgForList.ignore_folder_keywords,
@@ -4068,7 +4278,7 @@ async function downloadCloudProject(input = {}) {
             }
             throw new Error('该 Google Drive 文件夹里暂无可编辑的 .json / .reels-project.json / .vktpl 工程文件（请确认已在网盘放入软件保存的工程文件，且未放在历史记录文件夹中）');
         }
-        const prunedFolderSync = pruneArchivedOrRemovedLocalCloudCaches({
+        const prunedFolderSync = await pruneArchivedOrRemovedLocalCloudCachesAsync({
             scannedRootIds: new Set([targetFolderIdPre]),
             activeProjects: folderProjects,
             ignoreKeywords: input.ignore_keywords || input.ignore_folder_keywords || cfgForList.ignore_folder_keywords,
@@ -4703,5 +4913,6 @@ module.exports = {
     readLocalCloudProjectAsync,
     clearLocalCloudProjectCache,
     pruneArchivedOrRemovedLocalCloudCaches,
+    pruneArchivedOrRemovedLocalCloudCachesAsync,
     getWorkerTemplateCode,
 };
