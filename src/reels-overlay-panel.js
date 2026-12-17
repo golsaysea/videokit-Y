@@ -16148,6 +16148,7 @@ const INTRO_BADGE_BY_LAYOUT = {
     neon_bulb_digit: '💡霓虹发光数字',
     luxury_light_show: '✨高定光影秀',
     nye_kinetic_reveal: '🎇跨年2027创意',
+    xmas_ae_motion: '🎬AE圣诞',
     audio_only: '💥纯音效无画面',
     ring: '⏱️光环倒数',
 };
@@ -17607,6 +17608,7 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
     const isChristmasIntroEntry = (id, cfg) => Boolean(
         cfg && (
             cfg.intro_category === 'xmas_story'
+            || cfg.intro_category === 'xmas_ae'
             || /(?:xmas|christmas|圣诞|平安夜|冬青|雪橇|伯利恒)/i.test(`${id} ${cfg.name || ''} ${cfg.tag || ''} ${cfg.intro_curtain_theme || ''}`)
         )
     );
@@ -17620,6 +17622,7 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
     const introCategories = [
         ['all', '✨ 全部'],
         ['christmas_all', '🎄 圣诞开场'],
+        ['xmas_ae', '🎬 AE高级圣诞'],
         ['xmas_story', '🎅 糖/帽/船/羊'],
         ['featured_new', '🆕 近期上新'],
         ['nye_2027', '✨ 高奢光影·跨年圣诞'],
@@ -17687,7 +17690,7 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
         const isNewFlag = cfg.intro_is_new ? '1' : '0';
         const isXmasFlag = isChristmasIntroEntry(id, cfg) ? '1' : '0';
         const newBadge = cfg.intro_is_new ? '<span class="rdp-intro-new-pill">NEW</span>' : '';
-        const catAlias = cat === 'dove' ? '鸽子 扑翅飞过 dove' : (cat === 'black' ? '黑场 遮罩 剪映' : (cat === 'xmas_story' ? '圣诞糖 圣诞帽 圣诞船 圣诞羊 帆船 小绵羊 拐杖糖' : ''));
+        const catAlias = cat === 'dove' ? '鸽子 扑翅飞过 dove' : (cat === 'black' ? '黑场 遮罩 剪映' : (cat === 'xmas_story' ? '圣诞糖 圣诞帽 圣诞船 圣诞羊 帆船 小绵羊 拐杖糖' : (cat === 'xmas_ae' ? 'ae after effects 高级 圣诞开场 特效 动效' : '')));
         const searchStr = [id, cfg.name, cfg.tag, cfg.intro_curtain_style, cfg.intro_center_text, cat, introCatLabelById[cat], catAlias, pairedTitle]
             .filter(Boolean).join(' ').replace(/"/g, '&quot;');
         return `

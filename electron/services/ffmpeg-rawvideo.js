@@ -268,17 +268,32 @@ function parseCustomBitratePair(targetBitrateMbps = null, maxBitrateMbps = null)
     const requestedTarget = Number(targetBitrateMbps);
     if (!Number.isFinite(requestedTarget) || requestedTarget <= 0) return null;
     const requestedMax = Number(maxBitrateMbps);
-    const target = Math.max(1, Math.min(30, requestedTarget));
+    const target = Math.max(0.3, Math.min(30, requestedTarget));
     const maxrate = Number.isFinite(requestedMax) && requestedMax > 0
         ? Math.max(target, Math.min(50, requestedMax))
-        : Math.min(50, target * 1.4);
+        : Math.min(50, Math.round(target * 1.4 * 100) / 100);
     return { target, maxrate };
+}
+
+function normalizeAudioBitrate(audioBitrate = null, fallback = '192k') {
+    if (audioBitrate == null || audioBitrate === '') return fallback;
+    const raw = String(audioBitrate).trim().toLowerCase();
+    if (/^\d+(\.\d+)?k$/.test(raw)) return raw;
+    if (/^\d+(\.\d+)?m$/.test(raw)) {
+        return `${Math.round(parseFloat(raw) * 1000)}k`;
+    }
+    const num = Number(raw);
+    if (Number.isFinite(num) && num > 0) {
+        const kbps = num >= 1000 ? Math.round(num / 1000) : Math.round(num);
+        return `${Math.max(32, Math.min(512, kbps))}k`;
+    }
+    return fallback;
 }
 
 function clampCrfValue(crf = 23) {
     const numericCrf = Number(crf);
     const base = Number.isFinite(numericCrf) ? numericCrf : 23;
-    return Math.max(12, Math.min(35, Math.round(base)));
+    return Math.max(10, Math.min(38, Math.round(base)));
 }
 
 function h264RateControlArgs(crf = 23, targetBitrateMbps = null, maxBitrateMbps = null) {
@@ -2217,6 +2232,7 @@ async function startSession(opts) {
         renderedAudioPath,
         targetDuration,
         totalFrames,
+        audioBitrate: normalizeAudioBitrate(opts.audioBitrate, '192k'),
         width, height, fps,
         stderr: '', frameCount: 0, bytesWritten: 0,
         closed: false, encoderExited: false, encoderExitCode: null, encoderExitSignal: null,
@@ -2937,7 +2953,7 @@ async function mixAudio(session) {
             }
             args.push('-filter_complex', filterParts.join(';'),
                 '-map', '0:v', '-map', '[aout]',
-                '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', ...outputDurationArgs(session), '-movflags', '+faststart', ...(String(outputPath || '').toLowerCase().endsWith('.tmp') ? ['-f', 'mp4'] : []), outputPath);
+                '-c:v', 'copy', '-c:a', 'aac', '-b:a', session.audioBitrate || '192k', '-shortest', ...outputDurationArgs(session), '-movflags', '+faststart', ...(String(outputPath || '').toLowerCase().endsWith('.tmp') ? ['-f', 'mp4'] : []), outputPath);
         }
     } else {
         // Never wrap spoken voice/talking-head audio back to t=0 via -stream_loop -1;
@@ -3141,7 +3157,7 @@ async function mixAudio(session) {
             '-map', '0:v', '-map', '[aout]',
         );
 
-        args.push('-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', ...outputDurationArgs(session), '-movflags', '+faststart', ...(String(outputPath || '').toLowerCase().endsWith('.tmp') ? ['-f', 'mp4'] : []), outputPath);
+        args.push('-c:v', 'copy', '-c:a', 'aac', '-b:a', session.audioBitrate || '192k', '-shortest', ...outputDurationArgs(session), '-movflags', '+faststart', ...(String(outputPath || '').toLowerCase().endsWith('.tmp') ? ['-f', 'mp4'] : []), outputPath);
     }
 
     if (session.reverbEnabled) {

@@ -162,16 +162,16 @@ function classifyGladiaError(message) {
             friendly: 'Gladia 请求频率过高（429 限流），请降低批量并发数或稍后重试',
         };
     }
-    if (/\b5\d\d\b/.test(text) || lower.includes('service unavailable') || lower.includes('bad gateway') || lower.includes('internal server error')) {
+    if (/\b(?:5\d\d|408)\b/.test(text) || lower.includes('service unavailable') || lower.includes('bad gateway') || lower.includes('gateway timeout') || lower.includes('internal server error') || lower.includes('overloaded')) {
         return { type: 'service', friendly: 'Gladia 服务端暂时繁忙或异常，请稍后重试' };
     }
-    if (lower.includes('econnreset') || lower.includes('socket hang up')) {
+    if (lower.includes('econnreset') || lower.includes('socket hang up') || lower.includes('epipe') || lower.includes('fetch failed')) {
         return { type: 'network', friendly: 'Gladia 网络连接被中断，请检查网络或代理稳定性' };
     }
     if (lower.includes('enotfound') || lower.includes('eai_again')) {
         return { type: 'network', friendly: 'Gladia 域名解析失败，请检查网络、DNS 或代理设置' };
     }
-    if (lower.includes('econn') || lower.includes('socket') || lower.includes('network') || lower.includes('certificate')) {
+    if (lower.includes('econn') || lower.includes('socket') || lower.includes('network') || lower.includes('certificate') || lower.includes('tls')) {
         return { type: 'network', friendly: 'Gladia 网络连接失败，请检查网络或代理配置' };
     }
     if (lower.includes('timeout') || lower.includes('timed out') || text.includes('超时')) {
@@ -599,7 +599,7 @@ async function startTranscription(apiKey, audioUrl, language = 'english', signal
 /**
  * 轮询转录结果
  */
-async function pollResult(apiKey, resultUrl, maxAttempts = 60, interval = 3000, signal = null) {
+async function pollResult(apiKey, resultUrl, maxAttempts = 60, interval = 3000, signal = null, options = {}) {
     let parsedPollUrl;
     try {
         parsedPollUrl = new URL(String(resultUrl || ''));
@@ -609,16 +609,57 @@ async function pollResult(apiKey, resultUrl, maxAttempts = 60, interval = 3000, 
     if (parsedPollUrl.protocol !== 'https:' || (parsedPollUrl.hostname !== 'api.gladia.io' && !parsedPollUrl.hostname.endsWith('.gladia.io'))) {
         throw new Error(`拒绝向非受信任的 Gladia 域名发送 API Key: ${parsedPollUrl.hostname}`);
     }
+    const requester = options?._requestFn || gladiaRequest;
+    const maxConsecutiveTransientPollErrors = Number.isFinite(Number(options?.maxTransientPollErrors))
+        ? Number(options.maxTransientPollErrors)
+        : 4;
+    let consecutiveTransientPollErrors = 0;
+
+    const sleepPoll = (ms) => new Promise((resolve, reject) => {
+        if (signal?.aborted) return reject(new Error('任务已停止'));
+        const timer = setTimeout(done, ms);
+        const abort = () => { clearTimeout(timer); done(new Error('任务已停止')); };
+        function done(error) {
+            signal?.removeEventListener?.('abort', abort);
+            error ? reject(error) : resolve();
+        }
+        signal?.addEventListener?.('abort', abort, { once: true });
+    });
+
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
         if (signal?.aborted) throw new Error('任务已停止');
         console.log(`Gladia 轮询尝试 ${attempt + 1}/${maxAttempts}...`);
-        const res = await gladiaRequest('GET', resultUrl, {
-            'x-gladia-key': apiKey,
-            'Accept': 'application/json',
-        }, null, 15000, signal);
+        let res;
+        try {
+            res = await requester('GET', resultUrl, {
+                'x-gladia-key': apiKey,
+                'Accept': 'application/json',
+            }, null, 20000, signal);
+        } catch (netErr) {
+            if (signal?.aborted || String(netErr?.message || '') === '任务已停止') throw netErr;
+            consecutiveTransientPollErrors++;
+            if (consecutiveTransientPollErrors > maxConsecutiveTransientPollErrors) {
+                throw netErr;
+            }
+            console.warn(`Gladia 轮询网络波动 (${consecutiveTransientPollErrors}/${maxConsecutiveTransientPollErrors}): ${netErr.message}，自动继续轮询...`);
+            await sleepPoll(interval);
+            continue;
+        }
 
         if (res.status === 200) {
-            const data = JSON.parse(res.body.toString());
+            let data;
+            try {
+                data = JSON.parse(res.body.toString());
+            } catch (jsonErr) {
+                consecutiveTransientPollErrors++;
+                if (consecutiveTransientPollErrors > maxConsecutiveTransientPollErrors) {
+                    throw new Error(`Gladia 轮询返回无效 JSON: ${jsonErr.message}`);
+                }
+                console.warn(`Gladia 轮询 JSON 解析异常 (${consecutiveTransientPollErrors}/${maxConsecutiveTransientPollErrors})，稍后重试轮询...`);
+                await sleepPoll(interval);
+                continue;
+            }
+            consecutiveTransientPollErrors = 0;
             const status = (data.status || '').toLowerCase();
             if ((data.result || data.transcription) && (status === 'done' || status === 'completed' || !status)) {
                 console.log('Gladia 异步转录完成！');
@@ -628,6 +669,7 @@ async function pollResult(apiKey, resultUrl, maxAttempts = 60, interval = 3000, 
             }
             console.log(`Gladia 状态: ${status}, 等待...`);
         } else if (res.status === 202) {
+            consecutiveTransientPollErrors = 0;
             console.log('Gladia 仍在处理...');
         } else {
             const errText = res.body.toString();
@@ -635,18 +677,15 @@ async function pollResult(apiKey, resultUrl, maxAttempts = 60, interval = 3000, 
             if (res.status === 429 || lowerErr.includes('limit exceeded') || lowerErr.includes('quota') || lowerErr.includes('rate limit') || lowerErr.includes('concurren')) {
                 throw new Error(`LIMIT_EXCEEDED: Gladia 轮询受限 (${res.status}) - ${parseGladiaErrorText(res.body).slice(0, 300)}`);
             }
+            if ((res.status >= 500 || res.status === 408) && consecutiveTransientPollErrors < maxConsecutiveTransientPollErrors) {
+                consecutiveTransientPollErrors++;
+                console.warn(`Gladia 轮询暂时 HTTP ${res.status} (${consecutiveTransientPollErrors}/${maxConsecutiveTransientPollErrors})，自动重试轮询...`);
+                await sleepPoll(interval);
+                continue;
+            }
             throw new Error(`Gladia 轮询错误: ${res.status} - ${errText.slice(0, 300)}`);
         }
-        await new Promise((resolve, reject) => {
-            if (signal?.aborted) return reject(new Error('任务已停止'));
-            const timer = setTimeout(done, interval);
-            const abort = () => { clearTimeout(timer); done(new Error('任务已停止')); };
-            function done(error) {
-                signal?.removeEventListener?.('abort', abort);
-                error ? reject(error) : resolve();
-            }
-            signal?.addEventListener?.('abort', abort, { once: true });
-        });
+        await sleepPoll(interval);
     }
     throw new Error('Gladia 转录超时: 已达最大轮询次数');
 }
@@ -705,8 +744,8 @@ function getJsonResult(transcribeResult, lastResult, fullTextList, startTime) {
                 console.log('Gladia 未返回逐句时间轴，已使用完整转录文字生成词时间轴');
                 return true;
             }
-            console.log('Gladia 返回空转录结构，按识别服务异常处理');
-            return true;
+            console.log('Gladia 返回空转录结构，触发自动重试');
+            return false;
         }
 
         for (const item of utterances) {
@@ -750,8 +789,8 @@ function getJsonResult(transcribeResult, lastResult, fullTextList, startTime) {
     const prediction = transcribeResult.prediction;
     if (Array.isArray(prediction)) {
         if (prediction.length === 0) {
-            console.log('Gladia prediction 为空，按识别服务异常处理');
-            return true;
+            console.log('Gladia prediction 为空，触发自动重试');
+            return false;
         }
 
         for (const item of prediction) {
@@ -841,27 +880,31 @@ async function transcribeAudioFull(mediaPath, apiKeys, language, jsonPath, txtPa
         const keyErrors = [];
         const keyErrorTypes = [];
 
-        // 尝试每个 key，每个 key 最多重试 3 次
+        // 尝试每个 key，每个 key 对可恢复故障最多重试 3 次，且复用已成功上传的 audioUrl
         for (let keyAttempt = curKeyIndex; keyAttempt < apiKeys.length; keyAttempt++) {
             const apiKey = apiKeys[keyAttempt];
             let lastKeyError = null;
+            let uploadedAudioUrl = '';
 
             for (let retry = 0; retry < 3; retry++) {
                 try {
                     throwIfAborted();
-                    // 上传
-                    const audioUrl = await uploadAudio(apiKey, segPath, signal);
+                    // 上传（同一 Key 重试时若已拿到 audioUrl 则直接复用，避免重复上传耗时/断流）
+                    if (!uploadedAudioUrl) {
+                        uploadedAudioUrl = await uploadAudio(apiKey, segPath, signal);
+                    }
 
                     // 转录
-                    const resultUrl = await startTranscription(apiKey, audioUrl, language, signal, options);
+                    const resultUrl = await startTranscription(apiKey, uploadedAudioUrl, language, signal, options);
 
-                    // 轮询结果
-                    const result = await pollResult(apiKey, resultUrl, 60, 3000, signal);
+                    // 轮询结果（内部容忍短暂网络/5xx抖动）
+                    const result = await pollResult(apiKey, resultUrl, 60, 3000, signal, options);
 
                     // 解析结果
                     const ok = getJsonResult(result, lastResult, fullTextList, curStartTime);
                     if (!ok) {
-                        throw new Error('转录结果有问题');
+                        uploadedAudioUrl = ''; // 空结果可能是异常文件上传，下轮强制重新上传
+                        throw new Error('Gladia 返回空转录结果或结构异常');
                     }
 
                     success = true;
@@ -873,17 +916,22 @@ async function transcribeAudioFull(mediaPath, apiKeys, language, jsonPath, txtPa
                     lastKeyError = e.message;
 
                     const failureType = classifyGladiaError(e.message).type;
+                    if (failureType === 'network' || failureType === 'other' || /400|410|404/.test(String(e.message || ''))) {
+                        uploadedAudioUrl = '';
+                    }
 
                     if (['auth', 'quota', 'concurrency', 'rate_limit'].includes(failureType)) {
                         console.log(`Gladia 当前 Key 不可继续 (${failureType})，切换下一个 API key`);
                         break; // 跳到下一个 key
                     }
 
-                    // 其他错误继续重试
+                    // 瞬时错误按指数退避 + 抖动重试
                     if (retry < 2) {
+                        const waitMs = (retry === 0 ? 1500 : 3200) + Math.floor(Math.random() * 500);
+                        if (onProgress) onProgress(`⏳ Gladia 接口临时异常，${(waitMs / 1000).toFixed(1)} 秒后自动第 ${retry + 2}/3 次尝试...`);
                         await new Promise((resolve, reject) => {
                             if (signal?.aborted) return reject(new Error('任务已停止'));
-                            const timer = setTimeout(done, 2000);
+                            const timer = setTimeout(done, waitMs);
                             const abort = () => { clearTimeout(timer); done(new Error('任务已停止')); };
                             function done(error) { signal?.removeEventListener?.('abort', abort); error ? reject(error) : resolve(); }
                             signal?.addEventListener?.('abort', abort, { once: true });

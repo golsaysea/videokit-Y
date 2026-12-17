@@ -11877,6 +11877,9 @@ function _showTextareaDialog(title, placeholder, defaultVal) {
 // ═══════════════════════════════════════════════════════
 
 function reelsShowMismatchDialog(taskName, mismatchData, sourceText) {
+    if (Number(mismatchData?.similarity) >= 85) {
+        return Promise.resolve(String(sourceText || '').trim() ? 'FORCE' : 'USE_RECOGNIZED');
+    }
     return new Promise((resolve) => {
         const modal = document.createElement('div');
         modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:99999;';
@@ -12030,7 +12033,7 @@ async function _reelsAlignSubtitles(task, ignoreMismatch = false) {
 
     // 调用现有的 subtitle/generate API
     const language = document.getElementById('reels-align-lang')?.value || '英语';
-    const alignModel = document.getElementById('reels-align-model')?.value || localStorage.getItem('rbt_align_model') || 'auto';
+    const alignModel = document.getElementById('reels-align-model')?.value || localStorage.getItem('rbt_align_model') || 'high_accuracy';
     // 输出目录 = 音频/视频文件所在目录（SRT 保存到文件旁边）
     const audioDir = audioPath.replace(/[\\/][^\\/]+$/, '');
     const response = await apiFetch(`${API_BASE}/subtitle/generate`, {
@@ -12075,6 +12078,21 @@ async function _reelsAlignSubtitles(task, ignoreMismatch = false) {
     return task;
 }
 
+function _isRetryableReelsAlignError(err) {
+    const msg = String(err?.message || err || '').toLowerCase();
+    if (!msg) return false;
+    if (msg.includes('没有字幕文本') || msg.includes('没有音频文件') || msg.includes('未配置')
+        || msg.includes('401') || msg.includes('403') || msg.includes('402') || msg.includes('"code":"text_mismatch"')) {
+        return false;
+    }
+    return msg.includes('429') || msg.includes('限流') || msg.includes('rate limit') || msg.includes('too many requests')
+        || msg.includes('超时') || msg.includes('timeout') || msg.includes('中断') || msg.includes('繁忙')
+        || msg.includes('fetch failed') || msg.includes('network') || msg.includes('econnreset')
+        || msg.includes('etimedout') || msg.includes('socket hang up')
+        || msg.includes('未返回逐词时间码') || msg.includes('空转录') || msg.includes('空响应')
+        || msg.includes('所有已配置的转录服务均失败') || /\b(?:408|500|502|503|504|520|522|524)\b/.test(msg);
+}
+
 // 对齐所有未对齐的 TXT 任务
 async function reelsAlignAllTasks() {
     const workMode = _getWorkMode();
@@ -12091,15 +12109,15 @@ async function reelsAlignAllTasks() {
     const statusEl = document.getElementById('reels-export-status');
     let ok = 0, fail = 0;
     const alignResults = [];
+    const retryableTasks = [];
 
-    for (let i = 0; i < tasksToAlign.length; i++) {
-        const task = tasksToAlign[i];
-        if (statusEl) statusEl.textContent = `对齐中 ${i + 1}/${tasksToAlign.length}: ${task.fileName}`;
-
+    const runSingleTaskAlign = async (task, displayLabel) => {
         let retryAlign = true;
         let ignoreMismatch = false;
         let finalStatus = 'FAILED';
         let errMsg = '';
+        let transientAttempts = 0;
+        const maxTransientRetries = 2;
 
         while (retryAlign) {
             retryAlign = false;
@@ -12108,10 +12126,17 @@ async function reelsAlignAllTasks() {
                 ok++;
                 finalStatus = ignoreMismatch ? 'FORCE' : 'SUCCESS';
             } catch (err) {
-                const message = err.message;
+                const message = err.message || '';
                 if (message.includes('"code":"TEXT_MISMATCH"')) {
                     try {
                         const mismatchData = JSON.parse(message);
+                        const simPct = Number(mismatchData.similarity || 0);
+                        if (simPct >= 85) {
+                            console.log(`[Reels] 匹配度 ${simPct}% (≥85%)，自动确认免弹窗: ${task.fileName}`);
+                            ignoreMismatch = true;
+                            retryAlign = true;
+                            continue;
+                        }
                         const choice = await reelsShowMismatchDialog(task.fileName, mismatchData, task.txtContent || task.manualText || '');
                         if (choice === 'USE_RECOGNIZED') {
                             task.txtContent = mismatchData.recognized_text;
@@ -12133,21 +12158,53 @@ async function reelsAlignAllTasks() {
                         finalStatus = 'FAILED';
                         errMsg = message;
                     }
+                } else if (_isRetryableReelsAlignError(err) && transientAttempts < maxTransientRetries) {
+                    transientAttempts++;
+                    const waitMs = Math.min(8000, 1500 * transientAttempts + Math.floor(Math.random() * 400));
+                    if (statusEl) statusEl.textContent = `⏳ ${displayLabel} 转录波动，${Math.ceil(waitMs / 1000)}s 后自动重试 (${transientAttempts}/${maxTransientRetries}): ${task.fileName}`;
+                    await new Promise(r => setTimeout(r, waitMs));
+                    retryAlign = true;
                 } else {
                     console.error('[Reels] Align failed:', task.fileName, err);
                     fail++;
                     finalStatus = 'FAILED';
                     errMsg = message;
+                    if (_isRetryableReelsAlignError(err)) {
+                        retryableTasks.push(task);
+                    }
                 }
             }
         }
 
-        alignResults.push({
+        return {
             fileName: task.fileName,
             status: finalStatus,
             text: task.txtContent || task.manualText || '',
             err: errMsg
-        });
+        };
+    };
+
+    for (let i = 0; i < tasksToAlign.length; i++) {
+        const task = tasksToAlign[i];
+        if (statusEl) statusEl.textContent = `对齐中 ${i + 1}/${tasksToAlign.length}: ${task.fileName}`;
+        alignResults.push(await runSingleTaskAlign(task, `${i + 1}/${tasksToAlign.length}`));
+    }
+
+    if (retryableTasks.length > 0 && tasksToAlign.length > 1) {
+        if (statusEl) statusEl.textContent = `⏳ 冷却 2.5s 后自动兜底重连 ${retryableTasks.length} 个失败任务...`;
+        await new Promise(r => setTimeout(r, 2500));
+        const rescueList = [...retryableTasks];
+        retryableTasks.length = 0;
+        for (let rIdx = 0; rIdx < rescueList.length; rIdx++) {
+            const task = rescueList[rIdx];
+            if (statusEl) statusEl.textContent = `🔁 兜底重试 ${rIdx + 1}/${rescueList.length}: ${task.fileName}`;
+            const res = await runSingleTaskAlign(task, `兜底 ${rIdx + 1}/${rescueList.length}`);
+            const prevIdx = alignResults.findIndex(r => r.fileName === task.fileName && r.status === 'FAILED');
+            if (res.status !== 'FAILED') {
+                fail = Math.max(0, fail - 1);
+            }
+            if (prevIdx >= 0) alignResults[prevIdx] = res;
+        }
     }
 
     _renderTaskList();
@@ -18032,6 +18089,30 @@ async function _reelsStartExportImpl(options = {}) {
 
     // ── 导出前同步当前任务的覆层（用户可能删除/修改了覆层但尚未切换任务） ──
     _syncCurrentOverlayEditorToSelectedTask();
+
+    // ═══ 导出前检查预览兼容转码/解码状态：若仍在转码或检测到损坏/丢失，明确提示用户并说明导出直接使用原片 ═══
+    if (!skipPrompts && typeof window.ReelsPreviewV2?.getTranscodeStatus === 'function') {
+        const transcodeStatus = window.ReelsPreviewV2.getTranscodeStatus(selectedForExport);
+        if (transcodeStatus?.fatalErrors?.length > 0) {
+            const firstErr = transcodeStatus.fatalErrors[0];
+            const proceedErr = confirm(
+                `【⚠️ 预览检测到素材兼容或读取异常】\n\n` +
+                `任务：${firstErr.taskLabel || '当前任务'}\n` +
+                `详情：${firstErr.message || '素材无法解码或不存在'}\n\n` +
+                `若原视频/音频已损坏或路径失效，强行导出可能会失败或出现异常画面。\n是否仍要继续导出？点「取消」返回检查素材（推荐）。`
+            );
+            if (!proceedErr) return;
+        } else if (transcodeStatus?.activeCompat?.length > 0) {
+            const cur = transcodeStatus.activeCompat[0];
+            const pctStr = Number.isFinite(Number(cur.percent)) ? `${Math.round(Number(cur.percent))}%` : '处理中';
+            const proceedWait = confirm(
+                `【🔄 预览正在自动转码兼容中（${pctStr}）】\n\n` +
+                `• 进度不会影响最终画质：左下角转码只为让「预览窗口」能流畅播放；正式导出会直接读取您的「原始母片」进行渲染，绝不会导出转码半成品。\n` +
+                `• 温馨提示：预览尚未就绪时您还看不到实际效果，建议点「取消」等几秒进度条到 100% 核对好画面后再导出；若已确认排版也可直接点「确定」立即导出。`
+            );
+            if (!proceedWait) return;
+        }
+    }
 
     // ═══ 导出前若任务配置了片段池但尚未执行拼接，自动为所有未拼接行执行拼接 ═══
     if (typeof window.reelsConcatTaskClipPool === 'function') {

@@ -4781,13 +4781,14 @@ function _renderBatchTable() {
                     <!-- ═══ 主高频栏：仅保留「一键听译 / 语音对齐」与保存退出，其余收入高级参数 ═══ -->
                     <div class="rbt-actions" id="rbt-primary-align-bar" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding-bottom:2px;">
                         <span class="rbt-batch-subgroup" style="background:rgba(168,85,247,0.18);border-color:rgba(192,132,252,0.45);color:#e9d5ff;">🎙️ 一键听译 / 对齐</span>
-                        <select id="rbt-align-model" class="rbt-select" title="选择听译/字幕对齐模型（标注各模型适用场景与优点；做唱歌MV有歌词强烈推荐【🎸 音乐MV专享】）" style="width:auto;max-width:290px;height:24px;font-size:11px;padding:0 6px;background:rgba(168,85,247,0.16);border:1px solid rgba(168,85,247,0.45);color:#e9d5ff;font-weight:600;">
-                            <option value="music_mv" ${(localStorage.getItem('rbt_align_model') || 'auto') === 'music_mv' ? 'selected' : ''}>🎸 音乐MV专享 (Groq满血V3+歌词引导+人声提纯 · 唱歌伴奏首选)</option>
+                        <select id="rbt-align-model" class="rbt-select" title="选择听译/字幕对齐模型（默认【🎯 最高准确率优选】，标注各模型适用场景；唱歌MV推荐【🎸 音乐MV专享】）" style="width:auto;max-width:290px;height:24px;font-size:11px;padding:0 6px;background:rgba(168,85,247,0.16);border:1px solid rgba(168,85,247,0.45);color:#e9d5ff;font-weight:600;">
+                            <option value="high_accuracy" ${(localStorage.getItem('rbt_align_model') || 'high_accuracy') === 'high_accuracy' ? 'selected' : ''}>🎯 最高准确率优选 (Groq满血V3 → Gladia → Deepgram · 推荐)</option>
+                            <option value="music_mv" ${localStorage.getItem('rbt_align_model') === 'music_mv' ? 'selected' : ''}>🎸 音乐MV专享 (Groq满血V3+歌词引导+人声提纯 · 唱歌伴奏首选)</option>
                             <option value="groq" ${localStorage.getItem('rbt_align_model') === 'groq' ? 'selected' : ''}>🎵 Groq · Whisper-Large-V3 满血版 (高精度抗BGM · 热词引导)</option>
                             <option value="gladia" ${localStorage.getItem('rbt_align_model') === 'gladia' ? 'selected' : ''}>🎤 Gladia · Whisper增强版 (歌曲/多语种稳健 · 时间戳高精)</option>
                             <option value="deepgram" ${localStorage.getItem('rbt_align_model') === 'deepgram' ? 'selected' : ''}>🎙️ Deepgram · Nova-3 (纯人声口播极速50并发 · 伴奏易吞词)</option>
                             <option value="local_whisper" ${localStorage.getItem('rbt_align_model') === 'local_whisper' ? 'selected' : ''}>💻 本地离线 Whisper (免Key · 自动识别 GPU/CPU int8)</option>
-                            <option value="auto" ${(localStorage.getItem('rbt_align_model') || 'auto') === 'auto' ? 'selected' : ''}>⚙️ 智能自动优选 (视频/盲转优先抗BGM模型)</option>
+                            <option value="auto" ${localStorage.getItem('rbt_align_model') === 'auto' ? 'selected' : ''}>⚙️ 智能自动优选 (视频/盲转优先抗BGM模型)</option>
                         </select>
                         <button class="rbt-btn" id="rbt-align-model-guide-btn" style="padding:2px 7px;font-size:11px;background:rgba(168,85,247,0.12);border:1px solid rgba(168,85,247,0.35);color:#d8b4fe;" title="查看各识别模型优缺点对比与唱歌MV最佳配置说明">💡 模型优点</button>
                         <select id="rbt-align-source" class="rbt-select" style="width:auto;height:24px;font-size:11px;padding:0 4px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);color:#ccc;">
@@ -8773,7 +8774,7 @@ function _bindBatchTableEvents() {
     });
 
     container.querySelector('#rbt-align-model')?.addEventListener('change', (e) => {
-        const val = e.target.value || 'music_mv';
+        const val = e.target.value || 'high_accuracy';
         localStorage.setItem('rbt_align_model', val);
         const subModelEl = document.getElementById('subtitle-align-model');
         if (subModelEl) subModelEl.value = val;
@@ -20206,6 +20207,12 @@ async function _executeDeveloperBatchBuilder(folderPlans, options = {}) {
             const m = row.media;
             if (m.visualFile) {
                 _setTaskSingleBackground(task, m.visualFile.path, { clearBgSrcUrl: true, detectImage: true });
+                if (Array.isArray(m.bgClipPool) && m.bgClipPool.length > 1) {
+                    task.bgMode = 'multi';
+                    task.bgClipPool = [...m.bgClipPool];
+                    task.bgClipActivePool = [];
+                    task.bgClipOrder = m.bgClipOrder || 'sequential';
+                }
                 if (m.audioFile) window.ReelsRenderPlan?.setVoice?.(task, m.audioFile.path);
             } else if (m.audioFile) {
                 window.ReelsRenderPlan?.setVoice?.(task, m.audioFile.path);
@@ -20284,7 +20291,7 @@ async function _executeDeveloperBatchBuilder(folderPlans, options = {}) {
             continue;
         }
         if (existingTab && collisionPolicy === 'replace') {
-            existingTab.materialDir = plan.dirPath || existingTab.materialDir || '';
+            existingTab.materialDir = (Array.isArray(plan.materialDirPaths) && plan.materialDirPaths[0]) || plan.dirPath || existingTab.materialDir || '';
             existingTab.tasks = builtTasks;
             existingTab._libraryDirty = isLive;
             existingTab.lastRefreshTime = new Date().toLocaleTimeString();
@@ -20310,7 +20317,7 @@ async function _executeDeveloperBatchBuilder(folderPlans, options = {}) {
             ...(folderId ? { libraryFolderId: folderId } : {}),
             _isLiveProject: isLive,
             _libraryDirty: isLive,
-            materialDir: plan.dirPath || '',
+            materialDir: (Array.isArray(plan.materialDirPaths) && plan.materialDirPaths[0]) || plan.dirPath || '',
             ...(plan._resolvedSubtitlePreset ? { _subtitlePreset: plan._resolvedSubtitlePreset } : {}),
             ...(plan._resolvedScrollPreset ? { _scrollStylePreset: plan._resolvedScrollPreset } : {}),
             ...(plan._resolvedIntroPreset ? { _introPresetId: plan._resolvedIntroPreset === '__clear__' ? '' : plan._resolvedIntroPreset } : {}),
@@ -20454,7 +20461,7 @@ async function _batchAlignAcrossTabs(targetTabIds = null, opts = {}) {
 }
 window.reelsAlignAllTabs = _batchAlignAcrossTabs;
 
-function _showDeveloperBatchBuilderModal() {
+function _showDeveloperBatchBuilderModal(modalOpts = {}) {
     _applyBatchTableChanges();
     const existing = document.getElementById('rbt-dev-batch-modal');
     if (existing) existing.remove();
@@ -20478,6 +20485,9 @@ function _showDeveloperBatchBuilderModal() {
     const savedStickerMode = localStorage.getItem('rbt_dev_sticker_mode') || 'keep';
     const savedStickerCat = localStorage.getItem('rbt_dev_sticker_cat') || 'ALL';
     const savedStickerFixed = localStorage.getItem('rbt_dev_sticker_fixed') || '';
+    const savedPairMode = localStorage.getItem('rbt_dev_pair_mode') || 'auto_smart';
+    const savedVisStrategy = localStorage.getItem('rbt_dev_vis_strategy') || 'cycle';
+    const savedExtraAudio = localStorage.getItem('rbt_dev_extra_audio') || 'cycle';
 
     const subCategories = (() => {
         try {
@@ -20505,40 +20515,103 @@ function _showDeveloperBatchBuilderModal() {
         return [...set];
     })();
 
-    const folderEntries = []; // Scanned folder packages
+    const folderEntries = []; // Scanned audio / CSV folder packages
+    const materialEntries = []; // Scanned background visual material sets / loose clip packs
     let masterTableState = null; // { name, rows, inspected }
-    const assignedPresetsByDir = new Map(); // dirPath -> { subtitlePreset, scrollPreset, introPreset, stickerKind }
+    let customAiPlanState = null; // { pairMode, customSlots, extraAudioStrategy, visualStrategy, autoAlign, alignSrc, reply }
+    const assignedPresetsByDir = new Map(); // planKey -> { subtitlePreset, scrollPreset, introPreset, stickerKind }
 
     const modal = document.createElement('div');
     modal.id = 'rbt-dev-batch-modal';
     modal.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.8);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;';
 
     modal.innerHTML = `
-        <div style="width:min(1060px,96vw);max-height:92vh;background:#131722;color:#f1f5f9;border:1px solid rgba(56,189,248,0.45);border-radius:14px;box-shadow:0 24px 80px rgba(0,0,0,0.8);display:flex;flex-direction:column;overflow:hidden;">
-            <div style="padding:14px 20px;background:linear-gradient(90deg,rgba(14,165,233,0.18),rgba(99,102,241,0.14));border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <div style="width:min(1180px,97vw);max-height:93vh;background:#131722;color:#f1f5f9;border:1px solid rgba(56,189,248,0.45);border-radius:14px;box-shadow:0 24px 80px rgba(0,0,0,0.8);display:flex;flex-direction:column;overflow:hidden;">
+            <div style="padding:12px 20px;background:linear-gradient(90deg,rgba(14,165,233,0.18),rgba(99,102,241,0.14));border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;gap:12px;">
                 <div style="display:flex;align-items:center;gap:10px;">
                     <span style="font-size:20px;">🛠️</span>
                     <div>
-                        <div style="font-size:15px;font-weight:800;color:#bae6fd;">开发者填表建页（多文件夹 + CSV/总表格查找 → 同名标签页 + 一键对齐字幕）</div>
-                        <div style="font-size:11px;color:#94a3b8;">放入 9 个或任意多个子文件夹，自动按文件夹名字建同名标签页；读取文件夹内 CSV 或总查找表格填入指定列（默认滚动字幕正文），一键完成建表与全标签对齐。</div>
+                        <div style="font-size:15px;font-weight:800;color:#bae6fd;">开发者填表建页（多音频 + 多素材智能匹配 + AI 对话规划 → 一键创建与对齐）</div>
+                        <div style="font-size:11px;color:#94a3b8;">支持放多套音频与多套/散装背景素材自动匹配；可直接打字或🎙️语音告诉 AI 怎么组合（如“3套音频配4套素材”），点一键创建即可。</div>
                     </div>
                 </div>
                 <button id="rbt-dev-close-btn" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.16);color:#cbd5e1;width:30px;height:30px;border-radius:8px;font-size:15px;cursor:pointer;">✕</button>
             </div>
 
-            <div style="padding:16px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;flex:1;">
-                <!-- Step 1: Folders -->
-                <div id="rbt-dev-step1-card" style="background:rgba(255,255,255,0.03);border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:12px 14px;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-                        <div style="font-size:13px;font-weight:700;color:#7dd3fc;">📁 第一步：添加文件夹/音频文件（1 个文件夹 ＝ 1 个同名标签页，支持拖入总目录、多个子文件夹或直接拖入音频/表格文件）</div>
-                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                            <button id="rbt-dev-pick-parent-btn" class="rbt-btn" style="padding:4px 10px;font-size:11px;background:rgba(14,165,233,0.25);border:1px solid rgba(56,189,248,0.55);color:#e0f2fe;font-weight:700;border-radius:6px;cursor:pointer;">📁 选总目录(自动拆出所有子文件夹)</button>
-                            <button id="rbt-dev-pick-dirs-btn" class="rbt-btn" style="padding:4px 10px;font-size:11px;background:rgba(99,102,241,0.22);border:1px solid rgba(129,140,248,0.5);color:#e0e7ff;font-weight:700;border-radius:6px;cursor:pointer;">📂 多选/追加文件夹</button>
-                            <button id="rbt-dev-clear-dirs-btn" class="rbt-btn" style="padding:4px 9px;font-size:11px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;border-radius:6px;cursor:pointer;">清空</button>
+            <div style="padding:14px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;flex:1;">
+                <!-- AI Conversational Smart Planner -->
+                <div id="rbt-dev-ai-card" style="background:linear-gradient(135deg,rgba(99,102,241,0.14),rgba(14,165,233,0.12));border:1px solid rgba(129,140,248,0.45);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:8px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                        <div style="font-size:12.5px;font-weight:800;color:#c7d2fe;">🤖 AI 对话智能规划（听得懂：直接说要几套音频配几套素材、选啥特效、对齐方式，自动生成预演方案）</div>
+                        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                            <button type="button" data-dev-ai-chip="3套音频配4套素材，每套素材都独立建页" style="font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,0.08);border:1px solid rgba(165,180,252,0.35);color:#e0e7ff;cursor:pointer;">✨ 3音配4素(全覆盖4页)</button>
+                            <button type="button" data-dev-ai-chip="3套音频配5套素材，只建3个标签页把素材混配进去" style="font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,0.08);border:1px solid rgba(165,180,252,0.35);color:#e0e7ff;cursor:pointer;">🔀 3音配5素(混进3页)</button>
+                            <button type="button" data-dev-ai-chip="交叉全排列组合全部音频和素材" style="font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,0.08);border:1px solid rgba(165,180,252,0.35);color:#e0e7ff;cursor:pointer;">📊 全排列组合(A×M)</button>
+                            <button type="button" data-dev-ai-chip="AE高级圣诞开场每页随机，T字幕和滚动随机，建完全部对齐字幕" style="font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.45);color:#fde68a;cursor:pointer;">🎬 AE圣诞随机+对齐</button>
                         </div>
                     </div>
-                    <div id="rbt-dev-folder-dropzone" style="border:1.5px dashed rgba(56,189,248,0.45);border-radius:8px;padding:8px 10px;min-height:66px;max-height:175px;overflow-y:auto;background:rgba(0,0,0,0.25);">
-                        <div id="rbt-dev-folder-list" style="font-size:12px;color:#94a3b8;">尚未添加文件夹。可点击上方按钮选总目录/多选文件夹，或把桌面上的 9 个文件夹直接拖进来。</div>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <input id="rbt-dev-ai-prompt" type="text" placeholder="说说你的需求，如：3套音频配4套素材，第4套混音，第1套音频配素材1和2，开场用AE圣诞随机并对齐字幕..." style="flex:1;height:32px;background:#0b1020;border:1px solid rgba(129,140,248,0.45);color:#f8fafc;border-radius:7px;padding:0 10px;font-size:12px;">
+                        <button id="rbt-dev-ai-mic-btn" type="button" style="height:32px;padding:0 12px;border-radius:7px;border:1px solid rgba(244,114,182,0.5);background:rgba(236,72,153,0.16);color:#fbcfe8;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;" title="点击用麦克风直接说话输入需求">🎙️ 语音说</button>
+                        <button id="rbt-dev-ai-run-btn" type="button" style="height:32px;padding:0 14px;border-radius:7px;border:1px solid rgba(99,102,241,0.75);background:linear-gradient(135deg,#4f46e5,#0284c7);color:#fff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">✨ 智能规划</button>
+                    </div>
+                    <div id="rbt-dev-ai-result" style="display:none;background:rgba(15,23,42,0.82);border:1px solid rgba(56,189,248,0.38);border-radius:8px;padding:8px 11px;font-size:11.5px;line-height:1.55;color:#e2e8f0;">
+                        <div id="rbt-dev-ai-reply-text" style="white-space:pre-line;"></div>
+                        <div style="display:flex;gap:8px;margin-top:7px;flex-wrap:wrap;align-items:center;">
+                            <button id="rbt-dev-ai-exec-btn" type="button" style="padding:4px 12px;font-size:11px;border-radius:6px;border:1px solid rgba(74,222,128,0.75);background:linear-gradient(135deg,#059669,#0284c7);color:#fff;font-weight:800;cursor:pointer;">⚡ 按规划一键创建</button>
+                            <button id="rbt-dev-ai-reset-btn" type="button" style="padding:4px 10px;font-size:11px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#cbd5e1;cursor:pointer;">↩️ 恢复自动配对</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 1A & Step 1B Grid: Audio Folders + Matching Background Material Sets -->
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                    <!-- Step 1A: Audio / CSV Folders -->
+                    <div id="rbt-dev-step1-card" style="background:rgba(255,255,255,0.03);border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:7px;">
+                            <div style="font-size:12.5px;font-weight:700;color:#7dd3fc;">📁 第一步-A：音频 / 文案文件夹组（如 3 套音频）</div>
+                            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                                <button id="rbt-dev-pick-parent-btn" class="rbt-btn" style="padding:3px 8px;font-size:11px;background:rgba(14,165,233,0.25);border:1px solid rgba(56,189,248,0.55);color:#e0f2fe;font-weight:700;border-radius:6px;cursor:pointer;">📁 选总目录(自动拆出所有子文件夹)</button>
+                                <button id="rbt-dev-pick-dirs-btn" class="rbt-btn" style="padding:3px 8px;font-size:11px;background:rgba(99,102,241,0.22);border:1px solid rgba(129,140,248,0.5);color:#e0e7ff;font-weight:700;border-radius:6px;cursor:pointer;">📂 多选/追加文件夹</button>
+                                <button id="rbt-dev-clear-dirs-btn" class="rbt-btn" style="padding:3px 7px;font-size:11px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;border-radius:6px;cursor:pointer;">清空</button>
+                            </div>
+                        </div>
+                        <div id="rbt-dev-folder-dropzone" style="border:1.5px dashed rgba(56,189,248,0.45);border-radius:8px;padding:7px 9px;min-height:76px;max-height:150px;overflow-y:auto;background:rgba(0,0,0,0.25);flex:1;">
+                            <div id="rbt-dev-folder-list" style="font-size:11.5px;color:#94a3b8;">尚未添加音频文件夹。可点上方按钮选总目录/多选，或直接把音频/CSV文件夹拖到这里。</div>
+                        </div>
+                    </div>
+
+                    <!-- Step 1B: Matching Visual Background Materials -->
+                    <div id="rbt-dev-mat-step1-card" style="background:rgba(255,255,255,0.03);border:1px solid rgba(16,185,129,0.32);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:7px;">
+                            <div style="font-size:12.5px;font-weight:700;color:#6ee7b7;">🎬 第一步-B：匹配背景素材（放 4/5 套或几个视频/图都可）</div>
+                            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                                <button id="rbt-dev-mat-pick-parent-btn" class="rbt-btn" style="padding:3px 8px;font-size:11px;background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.55);color:#d1fae5;font-weight:700;border-radius:6px;cursor:pointer;">🎬 选素材总目录(拆子目录)</button>
+                                <button id="rbt-dev-mat-pick-dirs-btn" class="rbt-btn" style="padding:3px 8px;font-size:11px;background:rgba(14,165,233,0.18);border:1px solid rgba(56,189,248,0.45);color:#e0f2fe;font-weight:700;border-radius:6px;cursor:pointer;">📂 多选素材目录</button>
+                                <button id="rbt-dev-mat-pick-files-btn" class="rbt-btn" style="padding:3px 8px;font-size:11px;background:rgba(245,158,11,0.18);border:1px solid rgba(251,191,36,0.45);color:#fde68a;font-weight:700;border-radius:6px;cursor:pointer;">🎞️ 选散装视频/图</button>
+                                <button id="rbt-dev-mat-clear-btn" class="rbt-btn" style="padding:3px 7px;font-size:11px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;border-radius:6px;cursor:pointer;">清空</button>
+                            </div>
+                        </div>
+                        <div id="rbt-dev-mat-dropzone" style="border:1.5px dashed rgba(52,211,153,0.45);border-radius:8px;padding:7px 9px;min-height:56px;max-height:112px;overflow-y:auto;background:rgba(0,0,0,0.25);">
+                            <div id="rbt-dev-mat-list" style="font-size:11.5px;color:#94a3b8;">可选：把 4/5 套素材文件夹或几个散装视频/图片直接拖进来，会自动匹配给左侧每条音频/文案。</div>
+                        </div>
+                        <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center;font-size:10.5px;">
+                            <select id="rbt-dev-pair-mode" style="height:24px;flex:1;min-width:160px;background:#0f172a;border:1px solid rgba(52,211,153,0.45);color:#d1fae5;border-radius:5px;padding:0 6px;">
+                                <option value="auto_smart" ${savedPairMode === 'auto_smart' ? 'selected' : ''}>🧠 智能全覆盖(素材多则自动加页，1套全共享)</option>
+                                <option value="fit_audio_tabs" ${savedPairMode === 'fit_audio_tabs' ? 'selected' : ''}>📑 只建音频页数(多余素材均匀混入)</option>
+                                <option value="cartesian_all" ${savedPairMode === 'cartesian_all' ? 'selected' : ''}>🔀 全排列交叉组合(A×M)</option>
+                                <option value="custom_ai" ${savedPairMode === 'custom_ai' ? 'selected' : ''}>✨ 按 AI 对话点名配对</option>
+                            </select>
+                            <select id="rbt-dev-vis-strategy" style="height:24px;background:#0f172a;border:1px solid rgba(255,255,255,0.16);color:#e2e8f0;border-radius:5px;padding:0 6px;">
+                                <option value="cycle" ${savedVisStrategy === 'cycle' ? 'selected' : ''}>素材顺序循环</option>
+                                <option value="interleave" ${savedVisStrategy === 'interleave' ? 'selected' : ''}>多套素材穿插</option>
+                                <option value="shuffle" ${savedVisStrategy === 'shuffle' ? 'selected' : ''}>打乱随机配图</option>
+                            </select>
+                            <select id="rbt-dev-extra-audio" style="height:24px;background:#0f172a;border:1px solid rgba(255,255,255,0.16);color:#fde68a;border-radius:5px;padding:0 6px;" title="当素材套数 > 音频套数且自动加页时，多余页的音频来源">
+                                <option value="cycle" ${savedExtraAudio === 'cycle' ? 'selected' : ''}>多余页顺序复用音频</option>
+                                <option value="mix_voices" ${savedExtraAudio === 'mix_voices' ? 'selected' : ''}>多余页多音色混音</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
@@ -20723,6 +20796,17 @@ function _showDeveloperBatchBuilderModal() {
     document.body.appendChild(modal);
 
     const folderListEl = modal.querySelector('#rbt-dev-folder-list');
+    const matListEl = modal.querySelector('#rbt-dev-mat-list');
+    const pairModeEl = modal.querySelector('#rbt-dev-pair-mode');
+    const visStrategyEl = modal.querySelector('#rbt-dev-vis-strategy');
+    const extraAudioEl = modal.querySelector('#rbt-dev-extra-audio');
+    const aiPromptEl = modal.querySelector('#rbt-dev-ai-prompt');
+    const aiMicBtn = modal.querySelector('#rbt-dev-ai-mic-btn');
+    const aiRunBtn = modal.querySelector('#rbt-dev-ai-run-btn');
+    const aiResultBoxEl = modal.querySelector('#rbt-dev-ai-result');
+    const aiReplyTextEl = modal.querySelector('#rbt-dev-ai-reply-text');
+    const aiExecBtn = modal.querySelector('#rbt-dev-ai-exec-btn');
+    const aiResetBtn = modal.querySelector('#rbt-dev-ai-reset-btn');
     const previewSummaryEl = modal.querySelector('#rbt-dev-preview-summary');
     const previewTableEl = modal.querySelector('#rbt-dev-preview-table');
     const masterStatusEl = modal.querySelector('#rbt-dev-master-status');
@@ -20758,7 +20842,21 @@ function _showDeveloperBatchBuilderModal() {
     const createOnlyBtn = modal.querySelector('#rbt-dev-create-only-btn');
     const createAlignBtn = modal.querySelector('#rbt-dev-create-align-btn');
 
+    let aiMicRecorder = null;
+    let aiMicStream = null;
+    let aiMicCancelled = false;
+    const stopAiMicStream = () => {
+        try { aiMicStream?.getTracks?.().forEach(tr => tr.stop()); } catch (_) {}
+        aiMicStream = null;
+        aiMicRecorder = null;
+    };
+
     const closeModal = () => {
+        aiMicCancelled = true;
+        try {
+            if (aiMicRecorder && aiMicRecorder.state !== 'inactive') aiMicRecorder.stop();
+        } catch (_) {}
+        stopAiMicStream();
         if (modal.parentNode) modal.parentNode.removeChild(modal);
     };
 
@@ -20778,9 +20876,63 @@ function _showDeveloperBatchBuilderModal() {
                 || stickerModeEl?.value === 'random_per_tab';
             rerollBtn.style.display = showReroll ? 'inline-block' : 'none';
         }
+        if (extraAudioEl) {
+            extraAudioEl.style.display = (pairModeEl?.value === 'auto_smart' || !pairModeEl?.value) ? 'inline-block' : 'none';
+        }
     };
 
-    const ensureFolderAssignedPresets = (forceReroll = false) => {
+    const composeBasePlans = () => {
+        const masterInsp = masterTableState?.inspected || null;
+        const combinedFolderNames = [
+            ...folderEntries.map(f => f.folderName),
+            ...materialEntries.map(m => m.folderName),
+        ];
+        const folderNamesNorm = new Set(combinedFolderNames.map(_normalizeDevLookupKey));
+        const kColTest = masterInsp
+            ? (keyColEl.value === 'auto' || !keyColEl.value ? masterInsp.suggestedKeyCol : (keyColEl.value === 'none' ? -1 : parseInt(keyColEl.value, 10)))
+            : -1;
+        const masterHasAnyFolderMatch = Boolean(masterInsp && kColTest >= 0 && Array.isArray(masterInsp.dataRows) && masterInsp.dataRows.some(r => {
+            const c = _normalizeDevLookupKey(r[kColTest]);
+            const b = _normalizeDevLookupKey(_getPathBaseName(r[kColTest] || ''));
+            return folderNamesNorm.has(c) || folderNamesNorm.has(b);
+        }));
+        const opts = {
+            sourceMode: sourceModeEl.value,
+            masterInspected: masterInsp,
+            masterKeyCol: keyColEl.value,
+            masterFileCol: fileColEl.value,
+            masterTextCol: textColEl.value,
+            masterTitleCol: titleColEl.value,
+            masterHasAnyFolderMatch,
+            allowSharedFallback: true,
+            fillCycle: cycleEl.checked,
+            extraCopyRows: extraEl.checked,
+        };
+        const plannerApi = window.ReelsDevBatchPlanner;
+        if (plannerApi && typeof plannerApi.composeDevAudioMaterialPlans === 'function') {
+            return plannerApi.composeDevAudioMaterialPlans(
+                folderEntries,
+                materialEntries,
+                _resolveDeveloperFolderPlan,
+                opts,
+                {
+                    pairMode: pairModeEl?.value || 'auto_smart',
+                    visualStrategy: visStrategyEl?.value || 'cycle',
+                    extraAudioStrategy: extraAudioEl?.value || 'cycle',
+                    customSlots: customAiPlanState?.customSlots || [],
+                }
+            );
+        }
+        return folderEntries.map((f, idx) => ({
+            ..._resolveDeveloperFolderPlan(f, opts),
+            planKey: f.dirPath || `audio::${idx}`,
+            audioSourceLabel: f.folderName,
+            materialLabel: '同目录',
+            materialDirPaths: [],
+        }));
+    };
+
+    const ensureFolderAssignedPresets = (forceReroll = false, precomposedPlans = null) => {
         const subMode = subModeEl?.value || 'keep';
         const scrollMode = scrollModeEl?.value || 'keep';
         const introMode = introModeEl?.value || 'keep';
@@ -20789,20 +20941,25 @@ function _showDeveloperBatchBuilderModal() {
         const scrollPool = scrollMode === 'random_per_tab' ? _getPresetCandidatePool('scroll', scrollCatEl?.value || 'ALL') : [];
         const introPool = introMode === 'random_per_tab' ? _getPresetCandidatePool('intro', introCatEl?.value || 'ALL') : [];
         const stickerPool = stickerMode === 'random_per_tab' ? _getPresetCandidatePool('sticker', stickerCatEl?.value || 'ALL') : [];
+        const targetItems = Array.isArray(precomposedPlans) && precomposedPlans.length > 0
+            ? precomposedPlans
+            : composeBasePlans();
         const usedSub = new Set();
         const usedScroll = new Set();
         const usedIntro = new Set();
         const usedSticker = new Set();
-        for (const f of folderEntries) {
-            const rec = assignedPresetsByDir.get(f.dirPath);
+        for (const p of targetItems) {
+            const pKey = p.planKey || p.dirPath || p.folderName;
+            const rec = assignedPresetsByDir.get(pKey);
             if (!rec) continue;
             if (!(forceReroll && subMode === 'random_per_tab') && rec.subtitlePreset) usedSub.add(rec.subtitlePreset);
             if (!(forceReroll && scrollMode === 'random_per_tab') && rec.scrollPreset) usedScroll.add(rec.scrollPreset);
             if (!(forceReroll && introMode === 'random_per_tab') && rec.introPreset && rec.introPreset !== '__clear__') usedIntro.add(rec.introPreset);
             if (!(forceReroll && stickerMode === 'random_per_tab') && rec.stickerKind && rec.stickerKind !== '__clear__') usedSticker.add(rec.stickerKind);
         }
-        for (const f of folderEntries) {
-            const saved = assignedPresetsByDir.get(f.dirPath) || {};
+        for (const p of targetItems) {
+            const pKey = p.planKey || p.dirPath || p.folderName;
+            const saved = assignedPresetsByDir.get(pKey) || {};
             const keepCustomSub = Boolean(saved.subCustomEdited && !(forceReroll && subMode === 'random_per_tab'));
             let nextSub = '';
             if (keepCustomSub) nextSub = saved.subtitlePreset || '';
@@ -20841,7 +20998,7 @@ function _showDeveloperBatchBuilderModal() {
                     ? saved.stickerKind
                     : (_pickDistinctRandomPreset(stickerPool, usedSticker)?.key || '');
             }
-            assignedPresetsByDir.set(f.dirPath, {
+            assignedPresetsByDir.set(pKey, {
                 subtitlePreset: nextSub,
                 scrollPreset: nextScroll,
                 introPreset: nextIntro,
@@ -20855,37 +21012,19 @@ function _showDeveloperBatchBuilderModal() {
     };
 
     const getCurrentPlans = () => {
-        ensureFolderAssignedPresets(false);
-        const masterInsp = masterTableState?.inspected || null;
-        const folderNamesNorm = new Set(folderEntries.map(f => _normalizeDevLookupKey(f.folderName)));
-        const kColTest = masterInsp
-            ? (keyColEl.value === 'auto' || !keyColEl.value ? masterInsp.suggestedKeyCol : (keyColEl.value === 'none' ? -1 : parseInt(keyColEl.value, 10)))
-            : -1;
-        const masterHasAnyFolderMatch = Boolean(masterInsp && kColTest >= 0 && Array.isArray(masterInsp.dataRows) && masterInsp.dataRows.some(r => {
-            const c = _normalizeDevLookupKey(r[kColTest]);
-            const b = _normalizeDevLookupKey(_getPathBaseName(r[kColTest] || ''));
-            return folderNamesNorm.has(c) || folderNamesNorm.has(b);
-        }));
-        const opts = {
-            sourceMode: sourceModeEl.value,
-            masterInspected: masterInsp,
-            masterKeyCol: keyColEl.value,
-            masterFileCol: fileColEl.value,
-            masterTextCol: textColEl.value,
-            masterTitleCol: titleColEl.value,
-            masterHasAnyFolderMatch,
-            allowSharedFallback: true,
-            fillCycle: cycleEl.checked,
-            extraCopyRows: extraEl.checked,
-        };
-        return folderEntries.map(f => {
-            const plan = _resolveDeveloperFolderPlan(f, opts);
-            const assigned = assignedPresetsByDir.get(f.dirPath) || {};
-            plan.subtitlePreset = assigned.subtitlePreset || '';
-            plan.scrollPreset = assigned.scrollPreset || '';
-            plan.introPreset = assigned.introPreset || '';
-            plan.stickerKind = assigned.stickerKind || '';
-            return plan;
+        const basePlans = composeBasePlans();
+        ensureFolderAssignedPresets(false, basePlans);
+        return basePlans.map(plan => {
+            const pKey = plan.planKey || plan.dirPath || plan.folderName;
+            const assigned = assignedPresetsByDir.get(pKey) || {};
+            return {
+                ...plan,
+                planKey: pKey,
+                subtitlePreset: assigned.subtitlePreset || plan.subtitlePreset || '',
+                scrollPreset: assigned.scrollPreset || plan.scrollPreset || '',
+                introPreset: assigned.introPreset || plan.introPreset || '',
+                stickerKind: assigned.stickerKind || plan.stickerKind || '',
+            };
         });
     };
 
@@ -20897,8 +21036,11 @@ function _showDeveloperBatchBuilderModal() {
             titleColEl.innerHTML = '<option value="none">不单独填标题列</option>';
             return;
         }
-        const folderNames = folderEntries.map(f => f.folderName);
-        const mediaBases = folderEntries.flatMap(f => f.mediaItems.map(m => m.baseName));
+        const folderNames = [...folderEntries.map(f => f.folderName), ...materialEntries.map(m => m.folderName)];
+        const mediaBases = [
+            ...folderEntries.flatMap(f => f.mediaItems.map(m => m.baseName)),
+            ...materialEntries.flatMap(m => (m.visualFiles || []).map(v => _baseFileName(v.name || ''))),
+        ];
         const inspected = _inspectDevSpreadsheet(masterTableState.rows, folderNames, mediaBases);
         masterTableState.inspected = inspected;
 
@@ -20919,43 +21061,75 @@ function _showDeveloperBatchBuilderModal() {
     };
 
     const refreshPreview = () => {
+        const hasAudioInList = folderEntries.some(f => (f.mediaItems || []).some(m => m && m.audioFile));
+
         if (folderEntries.length === 0) {
-            folderListEl.innerHTML = '尚未添加文件夹。可点击上方按钮选总目录/多选文件夹，或把桌面上的 9 个文件夹直接拖进来。';
-            previewSummaryEl.textContent = '📋 建页预演清单（添加文件夹后自动匹配展示）';
+            folderListEl.innerHTML = '尚未添加音频文件夹。可点上方按钮选总目录/多选，或直接把音频/CSV文件夹拖到这里。';
+        } else {
+            folderListEl.innerHTML = folderEntries.map((f, idx) => {
+                const vCnt = (f.mediaItems || []).filter(m => m && m.visualFile).length;
+                const aCnt = (f.mediaItems || []).filter(m => m && m.audioFile).length;
+                const mediaBadge = vCnt > 0 && aCnt > 0
+                    ? `${vCnt}🎬+${aCnt}🎵`
+                    : (aCnt > 0 ? `${aCnt}🎵音频` : (vCnt > 0 ? `${vCnt}🎬视频` : `${f.mediaItems.length}素材`));
+                const moveToMatBtn = (vCnt > 0 && aCnt === 0 && f.csvFiles.length === 0 && hasAudioInList)
+                    ? `<button data-dev-to-mat="${idx}" style="background:rgba(16,185,129,0.2);border:1px solid rgba(52,211,153,0.45);color:#6ee7b7;border-radius:4px;padding:1px 6px;cursor:pointer;font-size:10px;white-space:nowrap;" title="把此纯视频/图片文件夹移入右侧背景素材组自动匹配给音频">➡️转作素材</button>`
+                    : '';
+                return `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px;border-bottom:1px solid rgba(255,255,255,0.06);">
+                    <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;">
+                        <span style="color:#38bdf8;font-weight:700;">${idx + 1}.</span>
+                        <span style="color:#f8fafc;font-weight:700;white-space:nowrap;">${_escHtml(f.folderName)}</span>
+                        <span style="color:#64748b;font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${_escHtml(f.dirPath)}">${_escHtml(f.dirPath)}</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                        <span style="font-size:10px;color:${f.mediaItems.length > 0 ? '#86efac' : '#94a3b8'};">${mediaBadge} / ${f.csvFiles.length}CSV</span>
+                        ${moveToMatBtn}
+                        <button data-dev-up="${idx}" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:10px;">↑</button>
+                        <button data-dev-down="${idx}" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:10px;">↓</button>
+                        <button data-dev-rm="${idx}" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:10px;">✕</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        if (matListEl) {
+            if (materialEntries.length === 0) {
+                matListEl.innerHTML = '可选：把 4/5 套素材文件夹或几个散装视频/图片直接拖进来，会自动匹配给左侧每条音频/文案。';
+            } else {
+                matListEl.innerHTML = materialEntries.map((m, idx) => `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px;border-bottom:1px solid rgba(255,255,255,0.06);">
+                        <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;">
+                            <span style="color:#34d399;font-weight:700;">M${idx + 1}.</span>
+                            <span style="color:#f8fafc;font-weight:700;white-space:nowrap;">${_escHtml(m.folderName)}</span>
+                            <span style="color:#64748b;font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${_escHtml(m.dirPath)}">${_escHtml(m.dirPath)}</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                            <span style="font-size:10px;color:#6ee7b7;">${m.visualFiles.length}🎬视频/图</span>
+                            <button data-dev-mat-up="${idx}" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:10px;">↑</button>
+                            <button data-dev-mat-down="${idx}" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:10px;">↓</button>
+                            <button data-dev-mat-rm="${idx}" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:10px;">✕</button>
+                        </div>
+                    </div>`).join('');
+            }
+        }
+
+        if (folderEntries.length === 0 && materialEntries.length === 0) {
+            previewSummaryEl.textContent = '📋 建页预演清单（添加文件夹或素材后自动匹配展示）';
             previewTableEl.innerHTML = '';
             createOnlyBtn.textContent = '✅ 一键创建标签页并填表';
             createAlignBtn.textContent = '⚡ 一键创建 + 全部对齐字幕';
             return;
         }
 
-        folderListEl.innerHTML = folderEntries.map((f, idx) => {
-            const vCnt = (f.mediaItems || []).filter(m => m && m.visualFile).length;
-            const aCnt = (f.mediaItems || []).filter(m => m && m.audioFile).length;
-            const mediaBadge = vCnt > 0 && aCnt > 0
-                ? `${vCnt}🎬+${aCnt}🎵`
-                : (aCnt > 0 ? `${aCnt}🎵音频` : (vCnt > 0 ? `${vCnt}🎬视频` : `${f.mediaItems.length}素材`));
-            return `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px;border-bottom:1px solid rgba(255,255,255,0.06);">
-                <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
-                    <span style="color:#38bdf8;font-weight:700;">${idx + 1}.</span>
-                    <span style="color:#f8fafc;font-weight:700;white-space:nowrap;">${_escHtml(f.folderName)}</span>
-                    <span style="color:#64748b;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${_escHtml(f.dirPath)}">${_escHtml(f.dirPath)}</span>
-                </div>
-                <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-                    <span style="font-size:10px;color:${f.mediaItems.length > 0 ? '#86efac' : '#94a3b8'};">${mediaBadge} / ${f.csvFiles.length}个CSV</span>
-                    <button data-dev-up="${idx}" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:10px;">↑</button>
-                    <button data-dev-down="${idx}" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:10px;">↓</button>
-                    <button data-dev-rm="${idx}" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;border-radius:4px;padding:1px 5px;cursor:pointer;font-size:10px;">✕</button>
-                </div>
-            </div>
-        `;
-        }).join('');
-
         const plans = getCurrentPlans();
         const totalRows = plans.reduce((s, p) => s + p.plannedRows.length, 0);
         const totalFilled = plans.reduce((s, p) => s + p.filledCount, 0);
         const targetLabel = targetColEl.options[targetColEl.selectedIndex]?.textContent?.split('（')[0] || targetColEl.value;
-        previewSummaryEl.textContent = `📋 预演结果：将建立 ${plans.length} 个同名标签页 · 共 ${totalRows} 条任务（已匹配填入「${targetLabel}」 ${totalFilled} 行）`;
+        const pairHint = materialEntries.length > 0
+            ? `（已配对 ${folderEntries.length} 套音频 × ${materialEntries.length} 套素材）`
+            : '';
+        previewSummaryEl.textContent = `📋 预演结果：将建立 ${plans.length} 个标签页${pairHint} · 共 ${totalRows} 条任务（已匹配填入「${targetLabel}」 ${totalFilled} 行）`;
         createOnlyBtn.textContent = `✅ 一键创建 ${plans.length} 个标签页并填表`;
         createAlignBtn.textContent = `⚡ 一键创建 ${plans.length} 个标签页 + 全部对齐字幕`;
 
@@ -20963,37 +21137,41 @@ function _showDeveloperBatchBuilderModal() {
             <table style="width:100%;border-collapse:collapse;">
                 <thead>
                     <tr style="background:rgba(255,255,255,0.06);color:#94a3b8;text-align:left;">
-                        <th style="padding:5px 8px;">#</th>
-                        <th style="padding:5px 8px;">新建标签页名（＝文件夹名）</th>
-                        <th style="padding:5px 8px;">媒体</th>
-                        <th style="padding:5px 8px;">文案源</th>
-                        <th style="padding:5px 8px;">「${_escHtml(targetLabel)}」</th>
-                        <th style="padding:5px 8px;">T字幕预设 (可点改)</th>
-                        <th style="padding:5px 8px;">滚动预设 (可点改)</th>
-                        <th style="padding:5px 8px;">🎬 开场效果 (可改)</th>
-                        <th style="padding:5px 8px;">🎄 小图标 (可改)</th>
-                        <th style="padding:5px 8px;">首行文案预览</th>
+                        <th style="padding:5px 6px;">#</th>
+                        <th style="padding:5px 6px;">新建标签页名</th>
+                        <th style="padding:5px 6px;">音频 × 背景素材配对</th>
+                        <th style="padding:5px 6px;">媒体</th>
+                        <th style="padding:5px 6px;">文案源</th>
+                        <th style="padding:5px 6px;">「${_escHtml(targetLabel)}」</th>
+                        <th style="padding:5px 6px;">T字幕 (改)</th>
+                        <th style="padding:5px 6px;">滚动 (改)</th>
+                        <th style="padding:5px 6px;">🎬 开场 (改)</th>
+                        <th style="padding:5px 6px;">🎄 图标 (改)</th>
+                        <th style="padding:5px 6px;">首行文案</th>
                     </tr>
                 </thead>
                 <tbody>
                     ${plans.map((p, idx) => {
+                        const pKeyAttr = _escHtml(p.planKey || p.dirPath || String(idx));
                         const scrollLabel = p.scrollPreset ? (_resolveScrollStylePresetForBatch(p.scrollPreset)?.name || p.scrollPreset) : '模板默认';
                         const subLabel = p.subtitlePreset || '模板默认';
                         const mediaLabel = p.visualCount > 0 && p.audioCount > 0
                             ? `${p.visualCount}🎬+${p.audioCount}🎵`
                             : (p.audioCount > 0 ? `${p.audioCount}🎵` : (p.visualCount > 0 ? `${p.visualCount}🎬` : `${p.mediaCount}`));
+                        const pairText = `${p.audioSourceLabel || p.folderName} → ${p.materialLabel || '同目录'}`;
                         return `
                         <tr style="border-top:1px solid rgba(255,255,255,0.05);">
-                            <td style="padding:5px 8px;color:#64748b;">${idx + 1}</td>
-                            <td style="padding:5px 8px;color:#7dd3fc;font-weight:700;">${_escHtml(p.folderName)}</td>
-                            <td style="padding:5px 8px;color:${p.mediaCount > 0 ? '#a7f3d0' : '#94a3b8'};font-weight:600;">${mediaLabel}</td>
-                            <td style="padding:5px 8px;color:${p.copyCount > 0 ? '#86efac' : '#fbbf24'};">${_escHtml(p.sourceLabel)}</td>
-                            <td style="padding:5px 8px;font-weight:700;color:${p.filledCount > 0 ? '#a7f3d0' : '#94a3b8'};">${p.filledCount}/${p.plannedRows.length}</td>
-                            <td style="padding:4px 6px;"><button type="button" data-dev-pick-sub="${idx}" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(168,85,247,0.12);border:1px solid rgba(192,132,252,0.35);color:${p.subtitlePreset ? '#e9d5ff' : '#94a3b8'};border-radius:4px;padding:2px 6px;font-size:10.5px;cursor:pointer;" title="${_escHtml(subLabel)}">${_escHtml(subLabel)}</button></td>
-                            <td style="padding:4px 6px;"><button type="button" data-dev-pick-scroll="${idx}" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(14,165,233,0.12);border:1px solid rgba(56,189,248,0.35);color:${p.scrollPreset ? '#bae6fd' : '#94a3b8'};border-radius:4px;padding:2px 6px;font-size:10.5px;cursor:pointer;" title="${_escHtml(scrollLabel)}">${_escHtml(scrollLabel)}</button></td>
-                            <td style="padding:4px 6px;"><select data-dev-pick-intro="${idx}" style="max-width:128px;height:22px;background:#0f172a;border:1px solid rgba(251,191,36,0.38);color:${p.introPreset && p.introPreset !== '__clear__' ? '#fde68a' : '#94a3b8'};border-radius:4px;font-size:10.5px;padding:0 4px;"><option value="" ${!p.introPreset ? 'selected' : ''}>模板默认</option><option value="__clear__" ${p.introPreset === '__clear__' ? 'selected' : ''}>🚫 无开场</option>${_renderIntroPresetOptions(p.introPreset === '__clear__' ? '' : p.introPreset)}</select></td>
-                            <td style="padding:4px 6px;"><select data-dev-pick-sticker="${idx}" style="max-width:128px;height:22px;background:#0f172a;border:1px solid rgba(74,222,128,0.38);color:${p.stickerKind && p.stickerKind !== '__clear__' ? '#86efac' : '#94a3b8'};border-radius:4px;font-size:10.5px;padding:0 4px;"><option value="" ${!p.stickerKind ? 'selected' : ''}>模板默认</option><option value="__clear__" ${p.stickerKind === '__clear__' ? 'selected' : ''}>🚫 无图标</option>${_renderStickerChoiceOptions(p.stickerKind === '__clear__' ? '' : p.stickerKind)}</select></td>
-                            <td style="padding:5px 8px;color:#94a3b8;max-width:165px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_escHtml(p.firstSnippet || '—')}</td>
+                            <td style="padding:5px 6px;color:#64748b;">${idx + 1}</td>
+                            <td style="padding:5px 6px;color:#7dd3fc;font-weight:700;max-width:155px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${_escHtml(p.folderName)}">${_escHtml(p.folderName)}</td>
+                            <td style="padding:5px 6px;color:#6ee7b7;font-size:10.5px;max-width:185px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${_escHtml(pairText)}">${_escHtml(pairText)}</td>
+                            <td style="padding:5px 6px;color:${p.mediaCount > 0 ? '#a7f3d0' : '#94a3b8'};font-weight:600;white-space:nowrap;">${mediaLabel}</td>
+                            <td style="padding:5px 6px;color:${p.copyCount > 0 ? '#86efac' : '#fbbf24'};white-space:nowrap;">${_escHtml(p.sourceLabel)}</td>
+                            <td style="padding:5px 6px;font-weight:700;color:${p.filledCount > 0 ? '#a7f3d0' : '#94a3b8'};white-space:nowrap;">${p.filledCount}/${p.plannedRows.length}</td>
+                            <td style="padding:4px 5px;"><button type="button" data-dev-pick-sub="${idx}" data-dev-row-key="${pKeyAttr}" style="max-width:105px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(168,85,247,0.12);border:1px solid rgba(192,132,252,0.35);color:${p.subtitlePreset ? '#e9d5ff' : '#94a3b8'};border-radius:4px;padding:2px 6px;font-size:10.5px;cursor:pointer;" title="${_escHtml(subLabel)}">${_escHtml(subLabel)}</button></td>
+                            <td style="padding:4px 5px;"><button type="button" data-dev-pick-scroll="${idx}" data-dev-row-key="${pKeyAttr}" style="max-width:105px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(14,165,233,0.12);border:1px solid rgba(56,189,248,0.35);color:${p.scrollPreset ? '#bae6fd' : '#94a3b8'};border-radius:4px;padding:2px 6px;font-size:10.5px;cursor:pointer;" title="${_escHtml(scrollLabel)}">${_escHtml(scrollLabel)}</button></td>
+                            <td style="padding:4px 5px;"><select data-dev-pick-intro="${idx}" data-dev-row-key="${pKeyAttr}" style="max-width:118px;height:22px;background:#0f172a;border:1px solid rgba(251,191,36,0.38);color:${p.introPreset && p.introPreset !== '__clear__' ? '#fde68a' : '#94a3b8'};border-radius:4px;font-size:10.5px;padding:0 4px;"><option value="" ${!p.introPreset ? 'selected' : ''}>模板默认</option><option value="__clear__" ${p.introPreset === '__clear__' ? 'selected' : ''}>🚫 无开场</option>${_renderIntroPresetOptions(p.introPreset === '__clear__' ? '' : p.introPreset)}</select></td>
+                            <td style="padding:4px 5px;"><select data-dev-pick-sticker="${idx}" data-dev-row-key="${pKeyAttr}" style="max-width:118px;height:22px;background:#0f172a;border:1px solid rgba(74,222,128,0.38);color:${p.stickerKind && p.stickerKind !== '__clear__' ? '#86efac' : '#94a3b8'};border-radius:4px;font-size:10.5px;padding:0 4px;"><option value="" ${!p.stickerKind ? 'selected' : ''}>模板默认</option><option value="__clear__" ${p.stickerKind === '__clear__' ? 'selected' : ''}>🚫 无图标</option>${_renderStickerChoiceOptions(p.stickerKind === '__clear__' ? '' : p.stickerKind)}</select></td>
+                            <td style="padding:5px 6px;color:#94a3b8;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_escHtml(p.firstSnippet || '—')}</td>
                         </tr>`;
                     }).join('')}
                 </tbody>
@@ -21007,8 +21185,11 @@ function _showDeveloperBatchBuilderModal() {
             masterStatusEl.textContent = '未检测到有效表格行';
             masterStatusEl.style.color = '#fbbf24';
         } else {
-            const folderNames = folderEntries.map(f => f.folderName);
-            const mediaBases = folderEntries.flatMap(f => f.mediaItems.map(m => m.baseName));
+            const folderNames = [...folderEntries.map(f => f.folderName), ...materialEntries.map(m => m.folderName)];
+            const mediaBases = [
+                ...folderEntries.flatMap(f => f.mediaItems.map(m => m.baseName)),
+                ...materialEntries.flatMap(m => (m.visualFiles || []).map(v => _baseFileName(v.name || ''))),
+            ];
             const inspected = _inspectDevSpreadsheet(rows, folderNames, mediaBases);
             masterTableState = { name, rows, inspected };
             masterStatusEl.textContent = `✅ ${name}：共 ${inspected.dataRows.length} 行 × ${inspected.colCount} 列`;
@@ -21167,6 +21348,21 @@ function _showDeveloperBatchBuilderModal() {
     };
 
     folderListEl.addEventListener('click', (e) => {
+        const toMat = e.target.closest('[data-dev-to-mat]');
+        if (toMat) {
+            const idx = parseInt(toMat.dataset.devToMat, 10);
+            const f = folderEntries[idx];
+            if (f) {
+                const visuals = (f.mediaItems || []).map(m => m.visualFile).filter(Boolean);
+                if (visuals.length > 0 && !materialEntries.some(m => m.dirPath === f.dirPath)) {
+                    materialEntries.push({ dirPath: f.dirPath, folderName: f.folderName, visualFiles: visuals, csvFiles: [] });
+                }
+                folderEntries.splice(idx, 1);
+                refreshColumnDropdowns();
+                refreshPreview();
+            }
+            return;
+        }
         const up = e.target.closest('[data-dev-up]');
         if (up) {
             const idx = parseInt(up.dataset.devUp, 10);
@@ -21192,6 +21388,472 @@ function _showDeveloperBatchBuilderModal() {
                 folderEntries.splice(idx, 1);
                 refreshColumnDropdowns();
                 refreshPreview();
+            }
+        }
+    });
+
+    const _collectDevVisualsFromDir = async (dirPath, allowDeepOnce = true) => {
+        const entries = await _scanDevDirectoryEntries(dirPath);
+        const directVisuals = entries
+            .filter(e => e && !e.isDirectory && e.path && _MAT_BG_EXTS.has(String(e.name || '').split('.').pop().toLowerCase()))
+            .sort(_naturalSortByName);
+        if (directVisuals.length > 0 || !allowDeepOnce) return directVisuals;
+        const subDirs = entries.filter(e => e && e.isDirectory && e.path).sort((a, b) => _naturalSortByName(a.name, b.name));
+        const nested = [];
+        for (const sub of subDirs) {
+            const subEnts = await _scanDevDirectoryEntries(sub.path);
+            for (const se of subEnts) {
+                if (se && !se.isDirectory && se.path && _MAT_BG_EXTS.has(String(se.name || '').split('.').pop().toLowerCase())) {
+                    nested.push(se);
+                }
+            }
+        }
+        return nested.sort(_naturalSortByName);
+    };
+
+    const addMaterialInputsSmart = async (rawPaths, allowSubdirExpand = true) => {
+        let added = 0;
+        const dirCandidates = [];
+        const fileCandidates = [];
+
+        for (const rawPath of (rawPaths || [])) {
+            const cleanPath = String(rawPath || '').trim();
+            if (!cleanPath) continue;
+            const entriesProbe = _isDirectoryPath(cleanPath) ? null : await _scanDevDirectoryEntries(cleanPath);
+            const isDir = _isDirectoryPath(cleanPath) || (Array.isArray(entriesProbe) && entriesProbe.length > 0);
+            if (isDir) dirCandidates.push(cleanPath);
+            else fileCandidates.push(cleanPath);
+        }
+
+        // Handle dropped/selected loose visual files ("我在放几个素材也能匹配上")
+        if (fileCandidates.length > 0) {
+            const byParent = new Map();
+            for (const fp of fileCandidates) {
+                const name = _getPathBaseName(fp);
+                const ext = String(name.split('.').pop() || '').toLowerCase();
+                if (!_MAT_BG_EXTS.has(ext)) continue;
+                const parentDir = fp.replace(/[\\/][^\\/]+$/, '') || fp;
+                if (!byParent.has(parentDir)) byParent.set(parentDir, []);
+                byParent.get(parentDir).push({ name, path: fp, isDirectory: false });
+            }
+            for (const [parentDir, files] of byParent.entries()) {
+                if (!files.length) continue;
+                const existingSet = materialEntries.find(m => m.dirPath === parentDir);
+                if (existingSet) {
+                    const known = new Set(existingSet.visualFiles.map(v => v.path));
+                    for (const f of files) {
+                        if (!known.has(f.path)) {
+                            existingSet.visualFiles.push(f);
+                            known.add(f.path);
+                            added++;
+                        }
+                    }
+                    existingSet.visualFiles.sort(_naturalSortByName);
+                } else {
+                    materialEntries.push({
+                        dirPath: parentDir,
+                        folderName: _getPathBaseName(parentDir) || `散装素材(${materialEntries.length + 1})`,
+                        visualFiles: files.slice().sort(_naturalSortByName),
+                        csvFiles: [],
+                    });
+                    added++;
+                }
+            }
+        }
+
+        // Handle material directories (expand parent folder containing subfolders OR scan directly)
+        for (const dirPath of dirCandidates) {
+            if (materialEntries.some(m => m.dirPath === dirPath)) continue;
+            const entries = await _scanDevDirectoryEntries(dirPath);
+            const directVisuals = entries
+                .filter(e => e && !e.isDirectory && e.path && _MAT_BG_EXTS.has(String(e.name || '').split('.').pop().toLowerCase()))
+                .sort(_naturalSortByName);
+            const subDirs = entries
+                .filter(e => e && e.isDirectory && e.path)
+                .sort((a, b) => _naturalSortByName(a.name, b.name));
+
+            if (allowSubdirExpand && directVisuals.length === 0 && subDirs.length > 0) {
+                let subAdded = 0;
+                for (const sub of subDirs) {
+                    if (materialEntries.some(m => m.dirPath === sub.path)) continue;
+                    const vis = await _collectDevVisualsFromDir(sub.path, true);
+                    if (vis.length > 0) {
+                        materialEntries.push({
+                            dirPath: sub.path,
+                            folderName: sub.name,
+                            visualFiles: vis,
+                            csvFiles: [],
+                        });
+                        subAdded++;
+                        added++;
+                    }
+                }
+                if (subAdded > 0) continue;
+            }
+
+            const visuals = directVisuals.length > 0 ? directVisuals : await _collectDevVisualsFromDir(dirPath, true);
+            if (visuals.length > 0) {
+                materialEntries.push({
+                    dirPath,
+                    folderName: _getPathBaseName(dirPath) || `素材${materialEntries.length + 1}`,
+                    visualFiles: visuals,
+                    csvFiles: [],
+                });
+                added++;
+            }
+        }
+
+        refreshColumnDropdowns();
+        refreshPreview();
+        if (added === 0 && rawPaths?.length > 0) {
+            alert('所选素材目录或文件中未检测到支持的视频/图片（mp4/mov/mkv/jpg/png/webp 等）');
+        }
+    };
+
+    matListEl?.addEventListener('click', (e) => {
+        const up = e.target.closest('[data-dev-mat-up]');
+        if (up) {
+            const idx = parseInt(up.dataset.devMatUp, 10);
+            if (idx > 0) {
+                [materialEntries[idx - 1], materialEntries[idx]] = [materialEntries[idx], materialEntries[idx - 1]];
+                refreshPreview();
+            }
+            return;
+        }
+        const down = e.target.closest('[data-dev-mat-down]');
+        if (down) {
+            const idx = parseInt(down.dataset.devMatDown, 10);
+            if (idx >= 0 && idx < materialEntries.length - 1) {
+                [materialEntries[idx + 1], materialEntries[idx]] = [materialEntries[idx], materialEntries[idx + 1]];
+                refreshPreview();
+            }
+            return;
+        }
+        const rm = e.target.closest('[data-dev-mat-rm]');
+        if (rm) {
+            const idx = parseInt(rm.dataset.devMatRm, 10);
+            if (idx >= 0 && idx < materialEntries.length) {
+                materialEntries.splice(idx, 1);
+                refreshColumnDropdowns();
+                refreshPreview();
+            }
+        }
+    });
+
+    modal.querySelector('#rbt-dev-mat-pick-parent-btn')?.addEventListener('click', async () => {
+        const dir = await window.electronAPI?.selectDirectory?.();
+        if (dir) await addMaterialInputsSmart([dir], true);
+    });
+    modal.querySelector('#rbt-dev-mat-pick-dirs-btn')?.addEventListener('click', async () => {
+        if (window.electronAPI?.selectDirectories) {
+            const dirs = await window.electronAPI.selectDirectories();
+            if (Array.isArray(dirs) && dirs.length > 0) await addMaterialInputsSmart(dirs, true);
+        } else if (window.electronAPI?.selectDirectory) {
+            const dir = await window.electronAPI.selectDirectory();
+            if (dir) await addMaterialInputsSmart([dir], true);
+        }
+    });
+    modal.querySelector('#rbt-dev-mat-pick-files-btn')?.addEventListener('click', async () => {
+        if (window.electronAPI?.selectFiles) {
+            const paths = await window.electronAPI.selectFiles({
+                title: '选择散装背景视频 / 图片（可多选）',
+                multiple: true,
+                filters: [{ name: '视频与图片素材', extensions: ['mp4', 'mov', 'mkv', 'webm', 'm4v', 'avi', 'jpg', 'jpeg', 'png', 'webp', 'bmp'] }],
+            });
+            if (Array.isArray(paths) && paths.length > 0) await addMaterialInputsSmart(paths, false);
+        }
+    });
+    modal.querySelector('#rbt-dev-mat-clear-btn')?.addEventListener('click', () => {
+        materialEntries.length = 0;
+        customAiPlanState = null;
+        if (pairModeEl && pairModeEl.value === 'custom_ai') pairModeEl.value = 'auto_smart';
+        refreshColumnDropdowns();
+        refreshPreview();
+    });
+
+    const matDropzone = modal.querySelector('#rbt-dev-mat-dropzone');
+    const matCard = modal.querySelector('#rbt-dev-mat-step1-card');
+    const handleMatDrop = async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (matDropzone) matDropzone.style.borderColor = 'rgba(52,211,153,0.45)';
+        const unique = _extractDroppedNativePaths(e);
+        if (unique.length > 0) await addMaterialInputsSmart(unique, true);
+    };
+    [matDropzone, matCard].forEach((zone) => {
+        if (!zone) return;
+        zone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (matDropzone) matDropzone.style.borderColor = '#34d399';
+        });
+        zone.addEventListener('dragleave', (e) => {
+            if (zone === matCard && matCard.contains(e.relatedTarget)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (matDropzone) matDropzone.style.borderColor = 'rgba(52,211,153,0.45)';
+        });
+        zone.addEventListener('drop', handleMatDrop);
+    });
+
+    pairModeEl?.addEventListener('change', () => {
+        localStorage.setItem('rbt_dev_pair_mode', pairModeEl.value);
+        if (pairModeEl.value !== 'custom_ai') customAiPlanState = null;
+        syncPresetControlVisibility();
+        refreshPreview();
+    });
+    visStrategyEl?.addEventListener('change', () => {
+        localStorage.setItem('rbt_dev_vis_strategy', visStrategyEl.value);
+        refreshPreview();
+    });
+    extraAudioEl?.addEventListener('change', () => {
+        localStorage.setItem('rbt_dev_extra_audio', extraAudioEl.value);
+        refreshPreview();
+    });
+
+    const runAiPlanner = async (promptTextInput) => {
+        const txt = String(promptTextInput ?? aiPromptEl?.value ?? '').trim();
+        const plannerApi = window.ReelsDevBatchPlanner;
+        if (!plannerApi || typeof plannerApi.parseDevBatchAiPrompt !== 'function') return;
+
+        const parsed = plannerApi.parseDevBatchAiPrompt(txt, {
+            audioFolders: folderEntries.map(f => ({
+                folderName: f.folderName,
+                dirPath: f.dirPath,
+                audioCount: (f.mediaItems || []).filter(m => m && m.audioFile).length,
+            })),
+            materialSets: materialEntries.map(m => ({
+                folderName: m.folderName,
+                dirPath: m.dirPath,
+                visualCount: (m.visualFiles || []).length,
+            })),
+        });
+
+        if (!parsed.ok) {
+            if (aiResultBoxEl && aiReplyTextEl) {
+                aiResultBoxEl.style.display = 'block';
+                aiReplyTextEl.textContent = parsed.reply;
+            }
+            return;
+        }
+
+        if (pairModeEl && parsed.pairMode) {
+            pairModeEl.value = parsed.pairMode;
+            localStorage.setItem('rbt_dev_pair_mode', parsed.pairMode);
+        }
+        if (visStrategyEl && parsed.visualStrategy) {
+            visStrategyEl.value = parsed.visualStrategy;
+            localStorage.setItem('rbt_dev_vis_strategy', parsed.visualStrategy);
+        }
+        if (extraAudioEl && parsed.extraAudioStrategy) {
+            extraAudioEl.value = parsed.extraAudioStrategy;
+            localStorage.setItem('rbt_dev_extra_audio', parsed.extraAudioStrategy);
+        }
+        customAiPlanState = parsed.pairMode === 'custom_ai'
+            ? { ...parsed }
+            : null;
+
+        const ov = parsed.presetOverrides || {};
+        let needResetSub = false;
+        let needResetScroll = false;
+        let needResetIntro = false;
+        let needResetSticker = false;
+        if (ov.introMode && introModeEl) {
+            introModeEl.value = ov.introMode;
+            localStorage.setItem('rbt_dev_intro_mode', ov.introMode);
+            if (ov.introCat && introCatEl) {
+                const introCatLabel = (typeof _INTRO_CATEGORY_LABELS !== 'undefined' && _INTRO_CATEGORY_LABELS[ov.introCat]) || ov.introCat;
+                const optHit = Array.from(introCatEl.options || []).find(o =>
+                    o.value === ov.introCat
+                    || o.value === introCatLabel
+                    || o.textContent.includes(introCatLabel)
+                    || o.textContent.includes(ov.introCat)
+                );
+                if (optHit) {
+                    introCatEl.value = optHit.value;
+                    localStorage.setItem('rbt_dev_intro_cat', optHit.value);
+                }
+            }
+            needResetIntro = true;
+        }
+        if (ov.subtitleMode && subModeEl) {
+            subModeEl.value = ov.subtitleMode;
+            localStorage.setItem('rbt_dev_sub_mode', ov.subtitleMode);
+            if (ov.subtitleCat && subCatEl) {
+                const optHit = Array.from(subCatEl.options || []).find(o => o.value === ov.subtitleCat || o.textContent.includes(ov.subtitleCat));
+                if (optHit) {
+                    subCatEl.value = optHit.value;
+                    localStorage.setItem('rbt_dev_sub_cat', optHit.value);
+                }
+            }
+            needResetSub = true;
+        }
+        if (ov.scrollMode && scrollModeEl) {
+            scrollModeEl.value = ov.scrollMode;
+            localStorage.setItem('rbt_dev_scroll_mode', ov.scrollMode);
+            if (ov.scrollCat && scrollCatEl) {
+                const optHit = Array.from(scrollCatEl.options || []).find(o => o.value === ov.scrollCat || o.textContent.includes(ov.scrollCat));
+                if (optHit) {
+                    scrollCatEl.value = optHit.value;
+                    localStorage.setItem('rbt_dev_scroll_cat', optHit.value);
+                }
+            }
+            needResetScroll = true;
+        }
+        if (ov.stickerMode && stickerModeEl) {
+            stickerModeEl.value = ov.stickerMode;
+            localStorage.setItem('rbt_dev_sticker_mode', ov.stickerMode);
+            if (ov.stickerCat && stickerCatEl) {
+                const optHit = Array.from(stickerCatEl.options || []).find(o => o.value === ov.stickerCat || o.textContent.includes(ov.stickerCat));
+                if (optHit) {
+                    stickerCatEl.value = optHit.value;
+                    localStorage.setItem('rbt_dev_sticker_cat', optHit.value);
+                }
+            }
+            needResetSticker = true;
+        }
+        if (ov.targetCol && targetColEl && Array.from(targetColEl.options || []).some(o => o.value === ov.targetCol)) {
+            targetColEl.value = ov.targetCol;
+            localStorage.setItem('rbt_dev_target_col', ov.targetCol);
+        }
+        if (parsed.alignSrc && alignSrcEl) {
+            alignSrcEl.value = parsed.alignSrc;
+            localStorage.setItem('rbt_dev_align_src', parsed.alignSrc);
+        }
+
+        if (needResetSub || needResetScroll || needResetIntro || needResetSticker) {
+            resetAssignedPresets(needResetSub, needResetScroll, needResetIntro, needResetSticker);
+        } else {
+            syncPresetControlVisibility();
+            refreshPreview();
+        }
+
+        if (aiResultBoxEl && aiReplyTextEl) {
+            aiResultBoxEl.style.display = 'block';
+            aiReplyTextEl.textContent = parsed.reply;
+        }
+        if (aiExecBtn) {
+            aiExecBtn.dataset.autoAlign = parsed.autoAlign ? '1' : '0';
+            const planCount = getCurrentPlans().length;
+            aiExecBtn.textContent = parsed.autoAlign
+                ? `⚡ 按规划一键创建 ${planCount} 页 + 对齐字幕`
+                : `⚡ 按规划一键创建 ${planCount} 页`;
+            aiExecBtn.style.display = (folderEntries.length > 0 || materialEntries.length > 0) ? 'inline-block' : 'none';
+        }
+
+        if (parsed.autoExecute && (folderEntries.length > 0 || materialEntries.length > 0)) {
+            await runCreate(Boolean(parsed.autoAlign));
+        }
+    };
+
+    aiRunBtn?.addEventListener('click', () => runAiPlanner());
+    aiPromptEl?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            runAiPlanner();
+        }
+    });
+    modal.querySelectorAll('[data-dev-ai-chip]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+            const p = chip.dataset.devAiChip || '';
+            if (aiPromptEl) aiPromptEl.value = p;
+            runAiPlanner(p);
+        });
+    });
+    aiResetBtn?.addEventListener('click', () => {
+        customAiPlanState = null;
+        if (pairModeEl) {
+            pairModeEl.value = 'auto_smart';
+            localStorage.setItem('rbt_dev_pair_mode', 'auto_smart');
+        }
+        if (aiResultBoxEl) aiResultBoxEl.style.display = 'none';
+        syncPresetControlVisibility();
+        refreshPreview();
+    });
+    aiExecBtn?.addEventListener('click', () => runCreate(aiExecBtn.dataset.autoAlign === '1'));
+
+    aiMicBtn?.addEventListener('click', async () => {
+        if (aiMicRecorder && aiMicRecorder.state === 'recording') {
+            aiMicCancelled = false;
+            try { aiMicRecorder.stop(); } catch (_) {}
+            return;
+        }
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+            if (typeof showToast === 'function') showToast('当前环境不支持麦克风录音，请直接打字输入需求', 'warning');
+            return;
+        }
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+            aiMicStream = stream;
+            aiMicCancelled = false;
+            const chunks = [];
+            const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+            const mime = preferred.find(t => window.MediaRecorder?.isTypeSupported?.(t)) || '';
+            const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+            aiMicRecorder = rec;
+            rec.ondataavailable = (ev) => {
+                if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+            };
+            rec.onstop = async () => {
+                const cancelled = aiMicCancelled;
+                const recMime = rec.mimeType || 'audio/webm';
+                stopAiMicStream();
+                if (aiMicBtn) {
+                    aiMicBtn.disabled = false;
+                    aiMicBtn.textContent = '🎙️ 语音说';
+                    aiMicBtn.style.background = 'rgba(236,72,153,0.16)';
+                }
+                if (cancelled || !chunks.length) return;
+                try {
+                    if (aiMicBtn) {
+                        aiMicBtn.disabled = true;
+                        aiMicBtn.textContent = '⏳ 识别中…';
+                    }
+                    const blob = new Blob(chunks, { type: recMime });
+                    const ab = await blob.arrayBuffer();
+                    const ext = recMime.includes('ogg') ? 'ogg' : 'webm';
+                    let res = null;
+                    if (window.electronAPI && typeof window.electronAPI.apiUpload === 'function') {
+                        res = await window.electronAPI.apiUpload('ai-agent/transcribe-voice', ab, `dev_batch_voice.${ext}`, { language: 'auto', mimeType: recMime });
+                    } else if (typeof window.apiFetch === 'function') {
+                        const fd = new FormData();
+                        fd.append('audio', blob, `dev_batch_voice.${ext}`);
+                        fd.append('language', 'auto');
+                        const httpRes = await window.apiFetch('ai-agent/transcribe-voice', { method: 'POST', body: fd });
+                        res = await httpRes.json().catch(() => ({}));
+                    }
+                    const transcript = String(res?.text || '').trim();
+                    if (!transcript) {
+                        if (aiResultBoxEl && aiReplyTextEl) {
+                            aiResultBoxEl.style.display = 'block';
+                            aiReplyTextEl.textContent = '🎙️ 没有识别到语音内容：请检查「⚙️ 模型设置 / 语音识别」的 Groq / Whisper 配置或直接打字输入需求。';
+                        }
+                        return;
+                    }
+                    if (aiPromptEl) aiPromptEl.value = transcript;
+                    await runAiPlanner(transcript);
+                } catch (err) {
+                    if (aiResultBoxEl && aiReplyTextEl) {
+                        aiResultBoxEl.style.display = 'block';
+                        aiReplyTextEl.textContent = `🎙️ 语音转文字提示：${err?.message || '未配置语音识别接口'}（可在右上角 AI 设置中配 Groq/OpenAI Whisper，或直接打字规划）`;
+                    }
+                } finally {
+                    if (aiMicBtn) {
+                        aiMicBtn.disabled = false;
+                        aiMicBtn.textContent = '🎙️ 语音说';
+                    }
+                }
+            };
+            rec.start(250);
+            if (aiMicBtn) {
+                aiMicBtn.textContent = '⏹️ 说完点我';
+                aiMicBtn.style.background = 'rgba(239,68,68,0.42)';
+            }
+        } catch (err) {
+            stopAiMicStream();
+            if (aiResultBoxEl && aiReplyTextEl) {
+                aiResultBoxEl.style.display = 'block';
+                aiReplyTextEl.textContent = `🎙️ 无法启动麦克风：${err?.message || '请允许麦克风权限或直接打字输入'}`;
             }
         }
     });
@@ -21404,20 +22066,18 @@ function _showDeveloperBatchBuilderModal() {
     previewTableEl?.addEventListener('change', (e) => {
         const introSel = e.target.closest('[data-dev-pick-intro]');
         if (introSel) {
-            const idx = parseInt(introSel.dataset.devPickIntro, 10);
-            const f = folderEntries[idx];
-            if (!f) return;
-            const prev = assignedPresetsByDir.get(f.dirPath) || {};
-            assignedPresetsByDir.set(f.dirPath, { ...prev, introPreset: introSel.value || '', introCustomEdited: true });
+            const rowKey = introSel.dataset.devRowKey;
+            if (!rowKey) return;
+            const prev = assignedPresetsByDir.get(rowKey) || {};
+            assignedPresetsByDir.set(rowKey, { ...prev, introPreset: introSel.value || '', introCustomEdited: true });
             return;
         }
         const stickerSel = e.target.closest('[data-dev-pick-sticker]');
         if (stickerSel) {
-            const idx = parseInt(stickerSel.dataset.devPickSticker, 10);
-            const f = folderEntries[idx];
-            if (!f) return;
-            const prev = assignedPresetsByDir.get(f.dirPath) || {};
-            assignedPresetsByDir.set(f.dirPath, { ...prev, stickerKind: stickerSel.value || '', stickerCustomEdited: true });
+            const rowKey = stickerSel.dataset.devRowKey;
+            if (!rowKey) return;
+            const prev = assignedPresetsByDir.get(rowKey) || {};
+            assignedPresetsByDir.set(rowKey, { ...prev, stickerKind: stickerSel.value || '', stickerCustomEdited: true });
         }
     });
 
@@ -21425,12 +22085,11 @@ function _showDeveloperBatchBuilderModal() {
         const subPickBtn = e.target.closest('[data-dev-pick-sub]');
         if (subPickBtn) {
             e.stopPropagation();
-            const idx = parseInt(subPickBtn.dataset.devPickSub, 10);
-            const f = folderEntries[idx];
-            if (!f) return;
-            const prev = assignedPresetsByDir.get(f.dirPath) || {};
+            const rowKey = subPickBtn.dataset.devRowKey;
+            if (!rowKey) return;
+            const prev = assignedPresetsByDir.get(rowKey) || {};
             _openStyledPresetPicker(subPickBtn, prev.subtitlePreset || '', (val) => {
-                assignedPresetsByDir.set(f.dirPath, { ...prev, subtitlePreset: val || '', subCustomEdited: true });
+                assignedPresetsByDir.set(rowKey, { ...prev, subtitlePreset: val || '', subCustomEdited: true });
                 refreshPreview();
             });
             return;
@@ -21438,12 +22097,11 @@ function _showDeveloperBatchBuilderModal() {
         const scrollPickBtn = e.target.closest('[data-dev-pick-scroll]');
         if (scrollPickBtn) {
             e.stopPropagation();
-            const idx = parseInt(scrollPickBtn.dataset.devPickScroll, 10);
-            const f = folderEntries[idx];
-            if (!f) return;
-            const prev = assignedPresetsByDir.get(f.dirPath) || {};
+            const rowKey = scrollPickBtn.dataset.devRowKey;
+            if (!rowKey) return;
+            const prev = assignedPresetsByDir.get(rowKey) || {};
             _openScrollStylePicker(scrollPickBtn, prev.scrollPreset || '', (val) => {
-                assignedPresetsByDir.set(f.dirPath, { ...prev, scrollPreset: val || '', scrollCustomEdited: true });
+                assignedPresetsByDir.set(rowKey, { ...prev, scrollPreset: val || '', scrollCustomEdited: true });
                 refreshPreview();
             });
         }
@@ -21452,8 +22110,8 @@ function _showDeveloperBatchBuilderModal() {
     syncPresetControlVisibility();
 
     const runCreate = async (withAlign = false) => {
-        if (folderEntries.length === 0) {
-            alert('请先添加至少 1 个文件夹（可直接点击「选总目录」或拖入文件夹）');
+        if (folderEntries.length === 0 && materialEntries.length === 0) {
+            alert('请先添加至少 1 个音频文件夹或背景素材（可直接拖入文件夹/视频）');
             return;
         }
         const plans = getCurrentPlans();
@@ -21503,6 +22161,10 @@ function _showDeveloperBatchBuilderModal() {
     modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
 
     refreshPreview();
+    if (modalOpts && modalOpts.initialAiPrompt) {
+        if (aiPromptEl) aiPromptEl.value = String(modalOpts.initialAiPrompt);
+        runAiPlanner(String(modalOpts.initialAiPrompt));
+    }
 }
 window.reelsOpenDevBatchSheetModal = _showDeveloperBatchBuilderModal;
 window._rbtDevBatchHelpers = {
@@ -21525,6 +22187,7 @@ window._rbtDevBatchHelpers = {
     pickDistinctRandomPreset: _pickDistinctRandomPreset,
     extractDroppedNativePaths: _extractDroppedNativePaths,
     computeAudioToCopyMatchScore: _computeAudioToCopyMatchScore,
+    planner: window.ReelsDevBatchPlanner || null,
 };
 
 // ═══════════════════════════════════════════════════════
@@ -22281,6 +22944,11 @@ function _rbtSmartLineBreak(text, customMaxChars) {
 // ═══════════════════════════════════════════════════════
 
 function _showMismatchDialog(taskName, mismatchData, sourceText) {
+    if (_isSimilarityAutoPass(mismatchData?.similarity, 0.85)
+        || _isSimilarityAutoPass(_textSimilarityForBatchAlign(mismatchData?.recognized_text, sourceText), 0.85)) {
+        console.log(`[BatchAlign] 文案匹配度 ≥85%，跳过提示弹窗直接确认: ${taskName}`);
+        return Promise.resolve(String(sourceText || '').trim() ? 'FORCE' : 'USE_RECOGNIZED');
+    }
     return new Promise((resolve) => {
         // Create modal
         const modal = document.createElement('div');
@@ -22725,16 +23393,48 @@ function _findBestBatchAlignCandidate(recognizedText, candidates) {
     const best = scored[0];
     if (!best) return null;
     const second = scored[1];
-    const bestNormLen = _normalizeStrictSubtitleMatch(best.candidate.sourceText).length;
-    // 长文经常因章节号、开头口播或尾部口号被 ASR 多读/漏读，整体编辑距离会偏低。
-    // 对长文允许 80% 的高置信命中，但必须明显领先第二候选，避免相似模板文案误配。
-    const threshold = bestNormLen < 40 ? 0.94 : 0.80;
+    // 统一放宽至 ≥85%（包含短句）直接自动匹配通过，不再弹窗打断批量流程；
+    // ≥92% 时即使存在相近候选也直接采纳，85%~92% 要求至少微弱领先第二名避免相似模板误配。
+    const threshold = 0.85;
     const margin = second ? best.similarity - second.similarity : 1;
-    const requiredMargin = bestNormLen < 40 ? 0.06 : 0.10;
-    // 97% 以上通常只剩断行、标点或极少量 ASR 尾词差异，即使相似模板很多，
-    // 也不应再要求人工点选。低于 97% 时仍要求明显领先第二名。
-    if (best.similarity >= 0.97 || (best.similarity >= threshold && margin >= requiredMargin)) return best;
+    const meetsThreshold = best.similarity >= threshold || Math.round(best.similarity * 100) >= 85;
+    if (meetsThreshold && (best.similarity >= 0.92 || margin >= 0.02 || !second)) return best;
     return null;
+}
+
+function _isSimilarityAutoPass(similarity, threshold = 0.85) {
+    const val = Number(similarity);
+    if (!Number.isFinite(val)) return false;
+    const ratio = val > 1 ? val / 100 : val;
+    const minRatio = threshold > 1 ? threshold / 100 : threshold;
+    return ratio >= minRatio || Math.round(ratio * 100) >= Math.round(minRatio * 100);
+}
+
+function _isRetryableBatchAlignError(err) {
+    const msg = String(err?.message || err || '').toLowerCase();
+    if (!msg) return false;
+    if (msg.includes('用户跳过') || msg.includes('没有音频') || msg.includes('缺少原文本')
+        || msg.includes('未配置') || msg.includes('重找失败') || msg.includes('手动选择')
+        || msg.includes('401') || msg.includes('403') || msg.includes('402')
+        || msg.includes('"code":"text_mismatch"') || msg.includes('"code":"auto_source_match_not_found"')
+        || msg.includes('"code":"auto_source_match_required"')) {
+        return false;
+    }
+    return msg.includes('429') || msg.includes('限流') || msg.includes('rate limit') || msg.includes('too many requests')
+        || msg.includes('超时') || msg.includes('timeout') || msg.includes('中断') || msg.includes('繁忙')
+        || msg.includes('并发') || msg.includes('fetch failed') || msg.includes('network')
+        || msg.includes('econnreset') || msg.includes('etimedout') || msg.includes('eai_again') || msg.includes('socket hang up')
+        || msg.includes('无效的 json') || msg.includes('未返回逐词时间码') || msg.includes('空转录') || msg.includes('空响应')
+        || msg.includes('所有已配置的转录服务均失败') || /\b(?:408|500|502|503|504|520|522|524)\b/.test(msg);
+}
+
+function _computeBatchAlignCooldownMs(attempt, err) {
+    const msg = String(err?.message || err || '').toLowerCase();
+    const jitter = Math.floor(Math.random() * 500);
+    if (msg.includes('429') || msg.includes('限流') || msg.includes('rate limit') || msg.includes('too many requests')) {
+        return Math.min(12000, 3200 * (attempt + 1) + jitter);
+    }
+    return Math.min(8000, 1500 * (attempt + 1) + jitter);
 }
 
 function _buildBatchAlignCandidateDebug(recognizedText, candidates, maxItems = 12) {
@@ -22923,7 +23623,7 @@ function _batchAlignRecognitionDiffHtml(recognizedText, references = []) {
     return html + esc(text.slice(cursor)) + (gaps.get(words.length) || []).join('');
 }
 
-function _showBatchAlignResultModal({ title, sourceInfo, rows, failDetails, footer, lingeringVoTasks = [] }) {
+function _showBatchAlignResultModal({ title, sourceInfo, rows, failDetails, footer, lingeringVoTasks = [], failedTaskIndices = [], onRetryFailed = null }) {
     return new Promise((resolve) => {
         const modal = document.createElement('div');
         modal.style.cssText = 'position:fixed;inset:0;z-index:1000000;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;padding:24px;';
@@ -22986,8 +23686,18 @@ function _showBatchAlignResultModal({ title, sourceInfo, rows, failDetails, foot
                 </div>`).join('')}
             </div>` : '';
 
+        const retryIndices = Array.isArray(failedTaskIndices)
+            ? [...new Set(failedTaskIndices.filter(idx => Number.isInteger(idx) && idx >= 0))]
+            : [];
+        const canRetryFailed = retryIndices.length > 0 && typeof onRetryFailed === 'function';
         const failures = (failDetails || []).length
-            ? `<div style="margin-top:14px;padding:10px 12px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;color:#9a3412;font-size:13px;white-space:pre-wrap;">${esc((failDetails || []).join('\n'))}</div>`
+            ? `<div style="margin-top:14px;padding:10px 12px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;color:#9a3412;font-size:13px;">
+                ${canRetryFailed ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed #fed7aa;">
+                    <b>⚠️ 仍有 ${retryIndices.length} 个任务失败（已自动冷却重试后仍失败）</b>
+                    <button type="button" class="rbt-retry-failed-modal-btn" style="border:none;background:#ea580c;color:#fff;border-radius:7px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">🔄 一键重试失败的 ${retryIndices.length} 行</button>
+                </div>` : ''}
+                <div style="white-space:pre-wrap;">${esc((failDetails || []).join('\n'))}</div>
+            </div>`
             : '';
 
         const validLingeringVoTasks = (Array.isArray(lingeringVoTasks) ? lingeringVoTasks : []).filter(t => t && t.audioPath);
@@ -23034,7 +23744,8 @@ function _showBatchAlignResultModal({ title, sourceInfo, rows, failDetails, foot
                 ${failures}
                 <div style="margin-top:12px;font-size:13px;color:#4b5563;">${esc(footer || '')}</div>
             </div>
-            <div style="padding:12px 20px;border-top:1px solid #d8dde6;display:flex;justify-content:flex-end;background:#f9fafb;">
+            <div style="padding:12px 20px;border-top:1px solid #d8dde6;display:flex;justify-content:flex-end;gap:10px;background:#f9fafb;">
+                ${canRetryFailed ? `<button type="button" class="rbt-retry-failed-modal-btn" style="border:none;background:#ea580c;color:#fff;border-radius:9px;padding:9px 20px;font-size:14px;font-weight:700;cursor:pointer;">🔄 重试失败 (${retryIndices.length})</button>` : ''}
                 <button data-close style="border:none;background:#0b84ff;color:white;border-radius:9px;padding:9px 34px;font-size:15px;cursor:pointer;">OK</button>
             </div>
         `;
@@ -23063,6 +23774,11 @@ function _showBatchAlignResultModal({ title, sourceInfo, rows, failDetails, foot
                 clearVoBtn.textContent = `✅ 已清空 ${cleared} 行残留 VO`;
             });
         }
+        modal.querySelectorAll('.rbt-retry-failed-modal-btn').forEach(btn => btn.addEventListener('click', () => {
+            modal.remove();
+            resolve();
+            Promise.resolve(onRetryFailed(retryIndices)).catch(e => console.error('[BatchAlign] Retry failed rows error:', e));
+        }));
         modal.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => {
             modal.remove();
             resolve();
@@ -23216,7 +23932,7 @@ async function _batchAlignAllTasks(overrideForce = false) {
     if (!state) return;
 
     const alignSource = alignOptions.alignSource || document.getElementById('rbt-align-source')?.value || 'video';
-    const alignModel = alignOptions.alignModel || document.getElementById('rbt-align-model')?.value || localStorage.getItem('rbt_align_model') || 'auto';
+    const alignModel = alignOptions.alignModel || document.getElementById('rbt-align-model')?.value || localStorage.getItem('rbt_align_model') || 'high_accuracy';
     const isMusicMode = alignModel === 'music_mv';
     const forceRealign = alignOptions.forceRealign ?? (legacyForce || (document.getElementById('rbt-force-realign')?.checked || false));
     const forceTranscribe = alignOptions.forceTranscribe ?? (document.getElementById('rbt-force-transcribe')?.checked || false);
@@ -23377,6 +24093,9 @@ async function _batchAlignAllTasks(overrideForce = false) {
 
     let ok = 0, fail = 0;
     const failDetails = [];
+    const failDetailByTaskIdx = new Map();
+    const failedTaskIndices = [];
+    const retryableFailedIndices = [];
     const calibrationDetails = [];
     const autoMatchDetails = [];
     const tripleReportRows = [];
@@ -23507,38 +24226,65 @@ async function _batchAlignAllTasks(overrideForce = false) {
             const audioDir = audioPath.replace(/[\\/][^\\/]+$/, '');
             while (retryAlign) {
                 retryAlign = false;
-                // 调用对齐API（使用 apiFetch + API_BASE）
+                // 调用对齐API（使用 apiFetch + API_BASE），对 429/超时/网络波动自动带退避重试最多 2 次
                 if (progressEl) {
                     const modeLabel = triedOwnTextFirst ? '当前行文案' : (useAutoCandidates ? `候选池 ${sourceTextCandidates.length} 条` : '直接对齐');
                     progressEl.textContent = `🔗 对齐 ${i + 1}/${tasksToAlign.length}: ${taskName} · ${modeLabel}${isRealignRedo ? (forceTranscribe ? ' (强制重新转录)' : ' (重新对齐)') : ''}`;
                 }
                 console.log(`[BatchAlign] 请求字幕生成: task=${taskName}, model=${alignModel}, force=${forceThisRequest ? 'true' : 'false'}, forceTranscribe=${forceTranscribe ? 'true' : 'false'}, audio=${audioPath}`);
-                resp = await apiFetch(`${API_BASE}/subtitle/generate`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        audio_path: audioPath,
-                        source_text: sourceText,
-                        prompt_hint: smartPromptHint || undefined,
-                        align_source: alignSource,
-                        blind_mode: !String(sourceText || '').trim() && !(useAutoCandidates && sourceTextCandidates.length > 0),
-                        source_text_candidates: useAutoCandidates ? sourceTextCandidates : undefined,
-                        require_auto_source_match: requireAutoSourceMatch,
-                        language: language,
-                        audio_cut_length: 5.0,
-                        output_dir: audioDir,
-                        preferred_provider: alignModel,
-                        music_mode: isMusicMode,
-                        // 多 Key 并行时，当前 worker 会把不同 Key 放在首位；后端仍可在失败时轮换备用 Key。
-                        gladia_keys: Array.isArray(alignOptions.gladiaKeys) ? alignOptions.gladiaKeys : undefined,
-                        force: forceThisRequest,  // 只有“强制重新转录”才删除识别缓存；重试复用缓存
-                        ignore_mismatch: ignoreMismatch
-                    }),
-                });
-                forceThisRequest = false;
+                const maxRequestRetries = 2;
+                let errPayload = null;
+                for (let reqAttempt = 0; reqAttempt <= maxRequestRetries; reqAttempt++) {
+                    errPayload = null;
+                    try {
+                        resp = await apiFetch(`${API_BASE}/subtitle/generate`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                audio_path: audioPath,
+                                source_text: sourceText,
+                                prompt_hint: smartPromptHint || undefined,
+                                align_source: alignSource,
+                                blind_mode: !String(sourceText || '').trim() && !(useAutoCandidates && sourceTextCandidates.length > 0),
+                                source_text_candidates: useAutoCandidates ? sourceTextCandidates : undefined,
+                                require_auto_source_match: requireAutoSourceMatch,
+                                language: language,
+                                audio_cut_length: 5.0,
+                                output_dir: audioDir,
+                                preferred_provider: alignModel,
+                                music_mode: isMusicMode,
+                                // 多 Key 并行时，当前 worker 会把不同 Key 放在首位；后端仍可在失败时轮换备用 Key。
+                                gladia_keys: Array.isArray(alignOptions.gladiaKeys) ? alignOptions.gladiaKeys : undefined,
+                                force: forceThisRequest,  // 只有“强制重新转录”才删除识别缓存；重试复用缓存
+                                ignore_mismatch: ignoreMismatch
+                            }),
+                        });
+                        forceThisRequest = false;
+                        if (resp.ok) break;
+                        errPayload = await resp.json().catch(() => ({ error: `HTTP ${resp.status}` }));
+                        const errMsgLower = String(errPayload?.error || `HTTP ${resp.status}`);
+                        const httpStatusErr = { message: `HTTP ${resp.status}: ${errMsgLower}` };
+                        if (_isRetryableBatchAlignError(httpStatusErr) && reqAttempt < maxRequestRetries) {
+                            const waitMs = _computeBatchAlignCooldownMs(reqAttempt, httpStatusErr);
+                            if (progressEl) progressEl.textContent = `⏳ ${taskName} 识别波动，${Math.ceil(waitMs / 1000)}s 后自动重试 (${reqAttempt + 1}/${maxRequestRetries})...`;
+                            await new Promise(r => setTimeout(r, waitMs));
+                            continue;
+                        }
+                        break;
+                    } catch (netErr) {
+                        forceThisRequest = false;
+                        if (_isRetryableBatchAlignError(netErr) && reqAttempt < maxRequestRetries) {
+                            const waitMs = _computeBatchAlignCooldownMs(reqAttempt, netErr);
+                            if (progressEl) progressEl.textContent = `⏳ ${taskName} 网络/超时波动，${Math.ceil(waitMs / 1000)}s 后自动重试 (${reqAttempt + 1}/${maxRequestRetries})...`;
+                            await new Promise(r => setTimeout(r, waitMs));
+                            continue;
+                        }
+                        throw netErr;
+                    }
+                }
 
                 if (!resp.ok) {
-                    const err = await resp.json();
+                    const err = errPayload || {};
                     let errMsg = err.error || '对齐失败';
 
                     // 候选池精确命中失败时后端会返回 AUTO_SOURCE_MATCH_NOT_FOUND，
@@ -23549,6 +24295,23 @@ async function _batchAlignAllTasks(overrideForce = false) {
                         errMsg.includes('"code":"AUTO_SOURCE_MATCH_REQUIRED"')) {
                         try {
                             const mismatchData = JSON.parse(errMsg);
+                            const currentCompareText = sourceText || getSourceText(task) || '';
+                            const clientSimToOwn = (!strictRefind && currentCompareText.trim() && mismatchData.recognized_text)
+                                ? _textSimilarityForBatchAlign(mismatchData.recognized_text, currentCompareText)
+                                : 0;
+                            // ≥85% 直接自动通过，不再弹窗打断用户
+                            if ((errMsg.includes('"code":"TEXT_MISMATCH"') && (_isSimilarityAutoPass(mismatchData.similarity, 0.85) || _isSimilarityAutoPass(clientSimToOwn, 0.85)))
+                                || (!strictRefind && _isSimilarityAutoPass(clientSimToOwn, 0.85))) {
+                                console.log(`[BatchAlign] 匹配度 ≥85%，静默自动确认免弹窗: ${taskName}`);
+                                if (!sourceText.trim() && currentCompareText.trim()) sourceText = currentCompareText;
+                                useAutoCandidates = false;
+                                requireAutoSourceMatch = false;
+                                ignoreMismatch = true;
+                                retryAlign = true;
+                                foundExactSourceThisRun = true;
+                                task.alignMatchedText = '✅ ≥85% 自动确认';
+                                continue;
+                            }
                             // Phase 1: 当前行文案不匹配 → 静默回退到候选池查找
                             if (triedOwnTextFirst && sourceTextCandidates.length > 0) {
                                 console.log(`[BatchAlign] 当前行文案不匹配，回退候选池查找: ${taskName}`);
@@ -23562,7 +24325,7 @@ async function _batchAlignAllTasks(overrideForce = false) {
                             if (useAutoCandidates && mismatchData.recognized_text) {
                                 const matched = _findBestBatchAlignCandidate(mismatchData.recognized_text, sourceTextCandidates);
                                 const matchedCandidate = matched?.candidate;
-                                // _findBest 已保证相似候选既达到阈值又领先第二名，安全时可自动采用。
+                                // _findBest 已保证相似候选达到 ≥85% 并领先第二名，直接自动采用。
                                 if (matchedCandidate) {
                                     const matchDesc = matched.exact ? '完全匹配' : `高相似匹配 ${(matched.similarity * 100).toFixed(1)}%`;
                                     console.log(`[BatchAlign] 前端兜底匹配成功(${matchDesc}): ${taskName} -> ${matchedCandidate.label || matchedCandidate.field || '文案'} #${matchedCandidate.rowIndex + 1}`);
@@ -23882,13 +24645,17 @@ async function _batchAlignAllTasks(overrideForce = false) {
                     similarity: 0,
                     recognized_text: recognizedText || '[后端未返回识别文案]',
                 };
+                // 相似度 ≥85% 直接静默自动沿用当前文案，不再弹出对比弹窗打断批量流程
                 const userSourceText = getSourceText(task) || sourceText;
-                console.warn(`[BatchAlign] 重找未匹配，弹出对比弹窗: ${taskName}`);
+                const redoOwnSim = userSourceText.trim() && recognizedText
+                    ? _textSimilarityForBatchAlign(recognizedText, userSourceText)
+                    : 0;
+                console.warn(`[BatchAlign] 重找未匹配 (${Math.round(redoOwnSim * 100)}%): ${taskName}`);
 
-                // 使用差异对比弹窗（如果有候选池）或旧的简易弹窗（silent 模式直接沿用本行文案或跳过）
+                // 使用差异对比弹窗（如果有候选池）或旧的简易弹窗（silent 模式或 ≥85% 直接自动放行）
                 let refindChoice;
                 let refindHandled = false;
-                if (silent) {
+                if (silent || _isSimilarityAutoPass(redoOwnSim, 0.85)) {
                     refindChoice = userSourceText ? 'FORCE' : 'USE_RECOGNIZED';
                 } else if (sourceTextCandidates.length > 0) {
                     const diffResult = await _showCandidateDiffDialog(
@@ -24074,9 +24841,12 @@ async function _batchAlignAllTasks(overrideForce = false) {
                         autoMatchDetails.push(triple.table);
                         tripleReportRows.push(triple);
                         console.log(`[BatchAlign] 三列完整核对\n${triple.full}`);
-                        if (!_normalizeStrictSubtitleMatch(triple.matchedText) || _normalizeStrictSubtitleMatch(triple.matchedText) !== _normalizeStrictSubtitleMatch(triple.srtText)) {
+                        const normMatchedStrict = _normalizeStrictSubtitleMatch(triple.matchedText);
+                        const normSrtStrict = _normalizeStrictSubtitleMatch(triple.srtText);
+                        const tripleSim = _textSimilarityForBatchAlign(triple.matchedText, triple.srtText);
+                        if (!normMatchedStrict || (normMatchedStrict !== normSrtStrict && !_isSimilarityAutoPass(tripleSim, 0.85))) {
                             const keepSrt = silent ? true : window.confirm(
-                                `${taskName}：原文与最终 SRT 文案不一致。\n\n` +
+                                `${taskName}：原文与最终 SRT 文案不一致（匹配度 ${(tripleSim * 100).toFixed(1)}%）。\n\n` +
                                 `说明：这可能是断行、字符归一化或实际文案差异导致。SRT 已保留，请对照音频检查字幕内容和时间轴。\n\n` +
                                 `点击“确定”：确认没问题，保留并继续。\n` +
                                 `点击“取消”：保留 SRT，标记为待处理；修改原文或音频后再执行重新对齐。`
@@ -24091,6 +24861,11 @@ async function _batchAlignAllTasks(overrideForce = false) {
                                 task.alignReviewPending = true;
                                 throw new Error(`原文与 SRT 不一致，SRT 已保留，等待人工处理。\n\n${triple.table}`);
                             }
+                        } else if (normMatchedStrict !== normSrtStrict) {
+                            triple.autoConfirmed = true;
+                            triple.matchDesc = `${triple.matchDesc || ''} / ${Math.round(tripleSim * 100)}%自动通过`;
+                            task.alignManualConfirmed = false;
+                            console.log(`[BatchAlign] 原文与 SRT 匹配度 ${(tripleSim * 100).toFixed(1)}% (≥85%)，自动确认通过: ${taskName}`);
                         } else if (!triple.recognizedExact) {
                             // “重找”已明确选择/自动匹配到来源文案，且该来源与 SRT 一致时，
                             // ASR 稿的轻微听写差异仅作为报告信息，不应阻断或再次要求确认。
@@ -24128,8 +24903,59 @@ async function _batchAlignAllTasks(overrideForce = false) {
             ok++;
         } catch (err) {
             console.error('[BatchAlign] Failed:', taskName, err);
-            failDetails.push(`${taskName}: ${err.message}`);
+            const failedIdx = state.tasks.indexOf(task);
+            const detailLine = `${taskName}: ${err.message}`;
+            failDetails.push(detailLine);
+            if (failedIdx >= 0) {
+                failedTaskIndices.push(failedIdx);
+                failDetailByTaskIdx.set(failedIdx, detailLine);
+                if (_isRetryableBatchAlignError(err)) {
+                    retryableFailedIndices.push(failedIdx);
+                }
+            }
             fail++;
+        }
+    }
+
+    // 批量末尾单线冷却兜底重连：针对瞬时限流 / 超时 / 空转录失败的行，冷却后自动再尝试一次
+    if (tasksToAlign.length > 1 && retryableFailedIndices.length > 0 && !alignOptions._isRescuePass) {
+        const rescueTargets = [...new Set(retryableFailedIndices)];
+        if (progressEl) {
+            progressEl.textContent = `⏳ 冷却 2.5s 后自动重连重试 ${rescueTargets.length} 个失败任务...`;
+        }
+        await new Promise(r => setTimeout(r, 2500));
+        const rescueRes = await _batchAlignAllTasks({
+            ...alignOptions,
+            targetIndices: rescueTargets,
+            forceParallel: false,
+            forceRealign: true,
+            forceTranscribe: false,
+            silent: true,
+            _isRescuePass: true,
+        });
+        if (rescueRes && (rescueRes.ok > 0 || (rescueRes.rows || []).length > 0)) {
+            const rescuedSet = new Set((rescueRes.rows || []).map(r => r.taskIndex).filter(idx => Number.isInteger(idx)));
+            // Also check task.aligned flag on rescueTargets in case rows were already present or skipped
+            rescueTargets.forEach(idx => {
+                if (state.tasks[idx]?.aligned) rescuedSet.add(idx);
+            });
+            for (const rIdx of rescuedSet) {
+                const fPos = failedTaskIndices.indexOf(rIdx);
+                if (fPos >= 0) failedTaskIndices.splice(fPos, 1);
+                const oldDetail = failDetailByTaskIdx.get(rIdx);
+                if (oldDetail) {
+                    const dPos = failDetails.indexOf(oldDetail);
+                    if (dPos >= 0) failDetails.splice(dPos, 1);
+                    failDetailByTaskIdx.delete(rIdx);
+                }
+                ok++;
+                fail = Math.max(0, fail - 1);
+            }
+            for (const row of (rescueRes.rows || [])) {
+                if (!tripleReportRows.some(r => r.taskIndex === row.taskIndex)) {
+                    tripleReportRows.push(row);
+                }
+            }
         }
     }
 
@@ -24166,7 +24992,7 @@ async function _batchAlignAllTasks(overrideForce = false) {
 
     // Phase 3: 始终弹出可视化报告弹窗
     if (silent) {
-        return { ok, fail, total: tasksToAlign.length, failDetails, rows: tripleReportRows };
+        return { ok, fail, total: tasksToAlign.length, failDetails, failedTaskIndices, rows: tripleReportRows };
     }
     const lingeringVoTasks = alignSource === 'video'
         ? tasksToAlign.filter(t => t && t.aligned && t.audioPath)
@@ -24179,6 +25005,12 @@ async function _batchAlignAllTasks(overrideForce = false) {
             failDetails: fail > 0 ? failDetails.slice(0, 10) : [],
             footer: 'SRT 文件已自动保存到音频文件所在目录',
             lingeringVoTasks,
+            failedTaskIndices,
+            onRetryFailed: (indices) => _batchAlignAllTasks({
+                targetIndices: indices,
+                forceRealign: true,
+                forceTranscribe: false,
+            }),
         });
     } else {
         alert(`✅ 字幕对齐完成 ${ok} 个任务${sourceInfo}\nSRT 文件已自动保存到音频文件所在目录`);
@@ -24192,7 +25024,7 @@ window.showAlignModelGuideModal = function showAlignModelGuideModal() {
     const currentModel = document.getElementById('rbt-align-model')?.value
         || document.getElementById('subtitle-align-model')?.value
         || localStorage.getItem('rbt_align_model')
-        || 'auto';
+        || 'high_accuracy';
 
     const applyModelSelection = (val) => {
         localStorage.setItem('rbt_align_model', val);
@@ -24224,6 +25056,16 @@ window.showAlignModelGuideModal = function showAlignModelGuideModal() {
                 <button data-close style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:#ddd;padding:4px 12px;border-radius:6px;cursor:pointer;font-size:12px;">✖ 关闭</button>
             </div>
             <div style="padding:18px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;">
+                <div style="padding:12px 14px;border-radius:10px;background:rgba(59,130,246,0.14);border:1px solid rgba(59,130,246,0.45);">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                        <div style="font-weight:700;font-size:14px;color:#93c5fd;">🎯 0. 最高准确率优选（默认推荐：Groq满血V3 → Gladia → Deepgram）</div>
+                        <button data-pick="high_accuracy" style="background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;border:none;padding:5px 14px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">${currentModel === 'high_accuracy' ? '✅ 当前已选' : '选用此模式'}</button>
+                    </div>
+                    <div style="font-size:12px;color:#ddd;line-height:1.6;margin-top:6px;">
+                        • <b>核心优点</b>：无论背景视频还是纯人声，强制优先使用 32 层完整 <b>Groq Whisper-Large-V3</b> + 零温度防幻觉 + 词汇引导，遇到波动或限流自动带冷却退避重连，并依次兜底 <b>Gladia Whisper → Deepgram → 本地离线</b>，准确率最高且不易失败；≥85% 匹配度自动通过不弹窗。
+                    </div>
+                </div>
+
                 <div style="padding:12px 14px;border-radius:10px;background:rgba(168,85,247,0.12);border:1px solid rgba(168,85,247,0.4);">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
                         <div style="font-weight:700;font-size:14px;color:#e9d5ff;">🎸 1. 音乐MV专享模式（强烈推荐：唱歌MV / Suno音乐 / 带伴奏有歌词）</div>
@@ -24296,28 +25138,41 @@ async function _batchAlignWithMultipleKeys(opts = {}) {
     const state = window._reelsState;
     if (!state?.tasks?.length) return { ok: 0, fail: 0, total: 0, failDetails: [], rows: [] };
 
-    const selectedModel = opts?.alignModel || document.getElementById('rbt-align-model')?.value || localStorage.getItem('rbt_align_model') || 'auto';
+    const selectedModel = opts?.alignModel || document.getElementById('rbt-align-model')?.value || localStorage.getItem('rbt_align_model') || 'high_accuracy';
+    const alignSource = opts?.alignSource || document.getElementById('rbt-align-source')?.value || 'video';
     let concurrency = 1;
-    let providerName = selectedModel === 'music_mv' ? 'groq' : (selectedModel === 'auto' ? 'deepgram' : selectedModel);
+    let providerName = (selectedModel === 'music_mv' || selectedModel === 'high_accuracy')
+        ? 'groq'
+        : (selectedModel === 'auto' ? (alignSource === 'video' ? 'groq' : 'deepgram') : selectedModel);
     try {
         const resp = await apiFetch(`${API_BASE}/settings/transcription-providers`);
         const conf = await resp.json();
-        if (selectedModel === 'auto') {
+        const hasGroq = Boolean(conf.providers?.groq?.keys?.length);
+        const hasGladia = Boolean(conf.providers?.gladia?.keys?.length);
+        const gladiaKeyCount = Array.isArray(conf.providers?.gladia?.keys) ? conf.providers.gladia.keys.length : 1;
+        if (selectedModel === 'high_accuracy' || selectedModel === 'music_mv' || (selectedModel === 'auto' && alignSource === 'video')) {
+            providerName = hasGroq ? 'groq' : (hasGladia ? 'gladia' : (conf.primary || 'deepgram'));
+        } else if (selectedModel === 'auto') {
             providerName = conf.primary || 'deepgram';
         }
         const savedConc = Number(conf.concurrency) || 1;
         if (opts?.forceParallel && savedConc <= 1) {
-            const gladiaKeyCount = Array.isArray(conf.providers?.gladia?.keys) ? conf.providers.gladia.keys.length : 1;
             concurrency = providerName === 'local_whisper' ? 1 : (providerName === 'deepgram' ? 15 : (providerName === 'groq' ? 3 : Math.max(2, gladiaKeyCount)));
         } else {
             concurrency = savedConc;
+        }
+        // 高准确率模式 / Groq / Gladia 避免 15~20 路突发造成大量 429 限流，保护性限制单次并发数（失败行仍会自动单线冷却兜底）
+        if (providerName === 'groq') {
+            const groqKeys = Math.max(1, conf.providers?.groq?.keys?.length || 1);
+            concurrency = Math.min(concurrency, Math.max(2, Math.min(4, groqKeys * 2)));
+        } else if (providerName === 'gladia') {
+            concurrency = Math.min(concurrency, Math.max(2, gladiaKeyCount));
         }
         if (concurrency < 1) concurrency = 1;
     } catch (error) {
         console.warn('[BatchAlign] Failed to load transcription config for parallel alignment:', error);
     }
 
-    const alignSource = opts?.alignSource || document.getElementById('rbt-align-source')?.value || 'video';
     const textColumn = opts?.textColumn || document.getElementById('rbt-align-txt-col')?.value || 'txtContent';
     const allowBlind = !!document.getElementById('rbt-allow-blind')?.checked || textColumn === 'scroll_body' || textColumn === 'scroll_title';
     const forceRealign = opts?.forceRealign ?? !!document.getElementById('rbt-force-realign')?.checked;
@@ -24379,6 +25234,9 @@ async function _batchAlignWithMultipleKeys(opts = {}) {
     let ok = 0;
     let fail = 0;
     const failures = [];
+    const failDetailByTaskIdx = new Map();
+    const failedTaskIndices = [];
+    const retryableFailedIndices = [];
     const reportRows = [];
     const activeTasks = new Set();
 
@@ -24409,7 +25267,18 @@ async function _batchAlignWithMultipleKeys(opts = {}) {
                 });
                 ok += result?.ok || 0;
                 fail += result?.fail || 0;
-                if (result?.failDetails?.length) failures.push(...result.failDetails);
+                if (result?.failDetails?.length) {
+                    failures.push(...result.failDetails);
+                    failDetailByTaskIdx.set(taskIndex, result.failDetails[0]);
+                }
+                if (result?.failedTaskIndices?.length) {
+                    for (const fIdx of result.failedTaskIndices) {
+                        failedTaskIndices.push(fIdx);
+                        if (result.failDetails?.some(d => _isRetryableBatchAlignError({ message: d }))) {
+                            retryableFailedIndices.push(fIdx);
+                        }
+                    }
+                }
                 if (result?.rows?.length) reportRows.push(...result.rows);
 
                 // 如果该组首条任务对齐成功，立即克隆复用到所有相同音频+文案的跟随行
@@ -24432,10 +25301,19 @@ async function _batchAlignWithMultipleKeys(opts = {}) {
                         }
                     } else {
                         for (const fIdx of followers) {
-                            const fRes = await _batchAlignAllTasks({ targetIndices: [fIdx], silent: true });
+                            const fRes = await _batchAlignAllTasks({ targetIndices: [fIdx], silent: true, alignSource, alignModel: selectedModel });
                             ok += fRes?.ok || 0;
                             fail += fRes?.fail || 0;
-                            if (fRes?.failDetails?.length) failures.push(...fRes.failDetails);
+                            if (fRes?.failDetails?.length) {
+                                failures.push(...fRes.failDetails);
+                                failDetailByTaskIdx.set(fIdx, fRes.failDetails[0]);
+                            }
+                            if (fRes?.failedTaskIndices?.length) {
+                                failedTaskIndices.push(fIdx);
+                                if (fRes.failDetails?.some(d => _isRetryableBatchAlignError({ message: d }))) {
+                                    retryableFailedIndices.push(fIdx);
+                                }
+                            }
                             if (fRes?.rows?.length) reportRows.push(...fRes.rows);
                             completed++;
                         }
@@ -24454,6 +25332,47 @@ async function _batchAlignWithMultipleKeys(opts = {}) {
 
     try {
         await Promise.all(workers);
+
+        // 并发池结束后：若仍有瞬时限流/超时/网络失败的任务，冷却 3 秒并单线串行兜底重试一轮
+        if (retryableFailedIndices.length > 0 && !opts?._isRescuePass) {
+            const uniqueRescue = [...new Set(retryableFailedIndices)];
+            if (progressEl) {
+                progressEl.textContent = `⏳ 并发完成，冷却 3 秒后单线自动兜底重试 ${uniqueRescue.length} 个波动行...`;
+            }
+            await new Promise(r => setTimeout(r, 3000));
+            const rescueRes = await _batchAlignAllTasks({
+                targetIndices: uniqueRescue,
+                silent: true,
+                alignSource,
+                alignModel: selectedModel,
+                forceRealign: true,
+                forceTranscribe: false,
+                _isRescuePass: true,
+            });
+            if (rescueRes) {
+                const rescuedSet = new Set((rescueRes.rows || []).map(r => r.taskIndex).filter(idx => Number.isInteger(idx)));
+                uniqueRescue.forEach(idx => {
+                    if (state.tasks[idx]?.aligned) rescuedSet.add(idx);
+                });
+                for (const rIdx of rescuedSet) {
+                    const fPos = failedTaskIndices.indexOf(rIdx);
+                    if (fPos >= 0) failedTaskIndices.splice(fPos, 1);
+                    const oldDetail = failDetailByTaskIdx.get(rIdx);
+                    if (oldDetail) {
+                        const dPos = failures.indexOf(oldDetail);
+                        if (dPos >= 0) failures.splice(dPos, 1);
+                        failDetailByTaskIdx.delete(rIdx);
+                    }
+                    ok++;
+                    fail = Math.max(0, fail - 1);
+                }
+                for (const row of (rescueRes.rows || [])) {
+                    if (!reportRows.some(r => r.taskIndex === row.taskIndex)) {
+                        reportRows.push(row);
+                    }
+                }
+            }
+        }
     } finally {
         if (primaryBtn) primaryBtn.disabled = false;
         if (parallelBtn) { parallelBtn.disabled = false; parallelBtn.textContent = '⚡ 并发对齐字幕'; }
@@ -24466,8 +25385,9 @@ async function _batchAlignWithMultipleKeys(opts = {}) {
             : `✅ 并发对齐完成（${ok} 个）`;
         setTimeout(() => { if (progressEl) progressEl.textContent = ''; }, 8000);
     }
+    const finalFailedIndices = [...new Set(failedTaskIndices)];
     if (silent) {
-        return { ok, fail, total: targetIndices.length, failDetails: failures, rows: reportRows };
+        return { ok, fail, total: targetIndices.length, failDetails: failures, failedTaskIndices: finalFailedIndices, rows: reportRows };
     }
     const lingeringVoTasks = alignSource === 'video'
         ? targetIndices.map(idx => state.tasks[idx]).filter(t => t && t.aligned && t.audioPath)
@@ -24478,8 +25398,14 @@ async function _batchAlignWithMultipleKeys(opts = {}) {
         rows: reportRows, failDetails: failures,
         footer: 'SRT 文件已自动保存到音频文件所在目录',
         lingeringVoTasks,
+        failedTaskIndices: finalFailedIndices,
+        onRetryFailed: (indices) => _batchAlignAllTasks({
+            targetIndices: indices,
+            forceRealign: true,
+            forceTranscribe: false,
+        }),
     });
-    return { ok, fail, total: targetIndices.length, failDetails: failures, rows: reportRows };
+    return { ok, fail, total: targetIndices.length, failDetails: failures, failedTaskIndices: finalFailedIndices, rows: reportRows };
 }
 
 async function _batchAlignSingleTask(idx, forceTranscribe = false) {
@@ -33178,6 +34104,7 @@ window.reelsReceiveAiDirectorSets = function(sets = [], opts = {}) {
 // 🎬 批量表格开场效果 & 小图标同步引擎 + 🤖 表格 AI 操盘手原生桥接 API
 // ═══════════════════════════════════════════════════════════════════════════
 const _INTRO_CATEGORY_LABELS = Object.freeze({
+    xmas_ae: '🎬 AE高级圣诞百款片头',
     xmas_story: '🎄 圣诞主题故事揭幕',
     nye_2027: '🎆 2027 跨年新年开场',
     ring: '⏱️ 节日倒计时光环',
@@ -33496,9 +34423,9 @@ if (typeof window !== 'undefined') {
                 return {};
             }
         },
-        openDevBatchBuilder: () => {
+        openDevBatchBuilder: (opts) => {
             if (typeof _showDeveloperBatchBuilderModal === 'function') {
-                _showDeveloperBatchBuilderModal();
+                _showDeveloperBatchBuilderModal(opts);
                 return true;
             }
             return false;

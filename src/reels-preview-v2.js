@@ -78,6 +78,10 @@
         compatUrlMap: new Map(),
         compatPending: new Map(),
         compatFailed: new Map(),
+        compatProgressMap: new Map(),
+        compatNoticeTimer: null,
+        compatNoticeState: null,
+        _unsubscribeCompatProgress: null,
         fluidProxyEnabled: (() => {
             try { return localStorage.getItem('videokit_rpv2_fluid_proxy') !== '0'; } catch (_) { return true; }
         })(),
@@ -104,6 +108,9 @@
     function init() {
         injectStyles();
         installOpenButton();
+        if (!state._unsubscribeCompatProgress && typeof window.electronAPI?.onCompatPreviewProgress === 'function') {
+            state._unsubscribeCompatProgress = window.electronAPI.onCompatPreviewProgress(handleCompatProgressEvent);
+        }
         // V2 是默认预览；用户仍可通过工具栏按钮切回原预览。
         open();
     }
@@ -300,18 +307,106 @@
                 height: 100%;
             }
             .rpv2-pill {
+                position: relative;
                 font-size: 10px;
                 color: #8fb4ff;
                 border: 1px solid rgba(143,180,255,0.3);
                 background: rgba(143,180,255,0.08);
-                padding: 2px 6px;
+                padding: 2px 7px;
                 border-radius: 4px;
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
-                flex: 1 1 150px;
-                min-width: 90px;
-                max-width: 240px;
+                flex: 1 1 160px;
+                min-width: 110px;
+                max-width: 265px;
+                font-variant-numeric: tabular-nums;
+            }
+            .rpv2-pill.is-transcoding {
+                color: #e0f2fe;
+                border-color: rgba(56,189,248,0.65);
+                background: linear-gradient(90deg, rgba(56,189,248,0.38) var(--rpv2-prog, 0%), rgba(15,23,42,0.55) var(--rpv2-prog, 0%));
+            }
+            .rpv2-pill.is-transcode-done {
+                color: #a7f3d0;
+                border-color: rgba(52,211,153,0.6);
+                background: rgba(16,185,129,0.2);
+            }
+            .rpv2-pill.is-transcode-err {
+                color: #fecaca;
+                border-color: rgba(248,113,113,0.6);
+                background: rgba(239,68,68,0.18);
+            }
+            .rpv2-transcode-hud {
+                position: absolute;
+                top: 10px;
+                left: 10px;
+                z-index: 9;
+                display: none;
+                flex-direction: column;
+                gap: 5px;
+                min-width: 240px;
+                max-width: min(360px, calc(100% - 20px));
+                padding: 8px 11px;
+                border-radius: 8px;
+                background: rgba(10,15,26,0.9);
+                backdrop-filter: blur(8px);
+                border: 1px solid rgba(56,189,248,0.42);
+                box-shadow: 0 8px 24px rgba(0,0,0,0.48);
+                color: #e2e8f0;
+                font-size: 11px;
+                pointer-events: none;
+            }
+            .rpv2-transcode-hud.is-visible { display: flex; }
+            .rpv2-transcode-hud.is-done {
+                border-color: rgba(52,211,153,0.55);
+                background: rgba(6,40,30,0.92);
+            }
+            .rpv2-transcode-hud.is-err {
+                border-color: rgba(248,113,113,0.65);
+                background: rgba(48,12,18,0.92);
+            }
+            .rpv2-hud-top {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                font-weight: 600;
+            }
+            .rpv2-hud-pct {
+                font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font-variant-numeric: tabular-nums;
+                color: #7dd3fc;
+                flex: 0 0 auto;
+            }
+            .rpv2-transcode-hud.is-done .rpv2-hud-pct { color: #6ee7b7; }
+            .rpv2-transcode-hud.is-err .rpv2-hud-pct { color: #fca5a5; }
+            .rpv2-hud-track {
+                width: 100%;
+                height: 5px;
+                border-radius: 999px;
+                background: rgba(148,163,184,0.22);
+                overflow: hidden;
+            }
+            .rpv2-hud-fill {
+                height: 100%;
+                width: 0%;
+                border-radius: 999px;
+                background: linear-gradient(90deg, #38bdf8, #34d399);
+                transition: width 0.16s ease-out;
+            }
+            .rpv2-hud-fill.is-indeterminate {
+                width: 45% !important;
+                animation: rpv2HudSlide 1.15s ease-in-out infinite;
+            }
+            @keyframes rpv2HudSlide {
+                0% { transform: translateX(-110%); }
+                100% { transform: translateX(240%); }
+            }
+            .rpv2-hud-sub {
+                font-size: 10px;
+                line-height: 1.35;
+                color: #94a3b8;
             }
             .rpv2-time {
                 flex: 0 0 88px;
@@ -382,6 +477,14 @@
         root.innerHTML = `
             <div class="rpv2-window" aria-label="V2 预览">
                 <div class="rpv2-stage-wrap">
+                    <div class="rpv2-transcode-hud" data-role="transcode-hud">
+                        <div class="rpv2-hud-top">
+                            <span data-role="hud-title">正在转码兼容预览…</span>
+                            <span class="rpv2-hud-pct" data-role="hud-pct">0%</span>
+                        </div>
+                        <div class="rpv2-hud-track"><div class="rpv2-hud-fill is-indeterminate" data-role="hud-fill"></div></div>
+                        <div class="rpv2-hud-sub" data-role="hud-sub">仅用于预览播放器兼容；正式导出直接渲染原画母片</div>
+                    </div>
                     <div class="rpv2-cv-bar" data-role="cv-bar">
                         <button type="button" class="rpv2-cv-btn is-active" data-cv-mode="auto" title="点覆层拖覆层，点前景拖前景；拖四角可调大小，Alt+拖拽可移圈内">✋ 移前景/框</button>
                         <button type="button" class="rpv2-cv-btn is-inner" data-cv-mode="inner" title="保持圆圈/遮罩框不动，直接拖动与滚轮/拖角缩放圈内视频">🎯 移圈内画面</button>
@@ -3184,7 +3287,11 @@
     function updateTitle(task) {
         const title = state.root?.querySelector('[data-role="title"]');
         if (!title) return;
+        if (renderTranscodeStatus()) return;
         const name = task ? (task.fileName || task.name || task.audioName || `任务 ${getSelectedIndex() + 1}`) : '独立预览';
+        title.classList.remove('is-transcoding', 'is-transcode-done', 'is-transcode-err');
+        title.style.removeProperty('--rpv2-prog');
+        title.title = `独立预览 - ${name}`;
         title.textContent = `独立预览 - ${name}`;
     }
 
@@ -4108,10 +4215,27 @@
 
         let pending = state.fluidPending.get(key);
         if (!pending) {
+            state.compatProgressMap.set(`fluid:${key}`, {
+                key,
+                rawPath,
+                role: 'fluid',
+                mode: 'fluid',
+                phase: 'probing',
+                percent: null,
+                currentSec: 0,
+                totalSec: 0,
+                encoder: '',
+                startedAt: Date.now(),
+            });
+            renderTranscodeStatus();
             pending = Promise.resolve()
                 .then(() => window.electronAPI.prepareFluidVideoPreview(rawPath))
                 .catch(() => ({ ok: false }))
-                .finally(() => state.fluidPending.delete(key));
+                .finally(() => {
+                    state.fluidPending.delete(key);
+                    state.compatProgressMap.delete(`fluid:${key}`);
+                    renderTranscodeStatus();
+                });
             state.fluidPending.set(key, pending);
         }
         const res = await pending;
@@ -4176,9 +4300,158 @@
         }
     }
 
+    function _formatClockShort(sec) {
+        const s = Math.max(0, Math.round(Number(sec) || 0));
+        const m = Math.floor(s / 60);
+        const rem = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    }
+
+    function _getActiveTaskMediaEntries(task = getTask()) {
+        if (!task) return [];
+        const entries = [];
+        const seen = new Set();
+        const pushPath = (rawPath, role) => {
+            const key = normalizeCompatKey(rawPath);
+            if (!key || seen.has(key)) return;
+            seen.add(key);
+            entries.push({ key, rawPath, role });
+        };
+        if (task.bgPath) pushPath(task.bgPath, 'bg');
+        if (Array.isArray(task.bgClipPool)) task.bgClipPool.forEach(p => pushPath(p, 'bg-pool'));
+        if (task.contentVideoPath) pushPath(task.contentVideoPath, 'content');
+        if (task.audioPath) pushPath(task.audioPath, 'audio');
+        if (task.bgmPath) pushPath(task.bgmPath, 'bgm');
+        return entries;
+    }
+
+    function handleCompatProgressEvent(payload = {}) {
+        const rawPath = payload.rawPath || payload.sourcePath || '';
+        const key = normalizeCompatKey(rawPath);
+        if (!key) return;
+        const mode = payload.mode === 'fluid' || payload.cachePrefix === 'fluid' ? 'fluid' : 'compat';
+        const mapKey = `${mode}:${key}`;
+        if (payload.phase === 'done' || payload.phase === 'error') {
+            state.compatProgressMap.delete(mapKey);
+        } else {
+            const prev = state.compatProgressMap.get(mapKey) || {};
+            state.compatProgressMap.set(mapKey, {
+                ...prev,
+                key,
+                rawPath,
+                role: prev.role || (mode === 'fluid' ? 'fluid' : 'video'),
+                mode,
+                phase: payload.phase || 'encoding',
+                percent: Number.isFinite(Number(payload.percent)) ? Math.max(0, Math.min(100, Number(payload.percent))) : prev.percent ?? null,
+                currentSec: Number(payload.currentSec) || prev.currentSec || 0,
+                totalSec: Number(payload.totalSec) || prev.totalSec || 0,
+                speed: payload.speed || prev.speed || '',
+                encoder: payload.encoder || prev.encoder || '',
+                startedAt: prev.startedAt || Date.now(),
+            });
+        }
+        renderTranscodeStatus();
+    }
+
+    function setCompatNotice(kind, headline, subline = '', autoHideMs = 0) {
+        if (state.compatNoticeTimer) {
+            clearTimeout(state.compatNoticeTimer);
+            state.compatNoticeTimer = null;
+        }
+        state.compatNoticeState = kind ? { kind, headline, subline } : null;
+        renderTranscodeStatus();
+        if (kind && autoHideMs > 0) {
+            state.compatNoticeTimer = setTimeout(() => {
+                state.compatNoticeTimer = null;
+                state.compatNoticeState = null;
+                updateTitle(getTask());
+            }, autoHideMs);
+        }
+    }
+
+    function renderTranscodeStatus() {
+        const title = state.root?.querySelector('[data-role="title"]');
+        const hud = state.root?.querySelector('[data-role="transcode-hud"]');
+        const hudTitle = state.root?.querySelector('[data-role="hud-title"]');
+        const hudPct = state.root?.querySelector('[data-role="hud-pct"]');
+        const hudFill = state.root?.querySelector('[data-role="hud-fill"]');
+        const hudSub = state.root?.querySelector('[data-role="hud-sub"]');
+
+        const entries = Array.from(state.compatProgressMap.values());
+        const activeCompat = entries.find(e => e.mode !== 'fluid') || null;
+        const activeFluid = entries.find(e => e.mode === 'fluid') || null;
+        const active = activeCompat || activeFluid;
+
+        if (active) {
+            const pct = Number.isFinite(Number(active.percent)) ? Math.round(Number(active.percent)) : null;
+            const progCss = pct !== null ? `${pct}%` : '20%';
+            const roleLabel = active.mode === 'fluid'
+                ? '⚡ 流畅代理'
+                : (active.role === 'audio' ? '🔊 音频兼容' : '🔄 兼容转码');
+            const encSuffix = active.encoder ? ` · ${active.encoder}` : '';
+            const pillMsg = pct !== null
+                ? `${roleLabel} ${pct}%${encSuffix}`
+                : `${roleLabel} 检测中…`;
+            if (title) {
+                title.classList.remove('is-transcode-done', 'is-transcode-err');
+                title.classList.add('is-transcoding');
+                title.style.setProperty('--rpv2-prog', progCss);
+                title.textContent = pillMsg;
+                title.title = `${pillMsg}（只影响预览兼容性，正式导出直接使用原画母片）`;
+            }
+            if (hud && hudTitle && hudPct && hudFill && hudSub) {
+                hud.classList.remove('is-done', 'is-err');
+                hud.classList.add('is-visible');
+                const heading = active.mode === 'fluid'
+                    ? '⚡ 后台生成显卡流畅代理'
+                    : (active.role === 'audio' ? '🔊 正在解码兼容音频预览' : `🔄 自动转码兼容预览 (${active.role})`);
+                hudTitle.textContent = heading;
+                hudPct.textContent = pct !== null ? `${pct}%` : '分析中';
+                hudFill.classList.toggle('is-indeterminate', pct === null);
+                hudFill.style.width = pct !== null ? `${Math.max(2, pct)}%` : '45%';
+                const timeInfo = active.totalSec > 0
+                    ? `已转 ${_formatClockShort(active.currentSec)} / ${_formatClockShort(active.totalSec)}${active.speed ? ` (${active.speed})` : ''} · `
+                    : '';
+                hudSub.textContent = `${timeInfo}仅用于预览播放器兼容；点击导出将直接使用原画母片`;
+            }
+            return true;
+        }
+
+        const notice = state.compatNoticeState;
+        if (notice) {
+            const isErr = notice.kind === 'error';
+            if (title) {
+                title.classList.remove('is-transcoding', 'is-transcode-done', 'is-transcode-err');
+                title.classList.add(isErr ? 'is-transcode-err' : 'is-transcode-done');
+                title.style.removeProperty('--rpv2-prog');
+                title.textContent = notice.headline;
+                title.title = notice.subline ? `${notice.headline} — ${notice.subline}` : notice.headline;
+            }
+            if (hud && hudTitle && hudPct && hudFill && hudSub) {
+                hud.classList.add('is-visible');
+                hud.classList.toggle('is-done', !isErr);
+                hud.classList.toggle('is-err', isErr);
+                hudTitle.textContent = notice.headline;
+                hudPct.textContent = isErr ? '异常' : '100%';
+                hudFill.classList.remove('is-indeterminate');
+                hudFill.style.width = isErr ? '100%' : '100%';
+                hudSub.textContent = notice.subline || '';
+            }
+            return true;
+        }
+
+        if (hud) {
+            hud.classList.remove('is-visible', 'is-done', 'is-err');
+        }
+        return false;
+    }
+
     function setPreviewTitleStatus(text) {
         const title = state.root?.querySelector('[data-role="title"]');
-        if (title) title.textContent = text;
+        if (title) {
+            title.textContent = text;
+            title.title = text;
+        }
     }
 
     async function requestCompatibleVideoFallback(media, _code, source) {
@@ -4188,13 +4461,14 @@
 
         if (isDirectorySourcePath(rawPath)) {
             if (key) state.compatFailed.set(key, 'IS_DIRECTORY');
-            setPreviewTitleStatus(`所选路径是文件夹而非视频（${role}），请选择具体文件或使用多视频模式`);
+            setCompatNotice('error', `路径是文件夹（${role}）`, '所选路径为文件夹而非具体视频文件，请选择文件或启用多视频模式', 0);
             return;
         }
 
         const alreadyUsingCompat = key && state.compatUrlMap.get(key) && source === state.compatUrlMap.get(key);
         if (!key || !window.electronAPI?.prepareCompatibleVideoPreview || alreadyUsingCompat || state.compatFailed.has(key)) {
-            setPreviewTitleStatus(`视频无法读取（${role}），请检查文件后点 ↻`);
+            const failReason = state.compatFailed.get(key) || '请检查视频文件是否有效或已损坏';
+            setCompatNotice('error', `⚠️ 预览读取失败（${role}）`, `${failReason} · 请检查原素材后点 ↻ 重试`, 0);
             return;
         }
 
@@ -4205,13 +4479,29 @@
             return;
         }
 
-        setPreviewTitleStatus(`检测到兼容问题，正在自动转码兼容预览（${role}）…`);
         let pending = state.compatPending.get(key);
         if (!pending) {
+            state.compatProgressMap.set(`compat:${key}`, {
+                key,
+                rawPath,
+                role,
+                mode: 'compat',
+                phase: 'probing',
+                percent: null,
+                currentSec: 0,
+                totalSec: 0,
+                encoder: '',
+                startedAt: Date.now(),
+            });
+            renderTranscodeStatus();
             pending = Promise.resolve()
                 .then(() => window.electronAPI.prepareCompatibleVideoPreview(rawPath))
                 .catch((err) => ({ ok: false, errorCode: 'IPC_ERROR', reason: err?.message || '转码服务异常' }))
-                .finally(() => state.compatPending.delete(key));
+                .finally(() => {
+                    state.compatPending.delete(key);
+                    state.compatProgressMap.delete(`compat:${key}`);
+                    renderTranscodeStatus();
+                });
             state.compatPending.set(key, pending);
         }
 
@@ -4224,6 +4514,12 @@
                 state.compatUrlMap.set(key, compatUrl);
                 media.src = compatUrl;
                 media.load();
+                setCompatNotice(
+                    'done',
+                    `✅ 兼容预览已就绪（${role}）`,
+                    result.cached ? '已命中兼容缓存；可正常预览与导出（正式导出仍用原片）' : `转码完成 (${result.encoder || 'libx264'})；正式导出直接使用原画母片`,
+                    2600
+                );
                 if ((media === state.bgVideo || media === state.bgFadeVideo) && typeof window.reelsLoadBackgroundPoster === 'function') {
                     window.reelsLoadBackgroundPoster(result.proxyPath).then((image) => {
                         if (image && media === state.bgVideo && state.bgVideo.dataset.logicalSourcePath === rawPath) {
@@ -4238,9 +4534,9 @@
 
         state.compatFailed.set(key, result?.reason || 'TRANSCODE_FAILED');
         if (result?.errorCode === 'IS_DIRECTORY') {
-            setPreviewTitleStatus(`所选路径是文件夹而非视频（${role}），请选择具体文件或使用多视频模式`);
+            setCompatNotice('error', `路径是文件夹（${role}）`, '请选择具体视频文件或使用多视频模式', 0);
         } else {
-            setPreviewTitleStatus(`视频无法读取（${role}），请检查文件后点 ↻`);
+            setCompatNotice('error', `⚠️ 预览转码失败（${role}）`, `${result?.reason || '原视频可能损坏或无法解码'} · 请核对原文件后再导出`, 0);
         }
     }
 
@@ -4269,14 +4565,30 @@
             return;
         }
 
-        setPreviewTitleStatus(`正在用 FFmpeg 修复音频兼容解码（${role}）…`);
         let pending = state.compatPending.get(key);
         if (!pending) {
+            state.compatProgressMap.set(`compat:${key}`, {
+                key,
+                rawPath,
+                role: 'audio',
+                mode: 'compat',
+                phase: 'encoding',
+                percent: null,
+                currentSec: 0,
+                totalSec: 0,
+                encoder: 'FFmpeg WAV',
+                startedAt: Date.now(),
+            });
+            renderTranscodeStatus();
             pending = Promise.resolve()
                 .then(() => window.electronAPI.readFileBuffer(rawPath))
                 .then((buf) => ({ ok: Boolean(buf && (buf.byteLength || buf.length) > 44), buf }))
                 .catch((err) => ({ ok: false, reason: err?.message || '音频转码失败' }))
-                .finally(() => state.compatPending.delete(key));
+                .finally(() => {
+                    state.compatPending.delete(key);
+                    state.compatProgressMap.delete(`compat:${key}`);
+                    renderTranscodeStatus();
+                });
             state.compatPending.set(key, pending);
         }
 
@@ -4289,13 +4601,13 @@
             state.compatUrlMap.set(key, blobUrl);
             media.src = blobUrl;
             media.load();
-            updateTitle(getTask());
+            setCompatNotice('done', `✅ 音频兼容解码就绪（${role}）`, '预览与导出均可正常使用', 2200);
             if (state.isOpen && state.isPlaying) playMedia();
             return;
         }
 
         state.compatFailed.set(key, result?.reason || 'AUDIO_TRANSCODE_FAILED');
-        setPreviewTitleStatus(`⚠️ 音频文件损坏或无法解码（${role}），请重新同步云端素材`);
+        setCompatNotice('error', `⚠️ 音频损坏或无法解码（${role}）`, result?.reason || '请检查或重新同步云端音频', 0);
     }
 
     function isImagePath(path) {
@@ -4542,6 +4854,45 @@
         resetCvInnerMask,
         toggleFluidProxyMode,
         isFluidProxyEnabled: () => Boolean(state.fluidProxyEnabled),
+        getTranscodeStatus: (tasksToCheck = null) => {
+            const list = Array.isArray(tasksToCheck) && tasksToCheck.length > 0
+                ? tasksToCheck
+                : (getTask() ? [getTask()] : []);
+            const keyTaskMap = new Map();
+            const collectKey = (raw, label) => {
+                const k = normalizeCompatKey(raw);
+                if (k && !keyTaskMap.has(k)) keyTaskMap.set(k, label);
+            };
+            list.forEach((t, i) => {
+                if (!t) return;
+                const label = t.baseName || t.fileName || t.name || `任务#${i + 1}`;
+                collectKey(t.bgPath, label);
+                collectKey(t.contentVideoPath, label);
+                collectKey(t.audioPath, label);
+                collectKey(t.bgmPath, label);
+                if (Array.isArray(t.clipPool)) t.clipPool.forEach(p => collectKey(p, label));
+                if (Array.isArray(t.bgClipPool)) t.bgClipPool.forEach(p => collectKey(p, label));
+            });
+
+            const activeAll = Array.from(state.compatProgressMap.values());
+            const activeCompat = activeAll.filter(e => e.mode !== 'fluid');
+            const activeFluid = activeAll.filter(e => e.mode === 'fluid');
+            const fatalErrors = [];
+            for (const [k, taskLabel] of keyTaskMap.entries()) {
+                if (state.compatFailed.has(k)) {
+                    fatalErrors.push({ key: k, taskLabel, message: state.compatFailed.get(k) });
+                }
+            }
+            return {
+                busy: activeAll.length > 0,
+                compatBusy: activeCompat.length > 0,
+                fluidBusy: activeFluid.length > 0,
+                activeCompat,
+                activeFluid,
+                fatalErrors,
+            };
+        },
+        _handleCompatProgressEvent: handleCompatProgressEvent,
     };
 
     if (document.readyState === 'loading') {

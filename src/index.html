@@ -337,12 +337,13 @@
               <div class="param-row" style="flex-wrap:wrap;gap:10px;">
                 <label>听译/识别模型:</label>
                 <select id="subtitle-align-model" class="select" style="min-width:320px;max-width:100%;background:rgba(168,85,247,0.12);border-color:rgba(168,85,247,0.4);color:#e9d5ff;font-weight:600;" onchange="localStorage.setItem('rbt_align_model', this.value); var r=document.getElementById('rbt-align-model'); if(r)r.value=this.value;">
+                  <option value="high_accuracy" selected>🎯 最高准确率优选 (Groq满血V3 → Gladia → Deepgram · 推荐)</option>
                   <option value="music_mv">🎸 音乐MV专享 (Groq+歌词引导+人声提纯 · 唱歌伴奏首选)</option>
                   <option value="groq">🎵 Groq · Whisper-Large-V3 满血版 (高精度抗BGM · 支持热词引导)</option>
                   <option value="gladia">🎤 Gladia · Whisper增强版 (歌曲/多语种稳健 · 时间戳高精)</option>
                   <option value="deepgram">🎙️ Deepgram · Nova-3 (纯人声口播极速50并发 · 伴奏易吞词)</option>
                   <option value="local_whisper">💻 本地离线 Whisper (免Key · 自动识别 NVIDIA GPU / CPU int8)</option>
-                  <option value="auto" selected>⚙️ 跟随总设置默认平台</option>
+                  <option value="auto">⚙️ 跟随总设置默认平台</option>
                 </select>
                 <button type="button" class="btn btn-secondary btn-small" onclick="window.showAlignModelGuideModal?.()" style="font-size:12px;padding:5px 10px;background:rgba(168,85,247,0.14);border-color:rgba(168,85,247,0.35);color:#d8b4fe;">💡 模型优点说明</button>
               </div>
@@ -5066,12 +5067,13 @@
                     <div class="reels-dropdown-item" onclick="reelsMergeShort()">🔗 合并短句</div>
                     <div class="reels-dropdown-item" onclick="reelsExportSRT()">💾 导出SRT</div>
                     <select id="reels-align-model" class="select" style="font-size:11px;width:calc(100% - 24px);margin:2px 12px;" onchange="localStorage.setItem('rbt_align_model', this.value); var r=document.getElementById('rbt-align-model'); if(r)r.value=this.value;">
+                      <option value="high_accuracy" selected>🎯 最高准确率优选 (Groq满血V3 → Gladia)</option>
                       <option value="music_mv">🎸 音乐MV专享 (Groq+歌词引导)</option>
                       <option value="groq">🎵 Groq Whisper-V3 满血高精度 (抗伴奏)</option>
                       <option value="gladia">🎤 Gladia Whisper (歌曲稳健)</option>
                       <option value="deepgram">🎙️ Deepgram Nova-3 (纯人声口播)</option>
                       <option value="local_whisper">💻 本地离线 Whisper (免Key · 自动 GPU/CPU)</option>
-                      <option value="auto" selected>⚙️ 跟随设置默认</option>
+                      <option value="auto">⚙️ 跟随设置默认</option>
                     </select>
                     <select id="reels-align-lang" class="select" style="font-size:11px;width:calc(100% - 24px);margin:2px 12px;display:none;">
                       <option value="auto">🌐 自动识别</option>
@@ -10229,6 +10231,7 @@ THE HOLY	This is no coincidence...</div>
   <script src="reels-templates.js"></script>
   <script src="reels-intro-assets.js"></script>
   <script src="reels-intro-audio.js"></script>
+  <script src="reels-xmas-ae-intros.js"></script>
   <script src="reels-ambient-audio.js"></script>
   <script src="reels-royalty-audio.js"></script>
   <script src="reels-overlay.js"></script>
@@ -10247,6 +10250,7 @@ THE HOLY	This is no coincidence...</div>
   <script src="reels-task-derivation.js"></script>
   <script src="reels-bulk-create.js"></script>
   <script src="reels-ai-director.js"></script>
+  <script src="reels-dev-batch-planner.js"></script>
   <script src="reels-batch-table.js"></script>
   <script src="reels-table-copilot.js"></script>
   <script src="reels-queue-library.js"></script>

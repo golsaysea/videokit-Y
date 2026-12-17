@@ -266,6 +266,10 @@ function loadProjectTemplate(projectPath, options = {}) {
     return {
         projectPath: absProj,
         projectDir: path.dirname(absProj),
+        portableRoot: parsed.portableRoot ? String(parsed.portableRoot) : '',
+        portableRelativePaths: (parsed.portableRelativePaths && typeof parsed.portableRelativePaths === 'object')
+            ? parsed.portableRelativePaths
+            : {},
         projectName: String(parsed.name || selectedTab.name || path.parse(absProj).name).trim(),
         projectStyle: parsed.style && typeof parsed.style === 'object' ? parsed.style : {},
         exportOpts: parsed.exportOpts && typeof parsed.exportOpts === 'object' ? parsed.exportOpts : {},
@@ -500,23 +504,149 @@ function initBatchTableFromProject(options = {}) {
     };
 }
 
-function _resolveMaybeDirToClipPool(rawSpec, baseDir) {
-    if (!rawSpec) return { bgPath: '', bgClipPool: [] };
+function _crossPlatformBasename(rawPath) {
+    let s = String(rawPath || '').trim();
+    if (!s) return '';
+    if (/^(?:local-media|file):\/\//i.test(s)) {
+        try {
+            s = decodeURIComponent(s.replace(/^(?:local-media|file):\/\/+/i, '').split('?')[0].split('#')[0]);
+        } catch (_) {}
+    }
+    const normalized = s.replace(/\\/g, '/').replace(/\/+$/, '');
+    const idx = normalized.lastIndexOf('/');
+    return idx >= 0 ? normalized.slice(idx + 1) : normalized;
+}
+
+function _isNativeExistingPath(candidatePath) {
+    if (!candidatePath) return false;
+    try {
+        return fs.existsSync(candidatePath);
+    } catch (_) {
+        return false;
+    }
+}
+
+function _collectRelinkSearchDirs(tplInfo, rowBaseDir, options = {}) {
+    const dirs = [];
+    const seen = new Set();
+    const addDir = (d) => {
+        if (!d) return;
+        const resolved = path.resolve(d);
+        if (!seen.has(resolved) && _isNativeExistingPath(resolved)) {
+            seen.add(resolved);
+            dirs.push(resolved);
+        }
+    };
+    const roleSubdirs = [
+        '背景素材', '人声音频', '背景音乐', '字幕', '覆层素材', '前景素材', '原始素材',
+        'videos', 'video', '素材', '视频', 'bg',
+        'audios', 'audio', '人声', '配音', 'voice',
+        'bgm', 'music', '配乐',
+        'srts', 'srt', 'texts', 'txt', 'media', 'assets',
+    ];
+    const addWithRoles = (root) => {
+        if (!root) return;
+        addDir(root);
+        for (const sub of roleSubdirs) addDir(path.join(root, sub));
+    };
+
+    if (rowBaseDir) addWithRoles(rowBaseDir);
+    if (options.dir) addWithRoles(options.dir);
+    if (options.videosDir) addDir(options.videosDir);
+    if (options.audiosDir) addDir(options.audiosDir);
+    if (options.srtsDir) addDir(options.srtsDir);
+    if (options.txtsDir) addDir(options.txtsDir);
+    if (options.bgmDir) addDir(options.bgmDir);
+    if (options.bgm) addDir(path.dirname(path.resolve(options.bgm)));
+    if (tplInfo?.projectDir) {
+        addWithRoles(tplInfo.projectDir);
+        const parentDir = path.dirname(tplInfo.projectDir);
+        if (parentDir && parentDir !== tplInfo.projectDir) {
+            addWithRoles(parentDir);
+        }
+    }
+    return dirs;
+}
+
+function _resolveAssetCrossPlatform(rawSpec, preferredBaseDir, searchDirs = [], tplInfo = null) {
+    let raw = String(rawSpec || '').trim();
+    if (!raw) return { resolved: '', found: false, relinked: false, via: '' };
+
+    if (/^(?:local-media|file):\/\//i.test(raw)) {
+        try {
+            let p = decodeURIComponent(raw.replace(/^(?:local-media|file):\/\/+/i, '').split('?')[0].split('#')[0]);
+            if (/^\/[a-zA-Z]:/.test(p)) p = p.slice(1);
+            raw = p;
+        } catch (_) {}
+    }
+
+    // 1. Check portable relative asset map saved by projectPackager.js
+    const relMap = tplInfo?.portableRelativePaths || {};
+    const projectRoot = tplInfo?.projectDir
+        ? (path.basename(tplInfo.projectDir) === 'Reels工程' ? path.dirname(tplInfo.projectDir) : tplInfo.projectDir)
+        : '';
+    const relKey = relMap[raw] || relMap[raw.replace(/\\/g, '/')] || relMap[raw.toLowerCase()];
+    if (relKey) {
+        for (const root of [projectRoot, tplInfo?.projectDir, preferredBaseDir].filter(Boolean)) {
+            const candidate = path.resolve(root, ...String(relKey).split('/'));
+            if (_isNativeExistingPath(candidate)) {
+                return { resolved: candidate, found: true, relinked: candidate !== raw, via: 'portable_relative' };
+            }
+        }
+    }
+
+    // 2. Check native path (relative paths resolved against preferredBaseDir / projectRoot / projectDir)
+    const isWindowsStyle = /^[a-zA-Z]:[\\/]/.test(raw) || raw.includes('\\');
+    if (path.isAbsolute(raw) && _isNativeExistingPath(raw)) {
+        return { resolved: raw, found: true, relinked: false, via: 'exact' };
+    }
+    if (!path.isAbsolute(raw) && !isWindowsStyle) {
+        for (const base of [preferredBaseDir, projectRoot, tplInfo?.projectDir].filter(Boolean)) {
+            const candidate = path.resolve(base, raw);
+            if (_isNativeExistingPath(candidate)) {
+                return { resolved: candidate, found: true, relinked: false, via: 'relative' };
+            }
+        }
+    }
+
+    // 3. Cross-machine basename relinking (e.g. Windows path C:\Users\alice\bg.mp4 on Linux -> local projectDir/背景素材/bg.mp4)
+    const baseName = _crossPlatformBasename(raw);
+    if (baseName) {
+        for (const dir of searchDirs) {
+            const candidate = path.join(dir, baseName);
+            if (_isNativeExistingPath(candidate)) {
+                return { resolved: candidate, found: true, relinked: true, via: 'basename_relink' };
+            }
+        }
+    }
+
+    return { resolved: '', found: false, relinked: false, via: 'missing' };
+}
+
+function _resolveMaybeDirToClipPool(rawSpec, baseDir, searchDirs = [], tplInfo = null) {
+    if (!rawSpec) return { bgPath: '', bgClipPool: [], missingParts: [], relinkedCount: 0 };
     const parts = String(rawSpec).split(/[;|]/).map(s => s.trim()).filter(Boolean);
     const expanded = [];
+    const missingParts = [];
+    let relinkedCount = 0;
     for (const part of parts) {
-        const candidate = path.isAbsolute(part) ? part : path.resolve(baseDir, part);
-        if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) {
-            const clips = _listFilesInDir(candidate, new Set([...VIDEO_EXTS, ...IMAGE_EXTS])).map(f => f.path);
+        const res = _resolveAssetCrossPlatform(part, baseDir, searchDirs, tplInfo);
+        if (!res.found) {
+            missingParts.push(part);
+            continue;
+        }
+        if (res.relinked) relinkedCount++;
+        if (fs.statSync(res.resolved).isDirectory()) {
+            const clips = _listFilesInDir(res.resolved, new Set([...VIDEO_EXTS, ...IMAGE_EXTS])).map(f => f.path);
             expanded.push(...clips);
         } else {
-            expanded.push(candidate);
+            expanded.push(res.resolved);
         }
     }
     if (expanded.length > 1) {
-        return { bgPath: expanded[0], bgClipPool: expanded };
+        return { bgPath: expanded[0], bgClipPool: expanded, missingParts, relinkedCount };
     }
-    return { bgPath: expanded[0] || '', bgClipPool: [] };
+    return { bgPath: expanded[0] || '', bgClipPool: [], missingParts, relinkedCount };
 }
 
 function _applyRowTextsToOverlays(overlays, row) {
@@ -606,6 +736,8 @@ function buildCliTasksFromProjectAndTable(options = {}) {
     const outDir = path.resolve(options.outputDir || path.join(workDir, 'out'));
 
     const warnings = [];
+    const missingAssets = [];
+    const relinkedAssets = [];
     const usedExportNames = new Set();
     const taskFiles = [];
     const builtTasksSummary = [];
@@ -622,36 +754,97 @@ function buildCliTasksFromProjectAndTable(options = {}) {
         const tpl = templateTasks[tplIdx] || templateTasks[0];
 
         const rowBaseDir = tableData.baseDir || tplInfo.projectDir;
-        const { bgPath, bgClipPool } = row.videoPath
-            ? _resolveMaybeDirToClipPool(row.videoPath, rowBaseDir)
-            : { bgPath: tpl.bgPath || tpl.videoPath || '', bgClipPool: Array.isArray(tpl.bgClipPool) ? tpl.bgClipPool : [] };
+        const searchDirs = _collectRelinkSearchDirs(tplInfo, rowBaseDir, options);
 
-        const resolveSecondaryPath = (overrideVal, tplVal, fieldLabel) => {
-            const raw = overrideVal || tplVal || '';
-            if (!raw) return '';
-            const resolved = path.isAbsolute(raw) ? raw : path.resolve(overrideVal ? rowBaseDir : tplInfo.projectDir, raw);
-            if (!fs.existsSync(resolved)) {
-                if (!overrideVal && !options.strictPaths) {
-                    warnings.push(`第 ${idx + 1} 行继承母版的 ${fieldLabel} 不存在于当前机器，已自动忽略: ${raw}`);
-                    return '';
+        const recordMissing = (field, rawPath, required) => {
+            if (!rawPath) return;
+            missingAssets.push({
+                row: idx + 1,
+                task: row.exportName || `row_${idx + 1}`,
+                field,
+                rawPath,
+                required: Boolean(required),
+            });
+        };
+
+        let bgPath = '';
+        let bgClipPool = [];
+        if (row.videoPath) {
+            const bgRes = _resolveMaybeDirToClipPool(row.videoPath, rowBaseDir, searchDirs, tplInfo);
+            bgPath = bgRes.bgPath;
+            bgClipPool = bgRes.bgClipPool;
+            if (bgRes.relinkedCount > 0) {
+                relinkedAssets.push({ row: idx + 1, field: 'videoPath', from: row.videoPath, to: bgPath });
+            }
+            for (const missPart of bgRes.missingParts) {
+                recordMissing('videoPath', missPart, true);
+            }
+        } else if (Array.isArray(tpl.bgClipPool) && tpl.bgClipPool.length > 0) {
+            for (const rawClip of tpl.bgClipPool) {
+                const clipRes = _resolveAssetCrossPlatform(rawClip, tplInfo.projectDir, searchDirs, tplInfo);
+                if (clipRes.found) {
+                    bgClipPool.push(clipRes.resolved);
+                    if (clipRes.relinked) relinkedAssets.push({ row: idx + 1, field: 'bgClipPool', from: rawClip, to: clipRes.resolved });
+                } else {
+                    recordMissing('bgClipPool', rawClip, true);
+                    warnings.push(`第 ${idx + 1} 行继承母版的 bgClipPool 素材缺失: ${rawClip}`);
                 }
             }
-            return resolved;
+            bgPath = bgClipPool[0] || '';
+        } else if (tpl.bgPath || tpl.videoPath) {
+            const rawTplBg = tpl.bgPath || tpl.videoPath;
+            const bgRes = _resolveAssetCrossPlatform(rawTplBg, tplInfo.projectDir, searchDirs, tplInfo);
+            if (bgRes.found) {
+                if (fs.statSync(bgRes.resolved).isDirectory()) {
+                    const expanded = _resolveMaybeDirToClipPool(bgRes.resolved, tplInfo.projectDir, searchDirs, tplInfo);
+                    bgPath = expanded.bgPath;
+                    bgClipPool = expanded.bgClipPool;
+                } else {
+                    bgPath = bgRes.resolved;
+                }
+                if (bgRes.relinked) {
+                    relinkedAssets.push({ row: idx + 1, field: 'bgPath', from: rawTplBg, to: bgPath });
+                }
+            } else {
+                recordMissing('bgPath', rawTplBg, true);
+                warnings.push(`第 ${idx + 1} 行继承母版的 bgPath 不存在于当前机器，已清理失效路径: ${rawTplBg}`);
+            }
+        }
+
+        const resolveSecondaryPath = (overrideVal, tplVal, fieldLabel, isExplicitCliOverride = false) => {
+            const raw = overrideVal || tplVal || '';
+            if (!raw) return '';
+            const preferredBase = (overrideVal && !isExplicitCliOverride) ? rowBaseDir : tplInfo.projectDir;
+            const res = _resolveAssetCrossPlatform(raw, preferredBase, searchDirs, tplInfo);
+            if (res.found) {
+                if (res.relinked) {
+                    relinkedAssets.push({ row: idx + 1, field: fieldLabel, from: raw, to: res.resolved });
+                }
+                return res.resolved;
+            }
+            const isExplicit = Boolean(overrideVal || isExplicitCliOverride);
+            if (isExplicit || options.strictPaths) {
+                recordMissing(fieldLabel, raw, true);
+                return '';
+            }
+            recordMissing(fieldLabel, raw, false);
+            warnings.push(`第 ${idx + 1} 行继承母版的 ${fieldLabel} 不存在于当前机器，已自动忽略: ${raw}`);
+            return '';
         };
 
         const audioPath = row.audioPath
-            ? (path.isAbsolute(row.audioPath) ? row.audioPath : path.resolve(rowBaseDir, row.audioPath))
+            ? resolveSecondaryPath(row.audioPath, '', 'audioPath')
             : resolveSecondaryPath('', tpl.audioPath, 'audioPath');
 
         let srtPath = '';
         if (row.srtPath) {
-            srtPath = path.isAbsolute(row.srtPath) ? row.srtPath : path.resolve(rowBaseDir, row.srtPath);
+            srtPath = resolveSecondaryPath(row.srtPath, '', 'srtPath');
         } else if (!row.txtContent && !row.audioPath && tpl.srtPath) {
             srtPath = resolveSecondaryPath('', tpl.srtPath, 'srtPath');
         }
 
         const bgmPath = options.bgm
-            ? path.resolve(options.bgm)
+            ? resolveSecondaryPath(options.bgm, '', 'bgmPath', true)
             : resolveSecondaryPath(row.bgmPath, tpl.bgmPath, 'bgmPath');
         const contentVideoPath = resolveSecondaryPath(row.contentVideoPath, tpl.contentVideoPath, 'contentVideoPath');
 
@@ -664,6 +857,11 @@ function buildCliTasksFromProjectAndTable(options = {}) {
             uniqueSlug = `${baseSlug}_${suffix++}`;
         }
         usedExportNames.add(uniqueSlug.toLowerCase());
+        for (const m of missingAssets) {
+            if (m.row === idx + 1 && (!row.exportName || m.task === row.exportName)) {
+                m.task = uniqueSlug;
+            }
+        }
 
         const dims = snapToSupportedDimensions(
             options.width || tpl.targetWidth || defaultProjW,
@@ -686,14 +884,31 @@ function buildCliTasksFromProjectAndTable(options = {}) {
             }
         }
 
-        const overlays = _applyRowTextsToOverlays(tpl.overlays || [], row).map(ov => {
-            if (options.fallbackFont && ov && String(ov.type || '').toLowerCase() === 'scroll') {
-                const baseOvFont = String(ov.font_family || 'Kalam').trim();
-                if (!baseOvFont.toLowerCase().includes(String(options.fallbackFont).toLowerCase())) {
-                    return { ...ov, font_family: `${baseOvFont}, ${options.fallbackFont}` };
+        const overlays = _applyRowTextsToOverlays(tpl.overlays || [], row).map((ov, ovIdx) => {
+            if (!ov || typeof ov !== 'object') return ov;
+            const nextOv = { ...ov };
+            for (const pathKey of ['image_path', 'imagePath', 'src', 'mediaPath']) {
+                if (typeof nextOv[pathKey] === 'string' && nextOv[pathKey].trim() && !/^(data:|https?:)/i.test(nextOv[pathKey])) {
+                    const ovRes = _resolveAssetCrossPlatform(nextOv[pathKey], tplInfo.projectDir, searchDirs, tplInfo);
+                    if (ovRes.found) {
+                        if (ovRes.relinked) relinkedAssets.push({ row: idx + 1, field: `overlays[${ovIdx}].${pathKey}`, from: nextOv[pathKey], to: ovRes.resolved });
+                        nextOv[pathKey] = ovRes.resolved;
+                    } else if (options.strictPaths) {
+                        recordMissing(`overlays[${ovIdx}].${pathKey}`, nextOv[pathKey], true);
+                    } else {
+                        recordMissing(`overlays[${ovIdx}].${pathKey}`, nextOv[pathKey], false);
+                        warnings.push(`第 ${idx + 1} 行覆层图片不存在于当前机器，已清理: ${nextOv[pathKey]}`);
+                        delete nextOv[pathKey];
+                    }
                 }
             }
-            return ov;
+            if (options.fallbackFont && String(nextOv.type || '').toLowerCase() === 'scroll') {
+                const baseOvFont = String(nextOv.font_family || 'Kalam').trim();
+                if (!baseOvFont.toLowerCase().includes(String(options.fallbackFont).toLowerCase())) {
+                    nextOv.font_family = `${baseOvFont}, ${options.fallbackFont}`;
+                }
+            }
+            return nextOv;
         });
         const rawDur = Number(row.duration || tpl.customDuration || tpl.duration || 0);
         const noVoiceDur = !audioPath
@@ -718,9 +933,28 @@ function buildCliTasksFromProjectAndTable(options = {}) {
         const bgVolume = normalizeVolumeGain(row.bgVolume ?? tpl.bgVideoVolume ?? tpl.bgVolume, 0);
         const bgmVolume = normalizeVolumeGain(row.bgmVolume ?? tpl.bgmVolume, undefined);
 
-        const taskWatermarks = Array.isArray(tpl.watermarks) && tpl.watermarks.length > 0
+        const rawWatermarks = Array.isArray(tpl.watermarks) && tpl.watermarks.length > 0
             ? tpl.watermarks
             : (Array.isArray(tplInfo.projectWatermarks) ? tplInfo.projectWatermarks : undefined);
+        const taskWatermarks = Array.isArray(rawWatermarks)
+            ? rawWatermarks.map((wm, wmIdx) => {
+                if (!wm || typeof wm !== 'object') return wm;
+                const nextWm = { ...wm };
+                if (typeof nextWm.imagePath === 'string' && nextWm.imagePath.trim() && !/^(data:|https?:)/i.test(nextWm.imagePath)) {
+                    const wmRes = _resolveAssetCrossPlatform(nextWm.imagePath, tplInfo.projectDir, searchDirs, tplInfo);
+                    if (wmRes.found) {
+                        if (wmRes.relinked) relinkedAssets.push({ row: idx + 1, field: `watermarks[${wmIdx}].imagePath`, from: nextWm.imagePath, to: wmRes.resolved });
+                        nextWm.imagePath = wmRes.resolved;
+                    } else if (options.strictPaths) {
+                        recordMissing(`watermarks[${wmIdx}].imagePath`, nextWm.imagePath, true);
+                    } else {
+                        recordMissing(`watermarks[${wmIdx}].imagePath`, nextWm.imagePath, false);
+                        warnings.push(`第 ${idx + 1} 行水印图片不存在于当前机器: ${nextWm.imagePath}`);
+                    }
+                }
+                return nextWm;
+            })
+            : undefined;
 
         if (!bgPath && bgClipPool.length === 0 && !contentVideoPath) {
             warnings.push(`第 ${idx + 1} 行 (${uniqueSlug}) 缺少视频/背景路径，渲染前请在表格中补充「视频路径」`);
@@ -738,10 +972,16 @@ function buildCliTasksFromProjectAndTable(options = {}) {
 
         const cliTask = {
             id: uniqueSlug,
+            fromProject: true,
+            preserveProjectWatermarks: true,
+            projectSource: path.basename(tplInfo.projectPath),
             width: dims.width,
             height: dims.height,
             fps: resolvedFps,
             quality: resolvedQuality,
+            ...(options.crf !== undefined && options.crf !== null && options.crf !== '' ? { crf: Number(options.crf) } : {}),
+            ...(options.videoBitrate ? { videoBitrate: options.videoBitrate } : {}),
+            ...(options.audioBitrate ? { audioBitrate: options.audioBitrate } : {}),
             ...(bgPath ? { bgPath } : {}),
             ...(bgClipPool.length > 1 ? { bgClipPool } : {}),
             ...(contentVideoPath ? { contentVideoPath } : {}),
@@ -752,7 +992,7 @@ function buildCliTasksFromProjectAndTable(options = {}) {
             subtitle: subStyle,
             ...(tpl._subtitlePreset ? { preset: tpl._subtitlePreset } : {}),
             overlays,
-            ...(taskWatermarks ? { watermarks: taskWatermarks } : {}),
+            ...(taskWatermarks !== undefined ? { watermarks: taskWatermarks } : {}),
             ...(noVoiceDur ? { noVoiceDuration: noVoiceDur } : {}),
             ...(voiceVolume !== undefined ? { voiceVolume } : {}),
             ...(bgVolume !== undefined ? { bgVolume } : {}),
@@ -777,6 +1017,14 @@ function buildCliTasksFromProjectAndTable(options = {}) {
         });
     });
 
+    const fatalMissing = missingAssets.filter(m => m.required || options.strictPaths);
+    if (fatalMissing.length > 0) {
+        const checklist = fatalMissing
+            .map(m => `- 第 ${m.row} 行 (${m.task}) [${m.field}]: ${m.rawPath}`)
+            .join('\n');
+        throw new Error(`套工程失败：检测到 ${fatalMissing.length} 个必需素材在当前机器缺失（请补充文件、放入工程/素材目录或修正表格路径）：\n${checklist}`);
+    }
+
     const manifestPath = path.join(workDir, 'manifest.json');
     const manifestObj = {
         batch_id: sanitizeExportName(tplInfo.projectName, 'project-batch'),
@@ -795,6 +1043,10 @@ function buildCliTasksFromProjectAndTable(options = {}) {
         tabName: tplInfo.selectedTab.name || 'default',
         taskCount: taskFiles.length,
         tasks: builtTasksSummary,
+        relinkedCount: relinkedAssets.length,
+        relinkedAssets,
+        missingCount: missingAssets.length,
+        missingAssets,
         warnings: [...new Set(warnings)],
     };
 }

@@ -11047,7 +11047,8 @@ test('Auto-color rich-text subtitle wrapping never overlaps Line 2 onto Line 1 w
 
 test('Festival Countdown Ring Intro (cp-01 style): presets, canvas render, font collection, timeline offset, FFmpeg voice delay, and DecorPanel queue sync', async () => {
     // 1. Load ReelsOverlay & test presets, date calculation, delay resolution, and Canvas drawOverlay
-    const ovSandbox = loadBrowserScript('src/reels-overlay.js');
+    const ovSandbox = loadBrowserScript('src/reels-xmas-ae-intros.js');
+    loadBrowserScript('src/reels-overlay.js', ovSandbox);
     const RO = ovSandbox.window.ReelsOverlay;
     assert.ok(RO, 'ReelsOverlay must be exposed');
     assert.equal(Object.keys(RO.INTRO_RING_THEMES).length, 5, '5 intro ring color themes should exist');
@@ -11138,7 +11139,7 @@ test('Festival Countdown Ring Intro (cp-01 style): presets, canvas render, font 
             assert.ok(fillCalls >= 1 || rectCalls.length >= 1 || arcCalls.length >= 1 || drawnTexts.length >= 1, `Paused snapshot for ${presetId} must draw luxury light show or editorial typography`);
         } else if ([
             'frost_wipe', 'iris_spotlight', 'eagle_ink_reveal', 'cardinal_reveal', 'paper_reveal',
-            'glitch_reveal', 'film_burn_reveal', 'polaroid_reveal', 'prism_reveal', 'cloud_reveal', 'nye_kinetic_reveal',
+            'glitch_reveal', 'film_burn_reveal', 'polaroid_reveal', 'prism_reveal', 'cloud_reveal', 'nye_kinetic_reveal', 'xmas_ae_motion',
         ].includes(presetOv.intro_layout)) {
             assert.ok(fillCalls >= 1 || rectCalls.length >= 1, `Paused snapshot for ${presetId} must draw mask/ink/paper/novel/cloud overlay`);
         } else {
@@ -11163,11 +11164,19 @@ test('Festival Countdown Ring Intro (cp-01 style): presets, canvas render, font 
         // Past end duration renders nothing
         const beforePast = presetOv.intro_layout === 'kinetic_stack'
             ? drawnTexts.length
-            : (presetOv.intro_layout === 'curtain_reveal' ? rectCalls.length : arcCalls.length);
+            : (presetOv.intro_layout === 'curtain_reveal'
+                ? rectCalls.length
+                : (presetOv.intro_layout === 'xmas_ae_motion'
+                    ? (fillCalls + rectCalls.length + drawnTexts.length)
+                    : arcCalls.length));
         RO.drawOverlay(mockCtx, presetOv, presetOv.end + 0.5, 1080, 1920);
         const afterPast = presetOv.intro_layout === 'kinetic_stack'
             ? drawnTexts.length
-            : (presetOv.intro_layout === 'curtain_reveal' ? rectCalls.length : arcCalls.length);
+            : (presetOv.intro_layout === 'curtain_reveal'
+                ? rectCalls.length
+                : (presetOv.intro_layout === 'xmas_ae_motion'
+                    ? (fillCalls + rectCalls.length + drawnTexts.length)
+                    : arcCalls.length));
         assert.equal(afterPast, beforePast, `Intro ${presetId} should not render after its end duration`);
     }
 
@@ -15685,6 +15694,7 @@ test('Opening effects curated audio tracks: asset validation, auto-pairing acros
     const ovSandbox = loadBrowserScript('src/reels-intro-audio.js', {
         window: { addEventListener() {} },
     });
+    loadBrowserScript('src/reels-xmas-ae-intros.js', ovSandbox);
     loadBrowserScript('src/reels-overlay.js', ovSandbox);
     const RO = ovSandbox.window.ReelsOverlay;
     const presetIds = Object.keys(RO.INTRO_COUNTDOWN_PRESETS);
@@ -16052,11 +16062,12 @@ test('2026 Novel Viral Openers, Audio Tracks, Decor FX, T-Subtitles & Scroll Car
     const sandbox = loadBrowserScript('src/reels-intro-audio.js', {
         window: { addEventListener() {} },
     });
+    loadBrowserScript('src/reels-xmas-ae-intros.js', sandbox);
     loadBrowserScript('src/reels-overlay.js', sandbox);
     const RO = sandbox.window.ReelsOverlay;
 
     const visibleIntros = Object.values(RO.INTRO_COUNTDOWN_PRESETS).filter(p => p && !p.hiddenFromIntroPicker);
-    assert.equal(visibleIntros.length, 225, 'Expected 225 visible intro presets including 12 Christmas story openers');
+    assert.equal(visibleIntros.length, 325, 'Expected 325 visible intro presets including 12 Christmas story openers and 100 Christmas AE openers');
 
     // Enforce pure physical Foley ONLY (zero piano/music) on all door, blinds, page-turn & scroll openers
     const PURE_FOLEY_TRACKS = new Set([
@@ -18814,6 +18825,7 @@ test('Wave-2 NYE 2026->2027 suite: 6 kinetic openers (145 visible), 4 animated i
     sandbox.ReelsIntroAudio = ReelsIntroAudio;
     sandbox.ReelsRenderPlan = ReelsRenderPlan;
     loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-xmas-ae-intros.js', sandbox);
     loadBrowserScript('src/reels-overlay.js', sandbox);
     loadBrowserScript('src/reels-presets-init.js', sandbox);
     loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
@@ -18829,7 +18841,7 @@ test('Wave-2 NYE 2026->2027 suite: 6 kinetic openers (145 visible), 4 animated i
     } = sandbox.window;
 
     const visibleIntros = Object.entries(ReelsOverlay.INTRO_COUNTDOWN_PRESETS).filter(([, v]) => !v.hiddenFromIntroPicker);
-    assert.strictEqual(visibleIntros.length, 225, 'Expected 225 visible intro openers including 12 Christmas story openers');
+    assert.strictEqual(visibleIntros.length, 325, 'Expected 325 visible intro openers including 12 Christmas story openers and 100 Christmas AE openers');
     assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 293, 'Expected 293 animated icons in catalog including 24 new Christmas icons');
     assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 309, 'Expected 309 built-in scroll cards');
 
@@ -21001,6 +21013,7 @@ test('Photorealistic Northern Cardinal animated icons (8 sprites) + Facebook Ree
         },
     });
     loadBrowserScript('src/reels-style-engine.js', sandbox);
+    loadBrowserScript('src/reels-xmas-ae-intros.js', sandbox);
     loadBrowserScript('src/reels-overlay.js', sandbox);
     loadBrowserScript('src/reels-presets-init.js', sandbox);
     loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
@@ -21013,9 +21026,9 @@ test('Photorealistic Northern Cardinal animated icons (8 sprites) + Facebook Ree
         drawSpeechWritingTip,
     } = sandbox.window;
 
-    // 1. Intro opener count matches total (213 = 207 + 6 Christmas 2026->2027 morph openers)
+    // 1. Intro opener count matches total (325 = 225 + 100 Christmas AE openers)
     const visibleIntros = Object.entries(ReelsOverlay.INTRO_COUNTDOWN_PRESETS).filter(([, v]) => !v.hiddenFromIntroPicker);
-    assert.strictEqual(visibleIntros.length, 225, 'Visible intro opener count must match 225');
+    assert.strictEqual(visibleIntros.length, 325, 'Visible intro opener count must match 325');
 
     // 2. All 8 photorealistic Northern Cardinal animated icons exist, animate, and work as stickers + cursors
     const realCardinalIds = [

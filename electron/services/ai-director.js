@@ -2862,6 +2862,7 @@ function parseLocalDirectorIntent(userMessage, context = {}) {
 }
 
 const _DIRECTOR_INTRO_CATEGORY_LABELS = Object.freeze({
+    xmas_ae: '🎬 AE高级圣诞百款片头',
     xmas_story: '🎄 圣诞主题故事揭幕',
     nye_2027: '🎆 2027 跨年新年开场',
     ring: '⏱️ 节日倒计时光环',
@@ -2929,6 +2930,7 @@ function _detectDirectorMediaCategory(raw, kind) {
             [/仅可视化|可视化动画|不要纯音效/, '__visual_only__'],
             [/纯音效|只要音效/, 'sfx_only'],
             [/跨年|新年|2027/, 'nye_2027'],
+            [/AE圣诞|AE高级|高级圣诞|圣诞片头|圣诞特效/, 'xmas_ae'],
             [/圣诞故事|圣诞主题|圣诞船|圣诞羊|圣诞糖|圣诞帽|小火车|皮卡|姜饼|圣诞/, 'xmas_story'],
             [/倒计时|光环|读秒/, 'ring'],
             [/幕布|红幕|帷幕|纱帘/, 'curtain'],

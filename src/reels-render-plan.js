@@ -577,6 +577,8 @@
                             label = `✨ 高定光影开场: ${(ov.intro_transition_from || '2026')}→${(ov.intro_transition_to || '2027')}`;
                         } else if (ov.intro_layout === 'nye_kinetic_reveal') {
                             label = `🎇 跨年创意开场: ${(ov.intro_transition_from || '2026')}→${(ov.intro_transition_to || '2027')}`;
+                        } else if (ov.intro_layout === 'xmas_ae_motion') {
+                            label = `🎬 AE圣诞开场: ${ov.intro_name || ov.name || ov.intro_center_text || 'Christmas'}`;
                         } else if (ov.intro_layout === 'neon_bulb_digit') {
                             label = ov.intro_center_mode === 'today_date'
                                 ? `📅 日期霓虹: ${ov.intro_date_format || 'mmdd'}`

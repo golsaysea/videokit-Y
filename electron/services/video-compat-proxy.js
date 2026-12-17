@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { execFile, execFileSync, spawnSync } = require('child_process');
+const { execFile, execFileSync, spawn, spawnSync } = require('child_process');
 const { fileURLToPath } = require('url');
 const { classifyVideoColorProfile } = require('./reels-hdr-preview');
 const { probeGPUEncoder } = require('./gpu-encoder-probe');
@@ -169,11 +169,15 @@ function probePrimaryVideoStream(rawPath, opts = {}) {
         const rawJson = execFileSync(ffprobe, [
             '-v', 'error',
             '-select_streams', 'v:0',
-            '-show_entries', 'stream=index,codec_name,profile,width,height,bit_rate,color_transfer,color_primaries,color_space,color_range,pix_fmt,bits_per_raw_sample:stream_side_data',
+            '-show_entries', 'stream=index,codec_name,profile,width,height,bit_rate,color_transfer,color_primaries,color_space,color_range,pix_fmt,bits_per_raw_sample,duration:stream_side_data:format=duration',
             '-of', 'json',
             resolved,
         ], { timeout: 15000, windowsHide: true }).toString().trim();
-        const stream = JSON.parse(rawJson || '{}')?.streams?.[0] || null;
+        const parsedProbe = JSON.parse(rawJson || '{}');
+        const stream = parsedProbe?.streams?.[0] || null;
+        if (stream && parsedProbe?.format?.duration) {
+            stream._formatDuration = parsedProbe.format.duration;
+        }
         _setBoundedCache(_videoProbeCache, cacheKey, stream);
         return stream;
     } catch (_) {
@@ -320,6 +324,7 @@ function buildCompatMp4TranscodeArgs(rawPath, outputPath, opts = {}) {
     const args = [
         '-y',
         ...(opts.quiet ? ['-v', 'error'] : []),
+        ...(opts.progressPipe ? ['-progress', 'pipe:1'] : []),
         ...hwaccelArgs,
         '-fflags', '+genpts',
         '-i', resolved,
@@ -365,12 +370,133 @@ function _pruneCompatCache(cacheDir, maxFiles = 60) {
     } catch (_) {}
 }
 
-function _execFfmpegAsync(ffmpeg, args, timeoutMs = 300000) {
+const _inflightProgressListeners = new Map();
+
+function _extractDurationSec(stream, audioInfo) {
+    const candidates = [
+        stream?.duration,
+        stream?._formatDuration,
+        audioInfo?.duration,
+    ];
+    for (const val of candidates) {
+        const num = parseFloat(val);
+        if (Number.isFinite(num) && num > 0) return num;
+    }
+    return 0;
+}
+
+function _parseClockTimeToSec(clockStr) {
+    const m = /^(\d+):(\d{2}):(\d+(?:\.\d+)?)$/.exec(String(clockStr || '').trim());
+    if (!m) return NaN;
+    return parseInt(m[1], 10) * 3600 + parseInt(m[2], 10) * 60 + parseFloat(m[3]);
+}
+
+function _execFfmpegWithProgress(ffmpeg, args, options = {}) {
+    const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 300000;
+    const durationSec = Number(options.durationSec) > 0 ? Number(options.durationSec) : 0;
+    const onProgress = typeof options.onProgress === 'function' ? options.onProgress : null;
+    const encoderLabel = options.encoder || 'libx264';
+
     return new Promise((resolve, reject) => {
-        execFile(ffmpeg, args, { timeout: timeoutMs, maxBuffer: 1024 * 1024 * 8, windowsHide: true }, (err, _stdout, stderr) => {
-            if (err) {
-                const tail = String(stderr || err.message || '').trim().slice(-400);
-                return reject(new Error(tail || err.message));
+        const child = spawn(ffmpeg, args, {
+            stdio: ['ignore', 'pipe', 'pipe'],
+            windowsHide: true,
+        });
+        let timedOut = false;
+        let stderrTail = '';
+        let stdoutBuf = '';
+        let latestSec = 0;
+        let latestSpeed = '';
+        let lastEmitAt = 0;
+        let lastPercent = -1;
+
+        const maybeEmit = (force = false) => {
+            if (!onProgress) return;
+            const now = Date.now();
+            const pct = durationSec > 0
+                ? Math.min(99, Math.max(1, Math.round((latestSec / durationSec) * 100)))
+                : null;
+            if (!force && now - lastEmitAt < 160 && (pct === null || pct === lastPercent)) {
+                return;
+            }
+            lastEmitAt = now;
+            if (pct !== null) lastPercent = pct;
+            try {
+                onProgress({
+                    phase: 'encoding',
+                    percent: pct,
+                    currentSec: Math.round(latestSec * 10) / 10,
+                    totalSec: Math.round(durationSec * 10) / 10,
+                    speed: latestSpeed || '',
+                    encoder: encoderLabel,
+                });
+            } catch (_) {}
+        };
+
+        const timer = setTimeout(() => {
+            timedOut = true;
+            try { child.kill('SIGKILL'); } catch (_) {}
+        }, timeoutMs);
+
+        if (child.stdout) {
+            child.stdout.on('data', (chunk) => {
+                stdoutBuf += chunk.toString('utf8');
+                const lines = stdoutBuf.split(/\r?\n/);
+                stdoutBuf = lines.pop() || '';
+                for (const line of lines) {
+                    const eq = line.indexOf('=');
+                    if (eq < 0) continue;
+                    const key = line.slice(0, eq).trim();
+                    const val = line.slice(eq + 1).trim();
+                    if (key === 'out_time_us' || key === 'out_time_ms') {
+                        const rawUs = parseFloat(val);
+                        if (Number.isFinite(rawUs) && rawUs >= 0) {
+                            latestSec = Math.max(latestSec, rawUs / 1_000_000);
+                        }
+                    } else if (key === 'out_time') {
+                        const parsedSec = _parseClockTimeToSec(val);
+                        if (Number.isFinite(parsedSec) && parsedSec >= 0) {
+                            latestSec = Math.max(latestSec, parsedSec);
+                        }
+                    } else if (key === 'speed' && val && val !== 'N/A') {
+                        latestSpeed = val;
+                    } else if (key === 'progress') {
+                        maybeEmit(val === 'end');
+                    }
+                }
+            });
+        }
+
+        if (child.stderr) {
+            child.stderr.on('data', (chunk) => {
+                const text = chunk.toString('utf8');
+                stderrTail = (stderrTail + text).slice(-2000);
+                const tMatch = text.match(/time=(\d+:\d{2}:\d{2}(?:\.\d+)?)/);
+                if (tMatch) {
+                    const parsed = _parseClockTimeToSec(tMatch[1]);
+                    if (Number.isFinite(parsed) && parsed >= 0) {
+                        latestSec = Math.max(latestSec, parsed);
+                        const spMatch = text.match(/speed=\s*([^\s]+)/);
+                        if (spMatch && spMatch[1] !== 'N/A') latestSpeed = spMatch[1];
+                        maybeEmit(false);
+                    }
+                }
+            });
+        }
+
+        child.on('error', (err) => {
+            clearTimeout(timer);
+            reject(err);
+        });
+
+        child.on('close', (code) => {
+            clearTimeout(timer);
+            if (timedOut) {
+                return reject(new Error(`兼容预览转码超时 (${Math.round(timeoutMs / 1000)}s)`));
+            }
+            if (code !== 0) {
+                const tail = stderrTail.trim().slice(-400);
+                return reject(new Error(tail || `FFmpeg exited with code ${code}`));
             }
             resolve();
         });
@@ -390,8 +516,26 @@ async function _runPreviewProxyTranscode(resolved, stat, opts = {}) {
     fs.mkdirSync(cacheDir, { recursive: true });
     const proxyPath = path.join(cacheDir, `${prefix}_${hash}.mp4`);
 
+    const emitUserProgress = (payload) => {
+        const listeners = _inflightProgressListeners.get(hash);
+        if (!listeners) return;
+        for (const fn of listeners) {
+            try { fn({ cachePrefix: prefix, ...payload }); } catch (_) {}
+        }
+    };
+    if (typeof opts.onProgress === 'function') {
+        let set = _inflightProgressListeners.get(hash);
+        if (!set) {
+            set = new Set();
+            _inflightProgressListeners.set(hash, set);
+        }
+        set.add(opts.onProgress);
+    }
+
     try {
         if (fs.existsSync(proxyPath) && fs.statSync(proxyPath).size > 0) {
+            emitUserProgress({ phase: 'done', percent: 100, cached: true, encoder: 'cache' });
+            _inflightProgressListeners.delete(hash);
             return { ok: true, cached: true, bypassed: false, encoder: 'cache', proxyPath, sourcePath: resolved };
         }
     } catch (_) {}
@@ -402,11 +546,13 @@ async function _runPreviewProxyTranscode(resolved, stat, opts = {}) {
 
     let tmpPath = '';
     const work = (async () => {
+        emitUserProgress({ phase: 'probing', percent: 0, encoder: '' });
         tmpPath = path.join(cacheDir, `${prefix}_${hash}.${process.pid}.tmp.mp4`);
         const ffmpeg = _getCommandPath('ffmpeg', opts.ffmpegPath);
         const videoStream = opts.videoStream || probePrimaryVideoStream(resolved, opts);
         const colorProfile = opts.colorProfile || classifyVideoColorProfile(videoStream);
         const audioInfo = opts.audioInfo || probeDecodableAudioStream(resolved, opts);
+        const durationSec = _extractDurationSec(videoStream, audioInfo);
         const gpuEncoder = await detectBestPreviewGpuEncoder(ffmpeg, opts);
 
         let usedEncoder = 'libx264';
@@ -414,6 +560,7 @@ async function _runPreviewProxyTranscode(resolved, stat, opts = {}) {
 
         if (gpuEncoder) {
             try {
+                emitUserProgress({ phase: 'encoding', percent: 1, currentSec: 0, totalSec: Math.round(durationSec * 10) / 10, encoder: gpuEncoder.codec });
                 const gpuBuild = buildCompatMp4TranscodeArgs(resolved, tmpPath, {
                     ...opts,
                     ffmpegPath: ffmpeg,
@@ -422,13 +569,18 @@ async function _runPreviewProxyTranscode(resolved, stat, opts = {}) {
                     audioInfo,
                     previewMode: true,
                     quiet: true,
+                    progressPipe: true,
                     maxEdge,
                     fps,
                     gopSize,
                     hwaccel: 'auto',
                     videoEncoderArgs: gpuEncoder.encodeArgs,
                 });
-                await _execFfmpegAsync(ffmpeg, gpuBuild.args);
+                await _execFfmpegWithProgress(ffmpeg, gpuBuild.args, {
+                    durationSec,
+                    encoder: gpuEncoder.codec,
+                    onProgress: (p) => emitUserProgress(p),
+                });
                 if (fs.existsSync(tmpPath) && fs.statSync(tmpPath).size > 0) {
                     usedEncoder = gpuEncoder.codec;
                     gpuSucceeded = true;
@@ -439,6 +591,7 @@ async function _runPreviewProxyTranscode(resolved, stat, opts = {}) {
         }
 
         if (!gpuSucceeded) {
+            emitUserProgress({ phase: 'encoding', percent: 1, currentSec: 0, totalSec: Math.round(durationSec * 10) / 10, encoder: 'libx264' });
             const cpuBuild = buildCompatMp4TranscodeArgs(resolved, tmpPath, {
                 ...opts,
                 ffmpegPath: ffmpeg,
@@ -447,11 +600,16 @@ async function _runPreviewProxyTranscode(resolved, stat, opts = {}) {
                 audioInfo,
                 previewMode: true,
                 quiet: true,
+                progressPipe: true,
                 maxEdge,
                 fps,
                 gopSize,
             });
-            await _execFfmpegAsync(ffmpeg, cpuBuild.args);
+            await _execFfmpegWithProgress(ffmpeg, cpuBuild.args, {
+                durationSec,
+                encoder: 'libx264',
+                onProgress: (p) => emitUserProgress(p),
+            });
             usedEncoder = 'libx264';
         }
 
@@ -463,6 +621,7 @@ async function _runPreviewProxyTranscode(resolved, stat, opts = {}) {
         } catch (_) {}
         fs.renameSync(tmpPath, proxyPath);
         _pruneCompatCache(cacheDir);
+        emitUserProgress({ phase: 'done', percent: 100, currentSec: Math.round(durationSec * 10) / 10, totalSec: Math.round(durationSec * 10) / 10, encoder: usedEncoder });
         return {
             ok: true,
             cached: false,
@@ -475,6 +634,7 @@ async function _runPreviewProxyTranscode(resolved, stat, opts = {}) {
         };
     })().catch((err) => {
         try { if (tmpPath && fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath); } catch (_) {}
+        emitUserProgress({ phase: 'error', percent: 0, reason: err.message || '兼容预览转码失败' });
         return {
             ok: false,
             errorCode: 'TRANSCODE_FAILED',
@@ -483,6 +643,7 @@ async function _runPreviewProxyTranscode(resolved, stat, opts = {}) {
         };
     }).finally(() => {
         _inflightCompatPreviews.delete(hash);
+        _inflightProgressListeners.delete(hash);
     });
 
     _inflightCompatPreviews.set(hash, work);

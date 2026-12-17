@@ -357,9 +357,14 @@ test('A14: WYSIWYG engine routing and render with Canvas-exclusive preset', () =
             VIDEOKIT_WYSIWYG_BACKEND: 'ass-fallback',
         });
         assert.equal(renderRes.status, 0, `Expected exit 0, stderr: ${renderRes.stderr}`);
+        assert.match(renderRes.stderr, /WARNING.*falling back to ASS/i);
         const renderJson = JSON.parse(renderRes.stdout.trim().split(/\r?\n/).pop());
         assert.equal(renderJson.status, 'ok');
-        assert.equal(renderJson.engine, 'wysiwyg');
+        assert.equal(renderJson.requested_engine, 'wysiwyg');
+        assert.equal(renderJson.actual_engine, 'ass');
+        assert.equal(renderJson.engine, 'ass');
+        assert.equal(renderJson.fallback_from, 'wysiwyg');
+        assert.ok(Array.isArray(renderJson.dropped_features) && renderJson.dropped_features.length > 0);
         assert.ok(fs.existsSync(outMp4) && fs.statSync(outMp4).size > 1000);
     } finally {
         fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -968,12 +973,12 @@ test('A26: Cloud CLI & HTTP servers recognize all 149 openers, auto-route to wys
     const { buildCanvaPresetCatalog, CanvaJobManager } = require('../electron/services/canva-bridge');
     const { createWebServer } = require('../bin/videokit-web-server.cjs');
 
-    // 1. videokit-cli presets exposes all 207 visible intro_presets & 33 intro_themes
+    // 1. videokit-cli presets exposes all 325 visible intro_presets & 33 intro_themes
     const presetsRes = runCliProcess(['presets']);
     assert.equal(presetsRes.status, 0, `presets failed: ${presetsRes.stderr}`);
     const presetsJson = JSON.parse(presetsRes.stdout.trim());
-    assert.equal(presetsJson.intro_count, 225);
-    assert.equal(Object.keys(presetsJson.intro_presets).length, 225);
+    assert.equal(presetsJson.intro_count, 325);
+    assert.equal(Object.keys(presetsJson.intro_presets).length, 325);
     for (const id of [
         'xmas_boat_harbor_reveal', 'xmas_lamb_snow_reveal', 'xmas_candy_ribbon_reveal', 'xmas_santa_hat_pop_reveal',
         'xmas_polar_train_reveal', 'xmas_heaven_letter_reveal', 'xmas_advent_door_today_reveal', 'xmas_cathedral_star_reveal',
@@ -1104,7 +1109,7 @@ test('A26: Cloud CLI & HTTP servers recognize all 149 openers, auto-route to wys
 
         // 3. HTTP /api/presets + /api/canva/presets + /api/canva/render intro forwarding
         const canvaCatalog = buildCanvaPresetCatalog();
-        assert.equal(canvaCatalog.intros.length, 225);
+        assert.equal(canvaCatalog.intros.length, 325);
         assert.ok(Object.keys(canvaCatalog.introThemes).length >= 33);
 
         const recorded = [];
@@ -1141,7 +1146,7 @@ test('A26: Cloud CLI & HTTP servers recognize all 149 openers, auto-route to wys
         });
         assert.equal(webPresetsRes.status, 200);
         const webPresetsJson = await webPresetsRes.json();
-        assert.equal(webPresetsJson.intro_count, 225);
+        assert.equal(webPresetsJson.intro_count, 325);
         assert.ok(webPresetsJson.intro_presets.xmas_boat_harbor_reveal);
         assert.ok(webPresetsJson.intro_presets.xmas_lamb_snow_reveal);
         assert.ok(webPresetsJson.intro_presets.intro_en_gold_script_xmas);

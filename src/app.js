@@ -3039,7 +3039,7 @@ async function loadSettings(autoLoadVoices = false) {
         const data = await response.json();
         const primary = document.getElementById('transcription-primary');
         if (primary && data.primary) primary.value = data.primary;
-        const savedAlignModel = localStorage.getItem('rbt_align_model') || 'auto';
+        const savedAlignModel = localStorage.getItem('rbt_align_model') || 'high_accuracy';
         const subAlignModelEl = document.getElementById('subtitle-align-model');
         if (subAlignModelEl) subAlignModelEl.value = savedAlignModel;
         const reelsAlignModelEl = document.getElementById('reels-align-model');
@@ -4432,7 +4432,7 @@ async function startBatchGeneration() {
         if (sourceTextCandidates.length > 1) {
             formData.append('source_text_candidates', JSON.stringify(sourceTextCandidates));
         }
-        const alignModel = document.getElementById('subtitle-align-model')?.value || localStorage.getItem('rbt_align_model') || 'auto';
+        const alignModel = document.getElementById('subtitle-align-model')?.value || localStorage.getItem('rbt_align_model') || 'high_accuracy';
         formData.append('language', language);
         formData.append('audio_cut_length', cutLength);
         formData.append('preferred_provider', alignModel);
@@ -4720,7 +4720,7 @@ async function retrySingleSubtitleTask(index) {
     if (sourceTextCandidates.length > 1) {
         formData.append('source_text_candidates', JSON.stringify(sourceTextCandidates));
     }
-    const alignModel = document.getElementById('subtitle-align-model')?.value || localStorage.getItem('rbt_align_model') || 'auto';
+    const alignModel = document.getElementById('subtitle-align-model')?.value || localStorage.getItem('rbt_align_model') || 'high_accuracy';
     formData.append('language', language);
     formData.append('audio_cut_length', cutLength);
     formData.append('preferred_provider', alignModel);
@@ -4838,7 +4838,7 @@ async function startGeneration() {
     const exportFcpxml = document.getElementById('export-fcpxml').checked;
     const sourceUp = document.getElementById('source-up').checked;
     const mergeSrt = document.getElementById('merge-srt').checked;
-    const alignModel = document.getElementById('subtitle-align-model')?.value || localStorage.getItem('rbt_align_model') || 'auto';
+    const alignModel = document.getElementById('subtitle-align-model')?.value || localStorage.getItem('rbt_align_model') || 'high_accuracy';
 
     const requestData = {
         audio_path: audioPath,
@@ -20027,8 +20027,15 @@ function renderAutoEditFiles() {
 
     const startBtn = document.getElementById('autoedit-start-btn');
     const isProcessing = startBtn && startBtn.disabled;
+    const failedFiles = autoEditFiles.filter(f => f && (f.status === 'failed' || f.status === 'empty'));
+    const failedBannerHtml = (!isProcessing && failedFiles.length > 0)
+        ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin-bottom:6px;border-radius:6px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.32);font-size:11.5px;">
+                <span style="color:#fecaca;">⚠️ 仍有 <b>${failedFiles.length}</b> 个片段转录失败或结果为空（已尝试自动重连）</span>
+                <button class="btn btn-secondary" onclick="window.retranscribeAllFailedAutoEditClips()" style="padding:3px 10px;font-size:11px;color:#fde047;border-color:rgba(251,191,36,0.55);background:rgba(251,191,36,0.14);white-space:nowrap;">🔄 一键重录失败片段 (${failedFiles.length})</button>
+           </div>`
+        : '';
 
-    list.innerHTML = autoEditFiles.map((file, i) => {
+    list.innerHTML = failedBannerHtml + autoEditFiles.map((file, i) => {
         const statusVal = file.status || '';
         let statusHtml = '';
         if (statusVal === 'transcribing') {
@@ -21849,6 +21856,9 @@ function renderAutoEditResult(data) {
                     </div>
                 </div>`;
         }).join('') : '';
+    const failedTransSegs = Array.isArray(segments)
+        ? segments.filter(s => s && !s.is_hook && (s.transcription_source === 'failed' || (!String(s.recognized_text || '').trim() && !String(s.matched_text || '').trim())))
+        : [];
     const segmentHtml = segments.length ? `
         <div style="margin-top: 12px;">
             <div style="font-weight: 600; margin-bottom: 8px; color: var(--text-secondary);">${isReview ? '② 审核时间线（可改顺序、字幕和入出点）' : '片段匹配明细'}</div>
@@ -21858,6 +21868,7 @@ function renderAutoEditResult(data) {
                 <button class="btn btn-secondary" onclick="filterAutoEditReview('warning')" style="padding:3px 9px;font-size:11px;">只看警告</button>
                 <button class="btn btn-secondary" onclick="filterAutoEditReview('duplicate')" style="padding:3px 9px;font-size:11px;">只看重复</button>
                 <button class="btn btn-secondary" onclick="filterAutoEditReview('unmatched')" style="padding:3px 9px;font-size:11px;">只看未匹配</button>
+                ${failedTransSegs.length > 0 ? `<button class="btn btn-secondary" onclick="window.retranscribeAllFailedAutoEditClips()" style="padding:3px 10px;font-size:11px;color:#fde047;border-color:rgba(251,191,36,0.55);background:rgba(251,191,36,0.14);" title="一键清除所有失败/未识别片段缓存，并自动降速重连转录（已成功片段直接用缓存）">🔄 一键重录失败片段 (${failedTransSegs.length})</button>` : ''}
                 <button class="btn btn-secondary" onclick="toggleAllAutoEditDetails(true)" style="padding:3px 9px;font-size:11px;margin-left:auto;">展开异常</button>
                 <button class="btn btn-secondary" onclick="toggleAllAutoEditDetails('all')" style="padding:3px 9px;font-size:11px;">全部展开</button>
                 <button class="btn btn-secondary" onclick="toggleAllAutoEditDetails(false)" style="padding:3px 9px;font-size:11px;">全部收起</button>
@@ -26857,17 +26868,86 @@ window.retranscribeAutoEditClip = async function(originalPath, index) {
             renderAutoEditFiles();
         }
         
-        window.showAutoEditModalLoading('🎙️ 缓存已清空，正在重新对齐，请稍候...');
+        window.showAutoEditModalLoading('🎙️ 缓存已清空，正在重新转录并对齐，请稍候...');
         
         // Close modals safely
         const reportModal = document.getElementById('ae-report-dialog-overlay');
         if (reportModal) reportModal.remove();
         
-        // Re-run
-        startAutoEditByScript(true);
+        const batchTask = autoEditActiveBatchIndex >= 0 ? autoEditBatchTasks[autoEditActiveBatchIndex] : null;
+        await startAutoEditByScript(false, {
+            analysisOnly: true,
+            preserveReviewedResults: true,
+            outputDirOverride: batchTask ? window.electronAPI.pathJoin(batchTask.folder, '_auto_edit') : undefined,
+            requestSettingsOverride: {
+                ...(batchTask?.settings || getAutoEditRequestSettings()),
+                force_transcribe: false,
+                force_transcribe_paths: [originalPath],
+            },
+        });
     } else {
         showToast(`清除缓存失败: ${result ? result.error : '未知错误'}`, 'error');
         startAutoEditByScript(true);
+    }
+};
+
+window.retranscribeAllFailedAutoEditClips = async function() {
+    const failedSet = new Map();
+    const addPath = (p) => {
+        if (!p) return;
+        const norm = String(p).replace(/\\/g, '/');
+        if (!failedSet.has(norm)) failedSet.set(norm, p);
+    };
+    (autoEditFiles || []).forEach(f => {
+        if (f && (f.status === 'failed' || f.status === 'empty') && f.path) addPath(f.path);
+    });
+    (autoEditLastResult?.segments || []).forEach(seg => {
+        if (!seg || seg.is_hook) return;
+        const isEmpty = !String(seg.recognized_text || '').trim() && !String(seg.matched_text || '').trim();
+        if ((seg.transcription_source === 'failed' || isEmpty) && seg.source) {
+            addPath(seg.source);
+        }
+    });
+    const failedPaths = Array.from(failedSet.values());
+    if (failedPaths.length === 0) {
+        showToast('当前没有失败或空结果的片段需要重录', 'info');
+        return;
+    }
+
+    window.showAutoEditModalLoading(`🔄 正在清空 ${failedPaths.length} 个失败片段缓存，并启动降速稳定重连...`);
+    try {
+        for (const fp of failedPaths) {
+            try {
+                await window.electronAPI.apiCall('media/clear-clip-cache', { file_path: fp });
+            } catch (_) {}
+            const norm = String(fp).replace(/\\/g, '/');
+            const fItem = (autoEditFiles || []).find(f => String(f.path || '').replace(/\\/g, '/') === norm);
+            if (fItem) {
+                fItem.status = '';
+                fItem.error = null;
+            }
+        }
+        renderAutoEditFiles();
+
+        const reportModal = document.getElementById('ae-report-dialog-overlay');
+        if (reportModal) reportModal.remove();
+
+        const batchTask = autoEditActiveBatchIndex >= 0 ? autoEditBatchTasks[autoEditActiveBatchIndex] : null;
+        const baseSettings = batchTask?.settings || getAutoEditRequestSettings();
+        await startAutoEditByScript(false, {
+            analysisOnly: true,
+            preserveReviewedResults: true,
+            outputDirOverride: batchTask ? window.electronAPI.pathJoin(batchTask.folder, '_auto_edit') : undefined,
+            requestSettingsOverride: {
+                ...baseSettings,
+                // 重录失败片段时自动把并发降到 1，减少限流/抖动二次失败
+                concurrency: 1,
+                force_transcribe: false,
+                force_transcribe_paths: failedPaths,
+            },
+        });
+    } catch (err) {
+        showToast(`批量重录失败片段异常: ${escapeHtml(err?.message || String(err))}`, 'error');
     }
 };
 

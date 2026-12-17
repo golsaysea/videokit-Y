@@ -765,6 +765,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
         }
         return ipcRenderer.invoke('prepare-fluid-video-preview', localMediaUrlToPath(filePath), options);
     },
+    onCompatPreviewProgress: (callback) => {
+        if (typeof callback !== 'function') return () => {};
+        const handler = (_, data) => callback(data);
+        ipcRenderer.on('compat-preview-progress', handler);
+        return () => ipcRenderer.removeListener('compat-preview-progress', handler);
+    },
     saveRenderedAudio: (wavData) => ipcRenderer.invoke('save-rendered-audio', wavData),
     readFileBuffer: (filePath) => ipcRenderer.invoke('read-file-buffer', localMediaUrlToPath(filePath)),
     // 分层 PNG 序列导出

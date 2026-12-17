@@ -42,6 +42,7 @@ function getWysiwygWorkerScriptPaths() {
         'reels-xmas-canva-frames.js',
         'reels-xmas-corner-pack.js',
         'reels-intro-audio.js',
+        'reels-xmas-ae-intros.js',
         'reels-overlay.js',
         'reels-composite-mask.js',
         'reels-canvas-renderer.js',
@@ -2753,6 +2754,7 @@ app.whenReady().then(async () => {
             'reels-xmas-canva-frames.js',
             'reels-xmas-corner-pack.js',
             'reels-intro-audio.js',
+            'reels-xmas-ae-intros.js',
             'reels-overlay.js',
             'reels-composite-mask.js',
             'reels-canvas-renderer.js',
@@ -3066,19 +3068,33 @@ app.whenReady().then(async () => {
     handleTrusted('get-media-duration-detail', async (event, filePath) => {
         return ffmpegService.getDurationDetailed(filePath);
     });
-    handleTrusted('prepare-compatible-video-preview', async (_event, filePath) => {
+    handleTrusted('prepare-compatible-video-preview', async (event, filePath) => {
         const videoCompatProxy = require('./services/video-compat-proxy');
         return videoCompatProxy.prepareCompatibleVideoPreview(filePath, {
             ffmpegPath: ffmpegService.resolveCommand('ffmpeg'),
             ffprobePath: ffmpegService.resolveCommand('ffprobe'),
+            onProgress: (info) => {
+                try {
+                    if (event?.sender && !event.sender.isDestroyed()) {
+                        event.sender.send('compat-preview-progress', { rawPath: filePath, mode: 'compat', ...info });
+                    }
+                } catch (_) {}
+            },
         });
     });
-    handleTrusted('prepare-fluid-video-preview', async (_event, filePath, options = {}) => {
+    handleTrusted('prepare-fluid-video-preview', async (event, filePath, options = {}) => {
         const videoCompatProxy = require('./services/video-compat-proxy');
         return videoCompatProxy.prepareFluidVideoPreview(filePath, {
             ...(options && typeof options === 'object' ? options : {}),
             ffmpegPath: ffmpegService.resolveCommand('ffmpeg'),
             ffprobePath: ffmpegService.resolveCommand('ffprobe'),
+            onProgress: (info) => {
+                try {
+                    if (event?.sender && !event.sender.isDestroyed()) {
+                        event.sender.send('compat-preview-progress', { rawPath: filePath, mode: 'fluid', ...info });
+                    }
+                } catch (_) {}
+            },
         });
     });
 

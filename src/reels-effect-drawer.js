@@ -48,6 +48,7 @@
     const INTRO_CATEGORIES = [
         ['all', '✨ 全部'],
         ['christmas_all', '🎄 圣诞开场'],
+        ['xmas_ae', '🎬 AE高级圣诞'],
         ['xmas_story', '🎅 糖/帽/船/羊'],
         ['featured_new', '🆕 近期上新'],
         ['nye_2027', '✨ 高奢跨年'],
@@ -125,6 +126,7 @@
         return Boolean(
             cfg && (
                 cfg.intro_category === 'xmas_story'
+                || cfg.intro_category === 'xmas_ae'
                 || /(?:xmas|christmas|圣诞|平安夜|冬青|雪橇|伯利恒)/i.test(`${id} ${cfg.name || ''} ${cfg.tag || ''} ${cfg.intro_curtain_theme || ''}`)
             )
         );

@@ -1122,6 +1122,7 @@ function _extractCategoryFilterFromText(raw, kind, tableSummary = {}) {
             [/仅可视化|可视化动画|不要纯音效/, '__visual_only__'],
             [/纯音效|只要音效/, 'sfx_only'],
             [/跨年|新年|2027/, 'nye_2027'],
+            [/AE圣诞|AE高级|高级圣诞|圣诞片头|圣诞特效/, 'xmas_ae'],
             [/圣诞故事|圣诞主题|圣诞船|圣诞羊|圣诞糖|圣诞帽|小火车|皮卡|姜饼|圣诞/, 'xmas_story'],
             [/倒计时|光环|读秒/, 'ring'],
             [/幕布|红幕|帷幕|纱帘/, 'curtain'],
@@ -1195,8 +1196,9 @@ function _planDirectTableCommands(raw, tableSummary = {}, nextState = {}) {
     const scopeLabel = targetScope === 'all_tabs' ? '每个标签页' : (targetScope === 'selected' ? '已勾选行' : '当前标签全部行');
 
     if (/打开开发者|开发者填表|开发者建页|打开建页/.test(raw)) {
-        actions.push({ type: 'open_dev_builder' });
-        summaries.push('打开「🛠️ 开发者填表建页」弹窗');
+        const cleanedPrompt = raw.replace(/(?:请|帮我)?(?:打开(?:一下)?)(?:开发者(?:填表|建页|填表建页)|建页)(?:面板|弹窗)?[，,：:\s]*/g, '').trim();
+        actions.push({ type: 'open_dev_builder', initialPrompt: cleanedPrompt });
+        summaries.push(cleanedPrompt ? `打开「🛠️ 开发者填表建页」并自动规划：${cleanedPrompt}` : '打开「🛠️ 开发者填表建页」弹窗');
     }
 
     // 4a. Intro Opener commands (开场效果 — supports 统一 / 随机 / 按分类随机 / 清空)

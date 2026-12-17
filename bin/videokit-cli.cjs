@@ -161,14 +161,25 @@ function resolveTaskWatermarks(task = {}, cliArgs = {}, extra = {}) {
         task.no_default_watermarks === true ||
         task.useDefaultWatermarks === false
     );
+    const forceDefaults = Boolean(
+        (cliArgs && cliArgs.defaultWatermarks === true) ||
+        task.useDefaultWatermarks === true
+    );
     const hasExplicitWatermarksProp = Array.isArray(task.watermarks);
+    const isProjectTask = Boolean(
+        task.fromProject === true ||
+        task.preserveProjectWatermarks === true ||
+        extra.isProjectTemplate === true ||
+        (typeof task.projectSource === 'string' && task.projectSource.trim())
+    );
     const explicitEmpty = hasExplicitWatermarksProp && task.watermarks.length === 0;
+    const suppressAutoDefaults = optOut || explicitEmpty || (!forceDefaults && (isProjectTask || hasExplicitWatermarksProp));
 
     const list = hasExplicitWatermarksProp
         ? task.watermarks.filter(w => w && typeof w === 'object').map(w => ({ ...w, enabled: w.enabled !== false }))
         : [];
 
-    if (!optOut && !explicitEmpty) {
+    if (!suppressAutoDefaults) {
         const hasCreditTopRight = Boolean(
             typeof subtitle.credit === 'string' &&
             subtitle.credit.trim() &&
@@ -257,6 +268,7 @@ Usage:
   videokit-cli validate --task <task.json>
   videokit-cli tts --task <tts-task.json> [--config <config.json>]
   videokit-cli presets
+  videokit-cli doctor [--json]
   videokit-cli update [--check] [--beta] [--stash] [--json] [--branch <name>]
   videokit-cli --version
   videokit-cli --help
@@ -268,17 +280,22 @@ Options:
   --output-dir <dir>         Output directory for tasks (default: ./out)
   --config <file>            Config JSON path (default: ~/.config/videokit/config.json)
   --quality <high|medium|low> Render quality preset (default: medium)
+  --crf <10..38>             Explicit H.264/NVENC CRF/CQ quality override (e.g. 24 smaller file, 18 higher quality)
+  --video-bitrate <rate>     Target video bitrate (e.g. 2500k, 3M); overrides CRF when set
+  --audio-bitrate <rate>     AAC audio bitrate (default: 192k, e.g. 128k)
   --vcodec <auto|h264_nvenc|libx264> Video encoder; 'auto' probes NVIDIA NVENC and falls back to libx264
   --preset <name>            Encoder preset (e.g. p4 for h264_nvenc, veryfast for libx264)
   --use-gpu / --no-gpu       Enable or disable automatic GPU hardware encoder detection
   --no-voice-duration <sec>  Duration in seconds when task has no voice audio (short backgrounds loop)
   --engine <auto|ass|wysiwyg> Rendering engine (default: auto)
+  --allow-ass-fallback       Allow explicit fallback to ASS engine (with warning) if Electron WYSIWYG worker is unavailable/fails
   --intro <presetId>         Opener preset ID (e.g. cardinal_snow_pine, flag_usa_wave) or 'none'
   --voice-provider <name>    Voice provider hint (e.g. 'elevenlabs' auto-adds elevenlabs.io attribution)
   --elevenlabs               Force-add 'elevenlabs.io' (bottom-left) attribution watermark
+  --default-watermarks       Force-add default AI deployment watermarks even in project template mode
   --no-default-watermarks    Disable automatic AI deployment corner signatures
 
-Default AI Deployment Signatures (automatically applied unless --no-default-watermarks):
+Default AI Deployment Signatures (applied on standalone AI tasks; project mode uses project watermarks unless --default-watermarks):
   - Top-right:    AI-Generated (Audio & Visuals)
   - Bottom-right: videokit
   - Bottom-left:  elevenlabs.io (auto-added when ElevenLabs voice is used / detected)
@@ -342,14 +359,19 @@ function parseArgs(argv) {
         outputDir: null,
         config: null,
         quality: null,
+        crf: null,
+        videoBitrate: null,
+        audioBitrate: null,
         vcodec: null,
         preset: null,
         useGpu: null,
         noVoiceDuration: null,
         engine: null,
+        allowAssFallback: false,
         intro: null,
         voiceProvider: null,
         elevenlabs: false,
+        defaultWatermarks: false,
         noDefaultWatermarks: false,
         width: null,
         height: null,
@@ -452,8 +474,16 @@ function parseArgs(argv) {
             args.elevenlabs = true;
             continue;
         }
+        if (token === '--default-watermarks') {
+            args.defaultWatermarks = true;
+            continue;
+        }
         if (token === '--no-default-watermarks') {
             args.noDefaultWatermarks = true;
+            continue;
+        }
+        if (token === '--allow-ass-fallback') {
+            args.allowAssFallback = true;
             continue;
         }
         if (token === '--render') {
@@ -508,6 +538,18 @@ function parseArgs(argv) {
             args.quality = readValue('--quality');
         } else if (token.startsWith('--quality=')) {
             args.quality = token.slice('--quality='.length);
+        } else if (token === '--crf') {
+            args.crf = readValue('--crf');
+        } else if (token.startsWith('--crf=')) {
+            args.crf = token.slice('--crf='.length);
+        } else if (token === '--video-bitrate') {
+            args.videoBitrate = readValue('--video-bitrate');
+        } else if (token.startsWith('--video-bitrate=')) {
+            args.videoBitrate = token.slice('--video-bitrate='.length);
+        } else if (token === '--audio-bitrate') {
+            args.audioBitrate = readValue('--audio-bitrate');
+        } else if (token.startsWith('--audio-bitrate=')) {
+            args.audioBitrate = token.slice('--audio-bitrate='.length);
         } else if (token === '--vcodec') {
             args.vcodec = readValue('--vcodec');
         } else if (token.startsWith('--vcodec=')) {
@@ -771,6 +813,63 @@ function probeCliHardwareEncoder(ffmpegBin, codec = 'h264_nvenc') {
     return ok;
 }
 
+function parseCliCrf(rawVal, taskId = null) {
+    if (rawVal === undefined || rawVal === null || rawVal === '') return null;
+    const num = Number(rawVal);
+    if (!Number.isFinite(num) || num < 10 || num > 38) {
+        throw new CLIError('INVALID_ARGS', `Invalid --crf value '${rawVal}'; expected integer between 10 and 38`, EXIT_CODES.VALIDATION_ERROR, taskId);
+    }
+    return Math.round(num);
+}
+
+function parseCliVideoBitrate(rawVal, taskId = null) {
+    if (rawVal === undefined || rawVal === null || rawVal === '') return null;
+    const s = String(rawVal).trim().toLowerCase();
+    if (!s) return null;
+    let mbps = NaN;
+    if (/^\d+(?:\.\d+)?m(?:bps)?$/.test(s)) {
+        mbps = parseFloat(s);
+    } else if (/^\d+(?:\.\d+)?k(?:bps)?$/.test(s)) {
+        mbps = parseFloat(s) / 1000;
+    } else if (/^\d+(?:\.\d+)?$/.test(s)) {
+        const n = parseFloat(s);
+        mbps = n > 50 ? n / 1000 : n;
+    }
+    if (!Number.isFinite(mbps) || mbps < 0.2 || mbps > 50) {
+        throw new CLIError('INVALID_ARGS', `Invalid --video-bitrate value '${rawVal}'; e.g. 2500k, 3M`, EXIT_CODES.VALIDATION_ERROR, taskId);
+    }
+    const cleanMbps = Math.round(mbps * 1000) / 1000;
+    const maxMbps = Math.min(50, Math.round(cleanMbps * 1.4 * 1000) / 1000);
+    const bufMbps = Math.min(100, Math.round(cleanMbps * 2 * 1000) / 1000);
+    const fmt = (val) => (val >= 1 ? `${Math.round(val * 100) / 100}M` : `${Math.round(val * 1000)}k`);
+    return {
+        mbps: cleanMbps,
+        maxrateMbps: maxMbps,
+        ffmpegRate: fmt(cleanMbps),
+        maxrate: fmt(maxMbps),
+        bufsize: fmt(bufMbps),
+    };
+}
+
+function parseCliAudioBitrate(rawVal, taskId = null) {
+    if (rawVal === undefined || rawVal === null || rawVal === '') return null;
+    const s = String(rawVal).trim().toLowerCase();
+    if (!s) return null;
+    let kbps = NaN;
+    if (/^\d+(?:\.\d+)?k(?:bps)?$/.test(s)) {
+        kbps = parseFloat(s);
+    } else if (/^\d+(?:\.\d+)?m(?:bps)?$/.test(s)) {
+        kbps = parseFloat(s) * 1000;
+    } else if (/^\d+(?:\.\d+)?$/.test(s)) {
+        const n = parseFloat(s);
+        kbps = n >= 1000 ? n / 1000 : n;
+    }
+    if (!Number.isFinite(kbps) || kbps < 32 || kbps > 512) {
+        throw new CLIError('INVALID_ARGS', `Invalid --audio-bitrate value '${rawVal}'; e.g. 128k, 192k`, EXIT_CODES.VALIDATION_ERROR, taskId);
+    }
+    return `${Math.round(kbps)}k`;
+}
+
 function resolveCliVideoEncoder(plan, cliArgs = {}, options = {}) {
     const qualityMap = {
         high: { crf: '15', preset: 'slow' },
@@ -778,6 +877,17 @@ function resolveCliVideoEncoder(plan, cliArgs = {}, options = {}) {
         low: { crf: '23', preset: 'fast' },
     };
     const q = qualityMap[plan.quality] || qualityMap.medium;
+    const explicitCrf = parseCliCrf(cliArgs.crf !== null && cliArgs.crf !== undefined ? cliArgs.crf : plan.crf, plan.taskId);
+    const effectiveCrf = explicitCrf !== null ? String(explicitCrf) : q.crf;
+    const videoBitrateSpec = parseCliVideoBitrate(
+        cliArgs.videoBitrate !== null && cliArgs.videoBitrate !== undefined ? cliArgs.videoBitrate : plan.videoBitrate,
+        plan.taskId
+    );
+    const effectiveAudioBitrate = parseCliAudioBitrate(
+        cliArgs.audioBitrate !== null && cliArgs.audioBitrate !== undefined ? cliArgs.audioBitrate : plan.audioBitrate,
+        plan.taskId
+    ) || '192k';
+
     const probeFn = typeof options.probeFn === 'function' ? options.probeFn : probeCliHardwareEncoder;
     const rawVcodec = String(
         cliArgs.vcodec
@@ -788,14 +898,26 @@ function resolveCliVideoEncoder(plan, cliArgs = {}, options = {}) {
     const isNvencPreset = /^p[1-7]$/i.test(rawPreset);
     const cpuPresetWhenFallback = (!isNvencPreset && rawPreset) ? rawPreset : 'veryfast';
 
+    const buildCpuRateArgs = () => (videoBitrateSpec
+        ? ['-b:v', videoBitrateSpec.ffmpegRate, '-maxrate', videoBitrateSpec.maxrate, '-bufsize', videoBitrateSpec.bufsize]
+        : ['-crf', effectiveCrf]);
+    const buildNvencRateArgs = () => (videoBitrateSpec
+        ? ['-rc', 'vbr', '-b:v', videoBitrateSpec.ffmpegRate, '-maxrate', videoBitrateSpec.maxrate, '-bufsize', videoBitrateSpec.bufsize]
+        : ['-rc', 'vbr', '-cq', String(effectiveCrf), '-b:v', '0']);
+    const rateMeta = {
+        crf: effectiveCrf,
+        ...(videoBitrateSpec ? { videoBitrateMbps: videoBitrateSpec.mbps, maxBitrateMbps: videoBitrateSpec.maxrateMbps, videoBitrate: videoBitrateSpec.ffmpegRate } : {}),
+        audioBitrate: effectiveAudioBitrate,
+    };
+
     if (cliArgs.useGpu === false || rawVcodec === 'libx264' || rawVcodec === 'cpu') {
         const cpuPreset = (!isNvencPreset && rawPreset) ? rawPreset : q.preset;
         return {
             vcodec: 'libx264',
             preset: cpuPreset,
-            crf: q.crf,
+            ...rateMeta,
             useGPU: false,
-            encoderArgs: ['-c:v', 'libx264', '-preset', cpuPreset, '-crf', q.crf],
+            encoderArgs: ['-c:v', 'libx264', '-preset', cpuPreset, ...buildCpuRateArgs()],
         };
     }
 
@@ -808,18 +930,18 @@ function resolveCliVideoEncoder(plan, cliArgs = {}, options = {}) {
                 preset: nvPreset,
                 nvencPreset: nvPreset,
                 cpuFallbackPreset: cpuPresetWhenFallback,
-                crf: q.crf,
+                ...rateMeta,
                 useGPU: true,
-                encoderArgs: ['-c:v', 'h264_nvenc', '-preset', nvPreset, '-rc', 'vbr', '-cq', String(q.crf), '-b:v', '0'],
+                encoderArgs: ['-c:v', 'h264_nvenc', '-preset', nvPreset, ...buildNvencRateArgs()],
             };
         }
         return {
             vcodec: 'libx264',
             preset: cpuPresetWhenFallback,
-            crf: q.crf,
+            ...rateMeta,
             useGPU: false,
             gpuFallbackFrom: rawVcodec,
-            encoderArgs: ['-c:v', 'libx264', '-preset', cpuPresetWhenFallback, '-crf', q.crf],
+            encoderArgs: ['-c:v', 'libx264', '-preset', cpuPresetWhenFallback, ...buildCpuRateArgs()],
         };
     }
 
@@ -827,9 +949,9 @@ function resolveCliVideoEncoder(plan, cliArgs = {}, options = {}) {
     return {
         vcodec: 'libx264',
         preset: legacyPreset,
-        crf: q.crf,
+        ...rateMeta,
         useGPU: false,
-        encoderArgs: ['-c:v', 'libx264', '-preset', legacyPreset, '-crf', q.crf],
+        encoderArgs: ['-c:v', 'libx264', '-preset', legacyPreset, ...buildCpuRateArgs()],
     };
 }
 
@@ -1774,10 +1896,21 @@ function validateTaskFile(taskFilePath, cliArgs = {}) {
         bgmVolume,
         vcodec: cliArgs.vcodec || task.vcodec || null,
         encoderPreset: cliArgs.preset || task.encoder_preset || task.preset_encoder || null,
+        crf: parseCliCrf(cliArgs.crf !== null && cliArgs.crf !== undefined ? cliArgs.crf : task.crf, taskId),
+        videoBitrate: cliArgs.videoBitrate !== null && cliArgs.videoBitrate !== undefined
+            ? cliArgs.videoBitrate
+            : (task.videoBitrate ?? task.video_bitrate ?? task.bitrate ?? null),
+        audioBitrate: parseCliAudioBitrate(
+            cliArgs.audioBitrate !== null && cliArgs.audioBitrate !== undefined
+                ? cliArgs.audioBitrate
+                : (task.audioBitrate ?? task.audio_bitrate ?? null),
+            taskId
+        ) || '192k',
         noVoiceDuration: hasNoVoiceDuration ? rawNoVoiceDur : 0,
         outputPath,
     };
     planResult.videoEncoder = resolveCliVideoEncoder(planResult, cliArgs);
+    planResult.droppedFeatures = engine === 'wysiwyg' ? getWysiwygDroppedFeatures(planResult) : [];
     return planResult;
 }
 
@@ -1852,6 +1985,38 @@ function getIntroDelaySecForOverlays(overlays, explicitVoiceDelay) {
     return 0;
 }
 
+function getWysiwygDroppedFeatures(plan = {}) {
+    const features = [];
+    const seen = new Set();
+    const add = (label) => {
+        if (label && !seen.has(label)) {
+            seen.add(label);
+            features.push(label);
+        }
+    };
+    const overlays = Array.isArray(plan.overlays) ? plan.overlays : [];
+    const activeByType = new Map();
+    for (const ov of overlays) {
+        if (!ov || typeof ov !== 'object' || ov.disabled) continue;
+        const t = String(ov.type || '').toLowerCase() || 'unknown';
+        activeByType.set(t, (activeByType.get(t) || 0) + 1);
+    }
+    if (activeByType.has('intro_countdown')) add(`intro_countdown_openers(${activeByType.get('intro_countdown')})`);
+    if (activeByType.has('scroll')) add(`scroll_overlays(${activeByType.get('scroll')})`);
+    if (activeByType.has('flipper')) add(`flipper_overlays(${activeByType.get('flipper')})`);
+    if (activeByType.has('textcard')) add(`textcard_overlays(${activeByType.get('textcard')})`);
+    if (activeByType.has('sticker') || activeByType.has('holiday_sticker') || activeByType.has('decor')) {
+        const sc = (activeByType.get('sticker') || 0) + (activeByType.get('holiday_sticker') || 0) + (activeByType.get('decor') || 0);
+        add(`sticker_decor_overlays(${sc})`);
+    }
+    const sub = plan.subtitle || {};
+    if (sub.dynamic_box === true) add('subtitle_dynamic_box');
+    if (sub.text_gradient_enabled || sub.high_gradient_enabled) add('subtitle_gradient_fill');
+    if (sub.box_wipe_enabled || sub.active_line_focus_enabled) add('subtitle_canvas_box_fx');
+    if (plan.engineReason && features.length === 0) add(`canvas_effect(${plan.engineReason})`);
+    return features;
+}
+
 /**
  * Generate ASS subtitle content for a validated task plan.
  */
@@ -1859,7 +2024,14 @@ function buildTaskASS(plan) {
     const { width, height, segments, subtitle: sub, fontInfo, targetDuration, introDelaySec } = plan;
     const scale = Math.min(width, height) / 1080;
 
-    const baseFontSize = Number(sub.fontsize) > 0 ? Number(sub.fontsize) : 70;
+    const extractFirstHex = (val, fallback = '') => {
+        if (typeof val !== 'string') return fallback;
+        const match = val.match(/#([0-9a-f]{3}|[0-9a-f]{6})\b/i);
+        return match ? `#${match[1].toUpperCase()}` : fallback;
+    };
+
+    const rawFontSize = sub.fontsize ?? sub.font_size ?? sub.size;
+    const baseFontSize = Number(rawFontSize) > 0 ? Number(rawFontSize) : 70;
     const scaledFontSize = Math.max(12, Math.round(baseFontSize * scale));
     const baseBorderW = sub.border_width !== undefined ? Number(sub.border_width) : 3;
     const scaledBorderW = Math.max(0, Math.round(baseBorderW * scale * 10) / 10);
@@ -1867,12 +2039,28 @@ function buildTaskASS(plan) {
     const scaledShadowBlur = Math.max(0, Math.round(baseShadowBlur * scale * 10) / 10);
     const scaledSpacing = sub.letter_spacing !== undefined ? Math.round(Number(sub.letter_spacing) * scale * 10) / 10 : 0;
 
-    const colorText = sub.color_text || sub.primary_color || '#FFFFFF';
-    const colorOutline = sub.color_outline || sub.outline_color || '#000000';
-    const colorHigh = sub.color_high || sub.keyword_color || (sub.highlight === 'word-by-word' ? '#FFD700' : '');
+    const colorText = (sub.text_gradient_enabled && extractFirstHex(sub.text_gradient_c1))
+        || extractFirstHex(sub.color_text)
+        || extractFirstHex(sub.primary_color)
+        || extractFirstHex(sub.text_gradient_c1)
+        || '#FFFFFF';
+    const colorOutline = extractFirstHex(sub.color_outline || sub.outline_color || sub.stroke_color, '#000000');
+    const rawHighColor = sub.color_high
+        || sub.keyword_color
+        || sub.highlight_color
+        || sub.active_word_color
+        || (sub.high_gradient_enabled ? (sub.high_gradient_c1 || sub.high_gradient_colors) : '')
+        || (sub.highlight === 'word-by-word' ? '#FFD700' : '');
+    const colorHigh = extractFirstHex(rawHighColor, '');
     const karaokeHighlight = sub.karaoke_highlight !== undefined
         ? Boolean(sub.karaoke_highlight)
         : (sub.highlight ? sub.highlight === 'word-by-word' : Boolean(colorHigh));
+
+    const normPos = (val, pctVal, fallback = 0.5) => {
+        if (Number.isFinite(Number(pctVal))) return Number(pctVal) / 100;
+        const n = Number(val);
+        return Number.isFinite(n) ? n : fallback;
+    };
 
     const styleObj = {
         ...sub,
@@ -1886,30 +2074,43 @@ function buildTaskASS(plan) {
         karaoke_highlight: karaokeHighlight,
         use_stroke: sub.use_stroke !== false,
         use_box: Boolean(sub.use_box),
-        color_bg: sub.color_bg || '#000000',
+        color_bg: extractFirstHex(sub.color_bg, '#000000'),
         opacity_bg: sub.opacity_bg !== undefined ? Number(sub.opacity_bg) : 150,
         border_width: scaledBorderW,
         shadow_blur: scaledShadowBlur,
         letter_spacing: scaledSpacing,
-        pos_x: sub.pos_x !== undefined ? Number(sub.pos_x) : 0.5,
-        pos_y: sub.pos_y !== undefined ? Number(sub.pos_y) : 0.5,
+        pos_x: normPos(sub.pos_x, sub.pos_x_percent, 0.5),
+        pos_y: normPos(sub.pos_y, sub.pos_y_percent, 0.5),
         anim_in_type: sub.anim_in_type || 'none',
         anim_out_type: sub.anim_out_type || 'none',
         credit: typeof sub.credit === 'string' ? sub.credit : '',
         credit_position: sub.credit_position || 'top-right',
     };
 
+    const useUppercase = Boolean(sub.uppercase || sub.text_uppercase || sub.case_mode === 'upper');
     const delaySec = Math.max(0, Number(introDelaySec) || 0);
-    const shiftedSegments = delaySec > 0
-        ? segments.map(s => ({
+    const preparedSegments = segments.map(s => {
+        const nextStart = delaySec > 0 ? Math.max(0, (Number(s.start) || 0) + delaySec) : Number(s.start) || 0;
+        const nextEnd = delaySec > 0 ? Math.max(0, (Number(s.end) || 0) + delaySec) : Number(s.end) || 0;
+        const nextText = useUppercase ? String(s.text ?? '').toUpperCase() : s.text;
+        const nextWords = useUppercase && Array.isArray(s.words)
+            ? s.words.map(w => ({
+                ...w,
+                ...(w.word !== undefined ? { word: String(w.word).toUpperCase() } : {}),
+                ...(w.text !== undefined ? { text: String(w.text).toUpperCase() } : {}),
+            }))
+            : s.words;
+        return {
             ...s,
-            start: Math.max(0, (Number(s.start) || 0) + delaySec),
-            end: Math.max(0, (Number(s.end) || 0) + delaySec),
-        }))
-        : segments;
+            start: nextStart,
+            end: nextEnd,
+            text: nextText,
+            ...(nextWords !== undefined ? { words: nextWords } : {}),
+        };
+    });
 
     const segmentsWithWords = ReelsSubtitleProcessor.srtToSegmentsWithWords(
-        shiftedSegments.map(s => ({ ...s, _timeUnit: 'sec' }))
+        preparedSegments.map(s => ({ ...s, _timeUnit: 'sec' }))
     );
 
     return ReelsSubtitleProcessor.generateEnhancedASS(segmentsWithWords, styleObj, {
@@ -2121,7 +2322,7 @@ function buildFFmpegArgs(plan, tmpOutputPath, options = {}) {
         '-c:a', 'aac',
         '-ar', '48000',
         '-ac', '2',
-        '-b:a', '192k',
+        '-b:a', (resolvedEncoder && resolvedEncoder.audioBitrate) || plan.audioBitrate || '192k',
         '-movflags', '+faststart',
         '-t', durStr,
         '-f', 'mp4',
@@ -2133,6 +2334,9 @@ function buildFFmpegArgs(plan, tmpOutputPath, options = {}) {
  * Locate Electron binary for headless WYSIWYG rendering (§3.2)
  */
 function findElectronBinary() {
+    if (process.env.VIDEOKIT_DISABLE_ELECTRON === '1') {
+        return null;
+    }
     if (process.env.VIDEOKIT_ELECTRON_PATH && fs.existsSync(process.env.VIDEOKIT_ELECTRON_PATH)) {
         return process.env.VIDEOKIT_ELECTRON_PATH;
     }
@@ -2209,7 +2413,11 @@ function runElectronWysiwygWorker(plan, cliArgs, tmpOutputPath, tempDir) {
                 : ((plan.hasActiveIntroOverlay && !plan.audioPath && !plan.contentVideoPath && plan.targetDuration > 0)
                     ? Math.max(0.01, plan.targetDuration - (plan.introDelaySec || 0))
                     : plan.targetDuration),
-            crf: qualityCrfMap[plan.quality] || 18,
+            crf: (plan.videoEncoder && plan.videoEncoder.crf !== undefined)
+                ? Number(plan.videoEncoder.crf)
+                : (plan.crf != null ? Number(plan.crf) : (qualityCrfMap[plan.quality] || 18)),
+            ...(plan.videoEncoder && plan.videoEncoder.videoBitrateMbps ? { targetBitrateMbps: plan.videoEncoder.videoBitrateMbps, maxBitrateMbps: plan.videoEncoder.maxBitrateMbps } : {}),
+            audioBitrate: (plan.videoEncoder && plan.videoEncoder.audioBitrate) || plan.audioBitrate || '192k',
             qualityPreset: (plan.videoEncoder && plan.videoEncoder.vcodec === 'libx264' && plan.videoEncoder.preset)
                 ? plan.videoEncoder.preset
                 : (qualityPresetMap[plan.quality] || 'medium'),
@@ -2366,6 +2574,15 @@ async function renderReelsTask(taskFilePath, cliArgs = {}, isBatch = false) {
         logStderr(`[videokit-cli] 🏷️ 导出署名: ${plan.watermarkSummary.join(' | ')}`);
     }
 
+    const droppedFeatures = Array.isArray(plan.droppedFeatures) && plan.droppedFeatures.length > 0
+        ? plan.droppedFeatures
+        : getWysiwygDroppedFeatures(plan);
+    const electronBin = findElectronBinary();
+    const allowAssFallback = Boolean(
+        (cliArgs && (cliArgs.allowAssFallback === true || cliArgs.allow_ass_fallback === true))
+        || process.env.VIDEOKIT_WYSIWYG_BACKEND === 'ass-fallback'
+    );
+
     if (cliArgs.dryRun) {
         logStderr(`[videokit-cli] [dry-run] [engine=${engine} reason=${engineReason}] ${binaries.ffmpeg} ${ffmpegArgs.map(a => (/\s/.test(a) ? `"${a}"` : a)).join(' ')}`);
         if (!cliArgs.keepTemp) {
@@ -2376,7 +2593,10 @@ async function renderReelsTask(taskFilePath, cliArgs = {}, isBatch = false) {
             dry_run: true,
             task: taskId,
             engine,
+            requested_engine: engine,
+            wysiwyg_backend_ready: Boolean(electronBin),
             engine_reason: engineReason,
+            ...(engine === 'wysiwyg' && droppedFeatures.length > 0 ? { dropped_features_if_ass: droppedFeatures } : {}),
             preset: plan.preset || null,
             intro_preset: plan.introPreset || null,
             intro_layout: plan.introLayout || null,
@@ -2400,45 +2620,89 @@ async function renderReelsTask(taskFilePath, cliArgs = {}, isBatch = false) {
         }
     } catch {}
 
-    // If routed to 'wysiwyg' and Electron headless worker is enabled/requested, attempt Chromium Canvas export first
-    if (engine === 'wysiwyg' && process.env.VIDEOKIT_WYSIWYG_BACKEND !== 'ass-fallback') {
-        const wysiwygRes = await runElectronWysiwygWorker(plan, cliArgs, tmpOutputPath, tempDir);
-        if (wysiwygRes && wysiwygRes.usedElectron) {
-            try {
-                if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
-                fs.renameSync(tmpOutputPath, outputPath);
-            } catch (renameErr) {
-                if (!cliArgs.keepTemp) {
-                    try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch {}
-                }
-                throw new CLIError('RENDER_FAILED', `Failed to finalize output file ${outputPath}: ${renameErr.message}`, EXIT_CODES.RENDER_ERROR, taskId);
-            }
+    let actualEngine = engine;
+    let fallbackFrom = null;
+    let fallbackReason = null;
+
+    // If routed to 'wysiwyg', require Electron headless Chromium Canvas worker unless ASS fallback is explicitly opted in
+    if (engine === 'wysiwyg') {
+        const cleanupOnFail = () => {
             if (!cliArgs.keepTemp) {
                 try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch {}
             }
-            if (!cliArgs.quiet) {
-                emitStdoutJson({ status: 'progress', task: taskId, percent: 100 });
+        };
+
+        if (process.env.VIDEOKIT_WYSIWYG_BACKEND === 'ass-fallback') {
+            actualEngine = 'ass';
+            fallbackFrom = 'wysiwyg';
+            fallbackReason = 'VIDEOKIT_WYSIWYG_BACKEND=ass-fallback';
+        } else {
+            const wysiwygRes = await runElectronWysiwygWorker(plan, cliArgs, tmpOutputPath, tempDir);
+            if (wysiwygRes && wysiwygRes.usedElectron) {
+                try {
+                    if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
+                    fs.renameSync(tmpOutputPath, outputPath);
+                } catch (renameErr) {
+                    cleanupOnFail();
+                    throw new CLIError('RENDER_FAILED', `Failed to finalize output file ${outputPath}: ${renameErr.message}`, EXIT_CODES.RENDER_ERROR, taskId);
+                }
+                cleanupOnFail();
+                if (!cliArgs.quiet) {
+                    emitStdoutJson({ status: 'progress', task: taskId, percent: 100 });
+                }
+                const actualDuration = probeMediaDuration(binaries.ffprobe, outputPath) || targetDuration;
+                const finalResult = {
+                    status: 'ok',
+                    engine: 'wysiwyg',
+                    requested_engine: 'wysiwyg',
+                    actual_engine: 'wysiwyg',
+                    engine_reason: engineReason,
+                    preset: plan.preset || null,
+                    intro_preset: plan.introPreset || null,
+                    intro_layout: plan.introLayout || null,
+                    intro_delay_sec: plan.introDelaySec || 0,
+                    watermarks: plan.watermarkSummary || [],
+                    uses_elevenlabs: Boolean(plan.usesElevenLabs),
+                    output: outputPath,
+                    duration: Math.round(actualDuration * 100) / 100,
+                    width,
+                    height,
+                };
+                if (!isBatch) {
+                    emitStdoutJson(finalResult);
+                }
+                return { ...finalResult, task: taskId };
             }
-            const actualDuration = probeMediaDuration(binaries.ffprobe, outputPath) || targetDuration;
-            const finalResult = {
-                status: 'ok',
-                engine,
-                engine_reason: engineReason,
-                preset: plan.preset || null,
-                intro_preset: plan.introPreset || null,
-                intro_layout: plan.introLayout || null,
-                intro_delay_sec: plan.introDelaySec || 0,
-                watermarks: plan.watermarkSummary || [],
-                uses_elevenlabs: Boolean(plan.usesElevenLabs),
-                output: outputPath,
-                duration: Math.round(actualDuration * 100) / 100,
-                width,
-                height,
-            };
-            if (!isBatch) {
-                emitStdoutJson(finalResult);
+
+            const rawFailReason = (wysiwygRes && wysiwygRes.reason) || 'wysiwyg_unavailable';
+            const missingRuntime = rawFailReason === 'electron_binary_not_found' || rawFailReason === 'electron_main_not_found';
+            if (!allowAssFallback) {
+                cleanupOnFail();
+                const droppedDesc = droppedFeatures.length > 0 ? droppedFeatures.join(', ') : engineReason;
+                if (missingRuntime) {
+                    throw new CLIError(
+                        'WYSIWYG_UNAVAILABLE',
+                        `Task '${taskId}' requires WYSIWYG Canvas engine (${engineReason}) because ASS cannot render [${droppedDesc}], but Electron runtime was not found (${rawFailReason}). Install Electron/Xvfb (run 'videokit-cli doctor') or pass --allow-ass-fallback to explicitly downgrade to ASS.`,
+                        EXIT_CODES.RESOURCE_NOT_FOUND,
+                        taskId
+                    );
+                }
+                throw new CLIError(
+                    'WYSIWYG_RENDER_FAILED',
+                    `WYSIWYG Electron render failed for task '${taskId}' (${rawFailReason}). Dropped if downgraded: [${droppedDesc}]. Run 'videokit-cli doctor' to inspect Chromium/Xvfb/fonts, or pass --allow-ass-fallback to force ASS.`,
+                    EXIT_CODES.RENDER_ERROR,
+                    taskId
+                );
             }
-            return { ...finalResult, task: taskId };
+
+            actualEngine = 'ass';
+            fallbackFrom = 'wysiwyg';
+            fallbackReason = rawFailReason;
+        }
+
+        if (actualEngine === 'ass') {
+            const dropSummary = droppedFeatures.length > 0 ? droppedFeatures.join(', ') : engineReason;
+            logStderr(`[videokit-cli] ⚠️ WARNING [task=${taskId}]: WYSIWYG engine unavailable (${fallbackReason}); explicitly falling back to ASS (--allow-ass-fallback). Canvas-only features WILL BE DROPPED: ${dropSummary}`);
         }
     }
 
@@ -2585,7 +2849,14 @@ async function renderReelsTask(taskFilePath, cliArgs = {}, isBatch = false) {
             const actualDuration = probeMediaDuration(binaries.ffprobe, outputPath) || targetDuration;
             const finalResult = {
                 status: 'ok',
-                engine,
+                engine: actualEngine,
+                requested_engine: engine,
+                actual_engine: actualEngine,
+                ...(fallbackFrom ? {
+                    fallback_from: fallbackFrom,
+                    fallback_reason: fallbackReason,
+                    dropped_features: droppedFeatures,
+                } : {}),
                 engine_reason: engineReason,
                 preset: plan.preset || null,
                 intro_preset: plan.introPreset || null,
@@ -2690,6 +2961,13 @@ async function runBatchReels(batchInput, cliArgs = {}) {
                 results[idx] = {
                     task: res.task || fallbackId,
                     status: res.status || 'ok',
+                    engine: res.actual_engine || res.engine || null,
+                    requested_engine: res.requested_engine || null,
+                    ...(res.fallback_from ? {
+                        fallback_from: res.fallback_from,
+                        fallback_reason: res.fallback_reason,
+                        dropped_features: res.dropped_features || [],
+                    } : {}),
                     output: res.output,
                     duration: res.duration,
                 };
@@ -2725,12 +3003,14 @@ async function runBatchReels(batchInput, cliArgs = {}) {
     await Promise.all(workers);
 
     const finalResults = results.filter(Boolean);
+    const fallbackCount = finalResults.filter(r => r && r.fallback_from).length;
     const manifestPath = path.join(outDir, 'manifest.json');
     const manifestData = {
         batch_id: batchId,
         total: taskFiles.length,
         succeeded,
         failed,
+        fallback_count: fallbackCount,
         results: finalResults,
     };
     fs.writeFileSync(manifestPath, JSON.stringify(manifestData, null, 2) + '\n', 'utf-8');
@@ -2742,6 +3022,7 @@ async function runBatchReels(batchInput, cliArgs = {}) {
             total: taskFiles.length,
             succeeded,
             failed,
+            fallback_count: fallbackCount,
         });
         process.exitCode = EXIT_CODES.GENERAL_ERROR;
         return manifestData;
@@ -2753,6 +3034,7 @@ async function runBatchReels(batchInput, cliArgs = {}) {
         total: taskFiles.length,
         succeeded,
         failed: 0,
+        fallback_count: fallbackCount,
     });
     return manifestData;
 }
@@ -3260,6 +3542,68 @@ async function runCloudPullCommand(opts = {}, deps = {}) {
     };
 }
 
+function runDoctorCheck() {
+    let ffmpeg = null;
+    let ffprobe = null;
+    let ffmpegErr = null;
+    try {
+        const bins = resolveFFmpegBinaries(null);
+        ffmpeg = bins.ffmpeg;
+        ffprobe = bins.ffprobe;
+    } catch (err) {
+        ffmpegErr = err.message;
+    }
+    const nvencAvailable = ffmpeg ? probeCliHardwareEncoder(ffmpeg, 'h264_nvenc') : false;
+    const electronPath = findElectronBinary();
+    const mainJsExists = fs.existsSync(path.resolve(__dirname, '..', 'electron', 'main.js'));
+    const hasDisplay = Boolean(process.env.DISPLAY || process.env.WAYLAND_DISPLAY);
+    const xvfbAvailable = process.platform === 'linux'
+        ? (() => {
+            const p = spawnSync('xvfb-run', ['--help'], { stdio: 'ignore', timeout: 3000 });
+            return !p.error && p.status === 0;
+        })()
+        : null;
+    const wysiwygReady = Boolean(electronPath && mainJsExists);
+    const scrollCount = Object.keys(REELS_SCROLL_PRESET_ID_MAP).filter(k => k.startsWith('sc-')).length;
+    const subtitleCount = Object.keys(REELS_PRESET_ID_MAP).length;
+    const overlayCount = Object.keys(REELS_OVERLAY_PRESET_ID_MAP).length;
+    const introCatalog = buildIntroPresetCatalog();
+
+    const recommendations = [];
+    if (!ffmpeg) {
+        recommendations.push('Install ffmpeg & ffprobe in PATH or set VIDEOKIT_FFMPEG_PATH / VIDEOKIT_FFPROBE_PATH');
+    }
+    if (!wysiwygReady) {
+        recommendations.push(process.platform === 'linux'
+            ? 'Install Electron (npm install --include=dev or npm install electron --no-save) + xvfb/Chromium shared libs (libgtk-3-0 libnss3 libasound2 libgbm1 xvfb) or set VIDEOKIT_ELECTRON_PATH so Canvas overlays/scroll/intros render with WYSIWYG parity'
+            : 'Install Electron devDependencies (npm install) or set VIDEOKIT_ELECTRON_PATH to enable WYSIWYG Canvas engine');
+    } else if (process.platform === 'linux' && !hasDisplay && !xvfbAvailable) {
+        recommendations.push('Install xvfb (apt install xvfb) on headless Linux servers for most reliable Electron Canvas rendering (currently falling back to --ozone-platform=headless)');
+    }
+
+    return {
+        status: (ffmpeg && wysiwygReady) ? 'ok' : (ffmpeg ? 'partial' : 'error'),
+        version: getPackageVersion(),
+        platform: process.platform,
+        arch: process.arch,
+        ffmpeg: ffmpeg || null,
+        ffprobe: ffprobe || null,
+        ...(ffmpegErr ? { ffmpeg_error: ffmpegErr } : {}),
+        nvenc_available: nvencAvailable,
+        wysiwyg_ready: wysiwygReady,
+        electron_binary: electronPath || null,
+        electron_main_found: mainJsExists,
+        ...(process.platform === 'linux' ? { display_available: hasDisplay, xvfb_available: xvfbAvailable } : {}),
+        presets_loaded: {
+            subtitle: subtitleCount,
+            scroll: scrollCount,
+            overlay: overlayCount,
+            intro: introCatalog.intro_count,
+        },
+        recommendations,
+    };
+}
+
 /**
  * Main CLI entrypoint
  */
@@ -3278,7 +3622,13 @@ async function runCli(argv = process.argv.slice(2)) {
         }
 
         if (!args.subcommand) {
-            throw new CLIError('INVALID_ARGS', 'Missing subcommand (expected: reels, table-init, project-batch, cloud-pull, validate, tts, presets, or update)', EXIT_CODES.VALIDATION_ERROR);
+            throw new CLIError('INVALID_ARGS', 'Missing subcommand (expected: reels, table-init, project-batch, cloud-pull, validate, tts, presets, doctor, or update)', EXIT_CODES.VALIDATION_ERROR);
+        }
+
+        if (args.subcommand === 'doctor') {
+            const report = runDoctorCheck();
+            emitStdoutJson(report);
+            return report.ffmpeg ? EXIT_CODES.OK : EXIT_CODES.RESOURCE_NOT_FOUND;
         }
 
         const resolveProjectSourceInput = async (projectArg, fallbackOutDir) => {
@@ -3372,17 +3722,35 @@ async function runCli(argv = process.argv.slice(2)) {
                 height: args.height,
                 fps: args.fps,
                 quality: args.quality,
+                crf: args.crf,
+                videoBitrate: args.videoBitrate,
+                audioBitrate: args.audioBitrate,
                 fallbackFont: args.fallbackFont,
                 noVoiceDuration: args.noVoiceDuration,
                 strictPaths: args.strictPaths,
                 probeDurationFn,
             });
 
+            const blockingMissing = Array.isArray(buildRes.missingAssets)
+                ? buildRes.missingAssets.filter(m => m && (m.required !== false || args.strictPaths))
+                : [];
+            if (blockingMissing.length > 0 && args.render) {
+                throw new CLIError(
+                    'FILE_NOT_FOUND',
+                    `Cannot render project batch because required assets are missing (${blockingMissing.length}):\n` +
+                    blockingMissing.map(m => `- Row ${m.row} (${m.task}) [${m.field}]: ${m.rawPath}`).join('\n'),
+                    EXIT_CODES.RESOURCE_NOT_FOUND
+                );
+            }
+
             if (args.render) {
                 const renderManifest = await runBatchReels(buildRes.manifestPath, {
                     ...args,
                     outputDir: buildRes.outputDir,
                 });
+                if (buildRes.relinkedCount > 0) {
+                    logStderr(`[videokit-cli] 🔁 自动跨机重定位素材 ${buildRes.relinkedCount} 个`);
+                }
                 return renderManifest.failed > 0 ? EXIT_CODES.GENERAL_ERROR : EXIT_CODES.OK;
             }
 
@@ -3504,6 +3872,11 @@ module.exports = {
     buildIntroPresetCatalog,
     parseSemverTag,
     compareSemverStrings,
+    parseCliCrf,
+    parseCliVideoBitrate,
+    parseCliAudioBitrate,
+    getWysiwygDroppedFeatures,
+    runDoctorCheck,
     parseSRTContent,
     probeMediaDuration,
     probeCliHardwareEncoder,

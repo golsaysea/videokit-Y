@@ -1203,23 +1203,62 @@ async function transcribeClip(clipPath, language, transcriptionConfig, cacheDir,
     }
     // Keep the historical array argument working for saved/legacy callers.
     // New calls use the encrypted provider configuration from the main process.
+    const isPermanentFailure = (err) => {
+        const msg = String(err?.message || err || '');
+        return /任务已停止|未配置|API Key|鉴权失败|余额不足|额度已用完|本地不存在|文件不存在/i.test(msg);
+    };
+    const sleepClipRetry = (ms) => new Promise((resolve, reject) => {
+        if (signal?.aborted) return reject(new Error('任务已停止'));
+        let settled = false;
+        const finish = (fn, v) => {
+            if (settled) return;
+            settled = true;
+            signal?.removeEventListener?.('abort', onAbort);
+            fn(v);
+        };
+        const timer = setTimeout(() => finish(resolve), ms);
+        const onAbort = () => { clearTimeout(timer); finish(reject, new Error('任务已停止')); };
+        signal?.addEventListener?.('abort', onAbort, { once: true });
+    });
     const runTranscription = () => Array.isArray(transcriptionConfig)
         ? gladiaService.transcribeAudioFull(clipPath, transcriptionConfig, langEnName, jsonPath, txtPath, 5.0, onProgress, signal)
         : cloudTranscription.transcribeWithFallback(clipPath, transcriptionConfig, langEnName, jsonPath, txtPath, 5.0, onProgress, signal);
-    let result = await runTranscription();
     const hasRecognizedText = value => Boolean(
         value?.fullText?.trim() && Array.isArray(value?.wordTimeInfo) && value.wordTimeInfo.length > 0
     );
-    if (!hasRecognizedText(result)) {
-        console.warn(`[自动剪辑] 云端转录首次未返回文字，自动重试一次: ${clipPath}`);
-        result = await runTranscription();
+
+    const maxClipAttempts = 3;
+    let result = null;
+    let lastError = null;
+    for (let attempt = 1; attempt <= maxClipAttempts; attempt++) {
+        if (signal?.aborted) throw new Error('任务已停止');
+        try {
+            result = await runTranscription();
+            if (hasRecognizedText(result)) break;
+            lastError = new Error('TRANSCRIPTION_EMPTY_RESULT：语音识别服务未返回有效文字');
+            console.warn(`[自动剪辑] 片段识别为空 (${attempt}/${maxClipAttempts}): ${path.basename(clipPath)}`);
+        } catch (err) {
+            if (signal?.aborted || isPermanentFailure(err)) throw err;
+            lastError = err;
+            console.warn(`[自动剪辑] 片段识别异常 (${attempt}/${maxClipAttempts}): ${path.basename(clipPath)} -> ${err.message}`);
+        }
+        for (const stalePath of [jsonPath, txtPath]) {
+            try { if (fs.existsSync(stalePath)) fs.unlinkSync(stalePath); } catch (_) { }
+        }
+        if (attempt < maxClipAttempts) {
+            const backoffMs = (attempt === 1 ? 1200 : 2500) + Math.floor(Math.random() * 400);
+            onProgress?.(`⏳ 识别遇波动，${(backoffMs / 1000).toFixed(1)} 秒后自动第 ${attempt + 1}/${maxClipAttempts} 次重试...`);
+            await sleepClipRetry(backoffMs);
+        }
     }
     if (!hasRecognizedText(result)) {
-        // 不保留空结果，避免下一次分析继续误用。
         for (const emptyPath of [jsonPath, txtPath]) {
             try { if (fs.existsSync(emptyPath)) fs.unlinkSync(emptyPath); } catch (_) { }
         }
-        throw new Error('TRANSCRIPTION_EMPTY_RESULT：语音识别服务连续两次返回空响应。请试听原片、检查语言设置后再单独重试。');
+        if (lastError && !/TRANSCRIPTION_EMPTY_RESULT/.test(String(lastError.message || ''))) {
+            throw lastError;
+        }
+        throw new Error(`TRANSCRIPTION_EMPTY_RESULT：语音识别服务连续 ${maxClipAttempts} 次返回空响应。请试听原片、检查语言设置后再重试。`);
     }
     return { ...result, source: result.provider || (Array.isArray(transcriptionConfig) ? 'gladia' : 'cloud') };
 }
@@ -1819,23 +1858,16 @@ async function autoEditByScript(opts = {}) {
             let completedCount = 0;
             let startedCount = 0;
             const providerLabel = ({ deepgram: 'Deepgram', groq: 'Groq', gladia: 'Gladia', local_whisper: '本地离线 Whisper' })[transcriptionConfig?.primary] || '自动选择';
+            const sleepPoolPause = (ms) => new Promise((resolve, reject) => {
+                if (opts.signal?.aborted) return reject(new Error('任务已停止'));
+                const timer = setTimeout(() => { opts.signal?.removeEventListener?.('abort', onStop); resolve(); }, ms);
+                const onStop = () => { clearTimeout(timer); reject(new Error('任务已停止')); };
+                opts.signal?.addEventListener?.('abort', onStop, { once: true });
+            });
+            const isPermanentBatchAsrError = (msg) => /任务已停止|未配置|API Key|鉴权失败|余额不足|额度已用完|本地不存在|文件不存在/i.test(String(msg || ''));
 
-            await asyncPool(concurrency, Array.from({ length: clipCount }, (_, idx) => idx), async (i) => {
-                if (opts.signal?.aborted) throw new Error('任务已停止');
+            const runAndRecordClip = async (i, { isRescuePass = false, rescueLabel = '' } = {}) => {
                 const clipPath = clips[i];
-                startedCount++;
-                emitProgress({
-                    percent: 8 + Math.round((completedCount / Math.max(clipCount, 1)) * 42),
-                    stage: 'transcribe',
-                    current: completedCount,
-                    total: clipCount,
-                    active_count: startedCount - completedCount,
-                    queued_count: Math.max(0, clipCount - startedCount),
-                    provider_label: providerLabel,
-                    clip_index: i,
-                    clip_status: 'transcribing',
-                    message: `语音识别进行中：已完成 ${completedCount}/${clipCount} · 正在识别 ${startedCount - completedCount} · 排队 ${Math.max(0, clipCount - startedCount)}`,
-                });
                 let transcription;
                 let isFailed = false;
                 let errorMsg = null;
@@ -1845,7 +1877,7 @@ async function autoEditByScript(opts = {}) {
                         console.log(`[自动剪辑] 使用用户微调的手动转录文本进行匹配: ${manualText}`);
                         transcription = await buildManualTranscription(clipPath, manualText);
                     } else {
-                        const forceThisClip = forceTranscribe || forceTranscribePaths.has(String(clipPath).replace(/\\/g, '/'));
+                        const forceThisClip = isRescuePass || forceTranscribe || forceTranscribePaths.has(String(clipPath).replace(/\\/g, '/'));
                         transcription = await transcribeClip(
                             clipPath, language, transcriptionConfig, cacheDir, forceThisClip,
                             manualSubtitleMap[clipPath], opts.signal, outputDir,
@@ -1857,14 +1889,16 @@ async function autoEditByScript(opts = {}) {
                                     active_count: Math.max(0, startedCount - completedCount),
                                     queued_count: Math.max(0, clipCount - startedCount),
                                     clip_index: i, clip_status: 'transcribing', provider_label: actualProvider,
-                                    message: `语音识别进行中 · 当前平台 ${actualProvider} · ${message}`,
+                                    message: isRescuePass
+                                        ? `${rescueLabel} · ${actualProvider} · ${message}`
+                                        : `语音识别进行中 · 当前平台 ${actualProvider} · ${message}`,
                                 });
                             }
                         );
                     }
                 } catch (err) {
                     if (opts.signal?.aborted || String(err?.message || '') === '任务已停止') throw err;
-                    console.error(`[自动剪辑] 片段 ${i + 1}/${clipCount} 转录失败:`, err);
+                    console.error(`[自动剪辑] 片段 ${i + 1}/${clipCount} ${isRescuePass ? '自动重连重试' : '转录'}失败:`, err);
                     isFailed = true;
                     errorMsg = err.message || String(err);
                     transcription = {
@@ -1889,7 +1923,7 @@ async function autoEditByScript(opts = {}) {
                 const completedProviderLabel = isCache
                     ? '缓存'
                     : (({ deepgram: 'Deepgram', groq: 'Groq', gladia: 'Gladia', local_whisper: '本地离线 Whisper' })[transcription.provider] || providerLabel);
-                completedCount++;
+                if (!isRescuePass) completedCount++;
                 emitProgress({
                     percent: 8 + Math.round((completedCount / Math.max(clipCount, 1)) * 42),
                     stage: 'transcribe',
@@ -1901,7 +1935,9 @@ async function autoEditByScript(opts = {}) {
                     clip_index: i,
                     clip_status: clipStatus,
                     clip_error: isFailed ? errorMsg : (isTextEmpty ? emptyMessage : null),
-                    message: `片段转录 (${completedCount}/${clipCount}): ${path.basename(clipPath)} (${isFailed ? '失败' : (isTextEmpty ? '空结果' : (isCache ? '使用缓存' : '已识别'))}) · ${concurrency}并发`,
+                    message: isRescuePass
+                        ? `${rescueLabel}: ${path.basename(clipPath)} (${isFailed ? '仍失败' : (isTextEmpty ? '仍为空' : '已自动恢复 ✓')})`
+                        : `片段转录 (${completedCount}/${clipCount}): ${path.basename(clipPath)} (${isFailed ? '失败' : (isTextEmpty ? '空结果' : (isCache ? '使用缓存' : '已识别'))}) · ${concurrency}并发`,
                 });
 
                 const words = flattenWords(transcription.wordTimeInfo);
@@ -1951,7 +1987,72 @@ async function autoEditByScript(opts = {}) {
                     errorMsg,
                     clipStatus,
                 };
+            };
+
+            await asyncPool(concurrency, Array.from({ length: clipCount }, (_, idx) => idx), async (i) => {
+                if (opts.signal?.aborted) throw new Error('任务已停止');
+                startedCount++;
+                emitProgress({
+                    percent: 8 + Math.round((completedCount / Math.max(clipCount, 1)) * 42),
+                    stage: 'transcribe',
+                    current: completedCount,
+                    total: clipCount,
+                    active_count: startedCount - completedCount,
+                    queued_count: Math.max(0, clipCount - startedCount),
+                    provider_label: providerLabel,
+                    clip_index: i,
+                    clip_status: 'transcribing',
+                    message: `语音识别进行中：已完成 ${completedCount}/${clipCount} · 正在识别 ${startedCount - completedCount} · 排队 ${Math.max(0, clipCount - startedCount)}`,
+                });
+                await runAndRecordClip(i, { isRescuePass: false });
             });
+
+            // ═══ 自动降速串行兜底重试：解决高并发限流/瞬时超时导致的零散片段失败，免去人工多次手动重录 ═══
+            const maxRescuePasses = 2;
+            for (let rescuePass = 1; rescuePass <= maxRescuePasses; rescuePass++) {
+                if (opts.signal?.aborted) break;
+                const retryIndices = [];
+                for (let i = 0; i < clipCount; i++) {
+                    const cr = clipResults[i];
+                    if (cr && (cr.isFailed || cr.clipStatus === 'empty') && !isPermanentBatchAsrError(cr.errorMsg)) {
+                        retryIndices.push(i);
+                    }
+                }
+                if (retryIndices.length === 0) break;
+
+                console.log(`[自动剪辑] 🔄 检测到 ${retryIndices.length} 个片段识别失败/为空，正在启动第 ${rescuePass}/${maxRescuePasses} 轮降速串行自动重连...`);
+                emitProgress({
+                    percent: 48,
+                    stage: 'transcribe',
+                    current: completedCount,
+                    total: clipCount,
+                    active_count: 1,
+                    queued_count: retryIndices.length,
+                    provider_label: providerLabel,
+                    message: `🔄 ${retryIndices.length} 个片段遇限流/波动，冷却后自动降速串行重试 (第 ${rescuePass}/${maxRescuePasses} 轮)...`,
+                });
+                await sleepPoolPause(1800 * rescuePass);
+
+                for (let rIdx = 0; rIdx < retryIndices.length; rIdx++) {
+                    if (opts.signal?.aborted) throw new Error('任务已停止');
+                    const targetClipIdx = retryIndices[rIdx];
+                    const label = `🔄 自动重连(${rescuePass}/${maxRescuePasses} · ${rIdx + 1}/${retryIndices.length})`;
+                    emitProgress({
+                        stage: 'transcribe',
+                        current: completedCount,
+                        total: clipCount,
+                        active_count: 1,
+                        queued_count: retryIndices.length - rIdx - 1,
+                        clip_index: targetClipIdx,
+                        clip_status: 'transcribing',
+                        message: `${label}: ${path.basename(clips[targetClipIdx])}`,
+                    });
+                    await runAndRecordClip(targetClipIdx, { isRescuePass: true, rescueLabel: label });
+                    if (rIdx + 1 < retryIndices.length) {
+                        await sleepPoolPause(800);
+                    }
+                }
+            }
 
             // 阶段二：严格按原始片段顺序进行文本匹配与时间线规划
             for (let i = 0; i < clipCount; i++) {

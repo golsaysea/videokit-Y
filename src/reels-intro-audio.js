@@ -766,6 +766,10 @@
             if (style === 'nye_polaroid_flash') return 'impact_camera_flash_shutter';
             return 'countdown_321_tension';
         }
+        if (cat === 'xmas_ae' || layout === 'xmas_ae_motion') {
+            if (preset && preset.intro_audio_preset) return preset.intro_audio_preset;
+            return 'xmas_festive_sleigh_orchestra';
+        }
         if (cat === 'gift' || layout === 'gift_scroll_reveal') {
             return (style === 'wax_scroll' || style === 'envelope_flap') ? 'parchment_paper_quill' : 'holiday_gift_sparkle';
         }

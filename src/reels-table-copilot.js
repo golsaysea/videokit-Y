@@ -372,8 +372,8 @@
                     };
                 }
             } else if (act.type === 'open_dev_builder') {
-                const ok = api.openDevBatchBuilder ? api.openDevBatchBuilder() : false;
-                reports.push(ok ? `已打开「🛠️ 开发者填表建页」面板` : `未能打开开发者填表建页`);
+                const ok = api.openDevBatchBuilder ? api.openDevBatchBuilder({ initialAiPrompt: act.initialPrompt || '' }) : false;
+                reports.push(ok ? `已打开「🛠️ 开发者填表建页」面板${act.initialPrompt ? '并生成智能搭配规划' : ''}` : `未能打开开发者填表建页`);
             } else if (act.type === 'set_intro') {
                 const pool = api.getPresetCandidatePool
                     ? api.getPresetCandidatePool('intro', act.category || 'ALL')

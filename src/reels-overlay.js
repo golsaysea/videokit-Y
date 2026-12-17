@@ -3550,6 +3550,20 @@ const UNIVERSAL_HOLIDAY_PHRASES = [
     };
 });
 
+// Merge 100 After-Effects-grade Christmas intro presets if loaded (browser & Node CLI parity)
+if (typeof window !== 'undefined' && window.XMAS_AE_INTRO_PRESETS) {
+    Object.assign(INTRO_COUNTDOWN_PRESETS, window.XMAS_AE_INTRO_PRESETS);
+} else if (typeof require === 'function' && typeof module !== 'undefined') {
+    try {
+        const xmasAe = require('./reels-xmas-ae-intros.js');
+        if (xmasAe && xmasAe.XMAS_AE_INTRO_PRESETS) {
+            Object.assign(INTRO_COUNTDOWN_PRESETS, xmasAe.XMAS_AE_INTRO_PRESETS);
+        }
+    } catch (_) {
+        // Optional bundle when xmas AE intro module is not present
+    }
+}
+
 function _getIntroAudioModule() {
     if (typeof globalThis !== 'undefined' && globalThis.ReelsIntroAudio) return globalThis.ReelsIntroAudio;
     if (typeof require === 'function') {
@@ -3580,6 +3594,7 @@ const _FALLBACK_AUDIO_BY_CAT = {
     curtain: 'curtain_grand_fanfare',
     kinetic: 'viral_hook_punch',
     ring: 'xmas_festive_sleigh_orchestra',
+    xmas_ae: 'xmas_festive_sleigh_orchestra',
 };
 
 function _defaultIntroAudioPresetFor(presetOrOv) {
@@ -29328,6 +29343,24 @@ function _drawIntroCountdownOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, c
             ctx, ov, currentTime, start, end, dur, rawElapsed,
             isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW || 1080, canvasH || 1920
         );
+    }
+    if ((ov.intro_layout || 'ring') === 'xmas_ae_motion') {
+        const drawXmasAeFn = (typeof window !== 'undefined' && typeof window.drawXmasAeIntroOverlay === 'function')
+            ? window.drawXmasAeIntroOverlay
+            : (typeof drawXmasAeIntroOverlay === 'function' ? drawXmasAeIntroOverlay : null);
+        if (drawXmasAeFn) {
+            return drawXmasAeFn(
+                ctx, ov, currentTime, start, end, dur, rawElapsed,
+                isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW || 1080, canvasH || 1920,
+                {
+                    computeIntroDaysRemaining,
+                    formatIntroDateDisplay,
+                    drawHolidayStickerIcon: (typeof window !== 'undefined' && typeof window.drawHolidayStickerIcon === 'function')
+                        ? window.drawHolidayStickerIcon
+                        : null,
+                }
+            );
+        }
     }
 
     // 2. 开场飘雪与星芒气氛粒子

@@ -54,14 +54,27 @@ async function packageReelsProject(payload = {}) {
     const missing = [];
     const missingKeys = new Set();
     const portablePathMap = new Map(); // normalized key -> targetPath
+    const portableRelativePaths = {}; // targetPath -> POSIX path relative to targetProjectDir
     const prefixRebaseList = [];
     const usedNamesByDir = new Map();
+
+    const _toPosixRelative = (absTarget) => {
+        if (!absTarget) return '';
+        const rel = path.relative(targetProjectDir, absTarget);
+        if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return '';
+        return rel.split(path.sep).join('/');
+    };
 
     const recordMap = (fromPath, toPath) => {
         if (!fromPath || !toPath) return;
         const key = _toPathKey(fromPath);
         if (key) portablePathMap.set(key, toPath);
         portablePathMap.set(String(fromPath), toPath);
+        const relPosix = _toPosixRelative(toPath);
+        if (relPosix) {
+            portableRelativePaths[toPath] = relPosix;
+            portableRelativePaths[String(fromPath)] = relPosix;
+        }
     };
 
     const _unwrapMediaUrl = (value) => {
@@ -132,7 +145,7 @@ async function packageReelsProject(payload = {}) {
         const targetPath = path.join(targetDir, candidate);
         await fs.promises.copyFile(cleanSource, targetPath);
         recordMap(cleanSource, targetPath);
-        copied.push({ role, sourcePath: cleanSource, path: targetPath });
+        copied.push({ role, sourcePath: cleanSource, path: targetPath, relativePath: _toPosixRelative(targetPath) });
         return targetPath;
     };
 
@@ -251,6 +264,10 @@ async function packageReelsProject(payload = {}) {
             };
             rebaseJson(projectData);
             remapTaskObjectUrls(projectData);
+            if (Object.keys(portableRelativePaths).length > 0) {
+                projectData.portableRoot = targetProjectDir;
+                projectData.portableRelativePaths = { ...portableRelativePaths };
+            }
             const reelsDir = path.join(targetProjectDir, 'Reels工程');
             await fs.promises.mkdir(reelsDir, { recursive: true });
             projectJsonPath = path.join(reelsDir, `${baseName}.reels-project.json`);
@@ -274,6 +291,8 @@ async function packageReelsProject(payload = {}) {
             mode: hasExistingSourceDir ? 'auto-edit+reels' : 'reels-task',
             sourceOutputPath: payload.sourceOutputPath || existingManifest?.sourceOutputPath || outputPath,
             reelsProjectFile: projectJsonPath,
+            relativeReelsProjectFile: _toPosixRelative(projectJsonPath),
+            portableRoot: targetProjectDir,
             copied: [...(Array.isArray(existingManifest?.copied) ? existingManifest.copied : []), ...copied],
             missing,
             note: '这是可二剪工程包。原始文件未被移动或删除。',

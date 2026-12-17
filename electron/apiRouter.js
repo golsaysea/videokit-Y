@@ -343,6 +343,180 @@ function pickExactSourceTextCandidate(recognizedText, candidates) {
     return matches[0];
 }
 
+function computeNormalizedTextSimilarity(a, b) {
+    const cleanA = normalizeForStrictTextMatch(a);
+    const cleanB = normalizeForStrictTextMatch(b);
+    if (!cleanA && !cleanB) return 1;
+    if (!cleanA || !cleanB) return 0;
+    if (cleanA === cleanB) return 1;
+    const diff_match_patch = require('diff-match-patch');
+    const dmp = new diff_match_patch();
+    const diffs = dmp.diff_main(cleanA, cleanB);
+    let equalLen = 0;
+    for (const [op, text] of diffs) {
+        if (op === 0) equalLen += text.length;
+    }
+    const maxLen = Math.max(cleanA.length, cleanB.length);
+    return maxLen === 0 ? 1 : equalLen / maxLen;
+}
+
+function pickBestSourceTextCandidate(recognizedText, candidates, options = {}) {
+    const exact = pickExactSourceTextCandidate(recognizedText, candidates);
+    if (exact) {
+        return { ...exact, similarity: 1, exact: true };
+    }
+    const minSimilarity = Number.isFinite(Number(options.minSimilarity)) ? Number(options.minSimilarity) : 0.85;
+    if (options.exactOnly || !normalizeForStrictTextMatch(recognizedText) || !Array.isArray(candidates) || candidates.length === 0) {
+        return null;
+    }
+
+    const uniqueEntries = [];
+    const seenKeys = new Set();
+    candidates.forEach((candidate, index) => {
+        const sourceText = getCandidateSourceText(candidate);
+        const normSource = normalizeForStrictTextMatch(sourceText);
+        if (!normSource) return;
+        const translateText = getCandidateTranslateText(candidate);
+        const dedupeKey = `${normSource}||${normalizeForStrictTextMatch(translateText || '')}`;
+        if (seenKeys.has(dedupeKey)) return;
+        seenKeys.add(dedupeKey);
+        uniqueEntries.push({
+            index,
+            candidate,
+            sourceText,
+            translateText,
+            similarity: computeNormalizedTextSimilarity(recognizedText, sourceText),
+        });
+    });
+
+    uniqueEntries.sort((a, b) => b.similarity - a.similarity);
+    const best = uniqueEntries[0];
+    if (!best) return null;
+    const bestPct = Math.round(best.similarity * 100);
+    const minPct = Math.round(minSimilarity * 100);
+    if (best.similarity < minSimilarity && bestPct < minPct) {
+        return null;
+    }
+    const second = uniqueEntries[1];
+    const margin = second ? best.similarity - second.similarity : 1;
+    // 85% 以上且明显领先第二候选，或 92% 以上高置信度直接自动确认，不再弹出打断窗口
+    if (best.similarity >= 0.92 || margin >= 0.02 || !second) {
+        return { ...best, exact: false };
+    }
+    return null;
+}
+
+/**
+ * 统一解析/核对字幕对齐文案与候选池，保证 ≥85%（或音乐MV ≥45%）静默通过、避免打断批量任务
+ */
+function resolveSourceTextForAlignment({
+    recognizedText = '',
+    recognizedArray = null,
+    selectedSourceText = '',
+    selectedTranslateText = '',
+    sourceTextCandidates = [],
+    ignoreMismatch = false,
+    requireAutoSourceMatch = false,
+    musicMode = false,
+} = {}) {
+    const minSimThreshold = musicMode ? 0.45 : 0.85;
+    const minSimPct = Math.round(minSimThreshold * 100);
+    let sourceText = selectedSourceText || '';
+    let translateText = selectedTranslateText || '';
+    let autoMatchedSource = null;
+
+    let ownSimilarity = 0;
+    let ownTextMatches = false;
+    if (sourceText.trim()) {
+        const normSelected = normalizeForStrictTextMatch(sourceText);
+        const normRecognized = normalizeForStrictTextMatch(recognizedText);
+        if (normSelected && normRecognized && normSelected === normRecognized) {
+            ownSimilarity = 1;
+            ownTextMatches = true;
+            console.log('[字幕对齐] 当前行文案符合100%归一化匹配，直接使用当前行文案');
+        } else {
+            ownSimilarity = computeNormalizedTextSimilarity(recognizedText, sourceText);
+            const ownPct = Math.round(ownSimilarity * 100);
+            if (!requireAutoSourceMatch && (ownSimilarity >= minSimThreshold || ownPct >= minSimPct)) {
+                ownTextMatches = true;
+                console.log(`[字幕对齐] 当前行文案匹配度 ${ownPct}% (≥${minSimPct}%)，自动通过免弹窗`);
+            }
+        }
+    }
+
+    let bypassStrongMismatch = ignoreMismatch || musicMode || ownTextMatches;
+
+    if (!ignoreMismatch && !ownTextMatches) {
+        if (sourceTextCandidates.length > 0) {
+            autoMatchedSource = pickBestSourceTextCandidate(recognizedText, sourceTextCandidates, {
+                minSimilarity: minSimThreshold,
+            });
+            if (!autoMatchedSource) {
+                let bestCandidateSim = ownSimilarity;
+                for (const cand of sourceTextCandidates) {
+                    const sim = computeNormalizedTextSimilarity(recognizedText, getCandidateSourceText(cand));
+                    if (sim > bestCandidateSim) bestCandidateSim = sim;
+                }
+                throw new Error(JSON.stringify({
+                    code: 'AUTO_SOURCE_MATCH_NOT_FOUND',
+                    similarity: Math.round(bestCandidateSim * 100),
+                    recognized_text: buildRecognizedText(recognizedArray, recognizedText),
+                    message: `自动匹配文案失败: 识别文本和候选文案最高相似度不足 ${minSimPct}%`,
+                }));
+            }
+            sourceText = (musicMode || hasMusicLyricsTags(autoMatchedSource.sourceText))
+                ? cleanMusicLyricsText(autoMatchedSource.sourceText)
+                : autoMatchedSource.sourceText;
+            translateText = autoMatchedSource.translateText || translateText;
+            bypassStrongMismatch = true;
+            console.log(`[字幕对齐] 自动匹配文案成功: 候选 #${autoMatchedSource.index + 1} (${Math.round((autoMatchedSource.similarity || 1) * 100)}%)`);
+        } else {
+            const simPct = Math.round(ownSimilarity * 100);
+            if (ownSimilarity < minSimThreshold && simPct < minSimPct) {
+                throw new Error(JSON.stringify({
+                    code: 'TEXT_MISMATCH',
+                    similarity: simPct,
+                    recognized_text: buildRecognizedText(recognizedArray, recognizedText),
+                }));
+            }
+            bypassStrongMismatch = true;
+        }
+    } else if (!ownTextMatches && sourceTextCandidates.length > 0) {
+        autoMatchedSource = pickBestSourceTextCandidate(recognizedText, sourceTextCandidates, {
+            minSimilarity: minSimThreshold,
+        });
+        if (autoMatchedSource) {
+            sourceText = (musicMode || hasMusicLyricsTags(autoMatchedSource.sourceText))
+                ? cleanMusicLyricsText(autoMatchedSource.sourceText)
+                : autoMatchedSource.sourceText;
+            translateText = autoMatchedSource.translateText || translateText;
+            bypassStrongMismatch = true;
+            console.log(`[字幕对齐] 自动匹配文案成功: 候选 #${autoMatchedSource.index + 1} (${Math.round((autoMatchedSource.similarity || 1) * 100)}%)`);
+        } else if (requireAutoSourceMatch) {
+            throw new Error(JSON.stringify({
+                code: 'AUTO_SOURCE_MATCH_NOT_FOUND',
+                similarity: 0,
+                recognized_text: buildRecognizedText(recognizedArray, recognizedText),
+                message: `自动匹配文案失败: 识别文本和候选文案相似度不足 ${minSimPct}%`,
+            }));
+        }
+    } else if (!ownTextMatches && requireAutoSourceMatch) {
+        throw new Error(JSON.stringify({
+            code: 'AUTO_SOURCE_MATCH_REQUIRED',
+            similarity: 0,
+            recognized_text: buildRecognizedText(recognizedArray, recognizedText),
+            message: '自动匹配文案失败: 前端要求自动匹配，但候选池为空',
+        }));
+    }
+
+    return {
+        selectedSourceText: sourceText,
+        selectedTranslateText: translateText,
+        autoMatchedSource,
+        bypassStrongMismatch,
+    };
+}
+
 function buildRecognizedText(generationSubtitleArray, fallbackText = '') {
     if (!Array.isArray(generationSubtitleArray)) return fallbackText || '';
     return generationSubtitleArray.map(p => {
@@ -2023,7 +2197,7 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
             if (fs.existsSync(cacheDir)) {
                 const files = fs.readdirSync(cacheDir);
                 const baseNameEscaped = baseName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-                const regex = new RegExp(`^[a-z]{2,4}_${baseNameEscaped}_[a-f0-9]{12}_autoedit\\.(json|txt)$`);
+                const regex = new RegExp(`^[a-zA-Z0-9_-]{2,12}_${baseNameEscaped}_[a-f0-9]{12}_autoedit\\.(json|txt|wav)$`);
                 for (const file of files) {
                     if (regex.test(file)) {
                         try {
@@ -3483,76 +3657,20 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
                 }
             }
             const ignoreMismatch = data.ignore_mismatch === true || data.ignore_mismatch === 'true';
-            let autoMatchedSource = null;
-
-            // Check if current row's text is 100% exact normalized match
-            let ownTextMatches = false;
-            if (selectedSourceText.trim()) {
-                const normSelected = normalizeForStrictTextMatch(selectedSourceText);
-                const normRecognized = normalizeForStrictTextMatch(generationSubtitleText);
-                if (normSelected && normRecognized && normSelected === normRecognized) {
-                    ownTextMatches = true;
-                    console.log(`[字幕对齐] 当前行文案符合100%归一化匹配，直接使用当前行文案`);
-                }
-            }
-
-            if (!ignoreMismatch && !ownTextMatches) {
-                if (sourceTextCandidates.length > 0) {
-                    autoMatchedSource = pickExactSourceTextCandidate(generationSubtitleText, sourceTextCandidates);
-                    if (!autoMatchedSource) {
-                        throw new Error(JSON.stringify({
-                            code: 'AUTO_SOURCE_MATCH_NOT_FOUND',
-                            similarity: 0,
-                            recognized_text: buildRecognizedText(generationSubtitleArray, generationSubtitleText),
-                            message: '自动匹配文案失败: 识别文本和候选文案没有完全一致项（已忽略大小写、标点、空格和换行）'
-                        }));
-                    }
-                    selectedSourceText = (musicMode || hasMusicLyricsTags(autoMatchedSource.sourceText))
-                        ? cleanMusicLyricsText(autoMatchedSource.sourceText)
-                        : autoMatchedSource.sourceText;
-                    selectedTranslateText = autoMatchedSource.translateText || selectedTranslateText;
-                    console.log(`[字幕对齐] 自动匹配文案成功: 候选 #${autoMatchedSource.index + 1}`);
-                } else {
-                    const diff_match_patch = require('diff-match-patch');
-                    const dmp = new diff_match_patch();
-                    const cleanGen = normalizeForStrictTextMatch(generationSubtitleText);
-                    const cleanSource = normalizeForStrictTextMatch(selectedSourceText);
-                    const diffs = dmp.diff_main(cleanGen, cleanSource);
-                    let equalLen = 0;
-                    for (const [op, text] of diffs) {
-                        if (op === 0) equalLen += text.length;
-                    }
-                    const maxLen = Math.max(cleanGen.length, cleanSource.length);
-                    const similarity = maxLen === 0 ? 1 : equalLen / maxLen;
-                    const minSimThreshold = musicMode ? 0.45 : 0.85;
-
-                    if (similarity < minSimThreshold) {
-                        throw new Error(JSON.stringify({
-                            code: 'TEXT_MISMATCH',
-                            similarity: Math.round(similarity * 100),
-                            recognized_text: buildRecognizedText(generationSubtitleArray, generationSubtitleText)
-                        }));
-                    }
-                }
-            } else {
-                if (!ownTextMatches && sourceTextCandidates.length > 0) {
-                    autoMatchedSource = pickExactSourceTextCandidate(generationSubtitleText, sourceTextCandidates);
-                    if (autoMatchedSource) {
-                        selectedSourceText = (musicMode || hasMusicLyricsTags(autoMatchedSource.sourceText))
-                            ? cleanMusicLyricsText(autoMatchedSource.sourceText)
-                            : autoMatchedSource.sourceText;
-                        selectedTranslateText = autoMatchedSource.translateText || selectedTranslateText;
-                        console.log(`[字幕对齐] 自动匹配文案成功: 候选 #${autoMatchedSource.index + 1}`);
-                    }
-                } else if (!ownTextMatches && requireAutoSourceMatch) {
-                    throw new Error(JSON.stringify({
-                        code: 'AUTO_SOURCE_MATCH_REQUIRED',
-                        similarity: 0,
-                        recognized_text: buildRecognizedText(generationSubtitleArray, generationSubtitleText),
-                        message: '自动匹配文案失败: 前端要求自动匹配，但候选池为空'
-                    }));
-                }
-            }
+            const resolvedAlignment = resolveSourceTextForAlignment({
+                recognizedText: generationSubtitleText,
+                recognizedArray: generationSubtitleArray,
+                selectedSourceText,
+                selectedTranslateText,
+                sourceTextCandidates,
+                ignoreMismatch,
+                requireAutoSourceMatch,
+                musicMode,
+            });
+            selectedSourceText = resolvedAlignment.selectedSourceText;
+            selectedTranslateText = resolvedAlignment.selectedTranslateText;
+            const autoMatchedSource = resolvedAlignment.autoMatchedSource;
+            const effectiveIgnoreMismatch = resolvedAlignment.bypassStrongMismatch;
 
             // 如果提供了原文本，执行完整对齐
             if (selectedSourceText) {
@@ -3593,7 +3711,7 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
                     sourceTextWithInfo, translateTextDict,
                     genMergeSrt, sourceUpOrder, exportFcpxml, seamlessFcpxml,
                     null, null,
-                    ignoreMismatch || musicMode
+                    effectiveIgnoreMismatch
                 );
 
                 if (typeof alignResult === 'string' && !alignResult.startsWith('生成了字幕文件')) {
@@ -4152,33 +4270,20 @@ async function routeUpload(endpoint, fileBuffer, fileName, formData) {
                 );
 
                 const sourceTextCandidates = parseSourceTextCandidates(formData.source_text_candidates);
-                let autoMatchedSource = null;
-
-                // Check if current row's text is 100% exact normalized match
-                let ownTextMatches = false;
-                if (sourceText.trim()) {
-                    const normSelected = normalizeForStrictTextMatch(sourceText);
-                    const normRecognized = normalizeForStrictTextMatch(result.fullText);
-                    if (normSelected && normRecognized && normSelected === normRecognized) {
-                        ownTextMatches = true;
-                        console.log(`[字幕对齐] 当前行文件文案符合100%归一化匹配，直接使用`);
-                    }
-                }
-
-                if (!ownTextMatches && sourceTextCandidates.length > 0) {
-                    autoMatchedSource = pickExactSourceTextCandidate(result.fullText, sourceTextCandidates);
-                    if (!autoMatchedSource) {
-                        throw new Error(JSON.stringify({
-                            code: 'AUTO_SOURCE_MATCH_NOT_FOUND',
-                            similarity: 0,
-                            recognized_text: buildRecognizedText(result.wordTimeInfo, result.fullText),
-                            message: '自动匹配文案失败: 识别文本和候选文案没有完全一致项（已忽略大小写、标点、空格和换行）'
-                        }));
-                    }
-                    sourceText = autoMatchedSource.sourceText;
-                    translateText = autoMatchedSource.translateText || translateText;
-                    console.log(`[字幕对齐] 自动匹配文案成功: 候选 #${autoMatchedSource.index + 1}`);
-                }
+                const resolvedUpload = resolveSourceTextForAlignment({
+                    recognizedText: result.fullText,
+                    recognizedArray: result.wordTimeInfo,
+                    selectedSourceText: sourceText,
+                    selectedTranslateText: translateText,
+                    sourceTextCandidates,
+                    ignoreMismatch: formData.ignore_mismatch === 'true' || formData.ignore_mismatch === true,
+                    requireAutoSourceMatch: formData.require_auto_source_match === 'true' || formData.require_auto_source_match === true,
+                    musicMode,
+                });
+                sourceText = resolvedUpload.selectedSourceText;
+                translateText = resolvedUpload.selectedTranslateText;
+                const autoMatchedSource = resolvedUpload.autoMatchedSource;
+                const uploadIgnoreMismatch = resolvedUpload.bypassStrongMismatch;
 
                 if (!sourceText) throw new Error('缺少原文本');
 
@@ -4220,7 +4325,7 @@ async function routeUpload(endpoint, fileBuffer, fileName, formData) {
                     sourceTextWithInfo, translateTextDict,
                     genMergeSrt, sourceUpOrder, exportFcpxml, seamlessFcpxml,
                     null, null,
-                    musicMode
+                    uploadIgnoreMismatch
                 );
 
                 if (typeof alignResult === 'string' && !alignResult.startsWith('生成了字幕文件')) {
@@ -4307,4 +4412,7 @@ module.exports = {
     buildBlindSpeechSegmentsWithWords,
     alignSrtEntriesWithWordTimeline,
     buildEffectiveTranscriptionConfig,
+    computeNormalizedTextSimilarity,
+    pickBestSourceTextCandidate,
+    resolveSourceTextForAlignment,
 };
