@@ -25387,6 +25387,12 @@ const DECOR_OVERLAY_STYLES = {
             ? (() => { try { return require('./reels-xmas-canva-frames.js').CANVA_XMAS_BORDER_STYLES || {}; } catch (_) { return {}; } })()
             : {})),
 
+    // ── D3. 🎁 四角漫画/3D圣诞纯静边框合集 (100款 · 护脸不挡字幕无粒子) ──
+    ...((typeof window !== 'undefined' && window.XMAS_CORNER_PACK_STYLES)
+        || ((typeof module !== 'undefined' && typeof require === 'function')
+            ? (() => { try { return require('./reels-xmas-corner-pack.js').XMAS_CORNER_PACK_STYLES || {}; } catch (_) { return {}; } })()
+            : {})),
+
     // ── E. ⚜️ 复古画框 & 边缘装饰 (5款) ──
     vintage_gold_filigree: {
         name: '⚜️ 古典烫金巴洛克雕花角框',
@@ -27232,6 +27238,40 @@ function _drawDecorOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH) {
     // ══════════════════════════════════════════════════
     // 1. 主题专属边缘底纹 / 光束 / 串灯 / 藤蔓 / 吊球 / 画框 (Edge Garland Layer)
     // ══════════════════════════════════════════════════
+    if (styleId.startsWith('xmas_corner_')) {
+        const drawCornerPackFn = (typeof window !== 'undefined' && typeof window.drawXmasCornerPackStyle === 'function')
+            ? window.drawXmasCornerPackStyle
+            : ((typeof module !== 'undefined' && typeof require === 'function')
+                ? (() => { try { return require('./reels-xmas-corner-pack.js').drawXmasCornerPackStyle; } catch (_) { return null; } })()
+                : null);
+        const drawIconFn = typeof drawHolidayStickerIcon === 'function'
+            ? drawHolidayStickerIcon
+            : ((typeof window !== 'undefined' && typeof window.drawHolidayStickerIcon === 'function')
+                ? window.drawHolidayStickerIcon
+                : ((typeof module !== 'undefined' && typeof require === 'function')
+                    ? (() => { try { return require('./reels-canvas-renderer.js').drawHolidayStickerIcon; } catch (_) { return null; } })()
+                    : null));
+        if (typeof drawCornerPackFn === 'function') {
+            drawCornerPackFn(ctx, styleId, {
+                x,
+                y,
+                w,
+                h,
+                bx,
+                by,
+                bw,
+                bh,
+                t,
+                sizeMul,
+                color1,
+                color2,
+                showEdgeGarland: Boolean(showEdgeGarland && layout !== 'corners_only'),
+                showCornerOrnaments: Boolean(showCorners && layout !== 'full_scatter'),
+                drawIconFn,
+            });
+        }
+    }
+
     if (showEdgeGarland && layout !== 'corners_only') {
         if (styleId === 'angelic_rays_stars' || styleId === 'golden_meteor_dust' || styleId === 'dark_holy_halo_dust') {
             // 顶部圣洁光芒束 (Heavenly Light Rays from Top)
@@ -28312,6 +28352,8 @@ function _drawDecorOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH) {
                     }
                 }
                 ctx.restore();
+            } else if (styleId.startsWith('xmas_corner_')) {
+                // Rendered exclusively by drawXmasCornerPackStyle above without overlapping default corner stars
             } else {
                 const pulse = 0.8 + 0.2 * Math.sin(t * 2.5 + ci);
                 const sx = c.cx + (c.fx ? -18 : 18) * sizeMul;

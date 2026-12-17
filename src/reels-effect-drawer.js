@@ -1065,7 +1065,7 @@
                         if (!tokens.every(tok => hay.includes(tok))) continue;
                     }
                     shownCount++;
-                    if (id.startsWith('canva_')) hasAsyncSvg = true;
+                    if (id.startsWith('canva_') || id.startsWith('xmas_corner_')) hasAsyncSvg = true;
 
                     const kMeta = DECOR_KIND_META[kind] || DECOR_KIND_META.static_border;
                     const card = document.createElement('button');

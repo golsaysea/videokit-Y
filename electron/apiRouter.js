@@ -1279,6 +1279,31 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
             settingsService.saveGeminiKeys(data);
             return { message: '保存成功' };
 
+        case 'settings/ai-agent': {
+            const aiAgentSettings = require('./services/aiAgentSettings');
+            if (data._method === 'GET') {
+                const cfg = aiAgentSettings.loadAiAgentConfig();
+                return {
+                    ...cfg,
+                    summary: aiAgentSettings.getAiAgentPublicSummary(cfg),
+                    presets: aiAgentSettings.PROVIDER_PRESETS,
+                };
+            }
+            const saved = aiAgentSettings.saveAiAgentConfig(data || {});
+            return {
+                ok: true,
+                message: 'AI Agent 大模型配置已保存',
+                ...saved,
+                summary: aiAgentSettings.getAiAgentPublicSummary(saved),
+            };
+        }
+
+        case 'settings/ai-agent/models':
+            return await require('./services/aiAgentLlm').listAvailableModels(data || {});
+
+        case 'settings/ai-agent/test':
+            return await require('./services/aiAgentLlm').testAiAgentConnection(data || {});
+
         case 'settings/elevenlabs':
             if (data._method === 'GET') return settingsService.loadElevenLabsSettings();
             return settingsService.saveElevenLabsSettings(data);
@@ -3887,6 +3912,28 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
         case 'workspace-copilot/chat':
             return await workspaceCopilotService.chatWithWorkspaceCopilot(data || {});
 
+        // ==================== 🤖 全局 AI Agent 沟通制作引擎 ====================
+        case 'ai-agent/chat':
+        case 'ai-agent/tool-results': {
+            const aiAgentEngine = require('./services/aiAgentEngine');
+            const emitProgress = (progressData) => {
+                try {
+                    const { BrowserWindow: BW } = require('electron');
+                    for (const win of BW.getAllWindows()) {
+                        if (!win.isDestroyed() && !win.webContents.isDestroyed()) {
+                            win.webContents.send('ai-agent-progress', progressData);
+                        }
+                    }
+                } catch (_) {}
+            };
+            return ep === 'ai-agent/tool-results'
+                ? await aiAgentEngine.submitClientToolResults(data || {}, emitProgress)
+                : await aiAgentEngine.startOrContinueTurn(data || {}, emitProgress);
+        }
+
+        case 'ai-agent/cancel':
+            return require('./services/aiAgentEngine').cancelSession(data?.sessionId);
+
         case 'table-copilot/schema':
             return { ok: true, schema: tableCopilotService.BATCH_TABLE_PARAM_SCHEMA };
 
@@ -4236,6 +4283,15 @@ async function routeUpload(endpoint, fileBuffer, fileName, formData) {
             } finally {
                 try { fs.unlinkSync(tempPath); } catch { }
             }
+        }
+
+        case 'ai-agent/transcribe-voice': {
+            return await require('./services/aiAgentVoice').transcribeVoiceBuffer({
+                fileBuffer,
+                fileName: safeFileName,
+                mimeType: formData?.mimeType || 'audio/webm',
+                language: formData?.language || 'auto',
+            });
         }
 
         default:

@@ -19416,6 +19416,7 @@ function drawJumpingDoodleBorder(ctx, x, y, w, h, currentTime, opts = {}) {
 if (typeof window !== 'undefined') {
     window.ReelsCanvasRenderer = ReelsCanvasRenderer;
     window.drawJumpingDoodleBorder = drawJumpingDoodleBorder;
+    window.drawHolidayStickerIcon = drawHolidayStickerIcon;
     window.parseSRT = parseSRT;
     window.formatSRTTime = formatSRTTime;
     window.generateASS = generateASS;
@@ -19428,6 +19429,7 @@ if (typeof module !== 'undefined' && module.exports) {
         HOLIDAY_ICON_CATALOG,
         VIRAL_MORPH_STICKER_SPECS: _VIRAL_MORPH_STICKER_SPECS,
         drawJumpingDoodleBorder,
+        drawHolidayStickerIcon,
         parseSRT,
         formatSRTTime,
         generateASS,

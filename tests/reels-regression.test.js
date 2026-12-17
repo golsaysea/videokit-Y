@@ -28605,6 +28605,7 @@ test('Unified organization: 3-way border split + clean no-particle mode + sticke
     sb.window = sb;
     vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/reels-xmas-canva-stickers.js'), 'utf8'), sb);
     vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/reels-xmas-canva-frames.js'), 'utf8'), sb);
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/reels-xmas-corner-pack.js'), 'utf8'), sb);
     vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/reels-canvas-renderer.js'), 'utf8'), sb);
     vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/reels-overlay.js'), 'utf8'), sb);
     vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8'), sb);
@@ -28622,7 +28623,7 @@ test('Unified organization: 3-way border split + clean no-particle mode + sticke
             assert.equal(cfg.floating_particles, false);
         }
     }
-    assert.equal(counts.static_border, 36);
+    assert.equal(counts.static_border, 136);
     assert.equal(counts.animated_border, 21);
     assert.equal(counts.particle_fx, 37);
 

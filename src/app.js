@@ -3110,6 +3110,10 @@ async function loadSettings(autoLoadVoices = false) {
         // 忽略
     }
 
+    try {
+        await window.AiAgentStudio?.syncSettingsFromServer?.();
+    } catch (_) {}
+
     // 加载 ElevenLabs API Keys
     try {
         const response = await apiFetch(`${API_BASE}/settings/elevenlabs`);

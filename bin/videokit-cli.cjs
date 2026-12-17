@@ -251,6 +251,9 @@ function printHelp() {
 Usage:
   videokit-cli reels --task <task.json> [--output <out.mp4>] [options]
   videokit-cli reels --batch <tasks-dir-or-manifest.json> [--output-dir <dir>] [options]
+  videokit-cli table-init --project <project.json|url> [--dir <materials> | --videos <dir> --audios <dir> --srts <dir>] [--out batch.csv]
+  videokit-cli project-batch --project <project.json|url> [--table <batch.csv> | --dir <materials>] [--output-dir <dir>] [--render]
+  videokit-cli cloud-pull --url <hub-or-drive-url> [--out-dir <dir>] [--download-all]
   videokit-cli validate --task <task.json>
   videokit-cli tts --task <tts-task.json> [--config <config.json>]
   videokit-cli presets
@@ -287,6 +290,29 @@ Default AI Deployment Signatures (automatically applied unless --no-default-wate
   --quiet, -q                Suppress progress JSON lines on stdout
   --keep-temp                Keep temporary .ass and working directory for debugging
   --jobs <N>                 Parallel worker count in batch mode (default: 1)
+  --project <file|url>       Template project JSON (.json/.vktpl) or Google Drive/Cloud URL
+  --table <file>             Batch table (.csv/.tsv/.json) mapping replacement media & copy per row
+  --dir <dir>                Material root directory (auto-discovers videos/audios/srts/txts/bgm)
+  --videos <dir>             Video material directory (also supports subfolders as clip pools)
+  --audios <dir>             Audio/voice material directory
+  --srts <dir>               Subtitle (.srt) directory
+  --txts <dir>               Transcript/script (.txt) directory
+  --bgm <file>               Override BGM audio file path across the cloned project batch
+  --bgm-dir <dir>            BGM audio directory for cycling tracks during table-init
+  --out <file>               Output CSV file path for table-init (default: batch.csv)
+  --tasks-dir <dir>          Directory to write generated task_*.json + manifest.json
+  --tab <name|index>         Select tab inside multi-tab project JSON (1-based index or name)
+  --sample-row <index>       Default 1-based template row index inside the tab
+  --fallback-font <family>   Append fallback font family (e.g. Arimo) for headless Linux renders
+  --render                   Render all generated batch tasks immediately after building
+  --template-only            Generate fillable batch CSV rows from project without scanning disk
+  --no-reuse-videos          Do not loop/reuse video files when audio count exceeds video count
+  --strict-paths             Fail if inherited template secondary paths (like old bgm) are missing
+  --url <url>                Cloud Hub Worker URL or Google Drive folder/file URL for cloud-pull
+  --token <secret>           Optional Cloud Hub Bearer token
+  --title <text>             Filter cloud-pull projects by title substring
+  --date <YYYY-MM-DD>        Filter cloud-pull projects by date
+  --download-all             Download all listed daily projects in cloud-pull
   --check                    Check for updates without modifying files (update subcommand)
   --beta                     Include beta prereleases when checking updates
   --stash                    Auto-stash uncommitted local changes before git pull
@@ -341,6 +367,29 @@ function parseArgs(argv) {
         stash: false,
         json: false,
         branch: null,
+        project: null,
+        table: null,
+        dir: null,
+        videosDir: null,
+        audiosDir: null,
+        srtsDir: null,
+        txtsDir: null,
+        bgm: null,
+        bgmDir: null,
+        out: null,
+        tasksDir: null,
+        tab: null,
+        sampleRow: null,
+        fallbackFont: null,
+        render: false,
+        templateOnly: false,
+        reuseVideos: true,
+        strictPaths: false,
+        url: null,
+        token: null,
+        title: null,
+        date: null,
+        downloadAll: false,
         version: false,
         help: false,
     };
@@ -405,6 +454,26 @@ function parseArgs(argv) {
         }
         if (token === '--no-default-watermarks') {
             args.noDefaultWatermarks = true;
+            continue;
+        }
+        if (token === '--render') {
+            args.render = true;
+            continue;
+        }
+        if (token === '--template-only') {
+            args.templateOnly = true;
+            continue;
+        }
+        if (token === '--no-reuse-videos') {
+            args.reuseVideos = false;
+            continue;
+        }
+        if (token === '--strict-paths') {
+            args.strictPaths = true;
+            continue;
+        }
+        if (token === '--download-all') {
+            args.downloadAll = true;
             continue;
         }
 
@@ -515,6 +584,78 @@ function parseArgs(argv) {
             args.branch = readValue('--branch');
         } else if (token.startsWith('--branch=')) {
             args.branch = token.slice('--branch='.length);
+        } else if (token === '--project') {
+            args.project = readValue('--project');
+        } else if (token.startsWith('--project=')) {
+            args.project = token.slice('--project='.length);
+        } else if (token === '--table') {
+            args.table = readValue('--table');
+        } else if (token.startsWith('--table=')) {
+            args.table = token.slice('--table='.length);
+        } else if (token === '--dir') {
+            args.dir = readValue('--dir');
+        } else if (token.startsWith('--dir=')) {
+            args.dir = token.slice('--dir='.length);
+        } else if (token === '--videos') {
+            args.videosDir = readValue('--videos');
+        } else if (token.startsWith('--videos=')) {
+            args.videosDir = token.slice('--videos='.length);
+        } else if (token === '--audios') {
+            args.audiosDir = readValue('--audios');
+        } else if (token.startsWith('--audios=')) {
+            args.audiosDir = token.slice('--audios='.length);
+        } else if (token === '--srts') {
+            args.srtsDir = readValue('--srts');
+        } else if (token.startsWith('--srts=')) {
+            args.srtsDir = token.slice('--srts='.length);
+        } else if (token === '--txts') {
+            args.txtsDir = readValue('--txts');
+        } else if (token.startsWith('--txts=')) {
+            args.txtsDir = token.slice('--txts='.length);
+        } else if (token === '--bgm') {
+            args.bgm = readValue('--bgm');
+        } else if (token.startsWith('--bgm=')) {
+            args.bgm = token.slice('--bgm='.length);
+        } else if (token === '--bgm-dir') {
+            args.bgmDir = readValue('--bgm-dir');
+        } else if (token.startsWith('--bgm-dir=')) {
+            args.bgmDir = token.slice('--bgm-dir='.length);
+        } else if (token === '--out') {
+            args.out = readValue('--out');
+        } else if (token.startsWith('--out=')) {
+            args.out = token.slice('--out='.length);
+        } else if (token === '--tasks-dir') {
+            args.tasksDir = readValue('--tasks-dir');
+        } else if (token.startsWith('--tasks-dir=')) {
+            args.tasksDir = token.slice('--tasks-dir='.length);
+        } else if (token === '--tab') {
+            args.tab = readValue('--tab');
+        } else if (token.startsWith('--tab=')) {
+            args.tab = token.slice('--tab='.length);
+        } else if (token === '--sample-row') {
+            args.sampleRow = Number(readValue('--sample-row'));
+        } else if (token.startsWith('--sample-row=')) {
+            args.sampleRow = Number(token.slice('--sample-row='.length));
+        } else if (token === '--fallback-font') {
+            args.fallbackFont = readValue('--fallback-font');
+        } else if (token.startsWith('--fallback-font=')) {
+            args.fallbackFont = token.slice('--fallback-font='.length);
+        } else if (token === '--url') {
+            args.url = readValue('--url');
+        } else if (token.startsWith('--url=')) {
+            args.url = token.slice('--url='.length);
+        } else if (token === '--token') {
+            args.token = readValue('--token');
+        } else if (token.startsWith('--token=')) {
+            args.token = token.slice('--token='.length);
+        } else if (token === '--title') {
+            args.title = readValue('--title');
+        } else if (token.startsWith('--title=')) {
+            args.title = token.slice('--title='.length);
+        } else if (token === '--date') {
+            args.date = readValue('--date');
+        } else if (token.startsWith('--date=')) {
+            args.date = token.slice('--date='.length);
         } else if (token.startsWith('-')) {
             throw new CLIError('INVALID_ARGS', `Unknown option: ${token}`, EXIT_CODES.VALIDATION_ERROR);
         } else {
@@ -3035,6 +3176,90 @@ async function runSelfUpdateCommand(args = {}, deps = {}) {
     return result;
 }
 
+async function runCloudPullCommand(opts = {}, deps = {}) {
+    const cleanUrl = String(opts.url || '').trim();
+    if (!cleanUrl) {
+        throw new CLIError('INVALID_ARGS', 'Missing cloud URL (--url)', EXIT_CODES.VALIDATION_ERROR);
+    }
+    const cloudHub = deps.cloudHub || require('../electron/services/cloud-hub');
+    const projectBatch = deps.projectBatch || require('../electron/services/projectBatch');
+    const absOutDir = path.resolve(opts.outDir || './cloud_projects');
+    fs.mkdirSync(absOutDir, { recursive: true });
+
+    const matchesFilter = (item) => {
+        if (!item) return false;
+        if (opts.date && String(item.date || '').trim() !== String(opts.date).trim()) return false;
+        if (opts.title && !String(item.title || '').toLowerCase().includes(String(opts.title).toLowerCase())) return false;
+        return true;
+    };
+
+    const writePulledProject = (dlRes, fallbackName = 'cloud_project') => {
+        const projObj = dlRes?.projectData || dlRes?.project || dlRes;
+        const baseName = projectBatch.sanitizeExportName(dlRes?.resolved_title || projObj?.name || fallbackName, 'cloud_project');
+        const datePrefix = String(projObj?.date || dlRes?.date || '').trim();
+        const fileName = datePrefix && !baseName.startsWith(datePrefix) ? `${datePrefix}_${baseName}.json` : `${baseName}.json`;
+        const destPath = path.join(absOutDir, fileName);
+        fs.writeFileSync(destPath, JSON.stringify(projObj, null, 2), 'utf8');
+        return {
+            path: destPath,
+            title: dlRes?.resolved_title || projObj?.name || baseName,
+            tabsCount: dlRes?.tabs_count ?? dlRes?.tabCount ?? (Array.isArray(projObj?.tabs) ? projObj.tabs.length : 1),
+            tasksCount: dlRes?.tasks_count ?? dlRes?.taskCount ?? 0,
+        };
+    };
+
+    let candidates = [];
+    const savedFiles = [];
+
+    const isDirectOrDrive = /drive\.google\.com|docs\.google\.com|dropbox\.com|github\.com/i.test(cleanUrl)
+        || /\.(?:json|reels-project\.json|vktpl)(?:$|\?)/i.test(cleanUrl);
+
+    if (isDirectOrDrive) {
+        const dl = await cloudHub.downloadCloudProject({
+            url: cleanUrl,
+            persist_local: false,
+            list_only: Boolean(opts.downloadAll || opts.title || opts.date),
+        });
+        if (dl?.status === 'folder_listed') {
+            candidates = (dl.projects || []).filter(matchesFilter);
+        } else if (dl?.projectData || dl?.project) {
+            savedFiles.push(writePulledProject(dl));
+        }
+    } else {
+        const synced = await cloudHub.syncFromCloudHub({
+            hub_url: cleanUrl,
+            access_token: opts.token || '',
+        });
+        const dailyList = Array.isArray(synced?.daily_projects)
+            ? synced.daily_projects
+            : (Array.isArray(synced?.settings?.daily_projects) ? synced.settings.daily_projects : []);
+        candidates = dailyList.filter(matchesFilter);
+    }
+
+    const toFetch = opts.downloadAll ? candidates : candidates.slice(0, 1);
+    for (const item of toFetch) {
+        if (!item?.url) continue;
+        const dl = await cloudHub.downloadCloudProject({
+            url: item.url,
+            title: item.title,
+            date: item.date,
+            persist_local: false,
+        });
+        if (dl?.projectData || dl?.project) {
+            savedFiles.push(writePulledProject(dl, item.title));
+        }
+    }
+
+    return {
+        status: 'ok',
+        outDir: absOutDir,
+        discoveredCount: candidates.length || savedFiles.length,
+        downloadedCount: savedFiles.length,
+        files: savedFiles,
+        candidates: candidates.map(c => ({ title: c.title, date: c.date, category: c.category, url: c.url })),
+    };
+}
+
 /**
  * Main CLI entrypoint
  */
@@ -3053,7 +3278,133 @@ async function runCli(argv = process.argv.slice(2)) {
         }
 
         if (!args.subcommand) {
-            throw new CLIError('INVALID_ARGS', 'Missing subcommand (expected: reels, validate, tts, presets, or update)', EXIT_CODES.VALIDATION_ERROR);
+            throw new CLIError('INVALID_ARGS', 'Missing subcommand (expected: reels, table-init, project-batch, cloud-pull, validate, tts, presets, or update)', EXIT_CODES.VALIDATION_ERROR);
+        }
+
+        const resolveProjectSourceInput = async (projectArg, fallbackOutDir) => {
+            const raw = String(projectArg || '').trim();
+            if (!raw) return '';
+            if (!/^https?:\/\//i.test(raw)) return raw;
+            const cloudPullRes = await runCloudPullCommand({
+                url: raw,
+                outDir: fallbackOutDir || path.join(os.tmpdir(), 'videokit_cloud_pull'),
+                title: args.title,
+                date: args.date,
+                token: args.token,
+                downloadAll: false,
+            });
+            if (!cloudPullRes.files?.length) {
+                throw new CLIError('FILE_NOT_FOUND', `No downloadable cloud project found at ${raw}`, EXIT_CODES.RESOURCE_NOT_FOUND);
+            }
+            return cloudPullRes.files[0].path;
+        };
+
+        if (args.subcommand === 'cloud-pull') {
+            if (!args.url) {
+                throw new CLIError('INVALID_ARGS', 'cloud-pull subcommand requires --url <hub-or-drive-url>', EXIT_CODES.VALIDATION_ERROR);
+            }
+            const pullResult = await runCloudPullCommand({
+                url: args.url,
+                outDir: args.outDir || args.outputDir || './cloud_projects',
+                title: args.title,
+                date: args.date,
+                token: args.token,
+                downloadAll: Boolean(args.downloadAll),
+            });
+            emitStdoutJson(pullResult);
+            return EXIT_CODES.OK;
+        }
+
+        if (args.subcommand === 'table-init') {
+            if (!args.project) {
+                throw new CLIError('INVALID_ARGS', 'table-init subcommand requires --project <project.json|url>', EXIT_CODES.VALIDATION_ERROR);
+            }
+            const projectBatch = require('../electron/services/projectBatch');
+            const projectPath = await resolveProjectSourceInput(args.project, args.tasksDir || path.dirname(path.resolve(args.out || 'batch.csv')));
+            const initRes = projectBatch.initBatchTableFromProject({
+                projectPath,
+                dir: args.dir,
+                videosDir: args.videosDir,
+                audiosDir: args.audiosDir,
+                srtsDir: args.srtsDir,
+                txtsDir: args.txtsDir,
+                bgmDir: args.bgmDir,
+                tab: args.tab,
+                reuseVideos: args.reuseVideos,
+                templateOnly: args.templateOnly,
+                outCsvPath: args.out || 'batch.csv',
+            });
+            emitStdoutJson(initRes);
+            return EXIT_CODES.OK;
+        }
+
+        if (args.subcommand === 'project-batch') {
+            if (!args.project) {
+                throw new CLIError('INVALID_ARGS', 'project-batch subcommand requires --project <project.json|url>', EXIT_CODES.VALIDATION_ERROR);
+            }
+            const projectBatch = require('../electron/services/projectBatch');
+            const resolvedOutDir = path.resolve(args.outputDir || './out');
+            const projectPath = await resolveProjectSourceInput(args.project, args.tasksDir || path.join(resolvedOutDir, '_cloud_project'));
+            let probeDurationFn = null;
+            try {
+                const bins = resolveFFmpegBinaries(null);
+                if (bins?.ffprobe) {
+                    probeDurationFn = (mediaPath) => probeMediaDuration(bins.ffprobe, mediaPath);
+                }
+            } catch (_) {}
+
+            const buildRes = projectBatch.buildCliTasksFromProjectAndTable({
+                projectPath,
+                tablePath: args.table,
+                dir: args.dir,
+                videosDir: args.videosDir,
+                audiosDir: args.audiosDir,
+                srtsDir: args.srtsDir,
+                txtsDir: args.txtsDir,
+                bgm: args.bgm,
+                bgmDir: args.bgmDir,
+                reuseVideos: args.reuseVideos,
+                tasksDir: args.tasksDir,
+                outputDir: resolvedOutDir,
+                tab: args.tab,
+                sampleRow: args.sampleRow,
+                width: args.width,
+                height: args.height,
+                fps: args.fps,
+                quality: args.quality,
+                fallbackFont: args.fallbackFont,
+                noVoiceDuration: args.noVoiceDuration,
+                strictPaths: args.strictPaths,
+                probeDurationFn,
+            });
+
+            if (args.render) {
+                const renderManifest = await runBatchReels(buildRes.manifestPath, {
+                    ...args,
+                    outputDir: buildRes.outputDir,
+                });
+                return renderManifest.failed > 0 ? EXIT_CODES.GENERAL_ERROR : EXIT_CODES.OK;
+            }
+
+            const validations = [];
+            for (const item of buildRes.tasks) {
+                try {
+                    const plan = validateTaskFile(item.taskFile, args);
+                    validations.push({ index: item.index, task: plan.taskId, valid: true, engine: plan.engine, output: plan.outputPath });
+                } catch (valErr) {
+                    validations.push({ index: item.index, taskFile: item.taskFile, valid: false, code: valErr.code || 'VALIDATION_ERROR', error: valErr.message });
+                }
+            }
+            const failedCount = validations.filter(v => !v.valid).length;
+            emitStdoutJson({
+                status: failedCount > 0 ? 'validation_warning' : 'ok',
+                mode: args.dryRun ? 'dry_run' : 'built_only',
+                ...buildRes,
+                validations,
+                validCount: validations.length - failedCount,
+                invalidCount: failedCount,
+            });
+            return failedCount > 0 && args.dryRun ? EXIT_CODES.VALIDATION_ERROR : EXIT_CODES.OK;
         }
 
         if (args.subcommand === 'update') {
@@ -3165,6 +3516,7 @@ module.exports = {
     buildFFmpegArgs,
     renderReelsTask,
     runBatchReels,
+    runCloudPullCommand,
     runSelfUpdateCommand,
     runCli,
 };

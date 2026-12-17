@@ -40,6 +40,7 @@ function getWysiwygWorkerScriptPaths() {
         'reels-intro-assets.js',
         'reels-xmas-canva-stickers.js',
         'reels-xmas-canva-frames.js',
+        'reels-xmas-corner-pack.js',
         'reels-intro-audio.js',
         'reels-overlay.js',
         'reels-composite-mask.js',
@@ -2068,6 +2069,39 @@ app.whenReady().then(async () => {
 
     registerLocalMediaProtocol();
 
+    // 仅允许受信任的应用窗口申请麦克风等媒体权限，用于 AI Agent 语音直接输入
+    try {
+        const { session, systemPreferences } = require('electron');
+        const isAllowedMediaOrigin = (originUrl) => isTrustedRendererUrl(originUrl, {
+            packaged: app.isPackaged,
+            port: Number(process.env.VITE_PORT) || DEV_SERVER_PORT || 5173,
+        });
+        session.defaultSession.setPermissionCheckHandler((webContents, permission, requestingOrigin) => {
+            if (permission === 'media' || permission === 'audioCapture') {
+                return isAllowedMediaOrigin(requestingOrigin || webContents?.getURL?.() || '');
+            }
+            return true;
+        });
+        session.defaultSession.setPermissionRequestHandler(async (webContents, permission, callback, details) => {
+            if (permission === 'media' || permission === 'audioCapture') {
+                const candidateUrl = details?.requestingUrl || webContents?.getURL?.() || '';
+                if (!isAllowedMediaOrigin(candidateUrl)) return callback(false);
+                if (process.platform === 'darwin' && typeof systemPreferences?.askForMediaAccess === 'function') {
+                    try {
+                        const granted = await systemPreferences.askForMediaAccess('microphone');
+                        return callback(Boolean(granted));
+                    } catch (_) {
+                        return callback(true);
+                    }
+                }
+                return callback(true);
+            }
+            return callback(false);
+        });
+    } catch (permErr) {
+        log(`[Permissions] media permission handler setup skipped: ${permErr.message}`);
+    }
+
     // 让出事件循环一帧，确保启动界面立即绘制首帧后再执行 FFmpeg 探活
     await new Promise(resolve => setImmediate(resolve));
     updateSplashProgress(32, '正在检测运行环境与 FFmpeg 组件...');
@@ -2717,6 +2751,7 @@ app.whenReady().then(async () => {
             'reels-intro-assets.js',
             'reels-xmas-canva-stickers.js',
             'reels-xmas-canva-frames.js',
+            'reels-xmas-corner-pack.js',
             'reels-intro-audio.js',
             'reels-overlay.js',
             'reels-composite-mask.js',

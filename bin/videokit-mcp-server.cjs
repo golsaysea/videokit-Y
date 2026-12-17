@@ -244,6 +244,44 @@ const MCP_TOOLS = [
             required: ['action'],
         },
     },
+    {
+        name: 'videokit_project_table_init',
+        description: '读取下载下来的「日期贴 / 云端工程 JSON」，扫描新素材目录（或生成空模板），在云端自动配对生成规范的 UTF-8 批量表格 CSV（batch.csv），保留母版行轮询与全部视觉配置映射。',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                projectPath: { type: 'string', description: '日期贴 / 云端工程 JSON 文件路径' },
+                dir: { type: 'string', description: '新素材根目录（可含 videos/audios/srts/txts/bgm 子文件夹或混放）' },
+                videosDir: { type: 'string', description: '可选：独立视频素材目录' },
+                audiosDir: { type: 'string', description: '可选：独立音频素材目录' },
+                srtsDir: { type: 'string', description: '可选：独立 SRT 字幕目录' },
+                tab: { type: 'string', description: '可选：工程多标签页名称或 1-based 序号' },
+                outCsvPath: { type: 'string', description: '生成的 batch.csv 输出路径' },
+                reuseVideos: { type: 'boolean', description: '视频少于音频时是否循环复用视频（默认 true）' },
+                templateOnly: { type: 'boolean', description: '是否只导出可填空模板表格（默认 false）' },
+            },
+            required: ['projectPath'],
+        },
+    },
+    {
+        name: 'videokit_project_batch_render',
+        description: '以下载的「日期贴 / 云端工程 JSON」为母版，结合批量表格 CSV（或素材目录）替换每行视频/音频/SRT/文案/卡片文字并生成标准 CLI 任务，可选直接无头渲染导出 MP4。默认保留母版 T字幕/覆层/滚动字/边框/贴纸/开场/音量设置。',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                projectPath: { type: 'string', description: '日期贴 / 云端工程 JSON 文件路径' },
+                tablePath: { type: 'string', description: 'batch.csv 批量表格路径（与 dir 二选一）' },
+                dir: { type: 'string', description: '若未传 tablePath，可直接扫描该素材目录自动替换' },
+                outputDir: { type: 'string', description: '成片输出目录' },
+                tasksDir: { type: 'string', description: '可选：生成的任务 JSON 保存目录' },
+                tab: { type: 'string', description: '可选：指定继承工程中的标签页名称或序号' },
+                fallbackFont: { type: 'string', description: 'Linux 云端缺失桌面字体时的降级字体（如 Arimo）' },
+                render: { type: 'boolean', description: '是否生成后立即执行批量渲染导出（默认 false，仅建批并校验）' },
+                jobs: { type: 'number', description: '并发渲染数（默认 1）' },
+            },
+            required: ['projectPath', 'outputDir'],
+        },
+    },
 ];
 
 /**
@@ -597,6 +635,45 @@ async function executeMcpTool(name, args = {}) {
             if (args.action === 'add_viral') return aiDirector.trainAiDirectorViralBenchmark({ title: args.title, body: args.body, note: 'MCP训练爆款样本' });
             if (args.action === 'export_pack') return { ok: true, pack: aiDirector.exportAiDirectorKnowledgePack() };
             return { ok: true, memory: aiDirector.loadAiDirectorMemory() };
+        }
+
+        case 'videokit_project_table_init': {
+            const projectBatch = require('../electron/services/projectBatch');
+            return projectBatch.initBatchTableFromProject({
+                projectPath: args.projectPath,
+                dir: args.dir,
+                videosDir: args.videosDir,
+                audiosDir: args.audiosDir,
+                srtsDir: args.srtsDir,
+                tab: args.tab,
+                outCsvPath: args.outCsvPath || 'batch.csv',
+                reuseVideos: args.reuseVideos !== false,
+                templateOnly: Boolean(args.templateOnly),
+            });
+        }
+
+        case 'videokit_project_batch_render': {
+            const projectBatch = require('../electron/services/projectBatch');
+            const buildRes = projectBatch.buildCliTasksFromProjectAndTable({
+                projectPath: args.projectPath,
+                tablePath: args.tablePath,
+                dir: args.dir,
+                outputDir: args.outputDir,
+                tasksDir: args.tasksDir,
+                tab: args.tab,
+                fallbackFont: args.fallbackFont,
+            });
+            if (!args.render) {
+                return buildRes;
+            }
+            const renderManifest = await cliMod.runBatchReels(buildRes.manifestPath, {
+                outputDir: buildRes.outputDir,
+                jobs: Math.max(1, Number(args.jobs) || 1),
+            });
+            return {
+                ...buildRes,
+                rendered: renderManifest,
+            };
         }
 
         default:

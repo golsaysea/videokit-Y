@@ -1006,6 +1006,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
         return () => ipcRenderer.removeListener('subtitle-progress', handler);
     },
 
+    onAiAgentProgress: (callback) => {
+        const handler = (_event, data) => callback(data);
+        ipcRenderer.on('ai-agent-progress', handler);
+        return () => ipcRenderer.removeListener('ai-agent-progress', handler);
+    },
+
     // 在 Finder/Explorer 中高亮显示文件
     showItemInFolder: (filePath) => {
         ipcRenderer.invoke('show-item-in-folder', filePath).catch(() => {});

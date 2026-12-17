@@ -117,3 +117,41 @@ videokit-cli --help
 | **左下角 (`bottom-left`)** | `elevenlabs.io` | 字号 20 · 白字 100% · 黑底 50% | 使用 ElevenLabs 声音时自动添加（支持 `--elevenlabs` / `--voice-provider elevenlabs` / 路径或表格含 `elevenlabs` 自动识别） |
 
 > 如需在特定任务关闭默认署名，可传入 `--no-default-watermarks` 或在任务 JSON 中设置 `"watermarks": []` / `"noDefaultWatermarks": true`。
+
+---
+
+## 云端日期贴工程 + 批量表格一键生产（`cloud-pull` / `table-init` / `project-batch`）
+
+适用于云端 AI 助手（如 Muse AI）或自动化脚本：下载桌面端「日期贴 / 云端工程 JSON」后，直接继承原工程全部视觉样式，通过 CSV 批量表格替换新素材并导出成片。
+
+```bash
+# 1. 从云端 Hub 或 Google Drive 拉取日期贴工程 JSON（也支持直接在 --project 里传 URL）
+videokit-cli cloud-pull --url "https://drive.google.com/..." --out-dir ./cloud_projects
+
+# 2. 自动配对素材目录并生成批量表格（UTF-8 BOM CSV）
+videokit-cli table-init \
+  --project ./cloud_projects/daily_project.json \
+  --dir ./my_materials \
+  --out ./batch.csv
+
+# 3. 先按日期贴母版 + 批量表格构建并试跑校验（不真正渲染，--fallback-font 兜底云端缺少桌面字体）
+videokit-cli project-batch \
+  --project ./cloud_projects/daily_project.json \
+  --table ./batch.csv \
+  --tasks-dir ./work_tasks \
+  --output-dir ./out \
+  --fallback-font Arimo \
+  --dry-run
+
+# 4. 校验无误后直接渲染导出全部视频（支持并发 --jobs 与断点续传 --skip-existing）
+videokit-cli project-batch \
+  --project ./cloud_projects/daily_project.json \
+  --table ./batch.csv \
+  --tasks-dir ./work_tasks \
+  --output-dir ./out \
+  --fallback-font Arimo \
+  --engine wysiwyg \
+  --jobs 2 \
+  --skip-existing \
+  --render
+```
