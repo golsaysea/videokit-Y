@@ -46,8 +46,57 @@ except ImportError:
     from pyMediaTools.core.gladia_api import transcribe_audio_from_gladia
     from pyMediaTools.core.srt_parse import SrtParse
 
+def _get_cors_allowed_origins():
+    custom = os.environ.get('VIDEOKIT_CORS_ORIGIN', '').strip()
+    if custom:
+        return [o.strip() for o in custom.split(',') if o.strip()]
+    return [re.compile(r'^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$', re.IGNORECASE)]
+
+def _resolve_cors_origin_header():
+    origin = (request.headers.get('Origin') or '').strip()
+    if not origin:
+        return None
+    custom = os.environ.get('VIDEOKIT_CORS_ORIGIN', '').strip()
+    if custom == '*':
+        return '*'
+    if custom:
+        allowed = [o.strip() for o in custom.split(',') if o.strip()]
+        return origin if origin in allowed else None
+    if re.match(r'^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$', origin, re.IGNORECASE):
+        return origin
+    return None
+
+def _is_blocked_sensitive_path(file_path):
+    try:
+        resolved = os.path.realpath(str(file_path or ''))
+    except Exception:
+        resolved = str(file_path or '')
+    names = {
+        os.path.basename(str(file_path or '')).lower(),
+        os.path.basename(resolved).lower(),
+    }
+    blocked = {
+        'gladia_keys.json',
+        'gemini_keys.json',
+        'elevenlabs_settings.json',
+        'transcription_providers.json',
+        'ai_agent_settings.json',
+        'cloud_hub_settings.json',
+        'ai_director_memory.json',
+        'agent_memory_v2.json',
+        '.videokit-cache-config.json',
+        'settings.json',
+        '.env',
+        '.env.local',
+        '.env.development',
+        '.env.staging',
+        '.env.test',
+        '.env.production',
+    }
+    return any(n in blocked or n.startswith('.env.') for n in names if n)
+
 app = Flask(__name__)
-CORS(app, resources={r"/api/*": {"origins": "*"}}, supports_credentials=True)
+CORS(app, resources={r"/api/*": {"origins": _get_cors_allowed_origins()}}, supports_credentials=False)
 
 # 服务启动时间（用于 health 接口返回 uptime）
 _server_start_time = time.time()
@@ -111,7 +160,10 @@ def _get_configured_api_token():
 def handle_preflight():
     if request.method == 'OPTIONS':
         response = app.make_default_options_response()
-        response.headers['Access-Control-Allow-Origin'] = '*'
+        allowed_origin = _resolve_cors_origin_header()
+        if allowed_origin:
+            response.headers['Access-Control-Allow-Origin'] = allowed_origin
+            response.headers['Vary'] = 'Origin'
         response.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
         response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
         return response
@@ -230,7 +282,8 @@ def download_file():
     
     from urllib.parse import unquote
     file_path = unquote(file_path)
-    
+    if _is_blocked_sensitive_path(file_path):
+        return jsonify({"error": "禁止下载敏感配置文件"}), 403
     if not os.path.exists(file_path):
         return jsonify({"error": f"文件不存在: {file_path}"}), 404
     
@@ -264,7 +317,7 @@ def download_zip():
     with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zf:
         for file_path in files:
             file_path = unquote(file_path)
-            if not os.path.exists(file_path):
+            if _is_blocked_sensitive_path(file_path) or not os.path.exists(file_path):
                 continue
             
             # 去掉 UUID 前缀的文件名
@@ -293,7 +346,8 @@ def proxy_local_file():
     # URL 解码
     from urllib.parse import unquote
     file_path = unquote(file_path)
-    
+    if _is_blocked_sensitive_path(file_path):
+        return jsonify({"error": "禁止下载敏感配置文件"}), 403
     if not os.path.exists(file_path):
         return jsonify({"error": f"文件不存在: {file_path}"}), 404
     
@@ -4478,8 +4532,8 @@ with a grateful heart.
     }
     
     try:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key={api_key}"
-        resp = requests.post(url, json=payload, timeout=60)
+        url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent"
+        resp = requests.post(url, headers={"x-goog-api-key": str(api_key or "")}, json=payload, timeout=60)
         resp.raise_for_status()
         
         resp_data = resp.json()
@@ -4870,8 +4924,10 @@ def download_remote_reels_render(task_id):
             return jsonify({"error": "Task not found", "code": "TASK_NOT_FOUND"}), 404
         if job["status"] != "completed":
             return jsonify({"error": f"Task is not completed (status={job['status']})", "code": "TASK_NOT_READY"}), 409
+        import hmac
         req_token = request.args.get('token', '').strip()
-        if req_token and req_token != job.get('download_token'):
+        expected_dl_token = str(job.get('download_token') or '')
+        if expected_dl_token and (not req_token or not hmac.compare_digest(req_token, expected_dl_token)):
             return jsonify({"error": "Invalid download token", "code": "FORBIDDEN"}), 403
         if request.args.get('once') == '1':
             if job.get('downloaded'):

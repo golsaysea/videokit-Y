@@ -141,6 +141,7 @@
         let typeGroup = 'anim_icon';
         if (item?.isCanvaMiniFrame || id.startsWith('canva_xmas_frame_')) typeGroup = 'static_frame';
         else if (item?.isStaticCanvaXmas || cat === '圣诞静态贴纸' || id.startsWith('canva_xmas_')) typeGroup = 'static_sticker';
+        else if (item?.isStoryAnimIcon || cat === '创意动画' || id.startsWith('story_')) typeGroup = 'anim_icon';
         else if (cat === '书写笔尖') typeGroup = 'writing_tip';
         else if (item?.isLuxuryLightIcon || item?.isNeonWordIcon || item?.isWarningApocalypseIcon || item?.isPetTitleCard) typeGroup = 'neon_fx';
         return { typeGroup, themes: [] };
@@ -490,6 +491,7 @@
             const raw = Array.isArray(window.HOLIDAY_ICON_CATALOG) ? window.HOLIDAY_ICON_CATALOG : [];
             const visible = raw.filter(item => item && !item.hiddenFromStickerPicker);
             return [
+                ...visible.filter(item => item.isStoryAnimIcon || item.category === '创意动画'),
                 ...visible.filter(item => item.category === '圣诞静态贴纸'),
                 ...visible.filter(item => item.category === '菲律宾圣像'),
                 ...visible.filter(item => item.isRealCardinalIcon),
@@ -498,7 +500,7 @@
                 ...visible.filter(item => item.category === '灾难启示'),
                 ...visible.filter(item => item.category === '节日霓虹字'),
                 ...visible.filter(item => item.category === '高奢光影'),
-                ...visible.filter(item => item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
+                ...visible.filter(item => !item.isStoryAnimIcon && item.category !== '创意动画' && item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
             ];
         }
 
@@ -1120,7 +1122,7 @@
                     if (this._stickerType !== 'all' && cls.typeGroup !== this._stickerType) continue;
                     if (this._stickerTheme !== 'all' && !cls.themes.includes(this._stickerTheme)) continue;
                     if (tokens.length) {
-                        const hay = `${item.id} ${item.label || ''} ${item.category || ''} ${cls.typeGroup} ${cls.themes.join(' ')}`.toLowerCase();
+                        const hay = `${item.id} ${item.label || ''} ${item.category || ''} ${item.subGroup || ''} ${item.keywords || ''} ${cls.typeGroup} ${cls.themes.join(' ')}`.toLowerCase();
                         if (!tokens.every(tok => hay.includes(tok))) continue;
                     }
                     shownCount++;

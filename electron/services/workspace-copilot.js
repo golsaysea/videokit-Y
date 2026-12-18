@@ -17,6 +17,75 @@ const settingsService = require('./settings');
 const geminiService = require('./gemini');
 const tableCopilotService = require('./table-copilot');
 const aiDirectorService = require('./ai-director');
+let _aiAgentLlm = null;
+function _getAiAgentLlm() {
+    if (!_aiAgentLlm) {
+        try { _aiAgentLlm = require('./aiAgentLlm'); } catch (_) { _aiAgentLlm = false; }
+    }
+    return _aiAgentLlm || null;
+}
+
+function buildWorkspaceCliGuide(snapshot = {}) {
+    const projectName = String(snapshot.projectName || snapshot.activeTabName || 'project').replace(/[\\/:*?"<>|]/g, '_').trim() || 'project';
+    const materialDir = String(snapshot.materialDir || '').trim() || './materials';
+    const qualityVal = ['high', 'medium', 'low'].includes(String(snapshot.quality || '').toLowerCase())
+        ? String(snapshot.quality).toLowerCase()
+        : 'low';
+    const crfVal = qualityVal === 'high' ? 15 : (qualityVal === 'medium' ? 18 : 23);
+    const customMbps = Number(snapshot.customBitrate);
+    const hasCustomBitrate = String(snapshot.quality || '').toLowerCase() === 'custom' && Number.isFinite(customMbps) && customMbps > 0;
+    const rateFlag = hasCustomBitrate
+        ? `--video-bitrate ${Math.round(customMbps * 1000)}k`
+        : `--quality ${qualityVal} --crf ${crfVal}`;
+    const aspectRatio = String(snapshot.aspectRatio || '9:16');
+    const resolution = String(snapshot.resolution || '1080x1920');
+    const q = (v) => `"${String(v || '').replace(/"/g, '\\"')}"`;
+
+    const cliCommands = [
+        {
+            id: 'doctor',
+            label: '1. 运行环境与引擎自检（校验 FFmpeg / GPU / Headless WYSIWYG）',
+            cmd: 'videokit-cli doctor',
+        },
+        {
+            id: 'table_init',
+            label: '2. 按当前工程样式 + 本地素材目录自动生成批量表 CSV',
+            cmd: `videokit-cli table-init --project ${q(`${projectName}.json`)} --dir ${q(materialDir)} --out batch.csv`,
+        },
+        {
+            id: 'project_batch_wysiwyg',
+            label: `3. 严格 1:1 WYSIWYG 套工程渲染（画幅 ${aspectRatio} / ${resolution}）`,
+            cmd: `videokit-cli project-batch --project ${q(`${projectName}.json`)} --table batch.csv --output-dir ./out --engine wysiwyg ${rateFlag} --render`,
+        },
+        {
+            id: 'project_batch_ass_fallback',
+            label: '4. 无 Electron 纯云端环境显式降级 ASS（会警示覆层差异）',
+            cmd: `videokit-cli project-batch --project ${q(`${projectName}.json`)} --table batch.csv --output-dir ./out --engine auto --allow-ass-fallback --crf ${crfVal} --render`,
+        },
+    ];
+
+    const lines = [
+        `⌨️ **已结合当前工程参数生成 CLI 命令**（${snapshot.activeTabName || '当前标签'} · 画幅 \`${aspectRatio}\` · ${hasCustomBitrate ? `目标码率 ${customMbps}Mbps` : `画质 ${qualityVal} / CRF ${crfVal}`}）`,
+        '',
+        '⚠️ **说明（🧪 功能开发中）**：当前统一侧边栏已把 **AI Agent · AI 导演 · Reels 助手 · CLI 命令参数联动** 合并，建议先在界面用自然语言调好字号/卡片/边框/画质后，再复制下方命令到云端或终端批跑：',
+        '- 含滚动字幕、卡片、圣诞边框或 AE 开场效果时，请优先使用 `--engine wysiwyg`（若缺少 Electron，CLI 会严格报错提醒而非静默丢失）。',
+        '- 如需减小云端回传体积，可按需追加 `--crf 24` 或 `--video-bitrate 2500k`。',
+    ];
+
+    return {
+        reply: lines.join('\n'),
+        cliCommands,
+        actions: [],
+        summarySteps: ['读取当前画幅、画质/CRF 与素材目录参数并生成配套 videokit-cli 命令'],
+        riskLevel: 'none',
+        requiresConfirm: false,
+        quickReplies: [
+            '先帮我体检一下当前工程',
+            '把画质调成 high 再生成命令',
+            '打开人工智能导演墙',
+        ],
+    };
+}
 
 const HIGH_RISK_TYPES = new Set([
     'clear_workspace',
@@ -170,7 +239,10 @@ function planDeterministicWorkspaceActions(rawMessage = '', snapshot = {}, sessi
         };
     }
 
-    // 1. 界面导航 / 打开预设库 / 面板
+    const wantsCliGuide = /\bcli\b|命令行|批跑命令|云端渲染命令|脚本命令|videokit-cli|\bdoctor\b|project-batch|table-init/i.test(msg)
+        && !/清空|删除/.test(msg);
+
+    // 1. 界面导航 / 打开预设库 / 面板 / AI 导演 / AI Agent 配置
     if (/打开.*(?:卡片|小话).*(?:大图|大图库|全屏|图库|预设库)|卡片大图库|小话图库/.test(msg)) {
         actions.push({ type: 'open_panel', target: 'card_gallery' });
         summarySteps.push('打开全屏「🃏 卡片与小话可视化预设库」');
@@ -183,6 +255,12 @@ function planDeterministicWorkspaceActions(rawMessage = '', snapshot = {}, sessi
     } else if (/打开.*(?:ai制片|制片导演|导演)/.test(msg)) {
         actions.push({ type: 'open_panel', target: 'ai_director' });
         summarySteps.push('打开「🤖 AI 制片导演」面板');
+    } else if (/(?:打开|配置|设置).*(?:大模型|ai\s*agent|api\s*key|模型配置)/i.test(msg)) {
+        actions.push({ type: 'open_panel', target: 'agent_settings' });
+        summarySteps.push('打开 AI 大模型快速配置弹窗');
+    } else if (/(?:全屏|独立).*(?:ai\s*agent|工作室)/i.test(msg)) {
+        actions.push({ type: 'open_panel', target: 'ai_agent_studio' });
+        summarySteps.push('展开全屏 AI Agent 工作室视图');
     }
 
     // 2. 卡片与小话预设套用 / 新增
@@ -251,12 +329,13 @@ function planDeterministicWorkspaceActions(rawMessage = '', snapshot = {}, sessi
     }
 
     // 4. 贴纸与小图标 (Sticker)
-    if (/(?:清空|移除|去掉|关闭).*(?:贴纸|小图标|图标)/.test(msg)) {
+    if (/(?:清空|移除|去掉|关闭).*(?:贴纸|小图标|图标|创意动画)/.test(msg)) {
         actions.push({ type: 'set_sticker', mode: 'clear', scope });
         summarySteps.push('清除贴纸与小图标图层');
-    } else if (/(?:加|换|配|随机|分配|套用).*(?:贴纸|小图标|本地\s*gif|动图)/i.test(msg)) {
+    } else if (/(?:加|换|配|随机|分配|套用).*(?:贴纸|小图标|本地\s*gif|动图|创意动画|动态.*图标)|(?:小兔子.*6.*7|6改成7|小鹿.*撞.*树|圣诞树.*亮灯|日历.*2027|手.*2027|1845816586504454)/.test(msg)) {
         let category = 'ALL';
         if (/本地\s*gif|我的\s*gif/i.test(msg)) category = '__local_gif__';
+        else if (/创意动画|6改成7|6改7|换数字|撞圣诞树|亮灯|钻烟囱|故事动画|日历|翻页|手.*2027|捧|11:11|1845816586504454/.test(msg)) category = '创意动画';
         else if (/圣诞|平安夜|xmas/i.test(msg)) category = '圣诞静态贴纸';
         else if (/跨年|2027/i.test(msg)) category = '跨年2027';
         else if (/信仰|耶稣|十字|祷告|菲律宾/.test(msg)) category = '圣夜信仰';
@@ -399,6 +478,18 @@ function planDeterministicWorkspaceActions(rawMessage = '', snapshot = {}, sessi
         summarySteps.push(`更新画面与时长参数（${bits.join('，')}）`);
     }
 
+    // 10b. 导出画质档位 (Reels高质量/medium/low/ultrafast)
+    const qualMatch = msg.match(/(?:画质|质量)(?:调成|调到|改成|设为|切换为)?\s*(high|medium|low|ultrafast|高质量|中质量|低质量|极速)/i);
+    if (qualMatch) {
+        const rawQ = qualMatch[1].toLowerCase();
+        const qMap = { high: 'high', '高质量': 'high', medium: 'medium', '中质量': 'medium', low: 'low', '低质量': 'low', ultrafast: 'ultrafast', '极速': 'ultrafast' };
+        const targetQ = qMap[rawQ];
+        if (targetQ) {
+            actions.push({ type: 'set_quality', quality: targetQ });
+            summarySteps.push(`切换导出画质为「${targetQ}」`);
+        }
+    }
+
     // 11. 画幅比例 (16:9 / 1:1 / 9:16)
     const ratioMatch = msg.match(/(?:切|换|改|转|做)(?:成|为|到)?\s*(16\s*[:：]\s*9|1\s*[:：]\s*1|9\s*[:：]\s*16|横屏|方形|竖屏)/);
     if (ratioMatch) {
@@ -482,12 +573,31 @@ function planDeterministicWorkspaceActions(rawMessage = '', snapshot = {}, sessi
             }
         }
 
+        const nextSnapshot = { ...snapshot };
+        for (const act of actions) {
+            if (act.type === 'set_quality' && act.quality) nextSnapshot.quality = act.quality;
+            if (act.type === 'set_aspect_ratio' && act.ratio) {
+                nextSnapshot.aspectRatio = act.ratio;
+                nextSnapshot.resolution = act.ratio === '16:9' ? '1920x1080' : (act.ratio === '1:1' ? '1080x1080' : '1080x1920');
+            }
+        }
+        const cliSection = wantsCliGuide ? buildWorkspaceCliGuide(nextSnapshot) : null;
+
         return {
-            reply,
+            reply: cliSection ? `${reply}\n\n---\n\n${cliSection.reply}` : reply,
+            cliCommands: cliSection ? cliSection.cliCommands : [],
             actions,
             summarySteps,
             ...risk,
             quickReplies: quickReplies.slice(0, 4),
+            state: sessionState,
+        };
+    }
+
+    if (wantsCliGuide) {
+        const cliGuide = buildWorkspaceCliGuide(snapshot);
+        return {
+            ...cliGuide,
             state: sessionState,
         };
     }
@@ -636,19 +746,16 @@ async function chatWithWorkspaceCopilot(payload = {}) {
         return { ok: true, engine: 'deterministic', ...det };
     }
 
-    // D. Gemini 复杂对话 & 自由指令大脑（当用户配置了 Key 时接管）
-    let geminiKeys = [];
-    try { geminiKeys = settingsService.loadGeminiKeys() || []; } catch (_) {}
-    if (geminiKeys.length > 0 && combinedMsg.length >= 2) {
-        try {
-            const histTxt = history.slice(-6)
-                .map(h => `${h.role === 'user' ? '用户' : '助手'}: ${String(h.text || '').slice(0, 260)}`)
-                .join('\n');
-            const prompt = `你是 VideoKit 批量 Reels 的常驻右侧 AI 智能助手（类似 Antigravity 的对话协作体验）。你既可以陪用户聊选题、写英文/双语祷告词和小话文案、解答操作疑问，也可以直接输出结构化 actions 来操控当前 批量 Reels 界面。
+    // D. 统一大模型接管：优先复用 AI Agent 已配置的 OpenAI / Claude / DeepSeek / Ollama；否则走已配置 Gemini Key
+    if (combinedMsg.length >= 2) {
+        const histTxt = history.slice(-6)
+            .map(h => `${h.role === 'user' ? '用户' : '助手'}: ${String(h.text || '').slice(0, 260)}`)
+            .join('\n');
+        const unifiedPrompt = `你是 VideoKit 统一侧边栏 AI 调参助手（整合了 AI Agent、AI 导演、批量 Reels 助手与 CLI 命令联动；目前标注为研发中，侧重帮用户快速调节视频与渲染参数）。
 
 当前工作区实时状态：
 - 当前标签页：${workspaceSnapshot.activeTabName || '默认'}（共 ${workspaceSnapshot.tabCount || 1} 个标签，当前 ${workspaceSnapshot.taskCount || 0} 条任务，空行 ${workspaceSnapshot.emptyRowCount || 0} 条）
-- 画面比例：${workspaceSnapshot.aspectRatio || '9:16'}，样式作用域：${workspaceSnapshot.styleScope || 'folder'}
+- 画面比例：${workspaceSnapshot.aspectRatio || '9:16'}（${workspaceSnapshot.resolution || '1080x1920'}），画质：${workspaceSnapshot.quality || 'low'}，样式作用域：${workspaceSnapshot.styleScope || 'folder'}
 - 覆层现状：卡片/小话 ${workspaceSnapshot.hasCardCount || 0} 条，滚动字幕 ${workspaceSnapshot.hasScrollCount || 0} 条，边框点缀 ${workspaceSnapshot.hasDecorCount || 0} 条，开场 ${workspaceSnapshot.hasIntroCount || 0} 条
 - 内置卡片与小话预设总数：${workspaceSnapshot.cardPresetCount || 111} 款（含 18 款爆款小话、15 款精调祷告卡、34 套团队平铺、圣诞、菲律宾、笔刷）
 
@@ -676,34 +783,127 @@ ${histTxt || '(首轮对话)'}
     // {"type":"set_aspect_ratio","ratio":"9:16|16:9|1:1"}
     // {"type":"set_style_scope","styleScope":"task|tab|folder|all"}
     // {"type":"set_watermark","enabled":true,"aiSignature":true}
-    // {"type":"open_panel","target":"card_gallery|card_drawer|batch_table|ai_director"}
+    // {"type":"open_panel","target":"card_gallery|card_drawer|batch_table|ai_director|agent_settings"}
     // 高风险动作（系统会自动转确认卡）：
     // {"type":"clean_empty_rows"} | {"type":"clean_empty_tabs"} | {"type":"clean_historical_empty_rows"} | {"type":"clear_workspace"} | {"type":"trigger_align","mode":"current|all_tabs","lang":"英语","targetCol":"auto"} | {"type":"start_export"}
   ],
   "quickReplies": ["2~3 条简短中文后续建议"]
 }`;
-            const resp = await geminiService.callWithRetry(geminiKeys, String(payload.geminiModel || 'gemini-2.5-flash'), {
-                contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            }, 1);
-            const rawTxt = String(resp?.text || '').trim();
-            const jm = rawTxt.match(/\{[\s\S]*\}/);
-            const parsed = JSON.parse(jm ? jm[0] : rawTxt);
-            if (parsed && typeof parsed === 'object' && parsed.reply) {
-                const aiActions = Array.isArray(parsed.actions) ? parsed.actions : [];
-                const risk = _classifyRisk(aiActions);
-                return {
-                    ok: true,
-                    engine: 'gemini',
-                    reply: String(parsed.reply),
-                    summarySteps: Array.isArray(parsed.summarySteps) ? parsed.summarySteps : [],
-                    actions: aiActions,
-                    ...risk,
-                    quickReplies: Array.isArray(parsed.quickReplies) ? parsed.quickReplies.slice(0, 4) : [],
-                    state: sessionState,
-                };
+
+        let agentPrivacyMode = 'local_strict';
+        let matchedSkillsNote = '';
+        let memorySummaryNote = '';
+        try {
+            const agentSkillsSvc = require('./agentSkills');
+            const agentMemSvc = require('./agentMemory');
+            const matchedSk = agentSkillsSvc.matchSkillsForText(combinedMsg);
+            if (matchedSk.length) matchedSkillsNote = matchedSk.map(s => `📚 已匹配本地 Skill：**${s.name}**`).join(' · ');
+            const relMem = agentMemSvc.queryRelevantMemory(combinedMsg);
+            if (relMem.lessonsCount || relMem.rulesCount) {
+                memorySummaryNote = `🧠 本地记忆库：${relMem.rulesCount} 条规则 / ${relMem.lessonsCount} 条自愈经验`;
             }
-        } catch (err) {
-            console.warn('[WorkspaceCopilot] Gemini fallback:', err?.message || err);
+        } catch (_) {}
+
+        try {
+            const aiAgentSettings = require('./aiAgentSettings');
+            const { isLoopbackUrl, createPathRedactionSession } = require('./aiPrivacyGuard');
+            const llmSvc = _getAiAgentLlm();
+            const agentCfg = aiAgentSettings.loadAiAgentConfig();
+            agentPrivacyMode = agentCfg.privacyMode || 'local_strict';
+            const runtimeCfg = llmSvc ? llmSvc.resolveRuntimeLlmConfig(agentCfg, { settingsService }) : null;
+            const allowEndpoint = runtimeCfg?.isConfigured && (
+                agentPrivacyMode !== aiAgentSettings.PRIVACY_MODES.LOCAL_STRICT
+                || (runtimeCfg.protocol !== 'gemini' && isLoopbackUrl(runtimeCfg.baseUrl))
+            );
+            let ollamaReady = true;
+            if (allowEndpoint && runtimeCfg.providerPreset === 'ollama' && llmSvc.probeLocalOllama) {
+                const probe = await llmSvc.probeLocalOllama(runtimeCfg.baseUrl);
+                ollamaReady = Boolean(probe?.available);
+            }
+            if (llmSvc && allowEndpoint && ollamaReady && runtimeCfg.protocol !== 'gemini') {
+                const pSession = !isLoopbackUrl(runtimeCfg.baseUrl) ? createPathRedactionSession() : null;
+                const outgoingPrompt = pSession ? pSession.sanitizeText(unifiedPrompt) : unifiedPrompt;
+                const turn = await llmSvc.generateAgentTurn({
+                    config: runtimeCfg,
+                    messages: [{ role: 'user', content: outgoingPrompt }],
+                    tools: [],
+                    timeoutMs: 30000,
+                    deps: { privacySession: pSession },
+                });
+                const rawTxt = String(turn?.text || turn?.content || '').trim();
+                const jm = rawTxt.match(/\{[\s\S]*\}/);
+                const parsed = JSON.parse(jm ? jm[0] : rawTxt);
+                if (parsed && typeof parsed === 'object' && parsed.reply) {
+                    const aiActions = Array.isArray(parsed.actions) ? parsed.actions : [];
+                    const risk = _classifyRisk(aiActions);
+                    return {
+                        ok: true,
+                        engine: `agent-llm:${isLoopbackUrl(runtimeCfg.baseUrl) ? 'local-ollama' : runtimeCfg.protocol}`,
+                        privacyMode: agentPrivacyMode,
+                        reply: String(pSession ? pSession.restoreAliasesInText(parsed.reply) : parsed.reply),
+                        summarySteps: Array.isArray(parsed.summarySteps) ? parsed.summarySteps : [],
+                        actions: aiActions,
+                        ...risk,
+                        quickReplies: Array.isArray(parsed.quickReplies) ? parsed.quickReplies.slice(0, 4) : [],
+                        state: sessionState,
+                    };
+                }
+            }
+        } catch (agentErr) {
+            console.warn('[WorkspaceCopilot] AI Agent LLM fallback:', agentErr?.message || agentErr);
+        }
+
+        // Strict local privacy mode NEVER silently sends desktop data to external Gemini keys
+        if (agentPrivacyMode === 'local_strict') {
+            const notes = [matchedSkillsNote, memorySummaryNote].filter(Boolean).join('\n');
+            return {
+                ok: true,
+                engine: 'local-privacy-deterministic',
+                privacyMode: 'local_strict',
+                reply: `🔒 **纯本地隐私模式运行中（未向任何外网免费/云端 API 发送电脑信息）**\n\n收到你的消息「${combinedMsg.slice(0, 60)}${combinedMsg.length > 60 ? '...' : ''}」\n${notes ? `\n${notes}\n` : ''}\n你可以直接让我执行本机确定性操作，或开启本机 **Ollama** 进行本地自然语言推理：\n- 🎛️ *“T字幕字号改到 56”* / *“换成奶油小话卡片”* / *“加小兔子把6改成7的创意动画”*\n- ⌨️ *“生成当前参数的 CLI 命令”*\n- ✅ *“先帮我体检一下当前工程”*`,
+                summarySteps: [],
+                actions: [],
+                riskLevel: 'none',
+                requiresConfirm: false,
+                quickReplies: [
+                    '先帮我体检一下当前工程',
+                    '生成当前参数的 CLI 命令',
+                    '加个小兔子把6改成7的创意动画',
+                    '加上圣诞纯净静态边框',
+                ],
+                state: sessionState,
+            };
+        }
+
+        let geminiKeys = [];
+        try { geminiKeys = settingsService.loadGeminiKeys() || []; } catch (_) {}
+        if (geminiKeys.length > 0) {
+            try {
+                const { createPathRedactionSession } = require('./aiPrivacyGuard');
+                const pSession = createPathRedactionSession();
+                const resp = await geminiService.callWithRetry(geminiKeys, String(payload.geminiModel || 'gemini-2.5-flash'), {
+                    contents: [{ role: 'user', parts: [{ text: pSession.sanitizeText(unifiedPrompt) }] }],
+                }, 1);
+                const rawTxt = String(resp?.text || '').trim();
+                const jm = rawTxt.match(/\{[\s\S]*\}/);
+                const parsed = JSON.parse(jm ? jm[0] : rawTxt);
+                if (parsed && typeof parsed === 'object' && parsed.reply) {
+                    const aiActions = Array.isArray(parsed.actions) ? parsed.actions : [];
+                    const risk = _classifyRisk(aiActions);
+                    return {
+                        ok: true,
+                        engine: 'gemini',
+                        reply: String(parsed.reply),
+                        summarySteps: Array.isArray(parsed.summarySteps) ? parsed.summarySteps : [],
+                        actions: aiActions,
+                        ...risk,
+                        quickReplies: Array.isArray(parsed.quickReplies) ? parsed.quickReplies.slice(0, 4) : [],
+                        state: sessionState,
+                    };
+                }
+            } catch (err) {
+                console.warn('[WorkspaceCopilot] Gemini fallback:', err?.message || err);
+            }
         }
     }
 
@@ -711,16 +911,16 @@ ${histTxt || '(首轮对话)'}
     return {
         ok: true,
         engine: 'deterministic-fallback',
-        reply: `收到你的消息「${combinedMsg.slice(0, 60)}${combinedMsg.length > 60 ? '...' : ''}」✨\n\n我可以直接帮你完成这些操作（直接发一句话就行，多件事也能一次说完）：\n- 🃏 **换卡片/小话**：*“换成奶油小话卡片”* / *“换圣诞祷告词卡片”* / *“打开卡片大图库”*\n- ✨ **配特效与音乐**：*“加圣诞纯净边框不要粒子，随机配开场，配乐音量 20% 背景静音”*\n- 🔤 **调字幕与画幅**：*“字幕字号改到 56，无语音时长 10 秒循环，切 16:9 横屏”*\n- 📸 **看图模仿**：直接把爆款视频截图 **Ctrl+V 粘贴** 进来，我自动提炼风格套用\n- 📂 **建表与体检**：把本地素材/音频文件夹直接拖进对话框，或说 *“帮我体检一下当前工程”*`,
+        reply: `收到你的消息「${combinedMsg.slice(0, 60)}${combinedMsg.length > 60 ? '...' : ''}」\n\n当前侧边栏已合并 **AI Agent / AI 导演 / Reels 助手 / CLI 命令**（🚧 功能开发中：目前优先用于侧边栏辅助调节参数）：\n- 🎛️ **参数调节**：*“T字幕字号改到 56”* / *“换成奶油小话卡片”* / *“配乐音量 20% 背景静音”* / *“无语音时长 10 秒循环”*\n- ✨ **边框与开场**：*“加圣诞纯净静态边框不要粒子”* / *“随机配圣诞开场效果”*\n- ⌨️ **CLI 命令行联动**：*“生成当前参数的 CLI 命令”*\n- 📸 **AI 导演看图/建套装**：直接 **Ctrl+V 粘贴截图** 或拖入素材文件夹，也可点上方「🎬 导演墙」打开 20 宫格视图`,
         summarySteps: [],
         actions: [],
         riskLevel: 'none',
         requiresConfirm: false,
         quickReplies: [
             '先帮我体检一下当前工程',
+            '生成当前参数的 CLI 命令',
             '换成奶油小话卡片',
             '加上圣诞纯净静态边框',
-            '打开卡片与小话大图库',
         ],
         state: sessionState,
     };
@@ -730,6 +930,7 @@ module.exports = {
     HIGH_RISK_TYPES,
     classifyRisk: _classifyRisk,
     buildWorkspaceDiagnosis: _buildWorkspaceDiagnosis,
+    buildWorkspaceCliGuide,
     planDeterministicWorkspaceActions,
     chatWithWorkspaceCopilot,
 };

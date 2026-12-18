@@ -33,6 +33,16 @@ const sharedProfile = require('./sharedProfile');
 const presetsInit = require('../../src/reels-presets-init.js');
 const overlayMod = require('../../src/reels-overlay.js');
 
+function _isCloudGeminiAllowed() {
+    try {
+        const aiAgentSettings = require('./aiAgentSettings');
+        const cfg = aiAgentSettings.loadAiAgentConfig();
+        return cfg.privacyMode !== aiAgentSettings.PRIVACY_MODES.LOCAL_STRICT;
+    } catch (_) {
+        return false;
+    }
+}
+
 const VIDEO_EXTS = new Set(['.mp4', '.mov', '.mkv', '.webm', '.avi', '.m4v']);
 const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.bmp']);
 const AUDIO_EXTS = new Set(['.mp3', '.wav', '.m4a', '.aac', '.flac', '.ogg']);
@@ -1402,7 +1412,7 @@ async function generatePrayersForMaterials(materials, options = {}) {
 
     let geminiKeys = [];
     try {
-        if (options.useAiCopy !== false) {
+        if (options.useAiCopy !== false && _isCloudGeminiAllowed()) {
             geminiKeys = settingsService.loadGeminiKeys();
         }
     } catch (_) {}
@@ -3390,7 +3400,7 @@ async function executeDirectorActions(actions = [], state = {}) {
 
         if (act.type === 'rewrite_copy') {
             let geminiKeys = [];
-            try { if (state.useAiCopy !== false) geminiKeys = settingsService.loadGeminiKeys(); } catch (_) {}
+            try { if (state.useAiCopy !== false && _isCloudGeminiAllowed()) geminiKeys = settingsService.loadGeminiKeys(); } catch (_) {}
 
             for (const i of idxs) {
                 const t = tasks[i];
@@ -3489,7 +3499,7 @@ async function chatWithAiDirector(payload = {}) {
 
     let geminiKeys = [];
     try {
-        if (payload.useAiCopy !== false) {
+        if (payload.useAiCopy !== false && _isCloudGeminiAllowed()) {
             geminiKeys = settingsService.loadGeminiKeys();
         }
     } catch (_) {}
@@ -4712,7 +4722,7 @@ async function imitateStyleFromScreenshot({ imageDataUrl = '', imagePath = '', i
     let extractedSpec = null;
     let engineUsed = 'local_pixel_analyzer';
     let geminiKeys = [];
-    try { if (useAiCopy !== false) geminiKeys = settingsService.loadGeminiKeys(); } catch (_) {}
+    try { if (useAiCopy !== false && _isCloudGeminiAllowed()) geminiKeys = settingsService.loadGeminiKeys(); } catch (_) {}
 
     if (geminiKeys.length > 0 && useAiCopy !== false) {
         try {

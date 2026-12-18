@@ -1360,6 +1360,10 @@ function _assertSafeHttpUrl(rawUrl, { allowPrivateHttp = false, requireHttpsGoog
     if (u.username || u.password) {
         throw new Error(`${label}不允许包含认证凭据`);
     }
+    const hostBare = String(u.hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
+    if (hostBare === '169.254.169.254' || hostBare === 'metadata.google.internal' || hostBare === 'metadata.goog' || hostBare === 'fd00:ec2::254') {
+        throw new Error(`${label}不允许指向云平台元数据地址`);
+    }
     if (requireHttpsGoogle) {
         const host = String(u.hostname || '').toLowerCase();
         if (proto !== 'https:' || !/(^|\.)((drive|docs|usercontent)\.google\.com|googleusercontent\.com)$/.test(host)) {

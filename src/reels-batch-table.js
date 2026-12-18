@@ -47,7 +47,7 @@ window.openBatchOverlayPresetEditor = function(name, preset) {
         </div>
         <div style="font-size:11px;color:#94a3b8;margin-top:6px">💡 滚轮缩放画面，按住拖拽平移，双击复位。</div>
       </div>
-      <div style="width:240px;display:flex;flex-direction:column;gap:8px;font-size:12px;flex-shrink:0;"><strong>✏️ 直接编辑「${String(name).replace(/</g, '&lt;')}」</strong><button data-bg>🖼 选择临时预览背景</button><button data-clear>清除临时背景</button><span data-label style="color:#aaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">未设置（深色底）</span><span style="color:#94a3b8;font-size:11px;">背景仅供预览，不保存到预设、不影响导出。</span><button data-save style="margin-top:auto;background:#2563eb;color:#fff;border:0;border-radius:5px;padding:8px;cursor:pointer;">保存预设</button><button data-close>完成</button></div>
+      <div style="width:240px;display:flex;flex-direction:column;gap:8px;font-size:12px;flex-shrink:0;"><strong>✏️ 直接编辑「${String(name || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')}」</strong><button data-bg>🖼 选择临时预览背景</button><button data-clear>清除临时背景</button><span data-label style="color:#aaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">未设置（深色底）</span><span style="color:#94a3b8;font-size:11px;">背景仅供预览，不保存到预设、不影响导出。</span><button data-save style="margin-top:auto;background:#2563eb;color:#fff;border:0;border-radius:5px;padding:8px;cursor:pointer;">保存预设</button><button data-close>完成</button></div>
       <div data-panel style="flex:1;min-width:380px;height:100%;overflow-y:auto;border-left:1px solid #444;padding-left:12px;box-sizing:border-box;"></div></div>`;
     document.body.appendChild(modal);
     const get = s => modal.querySelector(s), mgr = new window.ReelsOverlay.OverlayManager(); mgr.overlays = layers;
@@ -34182,6 +34182,7 @@ function _getBatchStickerCatalogOptions() {
                 value: String(item.id),
                 label: `${item.emoji || '🎄'} ${item.label || item.id}`,
                 category: String(item.category || '圣诞/节日图标'),
+                keywords: String(item.keywords || ''),
                 isLocal: false,
             });
         }
@@ -34263,7 +34264,7 @@ function _resolveStickerChoiceFuzzy(queryOrVal) {
     const lower = clean.toLowerCase();
     const exact = opts.find(o => o.value.toLowerCase() === lower || o.label.toLowerCase() === lower);
     if (exact) return exact;
-    const partial = opts.find(o => o.label.toLowerCase().includes(lower) || o.value.toLowerCase().includes(lower) || o.category.toLowerCase().includes(lower));
+    const partial = opts.find(o => o.label.toLowerCase().includes(lower) || o.value.toLowerCase().includes(lower) || o.category.toLowerCase().includes(lower) || String(o.keywords || '').toLowerCase().includes(lower));
     return partial || { value: clean, label: clean };
 }
 

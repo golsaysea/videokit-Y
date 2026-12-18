@@ -3,6 +3,7 @@ const path = require('path');
 
 const SETTINGS_FILENAME = 'ai_agent_settings.json';
 const ENC_PREFIX = 'enc:v1:';
+const { PRIVACY_MODES, isLoopbackUrl } = require('./aiPrivacyGuard');
 
 const PROVIDER_PRESETS = {
     openai_relay: {
@@ -173,7 +174,7 @@ function normalizeBaseUrl(rawUrl, protocol = 'openai') {
 }
 
 function getDefaultAiAgentConfig() {
-    const preset = PROVIDER_PRESETS.gemini_native;
+    const preset = PROVIDER_PRESETS.ollama;
     return {
         providerPreset: preset.id,
         protocol: preset.protocol,
@@ -184,6 +185,7 @@ function getDefaultAiAgentConfig() {
         temperature: 0.2,
         maxToolSteps: 8,
         startupMode: 'remember',
+        privacyMode: PRIVACY_MODES.LOCAL_STRICT,
         voiceEngine: 'auto',
         voiceLanguage: 'auto',
         whisperBaseUrl: '',
@@ -204,6 +206,17 @@ function normalizeAiAgentConfig(input = {}, previous = null) {
 
     const rawBaseUrl = input.baseUrl !== undefined ? String(input.baseUrl).trim() : (base.baseUrl || preset.defaultBaseUrl);
     const normalizedBaseUrl = rawBaseUrl ? normalizeBaseUrl(rawBaseUrl, protocol) : '';
+
+    const explicitPrivacy = [PRIVACY_MODES.LOCAL_STRICT, PRIVACY_MODES.CLOUD_REDACTED].includes(input.privacyMode)
+        ? input.privacyMode
+        : null;
+    const isSwitchingToCloudPreset = Boolean(
+        input.providerPreset
+        && input.providerPreset !== 'ollama'
+        && (!normalizedBaseUrl || !isLoopbackUrl(normalizedBaseUrl))
+    );
+    const privacyMode = explicitPrivacy
+        || (isSwitchingToCloudPreset ? PRIVACY_MODES.CLOUD_REDACTED : (base.privacyMode || PRIVACY_MODES.LOCAL_STRICT));
 
     const tempNum = Number(input.temperature !== undefined ? input.temperature : base.temperature);
     const temperature = Number.isFinite(tempNum) ? Math.min(1.5, Math.max(0, tempNum)) : 0.2;
@@ -231,6 +244,7 @@ function normalizeAiAgentConfig(input = {}, previous = null) {
         temperature,
         maxToolSteps,
         startupMode,
+        privacyMode,
         voiceEngine,
         voiceLanguage: String(input.voiceLanguage !== undefined ? input.voiceLanguage : base.voiceLanguage || 'auto').trim() || 'auto',
         whisperBaseUrl,
@@ -278,6 +292,7 @@ function saveAiAgentConfig(input = {}, deps = {}) {
         temperature: next.temperature,
         maxToolSteps: next.maxToolSteps,
         startupMode: next.startupMode,
+        privacyMode: next.privacyMode,
         voiceEngine: next.voiceEngine,
         voiceLanguage: next.voiceLanguage,
         whisperBaseUrl: next.whisperBaseUrl,
@@ -303,6 +318,7 @@ function getAiAgentPublicSummary(config, deps = {}) {
         ? Boolean(cfg.apiKey || hasGeminiFallback)
         : (cfg.providerPreset === 'ollama' ? Boolean(cfg.baseUrl && cfg.model) : Boolean(cfg.baseUrl && cfg.apiKey && cfg.model));
 
+    const isLocalStrict = cfg.privacyMode !== PRIVACY_MODES.CLOUD_REDACTED;
     return {
         providerPreset: cfg.providerPreset,
         providerLabel: preset.label,
@@ -313,12 +329,16 @@ function getAiAgentPublicSummary(config, deps = {}) {
         hasGeminiFallback,
         configured,
         startupMode: cfg.startupMode,
+        privacyMode: cfg.privacyMode || PRIVACY_MODES.LOCAL_STRICT,
+        isLocalStrict,
+        privacyLabel: isLocalStrict ? '🔒 纯本地运行（禁止外传电脑信息）' : '🛡️ 脱敏云端（已隐去本地路径与用户名）',
         voiceEngine: cfg.voiceEngine,
     };
 }
 
 module.exports = {
     PROVIDER_PRESETS,
+    PRIVACY_MODES,
     SETTINGS_FILENAME,
     encryptSecret,
     decryptSecret,

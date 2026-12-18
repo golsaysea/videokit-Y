@@ -996,6 +996,56 @@ const BUILTIN_WRITING_TIP_KINDS = new Set([
     ...HOLIDAY_ICON_CATALOG.map((item) => item.id),
     'crimson_laser_wand',
 ]);
+
+// ── 🐰🦌 创意互动变化小动画扩展（2026→2027 换数字 / 小鹿撞圣诞树亮灯等）──
+const _STORY_STICKER_SPEC_MAP = {};
+let _STORY_DRAW_FN = null;
+function _registerStoryStickerExtension(mod) {
+    if (!mod || !Array.isArray(mod.STORY_ANIM_STICKER_SPECS)) return false;
+    if (typeof mod.drawStoryAnimatedSticker === 'function') {
+        _STORY_DRAW_FN = mod.drawStoryAnimatedSticker;
+    }
+    for (const sItem of mod.STORY_ANIM_STICKER_SPECS) {
+        if (!sItem || !sItem.id) continue;
+        const entry = {
+            id: sItem.id,
+            emoji: sItem.emoji || '✨',
+            label: sItem.label || sItem.id,
+            category: sItem.category || '创意动画',
+            subGroup: sItem.subGroup || '创意互动变化动画',
+            accent: sItem.accent || '#FACC15',
+            from: sItem.from || '',
+            to: sItem.to || '',
+            supportsFromTo: Boolean(sItem.supportsFromTo),
+            alsoInNye2027: Boolean(sItem.alsoInNye2027),
+            alsoInXmas: Boolean(sItem.alsoInXmas),
+            keywords: sItem.keywords || '',
+            isStoryAnimIcon: true,
+        };
+        if (!HOLIDAY_ICON_SET.has(entry.id)) {
+            HOLIDAY_ICON_CATALOG.push(entry);
+            HOLIDAY_ICON_SET.add(entry.id);
+        } else {
+            const idx = HOLIDAY_ICON_CATALOG.findIndex((it) => it && it.id === entry.id);
+            if (idx >= 0) HOLIDAY_ICON_CATALOG[idx] = entry;
+        }
+        HOLIDAY_ICON_MAP[entry.id] = entry;
+        BUILTIN_WRITING_TIP_KINDS.add(entry.id);
+        _STORY_STICKER_SPEC_MAP[entry.id] = entry;
+    }
+    return true;
+}
+const _STORY_INIT_MOD = (typeof window !== 'undefined' && Array.isArray(window.STORY_ANIM_STICKERS))
+    ? {
+        STORY_ANIM_STICKER_SPECS: window.STORY_ANIM_STICKERS,
+        drawStoryAnimatedSticker: window.drawStoryAnimatedSticker,
+    }
+    : ((typeof window === 'undefined' && typeof module !== 'undefined' && typeof require === 'function')
+        ? (() => { try { return require('./reels-story-stickers.js'); } catch (_) { return null; } })()
+        : null);
+if (_STORY_INIT_MOD) {
+    _registerStoryStickerExtension(_STORY_INIT_MOD);
+}
 function isImageOrVectorWritingTip(kind) {
     return kind === 'image' || BUILTIN_WRITING_TIP_KINDS.has(kind);
 }
@@ -5570,6 +5620,11 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
                 _drawPhilippineSacredStickerCanvas(ctx, phSacredSpec, opts, t, size);
                 break;
             }
+            const storySpec = _STORY_STICKER_SPEC_MAP[kind];
+            const storyDrawFn = _STORY_DRAW_FN || (typeof window !== 'undefined' && typeof window.drawStoryAnimatedSticker === 'function' ? window.drawStoryAnimatedSticker : null);
+            if (storySpec && storyDrawFn && storyDrawFn(ctx, kind, t, opts, circle, roundBox)) {
+                break;
+            }
             // Sync any classic T-subtitle / scroll-subtitle writing-tip ID directly into centered animated sticker
             if (typeof _drawClassicWritingTipLocal === 'function') {
                 const isTall = kind === 'quill' || kind === 'feather_gold';
@@ -8770,6 +8825,7 @@ if (typeof window !== 'undefined') {
     window.WARNING_APOCALYPSE_STICKER_SPECS = _WARNING_APOCALYPSE_STICKER_SPECS;
     window.drawHolidayStickerIcon = drawHolidayStickerIcon;
     window.isImageOrVectorWritingTip = isImageOrVectorWritingTip;
+    window._registerStoryStickerExtension = _registerStoryStickerExtension;
     window._reelsDigitFlipHelper = {
         resolvePair: _resolveDigitTransitionPair,
         splitDiff: _splitDigitTransitionDiff,

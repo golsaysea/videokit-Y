@@ -53,9 +53,9 @@
         </svg>
         <h1 class="app-title">VideoKit</h1>
       </div>
-      <!-- 双模式切换：AI 沟通制作模式 ⇄ 本地专业操作模式 -->
+      <!-- 双模式切换：AI 统合侧边栏（开发中） ⇄ 本地专业操作模式 -->
       <div class="vk-mode-switcher" id="vk-mode-switcher" role="group" aria-label="工作模式切换">
-        <button type="button" class="vk-mode-btn" id="vk-mode-btn-agent" data-mode="agent" title="切换到 AI 沟通制作模式（支持打字与麦克风说话自动操作）">🤖 AI Agent</button>
+        <button type="button" class="vk-mode-btn" id="vk-mode-btn-agent" data-mode="agent" title="打开/收起右侧 AI 统一侧边栏（合并 AI Agent · AI 导演 · Reels 助手 · CLI · 功能开发中，当前辅助调参）">🤖 AI 助手 (开发中)</button>
         <button type="button" class="vk-mode-btn" id="vk-mode-btn-local" data-mode="local" title="切换到经典本地专业操作模式">🎛️ 本地操作</button>
       </div>
       <!-- 标签页 -->
@@ -4973,12 +4973,9 @@
                 <button class="btn btn-secondary"
                   style="font-size:11px;padding:4px 8px;background:linear-gradient(135deg,#7c5cff,#a855f7);color:#fff;font-weight:600;border:none;"
                   onclick="typeof window._showBulkCreateModal === 'function' ? window._showBulkCreateModal() : alert('大量制作模块加载中...')" title="类似Canva大量制作：表格数据 × 覆层模板 = 批量任务组">🧩 大量制作</button>
-                <button class="btn btn-secondary" id="reels-ai-director-btn"
-                  style="font-size:11px;padding:4px 9px;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-weight:700;border:1px solid rgba(125,211,252,0.55);box-shadow:0 0 10px rgba(14,165,233,0.35);"
-                  onclick="typeof window.openReelsAiDirectorModal === 'function' ? window.openReelsAiDirectorModal() : alert('AI制片导演模块加载中...')" title="AI 制片导演：拖入20套素材自动看图写20篇差异化祷告词 + 智能明暗避撞色配20套不同样式 + 20宫格真实9:16预览墙 + 自动质检 + 爆款一键续贴 + 外部 MCP 智能体互通">🤖 AI制片导演</button>
                 <button class="btn btn-secondary" id="reels-workspace-copilot-toggle-btn"
                   style="font-size:11px;padding:4px 9px;background:linear-gradient(135deg,#10b981,#06b6d4);color:#04131c;font-weight:800;border:1px solid rgba(110,231,183,0.7);box-shadow:0 0 10px rgba(16,185,129,0.32);"
-                  onclick="typeof window.ReelsWorkspaceCopilot?.toggle === 'function' ? window.ReelsWorkspaceCopilot.toggle() : alert('AI对话助手模块加载中...')" title="打开/收起右侧常驻 AI 对话助手（类 Antigravity 对话框：沟通批量 Reels 调参、卡片小话/边框/开场/字幕换皮、拖入截图模仿、拖入文件夹建表、智能分级确认 + 一键撤销）">✨ AI对话助手</button>
+                  onclick="typeof window.ReelsWorkspaceCopilot?.toggle === 'function' ? window.ReelsWorkspaceCopilot.toggle() : alert('AI对话助手模块加载中...')" title="打开/收起右侧 AI 统合侧边栏（合并 AI Agent · AI 导演 · Reels 助手 · CLI）：功能开发中，技术难度高、研究周期长，当前优先辅助调节参数与生成 CLI 命令">🤖 AI 助手 · 调参/导演/CLI 🧪</button>
                 <button class="btn btn-secondary"
                   style="font-size:11px;padding:4px 8px;background:#255f85;color:#fff;font-weight:600;border:none;"
                   onclick="openAutoEditFromReels()" title="按文案自动裁切片段，拼接后送入批量 Reels">✂️ 文案拼接</button>
@@ -5006,6 +5003,13 @@
                     <div style="padding:6px 12px;margin:4px 8px 8px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:4px;color:#ef4444;font-size:11px;line-height:1.4;">
                       ⚠️ <b>注意：</b>此列表功能预计在后续版本移除，请优先使用底部的<b>「批量表格」</b>进行素材导入与管理。
                     </div>
+
+                    <!-- 已合并 AI 入口快捷直达 -->
+                    <div style="padding:4px 12px;font-size:10px;color:var(--text-secondary);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">AI 工具（已并入右侧栏 · 🧪 开发中）</div>
+                    <div style="padding:4px 12px;">
+                      <button type="button" class="btn btn-secondary" id="reels-ai-director-btn" style="width:100%;font-size:11px;padding:4px 8px;background:rgba(14,165,233,0.16);color:#bae6fd;border:1px solid rgba(56,189,248,0.4);" onclick="document.getElementById('reels-more-tools-dropdown')?.classList.remove('show'); typeof window.openReelsAiDirectorModal === 'function' ? window.openReelsAiDirectorModal() : alert('AI制片导演模块加载中...')" title="打开 20 宫格 AI 制片导演墙（已并入右侧 AI 统合侧边栏，功能开发中）">🎬 AI制片导演 20 宫格墙 (开发中)</button>
+                    </div>
+                    <div style="border-top:1px solid var(--border-color);margin:4px 0;"></div>
 
                     <!-- 工作模式 -->
                     <div style="padding:4px 12px;font-size:10px;color:var(--text-secondary);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">工作模式</div>
@@ -9185,21 +9189,21 @@
           </div>
 
           <div class="form-section" id="ai-agent-settings-section">
-            <h3 class="section-title">🤖 AI Agent 对话制作模型设置（支持 OpenAI 兼容中转 / Claude / DeepSeek / Qwen / Gemini / 本地 Ollama）</h3>
+            <h3 class="section-title">🤖 AI Agent 本地与大模型设置（🔒 默认纯本地防外传 · 支持本地 Ollama / OpenAI 兼容 / Claude / DeepSeek / Qwen / Gemini）</h3>
             <p style="font-size:12px; color:var(--text-secondary); margin-bottom:12px; line-height:1.5;">
-              用于「AI Agent 模式」理解自然语言或语音指令并自动调用工具完成批量创作。支持任意 OpenAI 协议中转站（OneAPI / NewAPI）、官方 API 或本机 Ollama。
+              <strong>🔒 隐私声明</strong>：默认采用<strong>纯本地隐私模式</strong>（内置规则引擎 + 本机 Ollama），绝不将您的电脑盘符路径、用户名或工程内容发送给第三方免费或云端 API。如手动切到「脱敏云端 API」，外发前也会自动匿名化电脑路径与用户名。
             </p>
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:10px;">
               <div class="form-group" style="margin-bottom:0;">
                 <label class="form-label" for="ai-agent-preset">接口平台预设</label>
                 <select id="ai-agent-preset" class="form-select">
-                  <option value="gemini_native">Gemini（复用软件已配置 Key）</option>
+                  <option value="ollama">🔒 本地 Ollama（免 Key · 仅本机运行 · 推荐）</option>
                   <option value="openai_relay">OpenAI 兼容中转 / OneAPI / NewAPI</option>
                   <option value="openai">OpenAI 官方 (GPT)</option>
                   <option value="anthropic">Anthropic 官方 (Claude)</option>
                   <option value="deepseek">DeepSeek 官方</option>
                   <option value="qwen">通义千问 Qwen (阿里云百炼)</option>
-                  <option value="ollama">本地 Ollama（免 Key）</option>
+                  <option value="gemini_native">Gemini（复用软件已配置 Key）</option>
                   <option value="custom">自定义 (OpenAI / Anthropic 兼容)</option>
                 </select>
               </div>
@@ -9240,6 +9244,13 @@
                   <option value="remember">记住上次退出前的模式（推荐）</option>
                   <option value="agent">每次打开默认进入 AI Agent 模式</option>
                   <option value="local">每次打开默认进入本地操作模式</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="ai-agent-privacy-mode">🔒 电脑隐私与外发防护策略</label>
+                <select id="ai-agent-privacy-mode" class="form-select">
+                  <option value="local_strict">🔒 纯本地模式（绝不把电脑信息/路径传给任何外网 API · 推荐）</option>
+                  <option value="cloud_redacted">🛡️ 脱敏云端模式（允许联网模型，自动替换本机路径与用户名）</option>
                 </select>
               </div>
             </div>
@@ -10213,6 +10224,7 @@ THE HOLY	This is no coincidence...</div>
   <script src="reels-xmas-canva-stickers.js"></script>
   <script src="reels-xmas-canva-frames.js"></script>
   <script src="reels-xmas-corner-pack.js"></script>
+  <script src="reels-story-stickers.js"></script>
   <script src="reels-canvas-renderer.js"></script>
   <script src="reels-ae-typography.js"></script>
   <script src="reels-subtitle-processor.js"></script>

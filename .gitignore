@@ -118,3 +118,13 @@ fonts-local/
 diagnostics/
 
 queue-library-preview.png
+
+# Local AI Agent & Cloud Hub secret/memory configs
+ai_agent_settings.json
+cloud_hub_settings.json
+ai_director_memory.json
+agent_memory_v2.json
+backend/ai_agent_settings.json
+backend/cloud_hub_settings.json
+.env.*
+!.env.example

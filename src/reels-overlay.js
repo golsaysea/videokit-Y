@@ -4197,10 +4197,11 @@ function createStickerOverlay(opts = {}) {
     const kind = String(opts.sticker_kind || opts.kind || 'jingle_bell').trim() || 'jingle_bell';
     const isLux = kind.startsWith('lux_') || kind.startsWith('morph_') || kind.startsWith('neon_word_') || kind.startsWith('warn_');
     const meta = (typeof window !== 'undefined' && window.HOLIDAY_ICON_MAP && window.HOLIDAY_ICON_MAP[kind]) || null;
+    const isStory = kind.startsWith('story_') || Boolean(meta && meta.isStoryAnimIcon);
     const isStaticCanva = kind.startsWith('canva_xmas_') || Boolean(meta && meta.defaultStatic);
     const isCanvaMiniFrame = Boolean(meta && meta.isCanvaMiniFrame) || kind.startsWith('canva_xmas_frame_');
     const defaultLabel = meta ? `${meta.emoji} ${meta.label}` : `🎄 ${kind}`;
-    const defaultSize = isCanvaMiniFrame ? 460 : (isLux ? 380 : 260);
+    const defaultSize = isCanvaMiniFrame ? 460 : (isLux ? 380 : (isStory ? 340 : 260));
     const size = Math.max(48, Math.min(2400, Number(opts.w ?? opts.size ?? defaultSize) || defaultSize));
     const h = Math.max(48, Math.min(2400, Number(opts.h ?? size) || size));
     return {
@@ -4225,10 +4226,10 @@ function createStickerOverlay(opts = {}) {
         cloud_drive_file_id: opts.cloud_drive_file_id ? String(opts.cloud_drive_file_id) : '',
         cloud_asset_name: opts.cloud_asset_name ? String(opts.cloud_asset_name) : '',
         cloud_source_id: opts.cloud_source_id ? String(opts.cloud_source_id) : '',
-        sticker_shadow: opts.sticker_shadow !== undefined ? Boolean(opts.sticker_shadow) : !(isLux || isCanvaMiniFrame),
+        sticker_shadow: opts.sticker_shadow !== undefined ? Boolean(opts.sticker_shadow) : !(isLux || isCanvaMiniFrame || isStory),
         sticker_sparkles: Boolean(opts.sticker_sparkles),
-        x: opts.x !== undefined ? Number(opts.x) : ((isLux || isCanvaMiniFrame) ? Math.round(540 - size / 2) : 410),
-        y: opts.y !== undefined ? Number(opts.y) : (kind.startsWith('morph_xmas_') ? 135 : (isCanvaMiniFrame ? 240 : (isLux ? 185 : 230))),
+        x: opts.x !== undefined ? Number(opts.x) : ((isLux || isCanvaMiniFrame || isStory) ? Math.round(540 - size / 2) : 410),
+        y: opts.y !== undefined ? Number(opts.y) : (kind.startsWith('morph_xmas_') ? 135 : (isCanvaMiniFrame ? 240 : ((isLux || isStory) ? 185 : 230))),
         w: size,
         h,
         rotation: opts.rotation !== undefined ? Number(opts.rotation) : 0,
@@ -4240,7 +4241,7 @@ function createStickerOverlay(opts = {}) {
         anim_in_duration: opts.anim_in_duration ?? 0.45,
         anim_out_type: opts.anim_out_type || (isStaticCanva ? 'none' : 'fade'),
         anim_out_duration: opts.anim_out_duration ?? 0.25,
-        cta_loop_anim: opts.cta_loop_anim || (isStaticCanva ? 'none' : (isLux ? 'float' : (kind.startsWith('neon_digit_') ? 'pulse' : 'sway_bell'))),
+        cta_loop_anim: opts.cta_loop_anim || ((isStaticCanva || isStory) ? 'none' : (isLux ? 'float' : (kind.startsWith('neon_digit_') ? 'pulse' : 'sway_bell'))),
         transition_preset: opts.transition_preset || 'none',
         intro_keep_visible: Boolean(opts.intro_keep_visible),
         _xmasComboTag: opts._xmasComboTag || undefined,

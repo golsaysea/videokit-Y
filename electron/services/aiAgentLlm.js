@@ -1,12 +1,19 @@
 const {
     PROVIDER_PRESETS,
+    PRIVACY_MODES,
     normalizeBaseUrl,
     normalizeAiAgentConfig,
     loadAiAgentConfig,
     redactSecrets,
 } = require('./aiAgentSettings');
+const {
+    isLoopbackUrl,
+    assertEndpointAllowed,
+    createPathRedactionSession,
+} = require('./aiPrivacyGuard');
 
 const DEFAULT_TIMEOUT_MS = 60000;
+const _ollamaProbeCache = new Map();
 
 function _safeJsonParse(rawText, fallback = {}) {
     const text = String(rawText || '').trim();
@@ -459,26 +466,70 @@ async function _callGeminiNative({ config, messages, tools, deps = {} }) {
     throw new Error(redactSecrets(`Gemini 调用失败: ${lastError?.message || '未知错误'}`, keys));
 }
 
+async function probeLocalOllama(baseUrl = 'http://127.0.0.1:11434/v1', fetchImpl = globalThis.fetch) {
+    if (typeof fetchImpl !== 'function') return { available: false, reason: 'no_fetch' };
+    let origin = 'http://127.0.0.1:11434';
+    try {
+        const u = new URL(baseUrl);
+        if (!isLoopbackUrl(baseUrl)) return { available: false, reason: 'not_loopback' };
+        origin = u.origin;
+    } catch (_) {
+        return { available: false, reason: 'invalid_url' };
+    }
+    const now = Date.now();
+    const cached = _ollamaProbeCache.get(origin);
+    if (cached && now - cached.ts < 15000) {
+        return cached.result;
+    }
+    try {
+        const res = await _fetchWithTimeout(`${origin}/api/tags`, { method: 'GET' }, 700, fetchImpl);
+        if (res.ok) {
+            const json = await res.json().catch(() => ({}));
+            const models = Array.isArray(json?.models) ? json.models.map(m => m.name).filter(Boolean) : [];
+            const result = { available: true, origin, models };
+            _ollamaProbeCache.set(origin, { ts: now, result });
+            return result;
+        }
+    } catch (_) {}
+    const failRes = { available: false, origin, models: [] };
+    _ollamaProbeCache.set(origin, { ts: now, result: failRes });
+    return failRes;
+}
+
 async function generateAgentTurn({ config = null, messages = [], tools = [], timeoutMs = DEFAULT_TIMEOUT_MS, deps = {} }) {
     const runtimeCfg = config?.isConfigured !== undefined ? config : resolveRuntimeLlmConfig(config, deps);
     if (!runtimeCfg.isConfigured) {
-        throw new Error('尚未配置可用的 AI 大模型（请填写 API Key，或选择本地 Ollama / 已配置的 Gemini）');
+        throw new Error('尚未配置可用的 AI 大模型（请启动本地 Ollama，或手动配置兼容接口）');
     }
+    assertEndpointAllowed(runtimeCfg, runtimeCfg.protocol === 'gemini' ? '' : runtimeCfg.baseUrl);
     const fetchImpl = deps.fetchImpl || globalThis.fetch;
 
+    const outgoingMessages = !isLoopbackUrl(runtimeCfg.baseUrl)
+        ? (deps.privacySession || createPathRedactionSession()).sanitizeMessages(messages)
+        : messages;
+
     if (runtimeCfg.protocol === 'anthropic') {
-        return _callAnthropic({ config: runtimeCfg, messages, tools, timeoutMs, fetchImpl });
+        return _callAnthropic({ config: runtimeCfg, messages: outgoingMessages, tools, timeoutMs, fetchImpl });
     }
     if (runtimeCfg.protocol === 'gemini') {
-        return _callGeminiNative({ config: runtimeCfg, messages, tools, deps });
+        return _callGeminiNative({ config: runtimeCfg, messages: outgoingMessages, tools, deps });
     }
-    return _callOpenAiCompatible({ config: runtimeCfg, messages, tools, timeoutMs, fetchImpl });
+    return _callOpenAiCompatible({ config: runtimeCfg, messages: outgoingMessages, tools, timeoutMs, fetchImpl });
 }
 
 async function listAvailableModels(overrideConfig = null, deps = {}) {
     const runtimeCfg = resolveRuntimeLlmConfig(overrideConfig, deps);
     const preset = PROVIDER_PRESETS[runtimeCfg.providerPreset] || PROVIDER_PRESETS.openai_relay;
     const fetchImpl = deps.fetchImpl || globalThis.fetch;
+
+    if (runtimeCfg.privacyMode === PRIVACY_MODES.LOCAL_STRICT && !isLoopbackUrl(runtimeCfg.baseUrl)) {
+        return {
+            ok: true,
+            source: 'local-privacy-guarded',
+            privacyBlocked: true,
+            models: preset.suggestedModels || [],
+        };
+    }
 
     if (runtimeCfg.protocol === 'gemini') {
         return {
@@ -574,6 +625,7 @@ module.exports = {
     buildAnthropicPayload,
     parseAnthropicResponse,
     generateAgentTurn,
+    probeLocalOllama,
     listAvailableModels,
     testAiAgentConnection,
 };

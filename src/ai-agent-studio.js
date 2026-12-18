@@ -137,6 +137,7 @@
                 <div class="vk-agent-chat-head">
                     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                         <strong style="font-size:13.5px;">🤖 AI 沟通制作搭档</strong>
+                        <span style="font-size:10.5px; padding:2px 8px; border-radius:999px; background:rgba(245,158,11,0.2); color:#fcd34d; border:1px solid rgba(251,191,36,0.45);" title="功能开发中，技术难度高，研究周期长；日常建议用本地右侧栏辅助调参">🚧 功能开发中 · 侧边栏优先</span>
                         <button type="button" class="vk-agent-brain-badge" id="vk-agent-brain-badge" title="点击快速切换/配置大模型 (OpenAI / 中转 / Claude / DeepSeek / Qwen / Gemini / Ollama)">⚙️ 检查模型中…</button>
                     </div>
                     <div style="display:flex; gap:6px; align-items:center;">
@@ -322,12 +323,13 @@
 
     function _readSettingsFormValues(prefix = 'ai-agent') {
         return {
-            providerPreset: document.getElementById(`${prefix}-preset`)?.value || 'gemini_native',
+            providerPreset: document.getElementById(`${prefix}-preset`)?.value || 'ollama',
             protocol: document.getElementById(`${prefix}-protocol`)?.value || 'openai',
             baseUrl: document.getElementById(`${prefix}-base-url`)?.value?.trim() || '',
             apiKey: document.getElementById(`${prefix}-api-key`)?.value?.trim() || '',
             model: document.getElementById(`${prefix}-model`)?.value?.trim() || '',
             startupMode: document.getElementById(`${prefix}-startup-mode`)?.value || 'remember',
+            privacyMode: document.getElementById(`${prefix}-privacy-mode`)?.value || 'local_strict',
             maxToolSteps: Number(document.getElementById(`${prefix}-max-steps`)?.value) || 8,
             voiceEngine: document.getElementById(`${prefix}-voice-engine`)?.value || 'auto',
             voiceLanguage: document.getElementById(`${prefix}-voice-lang`)?.value || 'auto',
@@ -342,12 +344,13 @@
             const el = document.getElementById(id);
             if (el && val !== undefined && val !== null) el.value = String(val);
         };
-        setVal(`${prefix}-preset`, cfg.providerPreset || 'gemini_native');
+        setVal(`${prefix}-preset`, cfg.providerPreset || 'ollama');
         setVal(`${prefix}-protocol`, cfg.protocol || 'openai');
         setVal(`${prefix}-base-url`, cfg.baseUrl || '');
         setVal(`${prefix}-api-key`, cfg.apiKey || '');
         setVal(`${prefix}-model`, cfg.model || '');
         setVal(`${prefix}-startup-mode`, cfg.startupMode || 'remember');
+        setVal(`${prefix}-privacy-mode`, cfg.privacyMode || 'local_strict');
         setVal(`${prefix}-max-steps`, cfg.maxToolSteps || 8);
         setVal(`${prefix}-voice-engine`, cfg.voiceEngine || 'auto');
         setVal(`${prefix}-voice-lang`, cfg.voiceLanguage || 'auto');
@@ -381,13 +384,18 @@
             badge.textContent = '⚙️ 点击配置 AI 大模型';
             return;
         }
+        if (s.isLocalStrict || s.privacyMode === 'local_strict') {
+            badge.className = 'vk-agent-brain-badge';
+            badge.textContent = `🔒 纯本地(${s.providerPreset === 'ollama' ? (s.model || 'Ollama') : '内置规则'}) · 零外传`;
+            return;
+        }
         if (!s.configured) {
             badge.className = 'vk-agent-brain-badge is-unconfigured';
-            badge.textContent = '⚠️ 未配置 LLM Key · 点击接入 OpenAI / Claude / DeepSeek / Ollama';
+            badge.textContent = '⚠️ 未配置 LLM Key · 点击接入本地 Ollama 或脱敏 API';
             return;
         }
         badge.className = 'vk-agent-brain-badge';
-        badge.textContent = `🧠 ${s.model || s.providerPreset} · ${s.protocol.toUpperCase()}`;
+        badge.textContent = `🛡️ ${s.model || s.providerPreset} · 脱敏云端`;
     }
 
     async function saveSettingsFromForm(prefix = 'ai-agent') {
@@ -457,20 +465,30 @@
         modal.innerHTML = `
             <div class="vk-modal-card">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
-                    <h3 style="margin:0; font-size:16px;">🧠 配置 AI Agent 大模型（OpenAI 兼容 / Claude / DeepSeek / Qwen / Gemini / Ollama）</h3>
+                    <h3 style="margin:0; font-size:16px;">🔒 配置 AI 模型与本地隐私（推荐纯本地 Ollama · 不上传电脑信息）</h3>
                     <button type="button" class="btn btn-secondary btn-sm" id="vk-qm-close">✕</button>
+                </div>
+                <div style="margin-bottom:10px; padding:8px 10px; border-radius:8px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); font-size:12px; color:#a7f3d0;">
+                    <b>🔒 本地隐私防护</b>：默认为「纯本地模式」，仅允许本机内置规则 / 本机 Ollama (127.0.0.1)，电脑路径与工程数据绝不发往外网免费或云端 API。
                 </div>
                 <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin-bottom:10px;">
                     <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label" for="vk-qm-privacy-mode">🔒 隐私外发策略</label>
+                        <select id="vk-qm-privacy-mode" class="form-select">
+                            <option value="local_strict">🔒 纯本地模式（绝不传外网 API · 推荐）</option>
+                            <option value="cloud_redacted">🛡️ 脱敏云端模式（自动隐去路径/用户名）</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
                         <label class="form-label" for="vk-qm-preset">接口平台预设</label>
                         <select id="vk-qm-preset" class="form-select">
+                            <option value="ollama">🔒 本地 Ollama（免 Key · 仅本机）</option>
                             <option value="openai_relay">OpenAI 兼容中转 / OneAPI / NewAPI</option>
                             <option value="openai">OpenAI 官方 (GPT)</option>
                             <option value="anthropic">Anthropic 官方 (Claude)</option>
                             <option value="deepseek">DeepSeek 官方</option>
                             <option value="qwen">通义千问 Qwen</option>
                             <option value="gemini_native">Gemini（复用软件内 Key）</option>
-                            <option value="ollama">本地 Ollama（免 Key）</option>
                             <option value="custom">自定义 (OpenAI / Anthropic 兼容)</option>
                         </select>
                     </div>
@@ -1401,7 +1419,13 @@
     }
 
     function _bindStaticControls() {
-        document.getElementById('vk-mode-btn-agent')?.addEventListener('click', () => setMode('agent', { persist: true }));
+        document.getElementById('vk-mode-btn-agent')?.addEventListener('click', () => {
+            if (typeof window.ReelsWorkspaceCopilot?.toggleUnified === 'function') {
+                window.ReelsWorkspaceCopilot.toggleUnified();
+                return;
+            }
+            setMode('agent', { persist: true });
+        });
         document.getElementById('vk-mode-btn-local')?.addEventListener('click', () => setMode('local', { persist: true }));
 
         // 在 AI Agent 模式下如果用户点击顶部传统功能标签页，自动平滑切回本地操作模式展示对应面板

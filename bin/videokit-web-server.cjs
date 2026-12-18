@@ -87,6 +87,68 @@ function getConfiguredToken() {
     return '';
 }
 
+const BLOCKED_SENSITIVE_BASENAMES = new Set([
+    'gladia_keys.json',
+    'gemini_keys.json',
+    'elevenlabs_settings.json',
+    'transcription_providers.json',
+    'ai_agent_settings.json',
+    'cloud_hub_settings.json',
+    'ai_director_memory.json',
+    'agent_memory_v2.json',
+    '.videokit-cache-config.json',
+    'settings.json',
+    '.env',
+    '.env.local',
+    '.env.development',
+    '.env.staging',
+    '.env.test',
+    '.env.production',
+]);
+
+function isBlockedSensitiveFile(filePath) {
+    if (!filePath || typeof filePath !== 'string') return false;
+    const candidates = [path.basename(filePath).toLowerCase()];
+    try {
+        const resolved = path.resolve(filePath);
+        candidates.push(path.basename(resolved).toLowerCase());
+        if (fs.existsSync(resolved)) {
+            candidates.push(path.basename(fs.realpathSync(resolved)).toLowerCase());
+        }
+    } catch (_) {}
+    return candidates.some((name) => name && (BLOCKED_SENSITIVE_BASENAMES.has(name) || name.startsWith('.env.')));
+}
+
+function resolveCorsOrigin(req, activeToken = '') {
+    if (activeToken) return '*';
+    const custom = String(process.env.VIDEOKIT_CORS_ORIGIN || '').trim();
+    const origin = String(req?.headers?.origin || '').trim();
+    if (custom === '*') return '*';
+    if (custom) {
+        const allowList = custom.split(',').map((s) => s.trim()).filter(Boolean);
+        return origin && allowList.includes(origin) ? origin : '';
+    }
+    if (!origin) return '';
+    if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(origin)) {
+        return origin;
+    }
+    const reqHost = String(req?.headers?.host || '').trim().toLowerCase();
+    try {
+        const u = new URL(origin);
+        if (reqHost && u.host.toLowerCase() === reqHost) return origin;
+    } catch (_) {}
+    return '';
+}
+
+function applyCorsHeader(headers, res) {
+    const corsOrigin = res && typeof res._vkCorsOrigin === 'string' ? res._vkCorsOrigin : '';
+    if (corsOrigin) {
+        headers['Access-Control-Allow-Origin'] = corsOrigin;
+        if (corsOrigin !== '*') headers['Vary'] = 'Origin';
+    }
+    return headers;
+}
+
 function checkAuth(req, urlObj, overrideToken = '') {
     const expected = overrideToken || getConfiguredToken();
     if (!expected) return true;
@@ -106,12 +168,12 @@ function checkAuth(req, urlObj, overrideToken = '') {
 
 function sendJson(res, statusCode, obj) {
     const body = JSON.stringify(obj);
-    res.writeHead(statusCode, {
+    const headers = applyCorsHeader({
         'Content-Type': 'application/json; charset=utf-8',
-        'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Headers': 'Content-Type, Authorization',
         'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    });
+    }, res);
+    res.writeHead(statusCode, headers);
     res.end(body);
 }
 
@@ -134,6 +196,10 @@ function readRequestBuffer(req, maxBytes = 500 * 1024 * 1024) {
 }
 
 function streamFileWithRange(req, res, filePath, asAttachment = false) {
+    if (isBlockedSensitiveFile(filePath)) {
+        sendJson(res, 403, { ok: false, error: 'Access to sensitive configuration files is forbidden' });
+        return;
+    }
     if (!filePath || !fs.existsSync(filePath)) {
         sendJson(res, 404, { ok: false, error: `File not found: ${filePath}` });
         return;
@@ -152,11 +218,10 @@ function streamFileWithRange(req, res, filePath, asAttachment = false) {
 
     const ext = path.extname(filePath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-    const headers = {
+    const headers = applyCorsHeader({
         'Content-Type': contentType,
         'Accept-Ranges': 'bytes',
-        'Access-Control-Allow-Origin': '*',
-    };
+    }, res);
     if (asAttachment) {
         const safeName = encodeURIComponent(path.basename(filePath));
         headers['Content-Disposition'] = `attachment; filename*=UTF-8''${safeName}`;
@@ -420,6 +485,7 @@ async function handleWebBridgeRpc(method, params = {}) {
 
         case 'readFileText':
             try {
+                if (isBlockedSensitiveFile(params.filePath)) return '';
                 return fs.readFileSync(params.filePath, 'utf-8');
             } catch {
                 return '';
@@ -427,6 +493,7 @@ async function handleWebBridgeRpc(method, params = {}) {
 
         case 'writeFileText':
             try {
+                if (isBlockedSensitiveFile(params.filePath)) return false;
                 fs.mkdirSync(path.dirname(params.filePath), { recursive: true });
                 fs.writeFileSync(params.filePath, String(params.content ?? ''), 'utf-8');
                 return true;
@@ -808,19 +875,21 @@ function createWebServer(options = {}) {
     });
 
     return http.createServer(async (req, res) => {
+        const activeToken = customToken || getConfiguredToken();
+        res._vkCorsOrigin = resolveCorsOrigin(req, activeToken);
+
         if (req.method === 'OPTIONS') {
-            res.writeHead(204, {
-                'Access-Control-Allow-Origin': '*',
+            const optHeaders = applyCorsHeader({
                 'Access-Control-Allow-Headers': 'Content-Type, Authorization',
                 'Access-Control-Allow-Methods': 'GET, HEAD, POST, PUT, DELETE, OPTIONS',
-            });
+            }, res);
+            res.writeHead(204, optHeaders);
             res.end();
             return;
         }
 
         const urlObj = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
         const pathname = decodeURIComponent(urlObj.pathname);
-        const activeToken = customToken || getConfiguredToken();
 
         if (pathname === '/api/health') {
             const uiInfo = resolveWebRoot(distDir, srcDir);
@@ -939,6 +1008,10 @@ function createWebServer(options = {}) {
                     : getUploadsDir();
                 fs.mkdirSync(targetDir, { recursive: true });
                 const destPath = path.join(targetDir, rawName);
+                if (isBlockedSensitiveFile(destPath)) {
+                    sendJson(res, 403, { ok: false, error: 'Writing sensitive configuration files is forbidden' });
+                    return;
+                }
                 const buf = await readRequestBuffer(req);
                 fs.writeFileSync(destPath, buf);
                 sendJson(res, 200, { ok: true, path: destPath, size: buf.length });
@@ -1017,6 +1090,9 @@ if (require.main === module) {
     server.listen(port, host, () => {
         console.log(`[VideoKit Web] Native Web UI running at http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}`);
         console.log(`[VideoKit Web] Data & uploads directory: ${defaultUserDataDir}`);
+        if ((host === '0.0.0.0' || host === '::') && !getConfiguredToken()) {
+            console.warn('[VideoKit Web] ⚠️ 安全提示：当前监听在公网/全网卡地址且未配置 VIDEOKIT_API_TOKEN，建议在公网或云端部署时设置强随机 Token。');
+        }
     });
 }
 

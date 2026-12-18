@@ -41,6 +41,7 @@ function getWysiwygWorkerScriptPaths() {
         'reels-xmas-canva-stickers.js',
         'reels-xmas-canva-frames.js',
         'reels-xmas-corner-pack.js',
+        'reels-story-stickers.js',
         'reels-intro-audio.js',
         'reels-xmas-ae-intros.js',
         'reels-overlay.js',
@@ -1973,18 +1974,31 @@ function registerLocalMediaProtocol() {
                 console.error('[local-media] Access blocked for invalid extension:', ext, 'path:', resolved);
                 return new Response('Access Denied', { status: 403 });
             }
-            const baseNameLower = path.basename(resolved).toLowerCase();
             const blockedBasenames = new Set([
                 'gladia_keys.json',
                 'gemini_keys.json',
                 'elevenlabs_settings.json',
                 'transcription_providers.json',
+                'ai_agent_settings.json',
+                'cloud_hub_settings.json',
+                'ai_director_memory.json',
+                'agent_memory_v2.json',
                 '.videokit-cache-config.json',
                 'settings.json',
                 '.env',
                 '.env.local',
+                '.env.development',
+                '.env.staging',
+                '.env.test',
                 '.env.production',
             ]);
+            let baseNameLower = path.basename(resolved).toLowerCase();
+            try {
+                const realBaseLower = path.basename(fs.realpathSync(resolved)).toLowerCase();
+                if (blockedBasenames.has(realBaseLower)) {
+                    baseNameLower = realBaseLower;
+                }
+            } catch (_) {}
             if (blockedBasenames.has(baseNameLower)) {
                 console.error('[local-media] Access blocked for sensitive file:', baseNameLower);
                 return new Response('Access Denied', { status: 403 });
@@ -2753,6 +2767,7 @@ app.whenReady().then(async () => {
             'reels-xmas-canva-stickers.js',
             'reels-xmas-canva-frames.js',
             'reels-xmas-corner-pack.js',
+            'reels-story-stickers.js',
             'reels-intro-audio.js',
             'reels-xmas-ae-intros.js',
             'reels-overlay.js',

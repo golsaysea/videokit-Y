@@ -4,7 +4,10 @@ const { assertTrustedRenderer } = require('./services/trustedRenderer');
  * 将所有前端 API 调用路由到对应的 Node.js 服务
  * 替代 Python Flask 后端的所有 HTTP 端点
  */
-const { ipcMain } = require('electron');
+let ipcMain = null;
+try {
+    ({ ipcMain } = require('electron') || {});
+} catch (_) {}
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -1084,6 +1087,7 @@ function writeWordSegmentsSidecar(srtPath, segments) {
  * 注册所有 IPC API 路由
  */
 function registerAPIHandlers() {
+    if (!ipcMain) return;
     // ==================== 通用 API 调用接口 ====================
     ipcMain.handle('api-call', async (event, endpoint, data) => {
         assertTrustedRenderer(event);
@@ -2068,11 +2072,12 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
                     const geminiRes = await new Promise((resolve, reject) => {
                         const req = https.request({
                             hostname: 'generativelanguage.googleapis.com',
-                            path: `/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+                            path: `/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`,
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
-                                'Content-Length': Buffer.byteLength(bodyStr)
+                                'Content-Length': Buffer.byteLength(bodyStr),
+                                'x-goog-api-key': String(apiKey || '')
                             },
                             timeout: 12000
                         }, (res) => {
@@ -4051,6 +4056,27 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
 
         case 'ai-agent/cancel':
             return require('./services/aiAgentEngine').cancelSession(data?.sessionId);
+
+        case 'agent-skills/list':
+            return { ok: true, skills: require('./services/agentSkills').listSkills() };
+
+        case 'agent-skills/save':
+            return { ok: true, skill: require('./services/agentSkills').saveSkill(data || {}) };
+
+        case 'agent-skills/delete':
+            return require('./services/agentSkills').deleteSkill(data?.id);
+
+        case 'agent-memory/summary':
+            return { ok: true, ...require('./services/agentMemory').queryRelevantMemory(data?.query || '') };
+
+        case 'agent-memory/add-rule':
+            return { ok: true, memory: require('./services/agentMemory').addPreferenceRule(data?.rule || '', data?.category || 'user_rule') };
+
+        case 'agent-memory/record-run':
+            return { ok: true, run: require('./services/agentMemory').startOrUpdateTaskRun(data || {}) };
+
+        case 'agent-evaluator/run':
+            return require('./services/agentEvaluator').evaluateAndHealTasksLocal(data?.tasks || [], data || {});
 
         case 'table-copilot/schema':
             return { ok: true, schema: tableCopilotService.BATCH_TABLE_PARAM_SCHEMA };

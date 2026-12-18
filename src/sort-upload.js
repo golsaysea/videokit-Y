@@ -957,7 +957,7 @@
           const card = document.createElement('div');
           card.draggable = true;
           card.style.cssText = 'position:relative;min-height:136px;padding:9px;border:2px solid #dbeafe;border-radius:10px;background:#fff;cursor:grab;box-sizing:border-box;display:flex;flex-direction:column;gap:7px;';
-          card.innerHTML = `<span style="position:absolute;top:7px;right:7px;width:25px;height:25px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#4285f4;color:#fff;font-size:12px;font-weight:700;">${index + 1}</span><span style="font-size:34px;line-height:44px;">📁</span><strong style="font-size:12px;color:#1f2937;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${folder.name}</strong><span style="font-size:10px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">☰ 拖拽调整</span>`;
+          card.innerHTML = `<span style="position:absolute;top:7px;right:7px;width:25px;height:25px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#4285f4;color:#fff;font-size:12px;font-weight:700;">${index + 1}</span><span style="font-size:34px;line-height:44px;">📁</span><strong style="font-size:12px;color:#1f2937;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(folder.name)}</strong><span style="font-size:10px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">☰ 拖拽调整</span>`;
           card.addEventListener('dragstart', event => { dragIndex = index; card.style.opacity = '.45'; event.dataTransfer.effectAllowed = 'move'; });
           card.addEventListener('dragend', () => { dragIndex = -1; card.style.opacity = ''; });
           card.addEventListener('dragover', event => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; });
@@ -4192,7 +4192,7 @@
         </div>
         <div class="su-modal-body" style="max-height:60vh;overflow-y:auto;">
           <p style="margin:0 0 8px;font-size:13px;color:#555;">
-            📁 <strong>${folderPath.split('/').pop()}</strong> — 共 ${allFiles.length} 个文件
+            📁 <strong>${esc(folderPath.split(/[\\/]/).pop() || folderPath)}</strong> — 共 ${allFiles.length} 个文件
           </p>
           <p style="margin:0 0 12px;font-size:12px;color:#888;">选择上传目标 (Drive 文件夹)：</p>
           <div style="display:flex;flex-direction:column;gap:6px;">
@@ -4201,8 +4201,8 @@
               const link = s.customLink || '';
               return `<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #e0e0e0;border-radius:8px;cursor:pointer;font-size:13px;transition:background .15s;" onmouseover="this.style.background='#f5f5f5'" onmouseout="this.style.background='#fff'">
                 <input type="radio" name="su-folder-upload-target" value="${i}" ${i === 0 ? 'checked' : ''} />
-                <span style="font-weight:600;">${name}</span>
-                <span style="color:#999;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px;">${link}</span>
+                <span style="font-weight:600;">${esc(name)}</span>
+                <span style="color:#999;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px;">${esc(link)}</span>
               </label>`;
             }).join('')}
           </div>

@@ -5,7 +5,6 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
-const { exec } = require('child_process');
 const archiver = require('archiver');
 
 // Explicitly inject main-process paths before utility imports the encoder.

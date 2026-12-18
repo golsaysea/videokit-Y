@@ -873,9 +873,10 @@
             drawer.style.cssText = 'position:absolute;left:14px;right:14px;bottom:48px;z-index:9600;display:none;flex-direction:column;max-height:46vh;background:rgba(10,16,32,0.96);border:1px solid rgba(56,189,248,0.55);border-radius:12px;box-shadow:0 -10px 40px rgba(0,0,0,0.65);backdrop-filter:blur(10px);color:#f1f5f9;overflow:hidden;';
             drawer.innerHTML = `
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;background:rgba(15,23,42,0.95);border-bottom:1px solid rgba(56,189,248,0.25);">
-                    <div style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:#7dd3fc;">
-                        <span>🤖 批量表格 AI 智能操盘手</span>
-                        <span style="font-size:10px;font-weight:600;padding:1px 7px;border-radius:999px;background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.4);color:#86efac;">精通全部40列 · 支持扫盘/混音/CSV/开场/小图标</span>
+                    <div style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:#7dd3fc;flex-wrap:wrap;">
+                        <span>🤖 批量表格 AI 操盘手</span>
+                        <span style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;background:rgba(245,158,11,0.2);border:1px solid rgba(251,191,36,0.45);color:#fde68a;">🚧 功能开发中 · 辅助批量调参</span>
+                        <span style="font-size:10px;font-weight:600;padding:1px 7px;border-radius:999px;background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.4);color:#86efac;">扫盘/混音/CSV/开场/小图标</span>
                     </div>
                     <div style="display:flex;align-items:center;gap:6px;">
                         <button type="button" id="rbt-copilot-clear-chat" style="padding:2px 8px;font-size:10.5px;border-radius:5px;border:1px solid rgba(148,163,184,0.3);background:rgba(255,255,255,0.06);color:#cbd5e1;cursor:pointer;">清空对话</button>
@@ -963,7 +964,7 @@
 
         slot.innerHTML = `
             <div id="rbt-copilot-bar" style="display:flex;align-items:center;gap:6px;width:100%;background:rgba(15,23,42,0.82);border:1px solid rgba(56,189,248,0.45);border-radius:8px;padding:3px 6px;box-sizing:border-box;">
-                <button type="button" id="rbt-copilot-toggle-btn" title="展开/收起批量表格 AI 智能操盘手对话面板" style="padding:3px 8px;border-radius:6px;border:1px solid rgba(56,189,248,0.5);background:linear-gradient(135deg,rgba(14,165,233,0.3),rgba(99,102,241,0.3));color:#e0f2fe;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;">🤖 AI管家</button>
+                <button type="button" id="rbt-copilot-toggle-btn" title="展开/收起批量表格 AI 辅助调参面板（功能开发中，已与右侧 AI 统一侧栏联动）" style="padding:3px 8px;border-radius:6px;border:1px solid rgba(56,189,248,0.5);background:linear-gradient(135deg,rgba(14,165,233,0.3),rgba(99,102,241,0.3));color:#e0f2fe;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;">🤖 AI管家 🧪</button>
                 <input type="text" id="rbt-copilot-input" value="${_esc(_state.draftInput)}" placeholder="🤖 输入指令、贴文案、或拖入 CSV / 音频与素材文件夹（例：随机加开场与小图标 / 音频在这 C:\\... 素材在这 D:\\...）" style="flex:1;min-width:140px;height:26px;background:rgba(2,6,23,0.55);border:1px solid rgba(148,163,184,0.25);border-radius:6px;color:#f8fafc;padding:0 9px;font-size:11.5px;outline:none;">
                 <button type="button" id="rbt-copilot-csv-btn" title="选择本地 .csv / .tsv / .txt 文案表自动识别列并匹配填表" style="padding:3px 7px;border-radius:6px;border:1px solid rgba(74,222,128,0.42);background:rgba(16,185,129,0.16);color:#86efac;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;">📊 CSV</button>
                 <button type="button" id="rbt-copilot-send-btn" style="padding:3px 10px;border-radius:6px;border:none;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;">发送</button>

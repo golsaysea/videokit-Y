@@ -118,6 +118,8 @@
 
         return {
             activeTabName: activeTab?.name || '默认标签',
+            projectName: bt?.projectName || activeTab?.name || 'project',
+            materialDir: activeTab?.materialDir || '',
             tabCount: Math.max(1, tabs.length),
             tabNames: tabs.map(tb => tb.name || '未命名').slice(0, 20),
             taskCount: tasks.length,
@@ -132,6 +134,10 @@
             hasIntroCount,
             aspectRatio,
             resolution: resVal,
+            quality: document.getElementById('reels-quality')?.value || 'low',
+            customBitrate: document.getElementById('reels-custom-bitrate')?.value || '',
+            fontsize: document.getElementById('reels-fontsize')?.value || '',
+            alignModel: document.getElementById('rbt-align-model')?.value || document.getElementById('reels-align-model')?.value || 'high_accuracy',
             styleScope,
             activeInspectorTab: root._reelsInspectorActiveTab || 'subtitle',
             cardPresetCount,
@@ -258,9 +264,31 @@
                 }
                 if (act.target === 'ai_director') {
                     root.openReelsAiDirectorModal?.();
-                    return { ok: true, label: '已打开「🤖 AI 制片导演」' };
+                    return { ok: true, label: '已打开「🎬 AI 制片导演墙」' };
+                }
+                if (act.target === 'agent_settings') {
+                    if (typeof root.AiAgentStudio?.openQuickSettingsModal === 'function') {
+                        root.AiAgentStudio.openQuickSettingsModal();
+                        return { ok: true, label: '已打开 AI 大模型快速配置' };
+                    }
+                    return { ok: false, label: '大模型配置弹窗尚未就绪' };
+                }
+                if (act.target === 'ai_agent_studio') {
+                    if (typeof root.AiAgentStudio?.setMode === 'function') {
+                        root.AiAgentStudio.setMode('agent', { persist: false });
+                        return { ok: true, label: '已展开全屏 AI Agent 工作室视图' };
+                    }
+                    return { ok: false, label: 'AI Agent 工作室尚未就绪' };
                 }
                 return { ok: false, label: `未知界面目标 ${act.target}` };
+            }
+
+            case 'set_quality': {
+                if (act.quality && _triggerDomValue('reels-quality', act.quality)) {
+                    try { root.reelsUpdateCustomBitrateUI?.(); } catch (_) {}
+                    return { ok: true, label: `已切换导出画质为 ${act.quality}` };
+                }
+                return { ok: false, label: '未找到画质选择控件' };
             }
 
             case 'add_overlay': {
@@ -372,7 +400,34 @@
                     const f = list.filter(x => x.category === act.category);
                     if (f.length) pool = f;
                 }
-                const picked = pool[Math.floor(Math.random() * pool.length)];
+                let picked = null;
+                if (act.mode !== 'random' && act.query) {
+                    const q = String(act.query).toLowerCase();
+                    if (/兔子|小兔|6.*7|把6改成7/.test(q)) {
+                        picked = pool.find(x => x.id === 'story_rabbit_swap_67') || pool.find(x => x.id === 'story_rabbit_paint_67');
+                    } else if (/小鹿.*撞.*树|撞圣诞树|亮灯/.test(q)) {
+                        picked = pool.find(x => x.id === 'story_deer_bump_tree_lights');
+                    } else if (/手|捧|托/.test(q)) {
+                        picked = pool.find(x => x.id === 'story_fb_hands_cradle_2027');
+                    } else if (/11:11|星期五|1月1日|friday/i.test(q)) {
+                        picked = pool.find(x => x.id === 'story_fb_jan1_1111_calendar');
+                    } else if (/算式|2\+0\+2\+7/.test(q)) {
+                        picked = pool.find(x => x.id === 'story_fb_math_2027_11');
+                    } else if (/日历|日期|翻页|1845816586504454/.test(q)) {
+                        picked = pool.find(x => x.id === 'story_fb_calendar_flip_2027') || pool.find(x => x.id === 'story_fb_jan1_1111_calendar');
+                    } else if (/烟囱|雪屋/.test(q)) {
+                        picked = pool.find(x => x.id === 'story_santa_chimney_lights');
+                    }
+                    if (!picked) {
+                        picked = pool.find(x => {
+                            const hay = `${x.id} ${x.label || ''} ${x.keywords || ''}`.toLowerCase();
+                            return hay.includes(q) || q.split(/[\s，,。]+/).some(tok => tok.length >= 2 && hay.includes(tok));
+                        }) || null;
+                    }
+                }
+                if (!picked) {
+                    picked = pool[Math.floor(Math.random() * pool.length)];
+                }
                 if (picked && state.stickerPanel?.addOrApplySticker) {
                     state.stickerPanel.addOrApplySticker(picked.id);
                     return { ok: true, label: `已添加贴纸「${picked.label || picked.id}」` };
@@ -693,17 +748,17 @@
             aside.className = 'rwc-sidebar';
             aside.style.display = 'none';
             aside.style.width = `${this._width}px`;
-            aside.setAttribute('aria-label', '批量 Reels AI 智能对话助手');
+            aside.setAttribute('aria-label', 'AI 统一侧边栏调参助手（功能开发中）');
 
             aside.innerHTML = `
                 <div class="rwc-resize-bar" id="rwc-resize-bar" title="拖拽调节 AI 助手侧栏宽度"></div>
                 <div class="rwc-shell">
                     <header class="rwc-header">
                         <div class="rwc-header-main">
-                            <span class="rwc-logo">✨</span>
+                            <span class="rwc-logo">🤖</span>
                             <div class="rwc-title-col">
-                                <div class="rwc-title">批量 Reels AI 助手</div>
-                                <div class="rwc-subtitle" id="rwc-context-pill">就绪 · 实时感知工作区</div>
+                                <div class="rwc-title">AI 统合助手 <span class="rwc-dev-pill">🧪 功能开发中</span></div>
+                                <div class="rwc-subtitle" id="rwc-context-pill">就绪 · 侧边栏调参 / 导演 / CLI</div>
                             </div>
                         </div>
                         <div class="rwc-header-actions">
@@ -713,6 +768,24 @@
                         </div>
                     </header>
 
+                    <div class="rwc-dev-banner">
+                        <div class="rwc-dev-banner-title">🚧 功能开发中 · 技术难度高，研究周期长</div>
+                        <div class="rwc-dev-banner-sub">已合并 <b>AI Agent · AI 导演 · Reels 助手 · CLI</b>，目前推荐作为<b>侧边栏辅助调参</b>工具使用。</div>
+                        <div class="rwc-privacy-bar" id="rwc-privacy-banner">
+                            <span id="rwc-privacy-text">🔒 纯本地隐私保护：默认仅用本机规则/Ollama，电脑路径绝不上传外网 API</span>
+                            <button type="button" id="rwc-privacy-toggle" class="rwc-privacy-toggle" title="切换纯本地防外传与脱敏云端模式">仅本机 🔒</button>
+                        </div>
+                    </div>
+
+                    <div class="rwc-tool-strip">
+                        <button type="button" id="rwc-director-btn" class="rwc-strip-btn" title="打开 20 宫格 AI 制片导演与看图模仿">🎬 导演墙</button>
+                        <button type="button" id="rwc-cli-btn" class="rwc-strip-btn" title="结合当前调参生成可复制的 videokit-cli 命令">⌨️ CLI命令</button>
+                        <button type="button" id="rwc-skills-btn" class="rwc-strip-btn" title="查看本地 Skills 专业规范库（纯本地 Markdown，不上传）">📚 技能库</button>
+                        <button type="button" id="rwc-memory-btn" class="rwc-strip-btn" title="查看本地持久化记忆与待续跑任务账本">🧠 记忆本</button>
+                        <button type="button" id="rwc-eval-btn" class="rwc-strip-btn" title="运行纯本地 5 项质检与自愈反馈闭环（0 API 消耗）">✅ 本地自检</button>
+                        <button type="button" id="rwc-agent-cfg-btn" class="rwc-strip-btn" title="配置本地 Ollama / 隐私防外传与语音接口">⚙️ 模型/隐私</button>
+                    </div>
+
                     <div class="rwc-messages" id="rwc-messages"></div>
 
                     <div class="rwc-drop-mask" id="rwc-drop-mask">
@@ -721,11 +794,12 @@
 
                     <footer class="rwc-composer">
                         <div class="rwc-attachments" id="rwc-attachments" style="display:none;"></div>
-                        <textarea id="rwc-input" class="rwc-input" rows="2" placeholder="像跟我聊天一样说需求：换奶油小话卡片、加圣诞边框、Ctrl+V 贴截图模仿、拖入文件夹建表... (Enter发送 / Shift+Enter换行)"></textarea>
+                        <textarea id="rwc-input" class="rwc-input" rows="2" placeholder="发一句话辅助调参：改字号/画幅/边框/配乐、生成 CLI 命令、Ctrl+V 贴截图或拖文件夹... (Enter发送)"></textarea>
                         <div class="rwc-composer-bar">
                             <div class="rwc-composer-tools">
                                 <button type="button" id="rwc-attach-img-btn" class="rwc-tool-btn" title="上传参考截图，AI 自动提炼爆款配色与排版">🖼️ 参考图</button>
                                 <button type="button" id="rwc-attach-path-btn" class="rwc-tool-btn" title="选择本地文件夹或 CSV 文件路径发给 AI 建表">📁 选路径</button>
+                                <button type="button" id="rwc-mic-btn" class="rwc-tool-btn rwc-mic-btn" title="点击开始麦克风语音输入，再点结束识别">🎙️ 说话</button>
                                 <input type="file" id="rwc-img-file-input" accept="image/*" style="display:none;">
                             </div>
                             <button type="button" id="rwc-send-btn" class="rwc-send-btn">发送 ↵</button>
@@ -760,6 +834,39 @@
             });
             r.querySelector('#rwc-diagnose-btn')?.addEventListener('click', () => {
                 this.sendMessage('先帮我体检一下当前工程');
+            });
+            r.querySelector('#rwc-director-btn')?.addEventListener('click', () => {
+                if (typeof root.openReelsAiDirectorModal === 'function') {
+                    root.openReelsAiDirectorModal();
+                } else {
+                    this.sendMessage('打开 AI 制片导演');
+                }
+            });
+            r.querySelector('#rwc-cli-btn')?.addEventListener('click', () => {
+                this.generateCli();
+            });
+            r.querySelector('#rwc-privacy-toggle')?.addEventListener('click', () => {
+                this._togglePrivacyMode();
+            });
+            r.querySelector('#rwc-skills-btn')?.addEventListener('click', () => {
+                this.inspectLocalSkills();
+            });
+            r.querySelector('#rwc-memory-btn')?.addEventListener('click', () => {
+                this.inspectLocalMemory();
+            });
+            r.querySelector('#rwc-eval-btn')?.addEventListener('click', () => {
+                this.runLocalEvaluator();
+            });
+            r.querySelector('#rwc-agent-cfg-btn')?.addEventListener('click', () => {
+                if (typeof root.AiAgentStudio?.openQuickSettingsModal === 'function') {
+                    root.AiAgentStudio.openQuickSettingsModal();
+                } else {
+                    this.sendMessage('打开大模型配置');
+                }
+            });
+            this._refreshPrivacyStatus();
+            r.querySelector('#rwc-mic-btn')?.addEventListener('click', () => {
+                this._toggleVoiceInput();
             });
 
             const inputEl = r.querySelector('#rwc-input');
@@ -948,6 +1055,78 @@
         _syncToggleButton() {
             const btn = document.getElementById('reels-workspace-copilot-toggle-btn');
             if (btn) btn.classList.toggle('is-active', this._isOpen);
+            const topAgentBtn = document.getElementById('vk-mode-btn-agent');
+            if (topAgentBtn) topAgentBtn.classList.toggle('is-active', this._isOpen);
+        }
+
+        async _toggleVoiceInput() {
+            const micBtn = this._root?.querySelector('#rwc-mic-btn');
+            const inputEl = this._root?.querySelector('#rwc-input');
+            if (this._micRecorder && this._micRecorder.state === 'recording') {
+                try { this._micRecorder.stop(); } catch (_) {}
+                return;
+            }
+            if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+                root.showToast?.('当前环境不支持麦克风录音输入', 'warning');
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const chunks = [];
+                const recorder = new MediaRecorder(stream);
+                this._micRecorder = recorder;
+                if (micBtn) { micBtn.classList.add('is-recording'); micBtn.textContent = '⏹️ 停止'; }
+                recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+                recorder.onstop = async () => {
+                    stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+                    this._micRecorder = null;
+                    if (micBtn) { micBtn.classList.remove('is-recording'); micBtn.textContent = '🎙️ 说话'; }
+                    const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+                    if (blob.size < 128) return;
+                    try {
+                        if (micBtn) micBtn.textContent = '⏳ 识别中';
+                        let res;
+                        if (typeof root.electronAPI?.apiUpload === 'function') {
+                            res = await root.electronAPI.apiUpload('ai-agent/transcribe-voice', await blob.arrayBuffer(), 'sidebar-voice.webm', { language: 'auto', mimeType: blob.type || 'audio/webm' });
+                        } else if (typeof root.apiFetch === 'function') {
+                            const fd = new FormData();
+                            fd.append('file', blob, 'sidebar-voice.webm');
+                            fd.append('language', 'auto');
+                            const r = await root.apiFetch('ai-agent/transcribe-voice', { method: 'POST', body: fd });
+                            res = await r.json();
+                        }
+                        const txt = String(res?.text || res?.transcript || '').trim();
+                        if (txt && inputEl) {
+                            inputEl.value = inputEl.value ? `${inputEl.value} ${txt}` : txt;
+                            inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+                            inputEl.focus();
+                        }
+                    } catch (err) {
+                        root.showToast?.(`语音识别失败：${err?.message || err}`, 'error');
+                    } finally {
+                        if (micBtn) micBtn.textContent = '🎙️ 说话';
+                    }
+                };
+                recorder.start();
+            } catch (err) {
+                if (micBtn) { micBtn.classList.remove('is-recording'); micBtn.textContent = '🎙️ 说话'; }
+                root.showToast?.(`无法访问麦克风：${err?.message || err}`, 'warning');
+            }
+        }
+
+        generateCli() {
+            if (!this._isOpen) this.open();
+            return this.sendMessage('结合当前参数生成 videokit-cli 命令');
+        }
+
+        toggleUnified() {
+            const batchTabBtn = document.querySelector?.('.tabs .tab[data-tab="batch-reels"]');
+            const isBatchActive = batchTabBtn?.classList?.contains?.('active');
+            if (!isBatchActive && batchTabBtn && typeof batchTabBtn.click === 'function') {
+                batchTabBtn.click();
+                return this.open();
+            }
+            return this.toggle();
         }
 
         open() {
@@ -998,19 +1177,20 @@
             if (this._messages.length === 0) {
                 box.innerHTML = `
                     <div class="rwc-welcome">
-                        <div class="rwc-welcome-title">👋 像跟我聊天一样操作批量 Reels</div>
+                        <div class="rwc-welcome-title">🤖 AI 统一侧边栏 · 辅助调参（研发中）</div>
                         <div class="rwc-welcome-desc">
-                            实时读懂当前标签与全部参数。<b>低风险换样式/调字号/加边框</b>直接生效并配 <b>↩️ 一键撤销</b>；<b>清空/删除/跨全标签/导出</b>先给方案卡确认。
+                            已合并 <b>AI Agent · AI 导演 · Reels 助手 · CLI 联动</b>。<br>
+                            当前优先帮助您在侧边栏用对话调好字幕、卡片、边框、音乐、画幅与导出参数，并生成可复制的 <code>videokit-cli</code> 批跑命令。
                         </div>
                         <div class="rwc-starter-grid">
-                            <button type="button" class="rwc-starter-btn" data-prompt="先帮我体检一下当前工程">🩺 体检当前工程</button>
+                            <button type="button" class="rwc-starter-btn" data-prompt="把 T 字幕字号调到 56，配乐音量 20%，背景原声静音">🎛️ 调字号/音量</button>
+                            <button type="button" class="rwc-starter-btn" data-prompt="生成当前参数的 CLI 命令">⌨️ 生成 CLI 命令</button>
                             <button type="button" class="rwc-starter-btn" data-prompt="换成奶油小话卡片">💬 换奶油小话卡片</button>
                             <button type="button" class="rwc-starter-btn" data-prompt="加上圣诞纯净静态边框不要粒子">🎄 圣诞纯净边框</button>
-                            <button type="button" class="rwc-starter-btn" data-prompt="无语音时长统一设为 10 秒循环，背景原声静音">⏱️ 10秒循环+静音</button>
-                            <button type="button" class="rwc-starter-btn" data-prompt="打开卡片与小话大图库">🃏 打开卡片大图库</button>
-                            <button type="button" class="rwc-starter-btn" data-prompt="随机分配圣诞开场效果和小图标">🎬 随机圣诞开场</button>
+                            <button type="button" class="rwc-starter-btn" data-prompt="先帮我体检一下当前工程">🩺 体检当前工程</button>
+                            <button type="button" class="rwc-starter-btn" data-prompt="打开 AI 制片导演">🎬 20宫格导演墙</button>
                         </div>
-                        <div class="rwc-welcome-tip">💡 也可以直接 <b>Ctrl+V 粘贴爆款截图</b> 让我模仿风格，或把 <b>素材/音频文件夹</b> 拖进来建表！</div>
+                        <div class="rwc-welcome-tip">💡 支持 <b>Ctrl+V 贴截图</b>反推参数、拖入素材文件夹/CSV、或点击下方 <b>🎙️ 说话</b> 语音调参；高风险操作会先弹窗确认。</div>
                     </div>
                 `;
                 box.querySelectorAll('.rwc-starter-btn').forEach(btn => {
@@ -1062,6 +1242,36 @@
                         badge.className = 'rwc-exec-cancelled';
                         badge.textContent = '已取消该高风险方案，未改动工程。';
                         bubble.appendChild(badge);
+                    }
+
+                    // 1b. CLI 联动命令卡（一键复制）
+                    if (Array.isArray(m.cliCommands) && m.cliCommands.length > 0) {
+                        const cliCard = document.createElement('div');
+                        cliCard.className = 'rwc-cli-card';
+                        cliCard.innerHTML = m.cliCommands.map((item, idx) => `
+                            <div class="rwc-cli-item">
+                                <div class="rwc-cli-row">
+                                    <span class="rwc-cli-label">${_escHtml(item.label || `CLI 命令 ${idx + 1}`)}</span>
+                                    <button type="button" class="rwc-cli-copy-btn" data-cli-idx="${idx}">📋 复制</button>
+                                </div>
+                                <code class="rwc-cli-code">${_escHtml(item.cmd || '')}</code>
+                            </div>
+                        `).join('');
+                        cliCard.querySelectorAll('.rwc-cli-copy-btn').forEach(btn => {
+                            btn.addEventListener('click', async () => {
+                                const cIdx = parseInt(btn.dataset.cliIdx, 10);
+                                const cmdText = m.cliCommands?.[cIdx]?.cmd || '';
+                                if (!cmdText) return;
+                                try {
+                                    await navigator.clipboard.writeText(cmdText);
+                                    btn.textContent = '✅ 已复制';
+                                    setTimeout(() => { btn.textContent = '📋 复制'; }, 1600);
+                                } catch (_) {
+                                    root.showToast?.(cmdText, 'info', 4000);
+                                }
+                            });
+                        });
+                        bubble.appendChild(cliCard);
                     }
 
                     // 2. 已执行结果清单 + 一键撤销
@@ -1199,6 +1409,7 @@
                     text: String(data.reply || '已完成处理。'),
                     summarySteps: Array.isArray(data.summarySteps) ? data.summarySteps : [],
                     actions: Array.isArray(data.actions) ? data.actions : [],
+                    cliCommands: Array.isArray(data.cliCommands) ? data.cliCommands : [],
                     riskLevel: data.riskLevel || 'none',
                     requiresConfirm: Boolean(data.requiresConfirm),
                     confirmSummary: String(data.confirmSummary || ''),
@@ -1235,6 +1446,112 @@
                 if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = '发送 ↵'; }
                 this._renderMessages();
             }
+        }
+
+        async _refreshPrivacyStatus() {
+            const bar = this._root?.querySelector('#rwc-privacy-banner');
+            const textEl = this._root?.querySelector('#rwc-privacy-text');
+            const btn = this._root?.querySelector('#rwc-privacy-toggle');
+            if (!bar || !textEl || !btn) return;
+            try {
+                const cfg = await root.electronAPI?.apiCall?.('settings/ai-agent', { _method: 'GET' });
+                const isStrict = !cfg || cfg.privacyMode !== 'cloud_redacted';
+                this._privacyMode = isStrict ? 'local_strict' : 'cloud_redacted';
+                bar.classList.toggle('is-cloud', !isStrict);
+                textEl.textContent = isStrict
+                    ? '🔒 纯本地隐私保护：默认仅用本机规则/Ollama，电脑路径绝不上传外网 API'
+                    : '🛡️ 脱敏云端模式：已自动隐去电脑盘符路径、用户名与内网 IP';
+                btn.textContent = isStrict ? '仅本机 🔒' : '脱敏云端 🛡️';
+            } catch (_) {}
+        }
+
+        async _togglePrivacyMode() {
+            const nextMode = this._privacyMode === 'cloud_redacted' ? 'local_strict' : 'cloud_redacted';
+            try {
+                await root.electronAPI?.apiCall?.('settings/ai-agent', { privacyMode: nextMode });
+                await this._refreshPrivacyStatus();
+                try { await root.AiAgentStudio?.syncSettingsFromServer?.(); } catch (_) {}
+                this._messages.push({
+                    id: `m_${Date.now()}_priv`,
+                    role: 'assistant',
+                    text: nextMode === 'local_strict'
+                        ? '🔒 **已锁定为「纯本地隐私模式」**\n所有目录路径、工程内容与对话仅在本机规则引擎或本地 Ollama 处理，严禁发送至外网 API。'
+                        : '🛡️ **已切换为「脱敏云端模式」**\n请求外网 API 前会自动将本地盘符路径、电脑用户名与内网 IP 替换为匿名代号，并在本机还原。',
+                });
+                this._renderMessages();
+            } catch (err) {
+                root.showToast?.(`隐私策略切换失败: ${err?.message || err}`, 'warning');
+            }
+        }
+
+        async inspectLocalSkills() {
+            if (!this._isOpen) this.open();
+            try {
+                const res = await root.electronAPI?.apiCall?.('agent-skills/list', { _method: 'POST' });
+                const skills = Array.isArray(res?.skills) ? res.skills : [];
+                const lines = skills.map(s => `- **${s.name}** (\`${s.id}\`)：触发词 \`${(s.triggers || []).slice(0, 4).join(', ')}\`\n  ${s.goal}`);
+                this._messages.push({
+                    id: `m_${Date.now()}_sk`,
+                    role: 'assistant',
+                    text: `📚 **本地专业技能库 (${skills.length} 个 Skill，全部存放在本机硬盘)**\n\n${lines.join('\n') || '暂无自定义 Skill'}\n\n💡 在对话中只需说对应主题词（如“圣诞 2027”、“祷告”、“本地隐私”），AI 会自动挂载对应规范执行。`,
+                });
+            } catch (err) {
+                this._messages.push({ id: `m_${Date.now()}_ske`, role: 'assistant', text: `⚠️ 读取技能库失败: ${err?.message || err}` });
+            }
+            this._renderMessages();
+        }
+
+        async inspectLocalMemory() {
+            if (!this._isOpen) this.open();
+            try {
+                const res = await root.electronAPI?.apiCall?.('agent-memory/summary', { query: '' });
+                const rulesTxt = (res?.rules || []).map(r => `- ${r.text}`).join('\n') || '- 暂无额外长期规则（默认严格保护电脑隐私）';
+                const lessonsTxt = (res?.lessons || []).map(l => `- ${l.pattern} → **${l.fixApplied}**（${l.count || 1}次）`).join('\n') || '- 尚无待沉淀的质检自愈经验，点击「✅ 本地自检」后会自动累积';
+                const runsTxt = (res?.pendingRuns || []).map(r => `- \`${r.runId}\` ${r.goal}（完成 ${r.completedItems?.length || 0}/${r.totalCount || 0}，异常 ${r.failedItems?.length || 0}）`).join('\n') || '- 当前无中断未完任务';
+                this._messages.push({
+                    id: `m_${Date.now()}_mem`,
+                    role: 'assistant',
+                    text: `🧠 **本地持久化记忆与任务账本**（隐私策略：\`${res?.privacyMode || 'local_strict'}\`）\n\n**长期规则（${res?.rulesCount || 0}）**\n${rulesTxt}\n\n**自愈避坑经验（${res?.lessonsCount || 0}）**\n${lessonsTxt}\n\n**任务状态账本（累计 ${res?.runsCount || 0} 批）**\n${runsTxt}`,
+                });
+            } catch (err) {
+                this._messages.push({ id: `m_${Date.now()}_meme`, role: 'assistant', text: `⚠️ 读取本地记忆库失败: ${err?.message || err}` });
+            }
+            this._renderMessages();
+        }
+
+        async runLocalEvaluator() {
+            if (!this._isOpen) this.open();
+            const tasks = Array.isArray(root._reelsState?.tasks) ? root._reelsState.tasks : [];
+            if (!tasks.length) {
+                this._messages.push({ id: `m_${Date.now()}_ev0`, role: 'assistant', text: '✅ 当前批量队列还没有任务，先添加素材后再运行「本地自检闭环」。' });
+                this._renderMessages();
+                return;
+            }
+            try {
+                const res = await root.electronAPI?.apiCall?.('agent-evaluator/run', {
+                    tasks,
+                    maxLoops: 2,
+                    goal: `侧边栏纯本地质检 (${tasks.length} 条)`,
+                });
+                if (Array.isArray(res?.tasks) && root._reelsState?.tasks) {
+                    root._reelsState.tasks.forEach((orig, idx) => {
+                        if (res.tasks[idx] && orig) Object.assign(orig, res.tasks[idx]);
+                    });
+                    try { root._reelsState?.overlayPanel?.refresh?.(); } catch (_) {}
+                    try { root.renderBatchTable?.(); } catch (_) {}
+                    try { root.reelsRequestPreviewRender?.(); } catch (_) {}
+                }
+                const fixes = (res?.loops || []).flatMap(lp => lp.fixes || []);
+                const fixLines = fixes.slice(0, 8).map(f => `- #${f.index} ${f.title}：${f.fix}`).join('\n');
+                this._messages.push({
+                    id: `m_${Date.now()}_ev1`,
+                    role: 'assistant',
+                    text: `✅ **纯本地 5 项质检与自愈闭环完成（0 外网 API 调用）**\n- 质检均分：**${res?.avgScore ?? 100} 分**\n- 通过：**${res?.passedCount ?? 0}** / 待补素材：**${res?.failedCount ?? 0}**\n- 本次自愈修正：**${fixes.length}** 处（已写入本地经验记忆）${fixLines ? `\n\n${fixLines}` : ''}`,
+                });
+            } catch (err) {
+                this._messages.push({ id: `m_${Date.now()}_eve`, role: 'assistant', text: `⚠️ 本地质检失败: ${err?.message || err}` });
+            }
+            this._renderMessages();
         }
     }
 

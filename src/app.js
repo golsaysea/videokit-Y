@@ -16682,10 +16682,11 @@ function displayUrlThumbnailResults(result) {
             gridEl.innerHTML += `
                 <div style="border-radius:8px; overflow:hidden; background:var(--bg-tertiary);
                     border:1px solid var(--border-color); cursor:pointer;"
-                    onclick="window.electronAPI?.showItemInFolder?.('${r.output.replace(/'/g, "\\'")}')">
-                    ${imgSrc ? `<img src="${imgSrc}" style="width:100%; aspect-ratio:16/9; object-fit:cover; display:block;" onerror="this.style.display='none'">` : ''}
+                    data-output-path="${escapeHtml(r.output)}"
+                    onclick="window.electronAPI?.showItemInFolder?.(this.dataset.outputPath)">
+                    ${imgSrc ? `<img src="${escapeHtml(imgSrc)}" style="width:100%; aspect-ratio:16/9; object-fit:cover; display:block;" onerror="this.style.display='none'">` : ''}
                     <div style="padding:6px 8px; font-size:11px; color:var(--text-secondary); overflow:hidden;
-                        text-overflow:ellipsis; white-space:nowrap; title="${escapeHtml(fileName)}">${escapeHtml(fileName)}</div>
+                        text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(fileName)}">${escapeHtml(fileName)}</div>
                 </div>`;
         }
     }
@@ -16716,9 +16717,9 @@ function displayThumbnailResults(result) {
             </div>
             <div style="flex: 1; text-align: right;">
                 <span style="font-size: 12px; color: var(--text-muted);">输出目录:</span>
-                <a href="#" onclick="openFolderPath('${escapedDir}'); return false;"
+                <a href="#" data-folder-path="${escapeHtml(result.output_dir || '')}" onclick="openFolderPath(this.dataset.folderPath); return false;"
                    style="font-size: 12px; color: var(--accent); text-decoration: none; word-break: break-all;">
-                    ${result.output_dir}
+                    ${escapeHtml(result.output_dir || '')}
                 </a>
             </div>
         </div>
@@ -16909,9 +16910,9 @@ function displayClassifyResults(result) {
             </div>` : ''}
             <div style="flex: 1; text-align: right;">
                 <span style="font-size: 12px; color: var(--text-muted);">阈值: ${result.threshold} | 输出:</span>
-                <a href="#" onclick="openFolderPath('${escapedDir}'); return false;"
+                <a href="#" data-folder-path="${escapeHtml(result.output_dir || '')}" onclick="openFolderPath(this.dataset.folderPath); return false;"
                    style="font-size: 12px; color: var(--accent); text-decoration: none; word-break: break-all;">
-                    ${result.output_dir}
+                    ${escapeHtml(result.output_dir || '')}
                 </a>
             </div>
         </div>
@@ -16928,7 +16929,7 @@ function displayClassifyResults(result) {
             const header = document.createElement('div');
             header.style.cssText = 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;';
             header.innerHTML = `
-                <span style="font-weight: 500; color: var(--text-primary);">📁 ${group.folder}</span>
+                <span style="font-weight: 500; color: var(--text-primary);">📁 ${escapeHtml(group.folder)}</span>
                 <span style="font-size: 12px; color: var(--text-muted); background: rgba(255,255,255,0.08); padding: 2px 8px; border-radius: 10px;">${group.count} 个文件</span>
             `;
             card.appendChild(header);
@@ -17027,8 +17028,8 @@ async function checkLipSyncEnv() {
         } else {
             statusEl.textContent = `❌ 环境未就绪`;
             statusEl.style.color = '#f87171';
-            detailEl.innerHTML = `<div>错误: ${result.error || '未知'}</div>
-                <div>Python: ${result.python_path || '?'}</div>
+            detailEl.innerHTML = `<div>错误: ${escapeHtml(result.error || '未知')}</div>
+                <div>Python: ${escapeHtml(result.python_path || '?')}</div>
                 <div style="margin-top:6px;color:#ffcc44;">
                     请安装: pip3 install torch torchvision opencv-python librosa scipy face-alignment
                 </div>`;

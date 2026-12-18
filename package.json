@@ -1,6 +1,6 @@
 {
   "name": "videokit",
-  "version": "4.7.31-beta",
+  "version": "4.8.0",
   "description": "视频工具包-批量：音频生成-reels视频制作-多媒体转换",
   "author": {
     "name": "TimCode",
@@ -78,6 +78,7 @@
       "src/reels-xmas-canva-stickers.js",
       "src/reels-xmas-canva-frames.js",
       "src/reels-xmas-corner-pack.js",
+      "src/reels-story-stickers.js",
       "src/reels-intro-audio.js",
       "src/reels-xmas-ae-intros.js",
       "src/reels-dev-batch-planner.js",
@@ -106,7 +107,13 @@
             "!elevenlabs_settings.json",
             "!gladia_keys.json",
             "!gemini_keys.json",
-            "!transcription_providers.json"
+            "!transcription_providers.json",
+            "!ai_agent_settings.json",
+            "!cloud_hub_settings.json",
+            "!ai_director_memory.json",
+            "!agent_memory_v2.json",
+            "!.env",
+            "!.env.*"
           ]
         },
         {
@@ -156,7 +163,13 @@
             "!elevenlabs_settings.json",
             "!gladia_keys.json",
             "!gemini_keys.json",
-            "!transcription_providers.json"
+            "!transcription_providers.json",
+            "!ai_agent_settings.json",
+            "!cloud_hub_settings.json",
+            "!ai_director_memory.json",
+            "!agent_memory_v2.json",
+            "!.env",
+            "!.env.*"
           ]
         },
         {
@@ -207,7 +220,13 @@
             "!elevenlabs_settings.json",
             "!gladia_keys.json",
             "!gemini_keys.json",
-            "!transcription_providers.json"
+            "!transcription_providers.json",
+            "!ai_agent_settings.json",
+            "!cloud_hub_settings.json",
+            "!ai_director_memory.json",
+            "!agent_memory_v2.json",
+            "!.env",
+            "!.env.*"
           ]
         },
         {

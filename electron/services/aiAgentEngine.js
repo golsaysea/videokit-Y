@@ -1,8 +1,12 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { loadAiAgentConfig, getAiAgentPublicSummary, redactSecrets } = require('./aiAgentSettings');
-const { resolveRuntimeLlmConfig, generateAgentTurn } = require('./aiAgentLlm');
+const { loadAiAgentConfig, getAiAgentPublicSummary, redactSecrets, PRIVACY_MODES } = require('./aiAgentSettings');
+const { resolveRuntimeLlmConfig, generateAgentTurn, probeLocalOllama } = require('./aiAgentLlm');
+const { isLoopbackUrl, createPathRedactionSession } = require('./aiPrivacyGuard');
+const agentSkills = require('./agentSkills');
+const agentMemory = require('./agentMemory');
+const agentEvaluator = require('./agentEvaluator');
 
 const SESSION_TTL_MS = 30 * 60 * 1000;
 const MAX_SESSIONS = 24;
@@ -259,6 +263,48 @@ const AGENT_TOOLS = [
             required: ['action'],
         },
     },
+    {
+        name: 'manage_agent_skills',
+        description: '读取、匹配或新增本地 Markdown 专业技能规范 (Skills，如 圣诞2027规范、天堂主题规范、本地隐私规范)，全部纯本地存储。',
+        parameters: {
+            type: 'object',
+            properties: {
+                mode: { type: 'string', enum: ['list', 'match', 'save'] },
+                query: { type: 'string', description: 'match 模式时用于匹配当前任务主题的关键词' },
+                name: { type: 'string', description: 'save 模式时的 Skill 名称' },
+                triggers: { type: 'string', description: 'save 模式时的触发关键词（逗号分隔）' },
+                goal: { type: 'string', description: 'save 模式时的任务目标与要求' },
+                steps: { type: 'string', description: 'save 模式时的执行步骤（多行）' },
+            },
+            required: ['mode'],
+        },
+    },
+    {
+        name: 'manage_agent_memory',
+        description: '读写 VideoKit 本地持久化记忆与任务账本（长期偏好规则、历史自愈经验、中断待重跑任务列表），绝不传云端。',
+        parameters: {
+            type: 'object',
+            properties: {
+                mode: { type: 'string', enum: ['query', 'add_rule', 'record_lesson'] },
+                query: { type: 'string', description: '查询相关记忆的关键词' },
+                rule: { type: 'string', description: 'add_rule 时要记住的长期创作或隐私规则' },
+                pattern: { type: 'string', description: 'record_lesson 时的问题特征' },
+                fixApplied: { type: 'string', description: 'record_lesson 时的解决策略' },
+            },
+            required: ['mode'],
+        },
+    },
+    {
+        name: 'evaluate_batch_quality',
+        description: '运行纯本地 5 项质量评估与自愈反馈闭环（亮景防撞色护底、安全区适配、短素材循环补齐，并把新学到的经验自动写入本地记忆）。',
+        parameters: {
+            type: 'object',
+            properties: {
+                maxLoops: { type: 'number', description: '自愈重检轮数 1-3，默认 2' },
+                goal: { type: 'string', description: '本批次目标描述' },
+            },
+        },
+    },
 ];
 
 const CLIENT_TOOLS = new Set([
@@ -312,14 +358,22 @@ function describeToolCall(toolCall) {
         case 'list_or_generate_tts': return a.mode === 'synthesize' ? '🗣️ 合成配音音频' : '🎙️ 查询可用语音音色';
         case 'analyze_or_download_video': return a.mode === 'download' ? `⬇️ 下载视频：${a.url || ''}` : `🔗 解析视频链接：${a.url || ''}`;
         case 'run_project_action': return `⚡ 执行工程操作（${a.action || ''}）`;
+        case 'manage_agent_skills': return `📚 查询/管理本地技能库（${a.mode || 'list'}）`;
+        case 'manage_agent_memory': return `🧠 读取/更新本地记忆库（${a.mode || 'query'}）`;
+        case 'evaluate_batch_quality': return '✅ 执行本地质检自愈闭环';
         default: return `🛠️ ${name}`;
     }
 }
 
-function buildSystemPrompt(snapshot = {}, config = {}) {
+function buildSystemPrompt(snapshot = {}, config = {}, extra = {}) {
     const activeTab = snapshot?.activeTab || 'batch-reels';
     const taskCount = Number(snapshot?.taskCount || 0);
     const activeTitle = snapshot?.activeTask?.title || '（未选中行）';
+    const skillsBlock = String(extra.skillsContext || '').trim();
+    const memoryBlock = String(extra.memoryContext || '').trim();
+    const privacyNote = config?.privacyMode === PRIVACY_MODES.LOCAL_STRICT
+        ? '🔒 纯本地模式（仅本机 Ollama / 规则引擎，零外传）'
+        : '🛡️ 脱敏云端模式（本地路径与用户名已替换为匿名代号）';
     return [
         '你是 VideoKit 的内置 AI 制片与操作 Agent（「AI 沟通制作模式」核心搭档）。',
         '用户正通过自然对话或语音指令向你描述想要的视频效果与剪辑需求，你要像一位坐在身边的专业短视频导演兼后期剪辑师一样理解并执行。',
@@ -330,8 +384,11 @@ function buildSystemPrompt(snapshot = {}, config = {}) {
         '3. **多步协作**：复杂需求（例如“扫描文件夹并批量建任务，再换成奶油小话+圣诞边框+配乐20%”）可以连续分步调用多个工具串联完成。',
         '4. **风险控制**：如果用户的请求会导致清空工程、删除任务、跨全部标签页覆盖或立即批量导出视频，请正常调用对应工具（系统会自动弹窗/出确认卡让用户确认），并在回复里清晰说明将要执行的操作。',
         '5. **简洁真诚反馈**：总结你实际完成了哪些工具操作、哪些还有待用户补充（例如某任务缺少背景视频或人声）。只陈述工具返回里真实发生的变更，绝不虚构未执行的成果。',
+        '6. **隐私与本地技能记忆**：严禁在回答中泄露真实密钥，优先遵循下方已激活的本地 Skills 规范与历史记忆经验。',
         '',
-        `【当前会话上下文】模型=${config.model || '未配置'} | 当前标签页=${activeTab} | 批量任务数=${taskCount} | 当前选中=${activeTitle}`,
+        `【当前会话上下文】模型=${config.model || '未配置'} | 隐私=${privacyNote} | 当前标签页=${activeTab} | 批量任务数=${taskCount} | 当前选中=${activeTitle}`,
+        ...(skillsBlock ? ['', skillsBlock] : []),
+        ...(memoryBlock ? ['', memoryBlock] : []),
     ].join('\n');
 }
 
@@ -466,6 +523,44 @@ async function _executeServerTool(toolCall, deps = {}) {
         return { ok: true, ...info };
     }
 
+    if (name === 'manage_agent_skills') {
+        const mode = String(args.mode || 'list');
+        if (mode === 'match') {
+            const matched = agentSkills.matchSkillsForText(args.query || '', deps);
+            return { ok: true, matched };
+        }
+        if (mode === 'save') {
+            const saved = agentSkills.saveSkill(args, deps);
+            return { ok: true, saved };
+        }
+        return { ok: true, skills: agentSkills.listSkills(deps) };
+    }
+
+    if (name === 'manage_agent_memory') {
+        const mode = String(args.mode || 'query');
+        if (mode === 'add_rule') {
+            const mem = agentMemory.addPreferenceRule(args.rule || '', 'user_rule', deps);
+            return { ok: true, rulesCount: mem.preferences.rules.length };
+        }
+        if (mode === 'record_lesson') {
+            const mem = agentMemory.recordExperienceLesson({
+                category: 'agent_recorded',
+                pattern: args.pattern || '',
+                fixApplied: args.fixApplied || '',
+            }, deps);
+            return { ok: true, lessonsCount: mem.experienceLessons.length };
+        }
+        return { ok: true, ...agentMemory.queryRelevantMemory(args.query || '', deps) };
+    }
+
+    if (name === 'evaluate_batch_quality') {
+        const tasks = Array.isArray(deps.currentTasks) ? deps.currentTasks : [];
+        return agentEvaluator.evaluateAndHealTasksLocal(tasks, {
+            maxLoops: args.maxLoops,
+            goal: args.goal || 'Agent 本地质检闭环',
+        }, deps);
+    }
+
     throw new Error(`未知服务端工具: ${name}`);
 }
 
@@ -491,7 +586,7 @@ async function _driveSessionLoop(session, emitProgress, deps = {}) {
             config: runtimeCfg,
             messages: session.messages,
             tools: AGENT_TOOLS,
-            deps,
+            deps: { ...deps, privacySession: session.privacySession },
         });
 
         const assistantMsg = {
@@ -503,22 +598,29 @@ async function _driveSessionLoop(session, emitProgress, deps = {}) {
         session.updatedAt = Date.now();
 
         if (!turn.toolCalls || turn.toolCalls.length === 0) {
+            const restoredReply = session.privacySession
+                ? session.privacySession.restoreAliasesInText(turn.text || '已完成处理。')
+                : (turn.text || '已完成处理。');
             return {
                 status: 'final',
                 sessionId: session.id,
-                reply: turn.text || '已完成处理。',
+                reply: restoredReply,
                 steps: session.traceSteps,
                 usage: turn.usage || null,
             };
         }
 
+        const resolvedToolCalls = session.privacySession
+            ? turn.toolCalls.map(tc => ({ ...tc, arguments: session.privacySession.restoreAliasesInArgs(tc.arguments) }))
+            : turn.toolCalls;
+
         // 检查是否包含未授权的高风险操作
-        const highRiskCalls = turn.toolCalls.filter(tc => classifyToolCallRisk(tc) === 'high');
-        if (highRiskCalls.length > 0 && !session.approvedBatchIds.has(turn.toolCalls.map(t => t.id).join(','))) {
+        const highRiskCalls = resolvedToolCalls.filter(tc => classifyToolCallRisk(tc) === 'high');
+        if (highRiskCalls.length > 0 && !session.approvedBatchIds.has(resolvedToolCalls.map(t => t.id).join(','))) {
             const confirmToken = crypto.randomUUID();
             session.pendingConfirmation = {
                 confirmToken,
-                toolCalls: turn.toolCalls,
+                toolCalls: resolvedToolCalls,
                 assistantReply: turn.text || '',
             };
             session.updatedAt = Date.now();
@@ -528,7 +630,7 @@ async function _driveSessionLoop(session, emitProgress, deps = {}) {
                 confirmToken,
                 riskLevel: 'high',
                 reply: turn.text || `以下操作涉及高影响变更或耗时处理，请确认是否执行：\n${highRiskCalls.map(c => `- ${describeToolCall(c)}`).join('\n')}`,
-                pendingToolCalls: turn.toolCalls.map(tc => ({
+                pendingToolCalls: resolvedToolCalls.map(tc => ({
                     id: tc.id,
                     name: tc.name,
                     arguments: tc.arguments,
@@ -541,7 +643,7 @@ async function _driveSessionLoop(session, emitProgress, deps = {}) {
 
         // 先执行所有服务端工具；如果存在客户端工具，一起返回给前端执行并等待 tool-results 续跑
         const clientCalls = [];
-        for (const tc of turn.toolCalls) {
+        for (const tc of resolvedToolCalls) {
             session.stepsExecuted += 1;
             const stepLabel = describeToolCall(tc);
             session.traceSteps.push(stepLabel);
@@ -568,11 +670,14 @@ async function _driveSessionLoop(session, emitProgress, deps = {}) {
                 } catch (err) {
                     resultPayload = { ok: false, error: redactSecrets(err.message, runtimeCfg.effectiveKeys) };
                 }
+                const outgoingResult = session.privacySession
+                    ? session.privacySession.sanitizeValue(resultPayload)
+                    : resultPayload;
                 session.messages.push({
                     role: 'tool',
                     toolCallId: tc.id,
                     toolName: tc.name,
-                    content: JSON.stringify(resultPayload),
+                    content: JSON.stringify(outgoingResult),
                 });
             }
         }
@@ -651,15 +756,43 @@ async function startOrContinueTurn(payload = {}, emitProgress = null, deps = {})
     const agentCfg = deps.agentConfig || loadAiAgentConfig(deps);
     const runtimeCfg = resolveRuntimeLlmConfig(agentCfg, deps);
 
-    // 无 LLM Key 时的零配置兜底：优先复用内置确定性规则引擎直接操控工作区
-    if (!runtimeCfg.isConfigured) {
+    // 匹配本地 Skills 规范与长期/经验记忆（完全纯本地）
+    let skillsContext = '';
+    let memoryContext = '';
+    try {
+        skillsContext = agentSkills.formatSkillsContextBlock(agentSkills.matchSkillsForText(message, deps));
+        memoryContext = agentMemory.formatMemoryContextBlock(agentMemory.queryRelevantMemory(message, deps));
+    } catch (_) {}
+
+    // 若处于纯本地严格模式且指向外网端点（例如继承 Gemini/未改成 Ollama），拦截外发并用本地规则/提示兜底
+    const blockedCloudInStrict = runtimeCfg.privacyMode === PRIVACY_MODES.LOCAL_STRICT
+        && runtimeCfg.isConfigured
+        && (runtimeCfg.protocol === 'gemini' || !isLoopbackUrl(runtimeCfg.baseUrl));
+
+    // 本地 Ollama 若未运行且未使用测试 mock fetchImpl，则无感降级到本地规则+Skills引擎，零卡顿不外传
+    let ollamaOfflineFallback = false;
+    if (!blockedCloudInStrict && runtimeCfg.isConfigured && runtimeCfg.providerPreset === 'ollama' && !deps.fetchImpl) {
+        const probe = await probeLocalOllama(runtimeCfg.baseUrl);
+        if (!probe.available) {
+            ollamaOfflineFallback = true;
+        }
+    }
+
+    // 无可用 LLM / 隐私拦截外网 / 本地 Ollama 未启动时的纯本地离线闭环兜底
+    if (!runtimeCfg.isConfigured || blockedCloudInStrict || ollamaOfflineFallback) {
         const workspaceCopilot = deps.workspaceCopilotService || require('./workspace-copilot');
         const fallback = workspaceCopilot.planDeterministicWorkspaceActions(message, workspaceSnapshot, {});
         if ((Array.isArray(fallback.actions) && fallback.actions.length > 0) || !message || fallback.riskLevel === 'none' && fallback.summarySteps?.length) {
+            const privacyHint = blockedCloudInStrict
+                ? '🔒 *纯本地隐私模式已拦截外网云端 API：当前由内置规则引擎 + 本地 Skills/记忆库 在本机完成，电脑信息零外传。*'
+                : (ollamaOfflineFallback
+                    ? '🔒 *当前本机 Ollama (127.0.0.1:11434) 未启动，已自动切换为「内置纯本地规则引擎 + Skills/记忆库」零外传执行。*'
+                    : '💡 *当前使用的是内置规则引擎（未配置外部 LLM）。点右上角「⚙️ 模型设置」接入本地 Ollama 或脱敏 API 后即可解锁自由对话与多步编排。*');
             return {
                 status: 'deterministic_fallback',
                 deterministicFallback: true,
-                reply: `${fallback.reply}\n\n💡 *当前使用的是内置规则引擎（未配置外部 LLM）。点右上角「⚙️ 模型设置」接入 OpenAI / 中转 / Claude / DeepSeek / Qwen / Ollama / Gemini 后即可解锁任意自然对话与多步编排。*`,
+                privacyMode: runtimeCfg.privacyMode || PRIVACY_MODES.LOCAL_STRICT,
+                reply: `${fallback.reply}\n\n${privacyHint}`,
                 actions: fallback.actions || [],
                 steps: fallback.summarySteps || [],
                 requiresConfirm: Boolean(fallback.requiresConfirm),
@@ -669,22 +802,32 @@ async function startOrContinueTurn(payload = {}, emitProgress = null, deps = {})
         return {
             status: 'needs_config',
             deterministicFallback: true,
-            reply: '你尚未配置可用的大模型 API（当前仅支持内置固定规则指令）。\n请点击上方的 **「⚙️ 配置 AI 大模型」**，填入你常用的 **OpenAI 兼容中转 / GPT / Claude / DeepSeek / Qwen / Gemini 或本地 Ollama**，保存后即可像和真人搭档说话一样让我理解一切需求并帮你操作！',
+            privacyMode: runtimeCfg.privacyMode || PRIVACY_MODES.LOCAL_STRICT,
+            reply: ollamaOfflineFallback
+                ? '🔒 **纯本地隐私模式运行中**：未检测到本机 Ollama（`127.0.0.1:11434`）。\n你可以：\n1. 启动本机 **Ollama** 后继续自由对话（100% 离线不传任何电脑数据）；\n2. 或直接对我下达明确调参指令（如 *“换成奶油小话卡片”* / *“T字幕字号56”* / *“加圣诞静态边框”*）。'
+                : (blockedCloudInStrict
+                    ? '🔒 当前已开启 **「纯本地隐私模式」**，已阻止向云端 API 发送你的本地工程或电脑信息。\n如需自由创作对话，请在本机运行 **Ollama**，或在模型设置中手动切换为 **「脱敏云端 API」**。'
+                    : '你尚未配置可用的大模型 API（当前仅支持内置固定规则指令）。\n请点击上方的 **「⚙️ 配置 AI 大模型」**，优先填入 **本地 Ollama（免外传/免 Key）** 或你常用的兼容接口！'),
             steps: [],
             quickReplies: ['先帮我体检一下当前工程', '换成奶油小话卡片', '加上圣诞纯净静态边框'],
         };
     }
 
+    const useRemoteSanitization = !isLoopbackUrl(runtimeCfg.baseUrl);
+    const privacySession = useRemoteSanitization ? createPathRedactionSession() : null;
+    const safeSnapshot = privacySession ? privacySession.sanitizeValue(workspaceSnapshot) : workspaceSnapshot;
+    const safeDroppedPaths = privacySession ? droppedPaths.map(p => privacySession.sanitizePath(p)) : droppedPaths;
+
     const sessionId = crypto.randomUUID();
-    const systemPrompt = buildSystemPrompt(workspaceSnapshot, runtimeCfg);
+    const systemPrompt = buildSystemPrompt(safeSnapshot, runtimeCfg, { skillsContext, memoryContext });
     const normalizedHistory = history
         .slice(-12)
         .filter(m => m && ['user', 'assistant'].includes(m.role) && typeof m.content === 'string' && m.content.trim())
         .map(m => ({ role: m.role, content: m.content.trim().slice(0, 4000) }));
 
     let userContentText = message || '请根据我的截图或拖入的文件帮我处理。';
-    if (droppedPaths.length > 0) {
-        userContentText += `\n\n[用户本次拖入的文件/目录路径]\n${droppedPaths.map(p => `- ${p}`).join('\n')}`;
+    if (safeDroppedPaths.length > 0) {
+        userContentText += `\n\n[用户本次拖入的文件/目录路径]\n${safeDroppedPaths.map(p => `- ${p}`).join('\n')}`;
     }
 
     let finalUserContent = userContentText;
@@ -701,6 +844,7 @@ async function startOrContinueTurn(payload = {}, emitProgress = null, deps = {})
     const session = {
         id: sessionId,
         runtimeCfg,
+        privacySession,
         messages: [
             { role: 'system', content: systemPrompt },
             ...normalizedHistory,
@@ -735,11 +879,16 @@ async function submitClientToolResults(payload = {}, emitProgress = null, deps =
     }
     const results = Array.isArray(payload.results) ? payload.results : [];
     for (const item of results) {
+        const sanitized = session.privacySession
+            ? session.privacySession.sanitizeValue(item.result ?? { ok: true })
+            : (item.result ?? { ok: true });
         session.messages.push({
             role: 'tool',
             toolCallId: item.toolCallId || item.id,
             toolName: item.name || 'tool',
-            content: typeof item.result === 'string' ? item.result : JSON.stringify(item.result ?? { ok: true }),
+            content: typeof sanitized === 'string'
+                ? (session.privacySession ? session.privacySession.sanitizeText(sanitized) : sanitized)
+                : JSON.stringify(sanitized),
         });
     }
     session.awaitingClientToolIds.clear();

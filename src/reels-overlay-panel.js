@@ -46,6 +46,8 @@ function _classifyStickerCatalogItem(item) {
         typeGroup = 'static_frame';
     } else if (item.isStaticCanvaXmas || cat === '圣诞静态贴纸' || id.startsWith('canva_xmas_')) {
         typeGroup = 'static_sticker';
+    } else if (item.isStoryAnimIcon || cat === '创意动画' || id.startsWith('story_')) {
+        typeGroup = 'anim_icon';
     } else if (cat === '书写笔尖') {
         typeGroup = 'writing_tip';
     } else if (['高奢光影', '节日霓虹字', '爆款蜕变', '霓虹数字', '灾难启示', '萌宠标题卡'].includes(cat)
@@ -53,10 +55,10 @@ function _classifyStickerCatalogItem(item) {
         typeGroup = 'neon_fx';
     }
     const themes = [];
-    if (cat === '圣诞静态贴纸' || cat === '圣诞经典' || cat === '冬日美食' || /xmas|santa|snow|holly|candy|ginger|bauble|wreath|pine|mistletoe|nutcracker|sleigh|圣诞|平安夜|雪人|驯鹿|姜饼|拐杖糖|冬青|铃铛|雪花/.test(id + lbl)) {
+    if (cat === '圣诞静态贴纸' || cat === '圣诞经典' || cat === '冬日美食' || item.alsoInXmas || /xmas|santa|snow|holly|candy|ginger|bauble|wreath|pine|mistletoe|nutcracker|sleigh|圣诞|平安夜|雪人|驯鹿|小鹿|姜饼|拐杖糖|冬青|铃铛|雪花|亮灯/.test(id + lbl)) {
         themes.push('xmas');
     }
-    if (cat === '跨年2027' || item.alsoInNye2027 || /2027|2026|nye|跨年|新年|烟花/.test(id + lbl)) {
+    if (cat === '跨年2027' || item.alsoInNye2027 || /2027|2026|6改7|nye|跨年|新年|烟花/.test(id + lbl)) {
         themes.push('nye');
     }
     if (cat === '圣夜信仰' || cat === '菲律宾圣像' || cat === '灾难启示' || /faith|cross|angel|church|dove|pray|amen|god|bless|bible|nativity|bethlehem|rosary|jesus|圣|十字|天使|教堂|祷告|白鸽|阿门|耶稣|马槽/.test(id + lbl)) {
@@ -65,7 +67,7 @@ function _classifyStickerCatalogItem(item) {
     if (['美加国旗', '美加花卉', '感恩秋日'].includes(cat) || /us_|canada|flag|eagle|thanksgiving|turkey|maple|rose|flower|感恩|国旗|花/.test(id + lbl)) {
         themes.push('usa_autumn');
     }
-    if (['萌物人物', '萌宠标题卡', '飞羽红雀', '冬日美食', '高清写实'].includes(cat) || item.alsoInCardinal || /cardinal|pet|cat|dog|lamb|fox|penguin|bear|owl|cookie|cocoa|cake|pie|红雀|小羊|萌|猫|企鹅|北极熊|热可可|曲奇|蛋糕/.test(id + lbl)) {
+    if (['萌物人物', '萌宠标题卡', '飞羽红雀', '冬日美食', '高清写实'].includes(cat) || item.alsoInCardinal || /cardinal|pet|cat|dog|lamb|fox|penguin|bear|owl|cookie|cocoa|cake|pie|红雀|小羊|萌|猫|兔|鹿|企鹅|北极熊|热可可|曲奇|蛋糕/.test(id + lbl)) {
         themes.push('cute_food');
     }
     if (['高奢光影', '节日霓虹字', '爆款蜕变', '霓虹数字'].includes(cat) || item.alsoInLux || typeGroup === 'neon_fx') {
@@ -13643,7 +13645,7 @@ class ReelsOverlayPanel {
                             <div class="rop-gallery-tool-group">
                                 <span class="rop-tool-group-label">临时背景</span>
                                 <button class="rop-gallery-preview-bg" title="更换缩略图临时渲染背景">选择背景</button>
-                                <span class="rop-gallery-preview-bg-label" title="${escAttr(this._presetGalleryPreviewBackground || '未设置')}">${this._presetGalleryPreviewBackground ? String(this._presetGalleryPreviewBackground).split(/[\\/]/).pop() : '默认深色'}</span>
+                                <span class="rop-gallery-preview-bg-label" title="${escAttr(this._presetGalleryPreviewBackground || '未设置')}">${escAttr(this._presetGalleryPreviewBackground ? String(this._presetGalleryPreviewBackground).split(/[\\/]/).pop() : '默认深色')}</span>
                                 <button class="rop-gallery-preview-bg-clear" title="清除临时背景，恢复默认" style="${this._presetGalleryPreviewBackground ? '' : 'display:none;'}">清除</button>
                             </div>
 
@@ -14323,9 +14325,10 @@ class ReelsOverlayPanel {
             else if (ov.type === 'scroll') { fillTemporaryText(ov, 'scroll_title', index); fillTemporaryText(ov, 'content', index); }
             else if (ov.type === 'text') fillTemporaryText(ov, 'content', index);
         });
-        const safeName = String(name).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+        const safeName = String(name).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         const previewBackground = this._presetGalleryPreviewBackground || '';
         const previewBackgroundName = previewBackground ? previewBackground.split(/[\\/]/).pop() : '未设置（深色背景）';
+        const safePreviewBackgroundName = String(previewBackgroundName).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         content.innerHTML = `<div class="rop-gallery-header" style="flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:12px;"><div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;"><h3 style="margin:0;white-space:nowrap;">✏️ 编辑预设：</h3><input data-lib-name value="${safeName}" placeholder="输入模板/预设名称..." style="background:#0f172a;border:1px solid #334155;color:#fff;padding:5px 10px;border-radius:6px;font-size:13px;font-weight:600;min-width:180px;max-width:320px;outline:none;"><span data-lib-name-badge style="font-size:12px;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${safeName}</span></div><button class="rop-library-back rop-library-action">← 返回预设库</button></div>
           <div style="flex:1;min-height:0;height:calc(100% - 56px);display:grid;grid-template-columns:minmax(280px,360px) minmax(380px,1fr);gap:16px;padding:12px 18px;overflow:hidden;box-sizing:border-box;">
             <div style="display:flex;flex-direction:column;min-height:0;height:100%;overflow:hidden;">
@@ -14342,7 +14345,7 @@ class ReelsOverlayPanel {
                   <canvas data-lib-canvas width="1080" height="1920" style="position:absolute;width:100%;height:100%;pointer-events:none"></canvas>
                 </div>
               </div>
-              <div class="rop-library-preview-note" style="margin-top:8px;font-size:12px;">临时预览背景：<span data-lib-label>${previewBackgroundName}</span></div>
+              <div class="rop-library-preview-note" style="margin-top:8px;font-size:12px;">临时预览背景：<span data-lib-label>${safePreviewBackgroundName}</span></div>
               <div style="font-size:11px;color:#94a3b8;margin-top:4px">💡 鼠标滚轮实时缩放，按住左键拖拽平移，双击复位。</div>
             </div>
             <div style="display:flex;flex-direction:column;min-height:0;height:100%;overflow-y:auto;overflow-x:hidden;padding-right:8px;box-sizing:border-box;">
@@ -21526,6 +21529,7 @@ class ReelsStickerPanel {
             : [];
         const visibleCatalog = rawCatalog.filter(item => item && !item.hiddenFromStickerPicker);
         const catalog = [
+            ...visibleCatalog.filter(item => item.isStoryAnimIcon || item.category === '创意动画'),
             ...visibleCatalog.filter(item => item.category === '圣诞静态贴纸'),
             ...visibleCatalog.filter(item => item.category === '菲律宾圣像'),
             ...visibleCatalog.filter(item => item.isRealCardinalIcon),
@@ -21534,7 +21538,7 @@ class ReelsStickerPanel {
             ...visibleCatalog.filter(item => item.category === '灾难启示'),
             ...visibleCatalog.filter(item => item.category === '节日霓虹字'),
             ...visibleCatalog.filter(item => item.category === '高奢光影'),
-            ...visibleCatalog.filter(item => item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
+            ...visibleCatalog.filter(item => !item.isStoryAnimIcon && item.category !== '创意动画' && item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
         ];
         if (!catalog.length) {
             grid.innerHTML = '<div style="grid-column:1/-1;font-size:11px;color:#94a3b8;padding:8px;">正在加载圣诞/节日小图标库...</div>';
@@ -21745,12 +21749,13 @@ class ReelsStickerPanel {
             const meta = target ? (window.HOLIDAY_ICON_MAP?.[kindStr] || null) : null;
             const isNeon = Boolean(target && (kindStr.startsWith('neon_digit_') || kindStr.startsWith('neon_word_')));
             const isLux = Boolean(target && (kindStr.startsWith('lux_') || kindStr.startsWith('morph_') || kindStr.startsWith('neon_word_')));
+            const isStorySwap = Boolean(target && (kindStr.startsWith('story_') || meta?.isStoryAnimIcon) && meta?.supportsFromTo);
             const isPet = Boolean(target && kindStr.startsWith('pet_'));
             const hasExplicitFlip = Boolean(target && !isPet && (target.sticker_from || target.sticker_to) && !target.sticker_lead && !target.sticker_tail);
             const isPhraseMode = Boolean(target && !isPet && !hasExplicitFlip && (target.sticker_lead || target.sticker_tail || meta?.isNeonWordIcon));
-            const isFlip = Boolean(target && !isPet && !isPhraseMode && (kindStr === 'neon_digit_year_flip' || kindStr.startsWith('lux_') || kindStr.startsWith('morph_') || hasExplicitFlip));
+            const isFlip = Boolean(target && !isPet && !isPhraseMode && (kindStr === 'neon_digit_year_flip' || kindStr.startsWith('lux_') || kindStr.startsWith('morph_') || isStorySwap || hasExplicitFlip));
             const neonRow = this.container.querySelector('#rsp-neon-custom-row');
-            if (neonRow) neonRow.style.display = (isNeon || isLux || isPet) ? 'flex' : 'none';
+            if (neonRow) neonRow.style.display = (isNeon || isLux || isPet || isStorySwap) ? 'flex' : 'none';
             const customBar = this.container.querySelector('#rsp-custom-media-bar');
             const badgeEl = this.container.querySelector('#rsp-media-badge');
             const keySel = this.container.querySelector('#rsp-key-mode');

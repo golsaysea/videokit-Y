@@ -1,4 +1,10 @@
-const { BrowserWindow, session } = require('electron');
+function getElectronModules() {
+    try {
+        return require('electron') || {};
+    } catch (_) {
+        return {};
+    }
+}
 const elevenlabsService = require('./elevenlabs');
 
 const PARTITION = 'persist:elevenlabs';
@@ -137,6 +143,10 @@ function scheduleCapturedCredentialsValidation(tokenData) {
 }
 
 function openElevenLabsAuthWindow(webContents = null) {
+    const { BrowserWindow, session } = getElectronModules();
+    if (!BrowserWindow || !session) {
+        return publicStatus({ windowOpen: false, message: '当前为无桌面模式，不支持网页弹窗登录' });
+    }
     rememberStatusTarget(webContents);
     if (authWindow && !authWindow.isDestroyed()) {
         authWindow.focus();
@@ -202,8 +212,11 @@ async function clearElevenLabsSession(webContents = null) {
     rememberStatusTarget(webContents);
     if (captureTimer) clearTimeout(captureTimer);
     captureTimer = null;
-    const ses = session.fromPartition(PARTITION);
-    await ses.clearStorageData();
+    const { session } = getElectronModules();
+    if (session) {
+        const ses = session.fromPartition(PARTITION);
+        await ses.clearStorageData();
+    }
     const data = elevenlabsService.loadSettings();
     delete data.web_token;
     data.use_web_token = false;
