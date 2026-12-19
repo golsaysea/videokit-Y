@@ -9863,10 +9863,14 @@ class ReelsCanvasRenderer {
         // 后面的富文本切片错位，进而造成该句排版重叠/混乱。
         const renderedText = segmentText;
         const hasManualStyledRanges = Array.isArray(segment.styled_ranges) && segment.styled_ranges.length > 0;
+        const hasRichOnlyAutoRule = Array.isArray(s.auto_color_rules) && s.auto_color_rules.some(
+            r => r && (r.type === 'number' || r.type === 'english' || (Number(r.fontsize) > 0) || r.italic || r.bg_color)
+        );
         const preferAnimatedPhWordEngine = !hasManualStyledRanges && Boolean(
             s.ph_divine_color_enabled || s.ph_halo_mask_enabled || s.ph_row_follower_enabled
             || Number(s.ph_unread_blur_px) > 0 || s.ph_line_colors || s.ph_line_glow_colors
             || s.ph_line_scales || s.ph_alternating_glass_chip || s.color_high_outline
+            || (s.dynamic_box && !hasRichOnlyAutoRule)
             || s.dynamic_box_glow_blur || s.dynamic_box_border_width
         );
         let finalStyledRanges = hasManualStyledRanges ? segment.styled_ranges : [];
@@ -11706,64 +11710,24 @@ class ReelsCanvasRenderer {
                 }
 
                 // ── Dynamic highlight box ──
-                if (isActiveSpoken && s.dynamic_box && isWordActive) {
-                    const dynPad = s.high_padding || 4;
-                    const dynOffY = s.high_offset_y || 0;
+                const metroHidden = isMetronome && !metroVisible && Number(s.metro_unread_opacity ?? 100) <= 0;
+                if (isActiveSpoken && s.dynamic_box && isWordActive && !metroHidden) {
                     const effectiveBoxScale = dynamicWordScale * (isHighlightZoom ? highlightScaleFactor : 1.0);
-                    let boxX = drawX - dynPad * effectiveBoxScale;
-                    let boxY = y - dynPad * effectiveBoxScale + dynOffY;
-                    let boxW = (wordW * lineScale + dynPad * 2) * effectiveBoxScale;
-                    let boxH = (lineHScaled + dynPad * 2) * effectiveBoxScale;
-                    if (effectiveBoxScale !== 1.0) {
-                        boxX = wordCenterX - boxW / 2;
-                        boxY = wordCenterY - boxH / 2 + dynOffY;
-                    }
-
-                    if (s.dyn_box_anim && anim) {
-                        const dscale = anim.computeDynBoxScale(
-                            currentTime, wordStart, wordEnd,
-                            s.dyn_box_anim_overshoot || 1.3, s.dyn_box_anim_duration || 0.15
-                        );
-                        if (Math.abs(dscale - 1.0) > 0.01) {
-                            const dbCx = boxX + boxW / 2;
-                            const dbCy = boxY + boxH / 2;
-                            boxX = dbCx - (boxW * dscale) / 2;
-                            boxY = dbCy - (boxH * dscale) / 2;
-                            boxW *= dscale;
-                            boxH *= dscale;
-                        }
-                    }
-
-                    ctx.save();
-                    const dynColor = s.color_high_bg || '#FFD700';
-                    const dynAlpha = (s.opacity_high_bg ?? 200) / 255;
-                    ctx.globalAlpha = globalAlpha * dynAlpha * lineAlpha;
-                    const dynGlow = Number(s.dynamic_box_glow_blur) || 0;
-                    if (dynGlow > 0) {
-                        ctx.shadowColor = dynColor;
-                        ctx.shadowBlur = dynGlow;
-                    }
-                    const dynRad = s.dynamic_radius ?? 6;
-                    this._roundRect(ctx, boxX, boxY, boxW, boxH, dynRad);
-                    if (s.dynamic_box_stroke) {
-                        ctx.strokeStyle = dynColor;
-                        ctx.lineWidth = s.dynamic_box_stroke_width || 3;
-                        ctx.lineJoin = 'round';
-                        ctx.stroke();
-                    } else {
-                        ctx.fillStyle = dynColor;
-                        ctx.fill();
-                        const extBorderW = Math.max(0, Number(s.dynamic_box_border_width) || 0);
-                        if (extBorderW > 0) {
-                            ctx.shadowBlur = 0;
-                            ctx.globalAlpha = globalAlpha * lineAlpha;
-                            ctx.strokeStyle = s.dynamic_box_border_color || '#FFE600';
-                            ctx.lineWidth = extBorderW;
-                            ctx.lineJoin = 'round';
-                            ctx.stroke();
-                        }
-                    }
-                    ctx.restore();
+                    this._drawDynamicHighlightBox(ctx, s, {
+                        x: drawX,
+                        y,
+                        w: wordW * lineScale,
+                        h: lineHScaled,
+                    }, {
+                        scale: effectiveBoxScale,
+                        centerX: wordCenterX,
+                        centerY: wordCenterY,
+                        baseAlpha: globalAlpha * lineAlpha,
+                        wordStart,
+                        wordEnd,
+                        currentTime,
+                        anim,
+                    });
                 }
 
                 // ── Letter jump scale ──
@@ -13370,6 +13334,102 @@ class ReelsCanvasRenderer {
         return { timings, activeSpokenIdx };
     }
 
+    _resolveDynamicBoxAlpha(opacityVal, fallback = 200) {
+        if (opacityVal === undefined || opacityVal === null || opacityVal === '') return fallback / 255;
+        const n = Number(opacityVal);
+        if (!Number.isFinite(n)) return fallback / 255;
+        if (n > 0 && n < 1) return Math.max(0, Math.min(1, n));
+        return Math.max(0, Math.min(1, n / 255));
+    }
+
+    /**
+     * Draw a rounded highlight box behind the currently spoken word/chunk.
+     * Shared across standard karaoke, rich text, custom animations, and mixed layout.
+     */
+    _drawDynamicHighlightBox(ctx, s, rect, opts = {}) {
+        if (!ctx || !s || !s.dynamic_box || !rect || typeof this._roundRect !== 'function') return;
+        const sizeRatio = (Number.isFinite(Number(opts.sizeRatio)) && Number(opts.sizeRatio) > 0)
+            ? Number(opts.sizeRatio)
+            : 1.0;
+        const defaultPad = opts.defaultPad !== undefined ? opts.defaultPad : 4;
+        const rawPad = (s.high_padding !== undefined && s.high_padding !== null && s.high_padding !== '')
+            ? Number(s.high_padding)
+            : defaultPad;
+        const safePad = Number.isFinite(rawPad) ? rawPad : defaultPad;
+        const dynPad = safePad * sizeRatio;
+        const dynPadY = (opts.padY !== undefined ? Number(opts.padY) : safePad) * sizeRatio;
+        const dynOffY = (Number(s.high_offset_y) || 0) * sizeRatio;
+        const effectiveBoxScale = (Number.isFinite(Number(opts.scale)) && Number(opts.scale) > 0)
+            ? Number(opts.scale)
+            : 1.0;
+        let boxW = (rect.w + dynPad * 2) * effectiveBoxScale;
+        let boxH = (rect.h + dynPadY * 2) * effectiveBoxScale;
+        let boxX = (effectiveBoxScale !== 1.0 && opts.centerX != null)
+            ? (opts.centerX - boxW / 2)
+            : (rect.x - dynPad * effectiveBoxScale);
+        let boxY = (effectiveBoxScale !== 1.0 && opts.centerY != null)
+            ? (opts.centerY - boxH / 2 + dynOffY)
+            : (rect.y - dynPadY * effectiveBoxScale + dynOffY);
+
+        const anim = opts.anim || (typeof ReelsAnimEngine !== 'undefined'
+            ? ReelsAnimEngine
+            : (typeof window !== 'undefined' ? window.ReelsAnimEngine : null));
+        if (s.dyn_box_anim && anim && typeof anim.computeDynBoxScale === 'function'
+            && opts.currentTime != null && opts.wordStart != null) {
+            const dscale = anim.computeDynBoxScale(
+                opts.currentTime,
+                opts.wordStart,
+                opts.wordEnd ?? (opts.wordStart + 0.3),
+                s.dyn_box_anim_overshoot || 1.3,
+                s.dyn_box_anim_duration || 0.15
+            );
+            if (Math.abs(dscale - 1.0) > 0.01) {
+                const dbCx = boxX + boxW / 2;
+                const dbCy = boxY + boxH / 2;
+                boxW *= dscale;
+                boxH *= dscale;
+                boxX = dbCx - boxW / 2;
+                boxY = dbCy - boxH / 2;
+            }
+        }
+        if (boxW <= 0 || boxH <= 0) return;
+
+        ctx.save();
+        const baseAlpha = opts.baseAlpha !== undefined ? opts.baseAlpha : (ctx.globalAlpha ?? 1);
+        const dynColor = s.color_high_bg || '#FFD700';
+        const dynAlpha = this._resolveDynamicBoxAlpha(s.opacity_high_bg, 200);
+        ctx.globalAlpha = Math.max(0, Math.min(1, baseAlpha * dynAlpha));
+        const dynGlow = Math.max(0, Number(s.dynamic_box_glow_blur) || 0) * sizeRatio;
+        if (dynGlow > 0) {
+            ctx.shadowColor = dynColor;
+            ctx.shadowBlur = dynGlow;
+        }
+        const rawRad = (s.dynamic_radius !== undefined && s.dynamic_radius !== null && s.dynamic_radius !== '')
+            ? Number(s.dynamic_radius)
+            : 6;
+        const dynRad = Math.min(Math.max(0, (Number.isFinite(rawRad) ? rawRad : 6) * sizeRatio), boxW / 2, boxH / 2);
+        this._roundRect(ctx, boxX, boxY, boxW, boxH, dynRad);
+        if (s.dynamic_box_stroke && typeof ctx.stroke === 'function') {
+            ctx.strokeStyle = dynColor;
+            ctx.lineWidth = Math.max(0.5, (Number(s.dynamic_box_stroke_width) || 3) * sizeRatio);
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+        } else if (typeof ctx.fill === 'function') {
+            ctx.fillStyle = dynColor;
+            ctx.fill();
+            const extBorderW = Math.max(0, Number(s.dynamic_box_border_width) || 0) * sizeRatio;
+            if (extBorderW > 0 && typeof ctx.stroke === 'function') {
+                ctx.shadowBlur = 0;
+                ctx.globalAlpha = Math.max(0, Math.min(1, baseAlpha));
+                ctx.strokeStyle = s.dynamic_box_border_color || '#FFE600';
+                ctx.lineWidth = extBorderW;
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+            }
+        }
+        ctx.restore();
+    }
+
     /**
      * Compute vertical arch offset and tangent tilt angle for a character center along a circular arc.
      */
@@ -14545,7 +14605,7 @@ class ReelsCanvasRenderer {
             (sum, ln) => sum + ln.tokens.filter(t => t.text !== ' ' && !t._wordContinuation).length,
             0
         );
-        const { activeSpokenIdx: richActiveIdx } =
+        const { timings: richTimings, activeSpokenIdx: richActiveIdx } =
             this._resolveWordTimingsAndActiveIndex(s, segment, currentTime, totalRichWords);
         const richRawAlign = String(
             s.text_align || (advEnabled ? (s.advanced_textbox_align || s.adv_text_align) : '') || 'center'
@@ -14572,6 +14632,49 @@ class ReelsCanvasRenderer {
 
             // 保持 baseline 统一，以这一行最大 ascent 为基线起点
             const baselineY = currY + line.maxAscent;
+
+            if (s.dynamic_box && richActiveIdx >= 0) {
+                let scanX = renderX;
+                let scanWordIdx = renderWordIdx;
+                let curWordIdx = -1;
+                let boxMinX = Infinity;
+                let boxMaxX = -Infinity;
+                for (const tok of line.tokens) {
+                    if (tok.text === ' ') {
+                        ctx.font = _getFontStr(tok.style);
+                        const spaceAdv = ctx.measureText(' ').width + wordSpacing + this._computeRandomWordSpacing(s, Math.max(0, scanWordIdx - 1), segment.start || 0, segment.start || 0);
+                        scanX += textDirection === 'rtl' ? -spaceAdv : spaceAdv;
+                        continue;
+                    }
+                    if (!tok._wordContinuation) {
+                        curWordIdx = scanWordIdx++;
+                    } else if (letterSpacing) {
+                        scanX += textDirection === 'rtl' ? -letterSpacing : letterSpacing;
+                    }
+                    ctx.font = _getFontStr(tok.style);
+                    const tokW = this._measureTextWithSpacing(ctx, tok.text, letterSpacing);
+                    const tokLeft = textDirection === 'rtl' ? scanX - tokW : scanX;
+                    if (curWordIdx === richActiveIdx) {
+                        boxMinX = Math.min(boxMinX, tokLeft);
+                        boxMaxX = Math.max(boxMaxX, tokLeft + tokW);
+                    }
+                    scanX += textDirection === 'rtl' ? -tokW : tokW;
+                }
+                if (boxMaxX > boxMinX) {
+                    const wt = richTimings[richActiveIdx];
+                    this._drawDynamicHighlightBox(ctx, s, {
+                        x: boxMinX,
+                        y: currY,
+                        w: boxMaxX - boxMinX,
+                        h: line.lineH,
+                    }, {
+                        baseAlpha: textAlpha,
+                        currentTime,
+                        wordStart: wt?.start,
+                        wordEnd: wt?.end,
+                    });
+                }
+            }
 
             for (const tok of line.tokens) {
                 if (tok.text === ' ') {
@@ -15379,6 +15482,55 @@ class ReelsCanvasRenderer {
             const lineFinished = lineRange ? effectiveTime >= lineRange.end : false;
             let lastLineNonSpaceEndX = null;
 
+            if (s.dynamic_box && (!fpLineReveal || (lineStarted && !lineFinished))) {
+                let scanX = currX;
+                let activeRun = null;
+                let runMinX = Infinity;
+                let runMaxX = -Infinity;
+                let runStart = Infinity;
+                let runEnd = -Infinity;
+                let runActive = false;
+                const flushRun = () => {
+                    if (runActive && runMaxX > runMinX && !activeRun) {
+                        activeRun = { x: runMinX, w: runMaxX - runMinX, start: runStart, end: runEnd };
+                    }
+                    runMinX = Infinity;
+                    runMaxX = -Infinity;
+                    runStart = Infinity;
+                    runEnd = -Infinity;
+                    runActive = false;
+                };
+                for (const tok of lineTokens) {
+                    const tokW = this._measureTextWithSpacing(ctx, tok.text, letterSpacing);
+                    const tokenX = textDirection === 'rtl' ? scanX - tokW : scanX;
+                    if (/^\s+$/.test(tok.text)) {
+                        flushRun();
+                    } else {
+                        runMinX = Math.min(runMinX, tokenX);
+                        runMaxX = Math.max(runMaxX, tokenX + tokW);
+                        runStart = Math.min(runStart, Number(tok.start) || 0);
+                        runEnd = Math.max(runEnd, Number(tok.end) || 0);
+                        if (effectiveTime >= tok.start && effectiveTime < tok.end) {
+                            runActive = true;
+                        }
+                    }
+                    scanX += textDirection === 'rtl' ? -tokW : tokW;
+                }
+                flushRun();
+                if (activeRun) {
+                    this._drawDynamicHighlightBox(ctx, s, {
+                        x: activeRun.x,
+                        y,
+                        w: activeRun.w,
+                        h: getLineHeight(globalLi),
+                    }, {
+                        wordStart: activeRun.start,
+                        wordEnd: activeRun.end,
+                        currentTime: effectiveTime,
+                    });
+                }
+            }
+
             for (const tok of lineTokens) {
                 const tokW = this._measureTextWithSpacing(ctx, tok.text, letterSpacing);
                 const tokenX = textDirection === 'rtl' ? currX - tokW : currX;
@@ -15694,6 +15846,29 @@ class ReelsCanvasRenderer {
 
             let currX = textDirection === 'rtl' ? groupW / 2 : -groupW / 2;
             const wordY = -(scaledFontSize * 1.2) / 2;
+
+            if (s.dynamic_box) {
+                let scanX = currX;
+                for (let wi = 0; wi < group.words.length; wi++) {
+                    const w = group.words[wi];
+                    const wordW = wordWidths[wi];
+                    const wordX = textDirection === 'rtl' ? scanX - wordW : scanX;
+                    if (currentTime >= w.start && currentTime <= w.end) {
+                        this._drawDynamicHighlightBox(ctx, s, {
+                            x: wordX,
+                            y: wordY,
+                            w: wordW,
+                            h: scaledFontSize * 1.2,
+                        }, {
+                            sizeRatio: group.scale,
+                            wordStart: w.start,
+                            wordEnd: w.end,
+                            currentTime,
+                        });
+                    }
+                    scanX += textDirection === 'rtl' ? -(wordW + spaceW) : (wordW + spaceW);
+                }
+            }
 
             for (let wi = 0; wi < group.words.length; wi++) {
                 const w = group.words[wi];
@@ -16889,44 +17064,21 @@ class ReelsCanvasRenderer {
             }
 
             // Optional dynamic word box when enabled
-            if (isCurrentSpoken && s.dynamic_box && typeof this._roundRect === 'function' && typeof ctx.fill === 'function') {
-                const dynPad = (Number(s.high_padding) || 6) * sizeRatio;
-                const dynFillColor = s.color_high_bg || '#FFD700';
-                const dynGlow = Math.max(0, Number(s.dynamic_box_glow_blur) || 0) * sizeRatio;
-                const prevAlpha = ctx.globalAlpha;
-                ctx.save();
-                ctx.globalAlpha *= (Number(s.opacity_high_bg ?? 200) / 255);
-                if (dynGlow > 0) {
-                    ctx.shadowColor = dynFillColor;
-                    ctx.shadowBlur = dynGlow;
-                }
-                this._roundRect(
-                    ctx,
-                    item.x - dynPad,
-                    item.y - dynPad * 0.4,
-                    item.width + dynPad * 2,
-                    item.height + dynPad * 0.8,
-                    Number(s.dynamic_radius) || 6
-                );
-                if (s.dynamic_box_stroke && typeof ctx.stroke === 'function') {
-                    ctx.strokeStyle = dynFillColor;
-                    ctx.lineWidth = Number(s.dynamic_box_stroke_width) || 2;
-                    ctx.lineJoin = 'round';
-                    ctx.stroke();
-                } else {
-                    ctx.fillStyle = dynFillColor;
-                    ctx.fill();
-                    const extBorderW = Math.max(0, Number(s.dynamic_box_border_width) || 0) * sizeRatio;
-                    if (extBorderW > 0 && typeof ctx.stroke === 'function') {
-                        ctx.shadowBlur = 0;
-                        ctx.globalAlpha = prevAlpha;
-                        ctx.strokeStyle = s.dynamic_box_border_color || '#FFE600';
-                        ctx.lineWidth = extBorderW;
-                        ctx.lineJoin = 'round';
-                        ctx.stroke();
-                    }
-                }
-                ctx.restore();
+            if (isCurrentSpoken && s.dynamic_box) {
+                const basePad = Number(s.high_padding ?? 6);
+                this._drawDynamicHighlightBox(ctx, s, {
+                    x: item.x,
+                    y: item.y,
+                    w: item.width,
+                    h: item.height,
+                }, {
+                    defaultPad: 6,
+                    padY: (Number.isFinite(basePad) ? basePad : 6) * 0.4,
+                    sizeRatio,
+                    wordStart: item.start,
+                    wordEnd: item.end,
+                    currentTime,
+                });
             }
 
             // Optional Holy Glow halo
@@ -17252,6 +17404,19 @@ class ReelsCanvasRenderer {
                 ctx.fill();
                 ctx.restore();
             }
+            if (item.isActive && s.dynamic_box) {
+                this._drawDynamicHighlightBox(ctx, s, {
+                    x: drawX,
+                    y: y + item.fontSize * 0.04,
+                    w: item.width,
+                    h: item.fontSize * 1.05,
+                }, {
+                    sizeRatio: item.fontSize / Math.max(1, baseSize),
+                    wordStart: item.start,
+                    wordEnd: item.end,
+                    currentTime,
+                });
+            }
             if (s.stroke_expand_enabled) {
                 this._renderWordStrokeExpand(ctx, s, item.word, drawX, y, item.fontStr, letterSpacing);
             }
@@ -17518,6 +17683,20 @@ class ReelsCanvasRenderer {
                 ctx.translate(slotCenterX, slotCenterY);
                 ctx.scale(popScale, popScale);
                 ctx.translate(-slotCenterX, -slotCenterY);
+            }
+            if (isCurrentlySpoken && s.dynamic_box) {
+                this._drawDynamicHighlightBox(ctx, s, {
+                    x: drawX,
+                    y: drawY,
+                    w: wordW,
+                    h: fontSize * 1.06,
+                }, {
+                    baseAlpha: globalAlpha * wordAlpha,
+                    sizeRatio: slotScaleRatio,
+                    wordStart: triggerStart,
+                    wordEnd: activeEnd,
+                    currentTime,
+                });
             }
             if (slideBlur && blurProgress > 0.08) {
                 const trailOffsets = [-32 * blurProgress, -18 * blurProgress, -7 * blurProgress];
@@ -17838,6 +18017,26 @@ class ReelsCanvasRenderer {
             ctx.globalAlpha = globalAlpha * lineAlpha;
             ctx.font = fontStr;
 
+            if (s.dynamic_box && li === activeLineIdx && lineObj.words.length > 0) {
+                let curWordIdx = 0;
+                for (let k = 0; k < lineObj.words.length; k++) {
+                    if (currentTime >= lineObj.words[k].start - 1e-4) curWordIdx = k;
+                }
+                const aw = lineObj.words[curWordIdx];
+                if (aw) {
+                    this._drawDynamicHighlightBox(ctx, s, {
+                        x: lineLeft + aw.xOffset,
+                        y: drawY,
+                        w: aw.width,
+                        h: fontSize * 1.08,
+                    }, {
+                        wordStart: aw.start,
+                        wordEnd: aw.end,
+                        currentTime,
+                    });
+                }
+            }
+
             // Pass 1: Unified shadow & thick rounded black stroke for all words on the line
             if (useStroke || shadowBlur > 0 || shadowOffX !== 0 || shadowOffY !== 0) {
                 for (const w of lineObj.words) {
@@ -18124,6 +18323,20 @@ class ReelsCanvasRenderer {
                 this._roundRect(ctx, boxX, boxY, boxW, boxH, Math.min(boxRadius, boxW / 2, boxH / 2));
                 ctx.fill();
                 ctx.restore();
+            }
+
+            if (s.dynamic_box && li === activeLineIdx && activeWordIdx >= 0 && lineObj.words[activeWordIdx]) {
+                const aw = lineObj.words[activeWordIdx];
+                this._drawDynamicHighlightBox(ctx, s, {
+                    x: lineLeft + aw.xOffset,
+                    y: drawY,
+                    w: aw.width,
+                    h: fontSize * 1.08,
+                }, {
+                    wordStart: aw.start,
+                    wordEnd: aw.end,
+                    currentTime,
+                });
             }
 
             // Pass 1: Unified black outer stroke & drop shadow for all words on this line
@@ -18458,6 +18671,19 @@ class ReelsCanvasRenderer {
                 ctx.shadowOffsetX = (Number(s.shadow_offset_x) || 0) * u;
                 ctx.shadowOffsetY = (Number(s.shadow_offset_y) || 2) * u;
             }
+            if (isCurrentlyActive && s.dynamic_box && maxLineW > 0) {
+                this._drawDynamicHighlightBox(ctx, s, {
+                    x: -maxLineW * 0.5,
+                    y: -totalH * 0.5,
+                    w: maxLineW,
+                    h: totalH,
+                }, {
+                    sizeRatio: u,
+                    wordStart: ch.start,
+                    wordEnd: ch.end,
+                    currentTime: nowT,
+                });
+            }
             for (let li = 0; li < ch.lines.length; li++) {
                 const ly = (li - (ch.lines.length - 1) * 0.5) * lineH;
                 if (useStroke) {
@@ -18741,6 +18967,19 @@ class ReelsCanvasRenderer {
             ctx.save();
             ctx.globalAlpha = globalAlpha * wordAlpha;
             ctx.font = fontStr;
+            if (isBottomActive && s.dynamic_box) {
+                this._drawDynamicHighlightBox(ctx, s, {
+                    x: drawX,
+                    y: drawY,
+                    w: wordW,
+                    h: fontSize * 1.06,
+                }, {
+                    sizeRatio: fontSize / Math.max(1, baseSize),
+                    wordStart: wObj.start,
+                    wordEnd: wObj.end,
+                    currentTime,
+                });
+            }
             if (s.stroke_expand_enabled) {
                 this._renderWordStrokeExpand(ctx, s, wObj.word, drawX, drawY, fontStr, letterSpacing * (fontSize / baseSize));
             }
@@ -18873,6 +19112,20 @@ class ReelsCanvasRenderer {
                 ctx.stroke();
             }
             ctx.restore();
+        }
+
+        if (s.dynamic_box) {
+            this._drawDynamicHighlightBox(ctx, s, {
+                x: wordX,
+                y: wordY,
+                w: wordW,
+                h: wordH,
+            }, {
+                sizeRatio: scale,
+                wordStart: wordInfo.start,
+                wordEnd: wordInfo.end,
+                currentTime,
+            });
         }
 
         const useStroke = s.use_stroke !== false;

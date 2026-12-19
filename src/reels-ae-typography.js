@@ -508,6 +508,82 @@
         return { textCol, highCol, outlineCol, borderW, shadowBlur, shadowCol };
     }
 
+    function _drawAeDynamicHighlightBox(ctx, style, w, layout, currentTime, opts = {}) {
+        if (!ctx || !style || !style.dynamic_box || !w) return;
+        const rawPad = (style.high_padding !== undefined && style.high_padding !== null && style.high_padding !== '')
+            ? Number(style.high_padding)
+            : 8;
+        const padX = Number.isFinite(rawPad) ? rawPad : 8;
+        const padY = opts.padY !== undefined ? Number(opts.padY) : Math.max(2, padX * 0.55);
+        const offY = (Number(style.high_offset_y) || 0) + (Number(opts.offsetY) || 0);
+        let boxX = w.x - padX;
+        let boxY = w.y - padY + offY;
+        let boxW = Math.max(1, (Number(w.width) || 0) + padX * 2);
+        let boxH = Math.max(1, layout.fontSize * 1.06 + padY * 2);
+
+        const animMod = (typeof root !== 'undefined' && root && root.ReelsAnimEngine)
+            || (typeof window !== 'undefined' && window.ReelsAnimEngine)
+            || null;
+        if (style.dyn_box_anim && animMod && typeof animMod.computeDynBoxScale === 'function'
+            && currentTime != null && w.start != null) {
+            const dscale = animMod.computeDynBoxScale(
+                currentTime, w.start, w.end ?? (w.start + 0.3),
+                style.dyn_box_anim_overshoot || 1.3, style.dyn_box_anim_duration || 0.15
+            );
+            if (Math.abs(dscale - 1.0) > 0.01) {
+                const dbCx = boxX + boxW * 0.5;
+                const dbCy = boxY + boxH * 0.5;
+                boxW *= dscale;
+                boxH *= dscale;
+                boxX = dbCx - boxW * 0.5;
+                boxY = dbCy - boxH * 0.5;
+            }
+        }
+        if (boxW <= 0 || boxH <= 0) return;
+
+        const rawOp = style.opacity_high_bg;
+        let alpha = 200 / 255;
+        if (rawOp !== undefined && rawOp !== null && rawOp !== '') {
+            const n = Number(rawOp);
+            if (Number.isFinite(n)) alpha = (n > 0 && n < 1) ? _clamp(n, 0, 1) : _clamp(n / 255, 0, 1);
+        }
+        const preAlpha = Number.isFinite(ctx.globalAlpha) ? ctx.globalAlpha : 1;
+        const fillCol = style.color_high_bg || '#FFD700';
+        const rad = Math.min(
+            Math.max(0, Number(style.dynamic_radius ?? 10)),
+            boxW * 0.5,
+            boxH * 0.5
+        );
+
+        ctx.save();
+        ctx.globalAlpha = preAlpha * alpha;
+        const glowBlur = Math.max(0, Number(style.dynamic_box_glow_blur) || 0);
+        if (glowBlur > 0) {
+            ctx.shadowColor = fillCol;
+            ctx.shadowBlur = glowBlur;
+        }
+        _roundRectPath(ctx, boxX, boxY, boxW, boxH, rad);
+        if (style.dynamic_box_stroke && typeof ctx.stroke === 'function') {
+            ctx.strokeStyle = fillCol;
+            ctx.lineWidth = Math.max(0.5, Number(style.dynamic_box_stroke_width) || 3);
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+        } else if (typeof ctx.fill === 'function') {
+            ctx.fillStyle = fillCol;
+            ctx.fill();
+            const extBorderW = Math.max(0, Number(style.dynamic_box_border_width) || 0);
+            if (extBorderW > 0 && typeof ctx.stroke === 'function') {
+                ctx.shadowBlur = 0;
+                ctx.globalAlpha = preAlpha;
+                ctx.strokeStyle = style.dynamic_box_border_color || '#FFE600';
+                ctx.lineWidth = extBorderW;
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+            }
+        }
+        ctx.restore();
+    }
+
     // ═══════════════════════════════════════════════════════════════════════
     // 1. ae_split_curtain — 中轴激光劈开双帘入场
     // ═══════════════════════════════════════════════════════════════════════
@@ -547,11 +623,7 @@
             const keepRead = Boolean(style.cumulative_highlight && idx < activeIdx);
             const fill = (isActive || keepRead) ? c.highCol : c.textCol;
             if (isActive && style.dynamic_box) {
-                ctx.save();
-                ctx.fillStyle = style.color_high_bg || '#DC2626';
-                _roundRectPath(ctx, w.x - 10, w.y - 4, w.width + 20, layout.fontSize * 1.12, Number(style.dynamic_radius ?? 12));
-                ctx.fill();
-                ctx.restore();
+                _drawAeDynamicHighlightBox(ctx, style, w, layout, currentTime);
             }
             _drawStyledGlyphText(ctx, w.text, w.x, w.baselineY, {
                 fillStyle: fill,
@@ -711,15 +783,19 @@
 
                 const pH = layout.fontSize * 1.10;
                 const pY = w.y - layout.fontSize * 0.04;
-                ctx.fillStyle = activeCapsuleBg;
-                ctx.shadowColor = 'rgba(185, 28, 28, 0.35)';
-                ctx.shadowBlur = 10;
-                _roundRectPath(ctx, w.x - 14, pY, w.width + 28, pH, pH * 0.32);
-                ctx.fill();
-                ctx.shadowBlur = 0;
-                ctx.strokeStyle = '#F59E0B';
-                ctx.lineWidth = 2.2;
-                ctx.stroke();
+                if (style.dynamic_box) {
+                    _drawAeDynamicHighlightBox(ctx, style, w, layout, currentTime);
+                } else {
+                    ctx.fillStyle = activeCapsuleBg;
+                    ctx.shadowColor = 'rgba(185, 28, 28, 0.35)';
+                    ctx.shadowBlur = 10;
+                    _roundRectPath(ctx, w.x - 14, pY, w.width + 28, pH, pH * 0.32);
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                    ctx.strokeStyle = '#F59E0B';
+                    ctx.lineWidth = 2.2;
+                    ctx.stroke();
+                }
 
                 _drawStyledGlyphText(ctx, w.text, w.x, w.baselineY, {
                     fillStyle: activeInk,
@@ -846,6 +922,9 @@
                 ctx.scale(scale, scale);
                 ctx.translate(-w.cx, -w.cy);
             }
+            if (isActive && style.dynamic_box) {
+                _drawAeDynamicHighlightBox(ctx, style, w, layout, currentTime);
+            }
             _drawStyledGlyphText(ctx, w.text, w.x, w.baselineY, {
                 fillStyle: fill,
                 useStroke: c.borderW > 0,
@@ -885,6 +964,10 @@
             ctx.translate(w.cx, w.baselineY + dropY);
             ctx.scale(sx, sy);
             ctx.translate(-w.cx, -w.baselineY);
+
+            if (isActive && style.dynamic_box) {
+                _drawAeDynamicHighlightBox(ctx, style, w, layout, currentTime);
+            }
 
             _drawStyledGlyphText(ctx, w.text, w.x, w.baselineY, {
                 fillStyle: isActive ? c.highCol : c.textCol,
@@ -973,6 +1056,10 @@
             ctx.scale(scale, scale);
             ctx.translate(-w.cx, -w.cy);
 
+            if (isActive && style.dynamic_box) {
+                _drawAeDynamicHighlightBox(ctx, style, w, layout, currentTime);
+            }
+
             // Outer white die-cut sticker border
             ctx.save();
             ctx.shadowColor = 'rgba(0,0,0,0.45)';
@@ -1028,6 +1115,10 @@
                 ctx.scale(scale, scale);
             }
             ctx.translate(-w.cx, -w.cy);
+
+            if (isActive && style.dynamic_box) {
+                _drawAeDynamicHighlightBox(ctx, style, w, layout, currentTime);
+            }
 
             // 12-layer cascading metallic 3D depth extrusion (back to front)
             for (let layer = depthLayers; layer >= 1; layer--) {
@@ -1102,6 +1193,9 @@
             if (fillReveal > 0.02) {
                 ctx.save();
                 ctx.globalAlpha *= fillReveal;
+                if (isActive && style.dynamic_box) {
+                    _drawAeDynamicHighlightBox(ctx, style, w, layout, currentTime);
+                }
                 _drawStyledGlyphText(ctx, w.text, w.x, w.baselineY, {
                     fillStyle: isActive ? c.highCol : c.textCol,
                     useStroke: c.borderW > 0,
@@ -1213,6 +1307,10 @@
             if (scale !== 1) ctx.scale(scale, scale);
             ctx.translate(-w.cx, -w.cy);
 
+            if (isActive && style.dynamic_box) {
+                _drawAeDynamicHighlightBox(ctx, style, w, layout, currentTime);
+            }
+
             _drawStyledGlyphText(ctx, w.text, w.x, w.baselineY, {
                 fillStyle: isActive ? c.highCol : c.textCol,
                 useStroke: c.borderW > 0,
@@ -1248,6 +1346,9 @@
 
         layout.words.forEach((w, idx) => {
             const isActive = idx === activeIdx;
+            if (isActive && style.dynamic_box) {
+                _drawAeDynamicHighlightBox(ctx, style, w, layout, currentTime);
+            }
             _drawStyledGlyphText(ctx, w.text, w.x, w.baselineY, {
                 fillStyle: isActive ? goldPrimary : c.textCol,
                 useStroke: c.borderW > 0,
@@ -1333,6 +1434,10 @@
                 ctx.translate(-w.cx, -w.cy);
             }
 
+            if (isActive && style.dynamic_box) {
+                _drawAeDynamicHighlightBox(ctx, style, w, layout, currentTime);
+            }
+
             // Outer royal crimson/espresso rim + inner burnished gold rim
             const outerRim = style.ae_molten_outer_rim || (c.borderW > 0 ? c.outlineCol : '#450A0A');
             ctx.save();
@@ -1398,6 +1503,9 @@
 
             layout.words.forEach((w, idx) => {
                 const isActive = idx === activeIdx;
+                if (isActive && style.dynamic_box && alphaMul >= 0.8) {
+                    _drawAeDynamicHighlightBox(ctx, style, w, layout, currentTime);
+                }
                 _drawStyledGlyphText(ctx, w.text, w.x, w.baselineY, {
                     fillStyle: isActive ? c.highCol : c.textCol,
                     useStroke: c.borderW > 0,
@@ -1478,6 +1586,10 @@
             ctx.scale(finalScale, finalScale);
             ctx.translate(-w.cx, -w.cy);
 
+            if (isActive && style.dynamic_box) {
+                _drawAeDynamicHighlightBox(ctx, style, w, layout, currentTime);
+            }
+
             ctx.save();
             ctx.shadowColor = 'rgba(0,0,0,0.46)';
             ctx.shadowBlur = 11;
@@ -1530,6 +1642,10 @@
             ctx.translate(w.cx, w.cy);
             ctx.scale(signX * absScaleX * (isActive ? 1.10 : 1), isActive ? 1.10 : 1);
             ctx.translate(-w.cx, -w.cy);
+
+            if (isActive && style.dynamic_box) {
+                _drawAeDynamicHighlightBox(ctx, style, w, layout, currentTime);
+            }
 
             _drawStyledGlyphText(ctx, w.text, w.x, w.baselineY, {
                 fillStyle: isPreFlip ? '#F8FAFC' : (isActive ? neonCol : c.textCol),
@@ -1598,6 +1714,9 @@
 
             ctx.save();
             ctx.globalAlpha *= wordAlpha;
+            if (isActive && style.dynamic_box) {
+                _drawAeDynamicHighlightBox(ctx, style, { ...w, y: w.y + liftY }, layout, currentTime);
+            }
             _drawStyledGlyphText(ctx, w.text, w.x, w.baselineY + liftY, {
                 fillStyle: isActive ? c.highCol : c.textCol,
                 useStroke: c.borderW > 0,
@@ -1685,6 +1804,10 @@
             ctx.scale(sc, sc);
             ctx.translate(-w.cx, -w.cy);
 
+            if (isActive && style.dynamic_box) {
+                _drawAeDynamicHighlightBox(ctx, style, w, layout, currentTime);
+            }
+
             _drawStyledGlyphText(ctx, w.text, w.x, w.baselineY, {
                 fillStyle: isActive ? c.highCol : c.textCol,
                 useStroke: c.borderW > 0,
@@ -1728,6 +1851,16 @@
             const drawX = -hero.width * 0.5;
             const drawBaseY = layout.fontSize * 0.34;
 
+            if (style.dynamic_box) {
+                _drawAeDynamicHighlightBox(ctx, style, {
+                    x: drawX,
+                    y: drawBaseY - layout.fontSize * 0.86,
+                    width: hero.width,
+                    start: hero.start,
+                    end: hero.end,
+                }, layout, currentTime);
+            }
+
             ctx.save();
             ctx.shadowColor = 'rgba(249, 115, 22, 0.55)';
             ctx.shadowBlur = 22;
@@ -1764,6 +1897,16 @@
             ctx.translate(layout.anchorX, ty);
             ctx.scale(popS, popS);
 
+            if (isActive && style.dynamic_box) {
+                _drawAeDynamicHighlightBox(ctx, style, {
+                    x: -w.width * 0.5,
+                    y: layout.fontSize * 0.34 - layout.fontSize * 0.86,
+                    width: w.width,
+                    start: w.start,
+                    end: w.end,
+                }, layout, currentTime);
+            }
+
             _drawStyledGlyphText(ctx, w.text, -w.width * 0.5, layout.fontSize * 0.34, {
                 fillStyle: isActive ? c.highCol : c.textCol,
                 useStroke: c.borderW > 0,
@@ -1793,6 +1936,10 @@
             ctx.save();
             ctx.globalAlpha *= inP;
             ctx.translate(0, waveY);
+
+            if (isActive && style.dynamic_box) {
+                _drawAeDynamicHighlightBox(ctx, style, w, layout, currentTime);
+            }
 
             // Left cyan & right warm-gold chromatic prism ghosts
             ctx.save();
@@ -1841,6 +1988,10 @@
             ctx.rotate(angle);
             if (isActive) ctx.scale(1.09, 1.09);
             ctx.translate(-pivotX, -pivotY);
+
+            if (isActive && style.dynamic_box) {
+                _drawAeDynamicHighlightBox(ctx, style, w, layout, currentTime);
+            }
 
             _drawStyledGlyphText(ctx, w.text, w.x, w.baselineY, {
                 fillStyle: isActive ? c.highCol : c.textCol,

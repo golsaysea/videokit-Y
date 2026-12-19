@@ -20,7 +20,7 @@
           "karaoke_highlight": true,
           "dynamic_box": true,
           "color_high_bg": "#7C3AED",
-          "opacity_high_bg": 0.95,
+          "opacity_high_bg": 242,
           "dynamic_radius": 14,
           "use_stroke": true,
           "color_outline": "#1E1B4B",

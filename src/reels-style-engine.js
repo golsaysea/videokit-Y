@@ -100,7 +100,7 @@ const DEFAULT_SUBTITLE_STYLE = {
     karaoke_highlight: true,
     dynamic_box: false,
     color_high_bg: '#FFD700',
-    opacity_high_bg: 0.3,
+    opacity_high_bg: 200,
     dynamic_radius: 6,
     dynamic_box_stroke: false,
     dynamic_box_stroke_width: 2,
@@ -494,6 +494,14 @@ const STYLE_KEYS = Object.keys(DEFAULT_SUBTITLE_STYLE);
 /**
  * Deep-clone a style object.
  */
+function _normalizeOpacity255Value(val, fallback = 200) {
+    if (val === undefined || val === null || val === '') return fallback;
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    if (n > 0 && n < 1) return Math.round(n * 255);
+    return Math.max(0, Math.min(255, n));
+}
+
 function copyStyle(style) {
     if (!style || typeof style !== 'object') return { ...DEFAULT_SUBTITLE_STYLE };
     return JSON.parse(JSON.stringify(style));
@@ -512,6 +520,7 @@ function mergeStyle(overrides) {
                 : overrides[key];
         }
     }
+    base.opacity_high_bg = _normalizeOpacity255Value(base.opacity_high_bg, 200);
     if ('bold' in overrides && !('font_weight' in overrides)) {
         base.font_weight = overrides.bold ? 700 : 400;
     } else if ('font_weight' in overrides && !('bold' in overrides)) {

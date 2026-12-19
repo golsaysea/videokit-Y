@@ -17,7 +17,7 @@
                 '🌐 达人_紫电胶囊快剪': {
                     font_family: 'Montserrat', font_weight: 900, fontsize: 70, bold: true, uppercase: true,
                     color_text: '#FFFFFF', color_high: '#FFFFFF', highlight_enabled: true, karaoke_highlight: true,
-                    dynamic_box: true, color_high_bg: '#7C3AED', opacity_high_bg: 0.95, dynamic_radius: 14,
+                    dynamic_box: true, color_high_bg: '#7C3AED', opacity_high_bg: 242, dynamic_radius: 14,
                     use_stroke: true, color_outline: '#1E1B4B', opacity_outline: 255, border_width: 5,
                     pos_x: 0.5, pos_y: 0.60, wrap_width_percent: 82, wrap_lines: 2,
                     max_words_per_segment: 4, max_words_per_line: 2,
@@ -1397,7 +1397,7 @@
                 ...style,
                 anim_in_type: isBoxWipe ? 'box_wipe' : (isLineFocus ? 'line_focus' : (preserve ? style.anim_in_type : 'none')),
                 anim_out_type: 'none',
-                dynamic_box: isPhDynamic ? Boolean(style.dynamic_box) : false,
+                dynamic_box: Boolean(style.dynamic_box),
                 karaoke_highlight: (preserve || style.highlight_cumulative) ? Boolean(style.karaoke_highlight ?? true) : false,
                 highlight_enabled: (preserve || style.highlight_cumulative) ? Boolean(style.highlight_enabled ?? true) : style.highlight_enabled,
                 highlight_cumulative: Boolean(style.highlight_cumulative),

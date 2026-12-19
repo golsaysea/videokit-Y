@@ -3246,6 +3246,12 @@ function _normalizeSubtitleHighlight(style) {
         copy.highlight_enabled = true;
         copy.karaoke_highlight = true;
     }
+    if (copy.opacity_high_bg !== undefined && copy.opacity_high_bg !== null && copy.opacity_high_bg !== '') {
+        const op = Number(copy.opacity_high_bg);
+        if (Number.isFinite(op) && op > 0 && op < 1) {
+            copy.opacity_high_bg = Math.round(op * 255);
+        }
+    }
     return copy;
 }
 function _restoreSubtitleHighlightControls(style) {
@@ -20884,7 +20890,9 @@ function reelsMarkStyleDirty(e) {
         }
     } else {
         const scope = typeof _getSubtitleStyleScope === 'function' ? _getSubtitleStyleScope() : 'task';
-        const targets = scope === 'folder' ? _getCurrentReelsGroupTasks() : [_getSelectedTask()].filter(Boolean);
+        const targets = scope === 'folder'
+            ? _getCurrentReelsGroupTasks()
+            : (scope === 'tab' ? _collectCurrentTabSubtitleTasks() : [_getSelectedTask()].filter(Boolean));
         for (const task of targets) {
             if (task && task._subtitlePreset) { task._subtitlePreset = ''; modified = true; }
         }

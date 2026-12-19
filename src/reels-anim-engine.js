@@ -453,7 +453,7 @@ function computeDynBoxScale(currentTime, wordStart, wordEnd,
     if (animDuration <= 0) return 1.0;
     if (dt >= animDuration) return 1.0;
     const raw = dt / animDuration;
-    return _getEasing(easingName)(raw);
+    return 0.62 + 0.38 * _getEasing(easingName)(raw);
 }
 
 /**

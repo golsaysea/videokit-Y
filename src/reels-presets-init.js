@@ -5251,7 +5251,7 @@ const REELS_VIRAL_100_CODES = {};
         ['sub-129', '🟢 Hormozi_电光绿胶囊跳词', mk({
             font_family: 'Montserrat', font_weight: 900, fontsize: 70, bold: true, uppercase: true,
             color_text: '#FFFFFF', color_high: '#04120A', highlight_enabled: true, karaoke_highlight: true,
-            dynamic_box: true, color_high_bg: '#00E676', opacity_high_bg: 0.96, dynamic_radius: 14, high_padding: 8,
+            dynamic_box: true, color_high_bg: '#00E676', opacity_high_bg: 245, dynamic_radius: 14, high_padding: 8,
             use_stroke: true, color_outline: '#06110B', opacity_outline: 255, border_width: 5,
             pos_y: 0.60, max_words_per_segment: 4, max_words_per_line: 2,
             anim_in_type: 'word_pop_random', anim_in_duration: 0.18, anim_in_easing: 'back',
@@ -5276,7 +5276,7 @@ const REELS_VIRAL_100_CODES = {};
         ['sub-132', '📒 AliAbdaal_纸张高亮荧光笔', mk({
             font_family: 'Poppins', font_weight: 700, fontsize: 58, bold: true,
             color_text: '#1E293B', color_high: '#B45309', highlight_enabled: true, karaoke_highlight: true,
-            dynamic_box: true, color_high_bg: '#FEF08A', opacity_high_bg: 0.92, dynamic_radius: 8,
+            dynamic_box: true, color_high_bg: '#FEF08A', opacity_high_bg: 235, dynamic_radius: 8,
             use_stroke: false, use_box: true, box_brush_style: 'torn_cream_paper',
             color_bg: '#FAF5EC', opacity_bg: 255, box_padding_x: 24, box_padding_y: 12, box_radius: 14,
             pos_y: 0.66, max_words_per_segment: 6, max_words_per_line: 3,
@@ -5311,7 +5311,7 @@ const REELS_VIRAL_100_CODES = {};
         ['sub-136', '✨ Submagic_冰蓝胶囊弹跳', mk({
             font_family: 'Rubik', font_weight: 800, fontsize: 68, bold: true,
             color_text: '#FFFFFF', color_high: '#FFFFFF', highlight_enabled: true, karaoke_highlight: true,
-            dynamic_box: true, color_high_bg: '#0EA5E9', opacity_high_bg: 0.94, dynamic_radius: 16, high_padding: 8,
+            dynamic_box: true, color_high_bg: '#0EA5E9', opacity_high_bg: 240, dynamic_radius: 16, high_padding: 8,
             use_stroke: true, color_outline: '#082F49', opacity_outline: 250, border_width: 4.5,
             pos_y: 0.61, max_words_per_segment: 4, max_words_per_line: 2,
             anim_in_type: 'char_pop_elastic', anim_in_duration: 0.28, anim_in_easing: 'back',
