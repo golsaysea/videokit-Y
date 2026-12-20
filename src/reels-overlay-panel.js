@@ -15806,6 +15806,31 @@ function _updateMasterToggleBarUI(container, { checkId, badgeId, barId }, enable
     const bar = container?.querySelector('#' + barId);
     if (bar) bar.style.borderColor = isOn ? 'var(--vk-emerald-border)' : 'var(--vk-rose-border)';
 }
+function _ensureFeatureMasterToggleEnabled(panel, { masterId, v1Id, v2Role, handlerName }) {
+    const masterCheck = panel?.container?.querySelector('#' + masterId)
+        || (typeof document !== 'undefined' ? document.getElementById(masterId) : null);
+    const v1Toggle = typeof document !== 'undefined' && v1Id ? document.getElementById(v1Id) : null;
+    const v2Toggle = typeof document !== 'undefined' && v2Role
+        ? document.querySelector(`#reels-preview-v2-root [data-role="${v2Role}"]`)
+        : null;
+    const needsEnable = Boolean(
+        (masterCheck && !masterCheck.checked) ||
+        (v1Toggle && !v1Toggle.checked) ||
+        (v2Toggle && !v2Toggle.checked)
+    );
+    if (!needsEnable) return false;
+    if (masterCheck) masterCheck.checked = true;
+    if (v1Toggle) v1Toggle.checked = true;
+    if (v2Toggle) v2Toggle.checked = true;
+    if (panel && typeof panel._syncMasterEnableUI === 'function') {
+        panel._syncMasterEnableUI(true);
+    }
+    const handler = typeof window !== 'undefined' && handlerName ? window[handlerName] : null;
+    if (typeof handler === 'function') {
+        handler(masterCheck || v1Toggle || v2Toggle || { checked: true });
+    }
+    return true;
+}
 function _updateScopeQuickBadgeUI(container, { pageBtnId, tabBtnId, badgeId, effectiveScope, count }) {
     if (!container) return;
     const pageBtn = container.querySelector('#' + pageBtnId);
@@ -18587,8 +18612,18 @@ class ReelsDecorPanel {
         return ov;
     }
 
+    _ensureDecorMasterEnabled() {
+        return _ensureFeatureMasterToggleEnabled(this, {
+            masterId: 'rdp-master-enable',
+            v1Id: 'reels-decor-toggle',
+            v2Role: 'decor',
+            handlerName: 'reelsOnDecorToggleChange',
+        });
+    }
+
     applyCtaPreset(styleId) {
         if (!styleId) return null;
+        this._ensureDecorMasterEnabled();
         const ov = this._ensurePhoneCtaOverlay({ cta_mode: 'text', cta_style_id: styleId });
         if (!ov) return null;
         ov.disabled = false;
@@ -20124,15 +20159,8 @@ class ReelsDecorPanel {
 
     applyPreset(styleId) {
         this._activeCustomPresetName = '';
-        // 点击预设时若顶部总开关处于关闭状态，自动帮用户勾选启用以便立即看到效果
-        const masterCheck = this.container?.querySelector('#rdp-master-enable');
-        if (masterCheck && !masterCheck.checked) {
-            masterCheck.checked = true;
-            this._syncMasterEnableUI(true);
-            if (typeof window.reelsOnDecorToggleChange === 'function') {
-                window.reelsOnDecorToggleChange(masterCheck);
-            }
-        }
+        // 点击预设时若顶部/底部/V2 任一总开关处于关闭状态，自动帮用户三端同步勾选启用以便立即看到效果
+        this._ensureDecorMasterEnabled();
         const ov = this._ensureDecorOverlay(styleId);
         if (!ov) return;
         ov.disabled = false;
@@ -20249,14 +20277,7 @@ class ReelsDecorPanel {
         const entry = presets[targetName];
         if (!entry || !Array.isArray(entry.layers) || !entry.layers.length) return false;
 
-        const masterCheck = this.container?.querySelector('#rdp-master-enable');
-        if (masterCheck && !masterCheck.checked) {
-            masterCheck.checked = true;
-            this._syncMasterEnableUI(true);
-            if (typeof window.reelsOnDecorToggleChange === 'function') {
-                window.reelsOnDecorToggleChange(masterCheck);
-            }
-        }
+        this._ensureDecorMasterEnabled();
 
         const existingDecors = this._getDecorOverlays();
         existingDecors.forEach(d => {
@@ -20925,10 +20946,10 @@ class ReelsDecorPanel {
     }
 
     refresh() {
-        const globalToggle = document.getElementById('reels-decor-toggle');
-        if (globalToggle) {
-            this._syncMasterEnableUI(globalToggle.checked);
-        }
+        const enabled = typeof window._isReelsDecorToggleEnabled === 'function'
+            ? window._isReelsDecorToggleEnabled()
+            : (document.getElementById('reels-decor-toggle')?.checked !== false);
+        this._syncMasterEnableUI(enabled);
         this._renderLayerList();
         const ov = this._getSelectedDecor();
         if (ov) {
@@ -20995,14 +21016,12 @@ class ReelsIntroPanel {
     }
 
     _ensureIntroMasterEnabled() {
-        const masterCheck = this.container?.querySelector('#rip-master-enable');
-        if (masterCheck && !masterCheck.checked) {
-            masterCheck.checked = true;
-            this._syncMasterEnableUI(true);
-            if (typeof window.reelsOnIntroToggleChange === 'function') {
-                window.reelsOnIntroToggleChange(masterCheck);
-            }
-        }
+        return _ensureFeatureMasterToggleEnabled(this, {
+            masterId: 'rip-master-enable',
+            v1Id: 'reels-intro-toggle',
+            v2Role: 'intro',
+            handlerName: 'reelsOnIntroToggleChange',
+        });
     }
 
     _getEffectiveIntroScope() {
@@ -21150,10 +21169,10 @@ class ReelsIntroPanel {
     }
 
     refresh() {
-        const globalToggle = document.getElementById('reels-intro-toggle');
-        if (globalToggle) {
-            this._syncMasterEnableUI(globalToggle.checked);
-        }
+        const enabled = typeof window._isReelsIntroToggleEnabled === 'function'
+            ? window._isReelsIntroToggleEnabled()
+            : (document.getElementById('reels-intro-toggle')?.checked !== false);
+        this._syncMasterEnableUI(enabled);
         this._syncIntroUI(this._getIntroCountdown());
         this._updateScopeQuickUI();
     }
@@ -21216,14 +21235,12 @@ class ReelsStickerPanel {
     }
 
     _ensureStickerMasterEnabled() {
-        const masterCheck = this.container?.querySelector('#rsp-master-enable');
-        if (masterCheck && !masterCheck.checked) {
-            masterCheck.checked = true;
-            this._syncMasterEnableUI(true);
-            if (typeof window.reelsOnStickerToggleChange === 'function') {
-                window.reelsOnStickerToggleChange(masterCheck);
-            }
-        }
+        return _ensureFeatureMasterToggleEnabled(this, {
+            masterId: 'rsp-master-enable',
+            v1Id: 'reels-sticker-toggle',
+            v2Role: 'stickers',
+            handlerName: 'reelsOnStickerToggleChange',
+        });
     }
 
     _getEffectiveStickerScope() {
@@ -21398,6 +21415,18 @@ class ReelsStickerPanel {
     }
 
     addOrApplySticker(kind = 'jingle_bell', { forceNew = false } = {}) {
+        const rs = typeof window !== 'undefined' ? window._reelsState : null;
+        if (rs && (!Array.isArray(rs.tasks) || rs.tasks.length === 0)) {
+            if (typeof window.showToast === 'function') {
+                window.showToast('请先在左侧导入或添加一个视频任务，再放置小图标', 'warning');
+            }
+        } else if (rs && Array.isArray(rs.tasks) && rs.tasks.length > 0 && !(rs.selectedIdx >= 0 && rs.tasks[rs.selectedIdx])) {
+            if (typeof window.reelsSelectTask === 'function') {
+                try { window.reelsSelectTask(0, { skipAutoplay: true }); } catch (_) {}
+            } else {
+                rs.selectedIdx = 0;
+            }
+        }
         this._ensureStickerMasterEnabled();
         const existing = (!forceNew && this._clickMode === 'replace') ? this._getSelectedSticker() : null;
         const kindStr = String(kind);
@@ -21485,6 +21514,14 @@ class ReelsStickerPanel {
             }
             this._renderLayerList();
             this._syncFromStickerOverlay(existing);
+            if (isStaticCanva && window.ReelsOverlay && typeof window.ReelsOverlay.primeIntroAssets === 'function') {
+                try {
+                    Promise.resolve(window.ReelsOverlay.primeIntroAssets()).then(() => {
+                        if (typeof this.videoCanvas?.render === 'function') this.videoCanvas.render();
+                        if (window.ReelsPreviewV2?.isOpen?.()) window.ReelsPreviewV2.requestRender?.();
+                    }).catch(() => {});
+                } catch (_) {}
+            }
             this._commitStickerChange(existing, { structuralChange: true, livePreview: !isStaticCanva });
             return existing;
         }
@@ -22646,6 +22683,11 @@ class ReelsStickerPanel {
             this._onIntroAssetsReady = () => {
                 const grid = this.container?.querySelector('#rsp-catalog-grid');
                 if (grid) this._repaintCatalogThumbnails(grid);
+                if (typeof this.videoCanvas?.render === 'function') this.videoCanvas.render();
+                if (window.ReelsPreviewV2?.isOpen?.()) {
+                    if (typeof window.ReelsPreviewV2.requestRender === 'function') window.ReelsPreviewV2.requestRender();
+                    else if (typeof window.ReelsPreviewV2.render === 'function') window.ReelsPreviewV2.render();
+                }
             };
             window.addEventListener('reels-intro-assets-ready', this._onIntroAssetsReady);
         }
@@ -23171,10 +23213,10 @@ class ReelsStickerPanel {
     }
 
     refresh() {
-        const globalToggle = document.getElementById('reels-sticker-toggle');
-        if (globalToggle) {
-            this._syncMasterEnableUI(globalToggle.checked);
-        }
+        const enabled = typeof window._isReelsStickerToggleEnabled === 'function'
+            ? window._isReelsStickerToggleEnabled()
+            : (document.getElementById('reels-sticker-toggle')?.checked !== false);
+        this._syncMasterEnableUI(enabled);
         this._populateCatalogGrid();
         this._renderLayerList();
         this._syncFromStickerOverlay(this._getSelectedSticker());

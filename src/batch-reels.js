@@ -5549,6 +5549,18 @@ window.reelsAddChristmasStickerIcon = function(kind = 'jingle_bell', options = {
     const ReelsOverlay = window.ReelsOverlay;
     if (!ReelsOverlay || typeof ReelsOverlay.createStickerOverlay !== 'function') return null;
 
+    if (_reelsState && (!Array.isArray(_reelsState.tasks) || _reelsState.tasks.length === 0)) {
+        if (typeof showToast === 'function') {
+            showToast('请先在左侧导入或添加一个视频任务，再放置小图标', 'warning');
+        }
+    } else if (_reelsState && Array.isArray(_reelsState.tasks) && _reelsState.tasks.length > 0 && !(_reelsState.selectedIdx >= 0 && _reelsState.tasks[_reelsState.selectedIdx])) {
+        if (typeof reelsSelectTask === 'function') {
+            try { reelsSelectTask(0, { skipAutoplay: true }); } catch (_) {}
+        } else {
+            _reelsState.selectedIdx = 0;
+        }
+    }
+
     const mgr = _reelsState?.overlayProxy?.overlayMgr;
     const task = typeof _getSelectedTask === 'function' ? _getSelectedTask() : null;
     const targetList = mgr?.overlays || (task && (task.overlays = task.overlays || [])) || null;
@@ -5582,6 +5594,9 @@ window.reelsAddChristmasStickerIcon = function(kind = 'jingle_bell', options = {
     if (task && mgr) {
         task.overlays = [...mgr.overlays];
     }
+    if (_reelsState) {
+        _reelsState.overlaySelectedId = ov.id;
+    }
     if (ov.cta_loop_anim && ov.cta_loop_anim !== 'none' && typeof performance !== 'undefined') {
         ov._ctaAnimPreviewStart = performance.now();
         ov._loopPreviewImmediate = true;
@@ -5592,6 +5607,14 @@ window.reelsAddChristmasStickerIcon = function(kind = 'jingle_bell', options = {
         if (typeof stickerPanel._ensureStickerMasterEnabled === 'function') stickerPanel._ensureStickerMasterEnabled();
         if (typeof stickerPanel.selectSticker === 'function') stickerPanel.selectSticker(ov);
         else if (typeof stickerPanel.refresh === 'function') stickerPanel.refresh();
+    } else if (typeof reelsOnStickerToggleChange === 'function' && !_isReelsStickerToggleEnabled()) {
+        const stEl = document.getElementById('reels-sticker-toggle');
+        if (stEl) {
+            stEl.checked = true;
+            reelsOnStickerToggleChange(stEl);
+        } else {
+            reelsOnStickerToggleChange({ checked: true });
+        }
     }
     const panel = _reelsState?.overlayPanel;
     if (panel) {
@@ -5605,6 +5628,7 @@ window.reelsAddChristmasStickerIcon = function(kind = 'jingle_bell', options = {
     if (typeof _saveCurrentTaskToStore === 'function') _saveCurrentTaskToStore();
     if (typeof window.reelsSaveHistory === 'function') window.reelsSaveHistory();
     if (typeof reelsUpdatePreview === 'function') reelsUpdatePreview(true);
+    if (typeof _requestReelsPreviewV2Render === 'function') _requestReelsPreviewV2Render();
     if (typeof window.reelsSyncChristmasIconAdjustUI === 'function') window.reelsSyncChristmasIconAdjustUI(ov);
     return ov;
 };
@@ -5755,7 +5779,11 @@ window.reelsInitChristmasIconPickers = function() {
             });
         };
         repaintXmasThumbs();
-        window.addEventListener('reels-intro-assets-ready', repaintXmasThumbs);
+        window.addEventListener('reels-intro-assets-ready', () => {
+            repaintXmasThumbs();
+            if (typeof reelsUpdatePreview === 'function') reelsUpdatePreview(true);
+            if (typeof _requestReelsPreviewV2Render === 'function') _requestReelsPreviewV2Render();
+        });
 
         grid.addEventListener('click', (e) => {
             const chip = e.target.closest('.reels-xmas-sub-icon-chip');
@@ -6619,14 +6647,26 @@ function _reelsUpdatePreviewInternal() {
             const sorted = overlays.filter(o => !o.disabled).slice().sort((a, b) => {
                 return (Number(a.z_index) || 0) - (Number(b.z_index) || 0);
             });
+            const isStickerTabActive = Boolean(
+                window._reelsInspectorActiveTab === 'sticker' ||
+                (typeof document !== 'undefined' && document.getElementById('inspector-tab-sticker')?.style?.display !== 'none')
+            );
             for (const ov of sorted) {
                 ov._allOverlays = allEnabledOverlays;
                 const isBodyOv = !ov.is_intro_countdown && ov.type !== 'intro_countdown' && ov.type !== 'decor' && !ov._insertClip && !ov.intro_keep_visible;
-                if (_introDelay > 0 && isBodyOv && bodyCycleTime < 0 && !(_reelsState._scrollPreviewEnd && ov.type === 'scroll')) {
+                const allowPausedBodyPreview = !isMediaPlaying && (
+                    Boolean(ov._ctaAnimPreviewStart) ||
+                    (Boolean(_reelsState?.overlaySelectedId) && ov.id === _reelsState.overlaySelectedId) ||
+                    (ov.type === 'sticker' && isStickerTabActive)
+                );
+                if (_introDelay > 0 && isBodyOv && bodyCycleTime < 0 && !(_reelsState._scrollPreviewEnd && ov.type === 'scroll') && !allowPausedBodyPreview) {
                     continue;
                 }
                 // "显示终点" 模式：滚动字幕用终点时间渲染
                 let ovTime = (_introDelay > 0 && isBodyOv) ? bodyCycleTime : cycleTime;
+                if (allowPausedBodyPreview && ovTime < (Number(ov.start) || 0)) {
+                    ovTime = Math.max(0, Number(ov.start) || 0);
+                }
                 if (_reelsState._scrollPreviewEnd && ov.type === 'scroll') {
                     ovTime = parseFloat(ov.end || 10); // 用 end 时间，确保在时间范围内
                 }
@@ -13797,10 +13837,22 @@ function reelsSelectTask(idx, options = {}) {
         } else {
             prevTask.overlays = [...(_reelsState.overlayProxy.overlayMgr.overlays || [])];
         }
-        // 若点缀面板勾选了“同步”且上一任务已有 decor 图层或邀约电话，切换任务前自动确保作用范围内任务均已同步
-        if (!_reelsState._coverEditMode && (prevTask.overlays || []).some(o => o && (o.type === 'decor' || o.is_phone_cta || o.is_intro_countdown || o.type === 'intro_countdown'))) {
-            if (_reelsState.decorPanel && typeof _reelsState.decorPanel._syncDecorStackToScopeTasks === 'function') {
-                _reelsState.decorPanel._syncDecorStackToScopeTasks();
+        // 若点缀/小图标/开场面板勾选了“同步”，切换任务前自动确保作用范围内任务均已同步
+        if (!_reelsState._coverEditMode) {
+            if ((prevTask.overlays || []).some(o => o && (o.type === 'decor' || o.is_phone_cta || o.is_intro_countdown || o.type === 'intro_countdown'))) {
+                if (_reelsState.decorPanel && typeof _reelsState.decorPanel._syncDecorStackToScopeTasks === 'function') {
+                    _reelsState.decorPanel._syncDecorStackToScopeTasks();
+                }
+            }
+            if ((prevTask.overlays || []).some(o => o && o.type === 'sticker')) {
+                if (_reelsState.stickerPanel && typeof _reelsState.stickerPanel._syncStickerStackToScopeTasks === 'function') {
+                    _reelsState.stickerPanel._syncStickerStackToScopeTasks({ structuralChange: false });
+                }
+            }
+            if ((prevTask.overlays || []).some(o => o && (o.is_intro_countdown || o.type === 'intro_countdown'))) {
+                if (_reelsState.introPanel && typeof _reelsState.introPanel._syncIntroStackToScopeTasks === 'function') {
+                    _reelsState.introPanel._syncIntroStackToScopeTasks({ structuralChange: false });
+                }
             }
         }
     }
@@ -18289,7 +18341,14 @@ async function _reelsStartExportImpl(options = {}) {
     // 导出前只同步当前界面选中任务在 UI 中的微调，切勿跨任务强行覆盖其他任务的独立样式与模板
     const currentTaskForSync = _getSelectedTask();
     if (currentTaskForSync) {
-        currentTaskForSync.subtitleStyle = _cloneSubtitleStyle(_readStyleFromUI());
+        const uiStyleSnapshot = _cloneSubtitleStyle(_readStyleFromUI());
+        currentTaskForSync.subtitleStyle = uiStyleSnapshot;
+        if (currentTaskForSync._subtitlePreset && window.ReelsStyleEngine) {
+            const presetStyle = _getNamedSubtitlePresetStyle(currentTaskForSync._subtitlePreset);
+            if (!presetStyle || JSON.stringify(presetStyle) !== JSON.stringify(uiStyleSnapshot)) {
+                currentTaskForSync._subtitlePreset = '';
+            }
+        }
     }
     const crfMap = { high: 15, medium: 18, low: 23, ultrafast: 26 };
     const presetMap = { high: 'medium', medium: 'fast', low: 'faster', ultrafast: 'ultrafast' };
@@ -23720,6 +23779,15 @@ window.reelsSetSpeechWritingTip = function(kind, standardSubtitleMode = false) {
             ubModeEl.value = 'static_full';
         }
     }
+    const subToggle = document.getElementById('reels-subtitle-toggle');
+    if (subToggle && !subToggle.checked) {
+        subToggle.checked = true;
+        if (typeof reelsOnSubtitleToggleChange === 'function') reelsOnSubtitleToggleChange(subToggle);
+    }
+    const v2SubToggle = document.querySelector('#reels-preview-v2-root [data-role="subs"]');
+    if (v2SubToggle && !v2SubToggle.checked) {
+        v2SubToggle.checked = true;
+    }
     const options=document.getElementById('reels-fullpage-typewriter-options');if(options)options.style.display='';
     const control=document.getElementById('reels-fullpage-typewriter-cursor-kind');
     if(control)control.dispatchEvent(new Event('change', {bubbles:true}));
@@ -23789,6 +23857,15 @@ window.reelsWritingTitleFontChanged = async function(fromUser=false) {
 };
 window.reelsEnableSplitWriting = function() {
     for(const id of ['reels-fullpage-typewriter','reels-fullpage-typewriter-split']){const el=document.getElementById(id);if(el)el.checked=true;}
+    const subToggle = document.getElementById('reels-subtitle-toggle');
+    if (subToggle && !subToggle.checked) {
+        subToggle.checked = true;
+        if (typeof reelsOnSubtitleToggleChange === 'function') reelsOnSubtitleToggleChange(subToggle);
+    }
+    const v2SubToggle = document.querySelector('#reels-preview-v2-root [data-role="subs"]');
+    if (v2SubToggle && !v2SubToggle.checked) {
+        v2SubToggle.checked = true;
+    }
     const options=document.getElementById('reels-fullpage-typewriter-options');if(options)options.style.display='';
     const auto=document.getElementById('reels-fullpage-typewriter-auto-sequence');if(auto)auto.checked=true;
     const reveal=document.getElementById('reels-fullpage-typewriter-title-reveal');if(reveal)reveal.value='char';

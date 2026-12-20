@@ -2778,6 +2778,12 @@
                 } catch (err) { console.warn('[PreviewV2] scroll anchor failed', err); }
             }
         }
+        const isPlayingNow = Boolean(state.isPlaying);
+        const selectedOverlayId = window._reelsState?.overlaySelectedId || null;
+        const isStickerTabActive = Boolean(
+            window._reelsInspectorActiveTab === 'sticker' ||
+            (typeof document !== 'undefined' && document.getElementById('inspector-tab-sticker')?.style?.display !== 'none')
+        );
         for (const ov of drawable) {
             if (!ov || ov.disabled) continue;
             const start = numberOr(ov.start, 0);
@@ -2788,7 +2794,16 @@
             const isAutoFull = window.ReelsOverlay?.isFullDurationAutoOverlay
                 ? window.ReelsOverlay.isFullDurationAutoOverlay(ov)
                 : Boolean((ov.type === 'scroll' || ov.type === 'sticker') && ov.scroll_end_auto !== false && !(Array.isArray(ov.display_ranges) && ov.display_ranges.length));
-            if (evalTime < start || (!isAutoFull && ov.type !== 'scroll' && evalTime > end)) continue;
+            const outOfWindow = evalTime < start || (!isAutoFull && ov.type !== 'scroll' && evalTime > end);
+            // 暂停编辑态下，若用户刚点选贴纸/覆层（含带开场留白或延后 start>0 的任务），允许立即在画布上显示与拖拽，
+            // 播放与正式导出仍严格按时间轴与开场留白生效。
+            const allowPausedPreview = !isPlayingNow && !phase.inCover && !phase.inHook && (
+                Boolean(ov._ctaAnimPreviewStart) ||
+                (Boolean(selectedOverlayId) && ov.id === selectedOverlayId) ||
+                (ov.type === 'sticker' && isStickerTabActive)
+            );
+            if (outOfWindow && !allowPausedPreview) continue;
+            const drawEvalTime = (outOfWindow && allowPausedPreview) ? Math.max(start, 0) : evalTime;
                 if (typeof ctx?.save === 'function') ctx.save();
                 try {
                     // Preview must never inherit a stale/concurrent export marker,
@@ -2799,7 +2814,7 @@
                         mediaDurations: window._reelsState?._mediaDurations || {},
                     }) || ov;
                     const previewOv = { ...effective, _allOverlays: allEnabled, _taskSegments: task.segments, _exporting: false, _previewPlaying: Boolean(state.isPlaying) };
-                    window.ReelsOverlay.drawOverlay(ctx, previewOv, evalTime, w, h);
+                    window.ReelsOverlay.drawOverlay(ctx, previewOv, drawEvalTime, w, h);
                     if (!previewOv._ctaAnimPreviewStart && ov._ctaAnimPreviewStart) {
                         delete ov._ctaAnimPreviewStart;
                         delete ov._loopPreviewImmediate;

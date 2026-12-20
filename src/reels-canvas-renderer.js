@@ -11300,6 +11300,9 @@ class ReelsCanvasRenderer {
         let subCursorX = null;
         let subCursorY = null;
         let subCursorSize = fontSize;
+        let subCursorFallbackX = null;
+        let subCursorFallbackY = null;
+        let subCursorFallbackSize = fontSize;
         const phRenderedLineGeoms = [];
         let phSpotlightCenter = null;
         let phLightPointSweep = null;
@@ -12345,6 +12348,11 @@ class ReelsCanvasRenderer {
 
                 // Track standard T-subtitle emerging word/char cursor tip position
                 if (subtitleCursorEnabled && isWordActive && wordOpacity > 0.01) {
+                    if (subCursorFallbackX === null) {
+                        subCursorFallbackX = textDirection === 'rtl' ? drawX : (drawX + wordW * lineScale);
+                        subCursorFallbackY = wordY;
+                        subCursorFallbackSize = fontSize * lineScale;
+                    }
                     if (typewriterPartial) {
                         const revW = this._measureTextWithSpacing(ctx, typewriterPartial.revealed, letterSpacing) * lineScale;
                         subCursorX = textDirection === 'rtl' ? (drawX + wordW * lineScale - revW) : (drawX + revW);
@@ -12509,6 +12517,11 @@ class ReelsCanvasRenderer {
             subCursorX = boxWipeCursorX;
             subCursorY = boxWipeCursorY;
             subCursorSize = boxWipeCursorSize;
+        }
+        if (subtitleCursorEnabled && subCursorX === null && subCursorFallbackX !== null && subCursorFallbackY !== null) {
+            subCursorX = subCursorFallbackX;
+            subCursorY = subCursorFallbackY;
+            subCursorSize = subCursorFallbackSize;
         }
         if (subtitleCursorEnabled && subCursorX !== null && subCursorY !== null) {
             const tipKind = s.fullpage_typewriter_cursor_kind || 'us_flag_shield';
