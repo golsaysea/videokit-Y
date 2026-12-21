@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
-const batch=fs.readFileSync('src/reels-batch-table.js','utf8');
+const batch=fs.readFileSync('src/reels-batch-table.js','utf8').replace(/\r\n/g,'\n');
 function extract(s,name,next){return s.slice(s.indexOf('function '+name+'('),s.indexOf(next,s.indexOf('function '+name+'(')));}
 let selected=null,recovered=0,rendered=0;
 const bs={visible:true,container:{style:{}},tabs:[{id:'a',name:'A',tasks:[{id:'1'}]},{id:'excluded',tasks:[{id:'2'}]},{id:'new',name:'New',tasks:[{id:'3'}]}],openedGroupedProjection:{appliedTabIds:['a'],knownTabIds:['a','excluded']}};

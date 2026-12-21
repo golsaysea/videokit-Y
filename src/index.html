@@ -53,10 +53,10 @@
         </svg>
         <h1 class="app-title">VideoKit</h1>
       </div>
-      <!-- 双模式切换：AI 统合侧边栏（开发中） ⇄ 本地专业操作模式 -->
-      <div class="vk-mode-switcher" id="vk-mode-switcher" role="group" aria-label="工作模式切换">
-        <button type="button" class="vk-mode-btn" id="vk-mode-btn-agent" data-mode="agent" title="打开/收起右侧 AI 统一侧边栏（合并 AI Agent · AI 导演 · Reels 助手 · CLI · 功能开发中，当前辅助调参）">🤖 AI 助手 (开发中)</button>
-        <button type="button" class="vk-mode-btn" id="vk-mode-btn-local" data-mode="local" title="切换到经典本地专业操作模式">🎛️ 本地操作</button>
+      <!-- 右侧 AI 侧边助手入口（不再弹出启动模式切换提示，本地专业操作直达） -->
+      <div class="vk-mode-switcher" id="vk-mode-switcher" role="group" aria-label="AI 侧边助手">
+        <button type="button" class="vk-mode-btn" id="vk-mode-btn-agent" data-mode="agent" title="打开/收起右侧 AI 侧边助手栏（辅助调参 · AI 导演 · CLI · 功能开发中）">🤖 AI 侧边助手</button>
+        <button type="button" class="vk-mode-btn" id="vk-mode-btn-local" data-mode="local" style="display:none;" aria-hidden="true" title="本地专业操作模式">🎛️ 本地操作</button>
       </div>
       <!-- 标签页 -->
       <nav class="tabs">
@@ -5217,24 +5217,26 @@
                 <div class="inspector-tabs inspector-tabs-sleek" style="display:flex; flex-wrap:wrap; gap:2px 2px; padding:3px 4px 0; flex-shrink:0; background:var(--bg-titlebar); border-bottom:1px solid var(--border-color);">
                   <button class="inspector-tab active" data-tab="subtitles_hub" onclick="reelsInspectorSwitch('subtitles_hub',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:var(--text-secondary); font-size:11.5px; font-weight:700; cursor:pointer; border-bottom:2px solid var(--accent); white-space:nowrap;" title="合并管理：T字幕（逐词/标准字幕）↔ 滚动字幕工作台">T 字幕</button>
                   <button class="inspector-tab" data-tab="overlay" onclick="reelsInspectorSwitch('overlay',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#fbbf24; font-size:11.5px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="独立工作台：祷告词文字卡片、小话卡片、纯色蒙版、文本与媒体覆层（已从滚动字幕分离）">🃏 卡片与小话</button>
-                  <button class="inspector-tab" data-tab="studio_hub" onclick="reelsInspectorSwitch('studio_hub',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#fde68a; font-size:11.5px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="统一创意预览库：边框 / 贴纸 / 开场 / 配乐 / 邀约，点击自动打开侧边预览库">✨ 效果与配乐</button>
+                  <button class="inspector-tab" data-tab="studio_hub" onclick="reelsInspectorSwitch('studio_hub',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#fde68a; font-size:11.5px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="统一创意预览库：边框 / 贴纸 / 开场 / 钩子视频 / 配乐 / 邀约，点击自动打开侧边预览库">✨ 效果与配乐</button>
                   <button class="inspector-tab" data-tab="bg_watermark_hub" onclick="reelsInspectorSwitch('bg_watermark_hub',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#7dd3fc; font-size:11.5px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="合并管理：背景与内容视频 ↔ AI 水印设置">🎞️ 背景与水印</button>
                 </div>
 
-                <!-- 二级双切子栏 ①：T 字幕 ↔ 滚动字幕（默认显示；卡片与小话已独立到顶部第 2 栏） -->
+                <!-- 二级双切子栏 ①：T 字幕 ↔ 滚动字幕 + 独立侧边预览库按钮 -->
                 <div id="inspector-subbar-subtitles" class="inspector-subbar" style="display:flex;">
                   <div class="inspector-seg-group" role="tablist" aria-label="T字幕与滚动字幕切换">
                     <button type="button" class="inspector-subtab active" data-tab="subtitle" data-subtab="subtitle" onclick="reelsInspectorSwitch('subtitle', this)" title="逐词高亮、动画与标准 SRT 字幕样式调节">📝 T 字幕</button>
                     <button type="button" class="inspector-subtab" data-tab="scroll" data-subtab="scroll" onclick="reelsInspectorSwitch('scroll', this)" title="滚动字幕、固定显示小话与 300+ 滚动样式库">📜 滚动字幕</button>
                   </div>
+                  <button type="button" id="inspector-subbar-subtitles-drawer-btn" class="inspector-drawer-trigger-btn" onclick="window.ReelsEffectDrawer && window.ReelsEffectDrawer.toggle(window._reelsInspectorActiveTab === 'scroll' ? 'scroll' : 'subtitle', { skipTabSwitch: true })" title="打开或收起 T字幕 / 滚动字幕侧边可视化预览库（支持点击右上角「⛶ 窗口预览」）">🎨 预览库</button>
                 </div>
 
-                <!-- 二级五合一子栏 ②：边框 | 贴纸 | 开场 | 配乐 | 邀约 + 预览库 -->
+                <!-- 二级六合一子栏 ②：边框 | 贴纸 | 开场 | 钩子 | 配乐 | 邀约 + 预览库（钩子视频系列与开场独立分栏） -->
                 <div id="inspector-subbar-studio" class="inspector-subbar inspector-subbar-studio" style="display:none;">
-                  <div class="inspector-seg-group inspector-seg-5" role="tablist" aria-label="创意效果与配乐分类切换">
+                  <div class="inspector-seg-group inspector-seg-6" role="tablist" aria-label="创意效果、钩子视频与配乐分类切换">
                     <button type="button" class="inspector-subtab active" data-tab="decor" data-subtab="decor" onclick="reelsInspectorSwitch('decor', this)" title="边框、护脸动框、粒子与氛围颗粒">🖼️ 边框</button>
                     <button type="button" class="inspector-subtab" data-tab="sticker" data-subtab="sticker" onclick="reelsInspectorSwitch('sticker', this)" title="画面贴纸、圣诞静态贴纸与动效小图标">🎁 贴纸</button>
-                    <button type="button" class="inspector-subtab" data-tab="intro" data-subtab="intro" onclick="reelsInspectorSwitch('intro', this)" title="开场动画、倒数光环与开场音效">🎬 开场</button>
+                    <button type="button" class="inspector-subtab" data-tab="intro" data-subtab="intro" onclick="reelsInspectorSwitch('intro', this)" title="开场动画、倒数光环与开场音效（实时叠加）">🎬 开场</button>
+                    <button type="button" class="inspector-subtab" data-tab="hook" data-subtab="hook" onclick="reelsInspectorSwitch('hook', this)" title="独立钩子视频系列：导入本地开场视频或按需生成开场动画MP4拼接在正文开头">🪝 钩子</button>
                     <button type="button" class="inspector-subtab" data-tab="bgm" data-subtab="bgm" onclick="reelsInspectorSwitch('bgm', this)" title="主配乐、环境氛围音与免版权曲库">🎵 配乐</button>
                     <button type="button" class="inspector-subtab" data-tab="cta" data-subtab="cta" onclick="reelsInspectorSwitch('cta', this)" title="邀约电话与动画邀约卡片（支持图片与文字动效）">📞 邀约</button>
                   </div>
@@ -5270,7 +5272,8 @@
                       </div>
                       <button type="button" class="btn btn-secondary" style="padding:3px 9px;font-size:11px;white-space:nowrap;border-color:var(--vk-sky-border);background:var(--vk-sky-bg);color:var(--vk-sky-fg);font-weight:700;" title="一键打开「🇵🇭 菲律宾效果」专属文件夹（全部 29 款爆贴模板，蒙版颜色/神圣词/小树跟随全可调）" onclick="typeof reelsOpenSubtitlePresetLibrary === 'function' && reelsOpenSubtitlePresetLibrary({ initialGroup: '__philippines__' })">📂 🇵🇭 菲律宾效果</button>
                       <button type="button" class="btn btn-secondary" style="padding:3px 9px;font-size:11px;white-space:nowrap;border-color:var(--vk-amber-border);background:linear-gradient(135deg,rgba(185,28,28,0.18),rgba(21,128,61,0.16));color:var(--vk-amber-fg);font-weight:700;" title="一键打开「🎄 圣诞节字幕大爆贴」专属文件夹（汇聚全部 60+ 款圣诞/平安夜/冰雪爆贴字幕，蒙版色/圣名色/圣诞树·金铃铛跟随全可调）" onclick="typeof reelsOpenSubtitlePresetLibrary === 'function' && reelsOpenSubtitlePresetLibrary({ initialGroup: '__christmas__' })">🎄 圣诞节字幕大爆贴</button>
-                      <button type="button" class="btn btn-secondary" style="padding:3px 9px;font-size:11px;white-space:nowrap;border-color:var(--vk-sky-border);background:var(--vk-sky-soft-bg);color:var(--vk-sky-fg);" title="打开字幕效果独立可视化预览窗（支持实时动画播放、对比与联网读取免费/爆款效果）" onclick="typeof reelsOpenSubtitlePresetLibrary === 'function' && reelsOpenSubtitlePresetLibrary()">🎬 效果预览窗</button>
+                      <button type="button" id="reels-subtitle-open-drawer-btn" class="btn btn-secondary" style="padding:3px 9px;font-size:11px;white-space:nowrap;border-color:var(--vk-amber-border);background:var(--vk-amber-bg);color:var(--vk-amber-fg);font-weight:700;" title="打开/收起 T字幕默认效果侧边可视化预览库（侧边栏内可点「⛶ 窗口预览」）" onclick="window.ReelsEffectDrawer && window.ReelsEffectDrawer.toggle('subtitle', { skipTabSwitch: true })">🎨 侧边预览库</button>
+                      <button type="button" class="btn btn-secondary" style="padding:3px 9px;font-size:11px;white-space:nowrap;border-color:var(--vk-sky-border);background:var(--vk-sky-soft-bg);color:var(--vk-sky-fg);" title="打开字幕效果独立可视化预览窗（支持实时动画播放、对比与联网读取免费/爆款效果）" onclick="typeof reelsOpenSubtitlePresetLibrary === 'function' && reelsOpenSubtitlePresetLibrary()">⛶ 效果预览窗</button>
                       <input type="hidden" id="reels-preset-select" value="">
                     </div>
                     <div class="param-row" style="flex-wrap: wrap; gap: 8px; margin-top: 6px;">
@@ -7467,6 +7470,11 @@
                   <div id="reels-intro-panel-root"></div>
                 </div>
 
+                <!-- Tab: 钩子视频系列 (与开场独立分栏: 本地视频系列导入 / 按需生成1080p MP4 / 拼接裁剪与队列轮换) -->
+                <div id="inspector-tab-hook" style="display:none; flex:1; overflow-y:scroll; scrollbar-gutter: stable; padding:10px;">
+                  <div id="reels-hook-panel-root"></div>
+                </div>
+
                 <!-- Tab: 水印 -->
                 <div id="inspector-tab-watermark" style="display:none; flex:1; overflow-y:scroll; scrollbar-gutter: stable; padding:10px;">
                   <h3 class="section-title">🔒 AI 水印</h3>
@@ -8429,7 +8437,7 @@
           };
           var _REELS_SUBTITLE_SUBTABS = ['subtitle', 'scroll'];
           var _REELS_CARD_SUBTABS = ['overlay'];
-          var _REELS_STUDIO_SUBTABS = ['decor', 'sticker', 'intro', 'bgm', 'cta'];
+          var _REELS_STUDIO_SUBTABS = ['decor', 'sticker', 'intro', 'hook', 'bgm', 'cta'];
           var _REELS_BG_WM_SUBTABS = ['background', 'watermark'];
           function reelsInspectorSwitch(tab, btn, opts) {
             var resolvedTab = tab;
@@ -8469,7 +8477,7 @@
 
             // 切换 Tab 内容可见性（scroll 与 overlay 共用 #inspector-tab-overlay 并通过 setViewMode 严格分栏隔离）
             var activePaneKey = resolvedTab === 'scroll' ? 'overlay' : resolvedTab;
-            var tabs = ['subtitle', 'overlay', 'decor', 'sticker', 'intro', 'bgm', 'cta', 'watermark', 'background'];
+            var tabs = ['subtitle', 'overlay', 'decor', 'sticker', 'intro', 'hook', 'bgm', 'cta', 'watermark', 'background'];
             for (var i = 0; i < tabs.length; i++) {
               var el = document.getElementById('inspector-tab-' + tabs[i]);
               if (el) el.style.display = tabs[i] === activePaneKey ? '' : 'none';
@@ -8516,15 +8524,19 @@
               window._reelsState.overlayPanel.setViewMode(resolvedTab === 'scroll' ? 'scroll' : 'card', opts);
             }
 
-            // 点击进入卡片与小话或边框/贴纸/开场/配乐/邀约时自动打开对应侧边预览库；切到其他主分组时自动收起腾出画布空间
+            // 点击进入卡片与小话或边框/贴纸/开场/配乐/邀约时自动打开对应侧边预览库；
+            // 若用户已展开 T字幕 / 滚动字幕侧边预览库，则在 T字幕 ↔ 滚动字幕之间平滑联动切换；切到背景/水印或从效果区切回时自动收起腾出画布空间
             if (window.ReelsEffectDrawer) {
               var autoDrawerMode = isStudioSub ? resolvedTab : (isCardSub ? 'card' : null);
+              var curDrawerMode = typeof window.ReelsEffectDrawer.getMode === 'function' ? window.ReelsEffectDrawer.getMode() : '';
               if (autoDrawerMode) {
                 if (!(opts && opts.skipAutoDrawer) && typeof window.ReelsEffectDrawer.open === 'function') {
                   window.ReelsEffectDrawer.open(autoDrawerMode, { skipTabSwitch: true });
                 } else if (typeof window.ReelsEffectDrawer.isOpen === 'function' && window.ReelsEffectDrawer.isOpen() && typeof window.ReelsEffectDrawer.setMode === 'function') {
                   window.ReelsEffectDrawer.setMode(autoDrawerMode, { skipTabSwitch: true });
                 }
+              } else if (isSubtitleSub && typeof window.ReelsEffectDrawer.isOpen === 'function' && window.ReelsEffectDrawer.isOpen() && (curDrawerMode === 'subtitle' || curDrawerMode === 'scroll') && typeof window.ReelsEffectDrawer.setMode === 'function') {
+                window.ReelsEffectDrawer.setMode(resolvedTab, { skipTabSwitch: true });
               } else if (typeof window.ReelsEffectDrawer.isOpen === 'function' && window.ReelsEffectDrawer.isOpen() && typeof window.ReelsEffectDrawer.close === 'function') {
                 window.ReelsEffectDrawer.close();
               }
@@ -8538,6 +8550,9 @@
             }
             if (resolvedTab === 'intro' && window._reelsState && window._reelsState.introPanel && typeof window._reelsState.introPanel.refresh === 'function') {
               window._reelsState.introPanel.refresh();
+            }
+            if (resolvedTab === 'hook' && window._reelsState && window._reelsState.hookPanel && typeof window._reelsState.hookPanel.refresh === 'function') {
+              window._reelsState.hookPanel.refresh();
             }
             if (resolvedTab === 'bgm') {
               var host = document.getElementById('reels-bgm-inline-royalty-container');
@@ -10225,6 +10240,7 @@ THE HOLY	This is no coincidence...</div>
   <script src="reels-xmas-canva-frames.js"></script>
   <script src="reels-xmas-corner-pack.js"></script>
   <script src="reels-story-stickers.js"></script>
+  <script src="reels-xmas-clay-stickers.js"></script>
   <script src="reels-canvas-renderer.js"></script>
   <script src="reels-ae-typography.js"></script>
   <script src="reels-subtitle-processor.js"></script>
@@ -10244,6 +10260,8 @@ THE HOLY	This is no coincidence...</div>
   <script src="reels-intro-assets.js"></script>
   <script src="reels-intro-audio.js"></script>
   <script src="reels-xmas-ae-intros.js"></script>
+  <script src="reels-xmas-viral-pack.js"></script>
+  <script src="reels-capcut-pro-intros.js"></script>
   <script src="reels-ambient-audio.js"></script>
   <script src="reels-royalty-audio.js"></script>
   <script src="reels-overlay.js"></script>
@@ -10256,6 +10274,8 @@ THE HOLY	This is no coincidence...</div>
   <script src="reels-timeline-editor.js"></script>
   <script src="reels-nle-editor.js"></script>
   <script src="reels-overlay-panel.js"></script>
+  <script src="reels-hook-chromakey.js"></script>
+  <script src="reels-hook-panel.js"></script>
   <script src="reels-effect-drawer.js"></script>
   <script src="reels-branch-panels.js"></script>
   <script src="reels-card-preset-catalog.js"></script>

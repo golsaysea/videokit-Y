@@ -33,6 +33,16 @@ const DEFAULT_HUB_DATA = {
     //   url: 'https://drive.google.com/file/d/你的谷歌网盘文件ID/view?usp=sharing',
     //   note: '素材文件夹：1106_素材包'
     // }
+  ],
+  hook_folders: [
+    // 示例格式：
+    // {
+    //   id: 'hf_xmas_01',
+    //   name: '圣诞实拍绿幕门帘钩子库',
+    //   series: '圣诞实拍门帘',
+    //   url: 'https://drive.google.com/drive/folders/你的钩子视频文件夹ID?usp=sharing',
+    //   note: '支持 Google Drive 文件夹 / R2 目录 / JSON 清单 / 直链 MP4'
+    // }
   ]
 };
 
@@ -131,7 +141,7 @@ function renderAdminHtml() {
     <div style="display:grid;grid-template-columns:140px 1fr 1.4fr 1fr auto;gap:8px;margin-bottom:12px;align-items:end;">
       <div><label>日期</label><input id="new-date" type="date"></div>
       <div><label>工程标题</label><input id="new-title" placeholder="例如：今日主日祷告20条"></div>
-      <div><label>Google Drive 分享链接 / 直链</label><input id="new-url" placeholder="https://drive.google.com/file/d/.../view"></div>
+      <div><label>Google Drive 分享链接 / 直链</label><input id="new-url" placeholder="https://drive.google.com/drive/folders/... 或 file/d/..."></div>
       <div><label>备注(可选)</label><input id="new-note" placeholder="素材包说明"></div>
       <button class="btn btn-green" onclick="addProject()">➕ 添加日期贴</button>
     </div>
@@ -139,7 +149,19 @@ function renderAdminHtml() {
   </div>
 
   <div class="card">
-    <h2>🔑 2. 远程 API Key 池配置（一行一个 Key，客户端自动并发轮询）</h2>
+    <h2>🪝 2. 云端钩子视频库（Google Drive 文件夹 / R2 / 直链，供客户端一键拉取下载）</h2>
+    <div style="display:grid;grid-template-columns:1fr 140px 1.6fr 1fr auto;gap:8px;margin-bottom:12px;align-items:end;">
+      <div><label>钩子源名称</label><input id="new-hook-name" placeholder="例如：圣诞实拍推门钩子合集"></div>
+      <div><label>默认系列名</label><input id="new-hook-series" placeholder="圣诞门帘系列"></div>
+      <div><label>文件夹链接 / R2链接 / MP4直链</label><input id="new-hook-url" placeholder="https://drive.google.com/drive/folders/... 或 https://pub-xxx.r2.dev/..."></div>
+      <div><label>备注(可选)</label><input id="new-hook-note" placeholder="绿幕/蓝幕说明"></div>
+      <button class="btn btn-green" onclick="addHookFolder()">➕ 添加钩子源</button>
+    </div>
+    <div id="hook-folder-list"></div>
+  </div>
+
+  <div class="card">
+    <h2>🔑 3. 远程 API Key 池配置（一行一个 Key，客户端自动并发轮询）</h2>
     <div class="grid2" style="margin-bottom:12px;">
       <div>
         <label>默认首选转录引擎</label>
@@ -173,11 +195,34 @@ function renderAdminHtml() {
   </div>
 </div>
 <script>
-let state = { daily_projects: [] };
+let state = { daily_projects: [], hook_folders: [] };
 document.getElementById('new-date').value = new Date().toISOString().slice(0, 10);
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function copyLinkText(url, btn) {
+  if (!url) return;
+  const done = () => {
+    const st = document.getElementById('status');
+    if (st) st.textContent = '📋 已复制链接: ' + url;
+    if (btn) {
+      const old = btn.textContent;
+      btn.textContent = '✅ 已复制';
+      setTimeout(() => { btn.textContent = old; }, 1400);
+    }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done).catch(() => {});
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = url;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (_) {}
+    ta.remove();
+  }
 }
 
 function getHeaders() {
@@ -196,12 +241,60 @@ function renderProjects() {
     <div class="proj-row">
       <div style="min-width:0;flex:1;">
         <div style="font-weight:700;color:#fde047;">📅 \${esc(p.date || '')} — <span style="color:#f8fafc;">\${esc(p.title || '未命名工程')}</span></div>
-        <div style="font-size:12px;color:#38bdf8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🔗 \${esc(p.url || '')}</div>
+        <div style="font-size:12px;color:#38bdf8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🔗 \${esc(p.parent_folder_url || p.url || '')}</div>
         \${p.note ? \`<div style="font-size:11.5px;color:#94a3b8;">📝 \${esc(p.note)}</div>\` : ''}
       </div>
-      <button class="btn btn-red" onclick="removeProject(\${idx})">删除</button>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button class="btn" style="padding:4px 10px;font-size:12px;" onclick="copyLinkText(state.daily_projects[\${idx}]?.parent_folder_url || state.daily_projects[\${idx}]?.url || '', this)">📋 复制链接</button>
+        <button class="btn btn-red" onclick="removeProject(\${idx})">删除</button>
+      </div>
     </div>
   \`).join('');
+}
+
+function renderHookFolders() {
+  const box = document.getElementById('hook-folder-list');
+  if (!box) return;
+  const list = Array.isArray(state.hook_folders) ? state.hook_folders : [];
+  if (!list.length) {
+    box.innerHTML = '<div style="color:#64748b;font-size:13px;">暂无云端钩子视频源，添加后 VideoKit 客户端「🪝 钩子 → ☁️ 云端钩子」即可一键获取并下载。</div>';
+    return;
+  }
+  box.innerHTML = list.map((h, idx) => \`
+    <div class="proj-row">
+      <div style="min-width:0;flex:1;">
+        <div style="font-weight:700;color:#fcd34d;">🪝 \${esc(h.name || h.series || '云端钩子源')} \${h.series ? \`<span style="font-size:11.5px;color:#7dd3fc;">[📂 \${esc(h.series)}]</span>\` : ''}</div>
+        <div style="font-size:12px;color:#38bdf8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🔗 \${esc(h.url || '')}</div>
+        \${h.note ? \`<div style="font-size:11.5px;color:#94a3b8;">📝 \${esc(h.note)}</div>\` : ''}
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button class="btn" style="padding:4px 10px;font-size:12px;" onclick="copyLinkText(state.hook_folders[\${idx}]?.url || '', this)">📋 复制链接</button>
+        <button class="btn btn-red" onclick="removeHookFolder(\${idx})">删除</button>
+      </div>
+    </div>
+  \`).join('');
+}
+
+function addHookFolder() {
+  const name = document.getElementById('new-hook-name').value.trim();
+  const series = document.getElementById('new-hook-series').value.trim() || name || '云端钩子';
+  const url = document.getElementById('new-hook-url').value.trim();
+  const note = document.getElementById('new-hook-note').value.trim();
+  if (!url) { alert('请填写钩子视频文件夹链接或视频直链'); return; }
+  const id = 'hf_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+  state.hook_folders = [{ id, name: name || series, series, url, note, updated_at: new Date().toISOString() }, ...(state.hook_folders || [])];
+  document.getElementById('new-hook-name').value = '';
+  document.getElementById('new-hook-series').value = '';
+  document.getElementById('new-hook-url').value = '';
+  document.getElementById('new-hook-note').value = '';
+  renderHookFolders();
+  saveConfig();
+}
+
+function removeHookFolder(idx) {
+  state.hook_folders.splice(idx, 1);
+  renderHookFolders();
+  saveConfig();
 }
 
 function addProject() {
@@ -241,6 +334,7 @@ async function loadConfig() {
       document.getElementById(k).value = (data[k] || []).join('\\n');
     });
     renderProjects();
+    renderHookFolders();
     st.textContent = data.kv_bound === false ? '⚠️ 已读取默认配置（未绑定 HUB_KV）' : '✅ 已同步最新云端数据';
   } catch (e) {
     st.textContent = '❌ ' + e.message;
@@ -264,6 +358,7 @@ async function saveConfig() {
     if (!res.ok) throw new Error(data.error || '保存失败');
     state = data.data || payload;
     renderProjects();
+    renderHookFolders();
     st.textContent = '✅ 保存成功 (' + new Date().toLocaleTimeString() + ')';
   } catch (e) {
     st.textContent = '❌ ' + e.message;
@@ -429,6 +524,37 @@ export default {
           });
         }
 
+        if (body.action === 'add_hook_folder' && body.hook_folder) {
+          const hf = {
+            id: body.hook_folder.id || ('hf_' + Date.now().toString(36)),
+            name: String(body.hook_folder.name || body.hook_folder.series || '云端钩子源').trim(),
+            series: String(body.hook_folder.series || body.hook_folder.name || '云端钩子').trim(),
+            url: String(body.hook_folder.url || '').trim(),
+            note: String(body.hook_folder.note || '').trim(),
+            updated_at: new Date().toISOString(),
+          };
+          const list = Array.isArray(current.hook_folders) ? current.hook_folders : [];
+          current.hook_folders = [hf, ...list.filter(item => item.url !== hf.url)];
+          const saved = await saveData(env, current);
+          return new Response(JSON.stringify({ ok: true, kv_bound: kvBound, data: saved }), {
+            headers: { 'Content-Type': 'application/json; charset=utf-8', ...corsHeaders },
+          });
+        }
+
+        if (body.action === 'delete_hook_folder') {
+          const list = Array.isArray(current.hook_folders) ? current.hook_folders : [];
+          current.hook_folders = list.filter((item, idx) => {
+            if (body.id && item.id === body.id) return false;
+            if (typeof body.index === 'number' && idx === body.index) return false;
+            if (body.url && item.url === body.url) return false;
+            return true;
+          });
+          const saved = await saveData(env, current);
+          return new Response(JSON.stringify({ ok: true, kv_bound: kvBound, data: saved }), {
+            headers: { 'Content-Type': 'application/json; charset=utf-8', ...corsHeaders },
+          });
+        }
+
         const next = {
           ...current,
           primary_transcription: body.primary_transcription || body.primary || current.primary_transcription || 'groq',
@@ -440,6 +566,7 @@ export default {
           gemini_model: body.gemini_model || current.gemini_model || 'gemini-3.5-flash-lite',
           elevenlabs_keys: body.elevenlabs_keys !== undefined ? normalizeKeyList(body.elevenlabs_keys) : current.elevenlabs_keys,
           daily_projects: Array.isArray(body.daily_projects) ? body.daily_projects : current.daily_projects,
+          hook_folders: Array.isArray(body.hook_folders) ? body.hook_folders : (current.hook_folders || []),
         };
         const saved = await saveData(env, next);
         return new Response(JSON.stringify({ ok: true, kv_bound: kvBound, data: saved }), {

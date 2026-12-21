@@ -1455,6 +1455,10 @@ function _initReelsModule() {
         if (introPanelRoot && typeof window.ReelsIntroPanel === 'function') {
             _reelsState.introPanel = new window.ReelsIntroPanel(introPanelRoot, _reelsState.overlayProxy, _reelsState.overlayPanel);
         }
+        const hookPanelRoot = document.getElementById('reels-hook-panel-root');
+        if (hookPanelRoot && typeof window.ReelsHookPanel === 'function') {
+            _reelsState.hookPanel = new window.ReelsHookPanel(hookPanelRoot);
+        }
         const xiaohuaPanelRoot = document.getElementById('reels-xiaohua-panel-root');
         if (xiaohuaPanelRoot && typeof window.ReelsXiaohuaPanel === 'function') {
             _reelsState.xiaohuaPanel = new window.ReelsXiaohuaPanel(xiaohuaPanelRoot, _reelsState.overlayProxy, _reelsState.overlayPanel);
@@ -6226,7 +6230,9 @@ function _reelsUpdatePreviewInternal() {
     // ── Phase calculations ──
     const inCoverEditMode = !!_reelsState._coverEditMode;
     const coverDur = (_selectedTask && _selectedTask.cover && _selectedTask.cover.enabled) ? (parseFloat(_selectedTask.cover.duration) || 0.01) : 0;
-    const hookDur = _reelsState.hookDuration || 0;
+    const rawHookDur = _reelsState.hookDuration || 0;
+    const isHookOverlayMode = Boolean(_selectedTask && window.ReelsHookChromakey?.isHookOverlayActive?.(_selectedTask));
+    const hookDur = isHookOverlayMode ? 0 : rawHookDur;
     const totalTime = _getPreviewCurrentTime();
     
 
@@ -6234,8 +6240,9 @@ function _reelsUpdatePreviewInternal() {
     const inCoverPhase = inCoverEditMode || (coverDur > 0 && totalTime < coverDur);
     _reelsState.coverPhase = inCoverPhase;
 
-    // Hook 阶段偏移
+    // Hook 阶段偏移（片头拼接模式独占开头；抠像叠放模式与正片并发叠加）
     const inHookPhase = !inCoverEditMode && (hookDur > 0 && totalTime >= coverDur && totalTime < (coverDur + hookDur));
+    const inHookOverlayPhase = !inCoverEditMode && !inCoverPhase && isHookOverlayMode && rawHookDur > 0 && totalTime >= coverDur && totalTime < (coverDur + rawHookDur);
     _reelsState.hookPhase = inHookPhase;
 
     const contentTime = Math.max(0, totalTime - coverDur - hookDur);
@@ -6510,7 +6517,7 @@ function _reelsUpdatePreviewInternal() {
 
     let cycleTime = _getPreviewCurrentTime();
     // Subtract hook and cover duration so content time starts at 0 after hook ends
-    const _hookDur = _reelsState.hookDuration || 0;
+    const _hookDur = isHookOverlayMode ? 0 : (_reelsState.hookDuration || 0);
     const _coverDur = (_selectedTask && _selectedTask.cover && _selectedTask.cover.enabled) ? (parseFloat(_selectedTask.cover.duration) || 0.01) : 0;
     const _inHookPhase = _reelsState.hookPhase;
     const _inCoverPhase = _reelsState.coverPhase;
@@ -6779,6 +6786,28 @@ function _reelsUpdatePreviewInternal() {
 
     // ── AI 水印 ──
     _drawWatermarks(ctx, w, h);
+
+    // ── 🎭 真实绿幕 / 蓝幕 / 黑底滤色 / 透明通道 抠像叠放钩子（位于顶层，门/帘打开时露出正文与字幕） ──
+    if (inHookOverlayPhase && hookVideo && hookVideo.src && hookVideo.readyState >= 1 && hookVideo.videoWidth > 0 && window.ReelsHookChromakey?.drawKeyedHookFrame) {
+        const trimStart = (_selectedTask?.hookTrimStart != null && _selectedTask.hookTrimStart > 0) ? _selectedTask.hookTrimStart : 0;
+        const speed = _selectedTask?.hookSpeed || 1.0;
+        const expectedHookTime = trimStart + ((totalTime - coverDur) * speed);
+        if (hookVideo.readyState >= 2 && !hookVideo.seeking && Math.abs((hookVideo.currentTime || 0) - expectedHookTime) > 0.25) {
+            try { hookVideo.currentTime = expectedHookTime; } catch (_) {}
+        }
+        hookVideo.playbackRate = speed;
+        const mixAudio = _selectedTask?.hookAudioMix !== false;
+        hookVideo.muted = !mixAudio;
+        hookVideo.volume = mixAudio ? 0.85 : 0;
+        if (isMediaPlaying) {
+            if (hookVideo.paused) hookVideo.play().catch(() => {});
+        } else if (!hookVideo.paused) {
+            hookVideo.pause();
+        }
+        window.ReelsHookChromakey.drawKeyedHookFrame(ctx, hookVideo, w, h, _selectedTask);
+    } else if (isHookOverlayMode && hookVideo && !hookVideo.paused) {
+        hookVideo.pause();
+    }
 
     // ── 更新时间显示 (覆层预览时间) ──
     const dDur = _getPreviewDuration();
@@ -9993,7 +10022,7 @@ function reelsOnPreviewLoopModeChange() {
 
 function _getPreviewCurrentTime() {
     const task = _getSelectedTask();
-    const hookDur = _reelsState.hookDuration || 0;
+    const hookDur = (task && window.ReelsHookChromakey?.isHookOverlayActive?.(task)) ? 0 : (_reelsState.hookDuration || 0);
     const coverDur = (task && task.cover && task.cover.enabled) ? (parseFloat(task.cover.duration) || 0.01) : 0;
     const offsetDur = hookDur + coverDur;
     const introDelay = _getTaskIntroDelaySec(task);
@@ -10031,7 +10060,7 @@ function _getPreviewCurrentTime() {
 
 function _getPreviewPlaybackTimeForPause() {
     const task = _getSelectedTask();
-    const hookDur = _reelsState.hookDuration || 0;
+    const hookDur = (task && window.ReelsHookChromakey?.isHookOverlayActive?.(task)) ? 0 : (_reelsState.hookDuration || 0);
     const coverDur = (task && task.cover && task.cover.enabled) ? (parseFloat(task.cover.duration) || 0.01) : 0;
     const offsetDur = hookDur + coverDur;
     const introDelay = _getTaskIntroDelaySec(task);
@@ -10122,8 +10151,8 @@ function _getPreviewDuration() {
     const aDurScale = (task && task.audioDurScale) ? (task.audioDurScale / 100) : 1;
     const scaledADur = aDur * aDurScale;
 
-    // 前置阶段总时长
-    const hookDur = _reelsState.hookDuration || 0;
+    // 前置阶段总时长（抠像叠放模式与正片同步叠加，不额外拉长正片时长）
+    const hookDur = (task && window.ReelsHookChromakey?.isHookOverlayActive?.(task)) ? 0 : (_reelsState.hookDuration || 0);
     const coverDur = (task && task.cover && task.cover.enabled) ? (parseFloat(task.cover.duration) || 0.01) : 0;
     const offsetDur = hookDur + coverDur;
     const introDelay = _getTaskIntroDelaySec(task);
@@ -13907,6 +13936,9 @@ function reelsSelectTask(idx, options = {}) {
         if (_reelsState.introPanel && typeof _reelsState.introPanel.refresh === 'function') {
             _reelsState.introPanel.refresh();
         }
+        if (_reelsState.hookPanel && typeof _reelsState.hookPanel.refresh === 'function') {
+            _reelsState.hookPanel.refresh();
+        }
         if (_reelsState.xiaohuaPanel && typeof _reelsState.xiaohuaPanel.refresh === 'function') {
             _reelsState.xiaohuaPanel.refresh();
         }
@@ -14104,60 +14136,7 @@ function reelsSelectTask(idx, options = {}) {
     }
 
     // ── 加载 Hook 视频 ──
-    // 与导出一致：task.hookFile 优先，回退到全局前置路径
-    const hookVideo = document.getElementById('reels-preview-hook-video');
-    const globalIntroPath = (document.getElementById('reels-intro-path') || {}).value || '';
-    // Hook 文件解析链：task.hookFile → task.hook.path → 全局前置路径（可显式禁用）
-    let effectiveHookFile = _resolveTaskHookPath(task, globalIntroPath);
-    // 验证文件存在（防止残留路径导致假 hook 阶段）
-    if (effectiveHookFile && window.require) {
-        try {
-            const fs = window.require('fs');
-            if (!fs.existsSync(effectiveHookFile)) {
-                console.warn(`[Preview] Hook file not found, clearing: ${effectiveHookFile}`);
-                effectiveHookFile = '';
-            }
-        } catch (e) { /* ignore */ }
-    }
-    if (hookVideo) {
-        hookVideo.pause();
-        _reelsState.hookVideoReady = false;
-        _reelsState.hookDuration = 0;
-        _reelsState.hookPhase = false;
-
-        if (effectiveHookFile) {
-            const hookUrl = _toPlayablePath(effectiveHookFile, null);
-            hookVideo.src = hookUrl;
-            hookVideo.playbackRate = task.hookSpeed || 1.0;
-            _ensurePreviewVideoDecodable(hookVideo);
-            hookVideo.load();
-            hookVideo.onloadedmetadata = () => {
-                let dur = hookVideo.duration || 0;
-                // Apply trim（与导出 concatVideo 一致）
-                const trimStart = (task.hookTrimStart != null && task.hookTrimStart > 0) ? task.hookTrimStart : 0;
-                const trimEnd = (task.hookTrimEnd != null && task.hookTrimEnd > 0) ? task.hookTrimEnd : dur;
-                dur = Math.max(0, trimEnd - trimStart);
-                // Apply speed（与导出 concatVideo 一致）
-                const speed = task.hookSpeed || 1.0;
-                dur = dur / speed;
-                _reelsState.hookDuration = dur;
-                _reelsState.hookVideoReady = true;
-                hookVideo.currentTime = trimStart || 0.01;
-                console.log(`[Preview] Hook video loaded, duration: ${dur.toFixed(2)}s (raw: ${hookVideo.duration}s, trim: ${trimStart}-${trimEnd}, speed: ${speed}x)`);
-                _updatePreviewTimeUI(0, _getPreviewDuration());
-            };
-            // 强制在 trimEnd 处停止（防止播放超出裁剪范围，与导出 FFmpeg 裁剪一致）
-            hookVideo.ontimeupdate = () => {
-                const trimEnd = (task.hookTrimEnd != null && task.hookTrimEnd > 0) ? task.hookTrimEnd : Infinity;
-                if (hookVideo.currentTime >= trimEnd) {
-                    hookVideo.pause();
-                }
-            };
-        } else {
-            hookVideo.removeAttribute('src');
-            hookVideo.ontimeupdate = null;
-        }
-    }
+    _reelsReloadHookVideoForTask(task);
 
     const cvVideo = document.getElementById('reels-preview-contentvideo');
     _reelsState.previewContentImage = null; // reset
@@ -14707,10 +14686,11 @@ function reelsTogglePlay() {
         _reelsState.mockPausedTime = 0;
     }
 
-    const hookDur = _reelsState.hookDuration || 0;
+    const isHookOverlayMode = Boolean(task && window.ReelsHookChromakey?.isHookOverlayActive?.(task));
+    const hookDur = isHookOverlayMode ? 0 : (_reelsState.hookDuration || 0);
     const coverDur = (task && task.cover && task.cover.enabled) ? (parseFloat(task.cover.duration) || 0.01) : 0;
     const introDelay = _getTaskIntroDelaySec(task);
-    
+
     const inCoverPhase = coverDur > 0 && curT < coverDur;
     const inHookPhase = hookDur > 0 && curT >= coverDur && curT < (coverDur + hookDur);
     const inIntroLeadPhase = !inCoverPhase && !inHookPhase && introDelay > 0 && curT < (coverDur + hookDur + introDelay);
@@ -14829,7 +14809,7 @@ function _syncHookPhaseTransition() {
 
     const hookVideo = document.getElementById('reels-preview-hook-video');
     const coverDur = (task.cover && task.cover.enabled) ? (parseFloat(task.cover.duration) || 0.01) : 0;
-    const hookDur = _reelsState.hookDuration || 0;
+    const hookDur = window.ReelsHookChromakey?.isHookOverlayActive?.(task) ? 0 : (_reelsState.hookDuration || 0);
     const introDelay = _getTaskIntroDelaySec(task);
     
     if (coverDur <= 0 && hookDur <= 0 && introDelay <= 0) return;
@@ -16659,8 +16639,69 @@ async function _reelsComposeViaBackend(params) {
 
 async function reelsSelectIntro() {
     const filePath = await _pickSingleFile('选择全局前置片段', ['mp4', 'mov', 'mkv', 'webm', 'm4v']);
-    if (filePath) document.getElementById('reels-intro-path').value = filePath;
+    if (filePath) {
+        document.getElementById('reels-intro-path').value = filePath;
+        const curTask = _reelsState.tasks[_reelsState.selectedIdx];
+        if (curTask) _reelsReloadHookVideoForTask(curTask, { redrawPreview: true });
+        _reelsState.hookPanel?.refresh?.();
+    }
 }
+
+function _reelsReloadHookVideoForTask(task, opts = {}) {
+    if (!task) return;
+    const hookVideo = document.getElementById('reels-preview-hook-video');
+    const globalIntroPath = (document.getElementById('reels-intro-path') || {}).value || '';
+    let effectiveHookFile = _resolveTaskHookPath(task, globalIntroPath);
+    if (effectiveHookFile && window.require) {
+        try {
+            const fs = window.require('fs');
+            if (!fs.existsSync(effectiveHookFile)) {
+                console.warn(`[Preview] Hook file not found, clearing: ${effectiveHookFile}`);
+                effectiveHookFile = '';
+            }
+        } catch (e) { /* ignore */ }
+    }
+    if (hookVideo) {
+        hookVideo.pause();
+        _reelsState.hookVideoReady = false;
+        _reelsState.hookDuration = 0;
+        _reelsState.hookPhase = false;
+
+        if (effectiveHookFile) {
+            const hookUrl = _toPlayablePath(effectiveHookFile, null);
+            hookVideo.src = hookUrl;
+            hookVideo.playbackRate = task.hookSpeed || 1.0;
+            _ensurePreviewVideoDecodable(hookVideo);
+            hookVideo.load();
+            hookVideo.onloadedmetadata = () => {
+                let dur = hookVideo.duration || 0;
+                const trimStart = (task.hookTrimStart != null && task.hookTrimStart > 0) ? task.hookTrimStart : 0;
+                const trimEnd = (task.hookTrimEnd != null && task.hookTrimEnd > 0) ? task.hookTrimEnd : dur;
+                dur = Math.max(0, trimEnd - trimStart);
+                const speed = task.hookSpeed || 1.0;
+                dur = dur / speed;
+                _reelsState.hookDuration = dur;
+                _reelsState.hookVideoReady = true;
+                hookVideo.currentTime = trimStart || 0.01;
+                console.log(`[Preview] Hook video loaded, duration: ${dur.toFixed(2)}s (raw: ${hookVideo.duration}s, trim: ${trimStart}-${trimEnd}, speed: ${speed}x)`);
+                _updatePreviewTimeUI(0, _getPreviewDuration());
+                if (opts.redrawPreview) reelsUpdatePreview(true);
+            };
+            hookVideo.ontimeupdate = () => {
+                const trimEnd = (task.hookTrimEnd != null && task.hookTrimEnd > 0) ? task.hookTrimEnd : Infinity;
+                if (hookVideo.currentTime >= trimEnd) {
+                    hookVideo.pause();
+                }
+            };
+        } else {
+            hookVideo.removeAttribute('src');
+            hookVideo.ontimeupdate = null;
+            _updatePreviewTimeUI(0, _getPreviewDuration());
+            if (opts.redrawPreview) reelsUpdatePreview(true);
+        }
+    }
+}
+window.reelsReloadCurrentHookVideo = (task) => _reelsReloadHookVideoForTask(task || _reelsState.tasks[_reelsState.selectedIdx], { redrawPreview: true });
 
 function _initReelsIntroInput() {
     const input = document.getElementById('reels-intro-path');
@@ -19565,11 +19606,28 @@ async function _reelsStartExportImpl(options = {}) {
                 console.warn('[Reels] FFmpeg IPC not available, skipping:', task.fileName);
             }
 
-        // 拼接前置片段 (Hook -> Main) — 仅 MP4 模式
+        // 拼接前置片段 (Hook -> Main) 或 抠像叠放开场 (Overlay Hook on Main 0~N sec) — 仅 MP4 模式
             const finalHookPath = _resolveTaskHookPath(task, introPath);
             let currentOutputToConcat = doMp4 ? outputPath : finalOutputPath;
+            const hookCfg = window.ReelsHookChromakey?.normalizeHookOverlayConfig?.(task) || { hookMode: 'concat' };
 
-            if (doMp4 && finalHookPath && window.electronAPI && window.electronAPI.concatVideo) {
+            if (doMp4 && finalHookPath && hookCfg.hookMode === 'overlay' && window.electronAPI && window.electronAPI.overlayHookVideo) {
+                const concatOutput = outputPath.replace('.mp4', '_final_tmp.mp4');
+                _reelsUpdateJobProgressUI(i, Math.max(94, jobProgress[i] || 0), '抠像叠放钩子', 'running');
+                await window.electronAPI.overlayHookVideo({
+                    introPath: finalHookPath,
+                    mainPath: currentOutputToConcat,
+                    outputPath: concatOutput,
+                    speed: task.hookSpeed || 1.0,
+                    trimStart: task.hookTrimStart !== undefined ? task.hookTrimStart : 0,
+                    trimEnd: task.hookTrimEnd !== undefined ? task.hookTrimEnd : null,
+                    targetWidth: tw,
+                    targetHeight: th,
+                    fps: 30,
+                    ...hookCfg,
+                });
+                currentOutputToConcat = concatOutput;
+            } else if (doMp4 && finalHookPath && window.electronAPI && window.electronAPI.concatVideo) {
                 const concatOutput = outputPath.replace('.mp4', '_final_tmp.mp4');
                 _reelsUpdateJobProgressUI(i, Math.max(94, jobProgress[i] || 0), '拼接前置', 'running');
                 await window.electronAPI.concatVideo({

@@ -1461,28 +1461,15 @@
     async function init() {
         _bindStaticControls();
 
-        let savedMode = null;
-        let onboarded = false;
+        // 启动直接进入本地专业操作界面，不再弹出「AI Agent / 本地模式」引导弹窗；
+        // AI 助手统一作为右侧可随时呼出的辅助侧边栏使用。
         try {
-            savedMode = localStorage.getItem(APP_MODE_KEY);
-            onboarded = localStorage.getItem(ONBOARDED_KEY) === '1';
+            localStorage.setItem(ONBOARDED_KEY, '1');
+            localStorage.setItem(APP_MODE_KEY, 'local');
         } catch (_) {}
+        setMode('local', { persist: false });
 
-        if (!onboarded && !savedMode) {
-            setMode('local', { persist: false });
-            showModeOnboardingGuide(true);
-        } else {
-            setMode(savedMode === 'agent' ? 'agent' : 'local', { persist: false });
-        }
-
-        window.addEventListener('beforeunload', () => {
-            try { localStorage.setItem(APP_MODE_KEY, state.mode); } catch (_) {}
-        });
-
-        const cfg = await syncSettingsFromServer();
-        if (cfg && onboarded && (cfg.startupMode === 'agent' || cfg.startupMode === 'local')) {
-            setMode(cfg.startupMode, { persist: true });
-        }
+        await syncSettingsFromServer();
     }
 
     window.AiAgentStudio = {

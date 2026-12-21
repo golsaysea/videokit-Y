@@ -1,6 +1,6 @@
 {
   "name": "videokit",
-  "version": "4.8.2",
+  "version": "4.8.3-beta",
   "description": "视频工具包-批量：音频生成-reels视频制作-多媒体转换",
   "author": {
     "name": "TimCode",
@@ -79,8 +79,13 @@
       "src/reels-xmas-canva-frames.js",
       "src/reels-xmas-corner-pack.js",
       "src/reels-story-stickers.js",
+      "src/reels-xmas-clay-stickers.js",
       "src/reels-intro-audio.js",
       "src/reels-xmas-ae-intros.js",
+      "src/reels-xmas-viral-pack.js",
+      "src/reels-capcut-pro-intros.js",
+      "src/reels-hook-chromakey.js",
+      "src/reels-hook-panel.js",
       "src/reels-dev-batch-planner.js",
       "src/reels-ambient-audio.js",
       "src/reels-royalty-audio.js",

@@ -735,6 +735,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     burnSubtitles: (opts) => ipcRenderer.invoke('burn-subtitles', opts),
     reelsCompose: (opts) => ipcRenderer.invoke('reels-compose', opts),
     concatVideo: (opts) => ipcRenderer.invoke('concat-video', opts),
+    overlayHookVideo: (opts) => ipcRenderer.invoke('overlay-hook-video', opts),
     reelsComposeWysiwyg: (action, data) => ipcRenderer.invoke('reels-compose-wysiwyg', action, data),
     reelsDetectSilence: (data) => ipcRenderer.invoke('reels-detect-silence', data),
     collectReelsProjectAssets: (data) => ipcRenderer.invoke('collect-reels-project-assets', data),

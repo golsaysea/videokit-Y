@@ -31252,6 +31252,7 @@ window.openCloudHubDialog = async function(options = {}) {
                 || loc?.title
                 || '云端工程';
             const cat = _resolveUiEntryCategory(rem, loc, categories);
+            const parentFolderUrl = String(rem.parent_folder_url || loc?.parent_folder_url || '').trim();
             rows.push({
                 rowId: rem.id || `rem_${idx}`,
                 remote: rem,
@@ -31259,6 +31260,7 @@ window.openCloudHubDialog = async function(options = {}) {
                 date: rem.date || loc?.date || '',
                 title: bestTitle,
                 url: rem.url || rem.drive_url || '',
+                parentFolderUrl,
                 cat,
             });
         });
@@ -31266,6 +31268,7 @@ window.openCloudHubDialog = async function(options = {}) {
             if (!loc || matchedLocalKeys.has(loc.key)) continue;
             if (_isIgnoredCloudPathUi(loc, cfg.ignore_folder_keywords)) continue;
             const cat = _resolveUiEntryCategory(null, loc, categories);
+            const parentFolderUrl = String(loc.parent_folder_url || '').trim();
             rows.push({
                 rowId: `loc_${loc.key}`,
                 remote: null,
@@ -31273,6 +31276,7 @@ window.openCloudHubDialog = async function(options = {}) {
                 date: loc.date || '',
                 title: loc.title || '本地已缓存云端工程',
                 url: loc.url || loc.resolved_url || '',
+                parentFolderUrl,
                 cat,
             });
         }
@@ -31685,15 +31689,24 @@ window.openCloudHubDialog = async function(options = {}) {
                 + (hasRemoteUpdate
                     ? ` <span style="padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;background:rgba(245,158,11,0.24);border:1px solid rgba(251,191,36,0.65);color:#fde68a;">🔄 云端有新版</span>`
                     : '');
+            const hasDistinctFolderUrl = Boolean(row.parentFolderUrl && row.parentFolderUrl !== row.url);
+            const primaryCopyUrl = row.parentFolderUrl || row.url || '';
+            const copyBtnsHtml = hasDistinctFolderUrl
+                ? `<button type="button" class="ch-copy-folder-url-btn" data-idx="${idx}" title="精确复制该日期/工程所在的谷歌文件夹链接：${_escHtml(row.parentFolderUrl)}" style="padding:5px 8px;font-size:11px;font-weight:600;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.4);color:#bae6fd;border-radius:6px;cursor:pointer;">📂 复制文件夹链接</button>
+                   <button type="button" class="ch-copy-proj-url-btn" data-idx="${idx}" title="复制工程文件链接：${_escHtml(row.url)}" style="padding:5px 7px;font-size:11px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);color:#cbd5e1;border-radius:6px;cursor:pointer;">📋 复制文件链</button>`
+                : (primaryCopyUrl
+                    ? `<button type="button" class="ch-copy-proj-url-btn" data-idx="${idx}" title="复制谷歌分享链接：${_escHtml(primaryCopyUrl)}" style="padding:5px 8px;font-size:11px;font-weight:600;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.4);color:#bae6fd;border-radius:6px;cursor:pointer;">📋 复制链接</button>`
+                    : '');
             const actionsHtml = isSynced ? `
                 <button type="button" class="cpm-act-preview" data-idx="${idx}" style="padding:5px 10px;font-size:11.5px;font-weight:600;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;border-radius:6px;cursor:pointer;">👁️ 预览效果</button>
                 <button type="button" class="cpm-act-open" data-idx="${idx}" title="打开到工作区（只开 1 个主标签）" style="padding:5px 11px;font-size:11.5px;font-weight:700;background:linear-gradient(135deg,#10b981,#059669);border:1px solid #34d399;color:#fff;border-radius:6px;cursor:pointer;">⚡ 打开编辑</button>
                 <button type="button" class="cpm-act-reset" data-idx="${idx}" ${row.url ? '' : 'disabled'} title="从云端重新拉取最新原版工程" style="padding:5px 9px;font-size:11.5px;font-weight:${hasRemoteUpdate ? '800' : '500'};background:${hasRemoteUpdate ? 'linear-gradient(135deg,#d97706,#f59e0b)' : 'rgba(245,158,11,0.16)'};border:1px solid ${hasRemoteUpdate ? '#fcd34d' : 'rgba(251,191,36,0.45)'};color:${hasRemoteUpdate ? '#fff' : '#fde68a'};border-radius:6px;cursor:pointer;">${hasRemoteUpdate ? '⬇️ 拉取新版' : '🔄 重置云端原版'}</button>
+                ${copyBtnsHtml}
                 <button type="button" class="cpm-act-clear" data-idx="${idx}" title="清理本地缓存" style="padding:5px 8px;font-size:11.5px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;border-radius:6px;cursor:pointer;">🧹 清理缓存</button>
             ` : `
                 <button type="button" class="cpm-act-download" data-idx="${idx}" title="仅缓存到本地列表，不打开标签" style="padding:5px 11px;font-size:11.5px;font-weight:700;background:linear-gradient(135deg,#0ea5e9,#2563eb);border:1px solid #38bdf8;color:#fff;border-radius:6px;cursor:pointer;">⬇️ 下载到本地</button>
                 <button type="button" class="cpm-act-download-open" data-idx="${idx}" title="下载并立即打开 1 个主标签" style="padding:5px 11px;font-size:11.5px;font-weight:700;background:linear-gradient(135deg,#10b981,#059669);border:1px solid #34d399;color:#fff;border-radius:6px;cursor:pointer;">⚡ 下载并打开</button>
-                ${row.url ? `<button type="button" class="ch-copy-proj-url-btn" data-idx="${idx}" title="复制分享链接" style="padding:5px 7px;font-size:11px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;border-radius:6px;cursor:pointer;">📋</button>` : ''}
+                ${copyBtnsHtml}
                 ${rem ? `<button type="button" class="ch-delete-proj-btn" data-idx="${idx}" title="移除条目" style="padding:5px 7px;font-size:11px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;border-radius:6px;cursor:pointer;">🗑</button>` : ''}
             `;
             return `
@@ -31821,14 +31834,49 @@ window.openCloudHubDialog = async function(options = {}) {
                 }
             });
         });
-        listEl.querySelectorAll('.ch-copy-proj-url-btn').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                const row = getRow(btn);
-                if (!row?.url) return;
+        const copyUrlWithFeedback = async (urlText, btn, labelDesc) => {
+            const cleanUrl = String(urlText || '').trim();
+            if (!cleanUrl) return;
+            let copied = false;
+            try {
+                if (navigator.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(cleanUrl);
+                    copied = true;
+                }
+            } catch (_) {}
+            if (!copied) {
                 try {
-                    await navigator.clipboard.writeText(row.url);
-                    setStatus(`📋 已复制链接: ${row.url}`, '#4ade80');
+                    const ta = document.createElement('textarea');
+                    ta.value = cleanUrl;
+                    ta.style.cssText = 'position:fixed;left:-9999px;top:-9999px;';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    copied = document.execCommand('copy');
+                    ta.remove();
                 } catch (_) {}
+            }
+            if (copied) {
+                const origText = btn.textContent;
+                btn.textContent = '✅ 已复制';
+                setTimeout(() => { if (btn.isConnected) btn.textContent = origText; }, 1600);
+                setStatus(`📋 已复制${labelDesc}: ${cleanUrl}`, '#4ade80');
+                window.showToast?.(`📋 已复制${labelDesc}`, 'success');
+            } else {
+                setStatus(`⚠️ 自动复制失败，请手动复制: ${cleanUrl}`, '#fbbf24');
+            }
+        };
+        listEl.querySelectorAll('.ch-copy-folder-url-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const row = getRow(btn);
+                const folderUrl = row?.parentFolderUrl || row?.url || '';
+                if (folderUrl) copyUrlWithFeedback(folderUrl, btn, `「${row.date || row.title || '工程'}」谷歌文件夹链接`);
+            });
+        });
+        listEl.querySelectorAll('.ch-copy-proj-url-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const row = getRow(btn);
+                const targetUrl = row?.url || row?.parentFolderUrl || '';
+                if (targetUrl) copyUrlWithFeedback(targetUrl, btn, `「${row.date || row.title || '工程'}」链接`);
             });
         });
         listEl.querySelectorAll('.ch-delete-proj-btn').forEach(btn => {

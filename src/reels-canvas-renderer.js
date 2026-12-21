@@ -223,7 +223,6 @@ const HOLIDAY_ICON_CATALOG = [
     { id: 'faith_gold_gift', emoji: '🎁', label: '鎏金祝福礼盒', category: '圣夜信仰', accent: '#EAB308', spriteKey: 'sticker_faith_gold_gift' },
     { id: 'faith_hands_heart', emoji: '🫶', label: '掌心捧护圣心', category: '圣夜信仰', accent: '#E11D48', spriteKey: 'sticker_faith_hands_heart' },
     { id: 'faith_breaking_chain', emoji: '⛓️', label: '断裂破咒金链', category: '圣夜信仰', accent: '#D97706', spriteKey: 'sticker_faith_breaking_chain' },
-    { id: 'faith_gold_lotus', emoji: '🪷', label: '圣洁鎏金莲花', category: '圣夜信仰', accent: '#FDE68A', spriteKey: 'sticker_faith_gold_lotus' },
     { id: 'faith_open_bible', emoji: '📖', label: '启示圣经金十字', category: '圣夜信仰', accent: '#FACC15', spriteKey: 'sticker_faith_open_bible' },
     { id: 'faith_heart_envelope', emoji: '💌', label: '红心福音信封', category: '圣夜信仰', accent: '#DC2626', spriteKey: 'sticker_faith_heart_envelope' },
     { id: 'faith_gold_megaphone', emoji: '📢', label: '鎏金宣讲号角', category: '圣夜信仰', accent: '#F59E0B', spriteKey: 'sticker_faith_gold_megaphone' },
@@ -330,7 +329,6 @@ const _BRIGHT_SPRITE_ICON_ASSETS = {
     faith_gold_gift: 'sticker_faith_gold_gift',
     faith_hands_heart: 'sticker_faith_hands_heart',
     faith_breaking_chain: 'sticker_faith_breaking_chain',
-    faith_gold_lotus: 'sticker_faith_gold_lotus',
     faith_open_bible: 'sticker_faith_open_bible',
     faith_heart_envelope: 'sticker_faith_heart_envelope',
     faith_gold_megaphone: 'sticker_faith_gold_megaphone',
@@ -353,7 +351,6 @@ const _FAITH_BODY_FALLBACK_POOL = [
     ['bright_photo_dove'],
     ['faith_gold_gift'],
     ['faith_praying_hands'],
-    ['faith_gold_lotus'],
 ];
 
 function _hashFaithSeed(str) {
@@ -466,7 +463,7 @@ function matchSentenceFaithIcons(segmentText, segIdx = 0, totalSegs = 1, style =
         }
         if (hasAmenPray) return ['faith_praying_hands'];
         if (hasBreakCurse) return ['faith_breaking_chain'];
-        if (hasSufferHeal) return ['faith_gold_lotus'];
+        if (hasSufferHeal) return ['faith_hands_heart'];
         if (hasCross) return ['golden_cross_halo_rays'];
         if (hasLoveCleanse) return ['faith_hands_heart'];
         if (hasGoodNews && hasProsperGift) {
@@ -940,7 +937,6 @@ const _PHILIPPINE_SACRED_STICKER_SPECS = [
     { id: 'ph_cross_red_candle', emoji: '🕯️', label: '燃烧十字红蜡烛 (PH-04)', category: '菲律宾圣像', accent: '#DC2626' },
     { id: 'ph_praying_rosary_amen', emoji: '🙏', label: '合十念珠闪金AMEN (PH-04)', category: '菲律宾圣像', accent: '#FACC15' },
     { id: 'ph_dove_gift_box', emoji: '🕊️', label: '白鸽叼红结绿礼盒 (PH-02)', category: '菲律宾圣像', accent: '#16A34A' },
-    { id: 'ph_jesus_gold_medallion', emoji: '✝️', label: '金边耶稣素描圣像 (PH-06)', category: '菲律宾圣像', accent: '#EAB308' },
     { id: 'ph_neon_kneel_lime', emoji: '🧎', label: '黄绿霓虹线条跪祷人 (PH-07)', category: '菲律宾圣像', accent: '#A3E635' },
     { id: 'ph_chalk_prostrate_white', emoji: '🤍', label: '粉白线条俯伏跪祷人 (PH-08)', category: '菲律宾圣像', accent: '#F8FAFC' },
     { id: 'ph_neon_prostrate_magenta', emoji: '💜', label: '紫粉霓虹俯伏祈祷女 (PH-09)', category: '菲律宾圣像', accent: '#E879F9' },
@@ -1045,6 +1041,55 @@ const _STORY_INIT_MOD = (typeof window !== 'undefined' && Array.isArray(window.S
         : null);
 if (_STORY_INIT_MOD) {
     _registerStoryStickerExtension(_STORY_INIT_MOD);
+}
+
+// ── 🎄 20 款 3D 粘土白边圣诞动态贴纸扩展 ──
+const _CLAY_STICKER_SPEC_MAP = {};
+let _CLAY_DRAW_FN = null;
+function _registerXmasClayStickerExtension(mod) {
+    if (!mod || !Array.isArray(mod.XMAS_CLAY_ANIM_STICKER_SPECS)) return false;
+    if (typeof mod.drawXmasClayAnimatedSticker === 'function') {
+        _CLAY_DRAW_FN = mod.drawXmasClayAnimatedSticker;
+    }
+    for (const cItem of mod.XMAS_CLAY_ANIM_STICKER_SPECS) {
+        if (!cItem || !cItem.id) continue;
+        const entry = {
+            id: cItem.id,
+            emoji: cItem.emoji || '🎄',
+            label: cItem.label || cItem.id,
+            category: cItem.category || '圣诞3D粘土动图',
+            subGroup: cItem.subGroup || '3D立体粘土动效',
+            accent: cItem.accent || '#FACC15',
+            animKind: cItem.animKind || '',
+            alsoInXmas: cItem.alsoInXmas !== false,
+            alsoInFaith: Boolean(cItem.alsoInFaith),
+            alsoInCardinal: Boolean(cItem.alsoInCardinal),
+            keywords: cItem.keywords || '',
+            isXmasClayAnimIcon: true,
+        };
+        if (!HOLIDAY_ICON_SET.has(entry.id)) {
+            HOLIDAY_ICON_CATALOG.push(entry);
+            HOLIDAY_ICON_SET.add(entry.id);
+        } else {
+            const idx = HOLIDAY_ICON_CATALOG.findIndex((it) => it && it.id === entry.id);
+            if (idx >= 0) HOLIDAY_ICON_CATALOG[idx] = entry;
+        }
+        HOLIDAY_ICON_MAP[entry.id] = entry;
+        BUILTIN_WRITING_TIP_KINDS.add(entry.id);
+        _CLAY_STICKER_SPEC_MAP[entry.id] = entry;
+    }
+    return true;
+}
+const _CLAY_INIT_MOD = (typeof window !== 'undefined' && Array.isArray(window.XMAS_CLAY_ANIM_STICKERS))
+    ? {
+        XMAS_CLAY_ANIM_STICKER_SPECS: window.XMAS_CLAY_ANIM_STICKERS,
+        drawXmasClayAnimatedSticker: window.drawXmasClayAnimatedSticker,
+    }
+    : ((typeof window === 'undefined' && typeof module !== 'undefined' && typeof require === 'function')
+        ? (() => { try { return require('./reels-xmas-clay-stickers.js'); } catch (_) { return null; } })()
+        : null);
+if (_CLAY_INIT_MOD) {
+    _registerXmasClayStickerExtension(_CLAY_INIT_MOD);
 }
 function isImageOrVectorWritingTip(kind) {
     return kind === 'image' || BUILTIN_WRITING_TIP_KINDS.has(kind);
@@ -1670,6 +1715,12 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
         if (fill) { ctx.fillStyle = fill; ctx.fill(); }
         if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
     };
+
+    if (_CLAY_STICKER_SPEC_MAP[kind] && typeof _CLAY_DRAW_FN === 'function') {
+        _CLAY_DRAW_FN(ctx, kind, t, opts);
+        ctx.restore();
+        return true;
+    }
 
     if (_REAL_CARDINAL_ICON_IDS.has(kind)) {
         _drawPhotorealCardinalSticker(ctx, kind, t, opts, circle);
@@ -8826,6 +8877,7 @@ if (typeof window !== 'undefined') {
     window.drawHolidayStickerIcon = drawHolidayStickerIcon;
     window.isImageOrVectorWritingTip = isImageOrVectorWritingTip;
     window._registerStoryStickerExtension = _registerStoryStickerExtension;
+    window._registerXmasClayStickerExtension = _registerXmasClayStickerExtension;
     window._reelsDigitFlipHelper = {
         resolvePair: _resolveDigitTransitionPair,
         splitDiff: _splitDigitTransitionDiff,
@@ -9512,6 +9564,112 @@ class ReelsCanvasRenderer {
         return this._ambientLightingLayer;
     }
 
+    _getAmbientGlowLayer(width, height) {
+        if (typeof document === 'undefined') return null;
+        if (!this._ambientGlowLayer) this._ambientGlowLayer = document.createElement('canvas');
+        if (this._ambientGlowLayer.width !== width || this._ambientGlowLayer.height !== height) {
+            this._ambientGlowLayer.width = width;
+            this._ambientGlowLayer.height = height;
+        }
+        return this._ambientGlowLayer;
+    }
+
+    /**
+     * 物理限幅统一光学大辉光渲染（防止多词叠加 + lighter 线性相加导致画面过曝死白）
+     * 原理：
+     * 1. 所有已朗读词的辉光发射点先汇入同一张离屏缓冲，使用自限幅 screen 融合并按词数做能量归一化
+     *    (1 / N^0.55) + 大半径柔化衰减，避免 6~12 个词的 650px 光斑线性叠加出 600%+ 死白曝光；
+     * 2. 合成到主视频画布时，对默认 lighter/linear-dodge 启用电影级高光滚降（screen 主辉光 +
+     *    微弱 soft-light 暖色渗透），暗部通透明亮、亮部自然柔和绝不裁剪过曝。
+     */
+    _renderAmbientGlowUnified(ctx, s, orbs, videoW, videoH) {
+        if (!Array.isArray(orbs) || orbs.length === 0) return;
+        const ambColor = s.ambient_glow_color || s.color_high || '#FFE600';
+        const rawRadius = Number(s.ambient_glow_radius) || 360;
+        const baseRadius = Math.max(60, Math.min(900, rawRadius));
+        const configuredOpacity = Math.max(0.05, Math.min(1.0, Number(s.ambient_glow_opacity ?? 0.55)));
+        const blendOperation = getAmbientGlowCompositeOperation(s);
+
+        const [rVal, gVal, bVal] = this._parseColor(ambColor);
+        const coreR = Math.round(rVal + (255 - rVal) * 0.24);
+        const coreG = Math.round(gVal + (255 - gVal) * 0.24);
+        const coreB = Math.round(bVal + (255 - bVal) * 0.24);
+
+        const orbCount = orbs.length;
+        // 多词重叠能量归一化 + 大半径高光保护（避免 400~800px 大半径铺满全屏发白）
+        const countAtten = 1 / Math.pow(orbCount, 0.56);
+        const radiusTaper = baseRadius > 280
+            ? Math.max(0.62, 1 - (baseRadius - 280) / 1350)
+            : 1.0;
+
+        const paintOrbsToTarget = (targetCtx, compositeOp, strengthScale) => {
+            targetCtx.save();
+            targetCtx.globalCompositeOperation = compositeOp;
+            const outerR = baseRadius * 1.18;
+            const coreRpx = baseRadius * 0.42;
+            for (const orb of orbs) {
+                const orbBase = Math.max(0, Math.min(1, orb.alpha)) * configuredOpacity * countAtten * radiusTaper * strengthScale;
+                if (orbBase <= 0.002) continue;
+
+                // 广域彩色氛围光晕（高色相保真，杜绝发白洗色）
+                const outerGrad = targetCtx.createRadialGradient(orb.x, orb.y, 0, orb.x, orb.y, outerR);
+                outerGrad.addColorStop(0, `rgba(${rVal}, ${gVal}, ${bVal}, ${Math.min(0.62, orbBase * 0.60).toFixed(3)})`);
+                outerGrad.addColorStop(0.28, `rgba(${rVal}, ${gVal}, ${bVal}, ${Math.min(0.38, orbBase * 0.34).toFixed(3)})`);
+                outerGrad.addColorStop(0.62, `rgba(${rVal}, ${gVal}, ${bVal}, ${Math.min(0.14, orbBase * 0.11).toFixed(3)})`);
+                outerGrad.addColorStop(1, `rgba(${rVal}, ${gVal}, ${bVal}, 0)`);
+                targetCtx.fillStyle = outerGrad;
+                targetCtx.fillRect(orb.x - outerR, orb.y - outerR, outerR * 2, outerR * 2);
+
+                // 贴近文字的柔美光学内核（低峰值高光滚降，不烧穿底图）
+                const innerGrad = targetCtx.createRadialGradient(orb.x, orb.y, 0, orb.x, orb.y, coreRpx);
+                innerGrad.addColorStop(0, `rgba(${coreR}, ${coreG}, ${coreB}, ${Math.min(0.30, orbBase * 0.28).toFixed(3)})`);
+                innerGrad.addColorStop(0.50, `rgba(${rVal}, ${gVal}, ${bVal}, ${Math.min(0.12, orbBase * 0.10).toFixed(3)})`);
+                innerGrad.addColorStop(1, `rgba(${rVal}, ${gVal}, ${bVal}, 0)`);
+                targetCtx.fillStyle = innerGrad;
+                targetCtx.fillRect(orb.x - coreRpx, orb.y - coreRpx, coreRpx * 2, coreRpx * 2);
+            }
+            targetCtx.restore();
+        };
+
+        const layer = this._getAmbientGlowLayer(videoW, videoH);
+        const layerCtx = layer && typeof layer.getContext === 'function' ? layer.getContext('2d') : null;
+        const canUseOffscreen = Boolean(
+            layer && layerCtx
+            && typeof layerCtx.clearRect === 'function'
+            && typeof layerCtx.createRadialGradient === 'function'
+            && typeof ctx.drawImage === 'function'
+        );
+
+        if (canUseOffscreen) {
+            layerCtx.clearRect(0, 0, videoW, videoH);
+            // 离屏缓冲使用 screen 自限幅累积，无论多少个词重叠都绝不会线性溢出超过 1.0
+            paintOrbsToTarget(layerCtx, 'screen', 1.0);
+
+            ctx.save();
+            if (blendOperation === 'lighter') {
+                // 电影级高光安全滤色：暗部如 linear-dodge 般通透明亮，亮部平滑滚降绝不过曝死白
+                ctx.globalCompositeOperation = 'screen';
+                ctx.globalAlpha = Math.min(0.86, 0.36 + configuredOpacity * 0.50);
+                ctx.drawImage(layer, 0, 0, videoW, videoH);
+
+                // 轻柔色彩渗透层，增强氛围饱和度且不抬爆高光
+                ctx.globalCompositeOperation = 'soft-light';
+                ctx.globalAlpha = Math.min(0.24, configuredOpacity * 0.24);
+                ctx.drawImage(layer, 0, 0, videoW, videoH);
+            } else {
+                ctx.globalCompositeOperation = blendOperation;
+                ctx.globalAlpha = Math.min(0.88, 0.32 + configuredOpacity * 0.56);
+                ctx.drawImage(layer, 0, 0, videoW, videoH);
+            }
+            ctx.restore();
+            return;
+        }
+
+        // 无离屏画布环境回退：同样采用高光安全 screen 与词数归一化
+        const safeOp = blendOperation === 'lighter' ? 'screen' : blendOperation;
+        paintOrbsToTarget(ctx, safeOp, 0.85);
+    }
+
     dispose() {
         const shrinkCanvas = (c) => {
             if (!c || typeof c !== 'object') return;
@@ -9520,6 +9678,8 @@ class ReelsCanvasRenderer {
         };
         shrinkCanvas(this._ambientLightingLayer);
         this._ambientLightingLayer = null;
+        shrinkCanvas(this._ambientGlowLayer);
+        this._ambientGlowLayer = null;
         shrinkCanvas(this._writingCursorMeasureCanvas);
         this._writingCursorMeasureCanvas = null;
         if (this._writingCursorImages instanceof Map) {
@@ -11296,6 +11456,7 @@ class ReelsCanvasRenderer {
             && borderW >= 3 && !isTypewriter && !isExtendedCharAnim && !isUnderlineSweepScanning && !isArchedText
         );
         const deferredFillPasses = [];
+        const pendingAmbientGlowOrbs = [];
         const subtitleCursorEnabled = Boolean(s.subtitle_cursor_enabled && !style?._ambient_text_final_pass);
         let subCursorX = null;
         let subCursorY = null;
@@ -11918,16 +12079,24 @@ class ReelsCanvasRenderer {
                     ctx.globalAlpha = ctx.globalAlpha * lineAlpha;
                 }
 
-                // ── Holy glow around text ──
+                // ── Holy glow around text (能量归一化高斯柔光，大半径绝不过曝发白成糊块) ──
                 if (isHolyGlow && !style?._ambient_text_final_pass && holyGlowRadius > 0 && isWordActive && wordOpacity > 0.001) {
                     ctx.save();
                     const glowColor = s.holy_glow_color || '#FFFFCC';
-                    for (let gr = holyGlowRadius; gr > 0; gr--) {
-                        const ga = (80 * holyGlowAlpha * (gr / holyGlowRadius) * 0.5) / 255;
-                        ctx.globalAlpha = globalAlpha * wordOpacity * ga;
-                        ctx.strokeStyle = glowColor;
-                        ctx.lineWidth = gr * 2;
-                        ctx.lineJoin = 'round';
+                    const clampedRadius = Math.max(1, Math.min(90, Number(holyGlowRadius) || 10));
+                    const steps = Math.max(3, Math.min(12, Math.round(clampedRadius)));
+                    const energyBudget = Math.min(0.68, 0.34 + Math.min(1, clampedRadius / 36) * 0.24) * holyGlowAlpha;
+                    ctx.globalCompositeOperation = 'screen';
+                    ctx.strokeStyle = glowColor;
+                    ctx.lineJoin = 'round';
+                    for (let si = steps; si >= 1; si--) {
+                        const frac = si / steps; // 1.0 = outer edge, 1/steps = inner halo
+                        const ringR = clampedRadius * frac;
+                        const weight = Math.exp(-2.2 * frac * frac);
+                        const perStepAlpha = Math.min(0.22, (energyBudget * weight) / Math.max(1, steps * 0.42));
+                        if (perStepAlpha <= 0.003) continue;
+                        ctx.globalAlpha = globalAlpha * wordOpacity * perStepAlpha;
+                        ctx.lineWidth = ringR * 2;
                         if (letterSpacing > 0) {
                             this._strokeTextSpaced(ctx, wordStr, drawX, wordY, letterSpacing);
                         } else {
@@ -11983,52 +12152,13 @@ class ReelsCanvasRenderer {
                     ctx.save();
                     ctx.globalAlpha = globalAlpha * wordOpacity;
 
-                    // ── 调色级物理曝光提亮 (Exposure Dodge & Optical Luminescence) ──
+                    // ── 调色级光学大辉光收集（统一在离屏高光安全层渲染，彻底消除多词叠加过曝死白） ──
                     if (s.ambient_glow_enabled && (currentTime == null || currentTime >= wordStart)) {
-                        ctx.save();
-                        const ambColor = s.ambient_glow_color || s.color_high || '#FFE600';
-                        const rawRadius = Number(s.ambient_glow_radius) || 360;
-                        const baseRadius = Math.max(60, rawRadius);
-                        const wordAlpha = Math.max(0.1, Math.min(1.0, Number(s.ambient_glow_opacity ?? 0.55))) * animOpacity;
-                        const blendOperation = getAmbientGlowCompositeOperation(s);
-
-                        const hex = String(ambColor).replace('#', '');
-                        const rVal = parseInt(hex.slice(0, 2), 16) || 255;
-                        const gVal = parseInt(hex.slice(2, 4), 16) || 230;
-                        const bVal = parseInt(hex.slice(4, 6), 16) || 120;
-
-                        // ── Pass 1: 广域温和曝光减淡 ──
-                        ctx.globalCompositeOperation = blendOperation;
-                        const dodgeGrad = ctx.createRadialGradient(wordCenterX, wordCenterY, 0, wordCenterX, wordCenterY, baseRadius);
-                        dodgeGrad.addColorStop(0, `rgba(${Math.round(rVal * 0.55)}, ${Math.round(gVal * 0.55)}, ${Math.round(bVal * 0.55)}, ${(wordAlpha * 0.48).toFixed(3)})`);
-                        dodgeGrad.addColorStop(0.3, `rgba(${Math.round(rVal * 0.38)}, ${Math.round(gVal * 0.38)}, ${Math.round(bVal * 0.38)}, ${(wordAlpha * 0.32).toFixed(3)})`);
-                        dodgeGrad.addColorStop(0.65, `rgba(${Math.round(rVal * 0.18)}, ${Math.round(gVal * 0.18)}, ${Math.round(bVal * 0.18)}, ${(wordAlpha * 0.12).toFixed(3)})`);
-                        dodgeGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-                        ctx.fillStyle = dodgeGrad;
-                        ctx.fillRect(wordCenterX - baseRadius, wordCenterY - baseRadius, baseRadius * 2, baseRadius * 2);
-
-                        // ── Pass 2: 大范围暖调色温弥散 ──
-                        ctx.globalCompositeOperation = blendOperation;
-                        const toneRadius = baseRadius * 1.35;
-                        const toneGrad = ctx.createRadialGradient(wordCenterX, wordCenterY, 0, wordCenterX, wordCenterY, toneRadius);
-                        toneGrad.addColorStop(0, `rgba(${rVal}, ${gVal}, ${bVal}, ${(wordAlpha * 0.75).toFixed(3)})`);
-                        toneGrad.addColorStop(0.45, `rgba(${rVal}, ${gVal}, ${bVal}, ${(wordAlpha * 0.38).toFixed(3)})`);
-                        toneGrad.addColorStop(0.8, `rgba(${rVal}, ${gVal}, ${bVal}, ${(wordAlpha * 0.10).toFixed(3)})`);
-                        toneGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-                        ctx.fillStyle = toneGrad;
-                        ctx.fillRect(wordCenterX - toneRadius, wordCenterY - toneRadius, toneRadius * 2, toneRadius * 2);
-
-                        // ── Pass 3: 柔美边缘光学微光 ──
-                        ctx.globalCompositeOperation = blendOperation;
-                        const screenRadius = baseRadius * 0.75;
-                        const screenGrad = ctx.createRadialGradient(wordCenterX, wordCenterY, 0, wordCenterX, wordCenterY, screenRadius);
-                        screenGrad.addColorStop(0, `rgba(${rVal}, ${gVal}, ${bVal}, ${(wordAlpha * 0.18).toFixed(3)})`);
-                        screenGrad.addColorStop(0.5, `rgba(${rVal}, ${gVal}, ${bVal}, ${(wordAlpha * 0.06).toFixed(3)})`);
-                        screenGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-                        ctx.fillStyle = screenGrad;
-                        ctx.fillRect(wordCenterX - screenRadius, wordCenterY - screenRadius, screenRadius * 2, screenRadius * 2);
-
-                        ctx.restore();
+                        pendingAmbientGlowOrbs.push({
+                            x: wordCenterX,
+                            y: wordCenterY,
+                            alpha: globalAlpha * wordOpacity * animOpacity,
+                        });
                     }
 
                     if (wordScale !== 1.0) {
@@ -12419,6 +12549,11 @@ class ReelsCanvasRenderer {
             for (const runFillPass of deferredFillPasses) {
                 runFillPass();
             }
+        }
+
+        // 统一高光安全光学大辉光合成（单次 screen 滚降，随后由 _ambient_text_final_pass 重绘清晰顶层字幕）
+        if (pendingAmbientGlowOrbs.length > 0 && !style?._ambient_text_final_pass) {
+            this._renderAmbientGlowUnified(ctx, s, pendingAmbientGlowOrbs, videoW, videoH);
         }
 
         // Layer 2 (on top of text reveal frontier): Compact luminous light point + comet wake + 4-point star glint
@@ -17236,21 +17371,31 @@ class ReelsCanvasRenderer {
             ctx.fillRect(0, 0, videoW, videoH);
         }
 
-        const spotlightOpacity = clamp01(Number(
+        const rawSpotlightOpacity = clamp01(Number(
             (s.ambient_glow_enabled && s.ambient_glow_opacity !== undefined)
                 ? s.ambient_glow_opacity
                 : (s.kinetic_spotlight_opacity ?? 0.24)
         ));
-        if (spotlightOpacity > 0.001) {
+        if (rawSpotlightOpacity > 0.001) {
             const spotlightRadius = (s.ambient_glow_enabled && Number(s.ambient_glow_radius) > 0)
-                ? Math.max(80, Number(s.ambient_glow_radius))
+                ? Math.max(80, Math.min(900, Number(s.ambient_glow_radius)))
                 : Math.min(videoW, videoH) * 0.34;
+            const radiusTaper = spotlightRadius > 320
+                ? Math.max(0.68, 1 - (spotlightRadius - 320) / 1400)
+                : 1.0;
+            const spotlightOpacity = s.ambient_glow_enabled
+                ? Math.min(0.48, rawSpotlightOpacity * 0.56 * radiusTaper)
+                : Math.min(0.52, rawSpotlightOpacity);
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
             const spotlight = ctx.createRadialGradient(cx, cy, 0, cx, cy, spotlightRadius);
-            spotlight.addColorStop(0, `rgba(${glowR},${glowG},${glowB},${spotlightOpacity})`);
-            spotlight.addColorStop(0.34, `rgba(${glowR},${glowG},${glowB},${spotlightOpacity * 0.48})`);
+            spotlight.addColorStop(0, `rgba(${glowR},${glowG},${glowB},${spotlightOpacity.toFixed(3)})`);
+            spotlight.addColorStop(0.38, `rgba(${glowR},${glowG},${glowB},${(spotlightOpacity * 0.44).toFixed(3)})`);
+            spotlight.addColorStop(0.72, `rgba(${glowR},${glowG},${glowB},${(spotlightOpacity * 0.12).toFixed(3)})`);
             spotlight.addColorStop(1, `rgba(${glowR},${glowG},${glowB},0)`);
             ctx.fillStyle = spotlight;
             ctx.fillRect(0, 0, videoW, videoH);
+            ctx.restore();
         }
         ctx.restore();
     }

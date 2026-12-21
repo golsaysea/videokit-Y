@@ -37,6 +37,7 @@ const templateService = require('./services/templates');
 const autoEditService = require('./services/autoEdit');
 const cloudHubService = require('./services/cloud-hub');
 const cloudAssetLibrary = require('./services/cloud-asset-library');
+const hookVideoLibrary = require('./services/hook-video-library');
 const royaltyAudioService = require('./services/royaltyAudio');
 const aiDirectorService = require('./services/ai-director');
 const tableCopilotService = require('./services/table-copilot');
@@ -1555,6 +1556,40 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
 
         case 'cloud-assets/cache-dir':
             return { ok: true, dir: cloudAssetLibrary.getCloudAssetCacheDir() };
+
+        case 'hook-library/info':
+            return hookVideoLibrary.listCachedHookVideos();
+
+        case 'hook-library/scan-folder':
+            return hookVideoLibrary.scanHookVideoFolder(data?.folderPath || '', {
+                series: data?.series || '',
+                maxDepth: data?.maxDepth,
+                source: data?.source || 'local',
+            });
+
+        case 'hook-library/resolve-output':
+            return hookVideoLibrary.resolveCachedOutputPath(data?.fileName || '', data?.series || '');
+
+        case 'hook-library/delete-cached':
+            return hookVideoLibrary.deleteCachedHookVideo(data?.filePath || '');
+
+        case 'hook-library/open-cache-dir':
+            return await settingsService.openFolder(hookVideoLibrary.getHookCacheDir());
+
+        case 'hook-library/cloud-config':
+            if (data && (Array.isArray(data.sources) || typeof data.lastHubUrl === 'string')) {
+                return hookVideoLibrary.saveCloudHookConfig(data);
+            }
+            return hookVideoLibrary.loadCloudHookConfig();
+
+        case 'hook-library/cloud-from-hub':
+            return await hookVideoLibrary.fetchCloudHookSourcesFromHub(data || {});
+
+        case 'hook-library/cloud-list':
+            return await hookVideoLibrary.listCloudHookVideos(data?.url || '', data || {});
+
+        case 'hook-library/cloud-download':
+            return await hookVideoLibrary.downloadCloudHookVideo(data || {});
 
         case 'royalty-audio/audition':
             return await royaltyAudioService.auditionTrack(data || {});

@@ -597,6 +597,7 @@
             return res;
         },
         concatVideo: (opts) => rpcAsync('concatVideo', opts),
+        overlayHookVideo: (opts) => rpcAsync('overlayHookVideo', opts),
         reelsComposeWysiwyg: (action, data) => rpcAsync('reelsComposeWysiwyg', { action, data }),
         reelsDetectSilence: (data) => rpcAsync('reelsDetectSilence', data),
         collectReelsProjectAssets: (data) => rpcAsync('collectReelsProjectAssets', data),

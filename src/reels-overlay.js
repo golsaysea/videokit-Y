@@ -3564,6 +3564,82 @@ if (typeof window !== 'undefined' && window.XMAS_AE_INTRO_PRESETS) {
     }
 }
 
+// Merge 20 Viral Christmas 2026 intro presets (multi-layer fairy-light curtains, frost wipe, wreath, advent, stained glass, angel wings, etc.)
+if (typeof window !== 'undefined' && window.XMAS_VIRAL_INTRO_PRESETS) {
+    Object.assign(INTRO_COUNTDOWN_PRESETS, window.XMAS_VIRAL_INTRO_PRESETS);
+} else if (typeof require === 'function' && typeof module !== 'undefined') {
+    try {
+        const xmasViral = require('./reels-xmas-viral-pack.js');
+        if (xmasViral && xmasViral.XMAS_VIRAL_INTRO_PRESETS) {
+            Object.assign(INTRO_COUNTDOWN_PRESETS, xmasViral.XMAS_VIRAL_INTRO_PRESETS);
+        }
+    } catch (_) {
+        // Optional bundle when xmas viral pack module is not present
+    }
+}
+
+// Merge 10 CapCut-style Pro Cinema & Interactive UI intro presets (focus blur, letterbox, beat zoom, split-3, iOS notif, DSLR, voice wave, knockout zoom-through, sunbeam, whip swirl)
+if (typeof window !== 'undefined' && window.CAPCUT_PRO_INTRO_PRESETS) {
+    Object.assign(INTRO_COUNTDOWN_PRESETS, window.CAPCUT_PRO_INTRO_PRESETS);
+} else if (typeof require === 'function' && typeof module !== 'undefined') {
+    try {
+        const capcutPro = require('./reels-capcut-pro-intros.js');
+        if (capcutPro && capcutPro.CAPCUT_PRO_INTRO_PRESETS) {
+            Object.assign(INTRO_COUNTDOWN_PRESETS, capcutPro.CAPCUT_PRO_INTRO_PRESETS);
+        }
+    } catch (_) {
+        // Optional bundle when CapCut Pro intro module is not present
+    }
+}
+
+// ── 💌 IG 爆款「圣光信封 S 弯飞来拆封打开贺卡」全屏开场系列 (4 款，支持自定义标题与祝福语 + 透明叠加款) ──
+[
+    ['intro_envelope_card_xmas_ig', '💌 圣诞圣光信封拆封贺卡 (IG同款)', '深蓝雪夜教堂光束+金色星尘S弯信封飞入+红火漆金十字爆光拆封+冬青金框圣诞贺卡升起', 'xmas_ig', 'MERRY CHRISTMAS', 'HAPPY NEW YEAR!', 'May the love of Jesus fill your heart', '#B91C1C', '#FACC15', 4.6, 'xmas_wonder_glockenspiel', false],
+    ['intro_envelope_card_faith_blessing', '✝️ 圣光火漆拆封祝福信封', '暖金圣殿光芒+象牙白丝带信封飞入+火漆金十字破封万丈圣光+祝福祷告卡片缓缓升起', 'faith', "GOD'S LOVE IS A GIFT", 'PASS IT ON', 'May His grace guide you every day', '#92400E', '#FDE047', 4.4, 'sacred_angelic_choir', false],
+    ['intro_envelope_card_nye_2027', '🎆 跨年 2026→2027 鎏金信封拆封', '璀璨跨年星夜+黑金绸带信封飞入+火漆礼花绽放+2026→2027鎏金贺卡升起揭幕', 'nye_2027', 'HAPPY NEW YEAR', '2026 → 2027', 'New Season · Abundant Blessings', '#FDE047', '#F59E0B', 4.4, 'curtain_grand_fanfare', false],
+    ['intro_envelope_card_transparent', '✨ 透明背景飞来拆封贺卡 (直叠你的视频)', '零黑底遮挡！金尘信封直接飞过你的背景视频并爆光打开贺卡，丝滑切入正文', 'transparent', 'MERRY CHRISTMAS', 'BLESSINGS', 'A little gift from Heaven above', '#B91C1C', '#FDE047', 4.0, 'holiday_gift_sparkle', true],
+].forEach(([id, name, tag, variant, topTxt, heroTxt, botTxt, c1, c2, dur, audioId, isTransparent]) => {
+    INTRO_COUNTDOWN_PRESETS[id] = {
+        id,
+        name,
+        tag,
+        intro_style: id,
+        intro_name: name,
+        intro_desc: tag,
+        intro_category: 'envelope_card',
+        intro_layout: 'envelope_card_fly_open',
+        intro_envelope_variant: variant,
+        intro_transparent_bg: Boolean(isTransparent),
+        intro_backdrop_scrim: 0,
+        intro_is_new: true,
+        duration: dur,
+        intro_duration: dur,
+        intro_delay_body: true,
+        intro_curtain_theme: 'midnight_star',
+        intro_curtain_style: variant,
+        intro_color1: c1,
+        intro_color2: c2,
+        intro_tail_color: c2,
+        intro_tail_particles: true,
+        intro_top_text: topTxt,
+        intro_center_mode: 'fixed',
+        intro_center_text: heroTxt,
+        intro_bottom_text: botTxt,
+        intro_top_font_family: 'Playfair Display',
+        intro_center_font_family: 'Playfair Display',
+        intro_bottom_font_family: 'Cormorant Garamond',
+        intro_center_fontsize: 84,
+        intro_center_color: c1,
+        intro_center_stroke_color: c2,
+        intro_ring_theme: 'gold_ivory',
+        intro_snow_enabled: true,
+        intro_snow_density: 42,
+        intro_backdrop_scrim: isTransparent ? 0 : 0.4,
+        intro_offset_y: 0,
+        intro_audio_preset: audioId,
+    };
+});
+
 function _getIntroAudioModule() {
     if (typeof globalThis !== 'undefined' && globalThis.ReelsIntroAudio) return globalThis.ReelsIntroAudio;
     if (typeof require === 'function') {
@@ -25409,6 +25485,12 @@ const DECOR_OVERLAY_STYLES = {
             ? (() => { try { return require('./reels-xmas-corner-pack.js').XMAS_CORNER_PACK_STYLES || {}; } catch (_) { return {}; } })()
             : {})),
 
+    // ── D4. 🎄 圣诞爆款 2026 精致边框与暖灯垂帘合集 (15款 · 护脸不遮字幕) ──
+    ...((typeof window !== 'undefined' && window.XMAS_VIRAL_DECOR_STYLES)
+        || ((typeof module !== 'undefined' && typeof require === 'function')
+            ? (() => { try { return require('./reels-xmas-viral-pack.js').XMAS_VIRAL_DECOR_STYLES || {}; } catch (_) { return {}; } })()
+            : {})),
+
     // ── E. ⚜️ 复古画框 & 边缘装饰 (5款) ──
     vintage_gold_filigree: {
         name: '⚜️ 古典烫金巴洛克雕花角框',
@@ -27832,6 +27914,15 @@ function _drawDecorOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH) {
             if (typeof drawCanvaBorderFn === 'function') {
                 drawCanvaBorderFn(ctx, styleId, { x, y, w, h, t, sizeMul, color1, color2 });
             }
+        } else if (styleId.startsWith('xmas_viral_decor_')) {
+            const drawViralDecorFn = (typeof window !== 'undefined' && typeof window.drawXmasViralDecorStyle === 'function')
+                ? window.drawXmasViralDecorStyle
+                : ((typeof module !== 'undefined' && typeof require === 'function')
+                    ? (() => { try { return require('./reels-xmas-viral-pack.js').drawXmasViralDecorStyle; } catch (_) { return null; } })()
+                    : null);
+            if (typeof drawViralDecorFn === 'function') {
+                drawViralDecorFn(ctx, styleId, { x, y, w, h, t, sizeMul, color1, color2 });
+            }
         }
 
         if (styleId === 'xmas_garland_candy_lights' || styleId === 'xmas_garland_santa_hats_header') {
@@ -29237,6 +29328,463 @@ function _drawIntroSnowFlakes(ctx, bx, by, bw, bh, timeSec, density, unitScale, 
     ctx.restore();
 }
 
+function _drawEnvelopeCardFlyOpenIntroOverlay(
+    ctx,
+    ov,
+    currentTime,
+    start,
+    end,
+    dur,
+    rawElapsed,
+    isSnapshotPausedAtZero,
+    baseOpacity,
+    unitScale,
+    canvasW,
+    canvasH
+) {
+    const cW = Number(canvasW) > 10 ? Number(canvasW) : 1080;
+    const cH = Number(canvasH) > 10 ? Number(canvasH) : 1920;
+    const safeDur = Math.max(0.8, Number(dur) || Number(ov.intro_duration) || 4.4);
+    const s = Math.max(0.28, Number(unitScale) || (Math.min(cW, cH) / 1080));
+    const clamp01 = (v) => (v < 0 ? 0 : (v > 1 ? 1 : v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => { const x = clamp01(t); return 1 - Math.pow(1 - x, 3); };
+    const easeInOutCubic = (t) => { const x = clamp01(t); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+    const easeOutBack = (t) => { const x = clamp01(t); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+
+    if (!isSnapshotPausedAtZero && rawElapsed >= safeDur) return true;
+    const p = isSnapshotPausedAtZero ? 0.78 : clamp01(rawElapsed / safeDur);
+    const tAnim = isSnapshotPausedAtZero ? (safeDur * 0.78) : Math.max(0, Number(rawElapsed) || 0);
+
+    const preset = INTRO_COUNTDOWN_PRESETS[ov.intro_style] || {};
+    const variant = ov.intro_envelope_variant || preset.intro_envelope_variant || ov.intro_curtain_style || 'xmas_ig';
+    const isTransparent = Boolean(ov.intro_transparent_bg ?? preset.intro_transparent_bg ?? (variant === 'transparent'));
+    const isNye = variant === 'nye_2027';
+    const isFaith = variant === 'faith';
+
+    const exitFade = isSnapshotPausedAtZero ? 1 : clamp01(1 - Math.max(0, (p - 0.87) / 0.13));
+    const masterAlpha = clamp01((Number(baseOpacity) || 1) * exitFade);
+    if (masterAlpha <= 0.005) return true;
+
+    const flyP = clamp01(p / 0.28);
+    const zoomP = clamp01((p - 0.26) / 0.18);
+    const popP = clamp01((p - 0.42) / 0.14);
+    const openP = easeOutCubic(clamp01((p - 0.48) / 0.24));
+    const cardRiseP = easeOutCubic(clamp01((p - 0.54) / 0.26));
+
+    const drawFourStar = (sx, sy, sr, col, a) => {
+        if (sr <= 0.4 || a <= 0.01) return;
+        ctx.save();
+        ctx.globalAlpha = clamp01(masterAlpha * a);
+        ctx.translate(sx, sy);
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(0, -sr);
+        ctx.quadraticCurveTo(sr * 0.15, -sr * 0.15, sr, 0);
+        ctx.quadraticCurveTo(sr * 0.15, sr * 0.15, 0, sr);
+        ctx.quadraticCurveTo(-sr * 0.15, sr * 0.15, -sr, 0);
+        ctx.quadraticCurveTo(-sr * 0.15, -sr * 0.15, 0, -sr);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    };
+
+    const drawRays = (rx, ry, maxR, intensity) => {
+        if (intensity <= 0.01) return;
+        ctx.save();
+        ctx.globalAlpha = clamp01(masterAlpha * intensity);
+        if (typeof ctx.createRadialGradient === 'function') {
+            const core = ctx.createRadialGradient(rx, ry, 0, rx, ry, maxR * 0.65);
+            core.addColorStop(0, 'rgba(255, 253, 240, 0.92)');
+            core.addColorStop(0.38, 'rgba(253, 224, 71, 0.48)');
+            core.addColorStop(1, 'rgba(245, 158, 11, 0)');
+            ctx.fillStyle = core;
+            ctx.beginPath();
+            ctx.arc(rx, ry, maxR * 0.65, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        const rayN = 14;
+        for (let i = 0; i < rayN; i++) {
+            const a = -Math.PI + (i / (rayN - 1)) * Math.PI + Math.sin(tAnim * 1.5 + i) * 0.03;
+            const spread = 0.055 + (i % 2) * 0.03;
+            const len = maxR * (0.72 + (i % 3) * 0.12);
+            ctx.beginPath();
+            ctx.moveTo(rx, ry);
+            ctx.lineTo(rx + Math.cos(a - spread) * len, ry + Math.sin(a - spread) * len);
+            ctx.lineTo(rx + Math.cos(a + spread) * len, ry + Math.sin(a + spread) * len);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.24)';
+            ctx.fill();
+        }
+        ctx.restore();
+    };
+
+    ctx.save();
+    ctx.globalAlpha = masterAlpha;
+
+    // 1) Optional full-screen midnight snowy village sky backdrop (skipped in transparent overlay variant)
+    if (!isTransparent) {
+        const bgGrad = typeof ctx.createLinearGradient === 'function'
+            ? ctx.createLinearGradient(0, 0, 0, cH)
+            : null;
+        if (bgGrad) {
+            if (isFaith) {
+                bgGrad.addColorStop(0, '#0C142B');
+                bgGrad.addColorStop(0.55, '#1E1B3A');
+                bgGrad.addColorStop(1, '#2D1A12');
+            } else if (isNye) {
+                bgGrad.addColorStop(0, '#04091B');
+                bgGrad.addColorStop(0.55, '#0F1C3F');
+                bgGrad.addColorStop(1, '#1A1330');
+            } else {
+                bgGrad.addColorStop(0, '#071433');
+                bgGrad.addColorStop(0.55, '#102A5C');
+                bgGrad.addColorStop(1, '#091A3A');
+            }
+            ctx.fillStyle = bgGrad;
+        } else {
+            ctx.fillStyle = '#091A3A';
+        }
+        ctx.fillRect(0, 0, cW, cH);
+
+        // Glowing church steeple cross silhouette in upper-right sky
+        const crossX = cW * 0.78;
+        const crossY = cH * 0.23;
+        const churchFade = clamp01(1 - openP * 0.75);
+        if (churchFade > 0.05) {
+            ctx.save();
+            ctx.globalAlpha = masterAlpha * churchFade;
+            ctx.fillStyle = '#0B1630';
+            ctx.beginPath();
+            ctx.moveTo(crossX, crossY + 34 * s);
+            ctx.lineTo(crossX - 64 * s, crossY + 260 * s);
+            ctx.lineTo(crossX - 115 * s, crossY + 290 * s);
+            ctx.lineTo(crossX - 115 * s, cH);
+            ctx.lineTo(crossX + 115 * s, cH);
+            ctx.lineTo(crossX + 115 * s, crossY + 290 * s);
+            ctx.lineTo(crossX + 64 * s, crossY + 260 * s);
+            ctx.closePath();
+            ctx.fill();
+            // Warm glowing stained-glass windows
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.72)';
+            ctx.beginPath();
+            ctx.roundRect(crossX - 24 * s, crossY + 335 * s, 48 * s, 96 * s, 24 * s);
+            ctx.fill();
+            // Steeple cross & soft radial beam
+            drawRays(crossX, crossY, 240 * s, 0.45 * churchFade);
+            ctx.fillStyle = '#FFFBEB';
+            ctx.fillRect(crossX - 4 * s, crossY - 26 * s, 8 * s, 54 * s);
+            ctx.fillRect(crossX - 18 * s, crossY - 12 * s, 36 * s, 8 * s);
+            ctx.restore();
+        }
+    }
+
+    // 2) S-curve flight path & golden stardust comet trail
+    const evalCurve = (u) => {
+        const omt = 1 - u;
+        const p0x = cW * 0.76, p0y = cH * 0.22;
+        const p1x = cW * 0.14, p1y = cH * 0.30;
+        const p2x = cW * 0.18, p2y = cH * 0.54;
+        const p3x = cW * 0.50, p3y = cH * 0.53;
+        return {
+            x: omt * omt * omt * p0x + 3 * omt * omt * u * p1x + 3 * omt * u * u * p2x + u * u * u * p3x,
+            y: omt * omt * omt * p0y + 3 * omt * omt * u * p1y + 3 * omt * u * u * p2y + u * u * u * p3y,
+        };
+    };
+
+    if (p < 0.46 || isSnapshotPausedAtZero) {
+        const headU = isSnapshotPausedAtZero ? 0.96 : easeInOutCubic(flyP);
+        const trailA = isSnapshotPausedAtZero ? 0.36 : clamp01(1 - Math.max(0, (p - 0.28) / 0.18));
+        const steps = 24;
+        for (let i = 0; i < steps; i++) {
+            const f = i / steps;
+            const pt = evalCurve(Math.max(0, headU - f * 0.65));
+            const a = trailA * Math.pow(1 - f, 1.5);
+            if (a <= 0.01) continue;
+            const r = lerp(42 * s, 7 * s, f);
+            ctx.save();
+            ctx.globalAlpha = clamp01(masterAlpha * a * 0.42);
+            ctx.fillStyle = '#FDE047';
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            drawFourStar(pt.x + Math.sin(i * 2.1 + tAnim * 3) * 24 * s, pt.y + Math.cos(i * 1.7) * 20 * s, lerp(11 * s, 3 * s, f), '#FEF08A', a * 0.85);
+        }
+    }
+
+    // 3) Envelope transform
+    const envW = Math.min(cW * 0.86, 880 * s);
+    const envH = envW * 0.64;
+    let envCx, envCy, envScale, envRot;
+    if (p <= 0.28 && !isSnapshotPausedAtZero) {
+        const u = easeInOutCubic(flyP);
+        const pt = evalCurve(u);
+        envCx = pt.x;
+        envCy = pt.y;
+        envScale = lerp(0.14, 0.58, Math.pow(u, 1.3));
+        envRot = lerp(-0.40, -0.18, u);
+    } else {
+        const u = easeInOutCubic(zoomP);
+        envCx = cW * 0.5 + (Number(ov.intro_offset_x) || 0) * s;
+        envCy = lerp(cH * 0.53, cH * 0.50, u) + lerp(0, envH * 0.52, openP) + (Number(ov.intro_offset_y) || 0) * s;
+        envScale = lerp(0.58, 1.0, u);
+        envRot = lerp(-0.18, 0, u);
+    }
+
+    const left = -envW * 0.5;
+    const right = envW * 0.5;
+    const top = -envH * 0.5;
+    const bottom = envH * 0.5;
+
+    const paperTop = isNye ? '#1E293B' : '#FFFDF7';
+    const paperBot = isNye ? '#0F172A' : '#E9DEC8';
+    const ribbonCol = isFaith ? '#B45309' : (isNye ? '#D97706' : '#B91C1C');
+    const trimCol = '#D4AF37';
+    const c1 = (ov.intro_center_color && ov.intro_center_color.startsWith('#'))
+        ? ov.intro_center_color
+        : (preset.intro_color1 || '#B91C1C');
+
+    ctx.save();
+    ctx.translate(envCx, envCy);
+    ctx.rotate(envRot);
+    ctx.scale(envScale, envScale);
+
+    // Fluttering red satin ribbons behind opened top flap
+    if (openP > 0.08) {
+        const wave = Math.sin(tAnim * 4.5) * 20 * s;
+        ctx.save();
+        ctx.globalAlpha = clamp01(masterAlpha * openP * 1.1);
+        ctx.fillStyle = ribbonCol;
+        for (const dir of [-1, 1]) {
+            ctx.beginPath();
+            ctx.moveTo(dir * 55 * s, top - 110 * s);
+            ctx.quadraticCurveTo(dir * 260 * s, top - 230 * s + wave, dir * 480 * s, top - 290 * s - wave);
+            ctx.lineTo(dir * 465 * s, top - 230 * s - wave);
+            ctx.quadraticCurveTo(dir * 245 * s, top - 170 * s + wave, dir * 42 * s, top - 55 * s);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    // Envelope back body
+    ctx.fillStyle = paperBot;
+    ctx.beginPath();
+    ctx.roundRect(left, top, envW, envH, 14 * s);
+    ctx.fill();
+
+    // Flap opening angle (0 -> PI)
+    const flapAngle = openP * Math.PI;
+    const flapTipY = top + Math.cos(flapAngle) * (envH * 0.56);
+    const drawFlap = () => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(left + 5 * s, top + 5 * s);
+        ctx.lineTo(right - 5 * s, top + 5 * s);
+        ctx.lineTo(0, flapTipY);
+        ctx.closePath();
+        ctx.fillStyle = flapAngle < Math.PI * 0.5 ? paperTop : '#F5EBD6';
+        ctx.fill();
+        ctx.strokeStyle = trimCol;
+        ctx.lineWidth = Math.max(2, 7 * s);
+        ctx.stroke();
+        ctx.restore();
+    };
+    if (flapAngle >= Math.PI * 0.5) drawFlap();
+
+    // Golden rays streaming from inside envelope pocket
+    if (openP > 0.12) {
+        drawRays(0, top + 45 * s, envW * 0.92, clamp01(openP * 1.1));
+    }
+
+    // Rising double-gold-bordered greeting card
+    if (openP > 0.16) {
+        const cardW = envW * 0.86;
+        const cardH = Math.min(cH * 0.56, envH * 1.48);
+        const cardX = -cardW * 0.5;
+        const cardY = lerp(top + 48 * s, top - cardH * 0.72, cardRiseP);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(-cW, -cH, cW * 2, (bottom + cH) - 10 * s);
+        ctx.clip();
+
+        ctx.fillStyle = isNye ? '#0F172A' : '#FFFDF6';
+        ctx.strokeStyle = trimCol;
+        ctx.lineWidth = Math.max(2, 5 * s);
+        ctx.beginPath();
+        ctx.roundRect(cardX, cardY, cardW, cardH, 12 * s);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#FDE047';
+        ctx.lineWidth = Math.max(1, 2 * s);
+        ctx.strokeRect(cardX + 18 * s, cardY + 18 * s, cardW - 36 * s, cardH - 36 * s);
+
+        // Top holly corner clusters
+        if (!isNye) {
+            for (const sx of [-1, 1]) {
+                const hx = sx < 0 ? (cardX + 50 * s) : (cardX + cardW - 50 * s);
+                const hy = cardY + 50 * s;
+                ctx.fillStyle = '#15803D';
+                ctx.beginPath();
+                ctx.arc(hx - 10 * s, hy, 16 * s, 0, Math.PI * 2);
+                ctx.arc(hx + 10 * s, hy + 4 * s, 14 * s, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#DC2626';
+                ctx.beginPath();
+                ctx.arc(hx, hy + 2 * s, 8 * s, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Card typography (supports user's custom intro_top_text & intro_center_text!)
+        const topLine = String(ov.intro_top_text || preset.intro_top_text || 'MERRY CHRISTMAS').trim();
+        const heroLine = String(ov.intro_center_text || preset.intro_center_text || 'HAPPY NEW YEAR!').trim();
+        const fontFam = ov.intro_center_font_family || preset.intro_center_font_family || 'Playfair Display';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const maxTW = cardW * 0.84;
+        const fitFont = (txt, basePx, bold = '700') => {
+            let px = Math.max(16, basePx * s);
+            ctx.font = `${bold} ${px.toFixed(1)}px "${fontFam}", Georgia, serif`;
+            const mw = ctx.measureText(txt).width;
+            if (mw > maxTW && mw > 1) {
+                px = Math.max(14, px * (maxTW / mw));
+                ctx.font = `${bold} ${px.toFixed(1)}px "${fontFam}", Georgia, serif`;
+            }
+            return px;
+        };
+
+        ctx.fillStyle = isNye ? '#FDE047' : c1;
+        fitFont(topLine, 62, '700');
+        ctx.fillText(topLine, 0, cardY + cardH * 0.24);
+
+        // Decorative divider star
+        drawFourStar(0, cardY + cardH * 0.36, 18 * s, '#D4AF37', 0.9);
+        ctx.strokeStyle = 'rgba(212, 175, 55, 0.55)';
+        ctx.lineWidth = Math.max(1, 2 * s);
+        ctx.beginPath();
+        ctx.moveTo(-cardW * 0.28, cardY + cardH * 0.36);
+        ctx.lineTo(-28 * s, cardY + cardH * 0.36);
+        ctx.moveTo(28 * s, cardY + cardH * 0.36);
+        ctx.lineTo(cardW * 0.28, cardY + cardH * 0.36);
+        ctx.stroke();
+
+        ctx.fillStyle = isNye ? '#FFFBEB' : c1;
+        fitFont(heroLine, 70, '800');
+        ctx.fillText(heroLine, 0, cardY + cardH * 0.49);
+
+        // Warm golden sacred star/glow emblem in lower window of card
+        drawRays(0, cardY + cardH * 0.72, cardW * 0.34, 0.75);
+        drawFourStar(0, cardY + cardH * 0.72, 34 * s, '#F59E0B', 0.95);
+        drawFourStar(0, cardY + cardH * 0.72, 18 * s, '#FFFBEB', 1.0);
+        ctx.restore();
+    }
+
+    // Front envelope pocket folds
+    ctx.beginPath();
+    ctx.moveTo(left, bottom);
+    ctx.lineTo(-envW * 0.11, top + envH * 0.44);
+    ctx.quadraticCurveTo(0, top + envH * 0.34, envW * 0.11, top + envH * 0.44);
+    ctx.lineTo(right, bottom);
+    ctx.closePath();
+    ctx.fillStyle = paperTop;
+    ctx.fill();
+    ctx.strokeStyle = trimCol;
+    ctx.lineWidth = Math.max(1.5, 3 * s);
+    ctx.stroke();
+
+    // Pocket script blessing line (supports user's custom intro_bottom_text!)
+    const pocketTxt = String(ov.intro_bottom_text ?? preset.intro_bottom_text ?? '').trim();
+    if (pocketTxt && openP > 0.25) {
+        ctx.save();
+        ctx.globalAlpha = clamp01(masterAlpha * ((openP - 0.25) / 0.45));
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = isNye ? '#FDE68A' : '#714728';
+        let bfs = Math.max(14, 30 * s);
+        ctx.font = `italic 500 ${bfs.toFixed(1)}px Georgia, serif`;
+        const bw = ctx.measureText(pocketTxt).width;
+        if (bw > envW * 0.82 && bw > 1) {
+            bfs = Math.max(12, bfs * ((envW * 0.82) / bw));
+            ctx.font = `italic 500 ${bfs.toFixed(1)}px Georgia, serif`;
+        }
+        ctx.fillText(pocketTxt, 0, bottom - envH * 0.22);
+        ctx.restore();
+    }
+
+    // Closed crimson cross ribbon (fades as wax seal pops)
+    const closedRibA = clamp01(1 - popP * 1.45);
+    if (closedRibA > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = clamp01(masterAlpha * closedRibA);
+        const ribW = Math.max(14, 58 * s);
+        ctx.fillStyle = ribbonCol;
+        ctx.fillRect(left, -ribW * 0.5 + 16 * s, envW, ribW);
+        ctx.fillRect(-ribW * 0.5, top, ribW, envH);
+        ctx.restore();
+    }
+
+    if (flapAngle < Math.PI * 0.5) drawFlap();
+
+    // Red Wax Seal with Gold Cross (lifts & erupts with golden orb!)
+    if (popP < 0.96) {
+        const sealR = Math.max(18, 92 * s);
+        const sealLift = -Math.pow(popP, 2.2) * 160 * s;
+        const sealScale = 1 + easeOutBack(clamp01(popP * 2)) * 0.22;
+        const sealA = clamp01(1 - Math.max(0, (popP - 0.45) / 0.5));
+        if (popP > 0.05) {
+            drawRays(0, 18 * s, 360 * s, Math.sin(popP * Math.PI) * 1.1);
+        }
+        ctx.save();
+        ctx.globalAlpha = clamp01(masterAlpha * sealA);
+        ctx.translate(0, 18 * s + sealLift);
+        ctx.scale(sealScale, sealScale);
+        ctx.fillStyle = '#7F1D1D';
+        ctx.beginPath();
+        ctx.arc(0, 0, sealR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#991B1B';
+        ctx.beginPath();
+        ctx.arc(0, 0, sealR * 0.78, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(254, 202, 202, 0.35)';
+        ctx.lineWidth = Math.max(1.5, 3 * s);
+        ctx.stroke();
+        ctx.fillStyle = '#FDE047';
+        ctx.fillRect(-sealR * 0.11, -sealR * 0.48, sealR * 0.22, sealR * 0.96);
+        ctx.fillRect(-sealR * 0.36, -sealR * 0.20, sealR * 0.72, sealR * 0.21);
+        ctx.restore();
+    }
+
+    ctx.restore(); // end envelope transform
+
+    // 4) Full-screen golden starburst flash at seal pop moment
+    const flashPeak = isSnapshotPausedAtZero ? 0 : Math.exp(-Math.pow((p - 0.50) / 0.04, 2));
+    if (flashPeak > 0.02 && typeof ctx.createRadialGradient === 'function') {
+        ctx.save();
+        ctx.globalAlpha = clamp01(masterAlpha * flashPeak * 0.9);
+        const fg = ctx.createRadialGradient(cW * 0.5, cH * 0.5, 0, cW * 0.5, cH * 0.5, Math.max(cW, cH) * 0.65);
+        fg.addColorStop(0, 'rgba(255, 254, 245, 0.96)');
+        fg.addColorStop(0.4, 'rgba(253, 224, 71, 0.60)');
+        fg.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = fg;
+        ctx.fillRect(0, 0, cW, cH);
+        ctx.restore();
+    }
+
+    // 5) Drifting snow & golden bokeh particles
+    if (ov.intro_snow_enabled !== false) {
+        _drawIntroSnowFlakes(ctx, 0, 0, cW, cH, tAnim, ov.intro_snow_density ?? 42, s, masterAlpha);
+    }
+
+    ctx.restore();
+    return true;
+}
+
 /**
  * 渲染节日倒计时光环开场动效 (_drawIntroCountdownOverlay)
  * 支持：顶部跟踪大写副标题 + 顺时针四色渐变进度圆环 + 旋转四角星芒 + 居中黑边金字 + 花体底部节日标题 + 下雪微光粒子
@@ -29344,6 +29892,42 @@ function _drawIntroCountdownOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, c
             ctx, ov, currentTime, start, end, dur, rawElapsed,
             isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW || 1080, canvasH || 1920
         );
+    }
+    if ((ov.intro_layout || 'ring') === 'envelope_card_fly_open') {
+        return _drawEnvelopeCardFlyOpenIntroOverlay(
+            ctx, ov, currentTime, start, end, dur, rawElapsed,
+            isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW || 1080, canvasH || 1920
+        );
+    }
+    if ((ov.intro_layout || 'ring') === 'capcut_pro_motion') {
+        const drawCapcutFn = (typeof window !== 'undefined' && typeof window.drawCapcutProIntroOverlay === 'function')
+            ? window.drawCapcutProIntroOverlay
+            : (typeof drawCapcutProIntroOverlay === 'function'
+                ? drawCapcutProIntroOverlay
+                : ((typeof module !== 'undefined' && typeof require === 'function')
+                    ? (() => { try { return require('./reels-capcut-pro-intros.js').drawCapcutProIntroOverlay; } catch (_) { return null; } })()
+                    : null));
+        if (typeof drawCapcutFn === 'function') {
+            return drawCapcutFn(
+                ctx, ov, currentTime, start, end, dur, rawElapsed,
+                isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW || 1080, canvasH || 1920
+            );
+        }
+    }
+    if ((ov.intro_layout || 'ring') === 'xmas_viral_motion') {
+        const drawXmasViralFn = (typeof window !== 'undefined' && typeof window.drawXmasViralIntroOverlay === 'function')
+            ? window.drawXmasViralIntroOverlay
+            : (typeof drawXmasViralIntroOverlay === 'function'
+                ? drawXmasViralIntroOverlay
+                : ((typeof module !== 'undefined' && typeof require === 'function')
+                    ? (() => { try { return require('./reels-xmas-viral-pack.js').drawXmasViralIntroOverlay; } catch (_) { return null; } })()
+                    : null));
+        if (typeof drawXmasViralFn === 'function') {
+            return drawXmasViralFn(
+                ctx, ov, currentTime, start, end, dur, rawElapsed,
+                isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW || 1080, canvasH || 1920
+            );
+        }
     }
     if ((ov.intro_layout || 'ring') === 'xmas_ae_motion') {
         const drawXmasAeFn = (typeof window !== 'undefined' && typeof window.drawXmasAeIntroOverlay === 'function')
@@ -34850,8 +35434,11 @@ function primeIntroAssets() {
     if (typeof ReelsBrushEngine !== 'undefined' && typeof ReelsBrushEngine.init === 'function') {
         try { ReelsBrushEngine.init(); } catch (_) {}
     }
+    const clayPromise = (typeof window !== 'undefined' && typeof window.primeXmasClaySprites === 'function')
+        ? Promise.resolve(window.primeXmasClaySprites()).catch(() => [])
+        : Promise.resolve([]);
     const map = _getIntroAssetDataMap();
-    if (!map || typeof Image === 'undefined') return Promise.resolve();
+    if (!map || typeof Image === 'undefined') return clayPromise;
     const keys = Object.keys(map);
     const promises = keys.map(key => {
         const existing = _introAssetImgCache[key];
@@ -34870,7 +35457,7 @@ function primeIntroAssets() {
             }
         });
     });
-    return Promise.all(promises).then((res) => {
+    return Promise.all([...promises, clayPromise]).then((res) => {
         _scheduleIntroAssetsReadyEmit();
         return res;
     });

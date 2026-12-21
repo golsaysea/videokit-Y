@@ -42,8 +42,11 @@ function getWysiwygWorkerScriptPaths() {
         'reels-xmas-canva-frames.js',
         'reels-xmas-corner-pack.js',
         'reels-story-stickers.js',
+        'reels-xmas-clay-stickers.js',
         'reels-intro-audio.js',
         'reels-xmas-ae-intros.js',
+        'reels-xmas-viral-pack.js',
+        'reels-capcut-pro-intros.js',
         'reels-overlay.js',
         'reels-composite-mask.js',
         'reels-canvas-renderer.js',
@@ -2769,8 +2772,11 @@ app.whenReady().then(async () => {
             'reels-xmas-canva-frames.js',
             'reels-xmas-corner-pack.js',
             'reels-story-stickers.js',
+            'reels-xmas-clay-stickers.js',
             'reels-intro-audio.js',
             'reels-xmas-ae-intros.js',
+            'reels-xmas-viral-pack.js',
+            'reels-capcut-pro-intros.js',
             'reels-overlay.js',
             'reels-composite-mask.js',
             'reels-canvas-renderer.js',
@@ -2886,6 +2892,11 @@ app.whenReady().then(async () => {
     // IPC: 视频首尾拼接 (Hook -> Main)
     handleTrusted('concat-video', async (event, payload) => {
         return ffmpegService.concatVideo(payload);
+    });
+
+    // IPC: 抠像叠放钩子开场 (绿幕 / 蓝幕 / 黑底滤色 / 透明通道 叠在 Main 开头)
+    handleTrusted('overlay-hook-video', async (event, payload) => {
+        return ffmpegService.overlayHookVideo(payload);
     });
 
     // IPC: 保存 Web Audio 离线渲染的音频（WYSIWYG 混音）

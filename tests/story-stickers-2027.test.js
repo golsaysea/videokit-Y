@@ -146,7 +146,7 @@ function makeSandbox({ withCanva = true, withStoryFirst = true, withPanel = true
 test('Story stickers 2026-2027 & Christmas animations register cleanly in both load orders without breaking legacy catalog count', () => {
     const storyMod = require('../src/reels-story-stickers.js');
     assert.ok(Array.isArray(storyMod.STORY_ANIM_STICKER_SPECS));
-    assert.equal(storyMod.STORY_ANIM_STICKER_SPECS.length, 20);
+    assert.equal(storyMod.STORY_ANIM_STICKER_SPECS.length, 23);
 
     // Order A: story module before canvas renderer
     const sbPre = makeSandbox({ withCanva: true, withStoryFirst: true, withPanel: false });
@@ -157,21 +157,21 @@ test('Story stickers 2026-2027 & Christmas animations register cleanly in both l
         assert.equal(sbPre.isImageOrVectorWritingTip(s.id), true, `Missing ${s.id} in writing tip registry`);
     }
 
-    // Order B: legacy load WITHOUT story module or Canva addons keeps exact 293 baseline count
+    // Order B: legacy load WITHOUT story module or Canva addons keeps exact 291 baseline count (after removing 2 non-Christian stickers)
     const sbLegacy = makeSandbox({ withCanva: false, withStoryFirst: false, withPanel: false });
-    assert.equal(sbLegacy.HOLIDAY_ICON_CATALOG.length, 293);
+    assert.equal(sbLegacy.HOLIDAY_ICON_CATALOG.length, 291);
 
-    // Order C: late load AFTER canvas renderer appends 20 idempotently
+    // Order C: late load AFTER canvas renderer appends 23 idempotently
     const sbPost = makeSandbox({ withCanva: true, withStoryFirst: false, withPanel: false });
-    assert.equal(sbPost.HOLIDAY_ICON_CATALOG.length, 393);
+    assert.equal(sbPost.HOLIDAY_ICON_CATALOG.length, 391);
     vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/reels-story-stickers.js'), 'utf8'), sbPost);
-    assert.equal(sbPost.HOLIDAY_ICON_CATALOG.length, 393 + 20);
+    assert.equal(sbPost.HOLIDAY_ICON_CATALOG.length, 391 + 23);
     // Calling register twice stays idempotent
     sbPost.registerStoryStickers(sbPost);
-    assert.equal(sbPost.HOLIDAY_ICON_CATALOG.length, 393 + 20);
+    assert.equal(sbPost.HOLIDAY_ICON_CATALOG.length, 391 + 23);
 });
 
-test('All 20 story animations render finite balanced geometry and animate distinctively across phases', () => {
+test('All 23 story animations render finite balanced geometry and animate distinctively across phases', () => {
     const sb = makeSandbox({ withStoryFirst: true, withPanel: true });
     const storyMod = require('../src/reels-story-stickers.js');
 

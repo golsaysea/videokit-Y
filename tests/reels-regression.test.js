@@ -18053,7 +18053,6 @@ test('structured per-sentence 3D faith companion icons (hook + semantic body + C
         'sticker_faith_gold_gift',
         'sticker_faith_hands_heart',
         'sticker_faith_breaking_chain',
-        'sticker_faith_gold_lotus',
         'sticker_faith_open_bible',
         'sticker_faith_heart_envelope',
         'sticker_faith_gold_megaphone',
@@ -28920,7 +28919,7 @@ test('4-tab inspector (T字幕/滚动字幕, standalone 卡片与小话, 5-in-1 
     for (const fn of ['open', 'close', 'toggle', 'setMode', 'isOpen', 'getMode', 'refreshActiveHighlight', 'reposition']) {
         assert.equal(typeof drawerCtx.ReelsEffectDrawer[fn], 'function', `ReelsEffectDrawer.${fn} must be a function`);
     }
-    assert.ok(drawerSrc.includes("const VALID_MODES = ['decor', 'sticker', 'intro', 'bgm', 'cta', 'card'];"), 'ReelsEffectDrawer must support all 6 modes including card');
+    assert.ok(drawerSrc.includes("const VALID_MODES = ['decor', 'sticker', 'intro', 'hook', 'bgm', 'cta', 'card', 'subtitle', 'scroll'];"), 'ReelsEffectDrawer must support all 9 modes including hook, card, subtitle, and scroll');
     assert.ok(stylesSrc.includes('#reels-effect-drawer.red-drawer-docked { order: 4;'), 'Side Visual Drawer must dock cleanly beside Inspector so left project tasks stay uncovered');
     assert.ok(stylesSrc.includes('.red-card-audio') && stylesSrc.includes('.red-card-cta') && stylesSrc.includes('.rop-mode-banner'), 'styles.css must style audio, CTA preview cards, and split scroll/card mode banner');
     const rdpSection = panelSrc.slice(panelSrc.indexOf('class ReelsDecorPanel'));

@@ -152,7 +152,7 @@ test('100 Christmas AE intro presets: exact count, unique IDs/names, valid engin
     assert.equal(aePresets.length, 100, 'ReelsOverlay must register all 100 xmas_ae presets');
 
     const visibleIntros = Object.values(RO.INTRO_COUNTDOWN_PRESETS).filter(p => p && !p.hiddenFromIntroPicker);
-    assert.equal(visibleIntros.length, 325, 'Visible intro count must be 325 (225 existing + 100 AE Christmas)');
+    assert.equal(visibleIntros.length, 329, 'Visible intro count must be 329 (225 existing + 100 AE Christmas + 4 envelope card intros)');
 
     const seenIds = new Set();
     const seenNames = new Set();

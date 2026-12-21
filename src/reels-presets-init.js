@@ -10812,8 +10812,8 @@ const REELS_BUILTIN_OVERLAY_GROUP_PRESETS = {
             scroll_tw_cursor_enabled: false,
         },
     ],
-    "🇵🇭 PH-06_金边耶稣圣像+白底红Diyos冰蓝滚词 (G2-C7)": [
-        { type: "sticker", sticker_kind: "ph_jesus_gold_medallion", x: 420, y: 155, w: 240, h: 240, start: 0, end: 9999, scroll_end_auto: true, cta_loop_anim: "pulse", sticker_color: "#EAB308", sticker_shadow: true },
+    "🇵🇭 PH-06_圣光金十字+白底红Diyos冰蓝滚词 (G2-C7)": [
+        { type: "sticker", sticker_kind: "golden_cross_halo_rays", x: 420, y: 155, w: 240, h: 240, start: 0, end: 9999, scroll_end_auto: true, cta_loop_anim: "pulse", sticker_color: "#EAB308", sticker_shadow: true },
         {
             type: "scroll", x: 60, y: 460, w: 960, h: 1140, start: 0, end: 9999,
             content: "Isa ka ba sa pinapaboran\nng Diyos ngayong araw?\nNaririnig ng Panginoon\nang iyong tahimik na dasal.\n Si Hesus ang magbibigay\nng kapayapaan sa puso mo.\nMagtiwala sa Diyos. Amen.",
@@ -11838,7 +11838,7 @@ const REELS_OVERLAY_PRESET_ID_MAP = {
     "ov-45": "45-FB_神示金线祈祷卡_酒红标题+金线+暗咖胶囊",
     "ov-46": "🇵🇭 PH-04_燃烧十字红蜡烛+闪金AMEN徽章套装 (G1-E3)",
     "ov-47": "🇵🇭 PH-05_金丝数字3+酒红黄块跟读祈祷滚词 (G2-B7)",
-    "ov-48": "🇵🇭 PH-06_金边耶稣圣像+白底红Diyos冰蓝滚词 (G2-C7)",
+    "ov-48": "🇵🇭 PH-06_圣光金十字+白底红Diyos冰蓝滚词 (G2-C7)",
     "ov-49": "🇵🇭 PH-07_黄绿霓虹跪祷人+翠绿发光行祈祷滚词 (G2-D7)",
     "ov-50": "🇵🇭 PH-08_粉白线条俯伏人+翠绿底鲜红词滚词 (G2-E7)",
     "ov-51": "🇵🇭 PH-09_紫粉霓虹祈祷女+红框圈词圣诞树逐行跟随 (G2-F7)",

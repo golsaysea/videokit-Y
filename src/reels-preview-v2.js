@@ -1925,13 +1925,14 @@
         const phase = getPhaseInfo(time, task);
         if (phase.inCover) return [state.coverVideo].filter(media => media?.src);
         if (phase.inHook) return [state.hookVideo].filter(media => media?.src);
+        const media = [];
+        if (phase.inHookOverlay && state.hookVideo?.src) media.push(state.hookVideo);
         if (isMultiBackgroundTask(task)) {
-            return [state.bgVideo, state.bgFadeVideo].filter(media => media?.src);
+            return media.concat([state.bgVideo, state.bgFadeVideo].filter(m => m?.src));
         }
         if (task && (task.contentVideoDirectBg || task.contentVideoBlurBg)) {
-            return [state.contentVideo].filter(media => media?.src);
+            return media.concat([state.contentVideo].filter(m => m?.src));
         }
-        const media = [];
         if (state.bgVideo.src) media.push(state.bgVideo);
         if (task?.contentVideoPath && state.contentVideo.src) media.push(state.contentVideo);
         return media;
@@ -2095,6 +2096,15 @@
             const usableDur = trimEnd > trimStart ? trimEnd - trimStart : Math.max(0.01, contentDur - trimStart);
             setMediaTime(state.contentVideo, trimStart + positiveModulo(mainTime, usableDur), usableDur);
         }
+        if (phase.inHookOverlay && state.hookVideo?.src) {
+            const hookDurRaw = mediaDuration(state.hookVideo);
+            if (hookDurRaw > 0) {
+                const hTrimStart = Math.max(0, numberOr(task && task.hookTrimStart, 0));
+                const hSpeed = Math.max(0.01, numberOr(task && task.hookSpeed, 1));
+                const hTarget = hTrimStart + Math.max(0, time - phase.coverDuration) * hSpeed;
+                setMediaTime(state.hookVideo, clamp(hTarget, 0, hookDurRaw), 0, 0.25);
+            }
+        }
         syncPhasePlayback(phase, task);
         syncIntroAudioPlayback(task, phase);
         state._wasIntroRestricted = introRestricted;
@@ -2111,13 +2121,24 @@
         }
         if (phase.inHook) {
             state.coverVideo?.pause();
-            if (state.hookVideo.src) state.hookVideo.play().catch(() => {});
+            if (state.hookVideo.src) {
+                state.hookVideo.muted = false;
+                state.hookVideo.volume = 1.0;
+                state.hookVideo.play().catch(() => {});
+            }
             state.introAudio?.pause();
             pauseMainMedia();
             return;
         }
         state.coverVideo?.pause();
-        state.hookVideo?.pause();
+        if (phase.inHookOverlay && state.hookVideo?.src) {
+            const mixAudio = task?.hookAudioMix !== false;
+            state.hookVideo.muted = !mixAudio;
+            state.hookVideo.volume = mixAudio ? 0.85 : 0;
+            if (state.hookVideo.paused) state.hookVideo.play().catch(() => {});
+        } else {
+            state.hookVideo?.pause();
+        }
         playMainMedia(task, phase);
         syncIntroAudioPlayback(task, phase);
     }
@@ -2245,6 +2266,9 @@
         drawSubtitles(ctx, task, subtitleTime, w, h, phase);
         if (overlayAboveSubtitle) drawOverlays(ctx, task, overlayTime, w, h, phase, 'overlay');
         drawWatermarks(ctx, w, h, task);
+        if (phase.inHookOverlay && state.hookVideo?.src && state.hookVideo.readyState >= 2 && state.hookVideo.videoWidth > 0 && window.ReelsHookChromakey?.drawKeyedHookFrame) {
+            window.ReelsHookChromakey.drawKeyedHookFrame(ctx, state.hookVideo, w, h, task);
+        }
         updateCvModeToolbar(task);
         updateTimeUI(Math.min(t, dur || t), dur);
         syncTimelinePlayhead(t, task);
@@ -2782,7 +2806,7 @@
         const selectedOverlayId = window._reelsState?.overlaySelectedId || null;
         const isStickerTabActive = Boolean(
             window._reelsInspectorActiveTab === 'sticker' ||
-            (typeof document !== 'undefined' && document.getElementById('inspector-tab-sticker')?.style?.display !== 'none')
+            (typeof document !== 'undefined' && typeof document.getElementById === 'function' && document.getElementById('inspector-tab-sticker')?.style?.display !== 'none')
         );
         for (const ov of drawable) {
             if (!ov || ov.disabled) continue;
@@ -3815,26 +3839,34 @@
         return window.ReelsOverlay.getIntroDelaySec(getLiveOverlays(task), { showIntro });
     }
 
+    function isHookOverlayMode(task) {
+        return !!(task && getHookPath(task) && window.ReelsHookChromakey?.isHookOverlayActive?.(task));
+    }
+
     function getTimelineOffset(task) {
-        return getCoverDuration(task) + getHookDuration(task);
+        return getCoverDuration(task) + (isHookOverlayMode(task) ? 0 : getHookDuration(task));
     }
 
     function getPhaseInfo(time, task) {
         const coverDuration = getCoverDuration(task);
         const hookDuration = getHookDuration(task);
+        const hookOverlayMode = isHookOverlayMode(task);
         const introDelay = getIntroDelayDuration(task);
         const inCover = coverDuration > 0 && time < coverDuration;
-        const inHook = !inCover && hookDuration > 0 && time < coverDuration + hookDuration;
-        const mainTime = Math.max(0, time - coverDuration - hookDuration);
+        const inHook = !inCover && !hookOverlayMode && hookDuration > 0 && time < coverDuration + hookDuration;
+        const inHookOverlay = !inCover && hookOverlayMode && hookDuration > 0 && time >= coverDuration && time < coverDuration + hookDuration;
+        const mainTime = Math.max(0, time - coverDuration - (hookOverlayMode ? 0 : hookDuration));
         const inIntroLead = !inCover && !inHook && introDelay > 0 && mainTime < introDelay;
         const bodyTime = introDelay > 0 ? Math.max(0, mainTime - introDelay) : mainTime;
         return {
             time,
             coverDuration,
             hookDuration,
+            hookOverlayMode,
             introDelay,
             inCover,
             inHook,
+            inHookOverlay,
             inIntroLead,
             mainTime,
             bodyTime,

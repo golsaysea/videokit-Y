@@ -46,6 +46,8 @@ function _classifyStickerCatalogItem(item) {
         typeGroup = 'static_frame';
     } else if (item.isStaticCanvaXmas || cat === '圣诞静态贴纸' || id.startsWith('canva_xmas_')) {
         typeGroup = 'static_sticker';
+    } else if (item.isXmasClayAnimIcon || cat === '圣诞3D粘土动图' || id.startsWith('xmas_clay_')) {
+        typeGroup = 'anim_icon';
     } else if (item.isStoryAnimIcon || cat === '创意动画' || id.startsWith('story_')) {
         typeGroup = 'anim_icon';
     } else if (cat === '书写笔尖') {
@@ -61,7 +63,7 @@ function _classifyStickerCatalogItem(item) {
     if (cat === '跨年2027' || item.alsoInNye2027 || /2027|2026|6改7|nye|跨年|新年|烟花/.test(id + lbl)) {
         themes.push('nye');
     }
-    if (cat === '圣夜信仰' || cat === '菲律宾圣像' || cat === '灾难启示' || /faith|cross|angel|church|dove|pray|amen|god|bless|bible|nativity|bethlehem|rosary|jesus|圣|十字|天使|教堂|祷告|白鸽|阿门|耶稣|马槽/.test(id + lbl)) {
+    if (cat === '圣夜信仰' || cat === '菲律宾圣像' || cat === '灾难启示' || item.alsoInFaith || /faith|cross|angel|church|dove|pray|amen|god|bless|bible|nativity|bethlehem|rosary|jesus|圣|十字|天使|教堂|祷告|白鸽|阿门|耶稣|马槽/.test(id + lbl)) {
         themes.push('faith');
     }
     if (['美加国旗', '美加花卉', '感恩秋日'].includes(cat) || /us_|canada|flag|eagle|thanksgiving|turkey|maple|rose|flower|感恩|国旗|花/.test(id + lbl)) {
@@ -258,7 +260,11 @@ class ReelsOverlayPanel {
                 </div>
                 <div id="rop-card-library-actions" class="rop-card-library-actions" style="display:none;">
                     <button type="button" id="rop-card-open-drawer-btn" class="rop-card-lib-btn" title="展开/收起侧边卡片与小话可视化预览库">🎨 预览库</button>
-                    <button type="button" id="rop-card-open-gallery-btn" class="rop-card-lib-btn rop-card-lib-btn-accent" title="一键展开全屏大网格卡片与小话预设库（支持自定义试看文案与收藏夹）">⛶ 大图库</button>
+                    <button type="button" id="rop-card-open-gallery-btn" class="rop-card-lib-btn rop-card-lib-btn-accent" title="一键展开全屏大网格卡片与小话预设库（支持自定义试看文案与收藏夹）">⛶ 窗口预览</button>
+                </div>
+                <div id="rop-scroll-library-actions" class="rop-card-library-actions" style="display:none;">
+                    <button type="button" id="rop-scroll-open-drawer-btn" class="rop-card-lib-btn" title="展开/收起侧边滚动字幕可视化预览库（侧边栏内可点「⛶ 窗口预览」）">🎨 预览库</button>
+                    <button type="button" id="rop-scroll-open-gallery-btn" class="rop-card-lib-btn rop-card-lib-btn-accent" title="打开 300+ 滚动字幕独立大窗口（支持实时动画滚动与改字试看）">⛶ 窗口预览</button>
                 </div>
                 <button type="button" id="rop-other-view-pill" class="rop-other-view-pill" style="display:none;" title="切换到另一栏查看本任务已有的对应图层"></button>
             </div>
@@ -3256,6 +3262,7 @@ class ReelsOverlayPanel {
         showEl('#rop-media-library', showCardTools);
         showEl('#rop-dove-quick-bar', showCardTools, 'flex');
         showEl('#rop-card-library-actions', isCard, 'flex');
+        showEl('#rop-scroll-library-actions', isScroll, 'flex');
 
         showEl('#rop-add-scroll', showScrollTools);
         showEl('#rop-scroll-quick-library-btn', isScroll);
@@ -3669,19 +3676,17 @@ class ReelsOverlayPanel {
         this.container.querySelector('#rop-add-scroll').addEventListener('click', () => this._addScrollOverlay());
         this.container.querySelector('#rop-scroll-quick-library-btn')?.addEventListener('click', (e) => {
             e.stopPropagation();
-            const raw = this.videoCanvas?.overlayMgr?.overlays || [];
-            let targetScroll = (this._selectedOv && this._selectedOv.type === 'scroll')
-                ? this._selectedOv
-                : raw.find(o => o && o.type === 'scroll');
-            if (!targetScroll) {
-                this._addScrollOverlay();
-                targetScroll = this._selectedOv;
-            } else if (this._selectedOv?.id !== targetScroll.id) {
-                this.selectOverlay(targetScroll, { allowAutoSwitch: false });
+            this.openScrollStyleLibraryWindow('all', e.currentTarget);
+        });
+        this.container.querySelector('#rop-scroll-open-drawer-btn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (typeof window.ReelsEffectDrawer?.toggle === 'function') {
+                window.ReelsEffectDrawer.toggle('scroll', { skipTabSwitch: true });
             }
-            if (targetScroll && typeof this._openScrollStylePresetPicker === 'function') {
-                this._openScrollStylePresetPicker(e.currentTarget);
-            }
+        });
+        this.container.querySelector('#rop-scroll-open-gallery-btn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.openScrollStyleLibraryWindow('all', e.currentTarget);
         });
         this.container.querySelector('#rop-card-open-drawer-btn')?.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -10608,6 +10613,22 @@ class ReelsOverlayPanel {
         this._refreshScrollStylePresetSelect('');
     }
 
+    openScrollStyleLibraryWindow(initialGroup = 'all', anchorEl = null) {
+        const raw = this.videoCanvas?.overlayMgr?.overlays || [];
+        let targetScroll = (this._selectedOv && this._selectedOv.type === 'scroll')
+            ? this._selectedOv
+            : raw.find(o => o && o.type === 'scroll');
+        if (!targetScroll && typeof this._addScrollOverlay === 'function') {
+            this._addScrollOverlay();
+            targetScroll = this._selectedOv;
+        } else if (targetScroll && this._selectedOv?.id !== targetScroll.id && typeof this.selectOverlay === 'function') {
+            this.selectOverlay(targetScroll, { allowAutoSwitch: false });
+        }
+        if (typeof this._openScrollStylePresetPicker === 'function') {
+            this._openScrollStylePresetPicker(anchorEl || this.container?.querySelector('#rop-scroll-open-gallery-btn') || this.container, initialGroup);
+        }
+    }
+
     _openScrollStylePresetPicker(anchorEl, initialGroup = 'all') {
         const existing = document.getElementById('rop-scroll-style-picker-popover');
         if (existing) {
@@ -16177,6 +16198,9 @@ const INTRO_BADGE_BY_LAYOUT = {
     luxury_light_show: '✨高定光影秀',
     nye_kinetic_reveal: '🎇跨年2027创意',
     xmas_ae_motion: '🎬AE圣诞',
+    xmas_viral_motion: '🎄圣诞爆款2026',
+    capcut_pro_motion: '🎬剪映风爆款',
+    envelope_card_fly_open: '💌飞来拆封贺卡',
     audio_only: '💥纯音效无画面',
     ring: '⏱️光环倒数',
 };
@@ -17637,6 +17661,8 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
         cfg && (
             cfg.intro_category === 'xmas_story'
             || cfg.intro_category === 'xmas_ae'
+            || cfg.intro_category === 'xmas_viral'
+            || cfg.intro_category === 'envelope_card'
             || /(?:xmas|christmas|圣诞|平安夜|冬青|雪橇|伯利恒)/i.test(`${id} ${cfg.name || ''} ${cfg.tag || ''} ${cfg.intro_curtain_theme || ''}`)
         )
     );
@@ -17649,6 +17675,9 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
     });
     const introCategories = [
         ['all', '✨ 全部'],
+        ['capcut_pro', '🎬 剪映风爆款'],
+        ['xmas_viral', '🎄 圣诞爆款2026'],
+        ['envelope_card', '💌 拆封贺卡'],
         ['christmas_all', '🎄 圣诞开场'],
         ['xmas_ae', '🎬 AE高级圣诞'],
         ['xmas_story', '🎅 糖/帽/船/羊'],
@@ -17718,7 +17747,7 @@ function _buildIntroCardHtml({ openAccordion = false } = {}) {
         const isNewFlag = cfg.intro_is_new ? '1' : '0';
         const isXmasFlag = isChristmasIntroEntry(id, cfg) ? '1' : '0';
         const newBadge = cfg.intro_is_new ? '<span class="rdp-intro-new-pill">NEW</span>' : '';
-        const catAlias = cat === 'dove' ? '鸽子 扑翅飞过 dove' : (cat === 'black' ? '黑场 遮罩 剪映' : (cat === 'xmas_story' ? '圣诞糖 圣诞帽 圣诞船 圣诞羊 帆船 小绵羊 拐杖糖' : (cat === 'xmas_ae' ? 'ae after effects 高级 圣诞开场 特效 动效' : '')));
+        const catAlias = cat === 'dove' ? '鸽子 扑翅飞过 dove' : (cat === 'black' ? '黑场 遮罩 剪映' : (cat === 'xmas_story' ? '圣诞糖 圣诞帽 圣诞船 圣诞羊 帆船 小绵羊 拐杖糖' : (cat === 'xmas_ae' ? 'ae after effects 高级 圣诞开场 特效 动效' : (cat === 'xmas_viral' ? '圣诞 门帘 彩灯 珠帘 除霜 花环 降临日历 花窗 天使 伯利恒 铃铛 挂球 列车' : (cat === 'envelope_card' ? '信封 贺卡 飞来 打开 火漆 丝带 圣光 拆封 IG' : '')))));
         const searchStr = [id, cfg.name, cfg.tag, cfg.intro_curtain_style, cfg.intro_center_text, cat, introCatLabelById[cat], catAlias, pairedTitle]
             .filter(Boolean).join(' ').replace(/"/g, '&quot;');
         return `
@@ -21436,7 +21465,8 @@ class ReelsStickerPanel {
         const targetMeta = (typeof window !== 'undefined' && window.HOLIDAY_ICON_MAP?.[kind]) || null;
         const isStaticCanva = kindStr.startsWith('canva_xmas_') || Boolean(targetMeta?.defaultStatic);
         const isCanvaMiniFrame = Boolean(targetMeta?.isCanvaMiniFrame) || kindStr.startsWith('canva_xmas_frame_');
-        const defaultLoop = isStaticCanva
+        const isXmasClay = kindStr.startsWith('xmas_clay_') || Boolean(targetMeta?.isXmasClayAnimIcon);
+        const defaultLoop = (isStaticCanva || isXmasClay)
             ? 'none'
             : ((isLux || isPet)
                 ? 'float'
@@ -21505,7 +21535,11 @@ class ReelsStickerPanel {
                     existing.x = Math.round(cx - 125);
                 }
             }
-            if (!isStaticCanva && (!existing.cta_loop_anim || existing.cta_loop_anim === 'none' || ((isNeon || isLux || isPet) && existing.cta_loop_anim === 'sway_bell'))) {
+            if (isXmasClay) {
+                existing.cta_loop_anim = 'none';
+                existing.sticker_shadow = false;
+            }
+            if (!isStaticCanva && !isXmasClay && (!existing.cta_loop_anim || existing.cta_loop_anim === 'none' || ((isNeon || isLux || isPet) && existing.cta_loop_anim === 'sway_bell'))) {
                 existing.cta_loop_anim = defaultLoop;
             }
             this._selectedStickerId = existing.id;
@@ -21514,7 +21548,7 @@ class ReelsStickerPanel {
             }
             this._renderLayerList();
             this._syncFromStickerOverlay(existing);
-            if (isStaticCanva && window.ReelsOverlay && typeof window.ReelsOverlay.primeIntroAssets === 'function') {
+            if ((isStaticCanva || isXmasClay) && window.ReelsOverlay && typeof window.ReelsOverlay.primeIntroAssets === 'function') {
                 try {
                     Promise.resolve(window.ReelsOverlay.primeIntroAssets()).then(() => {
                         if (typeof this.videoCanvas?.render === 'function') this.videoCanvas.render();
@@ -21536,7 +21570,7 @@ class ReelsStickerPanel {
             cta_loop_anim: defaultLoop,
             anim_in_type: isStaticCanva ? 'none' : undefined,
             anim_out_type: isStaticCanva ? 'none' : undefined,
-            sticker_shadow: !(isLux || isPet || isCanvaMiniFrame),
+            sticker_shadow: !(isLux || isPet || isCanvaMiniFrame || isXmasClay),
             x: baseX + (offsetIdx % 3) * 40 - (offsetIdx > 0 ? 40 : 0),
             y: (isCanvaMiniFrame ? 240 : (isLux ? 185 : 230)) + Math.floor(offsetIdx / 3) * 60,
             w: initSize,
@@ -21566,6 +21600,7 @@ class ReelsStickerPanel {
             : [];
         const visibleCatalog = rawCatalog.filter(item => item && !item.hiddenFromStickerPicker);
         const catalog = [
+            ...visibleCatalog.filter(item => item.isXmasClayAnimIcon || item.category === '圣诞3D粘土动图'),
             ...visibleCatalog.filter(item => item.isStoryAnimIcon || item.category === '创意动画'),
             ...visibleCatalog.filter(item => item.category === '圣诞静态贴纸'),
             ...visibleCatalog.filter(item => item.category === '菲律宾圣像'),
@@ -21575,7 +21610,7 @@ class ReelsStickerPanel {
             ...visibleCatalog.filter(item => item.category === '灾难启示'),
             ...visibleCatalog.filter(item => item.category === '节日霓虹字'),
             ...visibleCatalog.filter(item => item.category === '高奢光影'),
-            ...visibleCatalog.filter(item => !item.isStoryAnimIcon && item.category !== '创意动画' && item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
+            ...visibleCatalog.filter(item => !item.isXmasClayAnimIcon && item.category !== '圣诞3D粘土动图' && !item.isStoryAnimIcon && item.category !== '创意动画' && item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
         ];
         if (!catalog.length) {
             grid.innerHTML = '<div style="grid-column:1/-1;font-size:11px;color:#94a3b8;padding:8px;">正在加载圣诞/节日小图标库...</div>';

@@ -766,6 +766,20 @@
             if (style === 'nye_polaroid_flash') return 'impact_camera_flash_shutter';
             return 'countdown_321_tension';
         }
+        if (cat === 'capcut_pro' || layout === 'capcut_pro_motion') {
+            if (preset && preset.intro_audio_preset) return preset.intro_audio_preset;
+            return 'impact_whip_whoosh';
+        }
+        if (cat === 'xmas_viral' || layout === 'xmas_viral_motion') {
+            if (preset && preset.intro_audio_preset) return preset.intro_audio_preset;
+            return 'xmas_festive_sleigh_orchestra';
+        }
+        if (cat === 'envelope_card' || layout === 'envelope_card_fly_open') {
+            if (preset && preset.intro_audio_preset) return preset.intro_audio_preset;
+            if (style === 'envelope_card_faith') return 'sacred_angelic_choir';
+            if (style === 'envelope_card_nye_2027') return 'holiday_gift_sparkle';
+            return 'xmas_wonder_glockenspiel';
+        }
         if (cat === 'xmas_ae' || layout === 'xmas_ae_motion') {
             if (preset && preset.intro_audio_preset) return preset.intro_audio_preset;
             return 'xmas_festive_sleigh_orchestra';

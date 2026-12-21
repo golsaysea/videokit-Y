@@ -2923,6 +2923,104 @@ async function concatVideo(opts) {
     return { success: true, outputPath };
 }
 
+/**
+ * 抠像叠放开场钩子 (Overlay Hook over Main 0~N sec):
+ * 支持 🟢 绿幕抠像(+去绿边despill) / 🔵 蓝幕抠像(+去蓝边despill) / ⬛ 黑底滤色(Screen) / 🔳 原生透明通道(Alpha)
+ * @param {object} opts
+ */
+async function overlayHookVideo(opts) {
+    const {
+        introPath, mainPath, outputPath,
+        speed = 1.0,
+        trimStart = 0,
+        trimEnd = null,
+        targetWidth = 1080,
+        targetHeight = 1920,
+        fps = 30,
+        hookKeyType = 'green',
+        hookKeySimilarity = 0.26,
+        hookKeyBlend = 0.10,
+        hookKeyDespill = 85,
+        hookOverlayOpacity = 1.0,
+        hookAudioMix = true,
+    } = opts || {};
+
+    if (!introPath || !fs.existsSync(introPath)) throw new Error(`找不到前置抠像钩子素材: ${introPath}`);
+    if (!mainPath || !fs.existsSync(mainPath)) throw new Error(`找不到正片素材: ${mainPath}`);
+
+    try {
+        fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+    } catch (e) {
+        console.warn(`[OverlayHookVideo] Failed to create directory: ${e.message}`);
+    }
+
+    const util = require('util');
+    const { execFile } = require('child_process');
+    const execFileAsync = util.promisify(execFile);
+    const ffprobe = resolveCommand('ffprobe');
+    const hookChroma = require('../../src/reels-hook-chromakey.js');
+
+    let hookHasAudio = false;
+    let mainHasAudio = false;
+    try {
+        const { stdout } = await execFileAsync(ffprobe, [
+            '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', introPath
+        ]);
+        hookHasAudio = stdout.trim().length > 0;
+    } catch (_) {}
+    try {
+        const { stdout } = await execFileAsync(ffprobe, [
+            '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', mainPath
+        ]);
+        mainHasAudio = stdout.trim().length > 0;
+    } catch (_) {}
+
+    const plan = hookChroma.buildFfmpegHookOverlayFilterPlan({
+        targetWidth,
+        targetHeight,
+        fps,
+        trimStart,
+        trimEnd,
+        speed,
+        hookMode: 'overlay',
+        hookKeyType,
+        hookKeySimilarity,
+        hookKeyBlend,
+        hookKeyDespill,
+        hookOverlayOpacity,
+        hookAudioMix,
+        hookHasAudio,
+        mainHasAudio,
+    });
+
+    const args = [
+        '-y',
+        '-i', mainPath,
+        '-i', introPath,
+        '-filter_complex', plan.filterComplex,
+        '-map', plan.videoMap,
+    ];
+    if (plan.audioMap) {
+        args.push('-map', plan.audioMap);
+    }
+    args.push(
+        '-c:v', 'libx264', '-crf', '18', '-preset', 'fast',
+        ...STANDARD_BT709_ENCODER_ARGS,
+    );
+    if (plan.audioMap) {
+        if (plan.copyMainAudio) {
+            args.push('-c:a', 'copy');
+        } else {
+            args.push('-c:a', 'aac', '-b:a', '192k');
+        }
+    }
+    args.push('-movflags', '+faststart', outputPath);
+
+    console.log(`[OverlayHookVideo] keyType=${plan.config.hookKeyType} sim=${plan.config.hookKeySimilarity} blend=${plan.config.hookKeyBlend} despill=${plan.config.hookKeyDespill}% args:`, args.join(' '));
+    await runCommand('ffmpeg', args, { timeout: 600000 });
+    return { success: true, outputPath, keyType: plan.config.hookKeyType };
+}
+
 module.exports = {
     resolveCommand,
     runCommand,
@@ -2952,6 +3050,7 @@ module.exports = {
     batchCut,
     composeReel,
     concatVideo,
+    overlayHookVideo,
     concatClips,
     concatClipsWithTransitions,
     STANDARD_BT709_ENCODER_ARGS,

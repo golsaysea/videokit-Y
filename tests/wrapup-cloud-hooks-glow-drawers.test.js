@@ -1,0 +1,376 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const vm = require('node:vm');
+
+const ROOT = path.resolve(__dirname, '..');
+
+function makeRecordingCtx(width = 1080, height = 1920) {
+    let saveDepth = 0;
+    const stateStack = [];
+    const ops = [];
+    const compositeOps = [];
+    const makeGrad = () => {
+        const stops = [];
+        return {
+            _stops: stops,
+            addColorStop(offset, color) { stops.push([offset, color]); },
+        };
+    };
+    const ctx = {
+        canvas: { width, height },
+        globalAlpha: 1,
+        globalCompositeOperation: 'source-over',
+        fillStyle: '',
+        strokeStyle: '',
+        lineWidth: 1,
+        lineCap: 'butt',
+        lineJoin: 'miter',
+        font: '',
+        direction: 'ltr',
+        textAlign: 'left',
+        textBaseline: 'top',
+        shadowColor: 'transparent',
+        shadowBlur: 0,
+        shadowOffsetX: 0,
+        shadowOffsetY: 0,
+        filter: 'none',
+        save() {
+            saveDepth++;
+            stateStack.push({ globalAlpha: this.globalAlpha, globalCompositeOperation: this.globalCompositeOperation });
+        },
+        restore() {
+            saveDepth--;
+            const prev = stateStack.pop();
+            if (prev) {
+                this.globalAlpha = prev.globalAlpha;
+                this.globalCompositeOperation = prev.globalCompositeOperation;
+            }
+        },
+        setTransform() {},
+        translate() {},
+        rotate() {},
+        scale() {},
+        beginPath() {},
+        closePath() {},
+        moveTo() {},
+        lineTo() {},
+        quadraticCurveTo() {},
+        bezierCurveTo() {},
+        arc() {},
+        ellipse() {},
+        rect() {},
+        clip() {},
+        clearRect() {},
+        fillRect(x, y, w, h) {
+            ops.push({ type: 'fillRect', op: this.globalCompositeOperation, alpha: this.globalAlpha, fill: this.fillStyle, x, y, w, h });
+            compositeOps.push(this.globalCompositeOperation);
+        },
+        drawImage() {
+            ops.push({ type: 'drawImage', op: this.globalCompositeOperation, alpha: this.globalAlpha });
+            compositeOps.push(this.globalCompositeOperation);
+        },
+        fill() {},
+        stroke() {},
+        fillText(t) { ops.push({ type: 'fillText', text: t }); },
+        strokeText(t) { ops.push({ type: 'strokeText', text: t, alpha: this.globalAlpha, op: this.globalCompositeOperation, lw: this.lineWidth }); },
+        measureText(t) { return { width: String(t || '').length * 28, actualBoundingBoxAscent: 42, actualBoundingBoxDescent: 10 }; },
+        createLinearGradient: makeGrad,
+        createRadialGradient: makeGrad,
+        setLineDash() {},
+        _getSaveDepth: () => saveDepth,
+        _ops: ops,
+        _compositeOps: compositeOps,
+    };
+    return ctx;
+}
+
+test('Large glow (ambient_glow_enabled radius=650 & holy_glow radius=65) renders through unified highlight-safe buffer without N× additive whiteout', () => {
+    const offscreenCtxs = [];
+    const mainCtx = makeRecordingCtx(1080, 1920);
+    const sandbox = {
+        window: {},
+        console,
+        Math,
+        Date,
+        Intl,
+        document: {
+            createElement: (tag) => {
+                if (tag === 'canvas') {
+                    const c = makeRecordingCtx(1080, 1920);
+                    offscreenCtxs.push(c);
+                    return { width: 1080, height: 1920, getContext: () => c };
+                }
+                return {};
+            },
+        },
+        Image: class { set src(v) { this._src = v; } },
+    };
+    sandbox.window = sandbox;
+    sandbox.globalThis = sandbox;
+    for (const rel of ['src/reels-style-engine.js', 'src/reels-presets-init.js', 'src/reels-anim-engine.js', 'src/reels-overlay.js', 'src/reels-canvas-renderer.js']) {
+        vm.runInNewContext(fs.readFileSync(path.join(ROOT, rel), 'utf8'), sandbox, { filename: rel });
+    }
+
+    const { ReelsStyleEngine, ReelsCanvasRenderer } = sandbox.window;
+    const renderer = new ReelsCanvasRenderer({ width: 1080, height: 1920, getContext: () => mainCtx });
+
+    const seg = {
+        start: 0,
+        end: 4.0,
+        text: 'God is giving you a wonderful Christmas blessing today',
+        words: [
+            { word: 'God', start: 0.0, end: 0.4 },
+            { word: 'is', start: 0.4, end: 0.8 },
+            { word: 'giving', start: 0.8, end: 1.2 },
+            { word: 'you', start: 1.2, end: 1.6 },
+            { word: 'a', start: 1.6, end: 2.0 },
+            { word: 'wonderful', start: 2.0, end: 2.5 },
+            { word: 'Christmas', start: 2.5, end: 3.1 },
+            { word: 'blessing', start: 3.1, end: 3.6 },
+            { word: 'today', start: 3.6, end: 4.0 },
+        ],
+    };
+    const style = ReelsStyleEngine.mergeStyle({
+        ambient_glow_enabled: true,
+        ambient_glow_color: '#FFFB8F',
+        ambient_glow_radius: 650,
+        ambient_glow_opacity: 0.85,
+        ambient_glow_blend_mode: 'lighter',
+        ambient_lighting_enabled: false,
+    });
+
+    renderer.renderSubtitle(style, seg, 3.8, 1080, 1920);
+    assert.equal(mainCtx._getSaveDepth(), 0, 'Main ctx save/restore must balance');
+    // Must NEVER blast raw 'lighter' additive fillRects directly onto main canvas per word!
+    const rawLighterFillRects = mainCtx._ops.filter(o => o.type === 'fillRect' && o.op === 'lighter');
+    assert.equal(rawLighterFillRects.length, 0, 'Must not stack raw additive lighter fillRects per word on main canvas');
+    // Must composite unified offscreen glow buffer using highlight-safe 'screen'
+    const screenDraws = mainCtx._ops.filter(o => o.type === 'drawImage' && o.op === 'screen');
+    assert.equal(screenDraws.length, 1, 'Unified glow buffer must composite cleanly once via screen');
+    assert.ok(offscreenCtxs.length >= 1, 'Offscreen ambient glow layer must be allocated');
+    const offscreenLighterOps = offscreenCtxs[0]._ops.filter(o => o.op === 'lighter');
+    assert.equal(offscreenLighterOps.length, 0, 'Offscreen buffer must accumulate via self-limiting screen, not linear lighter');
+
+    // Large holy_glow_radius=65 must normalize ring count (<= 12 rings) and cap per-step alpha so it never turns opaque
+    const holyCtx = makeRecordingCtx(1080, 1920);
+    const holyRenderer = new ReelsCanvasRenderer({ width: 1080, height: 1920, getContext: () => holyCtx });
+    const holyStyle = ReelsStyleEngine.mergeStyle({
+        anim_in_type: 'holy_glow',
+        holy_glow_radius: 65,
+        holy_glow_color: '#FFFFAA',
+    });
+    const oneWordSeg = { start: 0, end: 2, text: 'Amen', words: [{ word: 'Amen', start: 0, end: 2 }] };
+    holyRenderer.renderSubtitle(holyStyle, oneWordSeg, 1.0, 1080, 1920);
+    assert.equal(holyCtx._getSaveDepth(), 0, 'holy_glow save/restore must balance');
+    const holyScreenStrokes = holyCtx._ops.filter(o => o.type === 'strokeText' && o.op === 'screen');
+    assert.ok(holyScreenStrokes.length >= 3 && holyScreenStrokes.length <= 12, `holy_glow rings must be bounded (got ${holyScreenStrokes.length})`);
+    assert.ok(holyScreenStrokes.every(s => s.alpha <= 0.25), 'Each holy_glow stroke ring must keep alpha <= 0.25 to prevent solid chalk overexposure');
+
+    // Kinetic glow backdrop with ambient_glow_enabled must cap spotlightOpacity and composite with screen
+    const kinCtx = makeRecordingCtx(1080, 1920);
+    const kinRenderer = new ReelsCanvasRenderer({ width: 1080, height: 1920, getContext: () => kinCtx });
+    kinRenderer.renderKineticGlowBackdrop({
+        ambient_glow_enabled: true,
+        ambient_glow_opacity: 1.0,
+        ambient_glow_radius: 750,
+        ambient_glow_color: '#FFE600',
+    }, 1080, 1920);
+    assert.equal(kinCtx._getSaveDepth(), 0);
+    const kinScreenFill = kinCtx._ops.find(o => o.type === 'fillRect' && o.op === 'screen');
+    assert.ok(kinScreenFill, 'Kinetic glow backdrop spotlight must use highlight-safe screen compositing');
+    const peakStop = kinScreenFill.fill._stops[0][1];
+    const peakAlphaMatch = peakStop.match(/([\d.]+)\)$/);
+    assert.ok(peakAlphaMatch && Number(peakAlphaMatch[1]) <= 0.50, `Kinetic glow spotlight peak alpha must be capped <= 0.50 (got ${peakStop})`);
+});
+
+test('Cloud Hook Video Library parses R2 XML, JSON manifests, persists config, and exposes API routes + Cloudflare Worker hook_folders', () => {
+    const hookLib = require('../electron/services/hook-video-library.js');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-cloud-hook-test-'));
+    try {
+        // 1. Config save & load
+        const saved = hookLib.saveCloudHookConfig({
+            sources: [
+                { name: '圣诞绿幕门帘', series: '圣诞门帘', url: 'https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrStUvWxYz' },
+                { name: '重复URL测试', series: '重复', url: 'https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrStUvWxYz' },
+            ],
+            lastHubUrl: 'https://my-hub.workers.dev',
+        }, tmpDir);
+        assert.equal(saved.ok, true);
+        assert.equal(saved.sources.length, 1, 'Duplicate cloud hook URLs must be deduplicated');
+        const reloaded = hookLib.loadCloudHookConfig(tmpDir);
+        assert.equal(reloaded.sources.length, 1);
+        assert.equal(reloaded.sources[0].series, '圣诞门帘');
+
+        // 2. R2 / S3 XML listing parser
+        const xml = `<ListBucketResult>
+            <Contents><Key>xmas-curtains/velvet_open_green.mp4</Key></Contents>
+            <Contents><Key>xmas-curtains/readme.txt</Key></Contents>
+            <Contents><Key>gift-box/real_ribbon_blue.mov</Key></Contents>
+        </ListBucketResult>`;
+        const r2Items = hookLib._parseR2OrXmlVideoListing(xml, 'https://pub-demo.r2.dev', '默认');
+        assert.equal(r2Items.length, 2);
+        assert.equal(r2Items[0].series, 'xmas-curtains');
+        assert.equal(r2Items[0].url, 'https://pub-demo.r2.dev/xmas-curtains/velvet_open_green.mp4');
+        assert.equal(r2Items[1].series, 'gift-box');
+
+        // 3. Cloudflare Worker JSON payload parser (hook_folders + direct videos)
+        const parsedJson = hookLib._parseJsonHookPayload({
+            hook_folders: [
+                { name: '圣诞实拍库', series: '圣诞实拍', url: 'https://drive.google.com/drive/folders/1FolderId1234567890' },
+                { name: '单条MP4钩子', series: '教堂推门', url: 'https://cdn.example.com/hooks/door_open.mp4' },
+            ],
+        }, 'https://my-hub.workers.dev', '云端');
+        assert.equal(parsedJson.videos.length, 1);
+        assert.equal(parsedJson.videos[0].name, '单条MP4钩子.mp4');
+        assert.equal(parsedJson.videos[0].url, 'https://cdn.example.com/hooks/door_open.mp4');
+        assert.equal(parsedJson.nestedFolders.length, 1);
+        assert.equal(parsedJson.nestedFolders[0].series, '圣诞实拍');
+
+        // 4. API Router routes
+        const routerSrc = fs.readFileSync(path.join(ROOT, 'electron/apiRouter.js'), 'utf8');
+        for (const route of [
+            'hook-library/cloud-config',
+            'hook-library/cloud-from-hub',
+            'hook-library/cloud-list',
+            'hook-library/cloud-download',
+        ]) {
+            assert.ok(routerSrc.includes(`'${route}'`), `Missing apiRouter route ${route}`);
+        }
+
+        // 5. Cloudflare Worker supports hook_folders and copy-link buttons
+        const workerSrc = fs.readFileSync(path.join(ROOT, 'scripts/cloudflare-hub-worker.js'), 'utf8');
+        assert.ok(workerSrc.includes('hook_folders: []'), 'Worker DEFAULT_HUB_DATA must define hook_folders');
+        assert.ok(workerSrc.includes("body.action === 'add_hook_folder'"), 'Worker must support add_hook_folder');
+        assert.ok(workerSrc.includes("body.action === 'delete_hook_folder'"), 'Worker must support delete_hook_folder');
+        assert.ok(workerSrc.includes('copyLinkText(') && workerSrc.includes('📋 复制链接'), 'Worker Admin UI must offer copy link buttons');
+    } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+});
+
+test('Cloud Hub modal exposes exact Google Drive folder & project copy-link buttons on both synced and unsynced rows', () => {
+    const batchTableSrc = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
+    assert.ok(batchTableSrc.includes('parentFolderUrl,'), 'buildMergedEntries must preserve parent_folder_url');
+    assert.ok(batchTableSrc.includes('ch-copy-folder-url-btn') && batchTableSrc.includes('📂 复制文件夹链接'), 'Cloud Hub must offer dedicated Google Drive folder link copy button');
+    const syncedBlockIdx = batchTableSrc.indexOf('const actionsHtml = isSynced ? `');
+    const unsyncedSplitIdx = batchTableSrc.indexOf('` : `', syncedBlockIdx);
+    const syncedBranch = batchTableSrc.slice(syncedBlockIdx, unsyncedSplitIdx);
+    assert.ok(syncedBranch.includes('${copyBtnsHtml}'), 'Synced Cloud Hub rows must also render copy-link buttons');
+});
+
+test('Startup skips Agent/Local onboarding modal and positions Agent strictly as sidebar helper', () => {
+    const agentSrc = fs.readFileSync(path.join(ROOT, 'src/ai-agent-studio.js'), 'utf8');
+    const htmlSrc = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    let onboardingCreated = false;
+    const storageMap = new Map();
+    const makeEl = (id = '') => ({
+        id,
+        style: {},
+        classList: { _s: new Set(), add(c) { this._s.add(c); }, remove(c) { this._s.delete(c); }, toggle(c, f) { f ? this._s.add(c) : this._s.delete(c); }, contains(c) { return this._s.has(c); } },
+        addEventListener() {},
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        appendChild(ch) { if (ch?.id === 'vk-mode-onboarding-modal') onboardingCreated = true; },
+        remove() {},
+    });
+    const sandbox = {
+        console,
+        requestAnimationFrame: (cb) => cb(),
+        setTimeout: () => 0,
+        localStorage: {
+            getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
+            setItem: (k, v) => storageMap.set(k, String(v)),
+        },
+        document: {
+            readyState: 'complete',
+            body: makeEl('body'),
+            createElement: () => makeEl(),
+            createComment: () => ({}),
+            getElementById: (id) => (id === 'vk-mode-onboarding-modal' ? null : makeEl(id)),
+            querySelector: () => makeEl(),
+            querySelectorAll: () => [],
+            addEventListener: () => {},
+        },
+        window: null,
+    };
+    sandbox.window = sandbox;
+    sandbox.window.addEventListener = () => {};
+    sandbox.window.apiFetch = async () => ({ ok: true, json: async () => ({ startupMode: 'agent', summary: { configured: true } }) });
+    vm.runInNewContext(agentSrc, sandbox);
+    assert.equal(onboardingCreated, false, 'Fresh launch must NOT show Agent/Local onboarding modal');
+    assert.equal(sandbox.window.AiAgentStudio.getMode(), 'local', 'Fresh launch must remain in local workspace mode');
+    assert.ok(htmlSrc.includes('id="vk-mode-btn-agent"') && htmlSrc.includes('🤖 AI 侧边助手'), 'Header must present Agent as sidebar helper');
+    assert.ok(htmlSrc.includes('id="vk-mode-btn-local" data-mode="local" style="display:none;"'), 'Redundant local mode switcher button must stay hidden');
+});
+
+test('ReelsEffectDrawer supports subtitle & scroll sidebars + universal 窗口预览 across all 9 modes', () => {
+    const drawerSrc = fs.readFileSync(path.join(ROOT, 'src/reels-effect-drawer.js'), 'utf8');
+    const htmlSrc = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
+    const overlayPanelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
+    const hookPanelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-hook-panel.js'), 'utf8');
+    const cssSrc = fs.readFileSync(path.join(ROOT, 'src/styles.css'), 'utf8');
+
+    assert.ok(drawerSrc.includes("const VALID_MODES = ['decor', 'sticker', 'intro', 'hook', 'bgm', 'cta', 'card', 'subtitle', 'scroll'];"));
+    assert.ok(drawerSrc.includes('openWindowPreview()') && drawerSrc.includes('setPopoutWindow(enabled)'));
+    assert.ok(drawerSrc.includes('_paintSubtitlePresetThumb(') && drawerSrc.includes('_paintScrollPresetThumb('));
+    assert.ok(drawerSrc.includes('id="red-hook-cloud-btn"'), 'Hook drawer toolbar must expose Cloud Hook button');
+    assert.ok(htmlSrc.includes('id="inspector-subbar-subtitles-drawer-btn"'), 'Subtitles subbar must expose side preview library toggle');
+    assert.ok(htmlSrc.includes('id="reels-subtitle-open-drawer-btn"'), 'T-Subtitle panel must expose side preview library button');
+    assert.ok(overlayPanelSrc.includes('id="rop-scroll-library-actions"') && overlayPanelSrc.includes('openScrollStyleLibraryWindow('), 'Scroll panel must expose both side preview and window preview buttons');
+    assert.ok(hookPanelSrc.includes('id="rhp-cloud-hooks-btn"') && hookPanelSrc.includes('async openCloudHookModal()'), 'Hook panel must expose Cloud Hook modal');
+    assert.ok(cssSrc.includes('.red-drawer.red-drawer-window') && cssSrc.includes('.red-grid-subtitle') && cssSrc.includes('.red-grid-scroll'));
+
+    // Verify openWindowPreview dispatches cleanly across subtitle, scroll, card, and popout studio modes
+    let calledSubWin = false;
+    let calledScrollWin = false;
+    let calledCardWin = false;
+    const ctx = {
+        window: {},
+        document: {
+            body: { contains: () => true, appendChild: () => {} },
+            createElement: () => ({
+                style: {},
+                classList: { add() {}, remove() {}, toggle() {} },
+                addEventListener() {},
+                querySelector: () => null,
+                querySelectorAll: () => [],
+                setAttribute() {},
+                dataset: {},
+            }),
+            getElementById: () => null,
+        },
+        localStorage: { getItem: () => null, setItem: () => {} },
+        requestAnimationFrame: (cb) => cb(),
+        reelsOpenSubtitlePresetLibrary: () => { calledSubWin = true; },
+        ReelsCardPresetCatalog: { openFullGallery: () => { calledCardWin = true; }, getAllItems: () => [] },
+        _reelsState: { overlayPanel: { openScrollStyleLibraryWindow: () => { calledScrollWin = true; } } },
+    };
+    ctx.window = ctx;
+    vm.runInNewContext(drawerSrc, ctx);
+    const drawer = ctx.ReelsEffectDrawer;
+
+    drawer._mode = 'subtitle';
+    drawer.openWindowPreview();
+    assert.equal(calledSubWin, true, 'subtitle sidebar 窗口预览 must open reelsOpenSubtitlePresetLibrary');
+
+    drawer._mode = 'scroll';
+    drawer.openWindowPreview();
+    assert.equal(calledScrollWin, true, 'scroll sidebar 窗口预览 must open openScrollStyleLibraryWindow');
+
+    drawer._mode = 'card';
+    drawer.openWindowPreview();
+    assert.equal(calledCardWin, true, 'card sidebar 窗口预览 must open ReelsCardPresetCatalog.openFullGallery');
+
+    drawer._mode = 'decor';
+    drawer._root = ctx.document.createElement('aside');
+    drawer._isOpen = true;
+    drawer.openWindowPreview();
+    assert.equal(drawer._isWindowPopout, true, 'Studio sidebar 窗口预览 must toggle centered modal window mode');
+    drawer.openWindowPreview();
+    assert.equal(drawer._isWindowPopout, false, 'Clicking again must return to docked side drawer');
+});

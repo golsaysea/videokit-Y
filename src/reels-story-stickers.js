@@ -254,6 +254,42 @@
             alsoInXmas: true,
             keywords: '2027 算式 2+0+2+7=11 日期牌 1 1 2027 1845816586504454 点阵 鎏金',
         },
+        // ── Part D: IG 爆款「圣光信封飞来拆封打开贺卡」创意故事动画小图标 (3款) ──
+        {
+            id: 'story_envelope_card_xmas',
+            emoji: '💌',
+            label: '飞来拆封圣诞贺卡 (IG同款)',
+            category: '创意动画',
+            subGroup: '飞来打开贺卡系列',
+            accent: '#DC2626',
+            alsoInXmas: true,
+            alsoInNye2027: true,
+            keywords: '信封 贺卡 飞过来 打开贺卡 火漆 丝带 圣光 圣诞 拆封 祝福 IG DhLAuExxz_z',
+        },
+        {
+            id: 'story_envelope_card_faith',
+            emoji: '✝️',
+            label: '圣光十字拆封祝福信封',
+            category: '创意动画',
+            subGroup: '飞来打开贺卡系列',
+            accent: '#F59E0B',
+            alsoInXmas: true,
+            keywords: '信封 贺卡 飞过来 打开 十字架 火漆 圣光 信仰 祝福 祷告 天堂来信',
+        },
+        {
+            id: 'story_envelope_card_2027',
+            emoji: '🎆',
+            label: '跨年 2026→2027 飞来拆封贺卡',
+            category: '创意动画',
+            subGroup: '飞来打开贺卡系列',
+            accent: '#FACC15',
+            from: '2026',
+            to: '2027',
+            supportsFromTo: true,
+            alsoInNye2027: true,
+            alsoInXmas: true,
+            keywords: '信封 贺卡 飞过来 打开 2026 2027 跨年 新年 鎏金 拆封',
+        },
     ];
 
     const STORY_ANIM_STICKER_MAP = Object.fromEntries(STORY_ANIM_STICKER_SPECS.map((s) => [s.id, s]));
@@ -1971,6 +2007,234 @@
                     ctx.restore();
                     drawSparkleField(ctx, 0, 0.16, 0.28, p, ['#FEF08A', '#FFFFFF', '#F59E0B'], 9, 24);
                 }
+                break;
+            }
+
+            case 'story_envelope_card_xmas':
+            case 'story_envelope_card_faith':
+            case 'story_envelope_card_2027': {
+                const mode = kind === 'story_envelope_card_faith'
+                    ? 'faith'
+                    : (kind === 'story_envelope_card_2027' ? 'nye' : 'xmas');
+                const phase = opts && opts.thumbnail ? 0.78 : p;
+
+                const flyU = easeInOutCubic(seg(phase, 0.0, 0.30));
+                const popU = seg(phase, 0.28, 0.46);
+                const openU = easeOutCubic(seg(phase, 0.42, 0.72));
+                const riseU = easeOutBack(seg(phase, 0.50, 0.84));
+
+                const evalCurve = (u) => {
+                    const omt = 1 - u;
+                    const x = omt * omt * omt * 0.36 + 3 * omt * omt * u * (-0.28) + 3 * omt * u * u * (-0.16) + u * u * u * 0.0;
+                    const y = omt * omt * omt * (-0.34) + 3 * omt * omt * u * (-0.16) + 3 * omt * u * u * 0.16 + u * u * u * 0.15;
+                    return { x, y };
+                };
+
+                // 1) Golden S-curve comet stardust trail behind flying envelope
+                if (phase < 0.52 || (opts && opts.thumbnail)) {
+                    const trailHead = (opts && opts.thumbnail) ? 0.96 : flyU;
+                    const trailAlpha = (opts && opts.thumbnail) ? 0.52 : clamp01(1 - seg(phase, 0.30, 0.52));
+                    const steps = 14;
+                    for (let i = 0; i < steps; i++) {
+                        const f = i / steps;
+                        const u = Math.max(0, trailHead - f * 0.65);
+                        const pt = evalCurve(u);
+                        const a = trailAlpha * (1 - f) * 0.85;
+                        if (a <= 0.02) continue;
+                        safeCircle(pt.x, pt.y, (0.042 * (1 - f * 0.7)), `rgba(253, 224, 71, ${(a * 0.55).toFixed(3)})`);
+                        drawStar(ctx, pt.x + Math.sin(i * 2.1) * 0.025, pt.y + Math.cos(i * 1.7) * 0.02, 0.022 * (1 - f * 0.55), '#FEF08A', 4, 0.34);
+                    }
+                }
+
+                // Envelope position & scale
+                const ptNow = evalCurve(flyU);
+                const envCx = phase <= 0.30 ? ptNow.x : 0;
+                const envCy = (phase <= 0.30 ? ptNow.y : 0.15) + openU * 0.06;
+                const envScale = phase <= 0.30 ? (0.34 + 0.66 * flyU) : 1.0;
+                const envRot = phase <= 0.30 ? (-0.36 * (1 - flyU)) : (Math.sin(phase * Math.PI * 2) * 0.02);
+
+                const envW = 0.66;
+                const envH = 0.42;
+                const left = -envW * 0.5;
+                const right = envW * 0.5;
+                const top = -envH * 0.5;
+                const bottom = envH * 0.5;
+
+                const themePaperTop = mode === 'nye' ? '#1E293B' : '#FFFDF6';
+                const themePaperBot = mode === 'nye' ? '#0F172A' : '#ECE0C6';
+                const themeRibbon = mode === 'faith' ? '#B45309' : (mode === 'nye' ? '#D97706' : '#B91C1C');
+                const themeTrim = '#D4AF37';
+                const themeText = mode === 'nye' ? '#FDE047' : (mode === 'faith' ? '#92400E' : '#B91C1C');
+
+                ctx.save();
+                ctx.translate(envCx, envCy);
+                ctx.rotate(envRot);
+                ctx.scale(envScale, envScale);
+
+                // Fluttering ribbons behind opened flap
+                if (openU > 0.12) {
+                    const wave = Math.sin(phase * Math.PI * 4) * 0.03;
+                    ctx.save();
+                    ctx.globalAlpha = clamp01(openU * 1.2);
+                    ctx.fillStyle = themeRibbon;
+                    for (const dir of [-1, 1]) {
+                        ctx.beginPath();
+                        ctx.moveTo(dir * 0.04, top - 0.10);
+                        ctx.quadraticCurveTo(dir * 0.22, top - 0.22 + wave, dir * 0.38, top - 0.28 - wave);
+                        ctx.lineTo(dir * 0.36, top - 0.21 - wave);
+                        ctx.quadraticCurveTo(dir * 0.20, top - 0.15 + wave, dir * 0.03, top - 0.05);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+
+                // Envelope back pocket
+                safeRoundBox(left, top, envW, envH, 0.026, themePaperBot, themeTrim, 0.012);
+
+                // Top flap geometry (swings open 0 -> PI)
+                const flapAngle = openU * Math.PI;
+                const flapTipY = top + Math.cos(flapAngle) * (envH * 0.58);
+                const drawFlap = () => {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(left + 0.01, top + 0.01);
+                    ctx.lineTo(right - 0.01, top + 0.01);
+                    ctx.lineTo(0, flapTipY);
+                    ctx.closePath();
+                    ctx.fillStyle = flapAngle < Math.PI * 0.5 ? themePaperTop : '#F7EEDB';
+                    ctx.fill();
+                    ctx.strokeStyle = themeTrim;
+                    ctx.lineWidth = 0.014;
+                    ctx.stroke();
+                    ctx.restore();
+                };
+
+                if (flapAngle >= Math.PI * 0.5) drawFlap();
+
+                // Volumetric golden light rays bursting from opened pocket
+                if (openU > 0.10) {
+                    const rayA = clamp01(openU * 1.1);
+                    drawGlowingHalos(ctx, 0, top + 0.04, 0.42 * rayA, 'rgba(253, 224, 71, 0.72)');
+                    ctx.save();
+                    ctx.globalAlpha = rayA * 0.55;
+                    ctx.fillStyle = '#FEF08A';
+                    for (let r = 0; r < 9; r++) {
+                        const ang = -Math.PI + (r / 8) * Math.PI;
+                        const len = 0.38 + (r % 2) * 0.10;
+                        ctx.beginPath();
+                        ctx.moveTo(0, top + 0.04);
+                        ctx.lineTo(Math.cos(ang - 0.07) * len, top + 0.04 + Math.sin(ang - 0.07) * len);
+                        ctx.lineTo(Math.cos(ang + 0.07) * len, top + 0.04 + Math.sin(ang + 0.07) * len);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+
+                // Rising double-gold-framed greeting card
+                if (openU > 0.16) {
+                    const cardW = envW * 0.84;
+                    const cardH = 0.48;
+                    const cardY = (top + 0.04) - Math.min(1.06, riseU) * 0.35;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(-0.55, -0.75, 1.10, (bottom + 0.75) - 0.02);
+                    ctx.clip();
+
+                    safeRoundBox(-cardW * 0.5, cardY, cardW, cardH, 0.022, mode === 'nye' ? '#0F172A' : '#FFFDF7', themeTrim, 0.015);
+                    safeRoundBox(-cardW * 0.5 + 0.024, cardY + 0.024, cardW - 0.048, cardH - 0.048, 0.014, null, '#FDE047', 0.007);
+
+                    // Top holly corner berries on Xmas/Faith cards, stars on NYE
+                    if (mode !== 'nye') {
+                        for (const sx of [-1, 1]) {
+                            safeCircle(sx * (cardW * 0.38), cardY + 0.055, 0.026, '#15803D');
+                            safeCircle(sx * (cardW * 0.35), cardY + 0.058, 0.014, '#DC2626');
+                        }
+                    } else {
+                        drawStar(ctx, -cardW * 0.36, cardY + 0.06, 0.026, '#FDE047', 4, 0.36);
+                        drawStar(ctx, cardW * 0.36, cardY + 0.06, 0.026, '#FDE047', 4, 0.36);
+                    }
+
+                    // Card text lines
+                    const customTxt = String(opts?.text || '').trim();
+                    let line1, line2;
+                    if (mode === 'nye') {
+                        const pair = splitSwapPair(opts, spec);
+                        line1 = customTxt ? customTxt.split(/[|\n]/)[0] : 'HAPPY';
+                        line2 = customTxt && customTxt.includes('|') ? customTxt.split(/[|\n]/)[1] : (phase < 0.72 ? pair.fromFull : pair.toFull);
+                    } else if (mode === 'faith') {
+                        const parts = customTxt ? customTxt.split(/[|\n]/) : ['GOD', 'BLESS'];
+                        line1 = parts[0] || 'GOD';
+                        line2 = parts[1] || 'YOU';
+                    } else {
+                        const parts = customTxt ? customTxt.split(/[|\n]/) : ['MERRY', 'XMAS!'];
+                        line1 = parts[0] || 'MERRY';
+                        line2 = parts[1] || 'XMAS!';
+                    }
+                    drawStyledText(ctx, line1, 0, cardY + 0.135, 0.088, themeText, mode === 'nye' ? '#020617' : '#FFFBEB', 0.006, null);
+                    drawStyledText(ctx, line2, 0, cardY + 0.235, 0.105, themeText, mode === 'nye' ? '#020617' : '#FFFBEB', 0.007, mode === 'nye' ? 'rgba(250, 204, 21, 0.8)' : null);
+
+                    // Golden star / cross emblem below headline on card
+                    drawStar(ctx, 0, cardY + 0.335, 0.036, '#F59E0B', 4, 0.34);
+                    ctx.restore();
+                }
+
+                // Front envelope pocket folds (V-folds + curved lower lip)
+                ctx.beginPath();
+                ctx.moveTo(left, bottom);
+                ctx.lineTo(-0.07, top + envH * 0.45);
+                ctx.quadraticCurveTo(0, top + envH * 0.36, 0.07, top + envH * 0.45);
+                ctx.lineTo(right, bottom);
+                ctx.closePath();
+                ctx.fillStyle = themePaperTop;
+                ctx.fill();
+                ctx.strokeStyle = themeTrim;
+                ctx.lineWidth = 0.009;
+                ctx.stroke();
+
+                // Closed satin cross ribbons & holly sprig (fade as wax seal pops)
+                const closedRibAlpha = clamp01(1 - popU * 1.5);
+                if (closedRibAlpha > 0.02) {
+                    ctx.save();
+                    ctx.globalAlpha = closedRibAlpha;
+                    ctx.fillStyle = themeRibbon;
+                    ctx.fillRect(left, -0.022, envW, 0.048);
+                    ctx.fillRect(-0.024, top, 0.048, envH);
+                    // Holly sprig upper-left
+                    safeCircle(left + 0.11, top + 0.09, 0.036, '#15803D');
+                    safeCircle(left + 0.15, top + 0.07, 0.032, '#166534');
+                    safeCircle(left + 0.125, top + 0.085, 0.017, '#DC2626');
+                    ctx.restore();
+                }
+
+                if (flapAngle < Math.PI * 0.5) drawFlap();
+
+                // Burgundy Wax Seal with Gold Cross (lifts & bursts with golden flash!)
+                if (popU < 0.96) {
+                    const liftY = -easeInCubic(popU) * 0.16;
+                    const sealA = clamp01(1 - seg(popU, 0.45, 0.95));
+                    if (popU > 0.06) {
+                        drawGlowingHalos(ctx, 0, 0.01, 0.28 * Math.sin(popU * Math.PI), 'rgba(253, 224, 71, 0.95)');
+                    }
+                    ctx.save();
+                    ctx.globalAlpha = sealA;
+                    ctx.translate(0, 0.01 + liftY);
+                    safeCircle(0, 0, 0.078, '#7F1D1D', '#450A0E', 0.012);
+                    safeCircle(0, 0, 0.060, '#991B1B', 'rgba(254, 202, 202, 0.35)', 0.006);
+                    // Embossed gold cross on wax seal
+                    ctx.fillStyle = '#FDE047';
+                    ctx.fillRect(-0.010, -0.038, 0.020, 0.078);
+                    ctx.fillRect(-0.028, -0.016, 0.056, 0.018);
+                    ctx.restore();
+                }
+
+                // Sparkling gold particles when open
+                if (openU > 0.25) {
+                    drawSparkleField(ctx, 0, -0.08, 0.38, phase, ['#FEF08A', '#FFFFFF', '#F59E0B'], 10, 31);
+                }
+
+                ctx.restore();
                 break;
             }
 

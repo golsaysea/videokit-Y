@@ -309,8 +309,23 @@ class ReelsBatchExporter {
                     console.warn('[ExportEngine] FFmpeg IPC not available, skipping:', task.fileName);
                 }
 
-                // 步骤3：拼接前置片段 (如果有)
-                if (introPath && window.electronAPI && window.electronAPI.concatVideo) {
+                // 步骤3：拼接前置片段 或 抠像叠放开场 (如果有)
+                const hookCfg = window.ReelsHookChromakey?.normalizeHookOverlayConfig?.(task) || { hookMode: 'concat' };
+                if (introPath && hookCfg.hookMode === 'overlay' && window.electronAPI && window.electronAPI.overlayHookVideo) {
+                    const overlayOutput = outputPath.replace('.mp4', '_hook_overlay.mp4');
+                    await window.electronAPI.overlayHookVideo({
+                        introPath,
+                        mainPath: outputPath,
+                        outputPath: overlayOutput,
+                        speed: task.hookSpeed || 1.0,
+                        trimStart: task.hookTrimStart || 0,
+                        trimEnd: task.hookTrimEnd || null,
+                        ...hookCfg,
+                    });
+                    if (window.electronAPI.renameFile) {
+                        await window.electronAPI.renameFile(overlayOutput, outputPath);
+                    }
+                } else if (introPath && window.electronAPI && window.electronAPI.concatVideo) {
                     const concatOutput = outputPath.replace('.mp4', '_concat.mp4');
                     await window.electronAPI.concatVideo({
                         introPath, mainPath: outputPath, outputPath: concatOutput
