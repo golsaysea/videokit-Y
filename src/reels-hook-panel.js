@@ -227,7 +227,7 @@
         return globalEl ? String(globalEl.value || '').trim() : '';
     }
 
-    function _syncHookStateToPreviewAndStore(tasksTouched = []) {
+    function _syncHookStateToPreviewAndStore(tasksTouched = [], opts = {}) {
         const rs = typeof window !== 'undefined' ? window._reelsState : null;
         const selected = _getSelectedTaskSafe();
         const touchedIds = new Set((tasksTouched || []).map((t) => t?.id).filter(Boolean));
@@ -239,6 +239,7 @@
                     const match = (tasksTouched || []).find((x) => x && (x === t || (x.id && x.id === t.id)));
                     if (match) {
                         t.hookFile = match.hookFile;
+                        t.hook = match.hook ? { ...match.hook } : { enabled: Boolean(match.hookFile && match.hookFile !== '__NONE__'), path: (match.hookFile && match.hookFile !== '__NONE__') ? match.hookFile : '' };
                         t.hookTrimStart = match.hookTrimStart;
                         t.hookTrimEnd = match.hookTrimEnd;
                         t.hookSpeed = match.hookSpeed;
@@ -268,13 +269,22 @@
             try { window._renderTaskList({ preserveScroll: true }); } catch (_) {}
         }
         if (selected && (touchedIds.size === 0 || touchedIds.has(selected.id) || (tasksTouched || []).includes(selected))) {
+            if (opts.seekToStart && rs) {
+                rs.mockPausedTime = 0;
+            }
             if (typeof window.reelsReloadCurrentHookVideo === 'function') {
                 try { window.reelsReloadCurrentHookVideo(selected); } catch (_) {}
             } else if (typeof window.reelsSelectTask === 'function' && rs && rs.selectedIdx >= 0) {
                 try { window.reelsSelectTask(rs.selectedIdx, { preserveScroll: true, skipAutoplay: true }); } catch (_) {}
             }
             if (window.ReelsPreviewV2?.isOpen?.()) {
-                try { window.ReelsPreviewV2.reload?.(); } catch (_) {}
+                try {
+                    if (opts.seekToStart && typeof window.ReelsPreviewV2.reloadAndSeekStart === 'function') {
+                        window.ReelsPreviewV2.reloadAndSeekStart();
+                    } else {
+                        window.ReelsPreviewV2.reload?.();
+                    }
+                } catch (_) {}
             }
         }
         if (window.ReelsEffectDrawer?.isOpen?.() && window.ReelsEffectDrawer.getMode?.() === 'hook') {
@@ -499,8 +509,10 @@
             for (const t of tasks) {
                 if (!cleanPath) {
                     t.hookFile = hasGlobal ? '__NONE__' : '';
+                    t.hook = { ...(t.hook || {}), enabled: false, path: '' };
                 } else {
                     t.hookFile = cleanPath;
+                    t.hook = { ...(t.hook || {}), enabled: true, path: cleanPath };
                     t.hookTrimStart = trimStart;
                     t.hookTrimEnd = trimEnd;
                     t.hookSpeed = speed;
@@ -516,7 +528,7 @@
             if (!cleanPath && scope === 'all' && globalEl) {
                 globalEl.value = '';
             }
-            _syncHookStateToPreviewAndStore(tasks);
+            _syncHookStateToPreviewAndStore(tasks, { seekToStart: Boolean(cleanPath && toast) });
             this.refresh();
 
             if (toast && typeof window.showToast === 'function') {
@@ -565,6 +577,7 @@
                     ? (window.ReelsHookChromakey?.normalizeHookOverlayConfig?.({ ...baseCfg, ...inferred }) || { ...baseCfg, ...inferred })
                     : baseCfg;
                 t.hookFile = pick.path;
+                t.hook = { ...(t.hook || {}), enabled: true, path: pick.path };
                 t.hookTrimStart = trimStart;
                 t.hookTrimEnd = trimEnd;
                 t.hookSpeed = speed;
@@ -576,7 +589,7 @@
                 t.hookOverlayOpacity = cfg.hookOverlayOpacity;
                 t.hookAudioMix = cfg.hookAudioMix;
             });
-            _syncHookStateToPreviewAndStore(tasks);
+            _syncHookStateToPreviewAndStore(tasks, { seekToStart: true });
             this.refresh();
             this._setStatus(`🎲 已从「${targetSeries === 'all' ? '全部系列' : targetSeries}」(${pool.length} 条) 随机轮换拼接到 ${tasks.length} 个任务`, 'success');
             if (typeof window.showToast === 'function') {
@@ -1494,7 +1507,11 @@
                 }
                 remoteItems = Array.isArray(res.items) ? res.items : [];
                 renderRemoteList();
-                setModalStatus(`✅ 扫描完成：共发现 ${remoteItems.length} 条云端钩子视频（${remoteItems.filter(i => i.cached).length} 条已本地缓存）`, '#4ade80');
+                if (remoteItems.length === 0 && res.imageOnlyCount > 0) {
+                    setModalStatus(`⚠️ 该文件夹扫描到 ${res.imageOnlyCount} 张静态图片，但未找到 .mp4 / .mov 钩子视频（请确认未粘贴成图片分镜文件夹）`, '#fbbf24');
+                } else {
+                    setModalStatus(`✅ 扫描完成：共发现 ${remoteItems.length} 条云端钩子视频（${remoteItems.filter(i => i.cached).length} 条已本地缓存）`, '#4ade80');
+                }
             };
 
             modal.querySelector('#chm-close-btn')?.addEventListener('click', () => modal.remove());

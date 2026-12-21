@@ -29,6 +29,8 @@
         bgImage: null,
         bgPoster: null,
         contentImage: null,
+        hookImage: null,
+        hookPoster: null,
         coverImage: null,
         multiBgImages: new Map(),
         raf: null,
@@ -633,6 +635,15 @@
                         const speed = Math.max(0.01, numberOr(activeTask?.hookSpeed, 1));
                         rs.hookDuration = Math.max(0, trimEnd - trimStart) / speed;
                         rs.hookVideoReady = true;
+                        // 暂停态下主动推进到首个可解码时间点，确保 Chromium 立即解出首帧 (readyState >= 2)
+                        if (!state.isPlaying && media.readyState < 2 && media.duration > 0.05) {
+                            const initTarget = clamp(Math.max(trimStart, 0.01), 0, Math.max(0.01, media.duration - 0.02));
+                            try {
+                                if (Math.abs((media.currentTime || 0) - initTarget) > 0.004) {
+                                    media.currentTime = initTarget;
+                                }
+                            } catch (_) {}
+                        }
                     }
                 }
                 if ((media === state.bgVideo || media === state.bgFadeVideo) && media.dataset.multiPath && media.duration > 0) {
@@ -660,7 +671,10 @@
                 }
                 releaseSeekFrameWhenReady();
             });
-            media.addEventListener('loadeddata', () => markMediaHealthy());
+            media.addEventListener('loadeddata', () => {
+                markMediaHealthy();
+                if (media === state.hookVideo && state.isOpen) render();
+            });
             media.addEventListener('canplay', () => {
                 markMediaHealthy();
                 releaseSeekFrameWhenReady();
@@ -942,7 +956,9 @@
             return isImagePath(coverPath) ? imageHasDecodedFrame(state.coverImage) : mediaHasDecodedFrame(state.coverVideo);
         }
         const hookPath = getHookPath(task);
-        if (phase.inHook && hookPath) return mediaHasDecodedFrame(state.hookVideo);
+        if (phase.inHook && hookPath) {
+            return isImagePath(hookPath) ? imageHasDecodedFrame(state.hookImage) : mediaHasDecodedFrame(state.hookVideo);
+        }
 
         const bgPath = getBackgroundPath(task);
         if (bgPath) {
@@ -1779,16 +1795,51 @@
         ].join('|');
         if (!force && sig === state.hookSig) return;
         state.hookSig = sig;
+        state.hookImage = null;
+        state.hookPoster = null;
         state.hookVideo.pause();
         delete state.hookVideo.dataset.logicalSourcePath;
         state.hookVideo.removeAttribute('src');
-        if (hookPath) {
-            state.hookVideo.dataset.logicalSourcePath = hookPath;
-            state.hookVideo.src = toCompatOrPlayablePath(hookPath);
-            state.hookVideo.playbackRate = Math.max(0.01, numberOr(task && task.hookSpeed, 1));
-            state.hookVideo.load();
-            maybeUpgradeMediaToFluidProxy(state.hookVideo, hookPath);
+        if (!hookPath) return;
+
+        const url = toCompatOrPlayablePath(hookPath);
+        if (isImagePath(hookPath)) {
+            const img = new Image();
+            img.onload = () => {
+                if (state.hookSig !== sig) return;
+                state.hookImage = img;
+                const rs = window._reelsState;
+                if (rs) {
+                    rs.hookDuration = getHookDuration(task);
+                    rs.hookVideoReady = true;
+                }
+                state.duration = computeDuration();
+                render();
+            };
+            img.onerror = () => render();
+            img.src = url;
+            return;
         }
+
+        // 先尝试异步抓取钩子首帧海报作为秒开缓冲兜底，避免解码前闪出正片底图
+        if (typeof window.reelsLoadBackgroundPoster === 'function') {
+            try {
+                Promise.resolve(window.reelsLoadBackgroundPoster(hookPath)).then((posterImg) => {
+                    if (state.hookSig !== sig) return;
+                    const resolved = posterImg || window.reelsGetBackgroundPoster?.(hookPath) || null;
+                    if (resolved) {
+                        state.hookPoster = resolved;
+                        render();
+                    }
+                }).catch(() => {});
+            } catch (_) {}
+        }
+
+        state.hookVideo.dataset.logicalSourcePath = hookPath;
+        state.hookVideo.src = url;
+        state.hookVideo.playbackRate = Math.max(0.01, numberOr(task && task.hookSpeed, 1));
+        state.hookVideo.load();
+        maybeUpgradeMediaToFluidProxy(state.hookVideo, hookPath);
     }
 
     function loadCover(task, force) {
@@ -2338,10 +2389,22 @@
             drawCoverPhase(ctx, task, w, h);
             return;
         }
-        if (phase.inHook && state.hookVideo.src && state.hookVideo.readyState >= 2 && state.hookVideo.videoWidth > 0) {
-            drawMediaCover(ctx, state.hookVideo, w, h, 100, 0, 0, false, false);
-            drawHookTransition(ctx, task, w, h, phase);
-            return;
+        if (phase.inHook) {
+            if (state.hookImage && state.hookImage.complete && state.hookImage.naturalWidth > 0) {
+                drawMediaCover(ctx, state.hookImage, w, h, 100, 0, 0, false, false);
+                drawHookTransition(ctx, task, w, h, phase);
+                return;
+            }
+            if (state.hookVideo.src && state.hookVideo.readyState >= 2 && state.hookVideo.videoWidth > 0) {
+                drawMediaCover(ctx, state.hookVideo, w, h, 100, 0, 0, false, false);
+                drawHookTransition(ctx, task, w, h, phase);
+                return;
+            }
+            if (state.hookPoster && state.hookPoster.complete && state.hookPoster.naturalWidth > 0) {
+                drawMediaCover(ctx, state.hookPoster, w, h, 100, 0, 0, false, false);
+                drawHookTransition(ctx, task, w, h, phase);
+                return;
+            }
         }
         if (task && task.contentVideoBlurBg && getContentSource()) {
             drawContentBlurBackground(ctx, task, w, h);
@@ -3817,7 +3880,15 @@
     }
 
     function getHookDuration(task) {
-        if (!task || !getHookPath(task)) return 0;
+        const hookPath = getHookPath(task);
+        if (!task || !hookPath) return 0;
+        const trimStart = Math.max(0, numberOr(task.hookTrimStart, 0));
+        const trimEndRaw = numberOr(task.hookTrimEnd, 0);
+        const speed = Math.max(0.01, numberOr(task.hookSpeed, 1));
+        if (isImagePath(hookPath)) {
+            const imgDur = trimEndRaw > trimStart ? (trimEndRaw - trimStart) : 2.5;
+            return Math.max(0.5, imgDur) / speed;
+        }
         const rawDur = mediaDuration(state.hookVideo);
         if (!(rawDur > 0)) {
             // Hook 元数据尚未加载时，沿用任务/旧预览已经解析出的时长，
@@ -3826,10 +3897,7 @@
                 numberOr(window._reelsState && window._reelsState.hookDuration, 0));
             return Math.max(0, knownDuration);
         }
-        const trimStart = Math.max(0, numberOr(task.hookTrimStart, 0));
-        const trimEndRaw = numberOr(task.hookTrimEnd, 0);
         const trimEnd = trimEndRaw > trimStart ? trimEndRaw : rawDur;
-        const speed = Math.max(0.01, numberOr(task.hookSpeed, 1));
         return Math.max(0, trimEnd - trimStart) / speed;
     }
 
@@ -4826,6 +4894,14 @@
         requestRender,
         resize: (resetView = true) => resizeCanvas(resetView),
         reload: () => loadCurrentTask(true),
+        reloadAndSeekStart: () => {
+            if (!state.isOpen) return;
+            state.pausedAt = 0;
+            if (state.isPlaying) state.startedAt = performance.now() / 1000;
+            loadCurrentTask(true);
+            syncMediaToTime(0, true);
+            render();
+        },
         recover: (reason = 'external-refresh') => scheduleMediaRecovery(reason, true, 0),
         isOpen: () => state.isOpen,
         getCanvas: () => state.isOpen ? state.canvas : null,
@@ -4915,6 +4991,7 @@
                 const label = t.baseName || t.fileName || t.name || `任务#${i + 1}`;
                 collectKey(t.bgPath, label);
                 collectKey(t.contentVideoPath, label);
+                collectKey(getHookPath(t), label);
                 collectKey(t.audioPath, label);
                 collectKey(t.bgmPath, label);
                 if (Array.isArray(t.clipPool)) t.clipPool.forEach(p => collectKey(p, label));

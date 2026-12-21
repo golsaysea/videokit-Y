@@ -374,3 +374,90 @@ test('ReelsEffectDrawer supports subtitle & scroll sidebars + universal 窗口�
     drawer.openWindowPreview();
     assert.equal(drawer._isWindowPopout, false, 'Clicking again must return to docked side drawer');
 });
+
+test('Hook video loading, frame-0 decode, image-hook fallback, legacy hook cleanup, and FFmpeg concatVideo yuv420p/bt709 end-to-end', async () => {
+    const { execFileSync } = require('node:child_process');
+    const previewV2Src = fs.readFileSync(path.join(ROOT, 'src/reels-preview-v2.js'), 'utf8');
+    const hookPanelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-hook-panel.js'), 'utf8');
+    const batchTableSrc = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
+    const hookLibSrc = fs.readFileSync(path.join(ROOT, 'electron/services/hook-video-library.js'), 'utf8');
+
+    // 1. V2 preview frame-0 kick, image hook, poster fallback, reloadAndSeekStart, transcode status
+    assert.ok(previewV2Src.includes('hookImage: null,') && previewV2Src.includes('hookPoster: null,'), 'PreviewV2 must track hookImage and hookPoster');
+    assert.ok(previewV2Src.includes('reloadAndSeekStart: () => {'), 'PreviewV2 must expose reloadAndSeekStart()');
+    assert.ok(previewV2Src.includes('if (isImagePath(hookPath))') && previewV2Src.includes('media.readyState < 2'), 'PreviewV2 must support image hooks and kick frame-0 decode');
+    assert.ok(previewV2Src.includes('collectKey(getHookPath(t), label);'), 'PreviewV2 transcode status must track hook video');
+
+    // 2. Hook panel syncs legacy task.hook & seeks preview to 0s + warns on image-only cloud folder
+    assert.ok(hookPanelSrc.includes('t.hook = { ...(t.hook || {}), enabled: false, path: \'\' };'), 'Clearing hook must also clear legacy task.hook.path');
+    assert.ok(hookPanelSrc.includes('window.ReelsPreviewV2.reloadAndSeekStart()'), 'Applying hook must jump preview back to 0:00');
+    assert.ok(hookPanelSrc.includes('res.imageOnlyCount > 0'), 'Cloud hook modal must warn when folder contains only images');
+
+    // 3. Batch table hook modal resolves Electron native path, calls .load(), and syncs PreviewV2
+    assert.ok(batchTableSrc.includes('window.electronAPI.getFilePath(file)'), 'Batch table hook picker must resolve native path via electronAPI.getFilePath');
+    assert.ok(batchTableSrc.includes('videoPreview.load();') && batchTableSrc.includes('rbt-hook-err-tip'), 'Batch table hook preview must call load() and display friendly codec error notice');
+    assert.ok(batchTableSrc.includes('window.ReelsPreviewV2.reloadAndSeekStart()'), 'Saving hook in batch table must refresh & seek PreviewV2 to start');
+
+    // 4. Cloud hook scanner supports 3-level nested Google Drive subfolders & imageOnlyCount detection
+    assert.ok(hookLibSrc.includes('if (depth < 3 && Array.isArray(parsed.folders))'), 'Google Drive cloud hook scanner must support up to 3 levels of nested subfolders');
+    assert.ok(hookLibSrc.includes('imageOnlyCount:'), 'Cloud hook scanner must report imageOnlyCount');
+
+    // 5. Real FFmpeg end-to-end test: concatVideo with heterogeneous 720x1280 24fps smpte170m MP4 AND PNG image hook
+    const ffmpegService = require('../electron/services/ffmpeg.js');
+    const ffmpegBin = fs.existsSync(path.join(ROOT, 'vendor/windows/ffmpeg/bin/ffmpeg.exe'))
+        ? path.join(ROOT, 'vendor/windows/ffmpeg/bin/ffmpeg.exe')
+        : 'ffmpeg';
+    const ffprobeBin = fs.existsSync(path.join(ROOT, 'vendor/windows/ffmpeg/bin/ffprobe.exe'))
+        ? path.join(ROOT, 'vendor/windows/ffmpeg/bin/ffprobe.exe')
+        : 'ffprobe';
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-hook-concat-e2e-'));
+    try {
+        const mainMp4 = path.join(tmpDir, 'main.mp4');
+        const hookMp4 = path.join(tmpDir, 'hook_720p_24fps.mp4');
+        const hookPng = path.join(tmpDir, 'hook_img.png');
+        const outVideoConcat = path.join(tmpDir, 'out_video_concat.mp4');
+        const outImgConcat = path.join(tmpDir, 'out_img_concat.mp4');
+
+        // Synthesize 1080x1920 30fps main video + 720x1280 24fps smpte170m hook video (matching real Google Drive sample) + PNG image hook
+        execFileSync(ffmpegBin, ['-y', '-f', 'lavfi', '-i', 'color=c=navy:s=360x640:r=30:d=1.2', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=1.2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', mainMp4], { stdio: 'pipe' });
+        execFileSync(ffmpegBin, ['-y', '-f', 'lavfi', '-i', 'color=c=gold:s=240x426:r=24:d=1.0', '-f', 'lavfi', '-i', 'sine=frequency=660:duration=1.0', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-colorspace', 'smpte170m', '-color_trc', 'iec61966-2-1', '-c:a', 'aac', hookMp4], { stdio: 'pipe' });
+        execFileSync(ffmpegBin, ['-y', '-f', 'lavfi', '-i', 'color=c=crimson:s=240x426:d=0.1', '-frames:v', '1', hookPng], { stdio: 'pipe' });
+
+        // Test A: Video hook concat with BT.709 / yuv420p normalization
+        const resA = await ffmpegService.concatVideo({
+            introPath: hookMp4,
+            mainPath: mainMp4,
+            outputPath: outVideoConcat,
+            targetWidth: 360,
+            targetHeight: 640,
+            fps: 30,
+        });
+        assert.equal(resA.success, true);
+        const probeA = JSON.parse(execFileSync(ffprobeBin, ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', outVideoConcat], { encoding: 'utf8' }));
+        const vStreamA = probeA.streams.find(s => s.codec_type === 'video');
+        assert.equal(vStreamA.pix_fmt, 'yuv420p', 'Concat output must normalize to yuv420p');
+        assert.equal(vStreamA.color_primaries, 'bt709', 'Concat output must normalize color_primaries to bt709');
+        assert.equal(vStreamA.width, 360);
+        assert.equal(vStreamA.height, 640);
+        assert.ok(Number(probeA.format.duration) >= 1.9, `Concat video duration must include both hook and main (got ${probeA.format.duration}s)`);
+
+        // Test B: Static PNG image hook concat (must NOT crash FFmpeg!)
+        const resB = await ffmpegService.concatVideo({
+            introPath: hookPng,
+            mainPath: mainMp4,
+            outputPath: outImgConcat,
+            trimEnd: 1.0,
+            targetWidth: 360,
+            targetHeight: 640,
+            fps: 30,
+        });
+        assert.equal(resB.success, true);
+        const probeB = JSON.parse(execFileSync(ffprobeBin, ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', outImgConcat], { encoding: 'utf8' }));
+        const vStreamB = probeB.streams.find(s => s.codec_type === 'video');
+        assert.equal(vStreamB.pix_fmt, 'yuv420p');
+        assert.ok(Number(probeB.format.duration) >= 1.9, `Image-hook concat duration must include 1s image + 1.2s main (got ${probeB.format.duration}s)`);
+    } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+});

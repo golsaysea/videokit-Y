@@ -2768,14 +2768,17 @@ async function concatVideo(opts) {
     const execFileAsync = util.promisify(execFile);
     const ffprobe = resolveCommand('ffprobe');
 
-    // 1. 探测 Hook 是否包含音频流
+    // 1. 探测 Hook 是否为静态图片或包含音频流
+    const isImageHook = /\.(jpg|jpeg|png|webp|bmp)$/i.test(String(introPath || ''));
     let hookHasAudio = false;
-    try {
-        const { stdout } = await execFileAsync(ffprobe, [
-            '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', introPath
-        ]);
-        hookHasAudio = stdout.trim().length > 0;
-    } catch (e) { }
+    if (!isImageHook) {
+        try {
+            const { stdout } = await execFileAsync(ffprobe, [
+                '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', introPath
+            ]);
+            hookHasAudio = stdout.trim().length > 0;
+        } catch (e) { }
+    }
 
     const sessionId = crypto.randomBytes(4).toString('hex');
     const tmpDir = os.tmpdir();
@@ -2785,8 +2788,8 @@ async function concatVideo(opts) {
     const speedRatio = speed > 0 ? parseFloat(speed) : 1.0;
     const vPts = (1.0 / speedRatio).toFixed(5);
     
-    // a. 画面归一化（缩放、黑边填充、帧率、变速）
-    filterComplex += `[0:v]setpts=${vPts}*PTS,scale=${targetWidth}:${targetHeight}:force_original_aspect_ratio=decrease,pad=${targetWidth}:${targetHeight}:(ow-iw)/2:(oh-ih)/2,fps=${fps}[vout];`;
+    // a. 画面归一化（缩放、黑边填充、帧率、变速、统一 SAR / yuv420p / BT.709，防止异构色彩/10bit 拼接失败或色偏）
+    filterComplex += `[0:v]setpts=${vPts}*PTS,scale=${targetWidth}:${targetHeight}:force_original_aspect_ratio=decrease,pad=${targetWidth}:${targetHeight}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=${fps},format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv[vout];`;
 
     // b. 音频归一化（无音频则使用空白音轨，同步变速调音）
     if (hookHasAudio) {
@@ -2807,18 +2810,25 @@ async function concatVideo(opts) {
         filterComplex += `[1:a]aformat=sample_rates=48000:channel_layouts=stereo[aout]`;
     }
 
-    const normArgs = [
-        '-y',
-        '-i', introPath,
-        '-f', 'lavfi', '-i', 'anullsrc=cl=stereo:r=48000',
-    ];
+    const trimStart = (opts.trimStart != null && opts.trimStart > 0) ? parseFloat(opts.trimStart) : 0;
+    const trimEnd   = (opts.trimEnd   != null && opts.trimEnd   > 0) ? parseFloat(opts.trimEnd)   : null;
+    const imageHookDur = Math.max(0.5, (trimEnd != null && trimEnd > trimStart) ? (trimEnd - trimStart) : 2.5);
+
+    const normArgs = isImageHook
+        ? [
+            '-y',
+            '-loop', '1', '-t', String(imageHookDur), '-i', introPath,
+            '-f', 'lavfi', '-t', String(imageHookDur), '-i', 'anullsrc=cl=stereo:r=48000',
+        ]
+        : [
+            '-y',
+            '-i', introPath,
+            '-f', 'lavfi', '-i', 'anullsrc=cl=stereo:r=48000',
+        ];
 
     // Add trimming AFTER -i (post-input seek — safe with filter_complex in FFmpeg 8.0)
     // Using -ss after input for precise frame-accurate seek
-    const trimStart = (opts.trimStart != null && opts.trimStart > 0) ? parseFloat(opts.trimStart) : 0;
-    const trimEnd   = (opts.trimEnd   != null && opts.trimEnd   > 0) ? parseFloat(opts.trimEnd)   : null;
-    const trimFilterParts = [];
-    if (trimStart > 0 || trimEnd != null) {
+    if (!isImageHook && (trimStart > 0 || trimEnd != null)) {
         // Build atrim/trim via filter_complex instead of input flags to avoid FFmpeg 8.0 EINVAL
         const vTrimEnd = trimEnd != null ? `:end=${trimEnd}` : '';
         const aTrimEnd = trimEnd != null ? `:end=${trimEnd}` : '';
@@ -2848,6 +2858,8 @@ async function concatVideo(opts) {
         '-map', '[vout]',
         '-map', '[aout]',
         '-c:v', 'libx264', '-crf', '18', '-preset', 'ultrafast',
+        '-pix_fmt', 'yuv420p',
+        '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
         '-c:a', 'aac', '-b:a', '192k',
         '-shortest',
         hookNormPath
@@ -2895,25 +2907,32 @@ async function concatVideo(opts) {
     const xfadeName = FFMPEG_XFADE_MAP[transition] || transition;
 
     const mainAudioLabel = mainHasAudio ? '1:a' : '2:a';
-    const hookVideoFilter = `[0:v]fps=${fps},settb=AVTB,setsar=1[v0]`;
-    const mainVideoFilter = `[1:v]scale=${targetWidth}:${targetHeight}:force_original_aspect_ratio=decrease,pad=${targetWidth}:${targetHeight}:(ow-iw)/2:(oh-ih)/2,fps=${fps},settb=AVTB,setsar=1[v1]`;
+    const hookVideoFilter = `[0:v]fps=${fps},settb=AVTB,setsar=1,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv[v0]`;
+    const mainVideoFilter = `[1:v]scale=${targetWidth}:${targetHeight}:force_original_aspect_ratio=decrease,pad=${targetWidth}:${targetHeight}:(ow-iw)/2:(oh-ih)/2,fps=${fps},settb=AVTB,setsar=1,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv[v1]`;
 
     if (transition === 'none' || finalTransDur <= 0 || hookDur <= finalTransDur) {
-        // 硬切拼接 — 统一画面、SAR 和音频参数，避免 FFmpeg 8 concat 严格校验失败
+        // 硬切拼接 — 统一画面、SAR、yuv420p 和音频参数，避免 FFmpeg 8 concat 严格校验失败
         concatArgs.push(
             '-filter_complex', `${hookVideoFilter};${mainVideoFilter};[0:a]aformat=sample_rates=48000:channel_layouts=stereo[a0];[${mainAudioLabel}]aformat=sample_rates=48000:channel_layouts=stereo[a1];[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]`,
             '-map', '[v]', '-map', '[a]'
         );
     } else {
         const offset = Math.max(0.1, hookDur - finalTransDur).toFixed(3);
-        // xfade 要求两个输入 timebase/SAR 完全一致 — 用 fps+settb+setsar 统一，并统一音频参数
+        // xfade 要求两个输入 timebase/SAR/pix_fmt 完全一致 — 用 fps+settb+setsar+yuv420p 统一，并统一音频参数
         concatArgs.push(
-            '-filter_complex', `${hookVideoFilter};${mainVideoFilter};[v0][v1]xfade=transition=${xfadeName}:duration=${finalTransDur}:offset=${offset}[v];[0:a]aformat=sample_rates=48000:channel_layouts=stereo[a0];[${mainAudioLabel}]aformat=sample_rates=48000:channel_layouts=stereo[a1];[a0][a1]acrossfade=d=${finalTransDur}[a]`,
+            '-filter_complex', `${hookVideoFilter};${mainVideoFilter};[v0][v1]xfade=transition=${xfadeName}:duration=${finalTransDur}:offset=${offset},format=yuv420p[v];[0:a]aformat=sample_rates=48000:channel_layouts=stereo[a0];[${mainAudioLabel}]aformat=sample_rates=48000:channel_layouts=stereo[a1];[a0][a1]acrossfade=d=${finalTransDur}[a]`,
             '-map', '[v]', '-map', '[a]'
         );
     }
 
-    concatArgs.push('-c:v', 'libx264', '-crf', '18', '-preset', 'fast', '-c:a', 'aac', '-b:a', '192k', outputPath);
+    concatArgs.push(
+        '-c:v', 'libx264', '-crf', '18', '-preset', 'fast',
+        '-pix_fmt', 'yuv420p',
+        '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+        '-c:a', 'aac', '-b:a', '192k',
+        '-movflags', '+faststart',
+        outputPath
+    );
     
     console.log('[ConcatVideo] 合并正片参数:', concatArgs.join(' '));
     await runCommand('ffmpeg', concatArgs, { timeout: 600000 });

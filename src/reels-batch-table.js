@@ -7137,7 +7137,10 @@ function _bindBatchTableEvents() {
         container.querySelector('#rbt-hook-file-input')?.addEventListener('change', (e) => {
             const file = e.target.files[0];
             if (!file) return;
-            const filePath = (typeof getFileNativePath === 'function') ? getFileNativePath(file) : (file.path || file.name);
+            const filePath = (window.electronAPI && typeof window.electronAPI.getFilePath === 'function' && window.electronAPI.getFilePath(file))
+                || (typeof getFileNativePath === 'function' ? getFileNativePath(file) : '')
+                || file.path
+                || file.name;
             container.querySelector('#rbt-hook-path').value = filePath;
             _updateHookPreview();
             e.target.value = '';
@@ -7225,7 +7228,17 @@ function _bindBatchTableEvents() {
             _renderBatchTable();
             if (shouldRefreshPreview) {
                 reelsSelectTask(selectedIdx);
+                if (window.ReelsPreviewV2?.isOpen?.()) {
+                    try {
+                        if (hookFile && typeof window.ReelsPreviewV2.reloadAndSeekStart === 'function') {
+                            window.ReelsPreviewV2.reloadAndSeekStart();
+                        } else {
+                            window.ReelsPreviewV2.reload?.();
+                        }
+                    } catch (_) {}
+                }
             }
+            window._reelsState?.hookPanel?.refresh?.();
             if (typeof window.reelsSaveHistory === 'function') window.reelsSaveHistory();
         });
     }
@@ -22264,21 +22277,36 @@ function _updateHookPreview() {
     const fileUrl = _rbtMediaUrl(filePath);
     const ext = filePath.split('.').pop().toLowerCase();
 
-    if (['mp4', 'webm', 'ogg', 'mov', 'mkv'].includes(ext)) {
+    if (['mp4', 'webm', 'ogg', 'mov', 'mkv', 'm4v'].includes(ext)) {
         imgPreview.style.display = 'none';
         videoPreview.style.display = 'block';
+        let errTip = previewContainer.querySelector('.rbt-hook-err-tip');
+        if (errTip) errTip.remove();
         // Use decodeURIComponent for comparison to handle encoded paths
         const currentSrc = videoPreview.src || '';
         const isSameSrc = currentSrc === fileUrl || decodeURIComponent(currentSrc) === decodeURIComponent(fileUrl);
+        videoPreview.onerror = () => {
+            if (!videoPreview.getAttribute('src')) return;
+            let tip = previewContainer.querySelector('.rbt-hook-err-tip');
+            if (!tip) {
+                tip = document.createElement('div');
+                tip.className = 'rbt-hook-err-tip';
+                tip.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:8px;text-align:center;font-size:11px;color:#fde68a;background:rgba(15,23,42,0.86);';
+                previewContainer.appendChild(tip);
+            }
+            tip.textContent = '⚠️ 该钩子视频编码弹窗暂不可直解，保存后主预览将自动转码兼容，正式导出正常支持';
+        };
         if (!isSameSrc) {
             videoPreview.src = fileUrl;
             videoPreview.onloadedmetadata = () => {
                 const startTime = parseFloat(startInput?.value) || 0;
-                videoPreview.currentTime = startTime;
+                const dur = Number.isFinite(videoPreview.duration) && videoPreview.duration > 0 ? videoPreview.duration : 0;
+                videoPreview.currentTime = dur > 0.05 ? Math.min(Math.max(startTime, 0.01), Math.max(0.01, dur - 0.02)) : startTime;
             };
+            videoPreview.load();
         } else {
             const startTime = parseFloat(startInput?.value) || 0;
-            videoPreview.currentTime = startTime;
+            videoPreview.currentTime = Math.max(startTime, 0.01);
         }
     } else if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext)) {
         videoPreview.style.display = 'none';

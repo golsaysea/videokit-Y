@@ -131,7 +131,7 @@ function scanHookVideoFolder(folderPath, options = {}) {
 function listCachedHookVideos(customCacheDir = '') {
     const cacheDir = customCacheDir ? path.resolve(customCacheDir) : getHookCacheDir();
     try { fs.mkdirSync(cacheDir, { recursive: true }); } catch (_) {}
-    const res = scanHookVideoFolder(cacheDir, { series: '内置生成钩子', source: 'rendered', maxDepth: 2 });
+    const res = scanHookVideoFolder(cacheDir, { series: '内置生成钩子', source: 'rendered', maxDepth: 3 });
     return {
         ok: true,
         cacheDir,
@@ -423,33 +423,52 @@ async function listCloudHookVideos(rawUrl, options = {}) {
     const cloudHub = require('./cloud-hub');
 
     try {
-        // 1. Google Drive public folder
+        // 1. Google Drive public folder (supports up to 3 levels of nested series subfolders)
         const folderId = cloudHub.extractGoogleDriveFolderId?.(url);
         if (folderId) {
             const collected = [];
+            const seenFolderIds = new Set();
+            let skippedImageCount = 0;
+            const IMG_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp']);
             const walkDriveFolder = async (fId, seriesLabel, depth) => {
+                if (!fId || seenFolderIds.has(fId)) return;
+                seenFolderIds.add(fId);
                 const embedUrl = `https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(fId)}#list`;
                 const resp = await axios.get(embedUrl, { headers: CLOUD_HOOK_HTTP_HEADERS, timeout: 18000, responseType: 'text' });
-                const parsed = cloudHub.parseGoogleDriveEmbeddedFolderHtml(resp.data || '');
+                const html = String(resp.data || '');
+                let effectiveSeries = seriesLabel;
+                if (depth === 0 && (!effectiveSeries || effectiveSeries === '云端钩子')) {
+                    const titleM = html.match(/<title>([^<]+)<\/title>/i);
+                    const folderTitle = titleM ? titleM[1].replace(/\s*-\s*Google Drive\s*$/i, '').trim() : '';
+                    if (folderTitle) effectiveSeries = folderTitle;
+                }
+                const parsed = cloudHub.parseGoogleDriveEmbeddedFolderHtml(html);
                 for (const file of (parsed.files || [])) {
                     const ext = path.extname(String(file.name || '')).toLowerCase();
+                    if (IMG_EXTS.has(ext)) {
+                        skippedImageCount++;
+                        continue;
+                    }
                     if (!HOOK_VIDEO_EXTS.has(ext)) continue;
                     const dlUrl = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(file.id)}`;
                     collected.push({
                         id: `gd_${file.id.slice(0, 14)}`,
                         name: file.name,
                         displayName: String(file.name || '').replace(/\.[^.]+$/, ''),
-                        series: seriesLabel || defaultSeries,
+                        series: effectiveSeries || defaultSeries,
                         url: dlUrl,
                         shareUrl: file.url || `https://drive.google.com/file/d/${file.id}/view`,
                         sourceType: 'gdrive_folder',
                     });
                 }
-                if (depth < 1 && Array.isArray(parsed.folders)) {
-                    for (const sub of parsed.folders.slice(0, 16)) {
+                if (depth < 3 && Array.isArray(parsed.folders)) {
+                    for (const sub of parsed.folders.slice(0, 40)) {
                         if (!sub?.id) continue;
                         try {
-                            await walkDriveFolder(sub.id, sub.name || seriesLabel, depth + 1);
+                            const nextSeries = (depth === 0 || !effectiveSeries || effectiveSeries === '钩子视频' || effectiveSeries === '云端钩子')
+                                ? (sub.name || effectiveSeries)
+                                : `${effectiveSeries}/${sub.name || ''}`;
+                            await walkDriveFolder(sub.id, nextSeries, depth + 1);
                         } catch (_) {}
                     }
                 }
@@ -461,6 +480,7 @@ async function listCloudHookVideos(rawUrl, options = {}) {
                 sourceType: 'gdrive_folder',
                 sourceUrl: url,
                 items,
+                imageOnlyCount: items.length === 0 ? skippedImageCount : 0,
                 seriesList: Array.from(new Set(items.map(i => i.series))),
             };
         }
