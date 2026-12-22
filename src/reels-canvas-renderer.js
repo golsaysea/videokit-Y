@@ -11338,10 +11338,19 @@ class ReelsCanvasRenderer {
         }
 
         // ── Multi-layer stroke expand (pre-pass) ──
-        // These modes control visibility per word/line.  A whole-line pre-pass
-        // would leak the expanded outline for text that is still hidden.
+        // These modes control visibility/clipping/blur per word/line. A whole-line pre-pass
+        // would leak a hollow expanded outline for unread/hidden words (e.g. light_point_sweep,
+        // spotlight_follow, ambient_glow unread masking, ph_unread_blur_px).
+        const hasPerWordHaloReveal = Boolean(
+            s.ph_halo_mask_enabled
+            && (s.ph_halo_mask_mode === 'light_point_sweep' || s.ph_halo_mask_mode === 'spotlight_follow')
+        );
+        const hasPerWordUnreadMask = hasPerWordHaloReveal
+            || Boolean(s.ambient_glow_enabled || style?._ambient_text_final_pass)
+            || (Number(s.ph_unread_blur_px) > 0)
+            || isLetterJump;
         const needsPerWordStrokeExpand = s.only_show_active_word || Boolean(s.hide_until_spoken) ||
-            Boolean(s.highlight_scale_enabled) || isTypewriter || isMetronome ||
+            Boolean(s.highlight_scale_enabled) || hasPerWordUnreadMask || isTypewriter || isMetronome ||
             isWordPopRandom || isWordPopRandomPulse || isBullet || isExtendedCharAnim ||
             isUnderlineSweep || isAnyFeatherWipe || isLineFocus || lineScales.some(sc => Math.abs(sc - 1.0) > 0.001);
         if (s.stroke_expand_enabled && !needsPerWordStrokeExpand) {
@@ -12132,7 +12141,21 @@ class ReelsCanvasRenderer {
                                 ctx.scale(lineScale, lineScale);
                                 ctx.translate(-wordCenterX, -wordCenterY);
                             }
-                            if (typewriterPartial) {
+                            if (phWordBlurPx > 0.2 && 'filter' in ctx) {
+                                const prevF = ctx.filter && ctx.filter !== 'none' ? `${ctx.filter} ` : '';
+                                ctx.filter = `${prevF}blur(${phWordBlurPx.toFixed(1)}px)`;
+                            }
+                            if (phLightSweepPartial) {
+                                ctx.beginPath();
+                                ctx.rect(phLightSweepPartial.clipX, textDrawY - fontSize * 0.8, phLightSweepPartial.clipW, fontSize * 2.8);
+                                ctx.clip();
+                            }
+                            if (zoomTwActivePop) {
+                                const seStr = `${zoomTwActivePop.prefix || ''}${zoomTwActivePop.activeChar || ''}`;
+                                if (seStr) {
+                                    this._renderWordStrokeExpand(ctx, s, seStr, textDrawX, textDrawY, fontStr, letterSpacing);
+                                }
+                            } else if (typewriterPartial) {
                                 this._renderWordStrokeExpand(ctx, s, typewriterPartial.revealed, textDrawX, textDrawY, fontStr, letterSpacing);
                                 const revealedW = this._measureTextWithSpacing(ctx, typewriterPartial.revealed, letterSpacing);
                                 // The unread half needs its own opacity.  In

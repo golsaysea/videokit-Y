@@ -509,3 +509,58 @@ test('v4.8.5-beta: Hook library unwraps Electron IPC {success,data}, hides synth
     assert.ok(cloudHubSrc.includes('discoverHookFoldersInDriveRoot') && cloudHubSrc.includes('cloud_hook_folders'), 'Cloud Hub must auto-discover hook video folders inside Drive root');
     assert.ok(batchTableSrc.includes('ch-hook-folders-list') && batchTableSrc.includes('四、云端钩子视频库'), 'Cloud Hub UI must display Section 4 Cloud Hook Video Library');
 });
+
+test('Multi-layer expand stroke (stroke_expand_enabled) does NOT leak hollow outlines on unread words in light_point_sweep or spotlight_follow modes', () => {
+    const mainCtx = makeRecordingCtx(1080, 1920);
+    const sandbox = {
+        window: {},
+        console,
+        Math,
+        Date,
+        Intl,
+        document: {
+            createElement: (tag) => tag === 'canvas'
+                ? { width: 1080, height: 1920, getContext: () => makeRecordingCtx(1080, 1920) }
+                : {},
+        },
+        Image: class { set src(v) { this._src = v; } },
+    };
+    sandbox.window = sandbox;
+    sandbox.globalThis = sandbox;
+    for (const rel of ['src/reels-style-engine.js', 'src/reels-presets-init.js', 'src/reels-anim-engine.js', 'src/reels-overlay.js', 'src/reels-canvas-renderer.js']) {
+        vm.runInNewContext(fs.readFileSync(path.join(ROOT, rel), 'utf8'), sandbox, { filename: rel });
+    }
+    const { ReelsStyleEngine, ReelsCanvasRenderer } = sandbox.window;
+    const renderer = new ReelsCanvasRenderer({ width: 1080, height: 1920, getContext: () => mainCtx });
+
+    const seg = {
+        start: 0,
+        end: 3.0,
+        text: 'Salita ng Diyos?',
+        words: [
+            { word: 'Salita', start: 0.0, end: 0.9 },
+            { word: 'ng', start: 0.9, end: 1.4 },
+            { word: 'Diyos?', start: 1.5, end: 3.0 },
+        ],
+    };
+    const style = ReelsStyleEngine.mergeStyle({
+        color_text: '#000000',
+        ph_halo_mask_enabled: true,
+        ph_halo_mask_mode: 'light_point_sweep',
+        ph_halo_mask_color: '#FFFFFF',
+        ph_halo_mask_radius: 65,
+        stroke_expand_enabled: true,
+        stroke_expand_layers: 3,
+        stroke_expand_step: 2,
+        stroke_expand_feather: 1,
+        stroke_expand_colors: '#000000,#333333,#666666',
+    });
+
+    // At t=1.1s, light point is over "ng" — "Diyos?" is completely unread and must NOT have any hollow outline drawn!
+    renderer.renderSubtitle(style, seg, 1.1, 1080, 1920);
+    assert.equal(mainCtx._getSaveDepth(), 0, 'save/restore must stay balanced');
+    const leakedWholeLine = mainCtx._ops.filter(o => o.type === 'strokeText' && String(o.text || '').includes('Diyos?'));
+    assert.equal(leakedWholeLine.length, 0, 'Unread word "Diyos?" must NOT get a hollow expanded outline before light_point_sweep reaches it');
+    const revealedStrokes = mainCtx._ops.filter(o => o.type === 'strokeText' && String(o.text || '') === 'Salita');
+    assert.ok(revealedStrokes.length > 0, 'Revealed word "Salita" must still render its multi-layer expanded outline');
+});
