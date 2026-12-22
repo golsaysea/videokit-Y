@@ -187,10 +187,21 @@
         const raw = String(absPath || '').trim();
         if (!raw) return '';
         if (/^(?:local-media|file|https?|blob|data):/i.test(raw)) return raw;
+        if (typeof window !== 'undefined' && typeof window.electronAPI?.toFileUrl === 'function') {
+            try {
+                const u = window.electronAPI.toFileUrl(raw);
+                if (u) return u;
+            } catch (_) {}
+        }
         if (typeof window !== 'undefined' && typeof window.toLocalMediaUrl === 'function') {
             return window.toLocalMediaUrl(raw);
         }
-        return `local-media://file?path=${encodeURIComponent(raw)}`;
+        const normalized = raw.replace(/\\/g, '/');
+        const encoded = normalized
+            .split('/')
+            .map((seg, idx) => (idx === 0 && /^[a-zA-Z]:$/.test(seg) ? seg : encodeURIComponent(seg)))
+            .join('/');
+        return encoded.startsWith('/') ? `local-media://${encoded}` : `local-media:///${encoded}`;
     }
 
     function _loadStoredHookLibrary() {
@@ -295,12 +306,8 @@
             if (opts.seekToStart && rs) {
                 rs.mockPausedTime = 0;
             }
-            if (typeof window.reelsReloadCurrentHookVideo === 'function') {
-                try { window.reelsReloadCurrentHookVideo(selected); } catch (_) {}
-            } else if (typeof window.reelsSelectTask === 'function' && rs && rs.selectedIdx >= 0) {
-                try { window.reelsSelectTask(rs.selectedIdx, { preserveScroll: true, skipAutoplay: true }); } catch (_) {}
-            }
-            if (window.ReelsPreviewV2?.isOpen?.()) {
+            const v2Open = Boolean(window.ReelsPreviewV2?.isOpen?.());
+            if (v2Open) {
                 try {
                     if (opts.seekToStart && typeof window.ReelsPreviewV2.reloadAndSeekStart === 'function') {
                         window.ReelsPreviewV2.reloadAndSeekStart();
@@ -308,6 +315,10 @@
                         window.ReelsPreviewV2.reload?.();
                     }
                 } catch (_) {}
+            } else if (typeof window.reelsReloadCurrentHookVideo === 'function') {
+                try { window.reelsReloadCurrentHookVideo(selected); } catch (_) {}
+            } else if (typeof window.reelsSelectTask === 'function' && rs && rs.selectedIdx >= 0) {
+                try { window.reelsSelectTask(rs.selectedIdx, { preserveScroll: true, skipAutoplay: true }); } catch (_) {}
             }
         }
         if (window.ReelsEffectDrawer?.isOpen?.() && window.ReelsEffectDrawer.getMode?.() === 'hook') {
@@ -1252,10 +1263,10 @@
                     const srcLabel = it.source === 'cloud' ? '云端钩子' : (it.source === 'rendered' ? '已缓存MP4' : '本地视频');
                     rows.push(`
                         <div class="rhp-item-row" data-hook-path="${_esc(it.path)}" style="display:flex;align-items:center;justify-content:space-between;gap:7px;padding:4px 7px;border-radius:7px;border:1px solid ${isSel ? 'var(--vk-amber-border)' : 'var(--vk-neutral-pill-border)'};background:${isSel ? 'var(--vk-amber-bg)' : 'var(--vk-neutral-pill-bg)'};cursor:pointer;">
-                            <div style="width:28px;height:48px;border-radius:4px;overflow:hidden;flex-shrink:0;background:#0b1120;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.1);">
+                            <div class="rhp-item-thumb-box" data-hook-path="${_esc(it.path)}" style="width:28px;height:48px;border-radius:4px;overflow:hidden;flex-shrink:0;background:#0b1120;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.1);">
                                 ${thumbSrc
                                     ? `<img src="${_esc(thumbSrc)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;">`
-                                    : '<span style="font-size:13px;">🎞️</span>'}
+                                    : '<span class="rhp-item-thumb-fallback" style="font-size:13px;">🎞️</span>'}
                             </div>
                             <div style="min-width:0;flex:1;">
                                 <div style="font-size:11px;font-weight:700;color:${isSel ? 'var(--vk-amber-fg)' : 'var(--text-primary)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${_esc(it.path)}">${_esc(it.displayName)}</div>
@@ -1270,6 +1281,37 @@
                 listEl.innerHTML = rows.length
                     ? rows.join('')
                     : '<div style="font-size:11px;color:var(--text-secondary);padding:12px 8px;text-align:center;">暂无本地钩子视频，请点击上方「📂 本地文件夹」或「☁️ 连接云端钩子库」导入</div>';
+
+                // Lazily hydrate missing thumbnails for newly imported local hooks (capped concurrency)
+                const missingThumbBoxes = Array.from(listEl.querySelectorAll('.rhp-item-thumb-box'))
+                    .filter((box) => !box.querySelector('img'));
+                if (missingThumbBoxes.length && typeof window.electronAPI?.apiCall === 'function') {
+                    const itemByNorm = new Map(filteredItems.map((it) => [_normalizePathKey(it.path), it]));
+                    const queue = missingThumbBoxes.slice(0, 12);
+                    const runWorker = async () => {
+                        while (queue.length) {
+                            const box = queue.shift();
+                            const hp = box?.dataset?.hookPath || '';
+                            if (!hp || !box.isConnected) continue;
+                            const item = itemByNorm.get(_normalizePathKey(hp));
+                            if (item?._thumbRequested) continue;
+                            if (item) item._thumbRequested = true;
+                            try {
+                                const res = await _invokeHookApi('hook-library/ensure-thumb', { filePath: hp });
+                                if (res?.ok && res.thumbPath && box.isConnected) {
+                                    if (item) item.thumbPath = res.thumbPath;
+                                    const img = document.createElement('img');
+                                    img.src = _toLocalMediaUrl(res.thumbPath);
+                                    img.alt = '';
+                                    img.loading = 'lazy';
+                                    img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+                                    box.replaceChildren(img);
+                                }
+                            } catch (_) {}
+                        }
+                    };
+                    for (let w = 0; w < Math.min(2, queue.length); w++) runWorker();
+                }
 
                 listEl.querySelectorAll('.rhp-item-row').forEach((row) => {
                     row.addEventListener('click', (e) => {

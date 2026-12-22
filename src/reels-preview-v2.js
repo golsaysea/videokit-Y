@@ -670,6 +670,7 @@
                     }
                 }
                 releaseSeekFrameWhenReady();
+                if (media === state.hookVideo && state.isOpen) render();
             });
             media.addEventListener('loadeddata', () => {
                 markMediaHealthy();
@@ -678,6 +679,7 @@
             media.addEventListener('canplay', () => {
                 markMediaHealthy();
                 releaseSeekFrameWhenReady();
+                if (media === state.hookVideo && state.isOpen) render();
                 if (state.isOpen && state.isPlaying) playMedia();
             });
             if (media.tagName === 'VIDEO') {
@@ -1821,8 +1823,29 @@
             return;
         }
 
-        // 先尝试异步抓取钩子首帧海报作为秒开缓冲兜底，避免解码前闪出正片底图
-        if (typeof window.reelsLoadBackgroundPoster === 'function') {
+        // 优先秒级加载钩子库已预生成的本地缩略图海报，解码前即可立显清晰画面，避免闪黑或漏出正片底图
+        let usedLibraryThumb = false;
+        try {
+            const normHook = normalizeCompatKey(hookPath);
+            const allHooks = window._reelsState?.hookPanel?.getAllHookItems?.() || [];
+            const matchHook = allHooks.find((it) => it && it.thumbPath && normalizeCompatKey(it.path) === normHook);
+            if (matchHook?.thumbPath) {
+                const thumbUrl = toPlayablePath(matchHook.thumbPath)
+                    || window.ReelsHookPanel?.toLocalMediaUrl?.(matchHook.thumbPath)
+                    || '';
+                if (thumbUrl) {
+                    usedLibraryThumb = true;
+                    const poster = new Image();
+                    poster.onload = () => {
+                        if (state.hookSig !== sig) return;
+                        state.hookPoster = poster;
+                        render();
+                    };
+                    poster.src = thumbUrl;
+                }
+            }
+        } catch (_) {}
+        if (!usedLibraryThumb && typeof window.reelsLoadBackgroundPoster === 'function') {
             try {
                 Promise.resolve(window.reelsLoadBackgroundPoster(hookPath)).then((posterImg) => {
                     if (state.hookSig !== sig) return;
@@ -2147,13 +2170,13 @@
             const usableDur = trimEnd > trimStart ? trimEnd - trimStart : Math.max(0.01, contentDur - trimStart);
             setMediaTime(state.contentVideo, trimStart + positiveModulo(mainTime, usableDur), usableDur);
         }
-        if (phase.inHookOverlay && state.hookVideo?.src) {
+        if ((phase.inHook || phase.inHookOverlay) && state.hookVideo?.src) {
             const hookDurRaw = mediaDuration(state.hookVideo);
             if (hookDurRaw > 0) {
                 const hTrimStart = Math.max(0, numberOr(task && task.hookTrimStart, 0));
                 const hSpeed = Math.max(0.01, numberOr(task && task.hookSpeed, 1));
                 const hTarget = hTrimStart + Math.max(0, time - phase.coverDuration) * hSpeed;
-                setMediaTime(state.hookVideo, clamp(hTarget, 0, hookDurRaw), 0, 0.25);
+                setMediaTime(state.hookVideo, clamp(hTarget, 0, hookDurRaw), 0, phase.inHookOverlay ? 0.25 : 0.35);
             }
         }
         syncPhasePlayback(phase, task);

@@ -16687,6 +16687,12 @@ function _reelsReloadHookVideoForTask(task, opts = {}) {
                 _updatePreviewTimeUI(0, _getPreviewDuration());
                 if (opts.redrawPreview) reelsUpdatePreview(true);
             };
+            hookVideo.onloadeddata = () => {
+                if (opts.redrawPreview) reelsUpdatePreview(true);
+            };
+            hookVideo.onseeked = () => {
+                if (opts.redrawPreview) reelsUpdatePreview(true);
+            };
             hookVideo.ontimeupdate = () => {
                 const trimEnd = (task.hookTrimEnd != null && task.hookTrimEnd > 0) ? task.hookTrimEnd : Infinity;
                 if (hookVideo.currentTime >= trimEnd) {

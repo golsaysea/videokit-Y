@@ -5388,7 +5388,13 @@ body.theme-light .red-drawer.red-drawer-window {
     object-fit: cover;
     display: block;
     border-radius: 5px;
-    background: #020617;
+    background: transparent;
+    opacity: 0;
+    transition: opacity 0.14s ease;
+    pointer-events: none;
+}
+.red-hook-video.is-ready {
+    opacity: 1;
 }
 .red-badge-hook {
     background: rgba(16, 185, 129, 0.88) !important;

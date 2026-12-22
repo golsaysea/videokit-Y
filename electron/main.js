@@ -1946,15 +1946,23 @@ async function scanFontsCatalog(options = {}) {
 
 function registerLocalMediaProtocol() {
     protocol.handle('local-media', async (request) => {
-        const cleanUrl = request.url.split('?')[0].split('#')[0];
         let filePath = '';
         try {
-            filePath = require('url').fileURLToPath(cleanUrl.replace(/^local-media:/i, 'file:'));
-        } catch (_) {
-            const afterScheme = cleanUrl.replace(/^local-media:\/\//i, '');
-            filePath = decodeURIComponent(afterScheme);
-            if (process.platform === 'win32' && filePath.startsWith('/') && filePath.includes(':')) {
-                filePath = filePath.substring(1);
+            const parsedReq = new URL(request.url);
+            if (parsedReq.hostname === 'file' && parsedReq.searchParams.has('path')) {
+                filePath = parsedReq.searchParams.get('path') || '';
+            }
+        } catch (_) {}
+        if (!filePath) {
+            const cleanUrl = request.url.split('?')[0].split('#')[0];
+            try {
+                filePath = require('url').fileURLToPath(cleanUrl.replace(/^local-media:/i, 'file:'));
+            } catch (_) {
+                const afterScheme = cleanUrl.replace(/^local-media:\/\//i, '');
+                filePath = decodeURIComponent(afterScheme);
+                if (process.platform === 'win32' && filePath.startsWith('/') && filePath.includes(':')) {
+                    filePath = filePath.substring(1);
+                }
             }
         }
         let resolved = sharedProfile.resolveSharedProfileFilePath(path.resolve(filePath));

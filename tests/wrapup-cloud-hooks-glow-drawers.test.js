@@ -564,3 +564,39 @@ test('Multi-layer expand stroke (stroke_expand_enabled) does NOT leak hollow out
     const revealedStrokes = mainCtx._ops.filter(o => o.type === 'strokeText' && String(o.text || '') === 'Salita');
     assert.ok(revealedStrokes.length > 0, 'Revealed word "Salita" must still render its multi-layer expanded outline');
 });
+
+test('Hook preview URLs use electronAPI.toFileUrl / local-media:/// (never broken local-media://file?path=), drawer hover video is zero-flash, and PreviewV2 paints hook frames on seeked/canplay', () => {
+    const hookPanelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-hook-panel.js'), 'utf8');
+    const drawerSrc = fs.readFileSync(path.join(ROOT, 'src/reels-effect-drawer.js'), 'utf8');
+    const previewV2Src = fs.readFileSync(path.join(ROOT, 'src/reels-preview-v2.js'), 'utf8');
+    const mainSrc = fs.readFileSync(path.join(ROOT, 'electron/main.js'), 'utf8');
+
+    assert.ok(!hookPanelSrc.includes('local-media://file?path='), 'reels-hook-panel.js must NEVER emit broken local-media://file?path= URLs');
+    assert.ok(!drawerSrc.includes('local-media://file?path='), 'reels-effect-drawer.js must NEVER emit broken local-media://file?path= URLs');
+    assert.ok(drawerSrc.includes("classList.add('is-ready')"), 'Hover preview video must wait for decoded frame before revealing over poster');
+    assert.ok(mainSrc.includes("parsedReq.hostname === 'file' && parsedReq.searchParams.has('path')"), 'electron/main.js local-media handler must defensively support legacy ?path= URLs before security checks');
+    assert.ok(previewV2Src.includes('if (media === state.hookVideo && state.isOpen) render();'), 'PreviewV2 must re-render on hookVideo seeked/loadeddata/canplay');
+
+    // Runtime check with electronAPI.toFileUrl present (real desktop app environment)
+    const winWithElectron = {
+        electronAPI: {
+            toFileUrl: (p) => `local-media:///${String(p).replace(/\\/g, '/')}`,
+        },
+        localStorage: { getItem: () => null, setItem: () => {} },
+    };
+    winWithElectron.window = winWithElectron;
+    winWithElectron.globalThis = winWithElectron;
+    vm.runInNewContext(hookPanelSrc, winWithElectron, { filename: 'src/reels-hook-panel.js' });
+    const samplePath = 'C:\\Users\\User\\AppData\\Roaming\\videokit\\hook-videos\\云端钩子\\01_2027跨年萌宠与红雀\\.thumbs\\03-小兔子推月亮-署名版.jpg';
+    const urlDesktop = winWithElectron.ReelsHookPanel.toLocalMediaUrl(samplePath);
+    assert.ok(urlDesktop.startsWith('local-media:///C:/Users/'), `Expected local-media:/// URL via electronAPI.toFileUrl, got ${urlDesktop}`);
+
+    // Runtime check WITHOUT electronAPI (fallback must still be valid RFC local-media:/// URI, NOT ?path=)
+    const winFallback = { localStorage: { getItem: () => null, setItem: () => {} } };
+    winFallback.window = winFallback;
+    winFallback.globalThis = winFallback;
+    vm.runInNewContext(hookPanelSrc, winFallback, { filename: 'src/reels-hook-panel.js' });
+    const urlFallback = winFallback.ReelsHookPanel.toLocalMediaUrl(samplePath);
+    assert.ok(urlFallback.startsWith('local-media:///C:/Users/'), `Fallback must produce local-media:/// URL, got ${urlFallback}`);
+    assert.ok(!urlFallback.includes('?path='), `Fallback must never produce ?path=, got ${urlFallback}`);
+});

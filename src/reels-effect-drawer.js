@@ -1647,10 +1647,55 @@
                 grid.appendChild(frag);
             } else if (this._mode === 'hook') {
                 const { localItems } = this._getHookEntries();
-                const toMediaUrl = window.ReelsHookPanel?.toLocalMediaUrl
-                    || window.toLocalMediaUrl
-                    || ((p) => `local-media://file?path=${encodeURIComponent(p)}`);
+                const toMediaUrl = (p) => {
+                    const raw = String(p || '').trim();
+                    if (!raw) return '';
+                    if (/^(?:local-media|file|https?|blob|data):/i.test(raw)) return raw;
+                    if (typeof window.ReelsHookPanel?.toLocalMediaUrl === 'function') {
+                        return window.ReelsHookPanel.toLocalMediaUrl(raw);
+                    }
+                    if (typeof window.electronAPI?.toFileUrl === 'function') {
+                        try {
+                            const u = window.electronAPI.toFileUrl(raw);
+                            if (u) return u;
+                        } catch (_) {}
+                    }
+                    if (typeof window.toLocalMediaUrl === 'function') {
+                        return window.toLocalMediaUrl(raw);
+                    }
+                    const norm = raw.replace(/\\/g, '/');
+                    const enc = norm.split('/').map((seg, idx) => (idx === 0 && /^[a-zA-Z]:$/.test(seg) ? seg : encodeURIComponent(seg))).join('/');
+                    return enc.startsWith('/') ? `local-media://${enc}` : `local-media:///${enc}`;
+                };
                 const unwrapApi = window.ReelsHookPanel?.unwrapApiResponse || ((r) => (r?.success && r?.data ? r.data : r));
+                const thumbTasks = [];
+                let thumbWorkersStarted = false;
+                const pumpThumbQueue = () => {
+                    if (thumbWorkersStarted || !thumbTasks.length || !window.electronAPI?.apiCall) return;
+                    thumbWorkersStarted = true;
+                    const runWorker = async () => {
+                        while (thumbTasks.length) {
+                            const job = thumbTasks.shift();
+                            if (!job || !job.img?.isConnected) continue;
+                            try {
+                                const raw = await window.electronAPI.apiCall('hook-library/ensure-thumb', { filePath: job.it.path });
+                                const res = unwrapApi(raw);
+                                if (res?.ok && res.thumbPath && job.img.isConnected) {
+                                    job.it.thumbPath = res.thumbPath;
+                                    job.img.src = toMediaUrl(res.thumbPath);
+                                    job.img.style.display = 'block';
+                                }
+                            } catch (_) {}
+                        }
+                    };
+                    const concurrency = Math.min(3, thumbTasks.length);
+                    for (let w = 0; w < concurrency; w++) runWorker();
+                };
+                const enqueueThumbExtract = (it, img) => {
+                    if (!window.electronAPI?.apiCall || !it?.path || it._thumbRequested) return;
+                    it._thumbRequested = true;
+                    thumbTasks.push({ it, img });
+                };
                 const frag = document.createDocumentFragment();
 
                 for (const it of localItems) {
@@ -1675,24 +1720,21 @@
                     posterImg.alt = it.displayName || '';
                     posterImg.loading = 'lazy';
                     posterImg.decoding = 'async';
+                    posterImg.addEventListener('error', () => {
+                        posterImg.style.display = 'none';
+                        if (!it._thumbRetried) {
+                            it._thumbRetried = true;
+                            it._thumbRequested = false;
+                            enqueueThumbExtract(it, posterImg);
+                            thumbWorkersStarted = false;
+                            pumpThumbQueue();
+                        }
+                    });
                     if (it.thumbPath) {
                         posterImg.src = toMediaUrl(it.thumbPath);
                     } else {
                         posterImg.style.display = 'none';
-                        // Lazily generate & cache crisp poster thumbnail in background for newly imported hooks
-                        if (window.electronAPI?.apiCall && !it._thumbRequested) {
-                            it._thumbRequested = true;
-                            window.electronAPI.apiCall('hook-library/ensure-thumb', { filePath: it.path })
-                                .then((raw) => {
-                                    const res = unwrapApi(raw);
-                                    if (res?.ok && res.thumbPath) {
-                                        it.thumbPath = res.thumbPath;
-                                        posterImg.src = toMediaUrl(res.thumbPath);
-                                        posterImg.style.display = 'block';
-                                    }
-                                })
-                                .catch(() => {});
-                        }
+                        enqueueThumbExtract(it, posterImg);
                     }
                     thumbWrap.appendChild(posterImg);
 
@@ -1713,7 +1755,7 @@
                     card.appendChild(thumbWrap);
                     card.appendChild(title);
 
-                    // Zero-lag lazy hover preview: only mount <video> while pointer hovers the card
+                    // Zero-lag lazy hover preview: keep crisp poster underneath until real video frames are ready
                     let hoverVid = null;
                     card.addEventListener('mouseenter', () => {
                         try {
@@ -1724,6 +1766,13 @@
                                 hoverVid.loop = true;
                                 hoverVid.playsInline = true;
                                 hoverVid.preload = 'auto';
+                                const reveal = () => {
+                                    if (hoverVid && hoverVid.videoWidth > 0) {
+                                        hoverVid.classList.add('is-ready');
+                                    }
+                                };
+                                hoverVid.addEventListener('loadeddata', reveal, { once: true });
+                                hoverVid.addEventListener('playing', reveal, { once: true });
                                 hoverVid.src = toMediaUrl(it.path);
                                 thumbWrap.insertBefore(hoverVid, badge);
                             }
@@ -1756,6 +1805,7 @@
                     frag.appendChild(card);
                 }
                 grid.appendChild(frag);
+                pumpThumbQueue();
             } else if (this._mode === 'bgm') {
                 const tracks = this._getAmbientEntries();
                 const frag = document.createDocumentFragment();
