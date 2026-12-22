@@ -120,6 +120,20 @@
             alsoInXmas: true,
             keywords: '小火车 列车 横幅 翻牌 2026 2027 圣诞',
         },
+        {
+            id: 'story_nye_2026_2027_odometer',
+            emoji: '🗓️',
+            label: '365/365→2027 滚轮翻页日期 (IG同款)',
+            category: '创意动画',
+            subGroup: '2026变2027故事动画',
+            accent: '#FFFFFF',
+            from: '2026',
+            to: '2027',
+            supportsFromTo: true,
+            alsoInNye2027: true,
+            alsoInXmas: true,
+            keywords: '2026 2027 365 001 GOODBYE WELCOME 日期 滚轮 翻页 IG 跨年 贴图',
+        },
 
         // ── Part B: 圣诞节带变化创意互动动画 ──
         {
@@ -2232,6 +2246,129 @@
                 // Sparkling gold particles when open
                 if (openU > 0.25) {
                     drawSparkleField(ctx, 0, -0.08, 0.38, phase, ['#FEF08A', '#FFFFFF', '#F59E0B'], 10, 31);
+                }
+
+                ctx.restore();
+                break;
+            }
+
+            case 'story_nye_2026_2027_odometer': {
+                // Standalone transparent IG DhF_5mpNcrU 365/365 -> 001/365 2026->2027 rolling odometer date sticker
+                const { prefix, oldTail, newTail } = splitSwapPair(opts, spec);
+                const rollP = isStaticSnap ? 0.45 : easeInOutCubic(seg(p, 0.06, 0.62));
+                const oldCopyA = isStaticSnap ? 1 : (1 - easeInOutCubic(seg(p, 0.56, 0.63)));
+                const newCopyA = isStaticSnap ? 0 : easeInOutCubic(seg(p, 0.64, 0.72));
+
+                // Draw inside a crisp 1000x1000 local pixel space (-500..+500) so Chromium never sub-pixel clamps font sizes!
+                ctx.save();
+                ctx.scale(0.001, 0.001);
+                const digitPx = 285;
+                const dScaleX = 0.80;
+                const dScaleY = 1.08;
+                ctx.font = `900 ${digitPx}px "Impact","Oswald","Arial Narrow","Arial Black",sans-serif`;
+                const prefRaw = typeof ctx.measureText === 'function' ? ctx.measureText(prefix).width : prefix.length * digitPx * 0.56;
+                const tailRaw = typeof ctx.measureText === 'function'
+                    ? Math.max(ctx.measureText(oldTail).width, ctx.measureText(newTail).width)
+                    : digitPx * 0.56;
+                const prefW = prefRaw * dScaleX;
+                const tailW = tailRaw * dScaleX;
+                const gap = 14;
+                const totW = prefW + gap + tailW;
+                const fitS = totW > 900 ? (900 / totW) : 1.0;
+                ctx.scale(fitS, fitS);
+
+                const leftX = -totW * 0.5;
+                const tailCx = leftX + prefW + gap + tailW * 0.5;
+                const rollStep = digitPx * dScaleY * 0.92;
+
+                // Top caption: "365/365  G O O D B Y E" -> "001/365  W E L C O M E"
+                const topY = -digitPx * dScaleY * 0.58;
+                const drawTop = (leftTok, rightTok, alpha) => {
+                    if (alpha <= 0.01) return;
+                    ctx.save();
+                    ctx.globalAlpha = (ctx.globalAlpha ?? 1) * clamp01(alpha);
+                    ctx.translate(leftX + 5, topY);
+                    ctx.scale(0.84, 1.05);
+                    ctx.font = `800 46px "Oswald","Impact","Arial Narrow","Montserrat",sans-serif`;
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.52)';
+                    ctx.shadowBlur = 14;
+                    ctx.fillText(`${leftTok}   ${rightTok}`, 0, 0);
+                    ctx.restore();
+                };
+                drawTop('365/365', 'G O O D B Y E', oldCopyA);
+                drawTop('001/365', 'W E L C O M E', newCopyA);
+
+                // Fixed bold white prefix ("202")
+                ctx.save();
+                ctx.translate(leftX, 0);
+                ctx.scale(dScaleX, dScaleY);
+                ctx.font = `900 ${digitPx}px "Impact","Oswald","Arial Narrow","Arial Black",sans-serif`;
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#FFFFFF';
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.36)';
+                ctx.shadowBlur = 18;
+                ctx.fillText(prefix, 0, 0);
+                ctx.restore();
+
+                // Old matte-black rolling digit ("6") rising upward & fading out
+                const oldA = isStaticSnap ? 0.94 : clamp01(1 - seg(p, 0.44, 0.68));
+                if (oldA > 0.01) {
+                    ctx.save();
+                    ctx.globalAlpha = (ctx.globalAlpha ?? 1) * oldA;
+                    ctx.translate(tailCx, -rollP * rollStep);
+                    ctx.scale(dScaleX, dScaleY);
+                    ctx.font = `900 ${digitPx}px "Impact","Oswald","Arial Narrow","Arial Black",sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = '#070709';
+                    ctx.fillText(oldTail, 0, 0);
+                    ctx.restore();
+                }
+
+                // New crisp-white rolling digit ("7") rising smoothly from below into alignment
+                ctx.save();
+                ctx.translate(tailCx, (1 - rollP) * rollStep);
+                ctx.scale(dScaleX, dScaleY);
+                ctx.font = `900 ${digitPx}px "Impact","Oswald","Arial Narrow","Arial Black",sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#FFFFFF';
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.36)';
+                ctx.shadowBlur = 18;
+                ctx.fillText(newTail, 0, 0);
+                ctx.restore();
+
+                // Bottom caption: dark matte bar "THANK YOU FOR EVERYTHING" -> clean pure white "THE STORY CONTINUES"
+                const botY = digitPx * dScaleY * 0.56;
+                if (oldCopyA > 0.01) {
+                    const barW = Math.max(prefW * 0.98, 290);
+                    const barH = 38;
+                    ctx.save();
+                    ctx.globalAlpha = (ctx.globalAlpha ?? 1) * clamp01(oldCopyA);
+                    ctx.fillStyle = 'rgba(14, 18, 24, 0.86)';
+                    ctx.fillRect(leftX, botY - barH * 0.5, barW, barH);
+                    ctx.font = `700 22px "Montserrat","Segoe UI","Arial",sans-serif`;
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('THANK YOU FOR EVERYTHING', leftX + barW * 0.5, botY + 1);
+                    ctx.restore();
+                }
+                if (newCopyA > 0.01) {
+                    ctx.save();
+                    ctx.globalAlpha = (ctx.globalAlpha ?? 1) * clamp01(newCopyA);
+                    ctx.font = `700 32px "Montserrat","Segoe UI","Arial",sans-serif`;
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'middle';
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.52)';
+                    ctx.shadowBlur = 14;
+                    ctx.fillText('THE STORY CONTINUES', leftX + 5, botY + 2);
+                    ctx.restore();
                 }
 
                 ctx.restore();

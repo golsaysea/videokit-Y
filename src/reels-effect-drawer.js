@@ -2304,6 +2304,10 @@
                         capcut_07_voice_wave_bar: 0.46,
                         capcut_04_split3_assemble: 0.32,
                         capcut_10_whip_swirl_zoom: 0.22,
+                        capcut_11_bw_rise_2027_odometer: 0.56,
+                        capcut_12_bw_to_color_rise: 0.52,
+                        capcut_13_bw_to_color_bloom: 0.42,
+                        capcut_14_cinema_slit_peel: 0.22,
                     };
                     const sampleT = capcutSnapFrac[id]
                         ? dur * capcutSnapFrac[id]

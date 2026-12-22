@@ -237,6 +237,38 @@
             '#FDE047', '#FFFFFF', 1.35, 'impact_whip_whoosh',
             '', '', '',
         ],
+        [
+            'capcut_11_bw_rise_2027_odometer',
+            '🎬 2026→2027 黑白升彩扫幕+滚轮翻页 (IG同款)',
+            'IG爆款跨年开场：实拍画面黑白自下而上水平扫幕唤醒彩色，同步 365/365 GOODBYE 2026 滚轮翻页为 001/365 WELCOME 2027',
+            'bw_rise_2027_odometer',
+            '#0B0F17', '#FFFFFF', 4.5, 'warm_piano_strings_atonement',
+            '', '', '',
+        ],
+        [
+            'capcut_12_bw_to_color_rise',
+            '🎨 黑白升彩 · 底部上推扫幕变色 (纯画面无字)',
+            '纯画面零文字变色开场：实拍画面先呈高级电影黑白，水平扫幕线自下而上平滑推进恢复鲜艳真彩，百搭所有视频',
+            'bw_to_color_rise',
+            '#111827', '#38BDF8', 3.2, 'prism_glass_shimmer',
+            '', '', '',
+        ],
+        [
+            'capcut_13_bw_to_color_bloom',
+            '🎨 黑白渐彩 · 全屏柔和复苏 (纯画面无字)',
+            '纯画面零文字渐彩开场：整屏由高对比黑白柔和渐变为鲜艳彩色，高级电影感氛围拉满',
+            'bw_to_color_bloom',
+            '#0F172A', '#FDE68A', 2.8, 'warm_piano_strings_atonement',
+            '', '', '',
+        ],
+        [
+            'capcut_14_cinema_slit_peel',
+            '🎬 电影细缝双开 · 上下黑幕丝滑展开 (IG同款)',
+            'IG极简大片开场：纯黑画幅先露出一道居中细缝预览正文，随后上下黑幕向两侧丝滑拉开至全屏',
+            'cinema_slit_peel',
+            '#000000', '#FFFFFF', 3.4, 'warm_piano_strings_atonement',
+            '', '', '',
+        ],
     ];
 
     const CAPCUT_PRO_INTRO_PRESETS = {};
@@ -278,8 +310,218 @@
         };
     }
 
+    function _drawTrackedText(ctx, text, x, y, tracking, align = 'left') {
+        const str = String(text || '');
+        if (!str) return 0;
+        const chars = Array.from(str);
+        if (!tracking || chars.length <= 1 || typeof ctx.measureText !== 'function') {
+            ctx.textAlign = align;
+            ctx.fillText(str, x, y);
+            return typeof ctx.measureText === 'function' ? ctx.measureText(str).width : chars.length * 16;
+        }
+        const widths = chars.map(ch => ctx.measureText(ch).width);
+        const totalW = widths.reduce((a, b) => a + b, 0) + tracking * (chars.length - 1);
+        let cursorX = align === 'center' ? (x - totalW * 0.5) : (align === 'right' ? (x - totalW) : x);
+        ctx.textAlign = 'left';
+        for (let i = 0; i < chars.length; i++) {
+            ctx.fillText(chars[i], cursorX, y);
+            cursorX += widths[i] + tracking;
+        }
+        return totalW;
+    }
+
+    /**
+     * Exact IG DhF_5mpNcrU 2026 -> 2027 odometer graphic:
+     *   365/365 GOODBYE   ->  001/365 WELCOME
+     *        2 0 2 [6->7]
+     *   [THANK YOU FOR EVERYTHING] -> THE STORY CONTINUES
+     */
+    function _draw2026To2027OdometerGraphic(ctx, cx, cy, scalePx, p, opts = {}) {
+        const u = Math.max(0.15, scalePx / 1080);
+        // Roll starts gently from start (0.04) and locks cleanly into 2027 around p=0.72
+        const rollP = easeInOutCubic(seg(p, 0.04, 0.72));
+        // Clean sequential fade-out then fade-in (zero ghost text overlap at midpoint!)
+        const oldCopyAlpha = 1 - easeInOutCubic(seg(p, 0.65, 0.72));
+        const newCopyAlpha = easeInOutCubic(seg(p, 0.73, 0.81));
+
+        const fromYear = String(opts.fromYear || '2026').trim() || '2026';
+        const toYear = String(opts.toYear || '2027').trim() || '2027';
+        let sharedPrefix = '202';
+        let oldDigit = '6';
+        let newDigit = '7';
+        if (fromYear.length === toYear.length && fromYear.length >= 2) {
+            let k = 0;
+            while (k < fromYear.length - 1 && fromYear[k] === toYear[k]) k++;
+            sharedPrefix = fromYear.slice(0, k) || '202';
+            oldDigit = fromYear.slice(k) || '6';
+            newDigit = toYear.slice(k) || '7';
+        }
+
+        const customTop = String(opts.topText || '').trim();
+        const customBot = String(opts.bottomText || '').trim();
+        const topBefore = customTop || '365/365   GOODBYE';
+        const topAfter = customTop || '001/365   WELCOME';
+        const botBefore = customBot || 'THANK YOU FOR EVERYTHING';
+        const botAfter = customBot || 'THE STORY CONTINUES';
+
+        const digitSize = 228 * u;
+        const digitScaleX = 0.82;
+        const digitScaleY = 1.08;
+        const topFontSize = 36 * u;
+        const botBeforeSize = 18 * u;
+        const botAfterSize = 26 * u;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        // Measure 202 and rolling digit in condensed space so alignment matches IG frame 1:1
+        ctx.font = `900 ${digitSize}px "Impact","Oswald","Arial Narrow","Arial Black",sans-serif`;
+        const prefixRawW = (typeof ctx.measureText === 'function' ? ctx.measureText(sharedPrefix).width : sharedPrefix.length * digitSize * 0.56);
+        const digitRawW = (typeof ctx.measureText === 'function' ? Math.max(ctx.measureText(oldDigit).width, ctx.measureText(newDigit).width) : digitSize * 0.56);
+        const prefixW = prefixRawW * digitScaleX;
+        const digitW = digitRawW * digitScaleX;
+        const digitGap = 10 * u;
+        const totalW = prefixW + digitGap + digitW;
+        const leftX = -totalW * 0.5;
+        const digitCenterX = leftX + prefixW + digitGap + digitW * 0.5;
+        const digitBaselineY = 0;
+        const rollStepY = digitSize * digitScaleY * 0.94;
+
+        // 1. Top Caption: "365/365  G O O D B Y E" -> "001/365  W E L C O M E"
+        const topY = -digitSize * digitScaleY * 0.58;
+        const drawTopCaption = (label, alpha) => {
+            if (alpha <= 0.01) return;
+            ctx.save();
+            ctx.globalAlpha = (ctx.globalAlpha ?? 1) * clamp01(alpha);
+            ctx.translate(leftX + 4 * u, topY);
+            ctx.scale(0.84, 1.05);
+            ctx.font = `800 ${topFontSize}px "Oswald","Impact","Arial Narrow","Montserrat",sans-serif`;
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+            ctx.shadowBlur = 10 * u;
+            ctx.shadowOffsetY = 2 * u;
+            const parts = label.split(/\s{2,}/);
+            if (parts.length >= 2) {
+                const w1 = _drawTrackedText(ctx, parts[0], 0, 0, 1.5 * u, 'left');
+                _drawTrackedText(ctx, parts.slice(1).join(' '), w1 + 26 * u, 0, 7.5 * u, 'left');
+            } else {
+                _drawTrackedText(ctx, label, 0, 0, 4 * u, 'left');
+            }
+            ctx.restore();
+        };
+        drawTopCaption(topBefore, oldCopyAlpha);
+        drawTopCaption(topAfter, newCopyAlpha);
+
+        // 2. Giant Condensed White Prefix ("202")
+        ctx.save();
+        ctx.translate(leftX, digitBaselineY);
+        ctx.scale(digitScaleX, digitScaleY);
+        ctx.font = `900 ${digitSize}px "Impact","Oswald","Arial Narrow","Arial Black",sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.30)';
+        ctx.shadowBlur = 14 * u;
+        ctx.shadowOffsetY = 4 * u;
+        ctx.fillText(sharedPrefix, 0, 0);
+        ctx.restore();
+
+        // 3. Rolling Old Digit ("6" in obsidian matte black rising upward & fading out)
+        const oldAlpha = clamp01(1 - seg(p, 0.52, 0.78));
+        if (oldAlpha > 0.01) {
+            const oldY = digitBaselineY - rollP * rollStepY;
+            ctx.save();
+            ctx.globalAlpha = (ctx.globalAlpha ?? 1) * oldAlpha;
+            ctx.translate(digitCenterX, oldY);
+            ctx.scale(digitScaleX, digitScaleY);
+            ctx.font = `900 ${digitSize}px "Impact","Oswald","Arial Narrow","Arial Black",sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#070709';
+            ctx.fillText(oldDigit, 0, 0);
+            ctx.restore();
+        }
+
+        // 4. Rolling New Digit ("7" in pure white gliding up from directly beneath "6" into alignment!)
+        const newY = digitBaselineY + (1 - rollP) * rollStepY;
+        ctx.save();
+        ctx.translate(digitCenterX, newY);
+        ctx.scale(digitScaleX, digitScaleY);
+        ctx.font = `900 ${digitSize}px "Impact","Oswald","Arial Narrow","Arial Black",sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
+        ctx.shadowBlur = 14 * u;
+        ctx.shadowOffsetY = 4 * u;
+        ctx.fillText(newDigit, 0, 0);
+        ctx.restore();
+
+        // 5. Bottom Caption: Dark charcoal bar "THANK YOU FOR EVERYTHING" -> clean pure white "THE STORY CONTINUES"
+        const botY = digitSize * digitScaleY * 0.56;
+        if (oldCopyAlpha > 0.01) {
+            const barW = Math.max(prefixW * 0.98, 220 * u);
+            const barH = 30 * u;
+            const barX = leftX + (prefixW - barW) * 0.5;
+            ctx.save();
+            ctx.globalAlpha = (ctx.globalAlpha ?? 1) * clamp01(oldCopyAlpha);
+            ctx.fillStyle = 'rgba(14, 18, 24, 0.86)';
+            ctx.fillRect(barX, botY - barH * 0.5, barW, barH);
+            ctx.font = `700 ${botBeforeSize}px "Montserrat","Segoe UI","Arial",sans-serif`;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+            ctx.textBaseline = 'middle';
+            _drawTrackedText(ctx, botBefore, barX + barW * 0.5, botY + 0.5 * u, 1.4 * u, 'center');
+            ctx.restore();
+        }
+        if (newCopyAlpha > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = (ctx.globalAlpha ?? 1) * clamp01(newCopyAlpha);
+            ctx.font = `700 ${botAfterSize}px "Montserrat","Segoe UI","Arial",sans-serif`;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+            ctx.shadowBlur = 10 * u;
+            ctx.shadowOffsetY = 2 * u;
+            _drawTrackedText(ctx, botAfter, leftX + 4 * u, botY + 2 * u, 2.0 * u, 'left');
+            ctx.restore();
+        }
+
+        ctx.restore();
+    }
+
+    function _drawBwToColorVerticalWipe(ctx, W, H, wipeP, masterAlpha) {
+        const wipeY = H * (1 - clamp01(wipeP));
+        if (wipeY <= 0.5) return wipeY;
+        const snap = _captureLiveFrame(ctx, W, H);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, W, wipeY);
+        ctx.clip();
+        if (snap) {
+            _setSafeFilter(ctx, 'grayscale(100%) contrast(1.06) brightness(0.92)');
+            ctx.drawImage(snap.canvas, 0, 0, snap.srcW, snap.srcH, 0, 0, W, H);
+            _setSafeFilter(ctx, 'none');
+        } else {
+            // Headless / mock canvas fallback
+            ctx.fillStyle = `rgba(18, 22, 28, ${(0.52 * masterAlpha).toFixed(3)})`;
+            ctx.fillRect(0, 0, W, wipeY);
+        }
+        ctx.restore();
+
+        // Subtle crisp optical transition hairline while sweeping across the frame
+        if (wipeP > 0.01 && wipeP < 0.99) {
+            ctx.save();
+            ctx.globalAlpha = masterAlpha * 0.24 * Math.sin(clamp01(wipeP) * Math.PI);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, wipeY - 1, W, 2);
+            ctx.restore();
+        }
+        return wipeY;
+    }
+
     // ═══════════════════════════════════════════════════════════════════════
-    // 10 款剪映风爆款开场实时渲染引擎 (drawCapcutProIntroOverlay)
+    // 14 款剪映 & IG 爆款开场实时渲染引擎 (drawCapcutProIntroOverlay)
     // ═══════════════════════════════════════════════════════════════════════
     function drawCapcutProIntroOverlay(ctx, ov, currentTime, start, end, dur, rawElapsed, isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW, canvasH) {
         if (!ctx || !ov) return;
@@ -301,6 +543,10 @@
             knockout_zoom_through: 0.28,
             volumetric_sunbeam: 0.46,
             whip_swirl_zoom: 0.24,
+            bw_rise_2027_odometer: 0.56,
+            bw_to_color_rise: 0.52,
+            bw_to_color_bloom: 0.42,
+            cinema_slit_peel: 0.22,
         };
         const p = isSnapshotPausedAtZero
             ? (heroSnapP[variant] ?? 0.36)
@@ -1273,6 +1519,134 @@
                 break;
             }
 
+            // ───────────────────────────────────────────────────────────────
+            // 11. 🎬 2026→2027 黑白升彩扫幕 + 滚轮翻页 (IG DhF_5mpNcrU 同款)
+            // ───────────────────────────────────────────────────────────────
+            case 'bw_rise_2027_odometer': {
+                const wipeP = easeInOutCubic(seg(p, 0.04, 0.74));
+                _drawBwToColorVerticalWipe(ctx, W, H, wipeP, masterAlpha);
+
+                // Gentle fade-out ONLY at the very end of the intro (0.90..1.0) so 2027 holds proudly first
+                const textFadeOut = isSnapshotPausedAtZero ? 1 : (1 - seg(p, 0.90, 1.0));
+                if (textFadeOut > 0.01) {
+                    ctx.save();
+                    ctx.globalAlpha = masterAlpha * textFadeOut;
+                    const customTop = String(ov.intro_top_text || '').trim();
+                    const customBot = String(ov.intro_bottom_text || '').trim();
+                    const customCenter = String(ov.intro_center_text || '').trim();
+                    let fromY = '2026';
+                    let toY = '2027';
+                    const pairM = customCenter.match(/(\d{4})\s*(?:->|→|-|\/)\s*(\d{4})/);
+                    if (pairM) {
+                        fromY = pairM[1];
+                        toY = pairM[2];
+                    }
+                    _draw2026To2027OdometerGraphic(ctx, W * 0.5, H * 0.265, Math.min(W, H * 0.72), p, {
+                        fromYear: fromY,
+                        toYear: toY,
+                        topText: customTop,
+                        bottomText: customBot,
+                    });
+                    ctx.restore();
+                }
+                break;
+            }
+
+            // ───────────────────────────────────────────────────────────────
+            // 12. 🎨 黑白升彩 · 底部上推扫幕变色 (纯画面无字)
+            // ───────────────────────────────────────────────────────────────
+            case 'bw_to_color_rise': {
+                const wipeP = easeInOutCubic(seg(p, 0.04, 0.94));
+                _drawBwToColorVerticalWipe(ctx, W, H, wipeP, masterAlpha);
+                break;
+            }
+
+            // ───────────────────────────────────────────────────────────────
+            // 13. 🎨 黑白渐彩 · 全屏柔和复苏 (纯画面无字)
+            // ───────────────────────────────────────────────────────────────
+            case 'bw_to_color_bloom': {
+                const colorP = easeInOutCubic(seg(p, 0.06, 0.94));
+                const grayPct = Math.max(0, (1 - colorP) * 100);
+                if (grayPct > 0.4) {
+                    const snap = _captureLiveFrame(ctx, W, H);
+                    ctx.save();
+                    if (snap) {
+                        const ctr = (1 + (1 - colorP) * 0.07).toFixed(3);
+                        const brt = (1 - (1 - colorP) * 0.07).toFixed(3);
+                        _setSafeFilter(ctx, `grayscale(${grayPct.toFixed(1)}%) contrast(${ctr}) brightness(${brt})`);
+                        ctx.drawImage(snap.canvas, 0, 0, snap.srcW, snap.srcH, 0, 0, W, H);
+                        _setSafeFilter(ctx, 'none');
+                    } else if (typeof ctx.createRadialGradient === 'function') {
+                        const rEnd = Math.max(W, H) * (0.45 + colorP * 0.65);
+                        const g = ctx.createRadialGradient(W * 0.5, H * 0.5, 0, W * 0.5, H * 0.5, rEnd);
+                        g.addColorStop(0, `rgba(18, 22, 28, ${(0.35 * (1 - colorP) * masterAlpha).toFixed(3)})`);
+                        g.addColorStop(1, `rgba(12, 16, 22, ${(0.62 * (1 - colorP) * masterAlpha).toFixed(3)})`);
+                        ctx.fillStyle = g;
+                        ctx.fillRect(0, 0, W, H);
+                    }
+                    ctx.restore();
+                }
+                // Subtle warm optical breath as full color awakens
+                const warmBreath = Math.sin(colorP * Math.PI) * 0.14;
+                if (warmBreath > 0.005 && typeof ctx.createRadialGradient === 'function') {
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'screen';
+                    const wg = ctx.createRadialGradient(W * 0.5, H * 0.42, 0, W * 0.5, H * 0.42, H * (0.38 + colorP * 0.32));
+                    wg.addColorStop(0, `rgba(255, 248, 225, ${(warmBreath * masterAlpha).toFixed(3)})`);
+                    wg.addColorStop(1, 'rgba(255, 248, 225, 0)');
+                    ctx.fillStyle = wg;
+                    ctx.fillRect(0, 0, W, H);
+                    ctx.restore();
+                }
+                break;
+            }
+
+            // ───────────────────────────────────────────────────────────────
+            // 14. 🎬 电影细缝双开 · 上下黑幕丝滑展开 (IG DhEdbVLxYSm 同款)
+            // ───────────────────────────────────────────────────────────────
+            case 'cinema_slit_peel': {
+                // Starts with an ultra-cinematic 3.6% horizontal center slit at p=0 and peels smoothly to full 100% open at p=1
+                const openP = easeInOutCubic(seg(p, 0.0, 0.96));
+                const slitHalfH = lerp(H * 0.018, H * 0.505, openP);
+                const topBarH = Math.max(0, H * 0.5 - slitHalfH);
+                const botBarY = Math.min(H, H * 0.5 + slitHalfH);
+                const botBarH = Math.max(0, H - botBarY);
+
+                if (topBarH > 0.5 || botBarH > 0.5) {
+                    ctx.save();
+                    ctx.globalAlpha = masterAlpha;
+                    ctx.fillStyle = '#000000';
+                    if (topBarH > 0.5) ctx.fillRect(0, 0, W, topBarH);
+                    if (botBarH > 0.5) ctx.fillRect(0, botBarY, W, botBarH);
+                    // Subtle filmic feather edge (2px) so bars glide like real cinema matte without jagged aliasing
+                    if (openP > 0.01 && openP < 0.98) {
+                        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+                        ctx.fillRect(0, topBarH, W, 2);
+                        ctx.fillRect(0, botBarY - 2, W, 2);
+                    }
+                    ctx.restore();
+                }
+
+                // Optional editorial serif title ONLY if user explicitly sets intro_center_text
+                const optCenter = String(ov.intro_center_text || '').trim();
+                if (optCenter) {
+                    const txtAlpha = clamp01(seg(p, 0.0, 0.14)) * (isSnapshotPausedAtZero ? 1 : (1 - seg(p, 0.84, 1.0)));
+                    if (txtAlpha > 0.01) {
+                        ctx.save();
+                        ctx.globalAlpha = masterAlpha * txtAlpha;
+                        ctx.font = `500 ${Math.round(44 * u)}px "Georgia","Times New Roman","Playfair Display",serif`;
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+                        ctx.shadowBlur = 12 * u;
+                        ctx.fillText(optCenter, W * 0.5, H * 0.49);
+                        ctx.restore();
+                    }
+                }
+                break;
+            }
+
             default:
                 break;
         }
@@ -1283,5 +1657,6 @@
     return {
         CAPCUT_PRO_INTRO_PRESETS,
         drawCapcutProIntroOverlay,
+        draw2026To2027OdometerGraphic: _draw2026To2027OdometerGraphic,
     };
 });

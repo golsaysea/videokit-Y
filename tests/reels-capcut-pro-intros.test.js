@@ -93,14 +93,14 @@ function makeSandbox() {
     return sb;
 }
 
-test('All 10 CapCut Pro intros register in INTRO_COUNTDOWN_PRESETS and pair to valid bundled CC0 audio tracks', () => {
+test('All 14 CapCut & IG Pro intros register in INTRO_COUNTDOWN_PRESETS and pair to valid bundled CC0 audio tracks', () => {
     const sb = makeSandbox();
     const mod = sb.ReelsCapcutProIntros;
     const RO = sb.ReelsOverlay;
     const RIA = sb.ReelsIntroAudio || require('../src/reels-intro-audio.js');
 
     const ids = Object.keys(mod.CAPCUT_PRO_INTRO_PRESETS);
-    assert.equal(ids.length, 10);
+    assert.equal(ids.length, 14);
 
     for (const id of ids) {
         const preset = RO.INTRO_COUNTDOWN_PRESETS[id];
@@ -160,4 +160,33 @@ test('CapCut Pro intros are wired into index.html, package.json, drawer, panel, 
     }
     const mainJs = fs.readFileSync(path.join(ROOT, 'electron/main.js'), 'utf8');
     assert.equal((mainJs.match(/reels-capcut-pro-intros\.js/g) || []).length, 2, 'electron/main.js must load CapCut Pro intros in both worker arrays');
+});
+
+test('Standalone IG 2026->2027 odometer date sticker (story_nye_2026_2027_odometer) registers and renders cleanly', () => {
+    const sb = {
+        console: { log() {}, warn() {}, error() {} },
+        Math, Number, String, Boolean, Array, Object, Set, Map, Date, RegExp, JSON,
+        window: {},
+    };
+    sb.window = sb;
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/reels-story-stickers.js'), 'utf8'), sb);
+    const spec = sb.STORY_ANIM_STICKER_MAP['story_nye_2026_2027_odometer'];
+    assert.ok(spec, 'Missing story_nye_2026_2027_odometer in STORY_ANIM_STICKER_MAP');
+    assert.equal(spec.supportsFromTo, true);
+    assert.equal(spec.alsoInNye2027, true);
+
+    for (const opts of [
+        { thumbnail: true, time: 0 },
+        { time: 0.2 },
+        { time: 1.8 },
+        { time: 3.6 },
+        { time: 2.0, from: '2025', to: '2026' },
+    ]) {
+        const ctx = makeRecordingCtx();
+        const drawn = sb.drawStoryAnimatedSticker(ctx, 'story_nye_2026_2027_odometer', opts.time, opts);
+        assert.equal(drawn, true);
+        assert.equal(ctx.saveDepth, 0, `Unbalanced save/restore for ${JSON.stringify(opts)}`);
+        assert.equal(ctx.nans.length, 0, `NaN produced for ${JSON.stringify(opts)}`);
+        assert.ok(ctx.ops.length > 8, `Too few draw ops for ${JSON.stringify(opts)}`);
+    }
 });
