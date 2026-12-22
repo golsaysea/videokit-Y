@@ -569,24 +569,24 @@
             presetDescriptions.push('小图标每页随机');
         }
 
+        const _detectHookSeries = (txt) => (
+            /萌宠|红雀|小羊|兔子|金毛|小猫|小狗/.test(txt) ? '01_2027跨年萌宠与红雀'
+            : (/天使|守护|救人|感动|爸爸/.test(txt) ? '02_天使守护与感动救人'
+            : (/圣诞|烟花|教堂|雪人|跨年/.test(txt) ? '03_圣诞奇观与2027烟花'
+            : (/美食|治愈|生活/.test(txt) ? '04_治愈美食与生活氛围'
+            : (/原住民|变身|转身|跳舞|热舞|民族|人物/.test(txt) ? '06_人物变身与热舞开场'
+            : (/精选|日常/.test(txt) ? '05_每日精选钩子合集' : 'ALL')))))
+        );
         if (/不要钩子|无钩子|清空钩子|去掉钩子|不加钩子/.test(raw)) {
             presetOverrides.hookMode = 'clear';
             presetDescriptions.push('清空前置钩子视频');
         } else if (/(?:每页|标签页|同页统一).*(?:钩子|hook)|(?:钩子|hook).*(?:每页|标签页)随机/i.test(raw)) {
             presetOverrides.hookMode = 'random_per_tab';
-            presetOverrides.hookSeries = /萌宠|红雀|小羊|兔子/.test(raw) ? '01_2027跨年萌宠与红雀'
-                : (/天使|守护|救人/.test(raw) ? '02_天使守护与感动救人'
-                : (/圣诞|烟花/.test(raw) ? '03_圣诞奇观与2027烟花'
-                : (/美食|治愈|生活/.test(raw) ? '04_治愈美食与生活氛围'
-                : (/精选|日常/.test(raw) ? '05_每日精选钩子合集' : 'ALL'))));
+            presetOverrides.hookSeries = _detectHookSeries(raw);
             presetDescriptions.push(`前置钩子每标签页随机${presetOverrides.hookSeries !== 'ALL' ? `(${presetOverrides.hookSeries})` : ''}`);
         } else if (/(?:钩子|hook).*(?:随机|轮换|不重样|加上|加个|配|自动)|(?:随机|轮换|每行|每条).*(?:钩子|hook)|全部随机|全随机/i.test(raw)) {
             presetOverrides.hookMode = 'random_per_row';
-            presetOverrides.hookSeries = /萌宠|红雀|小羊|兔子/.test(raw) ? '01_2027跨年萌宠与红雀'
-                : (/天使|守护|救人/.test(raw) ? '02_天使守护与感动救人'
-                : (/圣诞|烟花/.test(raw) ? '03_圣诞奇观与2027烟花'
-                : (/美食|治愈|生活/.test(raw) ? '04_治愈美食与生活氛围'
-                : (/精选|日常/.test(raw) ? '05_每日精选钩子合集' : 'ALL'))));
+            presetOverrides.hookSeries = _detectHookSeries(raw);
             presetDescriptions.push(`前置钩子每行随机不重样${presetOverrides.hookSeries !== 'ALL' ? `(${presetOverrides.hookSeries})` : ''}`);
         }
 

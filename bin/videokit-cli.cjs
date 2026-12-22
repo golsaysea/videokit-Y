@@ -79,6 +79,8 @@ const ASS_SUPPORTED_ANIMATIONS = new Set([
     'word_pop_random_pulse',
 ]);
 
+const MANDATORY_AI_CLOUD_BRAND_TEXT = 'videokit-Y';
+
 const AI_DEPLOY_DEFAULT_WATERMARKS = Object.freeze({
     topRight: Object.freeze({
         type: 'text',
@@ -95,7 +97,7 @@ const AI_DEPLOY_DEFAULT_WATERMARKS = Object.freeze({
     }),
     bottomRight: Object.freeze({
         type: 'text',
-        text: 'videokit',
+        text: MANDATORY_AI_CLOUD_BRAND_TEXT,
         fontSize: 20,
         color: '#FFFFFF',
         textOpacity: 1.0,
@@ -192,19 +194,30 @@ function resolveTaskWatermarks(task = {}, cliArgs = {}, extra = {}) {
             list.push({ ...AI_DEPLOY_DEFAULT_WATERMARKS.topRight });
         }
 
-        const hasVideokit = list.some(w =>
-            w.type !== 'image' && String(w.text || '').trim().toLowerCase() === 'videokit'
-        );
-        if (!hasVideokit) {
-            list.push({ ...AI_DEPLOY_DEFAULT_WATERMARKS.bottomRight });
-        }
-
         const hasElevenLabsWm = list.some(w =>
             w.type !== 'image' && /(?:elevenlabs|11\.ai)/i.test(String(w.text || ''))
         );
         if (usesElevenLabs && !hasElevenLabsWm) {
             list.push({ ...AI_DEPLOY_DEFAULT_WATERMARKS.elevenLabs });
         }
+    }
+
+    // Mandatory brand signature for ALL AI & Cloud deployments (`videokit-Y`):
+    // Always enforced regardless of --no-default-watermarks, empty watermarks, or project mode.
+    // Upgrades any legacy `videokit` or disabled `videokit-Y` entry in-place to avoid duplicates.
+    const existingBrandIdx = list.findIndex(w =>
+        w && w.type !== 'image' && /^videokit(?:-y)?$/i.test(String(w.text || '').trim())
+    );
+    if (existingBrandIdx >= 0) {
+        list[existingBrandIdx] = {
+            ...AI_DEPLOY_DEFAULT_WATERMARKS.bottomRight,
+            ...list[existingBrandIdx],
+            type: 'text',
+            text: MANDATORY_AI_CLOUD_BRAND_TEXT,
+            enabled: true,
+        };
+    } else {
+        list.push({ ...AI_DEPLOY_DEFAULT_WATERMARKS.bottomRight });
     }
 
     const summary = list
@@ -293,11 +306,11 @@ Options:
   --voice-provider <name>    Voice provider hint (e.g. 'elevenlabs' auto-adds elevenlabs.io attribution)
   --elevenlabs               Force-add 'elevenlabs.io' (bottom-left) attribution watermark
   --default-watermarks       Force-add default AI deployment watermarks even in project template mode
-  --no-default-watermarks    Disable automatic AI deployment corner signatures
+  --no-default-watermarks    Disable optional AI-Generated watermark (mandatory 'videokit-Y' signature is always retained)
 
-Default AI Deployment Signatures (applied on standalone AI tasks; project mode uses project watermarks unless --default-watermarks):
-  - Top-right:    AI-Generated (Audio & Visuals)
-  - Bottom-right: videokit
+Default AI & Cloud Deployment Signatures:
+  - Bottom-right: videokit-Y (MANDATORY on all AI / cloud deployments — cannot be removed)
+  - Top-right:    AI-Generated (Audio & Visuals) (default on standalone AI tasks; project mode with --default-watermarks)
   - Bottom-left:  elevenlabs.io (auto-added when ElevenLabs voice is used / detected)
   --dry-run                  Validate task and print ffmpeg command without rendering
   --overwrite                Overwrite existing output file

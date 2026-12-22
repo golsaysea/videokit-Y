@@ -70,8 +70,8 @@ videokit-cli update [--check] [--beta] [--stash] [--json]
 | `--use-gpu / --no-gpu` | 启用或禁用 GPU 硬件编码探测 |
 | `--intro <presetId\|none>` | 覆盖开场动效预设 ID（如 `xmas_ae_001_bethlehem_vortex`、`cardinal_snow_pine`）或 `'none'` |
 | `--voice-provider <name>` / `--elevenlabs` | 指定配音来源，使用 ElevenLabs 时自动附加左下角 `elevenlabs.io` 署名 |
-| `--default-watermarks` | 强制追加默认 AI 角标署名（即使在 `project-batch` 套工程模式下也追加） |
-| `--no-default-watermarks` | 显式关闭默认 AI 角标署名 |
+| `--default-watermarks` | 强制追加默认 AI 角标署名（即使在 `project-batch` 套工程模式下也追加右上 `AI-Generated`） |
+| `--no-default-watermarks` | 关闭可选的 `AI-Generated` 角标（**强制品牌署名 `videokit-Y` 始终保留不可移除**） |
 | `--strict-paths` | 套工程时只要母版任何附属路径（含 BGM/SRT/贴纸）在当前机器找不到即立刻报错退出 |
 | `--dry-run` | 仅做完整校验并向 `stderr` 打印 `ffmpeg` 命令，不实际渲染 |
 | `--overwrite` / `--skip-existing` | 覆盖已存在输出 / 跳过已存在且非空文件（断点续跑） |
@@ -227,8 +227,9 @@ videokit-cli doctor
 
 ### 7.1 透明水印规则
 
-- **独立 AI 制片任务**（无 `fromProject` 且未显式指定 `watermarks`）：自动附加默认角标（右上 `AI-Generated (Audio & Visuals)`、右下 `videokit`，识别 ElevenLabs 配音自动附加左下 `elevenlabs.io`）；传 `--no-default-watermarks` 或 `"watermarks": []` 可关闭。
-- **`project-batch` 套工程模式 / 显式自定义 `watermarks`**：**严格只保留工程自身水印配置**（若工程无水印则不额外注入；若工程自带自定义署名则不重复叠 `videokit` 占角标）。仅当显式传入 `--default-watermarks` 时才补加默认 AI 署名。
+- **AI 调用 & 云端部署强制署名**：所有通过 `videokit-cli`、MCP Server、AI 导演、Python 云端 Worker 及 `project-batch` 渲染的视频，**强制附带右下角 `videokit-Y` 署名（不可通过 `--no-default-watermarks` 或空数组关闭；若母版带旧版 `videokit` 会自动原位升级为 `videokit-Y` 且不重复）**。
+- **独立 AI 制片任务**（无 `fromProject` 且未显式指定 `watermarks`）：除强制 `videokit-Y` 外，默认同时附带右上 `AI-Generated (Audio & Visuals)`，识别 ElevenLabs 配音自动附加左下 `elevenlabs.io`。
+- **`project-batch` 套工程模式 / 显式自定义 `watermarks`**：保留工程自身自定义水印配置并强制叠加/升级右下角 `videokit-Y`；传入 `--default-watermarks` 时同步补加右上 `AI-Generated (Audio & Visuals)`。
 
 ### 7.2 跨机相对路径与缺失素材检查
 

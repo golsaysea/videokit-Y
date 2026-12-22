@@ -476,7 +476,7 @@
                                    ${qa.autoFixed > 0 ? `<span class="vk-aidir-pill" style="background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;">🛡️ 亮景防撞色/时长自愈 ${qa.autoFixed} 条</span>` : ''}
                                    <span style="color:#94a3b8;">质检均分 <b>${qa.avgScore}</b> · 已勾选 <b>${selectedCount}</b> 条准备交付</span>`
                                 : '<span>👆 选择素材目录后点击「🎬 生成方案并出预览墙」，3 秒即可在下方一屏审阅 20 套差异化祷告词与真实 9:16 视觉效果</span>'}
-                            <span class="vk-aidir-pill" style="background:rgba(245,158,11,0.14);border:1px solid rgba(251,191,36,0.42);color:#fde68a;" title="AI 部署导出与交付工程默认附带小署名，使用 ElevenLabs 配音时自动加注 elevenlabs.io">🏷️ 默认署名: 右上 AI-Generated (Audio &amp; Visuals) · 右下 videokit${_aidState.voiceProvider === 'elevenlabs' ? ' · 左下 elevenlabs.io' : '（ElevenLabs自动加 elevenlabs.io）'}</span>
+                            <span class="vk-aidir-pill" style="background:rgba(245,158,11,0.14);border:1px solid rgba(251,191,36,0.42);color:#fde68a;" title="AI 调用与云端部署强制附带右下角 videokit-Y 署名，并默认附带右上角 AI-Generated (Audio & Visuals)，使用 ElevenLabs 配音时自动加注 elevenlabs.io">🏷️ 强制署名: 右下 videokit-Y · 右上 AI-Generated (Audio &amp; Visuals)${_aidState.voiceProvider === 'elevenlabs' ? ' · 左下 elevenlabs.io' : '（ElevenLabs自动加 elevenlabs.io）'}</span>
                         </div>
                         ${_aidState.tasks.length > 0 ? `
                             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -1658,7 +1658,7 @@
                             <span style="font-size:21px;">🔌</span>
                             <div>
                                 <div style="font-size:15px;font-weight:800;color:#e0f2fe;">VideoKit MCP & ChatGPT 全平台连通中心</div>
-                                <div style="font-size:11px;color:#94a3b8;">让 Antigravity、ChatGPT / Custom GPT、Claude Desktop 与 Cursor 直接读写 102+ 钩子库、一键随机表格钩子并批量做片</div>
+                                <div style="font-size:11px;color:#94a3b8;">让 Antigravity、ChatGPT / Custom GPT、Claude Desktop 与 Cursor 直接读写 150+ 钩子库、一键随机表格钩子并批量做片（AI/云端强制署名 videokit-Y）</div>
                             </div>
                         </div>
                         <button type="button" id="vkmcp-close" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);color:#cbd5e1;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:15px;">✕</button>

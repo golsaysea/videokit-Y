@@ -161,7 +161,7 @@ const MCP_TOOLS = [
     },
     {
         name: 'videokit_create_prayer_batch',
-        description: '一键制作 N 套（如 20 套）不重样祷告视频工程：支持 AI 助手直接传入编写好的差异化 customPrayers，或调用内置多模态看图写词；自动按画面明暗分配不撞色样式、轮换北美音色合成配音、执行 5 项自动质检，并自动推送到桌面端 VideoKit「🗂️ 工程项目 -> 🤖 AI助手交片待审」供用户预览墙审片。【默认署名】自动附带右上角「AI-Generated (Audio & Visuals)」+ 右下角「videokit」；使用 ElevenLabs 声音时自动附带左下角「elevenlabs.io」。',
+        description: '一键制作 N 套（如 20 套）不重样祷告视频工程：支持 AI 助手直接传入编写好的差异化 customPrayers，或调用内置多模态看图写词；自动按画面明暗分配不撞色样式、轮换北美音色合成配音、执行 5 项自动质检，并自动推送到桌面端 VideoKit「🗂️ 工程项目 -> 🤖 AI助手交片待审」供用户预览墙审片。【强制署名】AI 调用与云端部署强制附带右下角「videokit-Y」（不可移除），默认同步附带右上角「AI-Generated (Audio & Visuals)」；使用 ElevenLabs 声音时自动附带左下角「elevenlabs.io」。',
         inputSchema: {
             type: 'object',
             properties: {
@@ -260,7 +260,7 @@ const MCP_TOOLS = [
     },
     {
         name: 'videokit_render_batch',
-        description: '将审核通过的工程（liveProjectId）按工程自身画幅（9:16 1080x1920 / 16:9 1920x1080 / 1:1 1080x1080 / 4:5 1080x1350）批量渲染导出为 MP4 成片（自动识别 NVIDIA GPU h264_nvenc 或 CPU 加速），并输出可直接回填 Google Sheets 的 CSV 与 JSON 任务清单。【AI部署默认署名】自动附带右上角「AI-Generated (Audio & Visuals)」+ 右下角「videokit」；检测到 ElevenLabs 声音时自动附加左下角「elevenlabs.io」。',
+        description: '将审核通过的工程（liveProjectId）按工程自身画幅（9:16 1080x1920 / 16:9 1920x1080 / 1:1 1080x1080 / 4:5 1080x1350）批量渲染导出为 MP4 成片（自动识别 NVIDIA GPU h264_nvenc 或 CPU 加速），并输出可直接回填 Google Sheets 的 CSV 与 JSON 任务清单。【强制署名】AI 调用与云端部署强制附带右下角「videokit-Y」（不可移除），默认附带右上角「AI-Generated (Audio & Visuals)」；检测到 ElevenLabs 声音时自动附加左下角「elevenlabs.io」。',
         inputSchema: {
             type: 'object',
             properties: {
@@ -273,7 +273,7 @@ const MCP_TOOLS = [
     },
     {
         name: 'videokit_create_multi_set_batch',
-        description: '多套智能拆装批产：指定要制作几套（setCount）以及每套多少个视频（videosPerSet），支持喂入现成音频文件夹（audioFolderPath）或现有工程（sourceLiveProjectId/sourceProjectPath）+ 多套素材目录；若某一套素材数量不足（例如第1套20个、第2套只有10个），第2套会自动循环补齐至20个，并按套同步至桌面端多个独立标签。【默认署名】自动附带右上角「AI-Generated (Audio & Visuals)」+ 右下角「videokit」；含 ElevenLabs 声音自动附带「elevenlabs.io」。',
+        description: '多套智能拆装批产：指定要制作几套（setCount）以及每套多少个视频（videosPerSet），支持喂入现成音频文件夹（audioFolderPath）或现有工程（sourceLiveProjectId/sourceProjectPath）+ 多套素材目录；若某一套素材数量不足（例如第1套20个、第2套只有10个），第2套会自动循环补齐至20个，并按套同步至桌面端多个独立标签。【强制署名】AI 调用与云端部署强制附带右下角「videokit-Y」（不可移除），默认附带右上角「AI-Generated (Audio & Visuals)」；含 ElevenLabs 声音自动附带「elevenlabs.io」。',
         inputSchema: {
             type: 'object',
             properties: {
@@ -350,7 +350,7 @@ const MCP_TOOLS = [
     },
     {
         name: 'videokit_project_batch_render',
-        description: '以下载的「日期贴 / 云端工程 JSON」为母版，结合批量表格 CSV（或素材目录）替换每行视频/音频/SRT/文案/卡片文字并生成标准 CLI 任务，可选直接无头渲染导出 MP4。默认保留母版 T字幕/覆层/滚动字/边框/贴纸/开场/音量设置。',
+        description: '以下载的「日期贴 / 云端工程 JSON」为母版，结合批量表格 CSV（或素材目录）替换每行视频/音频/SRT/文案/卡片文字并生成标准 CLI 任务，可选直接无头渲染导出 MP4。默认保留母版 T字幕/覆层/滚动字/边框/贴纸/开场/音量设置，并强制附带右下角「videokit-Y」云端部署署名。',
         inputSchema: {
             type: 'object',
             properties: {
@@ -372,7 +372,7 @@ const MCP_TOOLS = [
     },
     {
         name: 'videokit_list_hook_videos',
-        description: '读取 VideoKit 本地与云端钩子视频库（含全部 102+ 精选开场钩子视频、系列分组与缩略图状态），供 AI 按系列或关键词挑选，或配合 videokit_assign_hooks_to_batch / 批量建片工具随机分配。',
+        description: '读取 VideoKit 本地与云端钩子视频库（含全部 150+ 精选开场钩子视频、6 大系列分组与缩略图状态），供 AI 按系列或关键词挑选，或配合 videokit_assign_hooks_to_batch / 批量建片工具随机分配。',
         inputSchema: {
             type: 'object',
             properties: {
@@ -434,9 +434,10 @@ function convertDirectorTaskToCliTaskJson(task, outMp4Path, projWatermarks = nul
         audioPath: task.audioPath || '',
         voiceLabel: task._aiDirectorMeta?.voiceLabel || '',
     });
-    const resolvedWatermarks = Array.isArray(projWatermarks) && projWatermarks.length > 0
+    const baseWatermarks = Array.isArray(projWatermarks) && projWatermarks.length > 0
         ? projWatermarks
         : defaultWms;
+    const resolvedWatermarks = aiDirector.ensureMandatoryVideokitYSignature(baseWatermarks);
     const cliTask = {
         id: task.id || task.baseName || '0001',
         width: targetW,
@@ -537,7 +538,7 @@ async function executeMcpTool(name, args = {}) {
                 taskCount: res.taskCount,
                 voiceWarning: res.voiceWarning || undefined,
                 qaSummary: res.qaSummary,
-                watermarkNote: '已自动配置 AI 部署默认署名：右上角「AI-Generated (Audio & Visuals)」+ 右下角「videokit」（若含 ElevenLabs 声音自动附带左下角「elevenlabs.io」）。',
+                watermarkNote: '已强制配置 AI/云端部署署名：右下角「videokit-Y」（强制）+ 右上角「AI-Generated (Audio & Visuals)」（若含 ElevenLabs 声音自动附带左下角「elevenlabs.io」）。',
                 previewNote: '工程已同步至桌面端 VideoKit「🤖 AI制片导演 -> 外部AI助手交片」，用户可直接打开 20 宫格 9:16 效果预览墙审片或一键导出。',
                 items: res.tasks.map((t, i) => ({
                     slot: i + 1,
@@ -707,7 +708,7 @@ async function executeMcpTool(name, args = {}) {
                 total: targetTasks.length,
                 succeeded: renderResults.filter(r => r.ok).length,
                 failed: renderResults.filter(r => !r.ok).length,
-                watermarkNote: 'AI部署导出默认已附带：右上角「AI-Generated (Audio & Visuals)」+ 右下角「videokit」（检测到 ElevenLabs 声音时已自动附加左下角「elevenlabs.io」）。',
+                watermarkNote: 'AI/云端部署导出已强制附带：右下角「videokit-Y」（强制）+ 右上角「AI-Generated (Audio & Visuals)」（检测到 ElevenLabs 声音时已自动附加左下角「elevenlabs.io」）。',
                 csvManifestPath: manifest.csvPath,
                 jsonManifestPath: manifest.jsonPath,
                 results: renderResults,

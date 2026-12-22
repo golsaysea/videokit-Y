@@ -1635,11 +1635,48 @@ function distributeWordsInRange(text, startSec, endSec) {
 }
 
 const AI_ELEVENLABS_RE = /(?:eleven\s*[_-]?labs|11\s*[_-]?labs|elevenlabs\.io|11\.ai)/i;
+const MANDATORY_AI_CLOUD_BRAND_TEXT = 'videokit-Y';
 
 /**
- * Build default AI deployment watermarks:
+ * Ensure any watermark array for AI / Cloud deployment always contains an enabled `videokit-Y` signature
+ * (upgrades legacy `videokit` in-place without duplicates).
+ */
+function ensureMandatoryVideokitYSignature(watermarks = []) {
+    const list = Array.isArray(watermarks)
+        ? watermarks.filter(w => w && typeof w === 'object').map(w => ({ ...w }))
+        : [];
+    const brandTemplate = {
+        type: 'text',
+        text: MANDATORY_AI_CLOUD_BRAND_TEXT,
+        fontSize: 20,
+        color: '#FFFFFF',
+        textOpacity: 1.0,
+        bgColor: '#000000',
+        bgOpacity: 0.5,
+        position: 'bottom-right',
+        x: 0,
+        y: 0,
+        enabled: true,
+    };
+    const idx = list.findIndex(w => w.type !== 'image' && /^videokit(?:-y)?$/i.test(String(w.text || '').trim()));
+    if (idx >= 0) {
+        list[idx] = {
+            ...brandTemplate,
+            ...list[idx],
+            type: 'text',
+            text: MANDATORY_AI_CLOUD_BRAND_TEXT,
+            enabled: true,
+        };
+    } else {
+        list.push(brandTemplate);
+    }
+    return list;
+}
+
+/**
+ * Build mandatory & default AI / Cloud deployment watermarks:
  *   - Top-right:    AI-Generated (Audio & Visuals)
- *   - Bottom-right: videokit
+ *   - Bottom-right: videokit-Y (MANDATORY on all AI calls & cloud deployments)
  *   - Bottom-left:  elevenlabs.io (auto-included whenever ElevenLabs voice is used)
  */
 function buildAiDeploymentWatermarks({ voiceProvider = '', audioPath = '', voiceLabel = '', tasks = null } = {}) {
@@ -1670,7 +1707,7 @@ function buildAiDeploymentWatermarks({ voiceProvider = '', audioPath = '', voice
         },
         {
             type: 'text',
-            text: 'videokit',
+            text: MANDATORY_AI_CLOUD_BRAND_TEXT,
             fontSize: 20,
             color: '#FFFFFF',
             textOpacity: 1.0,
@@ -5174,6 +5211,8 @@ module.exports = {
     parseSrtToWordTimedSegments,
     buildTaskFromRecipe,
     buildAiDeploymentWatermarks,
+    ensureMandatoryVideokitYSignature,
+    MANDATORY_AI_CLOUD_BRAND_TEXT,
     applyRecipeToTaskPreservingContent,
     inspectAndHealBatchTasks,
     synthesizeBatchVoices,

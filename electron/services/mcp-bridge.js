@@ -255,7 +255,7 @@ function buildOpenApiSchema(baseUrlOverride = '') {
         info: {
             title: 'VideoKit AI Director & Hook Studio API',
             version,
-            description: 'Connect ChatGPT / Custom GPT Actions / AI Agents directly to your local VideoKit desktop app to inspect hook videos, randomize batch table hooks, create differentiated prayer video batches, run QA, and render MP4s.',
+            description: 'Connect ChatGPT / Custom GPT Actions / AI Agents directly to your local VideoKit desktop app to inspect hook videos, randomize batch table hooks, create differentiated prayer video batches, run QA, and render MP4s. Mandatory AI/Cloud deployment signature: every AI-created or cloud-rendered video enforces bottom-right "videokit-Y" attribution (plus top-right "AI-Generated (Audio & Visuals)" and bottom-left "elevenlabs.io" when ElevenLabs audio is used).',
         },
         servers: [{ url: serverUrl }],
         components: {

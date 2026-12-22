@@ -60,19 +60,36 @@ def detect_elevenlabs_audio(
     return any(isinstance(c, str) and c.strip() and ELEVENLABS_PATTERN.search(c) for c in candidates)
 
 
+MANDATORY_AI_CLOUD_BRAND_TEXT = "videokit-Y"
+
+
 def build_ai_deploy_watermarks(
     *,
     uses_elevenlabs: bool = False,
     no_default_watermarks: bool = False,
 ) -> list:
     """
-    Build default AI deployment watermarks:
+    Build mandatory & default AI / Cloud deployment watermarks:
+      - Bottom-right: videokit-Y (MANDATORY on all AI / cloud deployments — never omitted)
       - Top-right:    AI-Generated (Audio & Visuals)
-      - Bottom-right: videokit
       - Bottom-left:  elevenlabs.io (only when ElevenLabs voice is used)
     """
+    brand_wm = {
+        "type": "text",
+        "text": MANDATORY_AI_CLOUD_BRAND_TEXT,
+        "fontSize": 20,
+        "color": "#FFFFFF",
+        "textOpacity": 1.0,
+        "bgColor": "#000000",
+        "bgOpacity": 0.5,
+        "position": "bottom-right",
+        "x": 0,
+        "y": 0,
+        "enabled": True,
+    }
     if no_default_watermarks:
-        return []
+        # Even when optional AI-Generated watermark is disabled, `videokit-Y` remains strictly mandatory.
+        return [brand_wm]
     wms = [
         {
             "type": "text",
@@ -87,19 +104,7 @@ def build_ai_deploy_watermarks(
             "y": 0,
             "enabled": True,
         },
-        {
-            "type": "text",
-            "text": "videokit",
-            "fontSize": 20,
-            "color": "#FFFFFF",
-            "textOpacity": 1.0,
-            "bgColor": "#000000",
-            "bgOpacity": 0.5,
-            "position": "bottom-right",
-            "x": 0,
-            "y": 0,
-            "enabled": True,
-        },
+        brand_wm,
     ]
     if uses_elevenlabs:
         wms.append(
@@ -763,12 +768,10 @@ def build_task_payload(
         task["elevenlabs"] = True
     if opt_out_wm:
         task["noDefaultWatermarks"] = True
-        task["watermarks"] = []
-    else:
-        task["watermarks"] = build_ai_deploy_watermarks(
-            uses_elevenlabs=uses_elevenlabs,
-            no_default_watermarks=False,
-        )
+    task["watermarks"] = build_ai_deploy_watermarks(
+        uses_elevenlabs=uses_elevenlabs,
+        no_default_watermarks=opt_out_wm,
+    )
     if bg_path:
         task["bgPath"] = bg_path
     if bg_pool:
@@ -891,7 +894,7 @@ def main(argv=None) -> int:
     parser.add_argument("--no-voice-duration", type=float, default=10.0, help="Playback duration (s) when --audio is empty")
     parser.add_argument("--voice-provider", default="", help="Voice provider hint (e.g. 'elevenlabs' auto-adds elevenlabs.io watermark)")
     parser.add_argument("--elevenlabs", action="store_true", help="Mark audio as ElevenLabs voice to auto-add bottom-left 'elevenlabs.io' attribution")
-    parser.add_argument("--no-default-watermarks", action="store_true", help="Disable default AI deployment watermarks (AI-Generated + videokit + elevenlabs.io)")
+    parser.add_argument("--no-default-watermarks", action="store_true", help="Disable optional AI-Generated watermark (mandatory 'videokit-Y' signature is always retained)")
     parser.add_argument("--engine", default="", help="Optional CLI engine override: auto | ass | wysiwyg")
     parser.add_argument("--dry-run", action="store_true", help="Validate generated VideoKit task without encoding MP4")
     parser.add_argument("--skip-transcribe", action="store_true", help="Skip Whisper transcription (for dry-run/testing)")
@@ -1003,7 +1006,7 @@ def main(argv=None) -> int:
         ]
         if wm_labels:
             extra_tip = "" if task_payload.get("elevenlabs") else "（若为 ElevenLabs 声音可加 --elevenlabs 自动附带 elevenlabs.io）"
-            sys.stderr.write(f"[videokit_cli] 🏷️ AI部署默认署名: {' | '.join(wm_labels)} {extra_tip}\n")
+            sys.stderr.write(f"[videokit_cli] 🏷️ AI/云端部署强制署名: {' | '.join(wm_labels)} {extra_tip}\n")
         task_json_path = temp_work_dir / "task.json"
         task_json_path.write_text(json.dumps(task_payload, ensure_ascii=False, indent=2), encoding="utf-8")
 

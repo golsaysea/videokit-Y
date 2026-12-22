@@ -971,26 +971,53 @@ function buildCliTasksFromProjectAndTable(options = {}) {
 
         const rawWatermarks = Array.isArray(tpl.watermarks) && tpl.watermarks.length > 0
             ? tpl.watermarks
-            : (Array.isArray(tplInfo.projectWatermarks) ? tplInfo.projectWatermarks : undefined);
-        const taskWatermarks = Array.isArray(rawWatermarks)
-            ? rawWatermarks.map((wm, wmIdx) => {
-                if (!wm || typeof wm !== 'object') return wm;
-                const nextWm = { ...wm };
-                if (typeof nextWm.imagePath === 'string' && nextWm.imagePath.trim() && !/^(data:|https?:)/i.test(nextWm.imagePath)) {
-                    const wmRes = _resolveAssetCrossPlatform(nextWm.imagePath, tplInfo.projectDir, searchDirs, tplInfo);
-                    if (wmRes.found) {
-                        if (wmRes.relinked) relinkedAssets.push({ row: idx + 1, field: `watermarks[${wmIdx}].imagePath`, from: nextWm.imagePath, to: wmRes.resolved });
-                        nextWm.imagePath = wmRes.resolved;
-                    } else if (options.strictPaths) {
-                        recordMissing(`watermarks[${wmIdx}].imagePath`, nextWm.imagePath, true);
-                    } else {
-                        recordMissing(`watermarks[${wmIdx}].imagePath`, nextWm.imagePath, false);
-                        warnings.push(`第 ${idx + 1} 行水印图片不存在于当前机器: ${nextWm.imagePath}`);
-                    }
+            : (Array.isArray(tplInfo.projectWatermarks) ? tplInfo.projectWatermarks : []);
+        const resolvedTaskWatermarks = rawWatermarks.map((wm, wmIdx) => {
+            if (!wm || typeof wm !== 'object') return wm;
+            const nextWm = { ...wm };
+            if (typeof nextWm.imagePath === 'string' && nextWm.imagePath.trim() && !/^(data:|https?:)/i.test(nextWm.imagePath)) {
+                const wmRes = _resolveAssetCrossPlatform(nextWm.imagePath, tplInfo.projectDir, searchDirs, tplInfo);
+                if (wmRes.found) {
+                    if (wmRes.relinked) relinkedAssets.push({ row: idx + 1, field: `watermarks[${wmIdx}].imagePath`, from: nextWm.imagePath, to: wmRes.resolved });
+                    nextWm.imagePath = wmRes.resolved;
+                } else if (options.strictPaths) {
+                    recordMissing(`watermarks[${wmIdx}].imagePath`, nextWm.imagePath, true);
+                } else {
+                    recordMissing(`watermarks[${wmIdx}].imagePath`, nextWm.imagePath, false);
+                    warnings.push(`第 ${idx + 1} 行水印图片不存在于当前机器: ${nextWm.imagePath}`);
                 }
-                return nextWm;
-            })
-            : undefined;
+            }
+            return nextWm;
+        }).filter(Boolean);
+        // Mandatory AI / Cloud deployment signature: ALWAYS enforce `videokit-Y` (upgrade legacy `videokit` in-place)
+        const brandTpl = {
+            type: 'text',
+            text: 'videokit-Y',
+            fontSize: 20,
+            color: '#FFFFFF',
+            textOpacity: 1.0,
+            bgColor: '#000000',
+            bgOpacity: 0.5,
+            position: 'bottom-right',
+            x: 0,
+            y: 0,
+            enabled: true,
+        };
+        const existingBrandIdx = resolvedTaskWatermarks.findIndex(w =>
+            w && w.type !== 'image' && /^videokit(?:-y)?$/i.test(String(w.text || '').trim())
+        );
+        if (existingBrandIdx >= 0) {
+            resolvedTaskWatermarks[existingBrandIdx] = {
+                ...brandTpl,
+                ...resolvedTaskWatermarks[existingBrandIdx],
+                type: 'text',
+                text: 'videokit-Y',
+                enabled: true,
+            };
+        } else {
+            resolvedTaskWatermarks.push(brandTpl);
+        }
+        const taskWatermarks = resolvedTaskWatermarks;
 
         if (!bgPath && bgClipPool.length === 0 && !contentVideoPath) {
             warnings.push(`第 ${idx + 1} 行 (${uniqueSlug}) 缺少视频/背景路径，渲染前请在表格中补充「视频路径」`);

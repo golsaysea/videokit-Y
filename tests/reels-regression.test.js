@@ -28951,11 +28951,11 @@ test('Default videokit small signature (desktop + AI deploy), AI-Generated (Audi
     assert.equal(vkWm.bgOpacity, 0.5);
     assert.ok(batchSrc.includes("REELS_WM_VIDEOKIT_MIGRATION_KEY = 'reels_wm_default_videokit_v1'"), 'Existing desktop installs must get one-time videokit watermark migration');
 
-    // 2. CLI AI deploy default watermarks: top-right AI-Generated (Audio & Visuals) + bottom-right videokit
+    // 2. CLI AI/Cloud deploy watermarks: top-right AI-Generated (Audio & Visuals) + mandatory bottom-right videokit-Y
     const nonEl = cliMod.resolveTaskWatermarks({ bgPath: 'bg.mp4', audioPath: 'C:/audio/edge_prayer.mp3' }, {});
     assert.equal(nonEl.usesElevenLabs, false);
     assert.ok(nonEl.watermarks.some(w => w.text === 'AI-Generated (Audio & Visuals)' && w.position === 'top-right' && w.enabled));
-    assert.ok(nonEl.watermarks.some(w => w.text === 'videokit' && w.position === 'bottom-right' && w.enabled));
+    assert.ok(nonEl.watermarks.some(w => w.text === 'videokit-Y' && w.position === 'bottom-right' && w.enabled));
     assert.ok(!nonEl.watermarks.some(w => /elevenlabs/i.test(w.text)), 'Non-ElevenLabs audio must not add elevenlabs.io watermark');
 
     // 3. ElevenLabs audio (by path, voiceProvider, or --elevenlabs flag) auto-adds bottom-left elevenlabs.io
@@ -28967,11 +28967,13 @@ test('Default videokit small signature (desktop + AI deploy), AI-Generated (Audi
     assert.equal(byFlag.usesElevenLabs, true);
     assert.ok(byFlag.watermarks.some(w => w.text === 'elevenlabs.io' && w.position === 'bottom-left'));
 
-    // 4. Explicit opt-out (--no-default-watermarks or watermarks: []) respected
+    // 4. Even when --no-default-watermarks or watermarks: [] is passed, mandatory videokit-Y is ALWAYS enforced
     const optOut = cliMod.resolveTaskWatermarks({ bgPath: 'bg.mp4' }, { noDefaultWatermarks: true });
-    assert.equal(optOut.watermarks.length, 0);
+    assert.equal(optOut.watermarks.length, 1);
+    assert.equal(optOut.watermarks[0].text, 'videokit-Y');
     const explicitEmpty = cliMod.resolveTaskWatermarks({ bgPath: 'bg.mp4', watermarks: [] }, {});
-    assert.equal(explicitEmpty.watermarks.length, 0);
+    assert.equal(explicitEmpty.watermarks.length, 1);
+    assert.equal(explicitEmpty.watermarks[0].text, 'videokit-Y');
 
     // 5. ASS renderer emits WM_0 / WM_1 / WM_2 styles & full-duration dialogue lines
     const assText = cliMod.buildTaskASS({
@@ -28985,19 +28987,19 @@ test('Default videokit small signature (desktop + AI deploy), AI-Generated (Audi
         watermarks: byPath.watermarks,
     });
     assert.ok(assText.includes('Style: WM_0,') && assText.includes('AI-Generated (Audio & Visuals)'), 'ASS must burn top-right AI-Generated (Audio & Visuals)');
-    assert.ok(assText.includes('Style: WM_1,') && assText.includes(',videokit'), 'ASS must burn bottom-right videokit');
-    assert.ok(assText.includes('Style: WM_2,') && assText.includes(',elevenlabs.io'), 'ASS must burn bottom-left elevenlabs.io when ElevenLabs audio is used');
+    assert.ok(assText.includes('Style: WM_1,') && assText.includes(',elevenlabs.io'), 'ASS must burn bottom-left elevenlabs.io when ElevenLabs audio is used');
+    assert.ok(assText.includes('Style: WM_2,') && assText.includes(',videokit-Y'), 'ASS must burn mandatory bottom-right videokit-Y');
 
-    // 6. AI Director, MCP server, and UI hint all wire default AI deployment signatures
+    // 6. AI Director, MCP server, and UI hint all wire mandatory videokit-Y + default AI deployment signatures
     const aiWmsEdge = aiDirector.buildAiDeploymentWatermarks({ voiceProvider: 'edge' });
     assert.equal(aiWmsEdge.length, 2);
     assert.equal(aiWmsEdge[0].text, 'AI-Generated (Audio & Visuals)');
-    assert.equal(aiWmsEdge[1].text, 'videokit');
+    assert.equal(aiWmsEdge[1].text, 'videokit-Y');
     const aiWmsEl = aiDirector.buildAiDeploymentWatermarks({ voiceProvider: 'elevenlabs' });
     assert.equal(aiWmsEl.length, 3);
     assert.equal(aiWmsEl[2].text, 'elevenlabs.io');
-    assert.ok(mcpSrc.includes('AI-Generated (Audio & Visuals)') && mcpSrc.includes('elevenlabs.io') && mcpSrc.includes('videokit'), 'MCP server prompts must remind AI agents about default signatures');
-    assert.ok(aiDirUiSrc.includes('AI-Generated (Audio &amp; Visuals)') && aiDirUiSrc.includes('elevenlabs.io'), 'Desktop AI Director UI must show default signature reminder');
+    assert.ok(mcpSrc.includes('AI-Generated (Audio & Visuals)') && mcpSrc.includes('elevenlabs.io') && mcpSrc.includes('videokit-Y'), 'MCP server prompts must remind AI agents about mandatory videokit-Y signature');
+    assert.ok(aiDirUiSrc.includes('AI-Generated (Audio &amp; Visuals)') && aiDirUiSrc.includes('elevenlabs.io') && aiDirUiSrc.includes('videokit-Y'), 'Desktop AI Director UI must show mandatory videokit-Y signature reminder');
 });
 
 test('Cloud subfolder isolation + anti-duplicate open, cloud 历史记录 local auto-pruning, and 22:00 local nightly empty-row cleanup (protecting today)', async () => {

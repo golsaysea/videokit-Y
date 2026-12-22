@@ -139,11 +139,13 @@ joined = " ".join(s["text"] for s in segs)
 assert "🚒💔" in joined and "Amen." in joined
 assert segs[0]["start"] >= 0 and segs[-1]["end"] <= 3.05
 
-# 5b) AI deployment default watermarks + ElevenLabs auto-detection in videokit_cli.py & run_tasks.py
+# 5b) AI/Cloud deployment mandatory videokit-Y + default watermarks + ElevenLabs auto-detection in videokit_cli.py & run_tasks.py
 wms_default = videokit_cli.build_ai_deploy_watermarks(uses_elevenlabs=False)
 assert any(w["text"] == "AI-Generated (Audio & Visuals)" and w["position"] == "top-right" for w in wms_default)
-assert any(w["text"] == "videokit" and w["position"] == "bottom-right" for w in wms_default)
+assert any(w["text"] == "videokit-Y" and w["position"] == "bottom-right" for w in wms_default)
 assert not any("elevenlabs" in w["text"].lower() for w in wms_default)
+wms_optout = videokit_cli.build_ai_deploy_watermarks(uses_elevenlabs=False, no_default_watermarks=True)
+assert len(wms_optout) == 1 and wms_optout[0]["text"] == "videokit-Y" and wms_optout[0]["position"] == "bottom-right"
 wms_el = videokit_cli.build_ai_deploy_watermarks(uses_elevenlabs=True)
 assert any(w["text"] == "elevenlabs.io" and w["position"] == "bottom-left" for w in wms_el)
 assert videokit_cli.detect_elevenlabs_audio(audio_path="C:/Downloads/ElevenLabs_Pro/voice.mp3") is True
@@ -194,7 +196,7 @@ print("PYTHON_CLOUD_CHECKS_OK")
         assert.equal(resultJson.dry_run, true);
         assert.equal(resultJson.duration, 12);
         assert.ok(Array.isArray(resultJson.watermarks) && resultJson.watermarks.includes('AI-Generated (Audio & Visuals) [top-right]'));
-        assert.ok(resultJson.watermarks.includes('videokit [bottom-right]'));
+        assert.ok(resultJson.watermarks.includes('videokit-Y [bottom-right]'));
         assert.equal(resultJson.uses_elevenlabs, false);
 
         // 7) End-to-end dry-run with --elevenlabs flag adds elevenlabs.io (bottom-left)

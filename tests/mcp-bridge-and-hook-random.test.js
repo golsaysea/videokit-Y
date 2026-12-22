@@ -217,6 +217,25 @@ test('MCP Bridge Server: Auth guard, Streamable HTTP /mcp, ChatGPT OpenAPI + /ap
         assert.equal(selfTest.ok, true, `Self-test failed: ${JSON.stringify(selfTest.checks)}`);
         assert.equal(selfTest.checks.length, 3);
         assert.ok(selfTest.checks.every(c => c.ok));
+
+        // 7. Mandatory videokit-Y enforcement across MCP, AI Director, and CLI cloud deploy
+        const mcpServerMod = require('../bin/videokit-mcp-server.cjs');
+        const cliTaskWithLegacyWm = mcpServerMod.convertDirectorTaskToCliTaskJson(
+            { id: 't1', bgPath: 'bg.mp4', overlays: [] },
+            'out.mp4',
+            [{ type: 'text', text: 'videokit', position: 'bottom-right', enabled: false }]
+        );
+        assert.equal(cliTaskWithLegacyWm.watermarks.length, 1);
+        assert.equal(cliTaskWithLegacyWm.watermarks[0].text, 'videokit-Y');
+        assert.equal(cliTaskWithLegacyWm.watermarks[0].enabled, true);
+
+        const cliTaskWithCustomWm = mcpServerMod.convertDirectorTaskToCliTaskJson(
+            { id: 't2', bgPath: 'bg.mp4', overlays: [] },
+            'out2.mp4',
+            [{ type: 'text', text: '@CustomAuthor', position: 'top-left', enabled: true }]
+        );
+        assert.ok(cliTaskWithCustomWm.watermarks.some(w => w.text === '@CustomAuthor'));
+        assert.ok(cliTaskWithCustomWm.watermarks.some(w => w.text === 'videokit-Y' && w.position === 'bottom-right' && w.enabled === true));
     } finally {
         await mcpBridge.stopServer();
         mcpBridge.setLiveWorkspaceDispatcher(null);

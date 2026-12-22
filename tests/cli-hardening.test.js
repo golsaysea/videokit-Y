@@ -97,34 +97,49 @@ test('WYSIWYG refuses silent drop when Electron is missing; --allow-ass-fallback
     });
 });
 
-test('resolveTaskWatermarks preserves project/explicit watermarks cleanly unless --default-watermarks is enabled', () => {
-    // 1. Project task with custom author watermark -> no forced videokit or AI-Generated
+test('resolveTaskWatermarks ALWAYS enforces mandatory videokit-Y signature while preserving custom project watermarks', () => {
+    // 1. Project task with custom author watermark -> preserves @DailyGrace AND enforces mandatory videokit-Y (no forced AI-Generated)
     const customProj = cliMod.resolveTaskWatermarks({
         fromProject: true,
         preserveProjectWatermarks: true,
         audioPath: 'C:/Downloads/ElevenLabs_Pro/01.mp3',
         watermarks: [{ type: 'text', text: '@DailyGrace', position: 'bottom-left', enabled: true }],
     }, {});
-    assert.equal(customProj.watermarks.length, 1);
-    assert.equal(customProj.watermarks[0].text, '@DailyGrace');
-    assert.deepEqual(customProj.summary, ['@DailyGrace [bottom-left]']);
+    assert.equal(customProj.watermarks.length, 2);
+    assert.ok(customProj.watermarks.some(w => w.text === '@DailyGrace'));
+    assert.ok(customProj.watermarks.some(w => w.text === 'videokit-Y' && w.position === 'bottom-right' && w.enabled === true));
+    assert.ok(!customProj.watermarks.some(w => /AI-Generated/i.test(w.text)));
 
-    // 2. Project task with no watermarks defined -> zero watermarks output
+    // 2. Project task with no watermarks defined -> still enforces mandatory videokit-Y
     const emptyProj = cliMod.resolveTaskWatermarks({
         fromProject: true,
         watermarks: undefined,
         audioPath: 'voice.mp3',
     }, {});
-    assert.equal(emptyProj.watermarks.length, 0);
+    assert.equal(emptyProj.watermarks.length, 1);
+    assert.equal(emptyProj.watermarks[0].text, 'videokit-Y');
+    assert.equal(emptyProj.watermarks[0].position, 'bottom-right');
 
-    // 3. Explicit --default-watermarks on project task adds missing default AI signatures
+    // 3. Explicit --default-watermarks on project task adds missing AI-Generated + keeps @DailyGrace + mandatory videokit-Y
     const forcedProj = cliMod.resolveTaskWatermarks({
         fromProject: true,
         watermarks: [{ type: 'text', text: '@DailyGrace', position: 'top-left', enabled: true }],
     }, { defaultWatermarks: true });
     assert.ok(forcedProj.watermarks.some(w => w.text === '@DailyGrace'));
-    assert.ok(forcedProj.watermarks.some(w => w.text === 'videokit'));
+    assert.ok(forcedProj.watermarks.some(w => w.text === 'videokit-Y'));
     assert.ok(forcedProj.watermarks.some(w => /AI-Generated/i.test(w.text)));
+
+    // 4. --no-default-watermarks, empty watermarks: [], or legacy disabled `videokit` STILL enforce enabled videokit-Y without duplicates
+    const optOut = cliMod.resolveTaskWatermarks({ bgPath: 'bg.mp4' }, { noDefaultWatermarks: true });
+    assert.equal(optOut.watermarks.length, 1);
+    assert.equal(optOut.watermarks[0].text, 'videokit-Y');
+    const upgraded = cliMod.resolveTaskWatermarks({
+        fromProject: true,
+        watermarks: [{ type: 'text', text: 'videokit', position: 'bottom-right', enabled: false }],
+    }, {});
+    assert.equal(upgraded.watermarks.length, 1);
+    assert.equal(upgraded.watermarks[0].text, 'videokit-Y');
+    assert.equal(upgraded.watermarks[0].enabled, true);
 });
 
 test('projectPackager writes portableRelativePaths and projectBatch relinks Windows paths & errors on missing required assets', async () => {

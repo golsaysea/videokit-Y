@@ -314,7 +314,7 @@ def main():
     worker_name = cfg["worker_name"]
     hw = detect_hardware(worker_name)
     print(
-        f"[{worker_name}] 🏷️ AI部署默认署名已开启：右上角「AI-Generated (Audio & Visuals)」+ 右下角「videokit」（检测到 ElevenLabs 声音自动附加左下角「elevenlabs.io」）"
+        f"[{worker_name}] 🏷️ AI/云端部署强制署名已开启：右下角「videokit-Y」（强制）+ 右上角「AI-Generated (Audio & Visuals)」（检测到 ElevenLabs 声音自动附加左下角「elevenlabs.io」）"
     )
     gc, drive = init_google_clients(cfg)
 
