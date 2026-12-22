@@ -4891,6 +4891,7 @@ function _renderBatchTable() {
                         <button class="rbt-btn" id="rbt-bulk-create-btn" style="padding:2px 8px;font-size:11px;background:rgba(124,92,255,0.15);border:1px solid rgba(124,92,255,0.3);color:#b8a0ff;font-weight:600;" title="类似Canva大量制作：表格数据 × 覆层模板 = 批量任务">🧩 大量制作</button>
                         <button class="rbt-btn" id="rbt-import-material-groups-btn" style="padding:2px 8px;font-size:11px;background:rgba(76,158,255,0.12);border:1px solid rgba(76,158,255,0.3);color:#8fc7ff;" title="选择总文件夹；一级子文件夹各生成一行：音频 + 多视频拼接循环">📦 导入素材组</button>
                         <button class="rbt-btn" id="rbt-dev-batch-btn" style="padding:2px 9px;font-size:11px;background:linear-gradient(135deg,rgba(14,165,233,0.28),rgba(99,102,241,0.28));border:1px solid rgba(56,189,248,0.6);color:#bae6fd;font-weight:700;" title="选多文件夹/总目录 + 读取文件夹内 CSV 或总查找表格：按文件夹名一键建多标签页、填入指定列(默认滚动字幕正文)并一键对齐全部标签字幕">🛠️ 开发者填表建页</button>
+                        <button class="rbt-btn" id="rbt-mcp-connect-btn" style="padding:2px 9px;font-size:11px;background:linear-gradient(135deg,rgba(16,185,129,0.24),rgba(14,165,233,0.24));border:1px solid rgba(52,211,153,0.58);color:#a7f3d0;font-weight:700;" title="打开 MCP & AI 全平台连通中心：一键连通 Antigravity、ChatGPT/GPTs、Claude 与 Cursor，并可实测连通性">🔌 MCP / GPT 连通</button>
                         <button class="rbt-btn" id="rbt-insert-folder-btn" style="padding:2px 8px;font-size:11px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.35);color:#86efac;" title="给勾选任务设置同一个插入素材文件夹">📁 插入素材文件夹</button>
                         <span style="font-size:11px;color:#fde68a;">插入时长</span>
                         <select id="rbt-insert-duration-mode" style="height:22px;font-size:10px;">
@@ -5152,7 +5153,7 @@ function _renderBatchTable() {
                             <th class="rbt-col-cover-text rbt-grp-cover"><div class="rbt-th-wrap"><span>封面文案</span><button class="rbt-th-paste" data-paste-col="cover_text" title="从剪贴板粘贴到该列">📋</button><button class="rbt-th-clear" data-clear-col="cover_text" title="清空该列">清</button></div></th>
 
                             <!-- 🟦 画面基础层 (Blue) -->
-                            <th class="rbt-col-hook rbt-grp-video"><div class="rbt-th-wrap"><span>前置Hook</span><button class="rbt-th-clear" data-clear-col="hook" title="清空该列">清</button></div></th>
+                            <th class="rbt-col-hook rbt-grp-video"><div class="rbt-th-wrap"><span>前置Hook</span><button type="button" class="rbt-th-hook-random" id="rbt-th-random-hook-btn" title="一键给勾选行（未勾选则给当前页全部行）从钩子库随机分配不重复钩子视频" style="background:rgba(245,158,11,0.22);border:1px solid rgba(251,191,36,0.55);color:#fde68a;border-radius:3px;padding:0 4px;font-size:10px;font-weight:700;cursor:pointer;line-height:16px;">🎲随机</button><button type="button" class="rbt-th-hook-series" id="rbt-th-random-hook-menu-btn" title="选择随机钩子系列（全部系列 / 精选分类 / 本地文件夹）" style="background:rgba(245,158,11,0.12);border:1px solid rgba(251,191,36,0.4);color:#fde68a;border-radius:3px;padding:0 3px;font-size:9px;cursor:pointer;line-height:16px;">▾</button><button class="rbt-th-clear" data-clear-col="hook" title="清空该列">清</button></div></th>
                             <th class="rbt-col-bg rbt-grp-video"><div class="rbt-th-wrap"><span>背景素材</span><button type="button" class="rbt-th-repeat" id="rbt-th-repeat-maker-btn" title="重复制作：选5个文件夹按每个文件夹24个循环添加，并支持人声/文案循环铺满" style="background:rgba(245,158,11,0.22);border:1px solid rgba(251,191,36,0.55);color:#fde68a;border-radius:3px;padding:0 4px;font-size:10px;font-weight:700;cursor:pointer;line-height:16px;">🔁重复</button><button class="rbt-th-folder" data-folder-col="bg" title="选择文件夹批量分配">📁</button><button class="rbt-th-clear" data-clear-col="bg" title="清空该列">清</button></div></th>
                             <th class="rbt-col-clippool rbt-grp-video"><div class="rbt-th-wrap"><span>背景片段池</span><button class="rbt-th-clear" data-clear-col="clipPool" title="清空该列">清</button></div></th>
                             <th class="rbt-col-bgclipsettings rbt-grp-video"><div class="rbt-th-wrap"><span>背景池剪辑</span><button class="rbt-th-paste" data-paste-col="bgClipSettings" title="从剪贴板粘贴到该列">📋</button><button class="rbt-th-clear" data-clear-col="bgClipSettings" title="清空该列">清</button></div></th>
@@ -6238,17 +6239,20 @@ function _renderBatchRow(task, idx, subtitlePresets, cardTemplates, textcards, s
         bgContent = `<span class="rbt-file-name" title="">${bgContent}</span>`;
     }
 
-    // Hook缩略图生成
+    // Hook缩略图生成（优先复用钩子库预生成 .thumbs/*.jpg，避免每行逐帧抽图卡顿）
     const hookName = _shortName(task.hookFile || '');
     let hookContent = hookName || '<span class="rbt-placeholder">双击添加/设置</span>';
     if (task.hookFile) {
         const hIsImg = /\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(task.hookFile);
         const hUrlObj = _rbtMediaUrl(task.hookFile);
-        const hCachedThumb = !hIsImg ? (_rbtGetCachedVideoThumbUrl(task.hookFile) || _RBT_THUMB_PLACEHOLDER) : '';
+        const hPrebuiltThumb = !hIsImg ? _rbtFindPrebuiltHookThumbUrl(task.hookFile) : '';
+        const hCachedThumb = !hIsImg ? (hPrebuiltThumb || _rbtGetCachedVideoThumbUrl(task.hookFile) || _RBT_THUMB_PLACEHOLDER) : '';
         hookContent = `<div class="rbt-hook-set" style="display:flex;align-items:center;gap:4px;cursor:pointer;" title="双击重新配置\n${_escHtml(task.hookFile)}">
                             ${hIsImg ?
                 `<img class="rbt-thumb-previewable" src="${_escHtml(hUrlObj)}" style="width:28px;height:28px;object-fit:cover;border-radius:3px;flex-shrink:0;cursor:zoom-in;">` :
-                `<img class="rbt-thumb-previewable rbt-video-thumb" data-file-path="${_escHtml(task.hookFile)}" data-video-src="${_escHtml(hUrlObj)}" data-seek-time="0.5" src="${_escHtml(hCachedThumb)}" style="width:28px;height:28px;object-fit:cover;border-radius:3px;flex-shrink:0;background:#111;cursor:zoom-in;">`
+                (hPrebuiltThumb
+                    ? `<img class="rbt-thumb-previewable" data-file-path="${_escHtml(task.hookFile)}" src="${_escHtml(hPrebuiltThumb)}" style="width:28px;height:28px;object-fit:cover;border-radius:3px;flex-shrink:0;background:#111;cursor:zoom-in;">`
+                    : `<img class="rbt-thumb-previewable rbt-video-thumb" data-file-path="${_escHtml(task.hookFile)}" data-video-src="${_escHtml(hUrlObj)}" data-seek-time="0.5" src="${_escHtml(hCachedThumb)}" style="width:28px;height:28px;object-fit:cover;border-radius:3px;flex-shrink:0;background:#111;cursor:zoom-in;">`)
             }
                             <div style="flex:1;display:flex;flex-direction:column;min-width:0;line-height:1.2;">
                               <span class="rbt-file-name" style="font-size:10px;word-break:break-all;">${_escHtml(hookName)}</span>
@@ -7119,6 +7123,15 @@ function _bindBatchTableEvents() {
     });
 
     // ══ Hook Batch settings ══
+    container.querySelector('#rbt-th-random-hook-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const savedSeries = localStorage.getItem('rbt_hook_random_series') || 'ALL';
+        _rbtRandomizeHooksForCurrentTab({ series: savedSeries });
+    });
+    container.querySelector('#rbt-th-random-hook-menu-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        _openHookRandomSeriesMenu(e.currentTarget);
+    });
     container.querySelector('#rbt-upload-hook')?.addEventListener('click', () => {
         const indices = _getSelectedIndices();
         if (indices.length === 0) {
@@ -8623,6 +8636,14 @@ function _bindBatchTableEvents() {
         if (e) { e.preventDefault(); e.stopPropagation(); }
         if (typeof _showDeveloperBatchBuilderModal === 'function') {
             _showDeveloperBatchBuilderModal();
+        }
+    });
+    container.querySelector('#rbt-mcp-connect-btn')?.addEventListener('click', (e) => {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        if (typeof window.openVideoKitMcpConnectCenter === 'function') {
+            window.openVideoKitMcpConnectCenter();
+        } else if (typeof window.openReelsAiDirectorModal === 'function') {
+            window.openReelsAiDirectorModal();
         }
     });
 
@@ -20097,24 +20118,326 @@ function _isUntouchedDevPlaceholderTab(tab) {
     });
 }
 
+let _rbtHookLibraryCache = [];
+
+function _rbtUnwrapApiRes(raw) {
+    if (!raw || typeof raw !== 'object') return { ok: false };
+    if (raw.success === true && raw.data && typeof raw.data === 'object') return raw.data;
+    return raw;
+}
+
+function _rbtGetHookLibraryItemsSync(seriesFilter = 'ALL') {
+    const panelItems = window._reelsState?.hookPanel?.getAllHookItems?.();
+    const list = (Array.isArray(panelItems) && panelItems.length > 0) ? panelItems : _rbtHookLibraryCache;
+    const cleanSeries = String(seriesFilter || 'ALL').trim();
+    if (!cleanSeries || cleanSeries === 'ALL' || cleanSeries === 'all') return list.slice();
+    const exact = list.filter(it => it && String(it.series || '').trim() === cleanSeries);
+    if (exact.length > 0) return exact;
+    const low = cleanSeries.toLowerCase();
+    return list.filter(it => it && (`${it.series || ''} ${it.displayName || ''} ${it.name || ''}`).toLowerCase().includes(low));
+}
+
+async function _rbtEnsureHookLibraryItemsLoaded(force = false) {
+    const hp = window._reelsState?.hookPanel;
+    if (hp && typeof hp.syncCachedFromBackend === 'function') {
+        const cur = hp.getAllHookItems?.() || [];
+        if (force || cur.length === 0) {
+            try { await hp.syncCachedFromBackend({ force: true }); } catch (_) {}
+        }
+        const after = hp.getAllHookItems?.() || [];
+        if (after.length > 0) {
+            _rbtHookLibraryCache = after.slice();
+            return _rbtHookLibraryCache;
+        }
+    }
+    if (!force && _rbtHookLibraryCache.length > 0) return _rbtHookLibraryCache;
+    if (typeof window.electronAPI?.apiCall === 'function') {
+        try {
+            const res = _rbtUnwrapApiRes(await window.electronAPI.apiCall('hook-library/info', {}));
+            if (res?.ok && Array.isArray(res.items)) {
+                _rbtHookLibraryCache = res.items.slice();
+                return _rbtHookLibraryCache;
+            }
+        } catch (_) {}
+    }
+    return _rbtHookLibraryCache;
+}
+
+function _rbtFindPrebuiltHookThumbUrl(hookFilePath) {
+    const norm = String(hookFilePath || '').trim().replace(/\\/g, '/').toLowerCase();
+    if (!norm) return '';
+    const items = _rbtGetHookLibraryItemsSync('ALL');
+    const hit = items.find(it => it && it.thumbPath && String(it.path || '').trim().replace(/\\/g, '/').toLowerCase() === norm);
+    if (!hit?.thumbPath) return '';
+    if (typeof window.ReelsHookPanel?.toLocalMediaUrl === 'function') {
+        return window.ReelsHookPanel.toLocalMediaUrl(hit.thumbPath);
+    }
+    return _rbtMediaUrl(hit.thumbPath);
+}
+
+function _rbtShuffleHookPool(items = [], randomFn = Math.random) {
+    const arr = (Array.isArray(items) ? items : []).filter(it => it && (typeof it === 'string' || it.path)).slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(randomFn() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+function _rbtApplyHookPathToTask(task, hookPath, opts = {}) {
+    if (!task) return;
+    const cleanPath = String(hookPath || '').trim();
+    if (!cleanPath || cleanPath === '__clear__' || cleanPath === '__NONE__') {
+        task.hookFile = '';
+        task.hook = { ...(task.hook || {}), enabled: false, path: '' };
+        return;
+    }
+    task.hookFile = cleanPath;
+    task.hook = { ...(task.hook || {}), enabled: true, path: cleanPath };
+    if (opts.trimStart !== undefined) task.hookTrimStart = Math.max(0, Number(opts.trimStart) || 0);
+    if (opts.trimEnd !== undefined) task.hookTrimEnd = Math.max(0, Number(opts.trimEnd) || 0);
+    if (opts.speed !== undefined) task.hookSpeed = Math.max(0.25, Math.min(4, Number(opts.speed) || 1));
+    const inferred = (opts.autoDetectKey !== false && window.ReelsHookChromakey?.inferHookKeyPresetFromFilename)
+        ? window.ReelsHookChromakey.inferHookKeyPresetFromFilename(cleanPath)
+        : null;
+    const rawCfg = {
+        hookMode: opts.hookMode || inferred?.hookMode || 'concat',
+        ...(inferred || {}),
+    };
+    const normCfg = window.ReelsHookChromakey?.normalizeHookOverlayConfig
+        ? window.ReelsHookChromakey.normalizeHookOverlayConfig(rawCfg)
+        : rawCfg;
+    task.hookMode = normCfg.hookMode || 'concat';
+    if (normCfg.hookKeyType) task.hookKeyType = normCfg.hookKeyType;
+    if (normCfg.hookKeySimilarity != null) task.hookKeySimilarity = normCfg.hookKeySimilarity;
+    if (normCfg.hookKeyBlend != null) task.hookKeyBlend = normCfg.hookKeyBlend;
+    if (normCfg.hookKeyDespill != null) task.hookKeyDespill = normCfg.hookKeyDespill;
+    if (normCfg.hookOverlayOpacity != null) task.hookOverlayOpacity = normCfg.hookOverlayOpacity;
+    if (normCfg.hookAudioMix != null) task.hookAudioMix = normCfg.hookAudioMix;
+}
+
+async function _rbtRandomizeHooksForCurrentTab(opts = {}) {
+    const state = window._reelsState;
+    const tasks = Array.isArray(state?.tasks) ? state.tasks : [];
+    if (!tasks.length) {
+        if (!opts.silent && typeof showToast === 'function') showToast('当前标签页还没有视频行，请先导入素材', 'warning');
+        return { ok: false, count: 0, reason: '当前标签页无任务行' };
+    }
+    const mode = String(opts.mode || 'random_per_row').trim(); // 'random_per_row' | 'random_per_tab' | 'fixed' | 'clear'
+    const series = String(opts.series || 'ALL').trim() || 'ALL';
+    const selectedIndices = _getSelectedIndices();
+    const useSelected = opts.onlySelected === true
+        ? selectedIndices
+        : (opts.onlySelected === false ? tasks.map((_, i) => i) : (selectedIndices.length > 0 ? selectedIndices : tasks.map((_, i) => i)));
+    const targetIndices = useSelected.filter(i => i >= 0 && i < tasks.length);
+    if (!targetIndices.length) {
+        return { ok: false, count: 0, reason: '未找到目标任务行' };
+    }
+
+    if (mode === 'clear') {
+        for (const idx of targetIndices) _rbtApplyHookPathToTask(tasks[idx], '');
+    } else if (mode === 'fixed' && opts.hookPath) {
+        for (const idx of targetIndices) _rbtApplyHookPathToTask(tasks[idx], opts.hookPath, opts);
+    } else {
+        let pool = Array.isArray(opts.customItems) && opts.customItems.length > 0
+            ? opts.customItems
+            : null;
+        if (!pool) {
+            await _rbtEnsureHookLibraryItemsLoaded(false);
+            pool = _rbtGetHookLibraryItemsSync(series);
+            if (!pool.length && series !== 'ALL') {
+                pool = _rbtGetHookLibraryItemsSync('ALL');
+            }
+        }
+        if (!pool.length) {
+            if (!opts.silent && typeof showToast === 'function') {
+                showToast('⚠️ 钩子库暂无可用视频，请先在右侧「🪝 钩子」导入本地文件夹或下载云端钩子', 'warning', 4500);
+            }
+            return { ok: false, count: 0, reason: '钩子库为空' };
+        }
+        const shuffled = _rbtShuffleHookPool(pool);
+        if (mode === 'random_per_tab') {
+            const pick = shuffled[0];
+            const hp = typeof pick === 'string' ? pick : pick.path;
+            for (const idx of targetIndices) _rbtApplyHookPathToTask(tasks[idx], hp, opts);
+        } else {
+            targetIndices.forEach((rowIdx, k) => {
+                const pick = shuffled[k % shuffled.length];
+                const hp = typeof pick === 'string' ? pick : pick.path;
+                _rbtApplyHookPathToTask(tasks[rowIdx], hp, opts);
+            });
+        }
+    }
+
+    _syncTasksToActiveTab();
+    _batchAutoSave({ skipSync: true });
+    _renderBatchTable();
+    if (typeof _renderTaskList === 'function') {
+        try { _renderTaskList({ preserveScroll: true }); } catch (_) {}
+    }
+    if (window.ReelsPreviewV2?.isOpen?.()) {
+        try { window.ReelsPreviewV2.reload?.(); } catch (_) {}
+    } else if (typeof window.reelsReloadCurrentHookVideo === 'function') {
+        try { window.reelsReloadCurrentHookVideo(tasks[state.selectedIdx]); } catch (_) {}
+    }
+    window._reelsState?.hookPanel?.refresh?.();
+
+    const assignedSummary = targetIndices.map(i => ({
+        row: i + 1,
+        name: tasks[i]?.baseName || tasks[i]?.fileName || `第${i + 1}行`,
+        hookFile: tasks[i]?.hookFile || '',
+    }));
+    if (!opts.silent && typeof showToast === 'function') {
+        if (mode === 'clear') {
+            showToast(`🗑️ 已清空 ${targetIndices.length} 行的前置钩子`, 'info');
+        } else {
+            const seriesLabel = series === 'ALL' ? '全部钩子库' : series;
+            const scopeLabel = selectedIndices.length > 0 && opts.onlySelected !== false ? `已勾选 ${targetIndices.length} 行` : `当前页全部 ${targetIndices.length} 行`;
+            showToast(`🎲 已从「${seriesLabel}」为${scopeLabel}一键随机分配不重复钩子！`, 'success', 4000);
+        }
+    }
+    return { ok: true, count: targetIndices.length, mode, series, items: assignedSummary };
+}
+window.rbtRandomizeHooks = _rbtRandomizeHooksForCurrentTab;
+
+// 🔌 监听主进程 MCP 实时桥接发来的工作区读写与随机钩子指令
+if (typeof window !== 'undefined' && !window._vkMcpLiveListenerBound && typeof window.electronAPI?.onMcpLiveWorkspaceReq === 'function') {
+    window._vkMcpLiveListenerBound = true;
+    window.electronAPI.onMcpLiveWorkspaceReq(async (req) => {
+        const { reqId, action, payload } = req || {};
+        if (!reqId) return;
+        try {
+            if (action === 'status') {
+                const state = window._reelsState || {};
+                const tabs = Array.isArray(_batchTableState?.tabs) ? _batchTableState.tabs : [];
+                const activeTab = tabs.find(t => t && t.id === _batchTableState.activeTabId) || tabs[0] || null;
+                const tasks = Array.isArray(state.tasks) ? state.tasks : (Array.isArray(activeTab?.tasks) ? activeTab.tasks : []);
+                const hookedCount = tasks.filter(t => t && t.hookFile && t.hookFile !== '__NONE__').length;
+                window.electronAPI.sendMcpLiveWorkspaceRes(reqId, {
+                    ok: true,
+                    desktopConnected: true,
+                    activeTabId: activeTab?.id || '',
+                    activeTabName: activeTab?.name || '',
+                    tabCount: tabs.length,
+                    tabs: tabs.map(t => ({
+                        id: t.id,
+                        name: t.name,
+                        taskCount: Array.isArray(t.tasks) ? t.tasks.length : 0,
+                        hookedCount: Array.isArray(t.tasks) ? t.tasks.filter(x => x && x.hookFile && x.hookFile !== '__NONE__').length : 0,
+                    })),
+                    activeTaskCount: tasks.length,
+                    activeHookedCount: hookedCount,
+                    selectedTaskIndex: Number(state.selectedIdx ?? -1),
+                    sampleTasks: tasks.slice(0, 12).map((t, i) => ({
+                        row: i + 1,
+                        name: t.baseName || t.fileName || `row_${i + 1}`,
+                        hookFile: t.hookFile || '',
+                        hookMode: t.hookMode || 'concat',
+                        bgPath: t.bgPath || t.videoPath || '',
+                    })),
+                });
+                return;
+            }
+            if (action === 'assign-hooks') {
+                const res = await _rbtRandomizeHooksForCurrentTab({
+                    mode: payload?.mode || 'random_per_row',
+                    series: payload?.series || 'ALL',
+                    hookPath: payload?.hookPath || '',
+                    hookMode: payload?.playbackMode || 'concat',
+                    trimStart: payload?.trimStart,
+                    trimEnd: payload?.trimEnd,
+                    speed: payload?.speed,
+                    onlySelected: payload?.onlySelected === true ? true : (payload?.onlySelected === false ? false : false),
+                    silent: false,
+                });
+                window.electronAPI.sendMcpLiveWorkspaceRes(reqId, res);
+                return;
+            }
+            window.electronAPI.sendMcpLiveWorkspaceRes(reqId, { ok: false, reason: `未知桌面实时动作: ${action}` });
+        } catch (err) {
+            window.electronAPI.sendMcpLiveWorkspaceRes(reqId, { ok: false, reason: err?.message || String(err) });
+        }
+    });
+}
+
+async function _openHookRandomSeriesMenu(anchorEl) {
+    document.getElementById('rbt-hook-series-popover')?.remove();
+    const allItems = await _rbtEnsureHookLibraryItemsLoaded(false);
+    const seriesMap = new Map();
+    for (const it of allItems) {
+        const s = String(it?.series || '本地钩子').trim() || '本地钩子';
+        seriesMap.set(s, (seriesMap.get(s) || 0) + 1);
+    }
+    const curSeries = localStorage.getItem('rbt_hook_random_series') || 'ALL';
+    const rect = anchorEl?.getBoundingClientRect?.() || { left: 260, bottom: 160 };
+    const menu = document.createElement('div');
+    menu.id = 'rbt-hook-series-popover';
+    menu.style.cssText = `position:fixed;left:${Math.max(12, Math.min(window.innerWidth - 270, rect.left - 80))}px;top:${Math.min(window.innerHeight - 300, rect.bottom + 4)}px;width:255px;max-height:310px;overflow-y:auto;background:#0f172a;border:1px solid rgba(251,191,36,0.55);border-radius:9px;box-shadow:0 16px 42px rgba(0,0,0,0.72);padding:6px;z-index:999999;display:flex;flex-direction:column;gap:4px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;`;
+    const rowsHtml = [
+        `<div style="font-size:11px;font-weight:800;color:#fde68a;padding:3px 6px;border-bottom:1px solid rgba(255,255,255,0.08);">🎲 选择随机钩子系列（点击立即分配）</div>`,
+        `<button type="button" data-hook-series="ALL" style="text-align:left;padding:5px 8px;border-radius:6px;border:1px solid ${curSeries === 'ALL' ? 'rgba(251,191,36,0.65)' : 'transparent'};background:${curSeries === 'ALL' ? 'rgba(245,158,11,0.2)' : 'rgba(255,255,255,0.04)'};color:#f8fafc;font-size:11.5px;cursor:pointer;">✨ 全部钩子系列 (${allItems.length} 条)</button>`,
+        ...Array.from(seriesMap.entries()).map(([s, cnt]) => `<button type="button" data-hook-series="${_escHtml(s)}" style="text-align:left;padding:5px 8px;border-radius:6px;border:1px solid ${curSeries === s ? 'rgba(251,191,36,0.65)' : 'transparent'};background:${curSeries === s ? 'rgba(245,158,11,0.2)' : 'rgba(255,255,255,0.04)'};color:#e2e8f0;font-size:11.5px;cursor:pointer;">📂 ${_escHtml(s)} (${cnt} 条)</button>`),
+        `<button type="button" data-hook-series="__pick_folder__" style="text-align:left;padding:5px 8px;border-radius:6px;border:1px dashed rgba(56,189,248,0.5);background:rgba(14,165,233,0.12);color:#7dd3fc;font-size:11.5px;cursor:pointer;margin-top:2px;">📁 从本地文件夹临时抽取随机...</button>`,
+    ];
+    menu.innerHTML = rowsHtml.join('');
+    document.body.appendChild(menu);
+
+    const dismiss = (ev) => {
+        if (!menu.contains(ev.target) && ev.target !== anchorEl) {
+            menu.remove();
+            document.removeEventListener('mousedown', dismiss, true);
+        }
+    };
+    setTimeout(() => document.addEventListener('mousedown', dismiss, true), 0);
+
+    menu.querySelectorAll('[data-hook-series]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const val = btn.dataset.hookSeries || 'ALL';
+            menu.remove();
+            document.removeEventListener('mousedown', dismiss, true);
+            if (val === '__pick_folder__') {
+                const dir = await window.electronAPI?.selectDirectory?.();
+                if (!dir) return;
+                const res = _rbtUnwrapApiRes(await window.electronAPI?.apiCall?.('hook-library/scan-folder', { folderPath: dir, series: _getPathBaseName(dir) }));
+                const customItems = Array.isArray(res?.items) ? res.items : [];
+                if (!customItems.length) {
+                    if (typeof showToast === 'function') showToast('所选文件夹未检测到 .mp4/.mov 视频文件', 'warning');
+                    return;
+                }
+                await _rbtRandomizeHooksForCurrentTab({ series: _getPathBaseName(dir), customItems });
+                return;
+            }
+            localStorage.setItem('rbt_hook_random_series', val);
+            await _rbtRandomizeHooksForCurrentTab({ series: val });
+        });
+    });
+}
+
 function _resolveDeveloperPresetsForPlans(folderPlans, options = {}) {
     const subCfg = options.subtitleAssign || {};
     const scrollCfg = options.scrollAssign || {};
     const introCfg = options.introAssign || {};
     const stickerCfg = options.stickerAssign || {};
+    const hookCfg = options.hookAssign || {};
     const subMode = subCfg.mode || 'keep'; // 'keep' | 'random_per_tab' | 'fixed'
     const scrollMode = scrollCfg.mode || 'keep'; // 'keep' | 'random_per_tab' | 'fixed'
     const introMode = introCfg.mode || 'keep'; // 'keep' | 'random_per_tab' | 'fixed' | 'clear'
     const stickerMode = stickerCfg.mode || 'keep'; // 'keep' | 'random_per_tab' | 'fixed' | 'clear'
+    const hookMode = hookCfg.mode || 'keep'; // 'keep' | 'random_per_row' | 'random_per_tab' | 'fixed' | 'clear'
 
     const subPool = subMode === 'random_per_tab' ? _getPresetCandidatePool('subtitle', subCfg.category || 'ALL') : [];
     const scrollPool = scrollMode === 'random_per_tab' ? _getPresetCandidatePool('scroll', scrollCfg.category || 'ALL') : [];
     const introPool = introMode === 'random_per_tab' ? _getPresetCandidatePool('intro', introCfg.category || 'ALL') : [];
     const stickerPool = stickerMode === 'random_per_tab' ? _getPresetCandidatePool('sticker', stickerCfg.category || 'ALL') : [];
+    const hookPoolRaw = (hookMode === 'random_per_row' || hookMode === 'random_per_tab')
+        ? (Array.isArray(hookCfg.pool) && hookCfg.pool.length > 0 ? hookCfg.pool : _rbtGetHookLibraryItemsSync(hookCfg.series || 'ALL'))
+        : [];
+    const hookPool = _rbtShuffleHookPool(hookPoolRaw, hookCfg.randomFn || Math.random);
     const usedSub = new Set();
     const usedScroll = new Set();
     const usedIntro = new Set();
     const usedSticker = new Set();
+    const usedHook = new Set();
 
     // Seed already-pinned per-plan presets first so subsequent random picks avoid duplicating them
     for (const plan of folderPlans || []) {
@@ -20122,9 +20445,10 @@ function _resolveDeveloperPresetsForPlans(folderPlans, options = {}) {
         if (plan?.scrollPreset) usedScroll.add(plan.scrollPreset);
         if (plan?.introPreset && plan.introPreset !== '__clear__') usedIntro.add(plan.introPreset);
         if (plan?.stickerKind && plan.stickerKind !== '__clear__') usedSticker.add(plan.stickerKind);
+        if (plan?.hookChoice && plan.hookChoice !== '__clear__' && plan.hookChoice !== '__random_per_row__') usedHook.add(plan.hookChoice);
     }
 
-    return (folderPlans || []).map(plan => {
+    return (folderPlans || []).map((plan, planIdx) => {
         let subPreset = plan?.subtitlePreset || plan?._resolvedSubtitlePreset || '';
         if (!subPreset) {
             if (subMode === 'fixed') subPreset = String(subCfg.preset || '').trim();
@@ -20147,12 +20471,35 @@ function _resolveDeveloperPresetsForPlans(folderPlans, options = {}) {
             else if (stickerMode === 'fixed') stickerKind = String(stickerCfg.preset || '').trim();
             else if (stickerMode === 'random_per_tab') stickerKind = _pickDistinctRandomPreset(stickerPool, usedSticker, stickerCfg.randomFn)?.key || '';
         }
+        let hookChoice = plan?.hookChoice || plan?._resolvedHookChoice || '';
+        let rowHooks = Array.isArray(plan?._resolvedRowHooks) ? plan._resolvedRowHooks : null;
+        if (!hookChoice) {
+            if (hookMode === 'clear') hookChoice = '__clear__';
+            else if (hookMode === 'fixed') hookChoice = String(hookCfg.preset || '').trim();
+            else if (hookMode === 'random_per_row') hookChoice = '__random_per_row__';
+            else if (hookMode === 'random_per_tab' && hookPool.length > 0) {
+                const avail = hookPool.filter(h => !usedHook.has(typeof h === 'string' ? h : h.path));
+                const pick = (avail.length > 0 ? avail : hookPool)[planIdx % (avail.length > 0 ? avail.length : hookPool.length)];
+                hookChoice = typeof pick === 'string' ? pick : (pick?.path || '');
+                if (hookChoice) usedHook.add(hookChoice);
+            }
+        }
+        if (hookChoice === '__random_per_row__' && hookPool.length > 0 && !rowHooks) {
+            const tabShuffled = _rbtShuffleHookPool(hookPool, hookCfg.randomFn || Math.random);
+            const rowCount = Math.max(1, Array.isArray(plan?.plannedRows) ? plan.plannedRows.length : 1);
+            rowHooks = Array.from({ length: rowCount }, (_, rIdx) => {
+                const it = tabShuffled[rIdx % tabShuffled.length];
+                return typeof it === 'string' ? it : (it?.path || '');
+            });
+        }
         return {
             ...plan,
             _resolvedSubtitlePreset: subPreset,
             _resolvedScrollPreset: scrollPreset,
             _resolvedIntroPreset: introPreset,
             _resolvedStickerKind: stickerKind,
+            _resolvedHookChoice: hookChoice,
+            _resolvedRowHooks: rowHooks,
         };
     });
 }
@@ -20270,6 +20617,14 @@ async function _executeDeveloperBatchBuilder(folderPlans, options = {}) {
             _applyStickerChoiceToTask(task, '');
         } else if (plan?._resolvedStickerKind) {
             _applyStickerChoiceToTask(task, plan._resolvedStickerKind);
+        }
+        if (plan?._resolvedHookChoice === '__clear__') {
+            _rbtApplyHookPathToTask(task, '');
+        } else if (plan?._resolvedHookChoice === '__random_per_row__' && Array.isArray(plan?._resolvedRowHooks) && plan._resolvedRowHooks.length > 0) {
+            const pickPath = plan._resolvedRowHooks[rowIdx % plan._resolvedRowHooks.length];
+            if (pickPath) _rbtApplyHookPathToTask(task, pickPath);
+        } else if (plan?._resolvedHookChoice && plan._resolvedHookChoice !== '__random_per_row__') {
+            _rbtApplyHookPathToTask(task, plan._resolvedHookChoice);
         }
         _ensureTaskId(task);
         _finalizeDerivedTaskInstances(task);
@@ -20498,6 +20853,9 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
     const savedStickerMode = localStorage.getItem('rbt_dev_sticker_mode') || 'keep';
     const savedStickerCat = localStorage.getItem('rbt_dev_sticker_cat') || 'ALL';
     const savedStickerFixed = localStorage.getItem('rbt_dev_sticker_fixed') || '';
+    const savedHookMode = localStorage.getItem('rbt_dev_hook_mode') || 'keep';
+    const savedHookSeries = localStorage.getItem('rbt_dev_hook_series') || 'ALL';
+    const savedHookFixed = localStorage.getItem('rbt_dev_hook_fixed') || '';
     const savedPairMode = localStorage.getItem('rbt_dev_pair_mode') || 'auto_smart';
     const savedVisStrategy = localStorage.getItem('rbt_dev_vis_strategy') || 'cycle';
     const savedExtraAudio = localStorage.getItem('rbt_dev_extra_audio') || 'cycle';
@@ -20527,6 +20885,20 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
         }
         return [...set];
     })();
+    let devHookItems = _rbtGetHookLibraryItemsSync('ALL');
+    const buildHookSeriesOptionsHtml = (items, selectedVal) => {
+        const seriesCounts = new Map();
+        for (const it of (items || [])) {
+            const s = String(it?.series || '本地钩子').trim() || '本地钩子';
+            seriesCounts.set(s, (seriesCounts.get(s) || 0) + 1);
+        }
+        return `<option value="ALL" ${selectedVal === 'ALL' ? 'selected' : ''}>全部系列 (${(items || []).length}条)</option>`
+            + Array.from(seriesCounts.entries()).map(([s, cnt]) => `<option value="${_escHtml(s)}" ${selectedVal === s ? 'selected' : ''}>${_escHtml(s)} (${cnt})</option>`).join('');
+    };
+    const buildHookFixedOptionsHtml = (items, selectedVal) => {
+        return `<option value="">-- 选择统一钩子视频 --</option>`
+            + (items || []).map(it => `<option value="${_escHtml(it.path)}" ${selectedVal === it.path ? 'selected' : ''}>[${_escHtml(it.series || '钩子')}] ${_escHtml(it.displayName || it.name)}</option>`).join('');
+    };
 
     const folderEntries = []; // Scanned audio / CSV folder packages
     const materialEntries = []; // Scanned background visual material sets / loose clip packs
@@ -20561,6 +20933,7 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
                             <button type="button" data-dev-ai-chip="3套音频配5套素材，只建3个标签页把素材混配进去" style="font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,0.08);border:1px solid rgba(165,180,252,0.35);color:#e0e7ff;cursor:pointer;">🔀 3音配5素(混进3页)</button>
                             <button type="button" data-dev-ai-chip="交叉全排列组合全部音频和素材" style="font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,0.08);border:1px solid rgba(165,180,252,0.35);color:#e0e7ff;cursor:pointer;">📊 全排列组合(A×M)</button>
                             <button type="button" data-dev-ai-chip="AE高级圣诞开场每页随机，T字幕和滚动随机，建完全部对齐字幕" style="font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.45);color:#fde68a;cursor:pointer;">🎬 AE圣诞随机+对齐</button>
+                            <button type="button" data-dev-ai-chip="每行随机不重样钩子，T字幕和滚动随机，建完全部对齐字幕" style="font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(245,158,11,0.18);border:1px solid rgba(251,191,36,0.55);color:#fef08a;cursor:pointer;">🪝 每行随机钩子+对齐</button>
                         </div>
                     </div>
                     <div style="display:flex;gap:8px;align-items:center;">
@@ -20714,7 +21087,7 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
                         </div>
 
                         <div style="margin-top:4px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.1);display:flex;flex-direction:column;gap:6px;font-size:11px;">
-                            <div style="font-weight:700;color:#fcd34d;">🎨 每个标签页自动随机 / 指定预设（T字幕 + 滚动 + 🎬开场 + 🎄小图标）：</div>
+                            <div style="font-weight:700;color:#fcd34d;">🎨 每个标签页自动随机 / 指定预设（T字幕 + 滚动 + 🎬开场 + 🎄小图标 + 🪝前置钩子）：</div>
                             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                                 <span style="min-width:58px;color:#e9d5ff;font-weight:600;">T字幕预设:</span>
                                 <select id="rbt-dev-sub-mode" style="height:25px;background:#0f172a;border:1px solid rgba(192,132,252,0.45);color:#f3e8ff;border-radius:5px;padding:0 6px;flex:1;min-width:150px;">
@@ -20779,6 +21152,22 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
                                 <select id="rbt-dev-sticker-fixed" style="display:${savedStickerMode === 'fixed' ? 'block' : 'none'};height:25px;max-width:165px;background:#0f172a;border:1px solid rgba(74,222,128,0.45);color:#dcfce7;border-radius:5px;padding:0 5px;">
                                     <option value="">-- 选择统一小图标/GIF --</option>
                                     ${_renderStickerChoiceOptions(savedStickerFixed)}
+                                </select>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <span style="min-width:58px;color:#fde68a;font-weight:600;">🪝 前置钩子:</span>
+                                <select id="rbt-dev-hook-mode" style="height:25px;background:#0f172a;border:1px solid rgba(245,158,11,0.5);color:#fef3c7;border-radius:5px;padding:0 6px;flex:1;min-width:150px;">
+                                    <option value="keep" ${savedHookMode === 'keep' ? 'selected' : ''}>跟随当前模板默认</option>
+                                    <option value="random_per_row" ${savedHookMode === 'random_per_row' ? 'selected' : ''}>🎲 每行随机不重样钩子（推荐）</option>
+                                    <option value="random_per_tab" ${savedHookMode === 'random_per_tab' ? 'selected' : ''}>🎲 每个标签页随机 1 款钩子</option>
+                                    <option value="fixed" ${savedHookMode === 'fixed' ? 'selected' : ''}>全部标签统一指定 1 款钩子</option>
+                                    <option value="clear" ${savedHookMode === 'clear' ? 'selected' : ''}>🚫 清空前置钩子</option>
+                                </select>
+                                <select id="rbt-dev-hook-series" style="display:${(savedHookMode === 'random_per_row' || savedHookMode === 'random_per_tab') ? 'block' : 'none'};height:25px;max-width:165px;background:#0f172a;border:1px solid rgba(251,191,36,0.38);color:#fde68a;border-radius:5px;padding:0 5px;">
+                                    ${buildHookSeriesOptionsHtml(devHookItems, savedHookSeries)}
+                                </select>
+                                <select id="rbt-dev-hook-fixed" style="display:${savedHookMode === 'fixed' ? 'block' : 'none'};height:25px;max-width:165px;background:#0f172a;border:1px solid rgba(251,191,36,0.45);color:#fef3c7;border-radius:5px;padding:0 5px;">
+                                    ${buildHookFixedOptionsHtml(devHookItems, savedHookFixed)}
                                 </select>
                             </div>
                         </div>
@@ -20851,6 +21240,9 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
     const stickerModeEl = modal.querySelector('#rbt-dev-sticker-mode');
     const stickerCatEl = modal.querySelector('#rbt-dev-sticker-cat');
     const stickerFixedEl = modal.querySelector('#rbt-dev-sticker-fixed');
+    const hookModeEl = modal.querySelector('#rbt-dev-hook-mode');
+    const hookSeriesEl = modal.querySelector('#rbt-dev-hook-series');
+    const hookFixedEl = modal.querySelector('#rbt-dev-hook-fixed');
     const rerollBtn = modal.querySelector('#rbt-dev-reroll-presets-btn');
     const createOnlyBtn = modal.querySelector('#rbt-dev-create-only-btn');
     const createAlignBtn = modal.querySelector('#rbt-dev-create-align-btn');
@@ -20882,11 +21274,15 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
         if (introFixedEl) introFixedEl.style.display = introModeEl?.value === 'fixed' ? 'block' : 'none';
         if (stickerCatEl) stickerCatEl.style.display = stickerModeEl?.value === 'random_per_tab' ? 'block' : 'none';
         if (stickerFixedEl) stickerFixedEl.style.display = stickerModeEl?.value === 'fixed' ? 'block' : 'none';
+        if (hookSeriesEl) hookSeriesEl.style.display = (hookModeEl?.value === 'random_per_row' || hookModeEl?.value === 'random_per_tab') ? 'block' : 'none';
+        if (hookFixedEl) hookFixedEl.style.display = hookModeEl?.value === 'fixed' ? 'block' : 'none';
         if (rerollBtn) {
             const showReroll = subModeEl?.value === 'random_per_tab'
                 || scrollModeEl?.value === 'random_per_tab'
                 || introModeEl?.value === 'random_per_tab'
-                || stickerModeEl?.value === 'random_per_tab';
+                || stickerModeEl?.value === 'random_per_tab'
+                || hookModeEl?.value === 'random_per_row'
+                || hookModeEl?.value === 'random_per_tab';
             rerollBtn.style.display = showReroll ? 'inline-block' : 'none';
         }
         if (extraAudioEl) {
@@ -20950,10 +21346,14 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
         const scrollMode = scrollModeEl?.value || 'keep';
         const introMode = introModeEl?.value || 'keep';
         const stickerMode = stickerModeEl?.value || 'keep';
+        const hookMode = hookModeEl?.value || 'keep';
         const subPool = subMode === 'random_per_tab' ? _getPresetCandidatePool('subtitle', subCatEl?.value || 'ALL') : [];
         const scrollPool = scrollMode === 'random_per_tab' ? _getPresetCandidatePool('scroll', scrollCatEl?.value || 'ALL') : [];
         const introPool = introMode === 'random_per_tab' ? _getPresetCandidatePool('intro', introCatEl?.value || 'ALL') : [];
         const stickerPool = stickerMode === 'random_per_tab' ? _getPresetCandidatePool('sticker', stickerCatEl?.value || 'ALL') : [];
+        const hookPool = (hookMode === 'random_per_row' || hookMode === 'random_per_tab')
+            ? _rbtShuffleHookPool(_rbtGetHookLibraryItemsSync(hookSeriesEl?.value || 'ALL'))
+            : [];
         const targetItems = Array.isArray(precomposedPlans) && precomposedPlans.length > 0
             ? precomposedPlans
             : composeBasePlans();
@@ -20961,6 +21361,7 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
         const usedScroll = new Set();
         const usedIntro = new Set();
         const usedSticker = new Set();
+        const usedHook = new Set();
         for (const p of targetItems) {
             const pKey = p.planKey || p.dirPath || p.folderName;
             const rec = assignedPresetsByDir.get(pKey);
@@ -20969,8 +21370,10 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
             if (!(forceReroll && scrollMode === 'random_per_tab') && rec.scrollPreset) usedScroll.add(rec.scrollPreset);
             if (!(forceReroll && introMode === 'random_per_tab') && rec.introPreset && rec.introPreset !== '__clear__') usedIntro.add(rec.introPreset);
             if (!(forceReroll && stickerMode === 'random_per_tab') && rec.stickerKind && rec.stickerKind !== '__clear__') usedSticker.add(rec.stickerKind);
+            if (!(forceReroll && hookMode === 'random_per_tab') && rec.hookChoice && rec.hookChoice !== '__clear__' && rec.hookChoice !== '__random_per_row__') usedHook.add(rec.hookChoice);
         }
-        for (const p of targetItems) {
+        for (let pIdx = 0; pIdx < targetItems.length; pIdx++) {
+            const p = targetItems[pIdx];
             const pKey = p.planKey || p.dirPath || p.folderName;
             const saved = assignedPresetsByDir.get(pKey) || {};
             const keepCustomSub = Boolean(saved.subCustomEdited && !(forceReroll && subMode === 'random_per_tab'));
@@ -21011,15 +21414,47 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
                     ? saved.stickerKind
                     : (_pickDistinctRandomPreset(stickerPool, usedSticker)?.key || '');
             }
+            const keepCustomHook = Boolean(saved.hookCustomEdited && !(forceReroll && (hookMode === 'random_per_tab' || hookMode === 'random_per_row')));
+            let nextHook = '';
+            let nextRowHooks = null;
+            if (keepCustomHook) {
+                nextHook = saved.hookChoice || '';
+                nextRowHooks = saved.rowHooks || null;
+            } else if (hookMode === 'clear') {
+                nextHook = '__clear__';
+            } else if (hookMode === 'fixed') {
+                nextHook = hookFixedEl?.value || '';
+            } else if (hookMode === 'random_per_row') {
+                nextHook = '__random_per_row__';
+                const rowLen = Math.max(1, Array.isArray(p.plannedRows) ? p.plannedRows.length : 1);
+                if (!forceReroll && Array.isArray(saved.rowHooks) && saved.rowHooks.length >= rowLen) {
+                    nextRowHooks = saved.rowHooks.slice(0, rowLen);
+                } else if (hookPool.length > 0) {
+                    const shuffled = _rbtShuffleHookPool(hookPool);
+                    nextRowHooks = Array.from({ length: rowLen }, (_, rIdx) => shuffled[rIdx % shuffled.length].path);
+                }
+            } else if (hookMode === 'random_per_tab') {
+                if (!forceReroll && saved.hookChoice && saved.hookChoice !== '__clear__' && saved.hookChoice !== '__random_per_row__') {
+                    nextHook = saved.hookChoice;
+                } else if (hookPool.length > 0) {
+                    const avail = hookPool.filter(h => !usedHook.has(h.path));
+                    const pick = (avail.length > 0 ? avail : hookPool)[pIdx % (avail.length > 0 ? avail.length : hookPool.length)];
+                    nextHook = pick?.path || '';
+                    if (nextHook) usedHook.add(nextHook);
+                }
+            }
             assignedPresetsByDir.set(pKey, {
                 subtitlePreset: nextSub,
                 scrollPreset: nextScroll,
                 introPreset: nextIntro,
                 stickerKind: nextSticker,
+                hookChoice: nextHook,
+                rowHooks: nextRowHooks,
                 subCustomEdited: keepCustomSub,
                 scrollCustomEdited: keepCustomScroll,
                 introCustomEdited: keepCustomIntro,
                 stickerCustomEdited: keepCustomSticker,
+                hookCustomEdited: keepCustomHook,
             });
         }
     };
@@ -21037,6 +21472,8 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
                 scrollPreset: assigned.scrollPreset || plan.scrollPreset || '',
                 introPreset: assigned.introPreset || plan.introPreset || '',
                 stickerKind: assigned.stickerKind || plan.stickerKind || '',
+                hookChoice: assigned.hookChoice || plan.hookChoice || '',
+                _resolvedRowHooks: assigned.rowHooks || plan._resolvedRowHooks || null,
             };
         });
     };
@@ -21160,6 +21597,7 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
                         <th style="padding:5px 6px;">滚动 (改)</th>
                         <th style="padding:5px 6px;">🎬 开场 (改)</th>
                         <th style="padding:5px 6px;">🎄 图标 (改)</th>
+                        <th style="padding:5px 6px;">🪝 钩子</th>
                         <th style="padding:5px 6px;">首行文案</th>
                     </tr>
                 </thead>
@@ -21184,6 +21622,7 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
                             <td style="padding:4px 5px;"><button type="button" data-dev-pick-scroll="${idx}" data-dev-row-key="${pKeyAttr}" style="max-width:105px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(14,165,233,0.12);border:1px solid rgba(56,189,248,0.35);color:${p.scrollPreset ? '#bae6fd' : '#94a3b8'};border-radius:4px;padding:2px 6px;font-size:10.5px;cursor:pointer;" title="${_escHtml(scrollLabel)}">${_escHtml(scrollLabel)}</button></td>
                             <td style="padding:4px 5px;"><select data-dev-pick-intro="${idx}" data-dev-row-key="${pKeyAttr}" style="max-width:118px;height:22px;background:#0f172a;border:1px solid rgba(251,191,36,0.38);color:${p.introPreset && p.introPreset !== '__clear__' ? '#fde68a' : '#94a3b8'};border-radius:4px;font-size:10.5px;padding:0 4px;"><option value="" ${!p.introPreset ? 'selected' : ''}>模板默认</option><option value="__clear__" ${p.introPreset === '__clear__' ? 'selected' : ''}>🚫 无开场</option>${_renderIntroPresetOptions(p.introPreset === '__clear__' ? '' : p.introPreset)}</select></td>
                             <td style="padding:4px 5px;"><select data-dev-pick-sticker="${idx}" data-dev-row-key="${pKeyAttr}" style="max-width:118px;height:22px;background:#0f172a;border:1px solid rgba(74,222,128,0.38);color:${p.stickerKind && p.stickerKind !== '__clear__' ? '#86efac' : '#94a3b8'};border-radius:4px;font-size:10.5px;padding:0 4px;"><option value="" ${!p.stickerKind ? 'selected' : ''}>模板默认</option><option value="__clear__" ${p.stickerKind === '__clear__' ? 'selected' : ''}>🚫 无图标</option>${_renderStickerChoiceOptions(p.stickerKind === '__clear__' ? '' : p.stickerKind)}</select></td>
+                            <td style="padding:4px 5px;white-space:nowrap;font-size:10.5px;color:${p.hookChoice && p.hookChoice !== '__clear__' ? '#fde68a' : '#94a3b8'};" title="${_escHtml(p.hookChoice === '__random_per_row__' ? (p._resolvedRowHooks || []).slice(0, 5).map(_shortName).join(' / ') : (p.hookChoice || ''))}">${_escHtml(p.hookChoice === '__clear__' ? '🚫 无钩子' : (p.hookChoice === '__random_per_row__' ? `🎲 每行随机(${(p._resolvedRowHooks || []).length || p.plannedRows.length}条)` : (p.hookChoice ? `🪝 ${_shortName(p.hookChoice).slice(0, 14)}` : '模板默认')))}</td>
                             <td style="padding:5px 6px;color:#94a3b8;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_escHtml(p.firstSnippet || '—')}</td>
                         </tr>`;
                     }).join('')}
@@ -21671,6 +22110,7 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
         let needResetScroll = false;
         let needResetIntro = false;
         let needResetSticker = false;
+        let needResetHook = false;
         if (ov.introMode && introModeEl) {
             introModeEl.value = ov.introMode;
             localStorage.setItem('rbt_dev_intro_mode', ov.introMode);
@@ -21725,6 +22165,18 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
             }
             needResetSticker = true;
         }
+        if (ov.hookMode && hookModeEl) {
+            hookModeEl.value = ov.hookMode;
+            localStorage.setItem('rbt_dev_hook_mode', ov.hookMode);
+            if (ov.hookSeries && hookSeriesEl) {
+                const optHit = Array.from(hookSeriesEl.options || []).find(o => o.value === ov.hookSeries || o.textContent.includes(ov.hookSeries));
+                if (optHit) {
+                    hookSeriesEl.value = optHit.value;
+                    localStorage.setItem('rbt_dev_hook_series', optHit.value);
+                }
+            }
+            needResetHook = true;
+        }
         if (ov.targetCol && targetColEl && Array.from(targetColEl.options || []).some(o => o.value === ov.targetCol)) {
             targetColEl.value = ov.targetCol;
             localStorage.setItem('rbt_dev_target_col', ov.targetCol);
@@ -21734,8 +22186,8 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
             localStorage.setItem('rbt_dev_align_src', parsed.alignSrc);
         }
 
-        if (needResetSub || needResetScroll || needResetIntro || needResetSticker) {
-            resetAssignedPresets(needResetSub, needResetScroll, needResetIntro, needResetSticker);
+        if (needResetSub || needResetScroll || needResetIntro || needResetSticker || needResetHook) {
+            resetAssignedPresets(needResetSub, needResetScroll, needResetIntro, needResetSticker, needResetHook);
         } else {
             syncPresetControlVisibility();
             refreshPreview();
@@ -21995,7 +22447,7 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
     collisionEl?.addEventListener('change', () => localStorage.setItem('rbt_dev_collision', collisionEl.value));
     alignSrcEl?.addEventListener('change', () => localStorage.setItem('rbt_dev_align_src', alignSrcEl.value));
 
-    const resetAssignedPresets = (clearSub, clearScroll, clearIntro = false, clearSticker = false) => {
+    const resetAssignedPresets = (clearSub, clearScroll, clearIntro = false, clearSticker = false, clearHook = false) => {
         for (const [dirKey, rec] of assignedPresetsByDir.entries()) {
             assignedPresetsByDir.set(dirKey, {
                 ...rec,
@@ -22003,6 +22455,7 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
                 ...(clearScroll ? { scrollPreset: '', scrollCustomEdited: false } : {}),
                 ...(clearIntro ? { introPreset: '', introCustomEdited: false } : {}),
                 ...(clearSticker ? { stickerKind: '', stickerCustomEdited: false } : {}),
+                ...(clearHook ? { hookChoice: '', rowHooks: null, hookCustomEdited: false } : {}),
             });
         }
         syncPresetControlVisibility();
@@ -22070,6 +22523,36 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
         localStorage.setItem('rbt_dev_sticker_fixed', stickerFixedEl.value || '');
         resetAssignedPresets(false, false, false, true);
     });
+
+    hookModeEl?.addEventListener('change', () => {
+        localStorage.setItem('rbt_dev_hook_mode', hookModeEl.value);
+        resetAssignedPresets(false, false, false, false, true);
+    });
+    hookSeriesEl?.addEventListener('change', () => {
+        localStorage.setItem('rbt_dev_hook_series', hookSeriesEl.value);
+        resetAssignedPresets(false, false, false, false, true);
+    });
+    hookFixedEl?.addEventListener('change', () => {
+        localStorage.setItem('rbt_dev_hook_fixed', hookFixedEl.value || '');
+        resetAssignedPresets(false, false, false, false, true);
+    });
+
+    // Hydrate hook library asynchronously if not yet cached when modal opens
+    _rbtEnsureHookLibraryItemsLoaded(false).then((loadedHooks) => {
+        if (!modal.isConnected || !Array.isArray(loadedHooks)) return;
+        devHookItems = loadedHooks;
+        if (hookSeriesEl) {
+            const prevSeries = hookSeriesEl.value || savedHookSeries || 'ALL';
+            hookSeriesEl.innerHTML = buildHookSeriesOptionsHtml(devHookItems, prevSeries);
+        }
+        if (hookFixedEl) {
+            const prevFixed = hookFixedEl.value || savedHookFixed || '';
+            hookFixedEl.innerHTML = buildHookFixedOptionsHtml(devHookItems, prevFixed);
+        }
+        if (hookModeEl?.value === 'random_per_row' || hookModeEl?.value === 'random_per_tab') {
+            resetAssignedPresets(false, false, false, false, true);
+        }
+    }).catch(() => {});
 
     rerollBtn?.addEventListener('click', () => {
         ensureFolderAssignedPresets(true);
@@ -22147,6 +22630,12 @@ function _showDeveloperBatchBuilderModal(modalOpts = {}) {
                     mode: stickerModeEl?.value || 'keep',
                     category: stickerCatEl?.value || 'ALL',
                     preset: stickerFixedEl?.value || '',
+                },
+                hookAssign: {
+                    mode: hookModeEl?.value || 'keep',
+                    series: hookSeriesEl?.value || 'ALL',
+                    preset: hookFixedEl?.value || '',
+                    pool: _rbtGetHookLibraryItemsSync(hookSeriesEl?.value || 'ALL'),
                 },
             });
             closeModal();

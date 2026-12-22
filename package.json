@@ -1,6 +1,6 @@
 {
   "name": "videokit",
-  "version": "4.8.7-beta",
+  "version": "4.8.8-beta",
   "description": "视频工具包-批量：音频生成-reels视频制作-多媒体转换",
   "author": {
     "name": "TimCode",
@@ -54,6 +54,9 @@
     "appId": "com.timcode.videokit",
     "productName": "VideoKit",
     "afterPack": "scripts/verify-packaged-runtime.cjs",
+    "asarUnpack": [
+      "bin/**"
+    ],
     "npmRebuild": true,
     "publish": [
       {

@@ -132,6 +132,7 @@ const TABLE_HEADER_MATCHERS = [
     { field: 'tabName', re: /^(?:标签|标签页|分组|tab|tab_?name|group)$/i },
     { field: 'exportName', re: /^(?:导出命名|导出名|文件名|输出名|name|filename|export_?name|task_?id|id)$/i },
     { field: 'videoPath', re: /^(?:视频|视频路径|背景|背景素材|素材|素材路径|bg|bg_?path|video|video_?path|media)$/i },
+    { field: 'hookPath', re: /^(?:前置hook|前置钩子|钩子|钩子路径|钩子视频|hook|hook_?path|hook_?file)$/i },
     { field: 'contentVideoPath', re: /^(?:内容视频|前景视频|画中画视频|content_?video|content_?video_?path)$/i },
     { field: 'audioPath', re: /^(?:音频|音频路径|人声|人声文件|配音|配音文件|audio|audio_?path|voice|voice_?path)$/i },
     { field: 'srtPath', re: /^(?:srt|srt路径|srt字幕|字幕文件|字幕路径|srt_?path)$/i },
@@ -429,9 +430,42 @@ function initBatchTableFromProject(options = {}) {
     const templateTasks = templateInfo.templateTasks;
 
     const headers = [
-        '序号', '母版行', '导出命名', '视频路径', '音频路径', 'SRT路径', '字幕文案',
+        '序号', '母版行', '导出命名', '前置钩子', '视频路径', '音频路径', 'SRT路径', '字幕文案',
         '卡片标题', '卡片正文', '卡片结尾', '滚动标题', '滚动正文', '配乐路径', '时长', '画幅',
     ];
+
+    const resolveRandomHookPool = () => {
+        const mode = String(options.hookMode || '').trim().toLowerCase();
+        if (!mode || mode === 'none' || mode === 'keep') return [];
+        if (mode === 'fixed' && options.hookPath) return [String(options.hookPath).trim()];
+        try {
+            const hookLib = require('./hook-video-library');
+            const listed = hookLib.listCachedHookVideos();
+            let items = Array.isArray(listed?.items) ? listed.items : [];
+            const series = String(options.hookSeries || '').trim();
+            if (series && series.toLowerCase() !== 'all') {
+                const exact = items.filter(it => String(it.series || '').trim() === series);
+                items = exact.length > 0 ? exact : items.filter(it => (`${it.series || ''} ${it.displayName || ''}`).toLowerCase().includes(series.toLowerCase()));
+            }
+            const arr = items.map(it => it.path).filter(Boolean);
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        } catch (_) {
+            return [];
+        }
+    };
+    const hookPool = resolveRandomHookPool();
+    const hookAssignMode = String(options.hookMode || '').trim().toLowerCase();
+    const pickInitHook = (idx, tplTask) => {
+        if (hookAssignMode === 'clear') return '';
+        if (hookAssignMode === 'fixed' && options.hookPath) return String(options.hookPath).trim();
+        if (hookAssignMode === 'random_per_tab' && hookPool.length > 0) return hookPool[0];
+        if (hookAssignMode === 'random_per_row' && hookPool.length > 0) return hookPool[idx % hookPool.length];
+        return String(tplTask?.hookFile || tplTask?.hook?.path || '').trim();
+    };
 
     const dataLines = [];
     if (scanned.pairs.length > 0 && !options.templateOnly) {
@@ -447,6 +481,7 @@ function initBatchTableFromProject(options = {}) {
                 idx + 1,
                 tplIdx,
                 exportName,
+                pickInitHook(idx, tplTask),
                 pair.videoPath,
                 pair.audioPath,
                 pair.srtPath,
@@ -471,6 +506,7 @@ function initBatchTableFromProject(options = {}) {
                 idx + 1,
                 idx + 1,
                 sanitizeExportName(tplTask.exportName || tplTask.baseName || `video_${String(idx + 1).padStart(2, '0')}`),
+                pickInitHook(idx, tplTask),
                 '',
                 '',
                 '',
@@ -970,6 +1006,46 @@ function buildCliTasksFromProjectAndTable(options = {}) {
                 ? String(tplInfo.exportOpts.quality).toLowerCase()
                 : 'medium');
 
+        let hookFile = '';
+        const optHookMode = String(options.hookMode || '').trim().toLowerCase();
+        if (optHookMode === 'clear') {
+            hookFile = '';
+        } else if (row.hookPath) {
+            const hkRes = _resolveAssetCrossPlatform(row.hookPath, rowBaseDir, searchDirs, tplInfo);
+            hookFile = hkRes.resolved || (fs.existsSync(row.hookPath) ? row.hookPath : '');
+        } else if (optHookMode === 'fixed' && options.hookPath) {
+            hookFile = String(options.hookPath).trim();
+        } else if ((optHookMode === 'random_per_row' || optHookMode === 'random_per_tab') && !options._cachedHookPool) {
+            try {
+                const hookLib = require('./hook-video-library');
+                let items = hookLib.listCachedHookVideos()?.items || [];
+                const hs = String(options.hookSeries || '').trim();
+                if (hs && hs.toLowerCase() !== 'all') {
+                    const ex = items.filter(it => String(it.series || '').trim() === hs);
+                    items = ex.length > 0 ? ex : items.filter(it => (`${it.series || ''} ${it.displayName || ''}`).toLowerCase().includes(hs.toLowerCase()));
+                }
+                const arr = items.map(it => it.path).filter(Boolean);
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                options._cachedHookPool = arr;
+            } catch (_) {
+                options._cachedHookPool = [];
+            }
+        }
+        if (!hookFile && Array.isArray(options._cachedHookPool) && options._cachedHookPool.length > 0) {
+            hookFile = optHookMode === 'random_per_tab'
+                ? options._cachedHookPool[0]
+                : options._cachedHookPool[idx % options._cachedHookPool.length];
+        } else if (!hookFile && optHookMode !== 'clear' && (tpl.hookFile || tpl.hook?.path)) {
+            const rawTplHook = String(tpl.hookFile || tpl.hook?.path || '').trim();
+            if (rawTplHook && rawTplHook !== '__NONE__') {
+                const hkRes = _resolveAssetCrossPlatform(rawTplHook, rowBaseDir, searchDirs, tplInfo);
+                hookFile = hkRes.resolved || (fs.existsSync(rawTplHook) ? rawTplHook : '');
+            }
+        }
+
         const cliTask = {
             id: uniqueSlug,
             fromProject: true,
@@ -982,6 +1058,13 @@ function buildCliTasksFromProjectAndTable(options = {}) {
             ...(options.crf !== undefined && options.crf !== null && options.crf !== '' ? { crf: Number(options.crf) } : {}),
             ...(options.videoBitrate ? { videoBitrate: options.videoBitrate } : {}),
             ...(options.audioBitrate ? { audioBitrate: options.audioBitrate } : {}),
+            ...(hookFile ? {
+                hookFile,
+                hookMode: String(tpl.hookMode || 'concat'),
+                ...(tpl.hookTrimStart ? { hookTrimStart: Number(tpl.hookTrimStart) || 0 } : {}),
+                ...(tpl.hookTrimEnd ? { hookTrimEnd: Number(tpl.hookTrimEnd) || 0 } : {}),
+                ...(tpl.hookSpeed ? { hookSpeed: Number(tpl.hookSpeed) || 1 } : {}),
+            } : {}),
             ...(bgPath ? { bgPath } : {}),
             ...(bgClipPool.length > 1 ? { bgClipPool } : {}),
             ...(contentVideoPath ? { contentVideoPath } : {}),

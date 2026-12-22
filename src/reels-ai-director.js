@@ -1160,31 +1160,10 @@
                 });
             });
 
-            modal.querySelector('#aidir-copy-mcp-btn')?.addEventListener('click', async () => {
-                const snippet = _aidState.catalog?.mcp?.jsonSnippet || '';
-                const scriptPath = _aidState.catalog?.mcp?.mcpScriptPath || 'bin/videokit-mcp-server.cjs';
-                try {
-                    if (snippet && navigator.clipboard?.writeText) {
-                        await navigator.clipboard.writeText(snippet);
-                    }
-                } catch (_) {}
-                const box = document.createElement('div');
-                box.style.cssText = 'position:fixed;inset:0;z-index:10080;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;';
-                box.innerHTML = `
-                    <div style="width:min(640px,92vw);background:#0f172a;border:1px solid #38bdf8;border-radius:12px;padding:18px;color:#f8fafc;display:flex;flex-direction:column;gap:10px;">
-                        <div style="font-size:15px;font-weight:800;">🔌 外部 AI 助手 (MCP) 标准接入配置（已复制到剪贴板）</div>
-                        <div style="font-size:12px;color:#cbd5e1;line-height:1.55;">
-                            将下方配置粘贴到 <b>Antigravity / Claude Desktop / Cursor / OpenClaw</b> 的 <code>mcp_config.json</code> 中，AI 助手即可直接调用 6 个工具：<br>
-                            <code>videokit_scan_materials</code>（识素材）· <code>videokit_create_prayer_batch</code>（20套差异化做片并推回本窗口）· <code>videokit_sequel_from_winner</code>（爆款续贴）· <code>videokit_qa_and_preview_sheet</code>（质检出宫格图）· <code>videokit_render_batch</code>（批量导出+填表清单）。
-                        </div>
-                        <textarea readonly style="width:100%;height:165px;background:#020617;color:#7dd3fc;border:1px solid #334155;border-radius:8px;padding:10px;font-family:monospace;font-size:12px;">${_esc(snippet || scriptPath)}</textarea>
-                        <div style="display:flex;justify-content:flex-end;gap:8px;">
-                            <button type="button" id="aidir-mcp-ok" style="padding:6px 16px;background:#0284c7;border:1px solid #38bdf8;color:#fff;border-radius:6px;font-weight:700;cursor:pointer;">我知道了</button>
-                        </div>
-                    </div>
-                `;
-                document.body.appendChild(box);
-                box.querySelector('#aidir-mcp-ok')?.addEventListener('click', () => box.remove());
+            modal.querySelector('#aidir-copy-mcp-btn')?.addEventListener('click', () => {
+                if (typeof window.openVideoKitMcpConnectCenter === 'function') {
+                    window.openVideoKitMcpConnectCenter();
+                }
             });
 
             modal.querySelector('#aidir-pick-folder-btn')?.addEventListener('click', async () => {
@@ -1613,5 +1592,291 @@
         };
 
         renderModalShell();
+    };
+
+    /**
+     * 🔌 MCP & AI 全平台连通中心（同时打通 Antigravity / ChatGPT & GPTs / Claude Desktop / Cursor）
+     */
+    window.openVideoKitMcpConnectCenter = async function openVideoKitMcpConnectCenter() {
+        document.getElementById('vk-mcp-connect-modal')?.remove();
+
+        const callBridge = async (action, payload = {}) => {
+            if (window.electronAPI && typeof window.electronAPI.apiCall === 'function') {
+                const raw = await window.electronAPI.apiCall(`mcp-bridge/${action}`, payload);
+                if (raw && raw.success === false) throw new Error(raw.error || '接口调用失败');
+                return (raw && raw.success === true && raw.data) ? raw.data : raw;
+            }
+            return await _apiPost(`mcp-bridge/${action}`, payload);
+        };
+
+        const copyText = async (txt, label) => {
+            try {
+                await navigator.clipboard.writeText(String(txt || ''));
+                if (typeof window.showToast === 'function') window.showToast(`📋 已复制：${label}`, 'success', 2600);
+            } catch (_) {
+                prompt(`请手动复制 ${label}:`, String(txt || ''));
+            }
+        };
+
+        let st = null;
+        let lastTest = null;
+        let transportMode = 'http'; // 'http' | 'stdio'
+        let statusBanner = '';
+        let statusTone = '#38bdf8';
+
+        const modal = document.createElement('div');
+        modal.id = 'vk-mcp-connect-modal';
+        modal.style.cssText = 'position:fixed;inset:0;z-index:10090;background:rgba(2,6,23,0.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;';
+        document.body.appendChild(modal);
+
+        const render = () => {
+            const running = Boolean(st?.running);
+            const tunnelOn = Boolean(st?.tunnel?.running && st?.tunnel?.url);
+            const activeMcpUrl = tunnelOn ? st.tunnel.mcpUrl : (st?.mcpUrl || 'http://127.0.0.1:17888/mcp');
+            const activeOpenApiUrl = tunnelOn ? st.tunnel.openapiUrl : (st?.openapiUrl || 'http://127.0.0.1:17888/openapi.json');
+            const token = st?.token || '';
+            const jsonPreview = transportMode === 'stdio'
+                ? (st?.snippets?.jsonSnippet || '')
+                : (st?.snippets?.httpJsonSnippet || '');
+
+            const checksHtml = lastTest && Array.isArray(lastTest.checks)
+                ? `<div style="display:flex;flex-direction:column;gap:5px;padding:9px 11px;border-radius:8px;background:rgba(15,23,42,0.85);border:1px solid ${lastTest.ok ? 'rgba(52,211,153,0.5)' : 'rgba(251,191,36,0.5)'};">
+                    <div style="font-size:12px;font-weight:800;color:${lastTest.ok ? '#4ade80' : '#fbbf24'};">${lastTest.ok ? '✅ 全链路连通自检全部通过！Antigravity 与 ChatGPT 均可正常调用' : '⚠️ 自检发现部分项目待处理'}</div>
+                    ${lastTest.checks.map(c => `<div style="font-size:11.5px;color:${c.ok ? '#cbd5e1' : '#fca5a5'};display:flex;justify-content:space-between;gap:8px;">
+                        <span>${c.ok ? '🟢' : '🔴'} <b>${_esc(c.label)}</b> — ${_esc(c.detail)}</span>
+                        <span style="color:#64748b;white-space:nowrap;">${c.latencyMs}ms</span>
+                    </div>`).join('')}
+                </div>`
+                : '';
+
+            const toolsList = Array.isArray(st?.tools) ? st.tools : [];
+
+            modal.innerHTML = `
+                <div style="width:min(940px,96vw);max-height:92vh;background:#0f172a;color:#f8fafc;border:1px solid rgba(56,189,248,0.5);border-radius:14px;box-shadow:0 24px 80px rgba(0,0,0,0.85);display:flex;flex-direction:column;overflow:hidden;">
+                    <div style="padding:13px 18px;background:linear-gradient(90deg,rgba(16,185,129,0.2),rgba(14,165,233,0.18));border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <span style="font-size:21px;">🔌</span>
+                            <div>
+                                <div style="font-size:15px;font-weight:800;color:#e0f2fe;">VideoKit MCP & ChatGPT 全平台连通中心</div>
+                                <div style="font-size:11px;color:#94a3b8;">让 Antigravity、ChatGPT / Custom GPT、Claude Desktop 与 Cursor 直接读写 102+ 钩子库、一键随机表格钩子并批量做片</div>
+                            </div>
+                        </div>
+                        <button type="button" id="vkmcp-close" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);color:#cbd5e1;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:15px;">✕</button>
+                    </div>
+
+                    <div style="padding:14px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;flex:1;">
+                        <!-- Live Bridge Status & Self-Test -->
+                        <div style="padding:11px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid ${running ? 'rgba(52,211,153,0.45)' : 'rgba(248,113,113,0.45)'};display:flex;flex-direction:column;gap:8px;">
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                    <span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:800;background:${running ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)'};color:${running ? '#4ade80' : '#fca5a5'};border:1px solid ${running ? 'rgba(52,211,153,0.45)' : 'rgba(248,113,113,0.45)'};">
+                                        ${running ? '🟢 本地实时桥接运行中' : '🔴 本地桥接已停止'}
+                                    </span>
+                                    <code style="font-size:11.5px;color:#7dd3fc;background:#020617;padding:3px 8px;border-radius:6px;">${_esc(st?.mcpUrl || 'http://127.0.0.1:17888/mcp')}</code>
+                                    <span style="font-size:11px;color:#94a3b8;">已开放 <b>${st?.toolCount || 0}</b> 个 AI 工具 · Bearer Token 安全鉴权</span>
+                                </div>
+                                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                    <button type="button" id="vkmcp-selftest-btn" style="padding:5px 12px;border-radius:7px;border:1px solid #38bdf8;background:linear-gradient(135deg,#0284c7,#4f46e5);color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">🩺 一键连通自检</button>
+                                    <button type="button" id="vkmcp-toggle-btn" style="padding:5px 10px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#e2e8f0;font-size:11.5px;font-weight:700;cursor:pointer;">${running ? '⏹ 停止服务' : '▶ 启动服务'}</button>
+                                </div>
+                            </div>
+                            ${statusBanner ? `<div style="font-size:11.5px;color:${statusTone};padding:5px 9px;border-radius:6px;background:rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.08);">${_esc(statusBanner)}</div>` : ''}
+                            ${checksHtml}
+                        </div>
+
+                        <!-- Two-column cards: Local AI Clients vs ChatGPT / GPT Actions -->
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                            <!-- Card A: Antigravity / Claude / Cursor -->
+                            <div style="padding:12px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(99,102,241,0.4);display:flex;flex-direction:column;gap:8px;">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                                    <div style="font-size:13px;font-weight:800;color:#c7d2fe;">🤖 本机 AI 客户端（Antigravity / Claude / Cursor）</div>
+                                    <div style="display:flex;gap:3px;">
+                                        <button type="button" data-mcp-tr="http" style="padding:2px 7px;font-size:10.5px;border-radius:5px;border:1px solid ${transportMode === 'http' ? '#38bdf8' : '#334155'};background:${transportMode === 'http' ? 'rgba(14,165,233,0.25)' : 'transparent'};color:${transportMode === 'http' ? '#e0f2fe' : '#94a3b8'};cursor:pointer;font-weight:700;">HTTP 直连(推荐)</button>
+                                        <button type="button" data-mcp-tr="stdio" style="padding:2px 7px;font-size:10.5px;border-radius:5px;border:1px solid ${transportMode === 'stdio' ? '#38bdf8' : '#334155'};background:${transportMode === 'stdio' ? 'rgba(14,165,233,0.25)' : 'transparent'};color:${transportMode === 'stdio' ? '#e0f2fe' : '#94a3b8'};cursor:pointer;font-weight:700;">Stdio 进程</button>
+                                    </div>
+                                </div>
+                                <div style="font-size:11px;color:#94a3b8;line-height:1.5;">
+                                    点击下方按钮自动把 <code>videokit</code> 合并写入对应配置文件（自动备份原文件，<b>绝不覆盖</b>您已有的 <code>flowcue</code> 等其他 MCP 服务），重启/刷新对应客户端即可直接呼唤 VideoKit！
+                                </div>
+                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                                    <button type="button" data-install-client="antigravity" style="padding:6px 8px;border-radius:7px;border:1px solid rgba(52,211,153,0.6);background:linear-gradient(135deg,rgba(5,150,105,0.35),rgba(14,165,233,0.28));color:#d1fae5;font-size:11.5px;font-weight:800;cursor:pointer;">⚡ 一键写入 Antigravity</button>
+                                    <button type="button" data-install-client="claude" style="padding:6px 8px;border-radius:7px;border:1px solid rgba(168,85,247,0.55);background:rgba(139,92,246,0.22);color:#e9d5ff;font-size:11.5px;font-weight:700;cursor:pointer;">⚡ 一键写入 Claude</button>
+                                    <button type="button" data-install-client="cursor" style="padding:6px 8px;border-radius:7px;border:1px solid rgba(56,189,248,0.5);background:rgba(14,165,233,0.18);color:#bae6fd;font-size:11.5px;font-weight:700;cursor:pointer;">⚡ 一键写入 Cursor</button>
+                                    <button type="button" id="vkmcp-copy-json-btn" style="padding:6px 8px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.07);color:#f1f5f9;font-size:11.5px;font-weight:700;cursor:pointer;">📋 复制 JSON 配置</button>
+                                </div>
+                                <textarea readonly style="width:100%;box-sizing:border-box;height:132px;background:#020617;color:#7dd3fc;border:1px solid #334155;border-radius:7px;padding:8px;font-family:monospace;font-size:10.8px;resize:none;">${_esc(jsonPreview)}</textarea>
+                            </div>
+
+                            <!-- Card B: ChatGPT / Custom GPT Actions -->
+                            <div style="padding:12px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(16,185,129,0.4);display:flex;flex-direction:column;gap:8px;">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                                    <div style="font-size:13px;font-weight:800;color:#6ee7b7;">💬 ChatGPT & Custom GPT 连通（网页版 & 桌面端）</div>
+                                    <button type="button" id="vkmcp-tunnel-btn" style="padding:3px 9px;border-radius:6px;border:1px solid ${tunnelOn ? '#f87171' : '#34d399'};background:${tunnelOn ? 'rgba(239,68,68,0.22)' : 'rgba(16,185,129,0.24)'};color:${tunnelOn ? '#fecaca' : '#d1fae5'};font-size:11px;font-weight:800;cursor:pointer;">${tunnelOn ? '⏹ 关闭公网隧道' : '🌐 开启公网 HTTPS 隧道'}</button>
+                                </div>
+                                <div style="font-size:11px;color:#94a3b8;line-height:1.5;">
+                                    网页版 ChatGPT（Remote MCP / Custom GPT Actions）要求公网 HTTPS 地址：点右上角「<b>开启公网 HTTPS 隧道</b>」（基于官方 Cloudflare 免费隧道，关软件即自动断开 + Token 鉴权），再把下方地址与令牌填进 ChatGPT 即可连通！
+                                </div>
+                                ${st?.tunnel?.error ? `<div style="font-size:11px;color:#fbbf24;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);border-radius:6px;padding:5px 8px;">${_esc(st.tunnel.error)}</div>` : ''}
+                                <div style="display:flex;flex-direction:column;gap:6px;font-size:11px;">
+                                    <div style="display:flex;gap:5px;align-items:center;">
+                                        <span style="min-width:86px;color:#a7f3d0;font-weight:700;">MCP 接入 URL:</span>
+                                        <input readonly value="${_esc(activeMcpUrl)}" style="flex:1;background:#020617;border:1px solid #334155;color:#7dd3fc;border-radius:5px;padding:4px 7px;font-family:monospace;font-size:11px;">
+                                        <button type="button" id="vkmcp-copy-url-btn" style="padding:4px 8px;border-radius:5px;border:1px solid #38bdf8;background:rgba(14,165,233,0.2);color:#e0f2fe;cursor:pointer;font-weight:700;">复制</button>
+                                    </div>
+                                    <div style="display:flex;gap:5px;align-items:center;">
+                                        <span style="min-width:86px;color:#fde68a;font-weight:700;">GPT OpenAPI:</span>
+                                        <input readonly value="${_esc(activeOpenApiUrl)}" style="flex:1;background:#020617;border:1px solid #334155;color:#fde68a;border-radius:5px;padding:4px 7px;font-family:monospace;font-size:11px;">
+                                        <button type="button" id="vkmcp-copy-oa-btn" style="padding:4px 8px;border-radius:5px;border:1px solid #fbbf24;background:rgba(245,158,11,0.2);color:#fef3c7;cursor:pointer;font-weight:700;">复制Schema</button>
+                                    </div>
+                                    <div style="display:flex;gap:5px;align-items:center;">
+                                        <span style="min-width:86px;color:#f9a8d4;font-weight:700;">Bearer Token:</span>
+                                        <input readonly value="${_esc(token)}" style="flex:1;background:#020617;border:1px solid #334155;color:#fbcfe8;border-radius:5px;padding:4px 7px;font-family:monospace;font-size:11px;">
+                                        <button type="button" id="vkmcp-copy-tok-btn" style="padding:4px 8px;border-radius:5px;border:1px solid #f472b6;background:rgba(236,72,153,0.18);color:#fbcfe8;cursor:pointer;font-weight:700;">复制</button>
+                                        <button type="button" id="vkmcp-reset-tok-btn" title="重新生成安全令牌" style="padding:4px 7px;border-radius:5px;border:1px solid #475569;background:rgba(255,255,255,0.06);color:#cbd5e1;cursor:pointer;">🔄</button>
+                                    </div>
+                                </div>
+                                <div style="font-size:10.5px;color:#94a3b8;background:rgba(2,6,23,0.55);border-radius:6px;padding:7px 9px;line-height:1.55;">
+                                    <b>ChatGPT 接入两步走：</b><br>
+                                    ① <b>ChatGPT MCP Connector</b>：设置 → Connectors → Add MCP Server → 粘贴上方 <code>MCP 接入 URL</code>，Auth 选 <b>Bearer Token</b> 填入上方令牌。<br>
+                                    ② <b>Custom GPT Actions</b>：新建 GPT → Actions → 点「复制Schema」粘入 Schema → Authentication 选 <b>API Key (Bearer)</b> 填入令牌即可！
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Available MCP Tools Summary -->
+                        <details style="background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.08);border-radius:9px;padding:8px 12px;">
+                            <summary style="cursor:pointer;font-size:12px;font-weight:700;color:#bae6fd;">🧰 已向 AI 开放的 ${toolsList.length} 个 VideoKit MCP 工具（含钩子库与实时表格）</summary>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;max-height:175px;overflow-y:auto;">
+                                ${toolsList.map(t => `<div style="padding:5px 8px;border-radius:6px;background:rgba(2,6,23,0.65);border:1px solid rgba(255,255,255,0.06);">
+                                    <div style="font-size:11px;font-weight:700;color:#7dd3fc;font-family:monospace;">${_esc(t.name)}</div>
+                                    <div style="font-size:10.5px;color:#94a3b8;line-height:1.4;margin-top:2px;">${_esc(String(t.description || '').slice(0, 92))}</div>
+                                </div>`).join('')}
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            `;
+
+            modal.querySelector('#vkmcp-close')?.addEventListener('click', () => modal.remove());
+            modal.querySelectorAll('[data-mcp-tr]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    transportMode = btn.dataset.mcpTr || 'http';
+                    render();
+                });
+            });
+            modal.querySelector('#vkmcp-toggle-btn')?.addEventListener('click', async () => {
+                try {
+                    statusBanner = running ? '⏳ 正在停止本地 MCP 桥接...' : '⏳ 正在启动本地 MCP 桥接...';
+                    statusTone = '#38bdf8';
+                    render();
+                    st = await callBridge(running ? 'stop' : 'start', {});
+                    statusBanner = st.running ? `✅ 本地桥接已启动：${st.mcpUrl}` : 'ℹ️ 本地桥接已停止';
+                    statusTone = st.running ? '#4ade80' : '#94a3b8';
+                } catch (err) {
+                    statusBanner = `❌ 操作失败：${err.message || err}`;
+                    statusTone = '#f87171';
+                }
+                render();
+            });
+            modal.querySelector('#vkmcp-selftest-btn')?.addEventListener('click', async () => {
+                statusBanner = '🩺 正在执行全链路真机连通测试（HTTP MCP + ChatGPT OpenAPI + Stdio 进程）...';
+                statusTone = '#38bdf8';
+                render();
+                try {
+                    lastTest = await callBridge('self-test', {});
+                    if (lastTest?.status) st = lastTest.status;
+                    statusBanner = lastTest?.ok ? '🎉 全链路连通测试全部通过！' : '⚠️ 部分测试未通过，请查看下方明细';
+                    statusTone = lastTest?.ok ? '#4ade80' : '#fbbf24';
+                } catch (err) {
+                    statusBanner = `❌ 自检异常：${err.message || err}`;
+                    statusTone = '#f87171';
+                }
+                render();
+            });
+            modal.querySelectorAll('[data-install-client]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const client = btn.dataset.installClient;
+                    try {
+                        const res = await callBridge('install-client', { client, transport: transportMode });
+                        if (res?.ok) {
+                            const kept = (res.preservedServers || []).length > 0 ? `（保留原有：${res.preservedServers.join(', ')}）` : '';
+                            const modeNote = client === 'claude' ? '（Claude 桌面端自动使用 Stdio + 实时桥接）' : '';
+                            statusBanner = `✅ 已写入 ${client} 配置：${res.configPath}${modeNote}${kept}，重启或刷新该 AI 客户端即可连通！`;
+                            statusTone = '#4ade80';
+                            if (typeof window.showToast === 'function') window.showToast(`⚡ 已一键写入 ${client} MCP 配置！`, 'success', 3800);
+                        } else {
+                            statusBanner = `⚠️ 写入失败：${res?.reason || '未知错误'}`;
+                            statusTone = '#fbbf24';
+                        }
+                    } catch (err) {
+                        statusBanner = `❌ 写入失败：${err.message || err}`;
+                        statusTone = '#f87171';
+                    }
+                    render();
+                });
+            });
+            modal.querySelector('#vkmcp-copy-json-btn')?.addEventListener('click', () => copyText(jsonPreview, 'MCP 配置 JSON'));
+            modal.querySelector('#vkmcp-copy-url-btn')?.addEventListener('click', () => copyText(activeMcpUrl, 'ChatGPT MCP URL'));
+            modal.querySelector('#vkmcp-copy-tok-btn')?.addEventListener('click', () => copyText(token, 'Bearer Token'));
+            modal.querySelector('#vkmcp-copy-oa-btn')?.addEventListener('click', async () => {
+                try {
+                    const oa = await callBridge('openapi', { baseUrl: tunnelOn ? st.tunnel.url : st?.localBase });
+                    await copyText(JSON.stringify(oa?.schema || oa, null, 2), 'ChatGPT OpenAPI 3.1 Schema JSON');
+                } catch (_) {
+                    await copyText(activeOpenApiUrl, 'OpenAPI URL');
+                }
+            });
+            modal.querySelector('#vkmcp-reset-tok-btn')?.addEventListener('click', async () => {
+                try {
+                    st = await callBridge('reset-token', {});
+                    statusBanner = '🔄 已生成全新安全令牌（旧配置需重新点击一键写入或复制新令牌）';
+                    statusTone = '#fde68a';
+                    render();
+                } catch (_) {}
+            });
+            modal.querySelector('#vkmcp-tunnel-btn')?.addEventListener('click', async () => {
+                try {
+                    if (tunnelOn) {
+                        await callBridge('tunnel-stop', {});
+                        st = await callBridge('status', {});
+                        statusBanner = '⏹ 公网 HTTPS 隧道已关闭（本地 127.0.0.1 仍继续工作）';
+                        statusTone = '#94a3b8';
+                    } else {
+                        statusBanner = '🌐 正在启动 Cloudflare 官方 HTTPS 安全隧道，请稍候（约 3~8 秒）...';
+                        statusTone = '#38bdf8';
+                        render();
+                        const res = await callBridge('tunnel-start', {});
+                        st = await callBridge('status', {});
+                        if (res?.ok && res.url) {
+                            statusBanner = `🎉 公网 HTTPS 隧道已连通：${res.mcpUrl}（可直接粘进 ChatGPT）`;
+                            statusTone = '#4ade80';
+                        } else {
+                            statusBanner = `⚠️ ${res?.reason || '隧道启动失败'}`;
+                            statusTone = '#fbbf24';
+                        }
+                    }
+                } catch (err) {
+                    statusBanner = `❌ 隧道操作失败：${err.message || err}`;
+                    statusTone = '#f87171';
+                }
+                render();
+            });
+        };
+
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+        statusBanner = '⏳ 正在读取本地 MCP 桥接状态...';
+        render();
+        try {
+            st = await callBridge('status', {});
+            if (st && !st.running && st.enabled !== false) {
+                st = await callBridge('start', {});
+            }
+            statusBanner = st?.running ? `✅ 本地 MCP 桥接就绪，可点「🩺 一键连通自检」立即验证` : 'ℹ️ 点击右上角「▶ 启动服务」开启本地 MCP 桥接';
+            statusTone = st?.running ? '#4ade80' : '#94a3b8';
+        } catch (err) {
+            statusBanner = `⚠️ 无法获取桥接状态：${err.message || err}`;
+            statusTone = '#fbbf24';
+        }
+        render();
     };
 })();

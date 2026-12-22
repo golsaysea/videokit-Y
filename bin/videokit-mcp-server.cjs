@@ -48,7 +48,70 @@ try {
 
 const aiDirector = require('../electron/services/ai-director');
 const templateService = require('../electron/services/templates');
+const hookVideoLib = require('../electron/services/hook-video-library');
 const cliMod = require('./videokit-cli.cjs');
+
+let _inProcessLiveWorkspaceHandler = null;
+function setLiveWorkspaceHandler(fn) {
+    _inProcessLiveWorkspaceHandler = typeof fn === 'function' ? fn : null;
+}
+
+/**
+ * Forward live-workspace actions either directly to the in-process Electron handler
+ * or over localhost to the running VideoKit Desktop MCP Bridge (discovered via mcp_bridge_runtime.json).
+ */
+async function callLiveDesktopBridge(action, payload = {}) {
+    if (_inProcessLiveWorkspaceHandler) {
+        return await _inProcessLiveWorkspaceHandler(action, payload);
+    }
+    const runtimePath = path.join(defaultUserDataDir, 'mcp_bridge_runtime.json');
+    if (!fs.existsSync(runtimePath)) {
+        return { ok: false, desktopConnected: false, reason: '桌面端 VideoKit 未启动或本地 MCP 桥接未开启' };
+    }
+    let meta = null;
+    try {
+        meta = JSON.parse(fs.readFileSync(runtimePath, 'utf8'));
+    } catch (_) {
+        return { ok: false, desktopConnected: false, reason: '无法读取桌面端桥接信息' };
+    }
+    if (!meta?.port || !meta?.token) {
+        return { ok: false, desktopConnected: false, reason: '桌面端桥接端口或令牌无效' };
+    }
+    const http = require('http');
+    return await new Promise((resolve) => {
+        const body = JSON.stringify(payload || {});
+        const req = http.request({
+            hostname: '127.0.0.1',
+            port: Number(meta.port),
+            path: `/api/live-workspace/${encodeURIComponent(action)}`,
+            method: 'POST',
+            timeout: 8000,
+            headers: {
+                'Content-Type': 'application/json',
+                'Content-Length': Buffer.byteLength(body),
+                Authorization: `Bearer ${meta.token}`,
+            },
+        }, (res) => {
+            const chunks = [];
+            res.on('data', c => chunks.push(c));
+            res.on('end', () => {
+                try {
+                    const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+                    resolve(parsed);
+                } catch (_) {
+                    resolve({ ok: false, desktopConnected: false, reason: `桥接返回无效响应 (${res.statusCode})` });
+                }
+            });
+        });
+        req.on('error', (err) => resolve({ ok: false, desktopConnected: false, reason: `无法连接桌面端桥接 (${err.code || err.message})` }));
+        req.on('timeout', () => {
+            try { req.destroy(); } catch (_) {}
+            resolve({ ok: false, desktopConnected: false, reason: '连接桌面端桥接超时' });
+        });
+        req.write(body);
+        req.end();
+    });
+}
 
 const MCP_PROTOCOL_VERSION = '2024-11-05';
 
@@ -126,6 +189,19 @@ const MCP_TOOLS = [
                     enum: ['9:16', '16:9', '1:1', '4:5'],
                     description: '输出画幅比例：9:16 竖屏(1080x1920，默认)、16:9 横屏(1920x1080)、1:1 正方(1080x1080)、4:5 竖方(1080x1350)',
                 },
+                hookMode: {
+                    type: 'string',
+                    enum: ['none', 'random_per_row', 'random_per_tab', 'fixed'],
+                    description: '可选：前置开场钩子视频分配方式（random_per_row=每条视频随机不重样钩子，random_per_tab=整批随机1款，fixed=指定hookPath）',
+                },
+                hookSeries: {
+                    type: 'string',
+                    description: '可选：随机钩子系列筛选（ALL 或具体系列名，如 01_2027跨年萌宠与红雀、03_圣诞奇观与2027烟花）',
+                },
+                hookPath: {
+                    type: 'string',
+                    description: '可选：hookMode=fixed 时指定的本地钩子 MP4 路径',
+                },
                 customPrayers: {
                     type: 'array',
                     description: '可选：由外部 AI 助手亲自编写的差异化祷告词数组，每项包含 title 与 body',
@@ -162,6 +238,9 @@ const MCP_TOOLS = [
                 },
                 voiceProvider: { type: 'string', enum: ['edge', 'elevenlabs', 'none'] },
                 aspectRatio: { type: 'string', enum: ['9:16', '16:9', '1:1', '4:5'], description: '输出画幅比例（默认 9:16，支持 16:9 / 1:1 / 4:5）' },
+                hookMode: { type: 'string', enum: ['none', 'random_per_row', 'random_per_tab', 'fixed'], description: '可选：前置开场钩子分配模式' },
+                hookSeries: { type: 'string', description: '可选：随机钩子系列名（默认 ALL）' },
+                hookPath: { type: 'string', description: '可选：指定单个钩子视频路径' },
                 projectName: { type: 'string' },
             },
             required: ['folderPath'],
@@ -210,6 +289,9 @@ const MCP_TOOLS = [
                 templateIds: { type: 'array', items: { type: 'string' }, description: '可选：精确指定各套使用的团队模板编号或名称，如 ["01","05","69"]' },
                 voiceProvider: { type: 'string', enum: ['edge', 'elevenlabs', 'none'] },
                 aspectRatio: { type: 'string', enum: ['9:16', '16:9', '1:1', '4:5'], description: '输出画幅比例（默认 9:16，支持 16:9 横屏 / 1:1 正方 / 4:5 竖方）' },
+                hookMode: { type: 'string', enum: ['none', 'random_per_row', 'random_per_tab', 'fixed'], description: '可选：为每套任务分配前置钩子视频' },
+                hookSeries: { type: 'string', description: '可选：随机钩子系列名（默认 ALL）' },
+                hookPath: { type: 'string', description: '可选：指定单个钩子视频路径' },
                 theme: { type: 'string' },
                 projectName: { type: 'string' },
             },
@@ -257,6 +339,9 @@ const MCP_TOOLS = [
                 srtsDir: { type: 'string', description: '可选：独立 SRT 字幕目录' },
                 tab: { type: 'string', description: '可选：工程多标签页名称或 1-based 序号' },
                 outCsvPath: { type: 'string', description: '生成的 batch.csv 输出路径' },
+                hookMode: { type: 'string', enum: ['none', 'random_per_row', 'random_per_tab', 'fixed', 'clear'], description: '可选：初始化批量表格时自动写入随机或指定前置钩子列' },
+                hookSeries: { type: 'string', description: '可选：随机钩子系列筛选（默认 ALL）' },
+                hookPath: { type: 'string', description: '可选：hookMode=fixed 时的钩子视频路径' },
                 reuseVideos: { type: 'boolean', description: '视频少于音频时是否循环复用视频（默认 true）' },
                 templateOnly: { type: 'boolean', description: '是否只导出可填空模板表格（默认 false）' },
             },
@@ -276,10 +361,60 @@ const MCP_TOOLS = [
                 tasksDir: { type: 'string', description: '可选：生成的任务 JSON 保存目录' },
                 tab: { type: 'string', description: '可选：指定继承工程中的标签页名称或序号' },
                 fallbackFont: { type: 'string', description: 'Linux 云端缺失桌面字体时的降级字体（如 Arimo）' },
+                hookMode: { type: 'string', enum: ['none', 'random_per_row', 'random_per_tab', 'fixed', 'clear'], description: '可选：若表格未填钩子列，一键随机或指定分配前置钩子视频并随成片拼接导出' },
+                hookSeries: { type: 'string', description: '可选：随机钩子系列筛选（默认 ALL）' },
+                hookPath: { type: 'string', description: '可选：hookMode=fixed 时的钩子视频路径' },
                 render: { type: 'boolean', description: '是否生成后立即执行批量渲染导出（默认 false，仅建批并校验）' },
                 jobs: { type: 'number', description: '并发渲染数（默认 1）' },
             },
             required: ['projectPath', 'outputDir'],
+        },
+    },
+    {
+        name: 'videokit_list_hook_videos',
+        description: '读取 VideoKit 本地与云端钩子视频库（含全部 102+ 精选开场钩子视频、系列分组与缩略图状态），供 AI 按系列或关键词挑选，或配合 videokit_assign_hooks_to_batch / 批量建片工具随机分配。',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                series: { type: 'string', description: '可选：按系列名筛选（如 ALL、01_2027跨年萌宠与红雀、02_天使守护与感动救人、03_圣诞奇观与2027烟花）' },
+                query: { type: 'string', description: '可选：按名称关键词搜索（如 小兔子、小羊、圣诞、烟花、天使）' },
+                limit: { type: 'number', description: '可选：最多返回条数（默认 120）' },
+            },
+        },
+    },
+    {
+        name: 'videokit_assign_hooks_to_batch',
+        description: '一键为桌面端当前打开的批量表格（target="live_workspace"）或工程库中指定工程（target="live_project"）分配前置开场钩子视频：支持每行随机不重样（random_per_row）、每页统一随机（random_per_tab）、指定单个（fixed）或清空（clear），并实时同步刷新桌面端预览。',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                target: {
+                    type: 'string',
+                    enum: ['live_workspace', 'live_project'],
+                    description: '目标位置：live_workspace=直接操作当前打开的桌面端批量表格（默认）；live_project=操作工程库中的 liveProjectId',
+                },
+                liveProjectId: { type: 'string', description: 'target=live_project 时必填：工程 ID' },
+                mode: {
+                    type: 'string',
+                    enum: ['random_per_row', 'random_per_tab', 'fixed', 'clear'],
+                    description: '分配模式：random_per_row（每行不重复随机，推荐）、random_per_tab（同页统一随机1款）、fixed（固定hookPath）、clear（清空）',
+                },
+                series: { type: 'string', description: '随机池系列名（默认 ALL，或如 01_2027跨年萌宠与红雀）' },
+                hookPath: { type: 'string', description: 'mode=fixed 时必填的钩子 MP4 绝对路径' },
+                playbackMode: { type: 'string', enum: ['concat', 'overlay'], description: '挂载方式：concat=片头拼接（默认），overlay=绿幕/蓝幕/黑底抠像叠放' },
+                trimStart: { type: 'number', description: '可选：钩子起始裁剪秒数（默认 0）' },
+                trimEnd: { type: 'number', description: '可选：钩子结束裁剪秒数（0=全长）' },
+                speed: { type: 'number', description: '可选：钩子倍速（默认 1.0）' },
+                onlySelected: { type: 'boolean', description: 'target=live_workspace 时是否仅作用于表格已勾选行（默认 false，未传时若有勾选则作用于勾选行、否则全页）' },
+            },
+        },
+    },
+    {
+        name: 'videokit_live_workspace_status',
+        description: '查看本地 VideoKit 桌面端的实时连通状态：包括当前打开的标签页列表、活跃标签的任务行数、已挂载钩子数量、本地钩子库总数及最近待审工程列表。',
+        inputSchema: {
+            type: 'object',
+            properties: {},
         },
     },
 ];
@@ -308,8 +443,15 @@ function convertDirectorTaskToCliTaskJson(task, outMp4Path, projWatermarks = nul
         height: targetH,
         fps: 30,
         quality: 'medium',
-        bgPath: task.bgPath || task.videoPath || pool[0] || '',
+        ...(task.bgPath || task.videoPath || pool[0] ? { bgPath: task.bgPath || task.videoPath || pool[0] } : { bgPath: '' }),
         ...(pool.length > 1 ? { bgClipPool: pool } : {}),
+        ...(task.hookFile ? {
+            hookFile: task.hookFile,
+            hookMode: task.hookMode || 'concat',
+            ...(task.hookTrimStart ? { hookTrimStart: Number(task.hookTrimStart) || 0 } : {}),
+            ...(task.hookTrimEnd ? { hookTrimEnd: Number(task.hookTrimEnd) || 0 } : {}),
+            ...(task.hookSpeed ? { hookSpeed: Number(task.hookSpeed) || 1 } : {}),
+        } : {}),
         ...(task.audioPath ? { audioPath: task.audioPath } : {}),
         ...(voiceProvider ? { voiceProvider } : {}),
         ...(task.noVoiceDurationSec ? { duration: Number(task.noVoiceDurationSec) } : {}),
@@ -378,6 +520,9 @@ async function executeMcpTool(name, args = {}) {
                 templateIds: Array.isArray(args.templateIds) ? args.templateIds : [],
                 voiceProvider: args.voiceProvider || 'edge',
                 aspectRatio: args.aspectRatio || '9:16',
+                hookAssignMode: args.hookMode || (args.hookPath ? 'fixed' : 'none'),
+                hookSeries: args.hookSeries || 'ALL',
+                hookPath: args.hookPath || '',
                 customPrayers: args.customPrayers,
                 saveToLiveProjects: true,
             });
@@ -401,6 +546,7 @@ async function executeMcpTool(name, args = {}) {
                     voice: t._aiDirectorMeta?.voiceLabel,
                     brightness: t._aiDirectorMeta?.materialBrightness,
                     qaBadge: t._qaReport?.badgeText,
+                    hookFile: t.hookFile || '',
                     prayerTitle: t._aiDirectorMeta?.prayerTitle,
                     prayerBody: t.ttsText,
                 })),
@@ -440,6 +586,9 @@ async function executeMcpTool(name, args = {}) {
                 sequelStyleStrategy: args.sequelStyleStrategy || 'family_variants',
                 voiceProvider: args.voiceProvider || 'edge',
                 aspectRatio: args.aspectRatio || '9:16',
+                hookAssignMode: args.hookMode || (args.hookPath ? 'fixed' : 'none'),
+                hookSeries: args.hookSeries || 'ALL',
+                hookPath: args.hookPath || '',
                 saveToLiveProjects: true,
             });
             return {
@@ -579,6 +728,9 @@ async function executeMcpTool(name, args = {}) {
                 templateIds: Array.isArray(args.templateIds) ? args.templateIds : [],
                 voiceProvider: args.voiceProvider || 'edge',
                 aspectRatio: args.aspectRatio || '9:16',
+                hookAssignMode: args.hookMode || (args.hookPath ? 'fixed' : 'none'),
+                hookSeries: args.hookSeries || 'ALL',
+                hookPath: args.hookPath || '',
                 theme: args.theme || '',
                 projectName: args.projectName || '',
                 source: 'mcp_multiset',
@@ -647,6 +799,9 @@ async function executeMcpTool(name, args = {}) {
                 srtsDir: args.srtsDir,
                 tab: args.tab,
                 outCsvPath: args.outCsvPath || 'batch.csv',
+                hookMode: args.hookMode || '',
+                hookSeries: args.hookSeries || 'ALL',
+                hookPath: args.hookPath || '',
                 reuseVideos: args.reuseVideos !== false,
                 templateOnly: Boolean(args.templateOnly),
             });
@@ -662,6 +817,9 @@ async function executeMcpTool(name, args = {}) {
                 tasksDir: args.tasksDir,
                 tab: args.tab,
                 fallbackFont: args.fallbackFont,
+                hookMode: args.hookMode || '',
+                hookSeries: args.hookSeries || 'ALL',
+                hookPath: args.hookPath || '',
             });
             if (!args.render) {
                 return buildRes;
@@ -673,6 +831,139 @@ async function executeMcpTool(name, args = {}) {
             return {
                 ...buildRes,
                 rendered: renderManifest,
+            };
+        }
+
+        case 'videokit_list_hook_videos': {
+            const listed = hookVideoLib.listCachedHookVideos();
+            let items = Array.isArray(listed?.items) ? listed.items : [];
+            const seriesFilter = String(args.series || '').trim();
+            if (seriesFilter && seriesFilter.toLowerCase() !== 'all') {
+                const exact = items.filter(it => String(it.series || '').trim() === seriesFilter);
+                items = exact.length > 0
+                    ? exact
+                    : items.filter(it => (`${it.series || ''} ${it.displayName || ''} ${it.name || ''}`).toLowerCase().includes(seriesFilter.toLowerCase()));
+            }
+            const q = String(args.query || '').trim().toLowerCase();
+            if (q) {
+                items = items.filter(it => (`${it.displayName || ''} ${it.name || ''} ${it.series || ''}`).toLowerCase().includes(q));
+            }
+            const seriesCounts = {};
+            for (const it of (listed?.items || [])) {
+                const s = it.series || '默认系列';
+                seriesCounts[s] = (seriesCounts[s] || 0) + 1;
+            }
+            const limit = Math.max(1, Math.min(500, Number(args.limit) || 120));
+            return {
+                ok: true,
+                cacheDir: listed?.cacheDir || '',
+                totalCount: (listed?.items || []).length,
+                filteredCount: items.length,
+                seriesCounts,
+                items: items.slice(0, limit).map(it => ({
+                    id: it.id,
+                    name: it.name,
+                    displayName: it.displayName,
+                    series: it.series,
+                    source: it.source,
+                    path: it.path,
+                    hasThumb: Boolean(it.thumbPath),
+                    sizeBytes: it.sizeBytes,
+                })),
+            };
+        }
+
+        case 'videokit_assign_hooks_to_batch': {
+            const target = String(args.target || (args.liveProjectId ? 'live_project' : 'live_workspace')).trim();
+            const mode = String(args.mode || 'random_per_row').trim();
+            const series = String(args.series || 'ALL').trim() || 'ALL';
+            if (target === 'live_workspace') {
+                const liveRes = await callLiveDesktopBridge('assign-hooks', {
+                    mode,
+                    series,
+                    hookPath: args.hookPath || '',
+                    playbackMode: args.playbackMode || 'concat',
+                    trimStart: args.trimStart,
+                    trimEnd: args.trimEnd,
+                    speed: args.speed,
+                    onlySelected: args.onlySelected,
+                });
+                if (liveRes?.ok) {
+                    return { ...liveRes, target: 'live_workspace', desktopConnected: true };
+                }
+                if (!args.liveProjectId) {
+                    return {
+                        ok: false,
+                        target: 'live_workspace',
+                        desktopConnected: false,
+                        reason: liveRes?.reason || '未能连接到正在运行的桌面端批量表格，请确认 VideoKit 已打开，或传入 liveProjectId 操作工程库项目',
+                    };
+                }
+            }
+            const proj = templateService.getLiveProject(args.liveProjectId);
+            if (!proj?.projectData) {
+                throw new Error(`找不到工程 ${args.liveProjectId}`);
+            }
+            const tabs = Array.isArray(proj.projectData.tabs) && proj.projectData.tabs.length > 0
+                ? proj.projectData.tabs
+                : [{ name: proj.name || 'default', tasks: proj.projectData.tasks || [] }];
+            const summary = [];
+            let totalAssigned = 0;
+            for (const tab of tabs) {
+                const tList = Array.isArray(tab.tasks) ? tab.tasks : [];
+                const r = aiDirector.assignHooksToTasks(tList, {
+                    mode,
+                    series,
+                    hookPath: args.hookPath || '',
+                    playbackMode: args.playbackMode || 'concat',
+                    trimStart: args.trimStart,
+                    trimEnd: args.trimEnd,
+                    speed: args.speed,
+                });
+                if (!r.ok) return r;
+                totalAssigned += r.count;
+                summary.push({ tabName: tab.name || 'default', count: r.count, items: r.assigned });
+            }
+            if (Array.isArray(proj.projectData.tasks) && tabs.length === 1) {
+                proj.projectData.tasks = tabs[0].tasks;
+            }
+            templateService.saveLiveProject({
+                id: proj.id,
+                name: proj.name,
+                description: proj.description,
+                thumbnail: proj.thumbnail,
+                tags: proj.tags,
+                projectData: proj.projectData,
+            });
+            return {
+                ok: true,
+                target: 'live_project',
+                liveProjectId: proj.id,
+                projectName: proj.name,
+                mode,
+                series,
+                totalAssigned,
+                tabs: summary,
+            };
+        }
+
+        case 'videokit_live_workspace_status': {
+            const hooksInfo = hookVideoLib.listCachedHookVideos();
+            const liveStatus = await callLiveDesktopBridge('status', {});
+            const handoff = aiDirector.listPendingAiHandoffProjects();
+            return {
+                ok: true,
+                version: cliMod.getPackageVersion(),
+                desktopConnected: Boolean(liveStatus?.ok),
+                liveWorkspace: liveStatus?.ok ? liveStatus : null,
+                desktopNote: liveStatus?.ok ? '✅ 已实时连通运行中的 VideoKit 桌面窗口' : (liveStatus?.reason || '桌面端未连接（仍可使用离线工程与 CLI 批产工具）'),
+                hookLibrary: {
+                    totalCount: (hooksInfo?.items || []).length,
+                    cacheDir: hooksInfo?.cacheDir || '',
+                    seriesList: Array.from(new Set((hooksInfo?.items || []).map(i => i.series).filter(Boolean))),
+                },
+                pendingHandoffCount: (handoff?.items || []).length,
+                recentProjects: (handoff?.items || []).slice(0, 8).map(p => ({ id: p.id, name: p.name, updatedAt: p.updatedAt })),
             };
         }
 
@@ -867,4 +1158,6 @@ module.exports = {
     executeMcpTool,
     handleMcpJsonRpcMessage,
     startMcpStdioServer,
+    setLiveWorkspaceHandler,
+    callLiveDesktopBridge,
 };

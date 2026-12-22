@@ -4047,13 +4047,55 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
         case 'ai-director/catalog': {
             let hasGeminiKeys = false;
             try { hasGeminiKeys = (settingsService.loadGeminiKeys() || []).length > 0; } catch (_) {}
+            let bridgeStatus = null;
+            try { bridgeStatus = require('./services/mcp-bridge').getStatus(); } catch (_) {}
             return {
                 ok: true,
                 ...aiDirectorService.listStyleRecipes(),
                 hasGeminiKeys,
-                mcp: aiDirectorService.getMcpClientConfigSnippet(),
+                mcp: aiDirectorService.getMcpClientConfigSnippet(bridgeStatus),
+                mcpBridge: bridgeStatus,
                 pendingHandoffs: aiDirectorService.listPendingAiHandoffProjects(),
             };
+        }
+
+        case 'mcp-bridge/status': {
+            const mcpBridge = require('./services/mcp-bridge');
+            return mcpBridge.getStatus();
+        }
+        case 'mcp-bridge/start': {
+            const mcpBridge = require('./services/mcp-bridge');
+            mcpBridge.saveSettings({ enabled: true, ...(data?.port ? { port: Number(data.port) } : {}) });
+            return await mcpBridge.startServer(data || {});
+        }
+        case 'mcp-bridge/stop': {
+            const mcpBridge = require('./services/mcp-bridge');
+            mcpBridge.saveSettings({ enabled: false });
+            return await mcpBridge.stopServer();
+        }
+        case 'mcp-bridge/reset-token': {
+            const mcpBridge = require('./services/mcp-bridge');
+            return mcpBridge.resetToken();
+        }
+        case 'mcp-bridge/self-test': {
+            const mcpBridge = require('./services/mcp-bridge');
+            return await mcpBridge.runSelfTest();
+        }
+        case 'mcp-bridge/install-client': {
+            const mcpBridge = require('./services/mcp-bridge');
+            return mcpBridge.installClientMcpConfig(data || {});
+        }
+        case 'mcp-bridge/tunnel-start': {
+            const mcpBridge = require('./services/mcp-bridge');
+            return await mcpBridge.startTunnel();
+        }
+        case 'mcp-bridge/tunnel-stop': {
+            const mcpBridge = require('./services/mcp-bridge');
+            return mcpBridge.stopTunnel();
+        }
+        case 'mcp-bridge/openapi': {
+            const mcpBridge = require('./services/mcp-bridge');
+            return { ok: true, schema: mcpBridge.buildOpenApiSchema(data?.baseUrl || '') };
         }
 
         case 'ai-director/team-templates':

@@ -2343,6 +2343,15 @@ async function createDifferentiatedPrayerBatch(options = {}) {
         targetHeight: aspectSpec.height,
     }));
 
+    if (options.hookMode || options.hookAssignMode || options.hookPath) {
+        assignHooksToTasks(tasks, {
+            mode: options.hookAssignMode || options.hookMode || (options.hookPath ? 'fixed' : 'none'),
+            series: options.hookSeries || 'ALL',
+            hookPath: options.hookPath || '',
+            playbackMode: options.hookPlaybackMode || 'concat',
+        });
+    }
+
     const qaSummary = inspectAndHealBatchTasks(tasks);
 
     let savedProject = null;
@@ -2502,17 +2511,107 @@ async function buildPreviewContactSheet(frameImages = [], outputJpgPath = '', op
 }
 
 /**
- * Build ready-to-paste MCP server configuration JSON for Antigravity / Claude Desktop / Cursor / OpenClaw.
+ * Assign opening hook videos from the local/cloud hook library onto a list of tasks.
+ * Supports: 'random_per_row' (shuffled distinct), 'random_per_tab' (single random pick), 'fixed', 'clear'.
  */
-function getMcpClientConfigSnippet() {
+function assignHooksToTasks(tasks = [], options = {}) {
+    if (!Array.isArray(tasks) || tasks.length === 0) return { ok: true, count: 0, assigned: [] };
+    const mode = String(options.mode || 'random_per_row').trim().toLowerCase();
+    if (!mode || mode === 'none' || mode === 'keep') {
+        return { ok: true, count: 0, mode: 'none', assigned: [] };
+    }
+    const playbackMode = String(options.playbackMode || 'concat').trim().toLowerCase() === 'overlay' ? 'overlay' : 'concat';
+    const trimStart = Math.max(0, Number(options.trimStart) || 0);
+    const trimEnd = Math.max(0, Number(options.trimEnd) || 0);
+    const speed = Math.max(0.25, Math.min(4, Number(options.speed) || 1));
+
+    const applyOne = (task, hookPath) => {
+        const clean = String(hookPath || '').trim();
+        if (!clean || clean === '__clear__' || clean === '__NONE__') {
+            task.hookFile = '';
+            task.hook = { ...(task.hook || {}), enabled: false, path: '' };
+            return '';
+        }
+        task.hookFile = clean;
+        task.hook = { ...(task.hook || {}), enabled: true, path: clean };
+        task.hookMode = playbackMode;
+        if (trimStart > 0) task.hookTrimStart = trimStart;
+        if (trimEnd > 0) task.hookTrimEnd = trimEnd;
+        if (speed !== 1) task.hookSpeed = speed;
+        return clean;
+    };
+
+    if (mode === 'clear') {
+        tasks.forEach(t => applyOne(t, ''));
+        return { ok: true, count: tasks.length, mode: 'clear', assigned: tasks.map((t, i) => ({ slot: i + 1, hookFile: '' })) };
+    }
+
+    if (mode === 'fixed') {
+        const hp = String(options.hookPath || '').trim();
+        if (!hp) return { ok: false, count: 0, reason: 'fixed 模式必须提供 hookPath' };
+        tasks.forEach(t => applyOne(t, hp));
+        return { ok: true, count: tasks.length, mode: 'fixed', assigned: tasks.map((t, i) => ({ slot: i + 1, hookFile: hp })) };
+    }
+
+    const hookLib = require('./hook-video-library');
+    const listed = hookLib.listCachedHookVideos(options.customCacheDir || '');
+    let items = Array.isArray(listed?.items) ? listed.items.slice() : [];
+    const series = String(options.series || 'ALL').trim();
+    if (series && series.toLowerCase() !== 'all') {
+        const exact = items.filter(it => String(it.series || '').trim() === series);
+        const fuzzy = exact.length > 0
+            ? exact
+            : items.filter(it => (`${it.series || ''} ${it.displayName || ''} ${it.name || ''}`).toLowerCase().includes(series.toLowerCase()));
+        if (fuzzy.length > 0) items = fuzzy;
+    }
+    if (items.length === 0) {
+        return { ok: false, count: 0, mode, series, reason: '本地钩子库为空，请先导入或下载钩子视频' };
+    }
+    for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [items[i], items[j]] = [items[j], items[i]];
+    }
+    const assigned = [];
+    tasks.forEach((t, idx) => {
+        const pick = mode === 'random_per_tab' ? items[0] : items[idx % items.length];
+        const hp = applyOne(t, pick.path);
+        assigned.push({ slot: idx + 1, name: t.baseName || t.fileName || `task_${idx + 1}`, series: pick.series, hookName: pick.displayName || pick.name, hookFile: hp });
+    });
+    return { ok: true, count: assigned.length, mode, series, poolSize: items.length, assigned };
+}
+
+/**
+ * Build ready-to-paste MCP server configuration JSON for Antigravity / Claude Desktop / Cursor / ChatGPT.
+ */
+function getMcpClientConfigSnippet(bridgeStatus = null) {
     const repoRoot = path.resolve(__dirname, '..', '..');
     const mcpScriptPath = path.join(repoRoot, 'bin', 'videokit-mcp-server.cjs');
-    const nodeBin = process.platform === 'win32' ? 'node' : process.execPath;
+    const isElectronHost = String(process.execPath || '').toLowerCase().includes('electron') || Boolean(process.versions && process.versions.electron);
+    // Running inside Electron (dev or packaged VideoKit.exe) uses ELECTRON_RUN_AS_NODE=1 so
+    // zero external Node.js is required and packaged app.asar relative requires work natively.
+    const stdioEntry = isElectronHost
+        ? {
+            command: process.execPath,
+            args: [mcpScriptPath],
+            env: { ELECTRON_RUN_AS_NODE: '1' },
+        }
+        : {
+            command: process.execPath,
+            args: [mcpScriptPath],
+        };
     const configObj = {
         mcpServers: {
-            'videokit-ai-director': {
-                command: nodeBin.includes('electron') ? 'node' : nodeBin,
-                args: [mcpScriptPath],
+            'videokit': stdioEntry,
+        },
+    };
+    const httpUrl = bridgeStatus?.mcpUrl || 'http://127.0.0.1:17888/mcp';
+    const token = bridgeStatus?.token || '';
+    const httpUrlWithToken = token ? `${httpUrl}?token=${encodeURIComponent(token)}` : httpUrl;
+    const httpConfigObj = {
+        mcpServers: {
+            'videokit': {
+                url: httpUrlWithToken,
+                ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
             },
         },
     };
@@ -2520,6 +2619,12 @@ function getMcpClientConfigSnippet() {
         mcpScriptPath,
         jsonSnippet: JSON.stringify(configObj, null, 2),
         configObj,
+        httpUrl,
+        httpUrlWithToken,
+        httpConfigObj,
+        httpJsonSnippet: JSON.stringify(httpConfigObj, null, 2),
+        openapiUrl: bridgeStatus?.openapiUrl || 'http://127.0.0.1:17888/openapi.json',
+        sseUrl: bridgeStatus?.sseUrl || 'http://127.0.0.1:17888/sse',
     };
 }
 
@@ -4350,6 +4455,15 @@ async function createMultiSetBatch(options = {}) {
             });
         }
 
+        if (options.hookMode || options.hookAssignMode || options.hookPath) {
+            assignHooksToTasks(setTasks, {
+                mode: options.hookAssignMode || options.hookMode || (options.hookPath ? 'fixed' : 'none'),
+                series: options.hookSeries || 'ALL',
+                hookPath: options.hookPath || '',
+                playbackMode: options.hookPlaybackMode || 'concat',
+            });
+        }
+
         const setQa = inspectAndHealBatchTasks(setTasks);
         sets.push({
             setIndex: s,
@@ -5071,6 +5185,7 @@ module.exports = {
     listPendingAiHandoffProjects,
     exportSheetManifestFiles,
     buildPreviewContactSheet,
+    assignHooksToTasks,
     getMcpClientConfigSnippet,
     loadAiDirectorMemory,
     saveAiDirectorMemory,

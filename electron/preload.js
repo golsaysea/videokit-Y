@@ -1054,6 +1054,17 @@ contextBridge.exposeInMainWorld('electronAPI', {
     notifyAppBootReady: () => {
         try { ipcRenderer.send('app:boot-ready'); } catch (_) {}
     },
+    // 本地 MCP 实时桥接：接收主进程转发的实时工作区查询/随机钩子指令并回传结果
+    onMcpLiveWorkspaceReq: (callback) => {
+        if (typeof callback !== 'function') return () => {};
+        const listener = (_event, req) => callback(req);
+        ipcRenderer.on('mcp-live-workspace-req', listener);
+        return () => ipcRenderer.removeListener('mcp-live-workspace-req', listener);
+    },
+    sendMcpLiveWorkspaceRes: (reqId, payload) => {
+        if (!reqId) return;
+        try { ipcRenderer.send(`mcp-live-workspace-res:${reqId}`, payload); } catch (_) {}
+    },
 });
 
 // 兼容 ITEN 原生桥接层 bridge 对象

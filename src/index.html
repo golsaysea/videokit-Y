@@ -5006,8 +5006,9 @@
 
                     <!-- 已合并 AI 入口快捷直达 -->
                     <div style="padding:4px 12px;font-size:10px;color:var(--text-secondary);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">AI 工具（已并入右侧栏 · 🧪 开发中）</div>
-                    <div style="padding:4px 12px;">
+                    <div style="padding:4px 12px;display:flex;flex-direction:column;gap:4px;">
                       <button type="button" class="btn btn-secondary" id="reels-ai-director-btn" style="width:100%;font-size:11px;padding:4px 8px;background:rgba(14,165,233,0.16);color:#bae6fd;border:1px solid rgba(56,189,248,0.4);" onclick="document.getElementById('reels-more-tools-dropdown')?.classList.remove('show'); typeof window.openReelsAiDirectorModal === 'function' ? window.openReelsAiDirectorModal() : alert('AI制片导演模块加载中...')" title="打开 20 宫格 AI 制片导演墙（已并入右侧 AI 统合侧边栏，功能开发中）">🎬 AI制片导演 20 宫格墙 (开发中)</button>
+                      <button type="button" class="btn btn-secondary" id="reels-mcp-connect-btn" style="width:100%;font-size:11px;padding:4px 8px;background:rgba(16,185,129,0.18);color:#a7f3d0;border:1px solid rgba(52,211,153,0.45);font-weight:700;" onclick="document.getElementById('reels-more-tools-dropdown')?.classList.remove('show'); typeof window.openVideoKitMcpConnectCenter === 'function' ? window.openVideoKitMcpConnectCenter() : alert('MCP 连通中心加载中...')" title="打开 MCP & ChatGPT 全平台连通中心：一键配置 Antigravity / ChatGPT / Claude / Cursor 并执行实时连通自检">🔌 MCP / ChatGPT 连通中心</button>
                     </div>
                     <div style="border-top:1px solid var(--border-color);margin:4px 0;"></div>
 

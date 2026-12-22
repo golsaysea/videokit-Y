@@ -1907,6 +1907,28 @@ function validateTaskFile(taskFilePath, cliArgs = {}) {
             taskId
         ) || '192k',
         noVoiceDuration: hasNoVoiceDuration ? rawNoVoiceDur : 0,
+        hookFile: (() => {
+            const rawHook = String(task.hookFile || task.hookPath || task.hook?.path || '').trim();
+            if (!rawHook || rawHook === '__NONE__') return '';
+            try {
+                const resolved = path.isAbsolute(rawHook) ? rawHook : resolveTaskPath(rawHook, taskDir, 'hookFile', taskId);
+                return fs.existsSync(resolved) ? resolved : '';
+            } catch (_) {
+                return '';
+            }
+        })(),
+        hookMode: String(task.hookMode || 'concat').trim().toLowerCase() === 'overlay' ? 'overlay' : 'concat',
+        hookTrimStart: Math.max(0, Number(task.hookTrimStart) || 0),
+        hookTrimEnd: Math.max(0, Number(task.hookTrimEnd) || 0),
+        hookSpeed: Math.max(0.25, Math.min(4, Number(task.hookSpeed) || 1)),
+        hookTransition: String(task.hookTransition || 'none').trim() || 'none',
+        hookTransDuration: Math.max(0, Number(task.hookTransDuration) || 0.5),
+        hookKeyType: String(task.hookKeyType || 'green').trim() || 'green',
+        hookKeySimilarity: Number(task.hookKeySimilarity ?? 0.26),
+        hookKeyBlend: Number(task.hookKeyBlend ?? 0.10),
+        hookKeyDespill: Number(task.hookKeyDespill ?? 85),
+        hookOverlayOpacity: Number(task.hookOverlayOpacity ?? 1.0),
+        hookAudioMix: task.hookAudioMix !== false,
         outputPath,
     };
     planResult.videoEncoder = resolveCliVideoEncoder(planResult, cliArgs);
@@ -2482,7 +2504,7 @@ function runElectronWysiwygWorker(plan, cliArgs, tmpOutputPath, tempDir) {
             resolve({ usedElectron: false, reason: err.message });
         });
 
-        child.on('close', (code) => {
+        child.on('close', async (code) => {
             clearTimeout(timer);
             if (timedOut) {
                 return reject(
@@ -2505,6 +2527,61 @@ function runElectronWysiwygWorker(plan, cliArgs, tmpOutputPath, tempDir) {
 /**
  * Render a single Reels task
  */
+/**
+ * Attach an opening hook video (concat or chromakey overlay) onto an already-rendered MP4.
+ */
+async function applyHookToRenderedOutput(plan, outputPath, tempDir) {
+    if (!plan?.hookFile || !fs.existsSync(plan.hookFile) || !fs.existsSync(outputPath)) {
+        return false;
+    }
+    const ffmpegService = require('../electron/services/ffmpeg');
+    const hookCombinedPath = path.join(tempDir || path.dirname(outputPath), `hook_merged_${Date.now()}.mp4`);
+    if (plan.hookMode === 'overlay' && typeof ffmpegService.overlayHookVideo === 'function') {
+        await ffmpegService.overlayHookVideo({
+            introPath: plan.hookFile,
+            mainPath: outputPath,
+            outputPath: hookCombinedPath,
+            targetWidth: plan.width || 1080,
+            targetHeight: plan.height || 1920,
+            trimStart: plan.hookTrimStart || 0,
+            trimEnd: plan.hookTrimEnd || 0,
+            speed: plan.hookSpeed || 1.0,
+            hookKeyType: plan.hookKeyType || 'green',
+            hookKeySimilarity: plan.hookKeySimilarity ?? 0.26,
+            hookKeyBlend: plan.hookKeyBlend ?? 0.10,
+            hookKeyDespill: plan.hookKeyDespill ?? 85,
+            hookOverlayOpacity: plan.hookOverlayOpacity ?? 1.0,
+            hookAudioMix: plan.hookAudioMix !== false,
+        });
+    } else if (typeof ffmpegService.concatVideo === 'function') {
+        await ffmpegService.concatVideo({
+            introPath: plan.hookFile,
+            mainPath: outputPath,
+            outputPath: hookCombinedPath,
+            targetWidth: plan.width || 1080,
+            targetHeight: plan.height || 1920,
+            trimStart: plan.hookTrimStart || 0,
+            trimEnd: plan.hookTrimEnd || 0,
+            speed: plan.hookSpeed || 1.0,
+            transition: plan.hookTransition || 'none',
+            transDuration: plan.hookTransDuration || 0.5,
+        });
+    } else {
+        return false;
+    }
+    if (fs.existsSync(hookCombinedPath) && fs.statSync(hookCombinedPath).size > 1024) {
+        if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
+        try {
+            fs.renameSync(hookCombinedPath, outputPath);
+        } catch (_) {
+            fs.copyFileSync(hookCombinedPath, outputPath);
+            try { fs.unlinkSync(hookCombinedPath); } catch (_) {}
+        }
+        return true;
+    }
+    return false;
+}
+
 async function renderReelsTask(taskFilePath, cliArgs = {}, isBatch = false) {
     const plan = validateTaskFile(taskFilePath, cliArgs);
     const { taskId, width, height, targetDuration, outputPath, binaries, fontInfo, engine, engineReason } = plan;
@@ -2646,6 +2723,7 @@ async function renderReelsTask(taskFilePath, cliArgs = {}, isBatch = false) {
                     cleanupOnFail();
                     throw new CLIError('RENDER_FAILED', `Failed to finalize output file ${outputPath}: ${renameErr.message}`, EXIT_CODES.RENDER_ERROR, taskId);
                 }
+                const hookApplied = await applyHookToRenderedOutput(plan, outputPath, tempDir);
                 cleanupOnFail();
                 if (!cliArgs.quiet) {
                     emitStdoutJson({ status: 'progress', task: taskId, percent: 100 });
@@ -2661,6 +2739,8 @@ async function renderReelsTask(taskFilePath, cliArgs = {}, isBatch = false) {
                     intro_preset: plan.introPreset || null,
                     intro_layout: plan.introLayout || null,
                     intro_delay_sec: plan.introDelaySec || 0,
+                    hook_file: hookApplied ? plan.hookFile : null,
+                    hook_mode: hookApplied ? plan.hookMode : null,
                     watermarks: plan.watermarkSummary || [],
                     uses_elevenlabs: Boolean(plan.usesElevenLabs),
                     output: outputPath,
@@ -2771,7 +2851,7 @@ async function renderReelsTask(taskFilePath, cliArgs = {}, isBatch = false) {
             reject(new CLIError('RENDER_FAILED', `FFmpeg spawn error: ${err.message}`, EXIT_CODES.RENDER_ERROR, taskId));
         });
 
-        child.on('close', (code) => {
+        child.on('close', async (code) => {
             clearTimeout(timer);
 
             if (timedOut) {
@@ -2840,6 +2920,21 @@ async function renderReelsTask(taskFilePath, cliArgs = {}, isBatch = false) {
                 );
             }
 
+            let hookApplied = false;
+            try {
+                hookApplied = await applyHookToRenderedOutput(plan, outputPath, tempDir);
+            } catch (hookErr) {
+                cleanupTemp();
+                return reject(
+                    new CLIError(
+                        'RENDER_FAILED',
+                        `Failed to attach opening hook video: ${hookErr?.message || hookErr}`,
+                        EXIT_CODES.RENDER_ERROR,
+                        taskId
+                    )
+                );
+            }
+
             cleanupTemp();
 
             if (!cliArgs.quiet && lastProgressPercent < 100) {
@@ -2862,6 +2957,8 @@ async function renderReelsTask(taskFilePath, cliArgs = {}, isBatch = false) {
                 intro_preset: plan.introPreset || null,
                 intro_layout: plan.introLayout || null,
                 intro_delay_sec: plan.introDelaySec || 0,
+                hook_file: hookApplied ? plan.hookFile : null,
+                hook_mode: hookApplied ? plan.hookMode : null,
                 watermarks: plan.watermarkSummary || [],
                 uses_elevenlabs: Boolean(plan.usesElevenLabs),
                 output: outputPath,

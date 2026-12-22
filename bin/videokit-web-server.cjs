@@ -96,6 +96,8 @@ const BLOCKED_SENSITIVE_BASENAMES = new Set([
     'cloud_hub_settings.json',
     'ai_director_memory.json',
     'agent_memory_v2.json',
+    'mcp_bridge_settings.json',
+    'mcp_bridge_runtime.json',
     '.videokit-cache-config.json',
     'settings.json',
     '.env',

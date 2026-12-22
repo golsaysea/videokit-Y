@@ -1995,6 +1995,8 @@ function registerLocalMediaProtocol() {
                 'cloud_hub_settings.json',
                 'ai_director_memory.json',
                 'agent_memory_v2.json',
+                'mcp_bridge_settings.json',
+                'mcp_bridge_runtime.json',
                 '.videokit-cache-config.json',
                 'settings.json',
                 '.env',
@@ -3555,6 +3557,48 @@ app.whenReady().then(async () => {
     registerAPIHandlers();
     log('API handlers registered - no Python backend needed');
 
+    // ==================== 🔌 本地 MCP & ChatGPT 实时桥接服务 ====================
+    try {
+        const mcpBridge = require('./services/mcp-bridge');
+        mcpBridge.setLiveWorkspaceDispatcher(async (action, payload = {}) => {
+            const targetWin = (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed())
+                ? mainWindow
+                : BrowserWindow.getAllWindows().find(w => w && !w.isDestroyed() && !w.webContents.isDestroyed());
+            if (!targetWin) {
+                return { ok: false, desktopConnected: false, reason: '桌面主窗口未打开' };
+            }
+            const reqId = `mcp_lw_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+            return await new Promise((resolve) => {
+                const resChannel = `mcp-live-workspace-res:${reqId}`;
+                const timer = setTimeout(() => {
+                    try { ipcMain.removeAllListeners(resChannel); } catch (_) {}
+                    resolve({ ok: false, desktopConnected: false, reason: '桌面渲染层响应超时' });
+                }, 7000);
+                ipcMain.once(resChannel, (_ev, reply) => {
+                    clearTimeout(timer);
+                    resolve(reply || { ok: true });
+                });
+                try {
+                    targetWin.webContents.send('mcp-live-workspace-req', { reqId, action, payload });
+                } catch (sendErr) {
+                    clearTimeout(timer);
+                    try { ipcMain.removeAllListeners(resChannel); } catch (_) {}
+                    resolve({ ok: false, desktopConnected: false, reason: sendErr?.message || String(sendErr) });
+                }
+            });
+        });
+        const bridgeCfg = mcpBridge.loadSettings();
+        if (bridgeCfg.enabled !== false) {
+            mcpBridge.startServer().then((st) => {
+                log(`[MCP-Bridge] Live MCP/HTTP/OpenAPI bridge listening on ${st.mcpUrl} (${st.toolCount} tools)`);
+            }).catch((err) => {
+                log(`[MCP-Bridge] Failed to auto-start: ${err?.message || err}`);
+            });
+        }
+    } catch (mcpErr) {
+        log(`[MCP-Bridge] Init skipped: ${mcpErr?.message || mcpErr}`);
+    }
+
     // ==================== 屏幕取色器（解决 Windows 吸管无法吸取窗口外颜色） ====================
     handleTrusted('screen-pick-color', async () => {
         try {
@@ -3935,6 +3979,7 @@ app.on('before-quit', () => {
     isQuitting = true;
     app.isQuitting = true;
     closeSplashWindow(false);
+    try { require('./services/mcp-bridge').stopServer(); } catch (_) {}
     idleCacheMaintenance?.stop();
     reelsExportService?.close().catch(error => console.warn('[ExportWorker] close', error.message));
     app.isQuitting = true;
