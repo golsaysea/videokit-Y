@@ -1194,3 +1194,185 @@ body.theme-light .vk-cmdk-footer {
     border-top-color: rgba(15, 23, 42, 0.08);
     color: #64748b;
 }
+
+/* ============================================================================
+ * 💎 Dual Frosted Glass Themes (Aurora Deep Glass + Porcelain Glacier Glass)
+ * & Global Anti-Stutter Smoothness Layer (v4.9.0)
+ *
+ * Performance principle:
+ *  - True GPU frosted glass (`backdrop-filter: blur(13px) saturate(160%)`) ONLY
+ *    on static outer chrome (titlebar, nav bar, sidebars, inspector cards, modals,
+ *    popovers, drawers).
+ *  - ZERO backdrop-filter on 60fps <video>/<canvas> preview stages or 100+ row
+ *    scrolling lists/tables; instead apply `contain` + `content-visibility: auto`
+ *    to eliminate return/tab-switch full-page reflow stutters!
+ * ============================================================================ */
+
+/* ── Global Smoothness & Return-Stutter Prevention (All Themes) ── */
+.tab-content:not(.active) {
+    content-visibility: hidden;
+}
+
+.reels-task-list,
+.rbt-table-wrap,
+.red-grid,
+.rop-gallery-grid,
+.rsl-grid {
+    contain: layout style;
+}
+
+.reels-task-item,
+.red-card,
+.rop-gallery-card,
+.rsl-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 74px;
+}
+
+button,
+.btn,
+.nav-tab,
+.inspector-tab,
+.inspector-subtab,
+.theme-card {
+    transition:
+        transform 0.13s var(--vk-ease-out),
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        box-shadow 0.18s ease,
+        color 0.14s ease;
+}
+
+button:not(:disabled):active,
+.btn:not(:disabled):active {
+    transform: translateY(0.5px) scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    button, .btn, .nav-tab, .inspector-tab, .inspector-subtab, .theme-card {
+        transition: none !important;
+    }
+    button:active, .btn:active {
+        transform: none !important;
+    }
+}
+
+/* ── Ambient Static Mesh Backdrops for Frosted Glass Themes (0% CPU loop) ── */
+body.theme-aurora-glass {
+    color-scheme: dark;
+    background-color: #060b16 !important;
+    background-image:
+        radial-gradient(ellipse 68% 52% at 12% 8%, rgba(14, 165, 233, 0.24), transparent 62%),
+        radial-gradient(ellipse 58% 48% at 88% 16%, rgba(99, 102, 241, 0.22), transparent 60%),
+        radial-gradient(ellipse 64% 55% at 52% 96%, rgba(16, 185, 129, 0.14), transparent 64%),
+        linear-gradient(160deg, #050914 0%, #091224 52%, #070d1b 100%) !important;
+    background-attachment: fixed !important;
+    --vk-glass-surface: rgba(13, 22, 42, 0.62);
+    --vk-glass-surface-strong: rgba(15, 26, 48, 0.78);
+    --vk-glass-card-bg: linear-gradient(155deg, rgba(22, 36, 66, 0.64), rgba(11, 19, 36, 0.58));
+    --vk-glass-edge: rgba(186, 230, 253, 0.18);
+    --vk-glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    --vk-glass-shadow: 0 10px 32px rgba(2, 6, 23, 0.45);
+    --vk-titlebar-bg: linear-gradient(180deg, rgba(7, 13, 26, 0.88), rgba(10, 18, 36, 0.72));
+    --vk-tab-active-bg: linear-gradient(135deg, rgba(56, 189, 248, 0.26), rgba(99, 102, 241, 0.26));
+    --vk-tab-active-fg: #e0f2fe;
+    --vk-tab-active-border: rgba(125, 211, 252, 0.55);
+    --vk-tab-active-shadow: 0 4px 16px rgba(14, 165, 233, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+body.theme-porcelain-glass {
+    color-scheme: light;
+    background-color: #edf3fa !important;
+    background-image:
+        radial-gradient(ellipse 66% 52% at 10% 10%, rgba(147, 197, 253, 0.42), transparent 62%),
+        radial-gradient(ellipse 60% 50% at 90% 14%, rgba(196, 181, 253, 0.34), transparent 60%),
+        radial-gradient(ellipse 58% 48% at 50% 96%, rgba(167, 243, 208, 0.28), transparent 62%),
+        linear-gradient(160deg, #eff5fc 0%, #e7eff9 52%, #f3f7fc 100%) !important;
+    background-attachment: fixed !important;
+    --vk-glass-surface: rgba(255, 255, 255, 0.66);
+    --vk-glass-surface-strong: rgba(255, 255, 255, 0.82);
+    --vk-glass-card-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.78), rgba(244, 248, 255, 0.64));
+    --vk-glass-edge: rgba(255, 255, 255, 0.82);
+    --vk-glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    --vk-glass-shadow: 0 8px 28px rgba(30, 58, 138, 0.08), 0 1px 2px rgba(15, 23, 42, 0.05);
+    --vk-titlebar-bg: linear-gradient(180deg, rgba(245, 249, 255, 0.88), rgba(236, 243, 252, 0.74));
+    --vk-tab-active-bg: linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(56, 189, 248, 0.16));
+    --vk-tab-active-fg: #1d4ed8;
+    --vk-tab-active-border: rgba(37, 99, 235, 0.38);
+    --vk-tab-active-shadow: 0 4px 14px rgba(37, 99, 235, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* ── Frosted Glass Chrome Surfaces (Shared by Aurora & Porcelain Glass) ── */
+body.theme-frosted-glass .app-header,
+body.theme-frosted-glass .top-nav,
+body.theme-frosted-glass .nav-bar,
+body.theme-frosted-glass .reels-toolbar,
+body.theme-frosted-glass .reels-top-bar,
+body.theme-frosted-glass .reels-sidebar,
+body.theme-frosted-glass .reels-inspector,
+body.theme-frosted-glass .reels-right-panel,
+body.theme-frosted-glass .red-drawer,
+body.theme-frosted-glass .reels-toolbar-dropdown,
+body.theme-frosted-glass .modal-content,
+body.theme-frosted-glass .rbt-dialog,
+body.theme-frosted-glass .rsl-dialog {
+    background: var(--vk-glass-surface) !important;
+    backdrop-filter: blur(13px) saturate(160%);
+    -webkit-backdrop-filter: blur(13px) saturate(160%);
+    border-color: var(--vk-glass-edge) !important;
+    box-shadow: var(--vk-glass-shadow), var(--vk-glass-specular);
+}
+
+body.theme-frosted-glass .card,
+body.theme-frosted-glass .panel,
+body.theme-frosted-glass .settings-section,
+body.theme-frosted-glass .rop-section,
+body.theme-frosted-glass .inspector-card,
+body.theme-frosted-glass .theme-card {
+    background: var(--vk-glass-card-bg) !important;
+    border: 1px solid var(--vk-glass-edge) !important;
+    box-shadow: var(--vk-glass-shadow), var(--vk-glass-specular);
+    border-radius: var(--vk-radius-md);
+}
+
+body.theme-frosted-glass .nav-tab.active,
+body.theme-frosted-glass .inspector-tab.active,
+body.theme-frosted-glass .inspector-subtab.active {
+    background: var(--vk-tab-active-bg) !important;
+    color: var(--vk-tab-active-fg) !important;
+    border-color: var(--vk-tab-active-border) !important;
+    box-shadow: var(--vk-tab-active-shadow) !important;
+}
+
+body.theme-frosted-glass .btn-secondary {
+    background: var(--vk-glass-surface-strong);
+    border: 1px solid var(--vk-glass-edge);
+    box-shadow: var(--vk-glass-specular);
+}
+
+body.theme-frosted-glass .btn-secondary:hover {
+    border-color: var(--accent);
+    box-shadow: 0 4px 14px var(--accent-alpha), var(--vk-glass-specular);
+}
+
+/* Keep porcelain glass outer borders subtly outlined on light background */
+body.theme-porcelain-glass .card,
+body.theme-porcelain-glass .panel,
+body.theme-porcelain-glass .settings-section,
+body.theme-porcelain-glass .rop-section,
+body.theme-porcelain-glass .theme-card,
+body.theme-porcelain-glass .reels-toolbar,
+body.theme-porcelain-glass .reels-sidebar,
+body.theme-porcelain-glass .reels-inspector,
+body.theme-porcelain-glass .red-drawer {
+    border-color: rgba(148, 163, 184, 0.28) !important;
+}
+
+/* Ensure video/canvas stage stays crisp & free of blur overhead */
+body.theme-frosted-glass .reels-preview-stage,
+body.theme-frosted-glass .reels-canvas-wrap,
+body.theme-frosted-glass canvas,
+body.theme-frosted-glass video {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}

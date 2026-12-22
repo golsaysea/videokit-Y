@@ -17,6 +17,7 @@
 const DEFAULT_HUB_DATA = {
   version: 1,
   updated_at: new Date().toISOString(),
+  vip_access_hash: '',
   primary_transcription: 'groq',
   groq_keys: [],
   gladia_keys: [],
@@ -47,6 +48,20 @@ const DEFAULT_HUB_DATA = {
 };
 
 const KV_KEY = 'videokit_hub_config_v1';
+
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text || '')));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function resolveVipAccessHash(env, data) {
+  const envCode = String(env?.VIP_ACCESS_CODE || '').replace(/^[\r\n]+|[\r\n]+$/g, '');
+  if (envCode) return await sha256Hex(`vk_vip_official_2026_v1:${envCode}`);
+  if (data && typeof data.vip_access_hash === 'string' && data.vip_access_hash.trim()) {
+    return data.vip_access_hash.trim();
+  }
+  return '';
+}
 
 function checkAuth(request, env) {
   const requiredToken = String(env?.HUB_TOKEN || '').trim();
@@ -129,7 +144,8 @@ function renderAdminHtml() {
       ⚠️ <strong>未检测到 KV 绑定 (HUB_KV)</strong>：当前修改无法保存到云端！请前往 Cloudflare 控制台 → 你的 Worker → <b>Settings → Bindings → Add binding → KV Namespace</b>，Variable name 必须填写 <code>HUB_KV</code>，保存后刷新本页。
     </div>
     <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-      <input id="token" type="password" placeholder="访问密码 HUB_TOKEN (如未设置可留空)" style="max-width:300px;">
+      <input id="token" type="password" placeholder="访问密码 HUB_TOKEN (如未设置可留空)" style="max-width:260px;">
+      <input id="vip_access_code_input" type="password" placeholder="🔐 设置/更新 VIP 内部授权码（留空保持不变）" style="max-width:300px;">
       <button class="btn" onclick="loadConfig()">🔄 读取当前配置</button>
       <button class="btn btn-green" onclick="saveConfig()">💾 保存全部修改到云端</button>
       <span id="status" class="status"></span>
@@ -345,8 +361,11 @@ async function saveConfig() {
   const st = document.getElementById('status');
   st.textContent = '保存中...';
   try {
+    const vipInp = document.getElementById('vip_access_code_input');
+    const newVipCode = vipInp ? vipInp.value.replace(/^[\\r\\n]+|[\\r\\n]+$/g, '') : '';
     const payload = {
       ...state,
+      ...(newVipCode ? { vip_access_code: newVipCode } : {}),
       primary_transcription: document.getElementById('primary_transcription').value,
       gemini_model: document.getElementById('gemini_model').value.trim() || 'gemini-3.5-flash-lite',
     };
@@ -482,7 +501,11 @@ export default {
 
     if (request.method === 'GET') {
       const data = await loadData(env);
-      return new Response(JSON.stringify({ ok: true, kv_bound: kvBound, ...data }, null, 2), {
+      const vipHash = await resolveVipAccessHash(env, data);
+      const safeOut = { ...data };
+      delete safeOut.vip_access_code;
+      if (vipHash) safeOut.vip_access_hash = vipHash;
+      return new Response(JSON.stringify({ ok: true, kv_bound: kvBound, ...safeOut }, null, 2), {
         headers: { 'Content-Type': 'application/json; charset=utf-8', ...corsHeaders },
       });
     }
@@ -555,8 +578,15 @@ export default {
           });
         }
 
+        let nextVipHash = current.vip_access_hash || '';
+        if (typeof body.vip_access_code === 'string' && body.vip_access_code.replace(/^[\r\n]+|[\r\n]+$/g, '')) {
+          nextVipHash = await sha256Hex(`vk_vip_official_2026_v1:${body.vip_access_code.replace(/^[\r\n]+|[\r\n]+$/g, '')}`);
+        } else if (typeof body.vip_access_hash === 'string' && body.vip_access_hash.trim()) {
+          nextVipHash = body.vip_access_hash.trim();
+        }
         const next = {
           ...current,
+          vip_access_hash: nextVipHash,
           primary_transcription: body.primary_transcription || body.primary || current.primary_transcription || 'groq',
           groq_keys: body.groq_keys !== undefined ? normalizeKeyList(body.groq_keys) : current.groq_keys,
           gladia_keys: body.gladia_keys !== undefined ? normalizeKeyList(body.gladia_keys) : current.gladia_keys,

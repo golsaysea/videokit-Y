@@ -604,6 +604,24 @@ async function listCloudHookVideos(rawUrl, options = {}) {
                     if (folderTitle) effectiveSeries = folderTitle;
                 }
                 const parsed = cloudHub.parseGoogleDriveEmbeddedFolderHtml(html);
+
+                // Detect sibling `.thumbs` subfolder so lightweight ~30KB thumbnails pair with each MP4 automatically
+                const thumbsByStem = new Map();
+                const childFolders = Array.isArray(parsed.folders) ? parsed.folders : [];
+                const thumbsSub = childFolders.find(sub => String(sub?.name || '').trim().toLowerCase() === '.thumbs');
+                if (thumbsSub?.id && !seenFolderIds.has(thumbsSub.id)) {
+                    seenFolderIds.add(thumbsSub.id);
+                    try {
+                        const thEmbed = `https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(thumbsSub.id)}#list`;
+                        const thResp = await axios.get(thEmbed, { headers: CLOUD_HOOK_HTTP_HEADERS, timeout: 12000, responseType: 'text' });
+                        const thParsed = cloudHub.parseGoogleDriveEmbeddedFolderHtml(String(thResp.data || ''));
+                        for (const tf of (thParsed.files || [])) {
+                            const stem = path.basename(String(tf.name || ''), path.extname(String(tf.name || ''))).trim().toLowerCase();
+                            if (stem && tf.id) thumbsByStem.set(stem, tf.id);
+                        }
+                    } catch (_) {}
+                }
+
                 for (const file of (parsed.files || [])) {
                     const ext = path.extname(String(file.name || '')).toLowerCase();
                     if (IMG_EXTS.has(ext)) {
@@ -612,12 +630,23 @@ async function listCloudHookVideos(rawUrl, options = {}) {
                     }
                     if (!HOOK_VIDEO_EXTS.has(ext)) continue;
                     const dlUrl = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(file.id)}`;
+                    const stemKey = path.basename(String(file.name || ''), ext).trim().toLowerCase();
+                    const pairedThumbId = thumbsByStem.get(stemKey) || '';
+                    const thumbUrl = pairedThumbId
+                        ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(pairedThumbId)}&sz=w360`
+                        : `https://drive.google.com/thumbnail?id=${encodeURIComponent(file.id)}&sz=w360`;
+                    const thumbDownloadUrl = pairedThumbId
+                        ? `https://drive.usercontent.google.com/download?id=${encodeURIComponent(pairedThumbId)}&export=download&confirm=t`
+                        : thumbUrl;
                     collected.push({
                         id: `gd_${file.id.slice(0, 14)}`,
+                        gdriveId: file.id,
                         name: file.name,
                         displayName: String(file.name || '').replace(/\.[^.]+$/, ''),
                         series: effectiveSeries || defaultSeries,
                         url: dlUrl,
+                        thumbUrl,
+                        thumbDownloadUrl,
                         shareUrl: file.url || `https://drive.google.com/file/d/${file.id}/view`,
                         sourceType: 'gdrive_folder',
                     });
@@ -625,6 +654,7 @@ async function listCloudHookVideos(rawUrl, options = {}) {
                 if (depth < 3 && Array.isArray(parsed.folders)) {
                     for (const sub of parsed.folders.slice(0, 40)) {
                         if (!sub?.id) continue;
+                        if (String(sub.name || '').trim().toLowerCase() === '.thumbs') continue;
                         try {
                             const nextSeries = (depth === 0 || !effectiveSeries || effectiveSeries === '钩子视频' || effectiveSeries === '云端钩子')
                                 ? (sub.name || effectiveSeries)
@@ -779,46 +809,144 @@ async function downloadCloudHookVideo(options = {}) {
     }
 
     const partPath = `${targetPath}.part_${Date.now()}`;
-    try {
-        const resp = await axios.get(dlUrl, {
-            headers: CLOUD_HOOK_HTTP_HEADERS,
-            responseType: 'stream',
-            maxRedirects: 8,
-            timeout: 120000,
-            validateStatus: () => true,
-        });
-        if (resp.status >= 400) {
-            return { ok: false, reason: `下载失败 (HTTP ${resp.status})` };
+    let lastReason = '';
+    for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+            let currentUrl = dlUrl;
+            let resp = await axios.get(currentUrl, {
+                headers: CLOUD_HOOK_HTTP_HEADERS,
+                responseType: 'stream',
+                maxRedirects: 8,
+                timeout: 120000,
+                validateStatus: () => true,
+            });
+            if (resp.status >= 400) {
+                lastReason = `下载失败 (HTTP ${resp.status})`;
+                continue;
+            }
+            const ctype = String(resp.headers?.['content-type'] || '').toLowerCase();
+            if (ctype.includes('text/html')) {
+                // Handle Google Drive large-file (>25MB) virus-scan HTML confirm form with uuid token
+                const htmlChunks = [];
+                let totalLen = 0;
+                await new Promise((resolve) => {
+                    resp.data.on('data', (c) => {
+                        if (totalLen < 200000) { htmlChunks.push(c); totalLen += c.length; }
+                    });
+                    resp.data.on('end', resolve);
+                    resp.data.on('error', resolve);
+                });
+                const body = Buffer.concat(htmlChunks).toString('utf8');
+                const mUuid = body.match(/name="uuid"\s+value="([^"]+)"/i);
+                const mConf = body.match(/name="confirm"\s+value="([^"]+)"/i);
+                if (gFileId && mUuid && mUuid[1]) {
+                    const confVal = (mConf && mConf[1]) ? mConf[1] : 't';
+                    currentUrl = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(gFileId)}&export=download&confirm=${encodeURIComponent(confVal)}&uuid=${encodeURIComponent(mUuid[1])}`;
+                    resp = await axios.get(currentUrl, {
+                        headers: CLOUD_HOOK_HTTP_HEADERS,
+                        responseType: 'stream',
+                        maxRedirects: 8,
+                        timeout: 120000,
+                        validateStatus: () => true,
+                    });
+                    const ctype2 = String(resp.headers?.['content-type'] || '').toLowerCase();
+                    if (resp.status >= 400 || ctype2.includes('text/html')) {
+                        lastReason = '链接返回了网页而非视频文件（请确认 Google Drive 文件已设为「知道链接的任何人可查看」）';
+                        continue;
+                    }
+                } else {
+                    lastReason = '链接返回了网页而非视频文件（请确认 Google Drive 文件已设为「知道链接的任何人可查看」）';
+                    continue;
+                }
+            }
+            await new Promise((resolve, reject) => {
+                const ws = fs.createWriteStream(partPath);
+                resp.data.on('error', reject);
+                ws.on('error', reject);
+                ws.on('finish', resolve);
+                resp.data.pipe(ws);
+            });
+            const st = fs.statSync(partPath);
+            if (!st || st.size < 1024) {
+                try { fs.unlinkSync(partPath); } catch (_) {}
+                lastReason = '下载文件体积异常（不足 1KB）';
+                continue;
+            }
+            if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath);
+            fs.renameSync(partPath, targetPath);
+            try { await ensureHookThumbnail(targetPath, cacheDir); } catch (_) {}
+            return {
+                ok: true,
+                skipped: false,
+                localPath: targetPath,
+                item: buildHookEntry(targetPath, series, 'cloud', cacheDir),
+            };
+        } catch (err) {
+            try { if (fs.existsSync(partPath)) fs.unlinkSync(partPath); } catch (_) {}
+            lastReason = `下载失败: ${err?.message || err}`;
+            if (attempt < 3) {
+                await new Promise(r => setTimeout(r, 800 * attempt));
+            }
         }
-        const ctype = String(resp.headers?.['content-type'] || '').toLowerCase();
-        if (ctype.includes('text/html')) {
-            return { ok: false, reason: '链接返回了网页而非视频文件（请确认 Google Drive 文件已设为「知道链接的任何人可查看」）' };
-        }
-        await new Promise((resolve, reject) => {
-            const ws = fs.createWriteStream(partPath);
-            resp.data.on('error', reject);
-            ws.on('error', reject);
-            ws.on('finish', resolve);
-            resp.data.pipe(ws);
-        });
-        const st = fs.statSync(partPath);
-        if (!st || st.size < 1024) {
-            try { fs.unlinkSync(partPath); } catch (_) {}
-            return { ok: false, reason: '下载文件体积异常（不足 1KB）' };
-        }
-        if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath);
-        fs.renameSync(partPath, targetPath);
-        try { await ensureHookThumbnail(targetPath, cacheDir); } catch (_) {}
-        return {
-            ok: true,
-            skipped: false,
-            localPath: targetPath,
-            item: buildHookEntry(targetPath, series, 'cloud', cacheDir),
-        };
-    } catch (err) {
-        try { if (fs.existsSync(partPath)) fs.unlinkSync(partPath); } catch (_) {}
-        return { ok: false, reason: `下载失败: ${err?.message || err}` };
     }
+    return { ok: false, reason: lastReason || '下载失败，请稍后重试' };
+}
+
+/**
+ * Fast parallel prefetch of lightweight (~25-40KB) cloud hook thumbnails into local `.thumbs` cache
+ * so users see instant previews of all Google Drive hooks without downloading 1.5GB of MP4s upfront.
+ */
+async function prefetchCloudHookThumbnails(items = [], options = {}) {
+    const list = Array.isArray(items) ? items : [];
+    const customCacheDir = options.customCacheDir || '';
+    const cacheDir = customCacheDir ? path.resolve(customCacheDir) : getHookCacheDir();
+    const concurrency = Math.max(1, Math.min(8, Number(options.concurrency) || 6));
+    const maxItems = Math.max(1, Math.min(300, Number(options.limit) || 160));
+    const queue = list.slice(0, maxItems);
+    const thumbMap = {};
+    let downloaded = 0;
+    let cached = 0;
+
+    let cursor = 0;
+    const worker = async () => {
+        while (cursor < queue.length) {
+            const it = queue[cursor++];
+            if (!it) continue;
+            const thumbUrl = String(it.thumbDownloadUrl || it.thumbUrl || '').trim();
+            if (!thumbUrl || !/^https?:\/\//i.test(thumbUrl)) continue;
+            const series = String(it.series || '默认系列').replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').trim() || '默认系列';
+            const baseStem = sanitizeHookFileName(it.name || it.displayName || it.id || 'hook').replace(/\.[^.]+$/, '');
+            const thumbDir = path.join(cacheDir, '云端钩子', series, '.thumbs');
+            const thumbFile = path.join(thumbDir, `${baseStem}.jpg`);
+            if (fs.existsSync(thumbFile)) {
+                try {
+                    if (fs.statSync(thumbFile).size > 512) {
+                        thumbMap[it.id || it.name] = thumbFile;
+                        cached++;
+                        continue;
+                    }
+                } catch (_) {}
+            }
+            try {
+                fs.mkdirSync(thumbDir, { recursive: true });
+                const resp = await axios.get(thumbUrl, {
+                    headers: CLOUD_HOOK_HTTP_HEADERS,
+                    responseType: 'arraybuffer',
+                    maxRedirects: 6,
+                    timeout: 12000,
+                    validateStatus: () => true,
+                });
+                const ctype = String(resp.headers?.['content-type'] || '').toLowerCase();
+                if (resp.status < 400 && !ctype.includes('text/html') && resp.data && resp.data.byteLength > 512) {
+                    fs.writeFileSync(thumbFile, Buffer.from(resp.data));
+                    thumbMap[it.id || it.name] = thumbFile;
+                    downloaded++;
+                }
+            } catch (_) {}
+        }
+    };
+    await Promise.all(Array.from({ length: Math.min(concurrency, Math.max(1, queue.length)) }, () => worker()));
+    return { ok: true, downloaded, cached, total: Object.keys(thumbMap).length, thumbMap };
 }
 
 function resolveCachedOutputPath(rawFileName, subSeries = '', customCacheDir = '') {
@@ -871,6 +999,7 @@ module.exports = {
     fetchCloudHookSourcesFromHub,
     listCloudHookVideos,
     downloadCloudHookVideo,
+    prefetchCloudHookThumbnails,
     _parseR2OrXmlVideoListing,
     _parseJsonHookPayload,
 };

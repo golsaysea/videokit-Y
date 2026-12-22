@@ -1485,20 +1485,29 @@
                     return;
                 }
 
-                listEl.innerHTML = visible.map((it, idx) => `
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 11px;border-radius:8px;background:rgba(30,41,59,0.72);border:1px solid ${it.cached ? 'rgba(52,211,153,0.45)' : 'rgba(148,163,184,0.2)'};">
+                const toUrl = (p) => (typeof window.electronAPI?.toFileUrl === 'function' ? window.electronAPI.toFileUrl(p) : p);
+                listEl.innerHTML = visible.map((it, idx) => {
+                    const thumbSrc = it.localThumbPath ? toUrl(it.localThumbPath) : (it.thumbUrl || '');
+                    return `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:9px;background:rgba(30,41,59,0.72);border:1px solid ${it.cached ? 'rgba(52,211,153,0.45)' : 'rgba(148,163,184,0.2)'};">
+                        <div style="width:36px;height:60px;border-radius:6px;overflow:hidden;flex-shrink:0;background:rgba(2,6,23,0.85);border:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;">
+                            ${thumbSrc
+                                ? `<img src="${_esc(thumbSrc)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none'">`
+                                : '<span style="font-size:16px;">🎞️</span>'}
+                        </div>
                         <div style="min-width:0;flex:1;">
-                            <div style="font-size:12.5px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🎞️ ${_esc(it.displayName || it.name)}</div>
-                            <div style="font-size:11px;color:#94a3b8;">📂 ${_esc(it.series || '云端钩子')} · ${it.cached ? '<span style="color:#4ade80;">✅ 已缓存到本地</span>' : '☁️ 云端待下载'}</div>
+                            <div style="font-size:12.5px;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${_esc(it.displayName || it.name)}</div>
+                            <div style="font-size:11px;color:#94a3b8;">📂 ${_esc(it.series || '云端钩子')} · ${it.cached ? '<span style="color:#4ade80;">✅ 已缓存到本地（秒开）</span>' : '☁️ 云端按需下载'}</div>
                         </div>
                         <div style="display:flex;gap:6px;flex-shrink:0;">
                             <button type="button" class="chm-copy-item-btn" data-idx="${idx}" title="复制视频链接" style="padding:4px 8px;border-radius:6px;border:1px solid #334155;background:rgba(255,255,255,0.06);color:#cbd5e1;font-size:11px;cursor:pointer;">📋</button>
                             ${it.cached
                                 ? `<button type="button" class="chm-apply-item-btn" data-idx="${idx}" style="padding:4px 10px;border-radius:6px;border:1px solid #34d399;background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">⚡ 立即套用</button>`
-                                : `<button type="button" class="chm-dl-item-btn" data-idx="${idx}" style="padding:4px 10px;border-radius:6px;border:1px solid #38bdf8;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">⬇️ 下载到本地</button>`}
+                                : `<button type="button" class="chm-dl-item-btn" data-idx="${idx}" style="padding:4px 10px;border-radius:6px;border:1px solid #38bdf8;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;" title="按需秒下该钩子到本地并立刻套用">⚡ 秒下并套用</button>`}
                         </div>
                     </div>
-                `).join('');
+                `;
+                }).join('');
 
                 listEl.querySelectorAll('.chm-copy-item-btn').forEach((btn) => {
                     btn.addEventListener('click', () => {
@@ -1531,7 +1540,8 @@
                             it.cached = true;
                             it.localPath = res.localPath;
                             await this.syncCachedFromBackend({ force: true });
-                            setModalStatus(`✅ 已下载并收录进本地钩子库：${it.displayName || it.name}`, '#4ade80');
+                            this.applyHookVideo(res.localPath);
+                            setModalStatus(`✅ 已秒下并自动套用：${it.displayName || it.name}`, '#4ade80');
                         } else {
                             setModalStatus(`❌ 下载失败：${res?.reason || '未知错误'}`, '#f87171');
                         }
@@ -1576,6 +1586,20 @@
                 }
                 remoteItems = Array.isArray(res.items) ? res.items : [];
                 renderRemoteList();
+                // Non-blocking background prefetch of lightweight (~30KB) cloud thumbnails for crisp instant previews
+                if (remoteItems.length > 0 && remoteItems.some(i => i.thumbDownloadUrl || i.thumbUrl)) {
+                    _invokeHookApi('hook-library/prefetch-thumbs', { items: remoteItems, concurrency: 6, limit: 160 })
+                        .then((thRes) => {
+                            const map = thRes?.thumbMap || {};
+                            let updated = 0;
+                            for (const it of remoteItems) {
+                                const hit = map[it.id] || map[it.name];
+                                if (hit) { it.localThumbPath = hit; updated++; }
+                            }
+                            if (updated > 0 && document.body.contains(modal)) renderRemoteList();
+                        })
+                        .catch(() => {});
+                }
                 if (remoteItems.length === 0 && res.imageOnlyCount > 0) {
                     setModalStatus(`⚠️ 该文件夹扫描到 ${res.imageOnlyCount} 张静态图片，但未找到 .mp4 / .mov 钩子视频（请确认未粘贴成图片分镜文件夹）`, '#fbbf24');
                 } else {

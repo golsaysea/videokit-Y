@@ -18245,6 +18245,8 @@ function _escDecorHtml(str) {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
 }
+// Safe alias so helper methods inside ReelsDecorPanel / ReelsStickerPanel / ReelsIntroPanel never throw ReferenceError: _esc is not defined
+const _esc = _escDecorHtml;
 
 function _readDecorCustomPresetsStore() {
     let raw = '{}';
@@ -22865,7 +22867,7 @@ class ReelsStickerPanel {
                 ].filter(c => c.id === 'all' || (c.id === 'gif' && gifCount > 0) || (c.id === 'image' && imgCount > 0) || (c.id === 'video' && vidCount > 0));
                 catsWrap.innerHTML = chips.map(ch => {
                     const act = this._activeLocalCategory === ch.id;
-                    return `<button type="button" class="rop-btn rsp-local-cat-chip" data-local-cat="${_esc(ch.id)}" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid ${act ? 'var(--vk-emerald-border)' : 'var(--vk-neutral-pill-border)'};background:${act ? 'var(--vk-emerald-bg)' : 'var(--vk-neutral-pill-bg)'};color:${act ? 'var(--vk-emerald-fg)' : 'var(--vk-neutral-pill-fg)'};cursor:pointer;">${_esc(ch.label)}</button>`;
+                    return `<button type="button" class="rop-btn rsp-local-cat-chip" data-local-cat="${_escDecorHtml(ch.id)}" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid ${act ? 'var(--vk-emerald-border)' : 'var(--vk-neutral-pill-border)'};background:${act ? 'var(--vk-emerald-bg)' : 'var(--vk-neutral-pill-bg)'};color:${act ? 'var(--vk-emerald-fg)' : 'var(--vk-neutral-pill-fg)'};cursor:pointer;">${_escDecorHtml(ch.label)}</button>`;
                 }).join('');
                 catsWrap.querySelectorAll('.rsp-local-cat-chip').forEach(chip => {
                     chip.addEventListener('click', (e) => {
@@ -22893,15 +22895,15 @@ class ReelsStickerPanel {
             const thumbSrc = item.mediaKind !== 'video' ? toUrl(item.path) : '';
             const kindTag = item.mediaKind === 'gif' ? '🎞️ GIF' : (item.mediaKind === 'video' ? '🎬 视频' : '🖼️ 图片');
             return `
-                <div class="rsp-local-asset-card" role="button" tabindex="0" data-local-id="${_esc(item.id)}" style="position:relative;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:5px;border-radius:8px;border:1px solid ${isSel ? '#4ade80' : 'rgba(255,255,255,0.14)'};background:${isSel ? 'rgba(34,197,94,0.18)' : 'rgba(15,23,42,0.62)'};color:#f8fafc;cursor:pointer;text-align:left;min-width:0;box-shadow:${isSel ? '0 0 0 1px rgba(74,222,128,0.45)' : 'none'};">
-                    <button type="button" class="rsp-local-del-btn" data-local-id="${_esc(item.id)}" title="从收藏库移除（不删硬盘文件）" style="position:absolute;right:4px;top:4px;z-index:2;width:16px;height:16px;border-radius:999px;border:none;background:rgba(15,23,42,0.82);color:#fda4af;font-size:11px;line-height:15px;text-align:center;cursor:pointer;padding:0;">×</button>
+                <div class="rsp-local-asset-card" role="button" tabindex="0" data-local-id="${_escDecorHtml(item.id)}" style="position:relative;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:5px;border-radius:8px;border:1px solid ${isSel ? '#4ade80' : 'rgba(255,255,255,0.14)'};background:${isSel ? 'rgba(34,197,94,0.18)' : 'rgba(15,23,42,0.62)'};color:#f8fafc;cursor:pointer;text-align:left;min-width:0;box-shadow:${isSel ? '0 0 0 1px rgba(74,222,128,0.45)' : 'none'};">
+                    <button type="button" class="rsp-local-del-btn" data-local-id="${_escDecorHtml(item.id)}" title="从收藏库移除（不删硬盘文件）" style="position:absolute;right:4px;top:4px;z-index:2;width:16px;height:16px;border-radius:999px;border:none;background:rgba(15,23,42,0.82);color:#fda4af;font-size:11px;line-height:15px;text-align:center;cursor:pointer;padding:0;">×</button>
                     <div style="position:relative;width:100%;height:54px;border-radius:5px;background:repeating-conic-gradient(rgba(148,163,184,0.16) 0% 25%, rgba(15,23,42,0.75) 0% 50%) 50% / 12px 12px;display:flex;align-items:center;justify-content:center;overflow:hidden;">
                         ${thumbSrc
-                            ? `<img src="${_esc(thumbSrc)}" alt="" loading="lazy" style="max-width:100%;max-height:100%;object-fit:contain;" onerror="this.style.display='none'">`
+                            ? `<img src="${_escDecorHtml(thumbSrc)}" alt="" loading="lazy" style="max-width:100%;max-height:100%;object-fit:contain;" onerror="this.style.display='none'">`
                             : `<span style="font-size:20px;">🎬</span>`}
                         <span style="position:absolute;left:3px;bottom:3px;font-size:9px;padding:1px 4px;border-radius:4px;background:rgba(15,23,42,0.85);color:${item.mediaKind === 'gif' ? '#86efac' : '#f8fafc'};">${kindTag}</span>
                     </div>
-                    <div style="font-size:10px;font-weight:600;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${_esc(item.path)}">${_esc(item.displayName || item.name)}</div>
+                    <div style="font-size:10px;font-weight:600;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${_escDecorHtml(item.path)}">${_escDecorHtml(item.displayName || item.name)}</div>
                 </div>
             `;
         }).join('');
@@ -23082,8 +23084,8 @@ class ReelsStickerPanel {
                 sourcesWrap.style.display = 'flex';
                 sourcesWrap.innerHTML = sources.map(s => `
                     <span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;padding:2px 6px;border-radius:999px;background:var(--vk-sky-bg);border:1px solid var(--vk-sky-border);color:var(--vk-sky-fg);">
-                        <span>📁 ${_esc(s.title)} (${Number(s.itemCount) || 0})</span>
-                        <button type="button" class="rsp-cloud-rm-src" data-source-id="${_esc(s.id)}" title="解绑该云端链接" style="border:none;background:transparent;color:var(--vk-rose-fg);cursor:pointer;padding:0 2px;font-size:11px;line-height:1;">×</button>
+                        <span>📁 ${_escDecorHtml(s.title)} (${Number(s.itemCount) || 0})</span>
+                        <button type="button" class="rsp-cloud-rm-src" data-source-id="${_escDecorHtml(s.id)}" title="解绑该云端链接" style="border:none;background:transparent;color:var(--vk-rose-fg);cursor:pointer;padding:0 2px;font-size:11px;line-height:1;">×</button>
                     </span>
                 `).join('');
                 sourcesWrap.querySelectorAll('.rsp-cloud-rm-src').forEach(btn => {
@@ -23110,7 +23112,7 @@ class ReelsStickerPanel {
                 ];
                 catsWrap.innerHTML = chips.map(ch => {
                     const act = this._activeCloudCategory === ch.id;
-                    return `<button type="button" class="rop-btn rsp-cloud-cat-chip" data-cloud-cat="${_esc(ch.id)}" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid ${act ? 'var(--vk-sky-border)' : 'var(--vk-neutral-pill-border)'};background:${act ? 'var(--vk-sky-bg)' : 'var(--vk-neutral-pill-bg)'};color:${act ? 'var(--vk-sky-fg)' : 'var(--vk-neutral-pill-fg)'};cursor:pointer;">${_esc(ch.label)}</button>`;
+                    return `<button type="button" class="rop-btn rsp-cloud-cat-chip" data-cloud-cat="${_escDecorHtml(ch.id)}" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid ${act ? 'var(--vk-sky-border)' : 'var(--vk-neutral-pill-border)'};background:${act ? 'var(--vk-sky-bg)' : 'var(--vk-neutral-pill-bg)'};color:${act ? 'var(--vk-sky-fg)' : 'var(--vk-neutral-pill-fg)'};cursor:pointer;">${_escDecorHtml(ch.label)}</button>`;
                 }).join('');
                 catsWrap.querySelectorAll('.rsp-cloud-cat-chip').forEach(chip => {
                     chip.addEventListener('click', (e) => {
@@ -23155,15 +23157,15 @@ class ReelsStickerPanel {
                 : (item.cached ? '✓ 已缓存' : '☁️ 云端');
             const stateColor = isDownloading ? '#fde047' : (item.cached ? '#86efac' : '#7dd3fc');
             return `
-                <button type="button" class="rsp-cloud-asset-card" data-cloud-id="${_esc(item.id)}" style="display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:5px;border-radius:8px;border:1px solid ${item.cached ? 'rgba(56,189,248,0.38)' : 'rgba(255,255,255,0.12)'};background:rgba(15,23,42,0.6);color:#f8fafc;cursor:pointer;text-align:left;min-width:0;">
+                <button type="button" class="rsp-cloud-asset-card" data-cloud-id="${_escDecorHtml(item.id)}" style="display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:5px;border-radius:8px;border:1px solid ${item.cached ? 'rgba(56,189,248,0.38)' : 'rgba(255,255,255,0.12)'};background:rgba(15,23,42,0.6);color:#f8fafc;cursor:pointer;text-align:left;min-width:0;">
                     <div style="position:relative;width:100%;height:54px;border-radius:5px;background:rgba(2,6,23,0.75);display:flex;align-items:center;justify-content:center;overflow:hidden;">
                         ${thumbSrc
-                            ? `<img src="${_esc(thumbSrc)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="max-width:100%;max-height:100%;object-fit:contain;" onerror="this.style.display='none'">`
+                            ? `<img src="${_escDecorHtml(thumbSrc)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="max-width:100%;max-height:100%;object-fit:contain;" onerror="this.style.display='none'">`
                             : `<span style="font-size:20px;">${item.mediaKind === 'video' ? '🎬' : '🖼️'}</span>`}
                         <span style="position:absolute;left:3px;top:3px;font-size:9px;padding:1px 4px;border-radius:4px;background:rgba(15,23,42,0.85);color:#f8fafc;">${kindTag}</span>
                         <span style="position:absolute;right:3px;bottom:3px;font-size:9px;padding:1px 4px;border-radius:4px;background:rgba(15,23,42,0.88);color:${stateColor};">${stateTag}</span>
                     </div>
-                    <div style="font-size:10px;font-weight:600;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${_esc(item.name)}">${_esc(item.displayName || item.name)}</div>
+                    <div style="font-size:10px;font-weight:600;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${_escDecorHtml(item.name)}">${_escDecorHtml(item.displayName || item.name)}</div>
                 </button>
             `;
         }).join('');

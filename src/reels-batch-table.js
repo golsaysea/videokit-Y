@@ -4085,6 +4085,17 @@ function reelsToggleBatchTable(options = {}) {
             _syncBatchTableWithActiveFolder({ silentNoChanges: true });
         }
     } else {
+        // 立刻隐藏表格浮层，消除“关闭/返回主界面卡一下”的视觉迟滞
+        if (_batchTableState.container) {
+            _batchTableState.container.style.display = 'none';
+        }
+        const _scheduleDeferredCloseWork = (fn) => {
+            if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function' && !window.__VIDEOKIT_SYNC_TESTS__) {
+                window.requestAnimationFrame(() => setTimeout(fn, 0));
+            } else {
+                fn();
+            }
+        };
         if (saveOnClose) {
             _applyBatchTableChanges();
             _syncTasksToActiveTab();
@@ -4114,10 +4125,13 @@ function reelsToggleBatchTable(options = {}) {
                 window._reelsState.selectedIdx = -1;
                 reelsSelectTask(idx);
             }
-            _batchAutoSave({ skipSync: true, skipLibrarySync: true });
-            if (_batchTableState.activeLibraryFolderId || (_batchTableState.tabs || []).some(t => t && ((t.libraryTemplateId && t._libraryDirty) || (t._isLiveProject && t._libraryDirty)))) {
-                _syncWorkspaceTabsBackToLibraryFolder({ silent: true, onlyDirty: true, autoCreateNew: true, allowEmptyTabs: true });
-            }
+            const shouldSyncLib = Boolean(_batchTableState.activeLibraryFolderId || (_batchTableState.tabs || []).some(t => t && ((t.libraryTemplateId && t._libraryDirty) || (t._isLiveProject && t._libraryDirty))));
+            _scheduleDeferredCloseWork(() => {
+                _batchAutoSave({ skipSync: true, skipLibrarySync: true });
+                if (shouldSyncLib) {
+                    _syncWorkspaceTabsBackToLibraryFolder({ silent: true, onlyDirty: true, autoCreateNew: true, allowEmptyTabs: true });
+                }
+            });
         } else {
             const snapshot = _batchTableState.editSessionSnapshot;
             if (snapshot && window._reelsState) {
@@ -4138,16 +4152,15 @@ function reelsToggleBatchTable(options = {}) {
                 _syncSelectedTaskOverlayMgrIfNeeded(snapshot.selectedIdx);
                 if (typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
                 // Replace any interim automatic saves with the opening snapshot.
-                _batchAutoSave({ skipSync: true });
+                _scheduleDeferredCloseWork(() => _batchAutoSave({ skipSync: true }));
             } else {
                 _restoreBatchTableOpenSnapshot();
+                if (typeof _renderTaskList === 'function') _renderTaskList();
             }
             console.log('[BatchTable.toggle] 关闭表格，已放弃 changes');
         }
         _batchTableState.editSessionSnapshot = null;
         _batchTableState.openedGroupedProjection = null;
-        _batchTableState.container.style.display = 'none';
-        if (typeof _renderTaskList === 'function') _renderTaskList();
         requestAnimationFrame(() => {
             if (!_batchTableState.visible && window.ReelsPreviewV2?.isOpen()) {
                 window.ReelsPreviewV2.recover('batch-table-applied');

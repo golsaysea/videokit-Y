@@ -1591,6 +1591,9 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
         case 'hook-library/cloud-download':
             return await hookVideoLibrary.downloadCloudHookVideo(data || {});
 
+        case 'hook-library/prefetch-thumbs':
+            return await hookVideoLibrary.prefetchCloudHookThumbnails(data?.items || [], data || {});
+
         case 'hook-library/ensure-thumb':
             return await hookVideoLibrary.ensureHookThumbnail(data?.filePath || '');
 
@@ -4096,6 +4099,31 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
         case 'mcp-bridge/openapi': {
             const mcpBridge = require('./services/mcp-bridge');
             return { ok: true, schema: mcpBridge.buildOpenApiSchema(data?.baseUrl || '') };
+        }
+
+        // ==================== 🔐 官方内部码 / Cloudflare VIP 授权门禁 ====================
+        case 'vip/status': {
+            const vipLicense = require('./services/vip-license');
+            return vipLicense.getLicenseStatus();
+        }
+        case 'vip/auto-check': {
+            const vipLicense = require('./services/vip-license');
+            return await vipLicense.tryAutoUnlockFromSavedHub();
+        }
+        case 'vip/unlock-code': {
+            const vipLicense = require('./services/vip-license');
+            return vipLicense.unlockWithCode(data?.code || '');
+        }
+        case 'vip/unlock-cloud': {
+            const vipLicense = require('./services/vip-license');
+            return await vipLicense.unlockWithCloudflareHub({
+                url: data?.url || '',
+                accessToken: data?.accessToken || data?.token || '',
+            });
+        }
+        case 'vip/lock': {
+            const vipLicense = require('./services/vip-license');
+            return vipLicense.lockLicense();
         }
 
         case 'ai-director/team-templates':

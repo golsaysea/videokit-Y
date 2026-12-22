@@ -12505,6 +12505,42 @@ const THEME_PRESETS = {
         },
         preview: ['#060d0a', '#10261d', '#f5c451', '#d94848']
     },
+    'aurora-glass': {
+        name: '💎 磨砂 · 极光深海玻璃',
+        desc: '新款深色液态磨砂玻璃 · 通透微高光与零卡顿分级渲染',
+        colors: {
+            '--bg-primary': '#060b16', '--bg-secondary': 'rgba(14,24,44,0.68)', '--bg-tertiary': 'rgba(22,35,62,0.74)',
+            '--bg-card': 'rgba(18,30,54,0.64)', '--bg-input': 'rgba(6,12,24,0.76)', '--bg-titlebar': '#070d1a',
+            '--bg-hover': 'rgba(56,189,248,0.10)', '--bg-hover-strong': 'rgba(99,102,241,0.18)',
+            '--accent': '#38bdf8', '--accent-hover': '#7dd3fc',
+            '--accent-alpha': 'rgba(56,189,248,0.22)',
+            '--text-primary': '#f1f5f9', '--text-secondary': '#94a3b8',
+            '--text-muted': '#64748b', '--text-color': '#f1f5f9',
+            '--border-color': 'rgba(186,230,253,0.16)',
+            '--scrollbar-thumb': 'rgba(125,211,252,0.24)', '--scrollbar-thumb-hover': 'rgba(56,189,248,0.48)',
+            '--success': '#34d399', '--warning': '#fbbf24', '--error': '#f87171',
+            '--shadow': 'rgba(2,6,23,0.58)'
+        },
+        preview: ['#060b16', '#162542', '#38bdf8', '#818cf8']
+    },
+    'porcelain-glass': {
+        name: '🫧 磨砂 · 冰川白瓷玻璃',
+        desc: '新款浅色冰瓷磨砂玻璃 · 清透极简与高对比护眼',
+        colors: {
+            '--bg-primary': '#edf3fa', '--bg-secondary': 'rgba(255,255,255,0.72)', '--bg-tertiary': 'rgba(241,246,253,0.78)',
+            '--bg-card': 'rgba(255,255,255,0.68)', '--bg-input': 'rgba(255,255,255,0.86)', '--bg-titlebar': '#e6eef8',
+            '--bg-hover': 'rgba(37,99,235,0.06)', '--bg-hover-strong': 'rgba(37,99,235,0.12)',
+            '--accent': '#2563eb', '--accent-hover': '#1d4ed8',
+            '--accent-alpha': 'rgba(37,99,235,0.16)',
+            '--text-primary': '#0f172a', '--text-secondary': '#475569',
+            '--text-muted': '#64748b', '--text-color': '#0f172a',
+            '--border-color': 'rgba(15,23,42,0.11)',
+            '--scrollbar-thumb': 'rgba(37,99,235,0.20)', '--scrollbar-thumb-hover': 'rgba(37,99,235,0.38)',
+            '--success': '#059669', '--warning': '#b45309', '--error': '#dc2626',
+            '--shadow': 'rgba(15,23,42,0.09)'
+        },
+        preview: ['#edf3fa', '#ffffff', '#2563eb', '#38bdf8']
+    },
     'starry-lantern': {
         name: '🏮 夜景 · 静夜花灯',
         desc: '深邃静夜星空与暖意中国花灯',
@@ -12687,7 +12723,7 @@ function applyTheme(themeId, customColors) {
         isLight = _isLightColor(bgP);
     } else if (THEME_PRESETS[themeId]) {
         colors = THEME_PRESETS[themeId].colors;
-        isLight = (themeId === 'light');
+        isLight = (themeId === 'light' || themeId === 'porcelain-glass');
     } else {
         colors = THEME_PRESETS['christmas-eve'].colors;
         themeId = 'christmas-eve';
@@ -12698,7 +12734,7 @@ function applyTheme(themeId, customColors) {
         root.style.setProperty(key, val);
     }
 
-    // 设置 body class 以便 CSS 区分亮色/暗色及星空花灯/季节氛围
+    // 设置 body class 以便 CSS 区分亮色/暗色及星空花灯/季节/磨砂玻璃氛围
     document.body.classList.remove(
         'theme-light',
         'theme-dark',
@@ -12706,7 +12742,10 @@ function applyTheme(themeId, customColors) {
         'theme-starry-ink',
         'theme-autumn-night',
         'theme-snow-night',
-        'theme-christmas-eve'
+        'theme-christmas-eve',
+        'theme-aurora-glass',
+        'theme-porcelain-glass',
+        'theme-frosted-glass'
     );
     document.body.classList.add(isLight ? 'theme-light' : 'theme-dark');
     if (
@@ -12715,8 +12754,13 @@ function applyTheme(themeId, customColors) {
         || themeId === 'autumn-night'
         || themeId === 'snow-night'
         || themeId === 'christmas-eve'
+        || themeId === 'aurora-glass'
+        || themeId === 'porcelain-glass'
     ) {
         document.body.classList.add(`theme-${themeId}`);
+    }
+    if (themeId === 'aurora-glass' || themeId === 'porcelain-glass') {
+        document.body.classList.add('theme-frosted-glass');
     }
 
     localStorage.setItem(THEME_KEY, themeId);

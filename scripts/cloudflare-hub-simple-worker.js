@@ -9,6 +9,10 @@
  */
 
 const HUB_CONFIG = {
+  // ⓪ 官方 VIP 内部授权码（强烈建议优先写在 Cloudflare 环境变量 VIP_ACCESS_CODE 中；或直接填在这里）
+  // 团队成员在 VideoKit 锁屏页粘贴本 Worker 网址即可自动识别为 VIP 解锁软件并同步您的云端网盘！
+  vip_access_code: '',
+
   // 默认首选识别引擎: 'groq' | 'gladia' | 'deepgram'
   primary_transcription: 'groq',
 
@@ -62,6 +66,11 @@ const HUB_CONFIG = {
   ],
 };
 
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text || '')));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 export default {
   async fetch(request, env) {
     const corsHeaders = {
@@ -90,6 +99,13 @@ export default {
       }
     }
 
-    return new Response(JSON.stringify(HUB_CONFIG, null, 2), { headers: corsHeaders });
+    // 计算加盐 VIP 哈希（仅下发哈希指纹，不经网络明文暴露您的内部密码）
+    const rawVipCode = String(env?.VIP_ACCESS_CODE || HUB_CONFIG.vip_access_code || '').replace(/^[\r\n]+|[\r\n]+$/g, '');
+    const vipHash = rawVipCode ? await sha256Hex(`vk_vip_official_2026_v1:${rawVipCode}`) : '';
+    const safeOut = { ...HUB_CONFIG };
+    delete safeOut.vip_access_code;
+    if (vipHash) safeOut.vip_access_hash = vipHash;
+
+    return new Response(JSON.stringify(safeOut, null, 2), { headers: corsHeaders });
   },
 };

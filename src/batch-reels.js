@@ -1442,30 +1442,52 @@ function _initReelsModule() {
                 onDeselect: null,
             };
         }
-        _reelsState.overlayPanel = new ReelsOverlayPanel(ovPanelRoot, _reelsState.overlayProxy, { viewMode: 'card' });
+        const _safeInitPanel = (label, fn) => {
+            try {
+                return fn();
+            } catch (err) {
+                console.error(`[ReelsInit] ${label} 初始化失败（已隔离保护，不影响其他面板）:`, err);
+                return null;
+            }
+        };
+        _reelsState.overlayPanel = _safeInitPanel('ReelsOverlayPanel', () =>
+            new ReelsOverlayPanel(ovPanelRoot, _reelsState.overlayProxy, { viewMode: 'card' })
+        );
         const decorPanelRoot = document.getElementById('reels-decor-panel-root');
         if (decorPanelRoot && typeof window.ReelsDecorPanel === 'function') {
-            _reelsState.decorPanel = new window.ReelsDecorPanel(decorPanelRoot, _reelsState.overlayProxy, _reelsState.overlayPanel);
+            _reelsState.decorPanel = _safeInitPanel('ReelsDecorPanel', () =>
+                new window.ReelsDecorPanel(decorPanelRoot, _reelsState.overlayProxy, _reelsState.overlayPanel)
+            );
         }
         const stickerPanelRoot = document.getElementById('reels-sticker-panel-root');
         if (stickerPanelRoot && typeof window.ReelsStickerPanel === 'function') {
-            _reelsState.stickerPanel = new window.ReelsStickerPanel(stickerPanelRoot, _reelsState.overlayProxy, _reelsState.overlayPanel);
+            _reelsState.stickerPanel = _safeInitPanel('ReelsStickerPanel', () =>
+                new window.ReelsStickerPanel(stickerPanelRoot, _reelsState.overlayProxy, _reelsState.overlayPanel)
+            );
         }
         const introPanelRoot = document.getElementById('reels-intro-panel-root');
         if (introPanelRoot && typeof window.ReelsIntroPanel === 'function') {
-            _reelsState.introPanel = new window.ReelsIntroPanel(introPanelRoot, _reelsState.overlayProxy, _reelsState.overlayPanel);
+            _reelsState.introPanel = _safeInitPanel('ReelsIntroPanel', () =>
+                new window.ReelsIntroPanel(introPanelRoot, _reelsState.overlayProxy, _reelsState.overlayPanel)
+            );
         }
         const hookPanelRoot = document.getElementById('reels-hook-panel-root');
         if (hookPanelRoot && typeof window.ReelsHookPanel === 'function') {
-            _reelsState.hookPanel = new window.ReelsHookPanel(hookPanelRoot);
+            _reelsState.hookPanel = _safeInitPanel('ReelsHookPanel', () =>
+                new window.ReelsHookPanel(hookPanelRoot)
+            );
         }
         const xiaohuaPanelRoot = document.getElementById('reels-xiaohua-panel-root');
         if (xiaohuaPanelRoot && typeof window.ReelsXiaohuaPanel === 'function') {
-            _reelsState.xiaohuaPanel = new window.ReelsXiaohuaPanel(xiaohuaPanelRoot, _reelsState.overlayProxy, _reelsState.overlayPanel);
+            _reelsState.xiaohuaPanel = _safeInitPanel('ReelsXiaohuaPanel', () =>
+                new window.ReelsXiaohuaPanel(xiaohuaPanelRoot, _reelsState.overlayProxy, _reelsState.overlayPanel)
+            );
         }
         const prayerPanelRoot = document.getElementById('reels-prayer-panel-root');
         if (prayerPanelRoot && typeof window.ReelsPrayerCardPanel === 'function') {
-            _reelsState.prayerPanel = new window.ReelsPrayerCardPanel(prayerPanelRoot, _reelsState.overlayProxy, _reelsState.overlayPanel);
+            _reelsState.prayerPanel = _safeInitPanel('ReelsPrayerCardPanel', () =>
+                new window.ReelsPrayerCardPanel(prayerPanelRoot, _reelsState.overlayProxy, _reelsState.overlayPanel)
+            );
         }
     }
 
