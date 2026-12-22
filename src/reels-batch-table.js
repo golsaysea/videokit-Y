@@ -31183,6 +31183,21 @@ window.openCloudHubDialog = async function(options = {}) {
                         💡 <b>云端预设库建法：</b>点右侧「📦 一键导出本机预设包」生成 <code>.vkpreset.json</code> → 上传到您 Google Drive 的专用预设文件夹（共享权限设为「知道链接的任何人可查看」）→ 把文件夹链接填到上面，其他电脑点「🔄 联网获取云端预设」即自动合并全套模板（内置预设不受影响）。
                     </div>
                 </div>
+
+                <!-- Section 4: 云端钩子视频库（自动识别云盘「钩子视频」文件夹，与钩子预览库打通） -->
+                <div style="background:rgba(30,41,59,0.55);border:1px solid rgba(245,158,11,0.34);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                        <span style="font-size:13px;font-weight:700;color:#fcd34d;">🪝 四、云端钩子视频库（自动识别云盘「钩子视频」文件夹 · 同步预览库）</span>
+                        <span id="ch-hook-summary-badge" style="font-size:11px;color:#86efac;">⏳ 正在检测本地与云端钩子视频...</span>
+                    </div>
+                    <div id="ch-hook-folders-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <button type="button" id="ch-hook-scan-btn" style="padding:6px 12px;font-size:11.5px;font-weight:700;background:linear-gradient(135deg,#d97706,#f59e0b);border:1px solid #fbbf24;color:#fff;border-radius:6px;cursor:pointer;">🔄 扫描识别云端钩子</button>
+                        <button type="button" id="ch-hook-open-cloud-btn" style="padding:6px 12px;font-size:11.5px;font-weight:600;background:rgba(14,165,233,0.18);border:1px solid rgba(56,189,248,0.48);color:#7dd3fc;border-radius:6px;cursor:pointer;">☁️ 拉取/下载云端钩子</button>
+                        <button type="button" id="ch-hook-open-drawer-btn" style="padding:6px 12px;font-size:11.5px;font-weight:700;background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.48);color:#6ee7b7;border-radius:6px;cursor:pointer;">🎨 去钩子预览库使用</button>
+                        <button type="button" id="ch-hook-open-dir-btn" style="padding:6px 10px;font-size:11.5px;background:rgba(51,65,85,0.65);border:1px solid #475569;color:#e2e8f0;border-radius:6px;cursor:pointer;">📂 打开本地钩子目录</button>
+                    </div>
+                </div>
             </div>
 
             <!-- Footer -->
@@ -32135,6 +32150,98 @@ window.openCloudHubDialog = async function(options = {}) {
         const hubUrl = modal.querySelector('#ch-hub-url')?.value?.trim() || '';
         if (!hubUrl) { alert('请先输入你的 Cloudflare Worker 链接'); return; }
         window.open(hubUrl, '_blank', 'noopener,noreferrer');
+    });
+
+    const _unwrapHookIpc = (raw) => (raw && raw.success === true && raw.data && typeof raw.data === 'object') ? raw.data : raw;
+    const renderCloudHookSection = async () => {
+        const badgeEl = modal.querySelector('#ch-hook-summary-badge');
+        const listEl = modal.querySelector('#ch-hook-folders-list');
+        if (!badgeEl || !listEl) return;
+        let localItems = [];
+        let hookSources = Array.isArray(cfg.cloud_hook_folders) ? [...cfg.cloud_hook_folders] : [];
+        if (typeof window.electronAPI?.apiCall === 'function') {
+            try {
+                const infoRes = _unwrapHookIpc(await window.electronAPI.apiCall('hook-library/info', {}));
+                if (infoRes?.ok && Array.isArray(infoRes.items)) localItems = infoRes.items;
+            } catch (_) {}
+            try {
+                const hcRes = _unwrapHookIpc(await window.electronAPI.apiCall('hook-library/cloud-config', {}));
+                if (hcRes?.ok && Array.isArray(hcRes.sources)) {
+                    const seen = new Set(hookSources.map(s => String(s?.url || '').toLowerCase()));
+                    for (const s of hcRes.sources) {
+                        if (s?.url && !seen.has(String(s.url).toLowerCase())) {
+                            seen.add(String(s.url).toLowerCase());
+                            hookSources.push(s);
+                        }
+                    }
+                }
+            } catch (_) {}
+        }
+        const seriesCnt = new Set(localItems.map(i => i.series).filter(Boolean)).size;
+        badgeEl.textContent = localItems.length > 0
+            ? `✅ 本地已就绪 ${localItems.length} 条钩子视频 (${seriesCnt} 个系列 · 含缩略图)`
+            : '⚠️ 本地暂无钩子视频，点击下方扫描或导入';
+        badgeEl.style.color = localItems.length > 0 ? '#4ade80' : '#fbbf24';
+
+        if (!hookSources.length) {
+            listEl.innerHTML = `<div style="font-size:11.5px;color:#94a3b8;padding:6px 8px;border-radius:6px;background:rgba(15,23,42,0.55);border:1px dashed rgba(148,163,184,0.22);">暂未绑定云端钩子文件夹（点击「🔄 扫描识别云端钩子」自动从您的 Google Drive 根目录识别「钩子视频」子文件夹）</div>`;
+            return;
+        }
+        listEl.innerHTML = hookSources.map((hf, idx) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:7px;background:rgba(15,23,42,0.72);border:1px solid rgba(245,158,11,0.28);">
+                <div style="min-width:0;flex:1;">
+                    <div style="font-size:12px;font-weight:700;color:#fde68a;">📂 ${_escHtml(hf.name || hf.series || '钩子视频')}${Number.isFinite(Number(hf.video_count)) ? ` <span style="font-size:10.5px;color:#94a3b8;font-weight:500;">(云端 ${Number(hf.video_count)} 条)</span>` : ''}</div>
+                    <div style="font-size:10.5px;color:#38bdf8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🔗 ${_escHtml(hf.url || '')}</div>
+                </div>
+                <button type="button" class="ch-hook-copy-url-btn" data-idx="${idx}" style="padding:4px 9px;font-size:11px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.4);color:#7dd3fc;border-radius:5px;cursor:pointer;white-space:nowrap;">📋 复制链接</button>
+            </div>
+        `).join('');
+        listEl.querySelectorAll('.ch-hook-copy-url-btn').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const hf = hookSources[Number(btn.dataset.idx)];
+                if (!hf?.url) return;
+                try {
+                    await navigator.clipboard.writeText(hf.url);
+                    setStatus(`📋 已复制钩子文件夹链接: ${hf.url}`, '#4ade80');
+                    window.showToast?.('📋 已复制云端钩子文件夹链接', 'success');
+                } catch (_) {}
+            });
+        });
+    };
+    renderCloudHookSection();
+
+    modal.querySelector('#ch-hook-scan-btn')?.addEventListener('click', async () => {
+        const btn = modal.querySelector('#ch-hook-scan-btn');
+        if (btn) { btn.disabled = true; btn.textContent = '⏳ 识别中...'; }
+        setStatus('🔍 正在从云端中控及 Google Drive 根目录自动识别「钩子视频」文件夹...', '#38bdf8');
+        try {
+            const res = _unwrapHookIpc(await window.electronAPI.apiCall('hook-library/cloud-from-hub', {}));
+            if (res?.ok && Array.isArray(res.sources)) {
+                cfg.cloud_hook_folders = res.sources;
+            }
+            await window._reelsState?.hookPanel?.syncCachedFromBackend?.({ force: true });
+            await renderCloudHookSection();
+            setStatus(res?.ok ? `✅ ${res.message || '云端钩子文件夹识别完成'}` : `⚠️ ${res?.reason || '未识别到云端钩子源'}`, res?.ok ? '#4ade80' : '#fbbf24');
+        } catch (err) {
+            setStatus(`❌ 扫描失败: ${err?.message || err}`, '#f87171');
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = '🔄 扫描识别云端钩子'; }
+        }
+    });
+    modal.querySelector('#ch-hook-open-cloud-btn')?.addEventListener('click', () => {
+        modal.remove();
+        window._reelsState?.hookPanel?.openCloudHookModal?.();
+    });
+    modal.querySelector('#ch-hook-open-drawer-btn')?.addEventListener('click', () => {
+        modal.remove();
+        window._reelsState?.hookPanel?.syncCachedFromBackend?.({ force: true });
+        if (typeof window.reelsInspectorSwitch === 'function') {
+            window.reelsInspectorSwitch('hook', null);
+        }
+        window.ReelsEffectDrawer?.open?.('hook', { skipTabSwitch: true });
+    });
+    modal.querySelector('#ch-hook-open-dir-btn')?.addEventListener('click', () => {
+        window.electronAPI?.apiCall?.('hook-library/open-cache-dir', {});
     });
 
     const copyWorkerTemplate = async (variant) => {

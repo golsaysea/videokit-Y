@@ -17465,7 +17465,8 @@ async function _restoreMissingCloudStickerOverlays(tasks) {
                 }).finally(() => _cloudStickerRestoreInflight.delete(fid));
                 _cloudStickerRestoreInflight.set(fid, pending);
             }
-            const res = await pending;
+            const rawRes = await pending;
+            const res = (rawRes && rawRes.success === true && rawRes.data && typeof rawRes.data === 'object') ? rawRes.data : rawRes;
             if (res?.ok && res.localPath) {
                 for (const ov of entry.targets) {
                     ov.sticker_media_path = res.localPath;
@@ -22954,7 +22955,8 @@ class ReelsStickerPanel {
     async _loadCloudAssetLibrary() {
         if (typeof window === 'undefined' || typeof window.electronAPI?.apiCall !== 'function') return;
         try {
-            const res = await window.electronAPI.apiCall('cloud-assets/list', {});
+            const raw = await window.electronAPI.apiCall('cloud-assets/list', {});
+            const res = (raw && raw.success === true && raw.data && typeof raw.data === 'object') ? raw.data : raw;
             if (res?.ok) {
                 this._cloudLibrary = {
                     sources: Array.isArray(res.sources) ? res.sources : [],
@@ -22984,7 +22986,8 @@ class ReelsStickerPanel {
         }
         this._setCloudStatus('☁️ 正在读取 Google Drive 共享目录与分类...', 'info');
         try {
-            const res = await window.electronAPI.apiCall('cloud-assets/add-source', { url });
+            const raw = await window.electronAPI.apiCall('cloud-assets/add-source', { url });
+            const res = (raw && raw.success === true && raw.data && typeof raw.data === 'object') ? raw.data : raw;
             if (!res?.ok) {
                 this._setCloudStatus(`❌ ${res?.reason || '识别失败，请确认链接已设为「知道链接的任何人可查看」'}`, 'error');
                 return;
@@ -23018,7 +23021,8 @@ class ReelsStickerPanel {
         if (btn) btn.disabled = true;
         this._setCloudStatus('🔄 正在同步刷新全部云盘文件夹最新素材...', 'info');
         try {
-            const res = await window.electronAPI.apiCall('cloud-assets/refresh-all', {});
+            const raw = await window.electronAPI.apiCall('cloud-assets/refresh-all', {});
+            const res = (raw && raw.success === true && raw.data && typeof raw.data === 'object') ? raw.data : raw;
             if (res?.ok) {
                 this._cloudLibrary = {
                     sources: Array.isArray(res.sources) ? res.sources : [],
@@ -23042,7 +23046,8 @@ class ReelsStickerPanel {
     async _handleRemoveCloudSource(sourceId) {
         if (!sourceId || typeof window.electronAPI?.apiCall !== 'function') return;
         try {
-            const res = await window.electronAPI.apiCall('cloud-assets/remove-source', { sourceId });
+            const raw = await window.electronAPI.apiCall('cloud-assets/remove-source', { sourceId });
+            const res = (raw && raw.success === true && raw.data && typeof raw.data === 'object') ? raw.data : raw;
             if (res?.ok) {
                 this._cloudLibrary = {
                     sources: Array.isArray(res.sources) ? res.sources : [],
@@ -23185,12 +23190,13 @@ class ReelsStickerPanel {
             this._renderCloudAssetLibrary();
             this._setCloudStatus(`⏳ 正在按需下载云端素材「${item.displayName || item.name}」到本地缓存...`, 'info');
             try {
-                const res = await window.electronAPI.apiCall('cloud-assets/download', {
+                const raw = await window.electronAPI.apiCall('cloud-assets/download', {
                     id: item.id,
                     driveFileId: item.driveFileId,
                     fileName: item.name,
                     directUrl: item.directUrl,
                 });
+                const res = (raw && raw.success === true && raw.data && typeof raw.data === 'object') ? raw.data : raw;
                 if (!res?.ok || !res.localPath) {
                     this._setCloudStatus(`❌ 下载失败: ${res?.reason || '请检查共享链接权限'}`, 'error');
                     return;

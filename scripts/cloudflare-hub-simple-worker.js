@@ -55,6 +55,11 @@ const HUB_CONFIG = {
 
   // （兼容单链接写法：如果习惯只改下面这一行也完全有效，会自动合并到上方列表中）
   google_drive_url: '',
+
+  // ③ 可选：云端钩子视频文件夹列表（若您的 google_drive_url 根目录下已有「钩子视频」子文件夹，软件也会自动识别）
+  hook_folders: [
+    // { name: '精选开场钩子视频', series: '钩子视频', url: 'https://drive.google.com/drive/folders/你的钩子文件夹ID?usp=sharing' },
+  ],
 };
 
 export default {

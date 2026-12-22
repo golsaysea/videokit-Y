@@ -1591,6 +1591,9 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
         case 'hook-library/cloud-download':
             return await hookVideoLibrary.downloadCloudHookVideo(data || {});
 
+        case 'hook-library/ensure-thumb':
+            return await hookVideoLibrary.ensureHookThumbnail(data?.filePath || '');
+
         case 'royalty-audio/audition':
             return await royaltyAudioService.auditionTrack(data || {});
 

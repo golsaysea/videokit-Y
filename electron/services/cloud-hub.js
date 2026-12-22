@@ -384,6 +384,7 @@ function loadCloudHubSettings() {
         last_preset_sync_summary: raw.last_preset_sync_summary || null,
         cloud_categories: normalizeCloudCategories(raw.cloud_categories),
         ignore_folder_keywords: normalizeIgnoreFolderKeywords(raw.ignore_folder_keywords),
+        cloud_hook_folders: Array.isArray(raw.cloud_hook_folders) ? raw.cloud_hook_folders.filter(h => h && h.url) : [],
         daily_projects: normalizeDailyProjects(raw.daily_projects || []),
     };
 }
@@ -448,6 +449,9 @@ function saveCloudHubSettings(input = {}) {
     const dailyProjects = input.daily_projects !== undefined
         ? normalizeDailyProjects(input.daily_projects)
         : current.daily_projects;
+    const cloudHookFolders = input.cloud_hook_folders !== undefined
+        ? (Array.isArray(input.cloud_hook_folders) ? input.cloud_hook_folders.filter(h => h && h.url) : [])
+        : (Array.isArray(current.cloud_hook_folders) ? current.cloud_hook_folders : []);
 
     const secretObj = encryptSecret(accessToken);
     const toSave = {
@@ -477,6 +481,7 @@ function saveCloudHubSettings(input = {}) {
         last_preset_sync_summary: input.last_preset_sync_summary !== undefined ? input.last_preset_sync_summary : current.last_preset_sync_summary,
         cloud_categories: cloudCategories,
         ignore_folder_keywords: ignoreFolderKeywords,
+        cloud_hook_folders: cloudHookFolders,
         daily_projects: dailyProjects,
     };
     settings.writeJSON(getCloudHubSettingsPath(), toSave);
@@ -1970,6 +1975,60 @@ async function syncFromCloudHub(input = {}) {
         });
     }
 
+    // Auto-discover Cloud Hook Video folders (both explicit payload.hook_folders and "钩子视频" subfolders inside Google Drive roots)
+    let discoveredHookFolders = Array.isArray(saved.cloud_hook_folders) ? [...saved.cloud_hook_folders] : [];
+    try {
+        const hookLib = require('./hook-video-library');
+        const byUrl = new Map();
+        const addHookFolder = (hf) => {
+            if (!hf || !hf.url || !/^https?:\/\//i.test(String(hf.url))) return;
+            const key = String(hf.url).trim().toLowerCase();
+            if (!byUrl.has(key)) {
+                byUrl.set(key, {
+                    id: String(hf.id || `hf_${key.slice(-10)}`),
+                    name: String(hf.name || hf.series || '钩子视频').trim(),
+                    series: String(hf.series || hf.name || '钩子视频').trim(),
+                    url: String(hf.url).trim(),
+                    note: String(hf.note || '').trim(),
+                    video_count: Number(hf.video_count) || 0,
+                    cached_count: Number(hf.cached_count) || 0,
+                    updated_at: nowIso,
+                });
+            }
+        };
+        if (Array.isArray(payload.hook_folders)) payload.hook_folders.forEach(addHookFolder);
+        if (Array.isArray(payload.hook_sources)) payload.hook_sources.forEach(addHookFolder);
+        const driveRootsToProbe = [...new Set([
+            ...currentRemoteUrls,
+            ...(singleGoogleUrl ? [singleGoogleUrl] : []),
+            ...(saved.single_google_drive_url ? [saved.single_google_drive_url] : []),
+        ].filter(Boolean))];
+        for (const rUrl of driveRootsToProbe) {
+            if (!extractGoogleDriveFolderId(rUrl)) continue;
+            const subHooks = await hookLib.discoverHookFoldersInDriveRoot(rUrl);
+            subHooks.forEach(addHookFolder);
+        }
+        if (byUrl.size > 0) {
+            const enriched = [];
+            for (const hf of byUrl.values()) {
+                try {
+                    const listed = await hookLib.listCloudHookVideos(hf.url, { series: hf.series });
+                    if (listed?.ok && Array.isArray(listed.items)) {
+                        hf.video_count = listed.items.length;
+                        hf.cached_count = listed.items.filter(i => i.cached).length;
+                    }
+                } catch (_) {}
+                enriched.push(hf);
+            }
+            discoveredHookFolders = enriched;
+            try {
+                const existingCfg = hookLib.loadCloudHookConfig();
+                const mergedSources = [...enriched.map(h => ({ ...h, fromHub: true })), ...(existingCfg.sources || [])];
+                hookLib.saveCloudHookConfig({ sources: mergedSources, lastHubUrl: hubUrl || existingCfg.hubUrl || '' });
+            } catch (_) {}
+        }
+    } catch (_) {}
+
     const nextHubFingerprint = computeCloudHubFingerprint(payload, currentRemoteUrls.join('|') || singleGoogleUrl, nextDailyProjects);
     const hubChanged = Boolean(nextHubFingerprint && nextHubFingerprint !== saved.last_hub_fingerprint);
 
@@ -1982,6 +2041,7 @@ async function syncFromCloudHub(input = {}) {
         gemini: nextGemini.length,
         elevenlabs: nextEl.length,
         daily_projects: nextDailyProjects.length,
+        hook_folders: discoveredHookFolders.length,
         single_google_drive_url: primaryRemoteUrl,
         remote_urls_count: currentRemoteUrls.length,
         hub_changed: hubChanged,
@@ -1995,6 +2055,7 @@ async function syncFromCloudHub(input = {}) {
             gemini: nextGemini.length,
             elevenlabs: nextEl.length,
             daily_projects: nextDailyProjects.length,
+            hook_folders: discoveredHookFolders.length,
         },
         remote_added: {
             groq: remoteGroq.length,
@@ -2024,6 +2085,7 @@ async function syncFromCloudHub(input = {}) {
         cloud_preset_library_url: effectivePresetUrl,
         cloud_categories: activeCategories,
         ignore_folder_keywords: activeIgnoreKeywords,
+        cloud_hook_folders: discoveredHookFolders,
         ...(primaryRemoteUrl ? { last_remote_single_url: primaryRemoteUrl } : {}),
         ...(currentRemoteUrls.length > 0 ? { last_remote_urls: currentRemoteUrls } : {}),
         ...(nextHubFingerprint ? { last_hub_fingerprint: nextHubFingerprint } : {}),

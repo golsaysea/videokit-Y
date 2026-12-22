@@ -343,6 +343,9 @@
             const wasOpen = this._isOpen;
             this._isOpen = true;
             this._root.style.display = 'flex';
+            if (this._mode === 'hook') {
+                window._reelsState?.hookPanel?.syncCachedFromBackend?.({ force: false });
+            }
             this._updateModeCounts();
             this._syncModeTabs();
             this._renderToolbarAndFilters();
@@ -495,6 +498,9 @@
                 const clearEl = this._root?.querySelector('#red-search-clear');
                 if (searchEl) searchEl.value = '';
                 if (clearEl) clearEl.style.display = 'none';
+            }
+            if (this._mode === 'hook') {
+                window._reelsState?.hookPanel?.syncCachedFromBackend?.({ force: false });
             }
             this._updateModeCounts();
             this._syncModeTabs();
@@ -750,16 +756,9 @@
         _getHookEntries() {
             const hp = window._reelsState?.hookPanel;
             const localItems = (hp && typeof hp.getAllHookItems === 'function') ? hp.getAllHookItems() : [];
-            const templates = (hp && typeof hp.getBuiltinTemplates === 'function')
-                ? hp.getBuiltinTemplates()
-                : (Array.isArray(window.BUILTIN_HOOK_VIDEO_TEMPLATES)
-                    ? window.BUILTIN_HOOK_VIDEO_TEMPLATES.map(t => ({ ...t, cached: false, localPath: '', rendering: false }))
-                    : []);
-            const unrenderedTpls = templates.filter(t => !t.cached);
             const seriesSet = new Set();
             for (const it of localItems) if (it.series) seriesSet.add(it.series);
-            for (const tpl of templates) if (tpl.series) seriesSet.add(tpl.series);
-            return { localItems, templates, unrenderedTpls, seriesList: Array.from(seriesSet) };
+            return { localItems, templates: [], unrenderedTpls: [], seriesList: Array.from(seriesSet) };
         }
 
         refreshHookLibrary() {
@@ -1647,11 +1646,11 @@
                 }
                 grid.appendChild(frag);
             } else if (this._mode === 'hook') {
-                const { localItems, unrenderedTpls } = this._getHookEntries();
-                const introPresets = window.ReelsOverlay?.INTRO_COUNTDOWN_PRESETS || {};
+                const { localItems } = this._getHookEntries();
                 const toMediaUrl = window.ReelsHookPanel?.toLocalMediaUrl
                     || window.toLocalMediaUrl
                     || ((p) => `local-media://file?path=${encodeURIComponent(p)}`);
+                const unwrapApi = window.ReelsHookPanel?.unwrapApiResponse || ((r) => (r?.success && r?.data ? r.data : r));
                 const frag = document.createDocumentFragment();
 
                 for (const it of localItems) {
@@ -1666,27 +1665,45 @@
                     card.type = 'button';
                     card.className = `red-card red-card-hook${activeId === normKey ? ' is-active' : ''}`;
                     card.dataset.itemId = normKey;
-                    card.title = `${it.displayName} [${it.series}]（悬停播放预览，点击拼在视频开头）`;
+                    card.title = `${it.displayName} [${it.series}]（悬停播放预览，点击直接拼在当前素材开头）`;
 
                     const thumbWrap = document.createElement('div');
                     thumbWrap.className = 'red-thumb-wrap red-thumb-916 red-hook-video-wrap';
-                    const vid = document.createElement('video');
-                    vid.className = 'red-hook-video';
-                    vid.muted = true;
-                    vid.loop = true;
-                    vid.playsInline = true;
-                    vid.preload = 'metadata';
-                    vid.src = toMediaUrl(it.path);
-                    thumbWrap.appendChild(vid);
+
+                    const posterImg = document.createElement('img');
+                    posterImg.className = 'red-hook-poster';
+                    posterImg.alt = it.displayName || '';
+                    posterImg.loading = 'lazy';
+                    posterImg.decoding = 'async';
+                    if (it.thumbPath) {
+                        posterImg.src = toMediaUrl(it.thumbPath);
+                    } else {
+                        posterImg.style.display = 'none';
+                        // Lazily generate & cache crisp poster thumbnail in background for newly imported hooks
+                        if (window.electronAPI?.apiCall && !it._thumbRequested) {
+                            it._thumbRequested = true;
+                            window.electronAPI.apiCall('hook-library/ensure-thumb', { filePath: it.path })
+                                .then((raw) => {
+                                    const res = unwrapApi(raw);
+                                    if (res?.ok && res.thumbPath) {
+                                        it.thumbPath = res.thumbPath;
+                                        posterImg.src = toMediaUrl(res.thumbPath);
+                                        posterImg.style.display = 'block';
+                                    }
+                                })
+                                .catch(() => {});
+                        }
+                    }
+                    thumbWrap.appendChild(posterImg);
 
                     const badge = document.createElement('span');
                     badge.className = 'red-card-badge red-badge-hook';
-                    badge.textContent = it.source === 'rendered' ? 'MP4 模板' : '本地视频';
+                    badge.textContent = it.source === 'cloud' ? '🎬 精选钩子' : '📁 本地钩子';
                     thumbWrap.appendChild(badge);
 
                     const seriesTag = document.createElement('span');
                     seriesTag.className = 'red-hook-series-pill';
-                    seriesTag.textContent = it.series || '本地钩子';
+                    seriesTag.textContent = it.series || '开场钩子';
                     thumbWrap.appendChild(seriesTag);
 
                     const title = document.createElement('div');
@@ -1696,11 +1713,34 @@
                     card.appendChild(thumbWrap);
                     card.appendChild(title);
 
+                    // Zero-lag lazy hover preview: only mount <video> while pointer hovers the card
+                    let hoverVid = null;
                     card.addEventListener('mouseenter', () => {
-                        try { vid.currentTime = 0; vid.play()?.catch?.(() => {}); } catch (_) {}
+                        try {
+                            if (!hoverVid) {
+                                hoverVid = document.createElement('video');
+                                hoverVid.className = 'red-hook-video';
+                                hoverVid.muted = true;
+                                hoverVid.loop = true;
+                                hoverVid.playsInline = true;
+                                hoverVid.preload = 'auto';
+                                hoverVid.src = toMediaUrl(it.path);
+                                thumbWrap.insertBefore(hoverVid, badge);
+                            }
+                            hoverVid.currentTime = 0;
+                            hoverVid.play()?.catch?.(() => {});
+                        } catch (_) {}
                     });
                     card.addEventListener('mouseleave', () => {
-                        try { vid.pause(); } catch (_) {}
+                        try {
+                            if (hoverVid) {
+                                hoverVid.pause();
+                                hoverVid.removeAttribute('src');
+                                hoverVid.load();
+                                hoverVid.remove();
+                                hoverVid = null;
+                            }
+                        } catch (_) {}
                     });
                     card.addEventListener('click', (e) => {
                         e.preventDefault();
@@ -1714,59 +1754,6 @@
                         }
                     });
                     frag.appendChild(card);
-                }
-
-                for (const tpl of unrenderedTpls) {
-                    if (this._hookSeries !== 'all' && tpl.series !== this._hookSeries) continue;
-                    if (tokens.length) {
-                        const hay = `${tpl.id} ${tpl.name || ''} ${tpl.shortName || ''} ${tpl.series || ''} ${tpl.tag || ''}`.toLowerCase();
-                        if (!tokens.every(tok => hay.includes(tok))) continue;
-                    }
-                    shownCount++;
-                    const card = document.createElement('button');
-                    card.type = 'button';
-                    card.className = 'red-card red-card-hook red-card-hook-tpl';
-                    card.dataset.itemId = tpl.id;
-                    card.title = `${tpl.name} — ${tpl.tag}（点击一键本地渲染 1080×1920 MP4 并自动拼接，不占安装包体积）`;
-
-                    const thumbWrap = document.createElement('div');
-                    thumbWrap.className = 'red-thumb-wrap red-thumb-916';
-                    const cvs = document.createElement('canvas');
-                    cvs.width = 108;
-                    cvs.height = 172;
-                    cvs.className = 'red-thumb-canvas';
-                    thumbWrap.appendChild(cvs);
-
-                    const badge = document.createElement('span');
-                    badge.className = 'red-card-badge red-badge-hook-tpl';
-                    badge.textContent = tpl.rendering ? '⏳ 渲染中...' : `⚡ 生成MP4 · ${tpl.duration}s`;
-                    thumbWrap.appendChild(badge);
-
-                    const seriesTag = document.createElement('span');
-                    seriesTag.className = 'red-hook-series-pill';
-                    seriesTag.textContent = tpl.series || '内置模板';
-                    thumbWrap.appendChild(seriesTag);
-
-                    const title = document.createElement('div');
-                    title.className = 'red-card-title';
-                    title.textContent = tpl.shortName || tpl.name;
-
-                    card.appendChild(thumbWrap);
-                    card.appendChild(title);
-                    card.addEventListener('click', (e) => {
-                        e.preventDefault();
-                        const hp = window._reelsState?.hookPanel;
-                        if (hp && typeof hp.renderTemplateToHookVideo === 'function') {
-                            if (window._reelsInspectorActiveTab !== 'hook' && typeof window.reelsInspectorSwitch === 'function') {
-                                window.reelsInspectorSwitch('hook', null, { skipAutoDrawer: true });
-                            }
-                            hp.renderTemplateToHookVideo(tpl.id, { autoApply: true });
-                        }
-                    });
-                    frag.appendChild(card);
-
-                    const introCfg = introPresets[tpl.introStyle] || { name: tpl.name, intro_layout: 'curtain' };
-                    registerCanvas(cvs, (c) => this._paintIntroThumb(c, tpl.introStyle, introCfg));
                 }
                 grid.appendChild(frag);
             } else if (this._mode === 'bgm') {

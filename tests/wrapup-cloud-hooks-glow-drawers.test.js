@@ -461,3 +461,51 @@ test('Hook video loading, frame-0 decode, image-hook fallback, legacy hook clean
         fs.rmSync(tmpDir, { recursive: true, force: true });
     }
 });
+
+test('v4.8.5-beta: Hook library unwraps Electron IPC {success,data}, hides synthetic broken templates, detects thumbnails, and integrates Cloud Hub hook folder discovery', () => {
+    const hookMod = require('../src/reels-hook-panel.js');
+    const hookLib = require('../electron/services/hook-video-library.js');
+    const drawerSrc = fs.readFileSync(path.join(ROOT, 'src/reels-effect-drawer.js'), 'utf8');
+    const batchTableSrc = fs.readFileSync(path.join(ROOT, 'src/reels-batch-table.js'), 'utf8');
+    const cloudHubSrc = fs.readFileSync(path.join(ROOT, 'electron/services/cloud-hub.js'), 'utf8');
+
+    // 1. Electron IPC envelope { success: true, data: { ok: true, items: [...] } } unwraps cleanly
+    const unwrapped = hookMod._unwrapApiResponse({ success: true, data: { ok: true, items: [{ id: 'hk_1' }] } });
+    assert.equal(unwrapped.ok, true);
+    assert.equal(unwrapped.items.length, 1);
+    const errUnwrapped = hookMod._unwrapApiResponse({ success: false, error: '权限不足' });
+    assert.equal(errUnwrapped.ok, false);
+    assert.equal(errUnwrapped.reason, '权限不足');
+
+    // 2. Synthetic built-in broken templates are hidden from UI by default (0 templates returned)
+    const proto = hookMod.ReelsHookPanel.prototype;
+    const mockInst = Object.assign(Object.create(proto), { _items: [], _cachedItems: [], _renderingIds: new Set() });
+    assert.deepEqual(mockInst.getBuiltinTemplates(), [], 'Synthetic templates must be hidden by default');
+    assert.ok(mockInst.getBuiltinTemplates({ includeLegacyTemplates: true }).length >= 12);
+
+    // 3. Poster thumbnail discovery inside .thumbs/<stem>.jpg
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-hook-thumb-test-'));
+    try {
+        const seriesDir = path.join(tmpDir, '云端钩子', '01_2027跨年萌宠与红雀');
+        const thumbsDir = path.join(seriesDir, '.thumbs');
+        fs.mkdirSync(thumbsDir, { recursive: true });
+        const mp4Path = path.join(seriesDir, 'sample_hook.mp4');
+        const jpgPath = path.join(thumbsDir, 'sample_hook.jpg');
+        fs.writeFileSync(mp4Path, Buffer.alloc(8192, 1));
+        fs.writeFileSync(jpgPath, Buffer.alloc(1024, 2));
+
+        const listed = hookLib.listCachedHookVideos(tmpDir);
+        assert.equal(listed.ok, true);
+        assert.equal(listed.items.length, 1);
+        assert.equal(listed.items[0].source, 'cloud');
+        assert.equal(listed.items[0].thumbPath, jpgPath, 'Hook entry must resolve matching .thumbs/<stem>.jpg');
+    } finally {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+
+    // 4. Side drawer renders crisp <img> poster thumbnails and zero synthetic templates; Cloud Hub exposes Hook section
+    assert.ok(drawerSrc.includes('red-hook-poster') && drawerSrc.includes('hook-library/ensure-thumb'), 'Drawer must render poster thumbnails with lazy fallback');
+    assert.ok(drawerSrc.includes('unrenderedTpls: []'), 'Drawer must not display synthetic unrendered templates');
+    assert.ok(cloudHubSrc.includes('discoverHookFoldersInDriveRoot') && cloudHubSrc.includes('cloud_hook_folders'), 'Cloud Hub must auto-discover hook video folders inside Drive root');
+    assert.ok(batchTableSrc.includes('ch-hook-folders-list') && batchTableSrc.includes('四、云端钩子视频库'), 'Cloud Hub UI must display Section 4 Cloud Hook Video Library');
+});

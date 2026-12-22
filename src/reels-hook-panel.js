@@ -160,6 +160,29 @@
         return String(p || '').trim().replace(/\\/g, '/').toLowerCase();
     }
 
+    function _unwrapApiResponse(raw) {
+        if (!raw || typeof raw !== 'object') return { ok: false, reason: '后端未返回有效数据' };
+        if (raw.success === false) {
+            return { ok: false, reason: raw.error || raw.reason || '接口调用失败' };
+        }
+        if (raw.success === true && raw.data && typeof raw.data === 'object') {
+            return raw.data;
+        }
+        return raw;
+    }
+
+    async function _invokeHookApi(endpoint, payload = {}) {
+        if (typeof window === 'undefined' || typeof window.electronAPI?.apiCall !== 'function') {
+            return { ok: false, reason: '当前环境不支持桌面端本地钩子接口' };
+        }
+        try {
+            const raw = await window.electronAPI.apiCall(endpoint, payload);
+            return _unwrapApiResponse(raw);
+        } catch (err) {
+            return { ok: false, reason: err?.message || String(err) };
+        }
+    }
+
     function _toLocalMediaUrl(absPath) {
         const raw = String(absPath || '').trim();
         if (!raw) return '';
@@ -301,6 +324,7 @@
             this._activeSeries = 'all';
             this._scope = 'folder';
             this._renderingIds = new Set();
+            this._lastSyncAt = 0;
             this._renderUI();
             this._bindEvents();
             this.refresh();
@@ -318,11 +342,14 @@
                         name: it.name || String(it.path).split(/[/\\]/).pop() || 'hook.mp4',
                         displayName: it.displayName || String(it.name || it.path).split(/[/\\]/).pop().replace(/\.[^.]+$/, ''),
                         path: it.path,
+                        thumbPath: it.thumbPath || '',
                         series: it.series || '本地钩子',
                         source: it.source || 'local',
                         sizeBytes: Number(it.sizeBytes) || 0,
                         templateId: it.templateId || '',
                     });
+                } else if (it.thumbPath && !byKey.get(key).thumbPath) {
+                    byKey.get(key).thumbPath = it.thumbPath;
                 }
             };
             for (const c of this._cachedItems) add(c);
@@ -330,7 +357,8 @@
             return Array.from(byKey.values());
         }
 
-        getBuiltinTemplates() {
+        getBuiltinTemplates({ includeLegacyTemplates = false } = {}) {
+            if (!includeLegacyTemplates) return [];
             const cachedByFile = new Map(
                 this.getAllHookItems().map((it) => [String(it.name || '').toLowerCase(), it])
             );
@@ -350,9 +378,6 @@
             for (const it of this.getAllHookItems()) {
                 if (it.series) set.add(it.series);
             }
-            for (const tpl of BUILTIN_HOOK_VIDEO_TEMPLATES) {
-                if (tpl.series) set.add(tpl.series);
-            }
             return Array.from(set);
         }
 
@@ -361,11 +386,14 @@
             return _resolveEffectiveTaskHookPath(task);
         }
 
-        async syncCachedFromBackend() {
+        async syncCachedFromBackend({ force = false } = {}) {
             if (typeof window === 'undefined' || typeof window.electronAPI?.apiCall !== 'function') return;
+            const now = Date.now();
+            if (!force && this._cachedItems.length > 0 && now - this._lastSyncAt < 2500) return;
             try {
-                const res = await window.electronAPI.apiCall('hook-library/info', {});
+                const res = await _invokeHookApi('hook-library/info', {});
                 if (res && res.ok) {
+                    this._lastSyncAt = Date.now();
                     this._cacheDir = res.cacheDir || '';
                     this._cachedItems = Array.isArray(res.items) ? res.items : [];
                     this.refresh();
@@ -498,10 +526,11 @@
                 ? window.ReelsHookChromakey.inferHookKeyPresetFromFilename(cleanPath)
                 : null;
             const curCfg = this._readOverlaySettingsFromUI(_getSelectedTaskSafe());
-            const finalCfg = inferred
-                ? (window.ReelsHookChromakey?.normalizeHookOverlayConfig?.({ ...curCfg, ...inferred }) || { ...curCfg, ...inferred })
-                : curCfg;
-            if (inferred) {
+            const nextRawCfg = inferred
+                ? { ...curCfg, ...inferred }
+                : (cleanPath && autoDetectKey ? { ...curCfg, hookMode: 'concat' } : curCfg);
+            const finalCfg = window.ReelsHookChromakey?.normalizeHookOverlayConfig?.(nextRawCfg) || nextRawCfg;
+            if (inferred || (cleanPath && autoDetectKey)) {
                 this._uiHookMode = finalCfg.hookMode;
                 this._uiHookKeyType = finalCfg.hookKeyType;
             }
@@ -671,10 +700,10 @@
         async importFolderPath(folderPath) {
             if (!folderPath || typeof window.electronAPI?.apiCall !== 'function') return 0;
             const customSeries = this.container?.querySelector('#rhp-series-input')?.value?.trim() || '';
-            const res = await window.electronAPI.apiCall('hook-library/scan-folder', {
+            const res = await _invokeHookApi('hook-library/scan-folder', {
                 folderPath,
                 series: customSeries,
-                maxDepth: 2,
+                maxDepth: 3,
             });
             if (!res?.ok || !Array.isArray(res.items) || !res.items.length) {
                 this._setStatus(`⚠️ 未在该目录找到 .mp4 / .mov 钩子视频：${res?.reason || folderPath}`, 'error');
@@ -725,7 +754,7 @@
             window.ReelsEffectDrawer?.refreshHookLibrary?.();
 
             try {
-                const outRes = await window.electronAPI.apiCall('hook-library/resolve-output', {
+                const outRes = await _invokeHookApi('hook-library/resolve-output', {
                     fileName: tpl.fileName,
                     series: tpl.series,
                 });
@@ -799,7 +828,7 @@
             const cleanName = `custom_${String(introOv.intro_style || 'intro').replace(/[^a-zA-Z0-9_-]/g, '_')}_${Date.now().toString(36)}.mp4`;
             this._setStatus('⏳ 正在把当前开场动画渲染成独立 1080×1920 钩子 MP4...', 'info');
             try {
-                const outRes = await window.electronAPI.apiCall('hook-library/resolve-output', {
+                const outRes = await _invokeHookApi('hook-library/resolve-output', {
                     fileName: cleanName,
                     series: '自制开场钩子',
                 });
@@ -849,7 +878,10 @@
                     <div class="rdp-card" style="padding:8px 9px;border:1px solid var(--vk-amber-border);background:var(--vk-amber-soft-bg);border-radius:8px;margin-bottom:8px;">
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
                             <span style="font-size:12px;font-weight:700;color:var(--vk-amber-fg);">🪝 钩子视频系列 (独立拼接片头)</span>
-                            <button type="button" id="rhp-open-drawer-btn" class="rop-btn" style="padding:2px 8px;font-size:10.5px;font-weight:700;border-radius:6px;background:var(--vk-amber-bg);color:var(--vk-amber-fg);border:1px solid var(--vk-amber-border);cursor:pointer;">🎨 打开预览库</button>
+                            <div style="display:flex;gap:4px;">
+                                <button type="button" id="rhp-refresh-lib-btn" class="rop-btn" style="padding:2px 7px;font-size:10.5px;font-weight:700;border-radius:6px;background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);border:1px solid var(--vk-neutral-pill-border);cursor:pointer;" title="重新扫描本地钩子文件夹与缩略图">🔄 刷新</button>
+                                <button type="button" id="rhp-open-drawer-btn" class="rop-btn" style="padding:2px 8px;font-size:10.5px;font-weight:700;border-radius:6px;background:var(--vk-amber-bg);color:var(--vk-amber-fg);border:1px solid var(--vk-amber-border);cursor:pointer;">🎨 打开预览库</button>
+                            </div>
                         </div>
                         <div style="font-size:10.5px;color:var(--text-secondary);line-height:1.45;">
                             支持<b>片头拼接</b>与<b>🎭 实时绿幕/蓝幕/黑底滤色/透明通道抠像叠放</b>：真实推门、丝绒门帘、拆礼盒视频可直接抠透露出您的正片！
@@ -963,8 +995,14 @@
 
         _bindEvents() {
             const q = (sel) => this.container?.querySelector(sel);
+            q('#rhp-refresh-lib-btn')?.addEventListener('click', async (e) => {
+                e.preventDefault();
+                await this.syncCachedFromBackend({ force: true });
+                this._setStatus(`✅ 已刷新钩子视频库（共 ${this.getAllHookItems().length} 条可用）`, 'success');
+            });
             q('#rhp-open-drawer-btn')?.addEventListener('click', (e) => {
                 e.preventDefault();
+                this.syncCachedFromBackend({ force: false });
                 window.ReelsEffectDrawer?.open?.('hook', { skipTabSwitch: true });
             });
             q('#rhp-style-scope')?.addEventListener('change', (e) => {
@@ -1039,7 +1077,7 @@
             });
             q('#rhp-open-cache-btn')?.addEventListener('click', (e) => {
                 e.preventDefault();
-                window.electronAPI?.apiCall?.('hook-library/open-cache-dir', {});
+                _invokeHookApi('hook-library/open-cache-dir', {});
             });
 
             const dz = q('#rhp-dropzone');
@@ -1179,17 +1217,19 @@
             }
 
             const allItems = this.getAllHookItems();
-            const templates = this.getBuiltinTemplates();
             const seriesList = this.getSeriesList();
             const titleEl = this.container.querySelector('#rhp-library-title');
             if (titleEl) {
-                titleEl.textContent = `🪝 钩子视频库 (${allItems.length} 条本地 + ${templates.length} 款内置模板)`;
+                titleEl.textContent = `🪝 钩子视频库 (${allItems.length} 条可用)`;
             }
 
             const chipsEl = this.container.querySelector('#rhp-series-chips');
             if (chipsEl) {
-                const pills = [['all', `✨ 全部 (${allItems.length + templates.filter((t) => !t.cached).length})`]]
-                    .concat(seriesList.map((s) => [s, `📂 ${s}`]));
+                if (this._activeSeries !== 'all' && !seriesList.includes(this._activeSeries)) {
+                    this._activeSeries = 'all';
+                }
+                const pills = [['all', `✨ 全部 (${allItems.length})`]]
+                    .concat(seriesList.map((s) => [s, `📂 ${s} (${allItems.filter((it) => it.series === s).length})`]));
                 chipsEl.innerHTML = pills.map(([k, lbl]) => `
                     <button type="button" class="rop-btn rhp-series-chip ${this._activeSeries === k ? 'is-active' : ''}" data-series="${_esc(k)}" style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid ${this._activeSeries === k ? 'var(--vk-amber-border)' : 'var(--vk-neutral-pill-border)'};background:${this._activeSeries === k ? 'var(--vk-amber-bg)' : 'var(--vk-neutral-pill-bg)'};color:${this._activeSeries === k ? 'var(--vk-amber-fg)' : 'var(--vk-neutral-pill-fg)'};cursor:pointer;">${_esc(lbl)}</button>
                 `).join('');
@@ -1204,38 +1244,32 @@
             const listEl = this.container.querySelector('#rhp-items-list');
             if (listEl) {
                 const filteredItems = allItems.filter((it) => this._activeSeries === 'all' || it.series === this._activeSeries);
-                const filteredTpls = templates.filter((t) => !t.cached && (this._activeSeries === 'all' || t.series === this._activeSeries));
                 const rows = [];
 
                 for (const it of filteredItems) {
                     const isSel = Boolean(activeNorm && _normalizePathKey(it.path) === activeNorm);
+                    const thumbSrc = it.thumbPath ? _toLocalMediaUrl(it.thumbPath) : '';
+                    const srcLabel = it.source === 'cloud' ? '云端钩子' : (it.source === 'rendered' ? '已缓存MP4' : '本地视频');
                     rows.push(`
-                        <div class="rhp-item-row" data-hook-path="${_esc(it.path)}" style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 7px;border-radius:6px;border:1px solid ${isSel ? 'var(--vk-amber-border)' : 'var(--vk-neutral-pill-border)'};background:${isSel ? 'var(--vk-amber-bg)' : 'var(--vk-neutral-pill-bg)'};cursor:pointer;">
-                            <div style="min-width:0;flex:1;">
-                                <div style="font-size:11px;font-weight:700;color:${isSel ? 'var(--vk-amber-fg)' : 'var(--text-primary)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${_esc(it.path)}">🎞️ ${_esc(it.displayName)}</div>
-                                <div style="font-size:9.5px;color:var(--text-secondary);">📂 ${_esc(it.series)} · ${it.source === 'rendered' ? '已生成MP4' : '本地视频'}</div>
+                        <div class="rhp-item-row" data-hook-path="${_esc(it.path)}" style="display:flex;align-items:center;justify-content:space-between;gap:7px;padding:4px 7px;border-radius:7px;border:1px solid ${isSel ? 'var(--vk-amber-border)' : 'var(--vk-neutral-pill-border)'};background:${isSel ? 'var(--vk-amber-bg)' : 'var(--vk-neutral-pill-bg)'};cursor:pointer;">
+                            <div style="width:28px;height:48px;border-radius:4px;overflow:hidden;flex-shrink:0;background:#0b1120;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.1);">
+                                ${thumbSrc
+                                    ? `<img src="${_esc(thumbSrc)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;">`
+                                    : '<span style="font-size:13px;">🎞️</span>'}
                             </div>
-                            <button type="button" class="rhp-apply-btn rop-btn" data-hook-path="${_esc(it.path)}" style="padding:2px 7px;font-size:10px;border-radius:5px;background:var(--vk-emerald-bg);color:var(--vk-emerald-fg);border:1px solid var(--vk-emerald-border);cursor:pointer;">${isSel ? '✓ 使用中' : '套用'}</button>
+                            <div style="min-width:0;flex:1;">
+                                <div style="font-size:11px;font-weight:700;color:${isSel ? 'var(--vk-amber-fg)' : 'var(--text-primary)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${_esc(it.path)}">${_esc(it.displayName)}</div>
+                                <div style="font-size:9.5px;color:var(--text-secondary);">📂 ${_esc(it.series)} · ${srcLabel}</div>
+                            </div>
+                            <button type="button" class="rhp-apply-btn rop-btn" data-hook-path="${_esc(it.path)}" style="padding:3px 8px;font-size:10px;font-weight:700;border-radius:5px;background:var(--vk-emerald-bg);color:var(--vk-emerald-fg);border:1px solid var(--vk-emerald-border);cursor:pointer;white-space:nowrap;">${isSel ? '✓ 已置前' : '放片头'}</button>
                             <button type="button" class="rhp-del-btn" data-hook-path="${_esc(it.path)}" data-hook-source="${_esc(it.source)}" style="padding:2px 5px;font-size:10px;border:none;background:var(--vk-rose-bg);color:var(--vk-rose-fg);border-radius:4px;cursor:pointer;" title="从列表移除">✕</button>
-                        </div>
-                    `);
-                }
-
-                for (const tpl of filteredTpls) {
-                    rows.push(`
-                        <div class="rhp-tpl-row" data-tpl-id="${_esc(tpl.id)}" style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 7px;border-radius:6px;border:1px dashed var(--vk-amber-border);background:rgba(245,158,11,0.06);cursor:pointer;">
-                            <div style="min-width:0;flex:1;">
-                                <div style="font-size:11px;font-weight:700;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${_esc(tpl.name)}</div>
-                                <div style="font-size:9.5px;color:var(--text-secondary);">📂 ${_esc(tpl.series)} · ${tpl.duration}s · 按需本地渲染(0体积)</div>
-                            </div>
-                            <button type="button" class="rhp-gen-btn rop-btn" data-tpl-id="${_esc(tpl.id)}" ${tpl.rendering ? 'disabled' : ''} style="padding:2px 7px;font-size:10px;font-weight:700;border-radius:5px;background:var(--vk-amber-bg);color:var(--vk-amber-fg);border:1px solid var(--vk-amber-border);cursor:pointer;white-space:nowrap;">${tpl.rendering ? '⏳ 渲染中...' : '⚡ 生成并套用'}</button>
                         </div>
                     `);
                 }
 
                 listEl.innerHTML = rows.length
                     ? rows.join('')
-                    : '<div style="font-size:11px;color:var(--text-secondary);padding:8px;text-align:center;">该系列暂无钩子视频，点击上方导入或生成</div>';
+                    : '<div style="font-size:11px;color:var(--text-secondary);padding:12px 8px;text-align:center;">暂无本地钩子视频，请点击上方「📂 本地文件夹」或「☁️ 连接云端钩子库」导入</div>';
 
                 listEl.querySelectorAll('.rhp-item-row').forEach((row) => {
                     row.addEventListener('click', (e) => {
@@ -1251,20 +1285,13 @@
                         const norm = _normalizePathKey(p);
                         this._items = this._items.filter((it) => _normalizePathKey(it.path) !== norm);
                         _saveStoredHookLibrary(this._items);
-                        if (src === 'rendered' && window.electronAPI?.apiCall) {
-                            try { await window.electronAPI.apiCall('hook-library/delete-cached', { filePath: p }); } catch (_) {}
-                            await this.syncCachedFromBackend();
+                        if ((src === 'rendered' || src === 'cloud') && window.electronAPI?.apiCall) {
+                            try { await _invokeHookApi('hook-library/delete-cached', { filePath: p }); } catch (_) {}
+                            await this.syncCachedFromBackend({ force: true });
                         } else {
                             this.refresh();
                             window.ReelsEffectDrawer?.refreshHookLibrary?.();
                         }
-                    });
-                });
-                listEl.querySelectorAll('.rhp-tpl-row, .rhp-gen-btn').forEach((el) => {
-                    el.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        const id = el.dataset.tplId || el.closest('.rhp-tpl-row')?.dataset.tplId || '';
-                        if (id) this.renderTemplateToHookVideo(id, { autoApply: true });
                     });
                 });
             }
@@ -1379,7 +1406,7 @@
                     btn.addEventListener('click', async () => {
                         const idx = Number(btn.dataset.idx);
                         sources.splice(idx, 1);
-                        await window.electronAPI.apiCall('hook-library/cloud-config', { sources });
+                        await _invokeHookApi('hook-library/cloud-config', { sources });
                         renderSources();
                     });
                 });
@@ -1453,7 +1480,7 @@
                         btn.disabled = true;
                         btn.textContent = '⏳ 下载中...';
                         setModalStatus(`⬇️ 正在下载「${it.displayName || it.name}」...`, '#38bdf8');
-                        const res = await window.electronAPI.apiCall('hook-library/cloud-download', {
+                        const res = await _invokeHookApi('hook-library/cloud-download', {
                             url: it.url,
                             fileName: it.name,
                             series: it.series,
@@ -1461,7 +1488,7 @@
                         if (res?.ok && res.localPath) {
                             it.cached = true;
                             it.localPath = res.localPath;
-                            await this.syncCachedFromBackend();
+                            await this.syncCachedFromBackend({ force: true });
                             setModalStatus(`✅ 已下载并收录进本地钩子库：${it.displayName || it.name}`, '#4ade80');
                         } else {
                             setModalStatus(`❌ 下载失败：${res?.reason || '未知错误'}`, '#f87171');
@@ -1476,7 +1503,7 @@
                 activeSourceUrl = src.url;
                 renderSources();
                 setModalStatus(`🔍 正在扫描云端钩子源「${src.name || src.series}」...`, '#38bdf8');
-                const res = await window.electronAPI.apiCall('hook-library/cloud-list', {
+                const res = await _invokeHookApi('hook-library/cloud-list', {
                     url: src.url,
                     series: src.series || src.name || '云端钩子',
                 });
@@ -1497,7 +1524,7 @@
                         }
                     }
                     if (added > 0) {
-                        await window.electronAPI.apiCall('hook-library/cloud-config', { sources });
+                        await _invokeHookApi('hook-library/cloud-config', { sources });
                         renderSources();
                     }
                     setModalStatus(`✅ 从链接中识别出 ${res.nestedFolders.length} 个云端钩子文件夹，已加入上方列表，请点击任一文件夹扫描视频`, '#4ade80');
@@ -1519,7 +1546,7 @@
 
             modal.querySelector('#chm-sync-hub-btn')?.addEventListener('click', async () => {
                 setModalStatus('☁️ 正在连接 Cloudflare 中控拉取钩子视频源...', '#38bdf8');
-                const res = await window.electronAPI.apiCall('hook-library/cloud-from-hub', {});
+                const res = await _invokeHookApi('hook-library/cloud-from-hub', {});
                 if (!res?.ok) {
                     setModalStatus(`⚠️ ${res?.reason || '连接失败'}`, '#fbbf24');
                     return;
@@ -1542,7 +1569,7 @@
                 }
                 const nextEntry = { name: seriesVal, series: seriesVal, url: urlVal, fromHub: false };
                 sources = [nextEntry, ...sources.filter(s => s.url.toLowerCase() !== urlVal.toLowerCase())];
-                const saved = await window.electronAPI.apiCall('hook-library/cloud-config', { sources });
+                const saved = await _invokeHookApi('hook-library/cloud-config', { sources });
                 if (Array.isArray(saved?.sources)) sources = saved.sources;
                 modal.querySelector('#chm-url-input').value = '';
                 renderSources();
@@ -1558,7 +1585,7 @@
                 for (let i = 0; i < visible.length; i++) {
                     const it = visible[i];
                     setModalStatus(`⬇️ 批量下载进度 (${i + 1}/${visible.length})：${it.displayName || it.name}...`, '#38bdf8');
-                    const res = await window.electronAPI.apiCall('hook-library/cloud-download', {
+                    const res = await _invokeHookApi('hook-library/cloud-download', {
                         url: it.url,
                         fileName: it.name,
                         series: it.series,
@@ -1572,13 +1599,13 @@
                 }
                 isBusy = false;
                 dlAllBtn.disabled = false;
-                await this.syncCachedFromBackend();
+                await this.syncCachedFromBackend({ force: true });
                 setModalStatus(`🎉 批量下载完成：成功收录 ${okCount}/${visible.length} 条云端钩子视频！`, '#4ade80');
             });
 
             // Initial load
             try {
-                const cfg = await window.electronAPI.apiCall('hook-library/cloud-config', {});
+                const cfg = await _invokeHookApi('hook-library/cloud-config', {});
                 sources = Array.isArray(cfg?.sources) ? cfg.sources : [];
                 if (hubHintEl) {
                     hubHintEl.textContent = cfg?.hubUrl
@@ -1596,6 +1623,7 @@
     ReelsHookPanel.BUILTIN_HOOK_VIDEO_TEMPLATES = BUILTIN_HOOK_VIDEO_TEMPLATES;
     ReelsHookPanel.HOOK_LIBRARY_STORAGE_KEY = HOOK_LIBRARY_STORAGE_KEY;
     ReelsHookPanel.toLocalMediaUrl = _toLocalMediaUrl;
+    ReelsHookPanel.unwrapApiResponse = _unwrapApiResponse;
 
     if (typeof window !== 'undefined') {
         window.ReelsHookPanel = ReelsHookPanel;
@@ -1606,6 +1634,7 @@
             ReelsHookPanel,
             BUILTIN_HOOK_VIDEO_TEMPLATES,
             HOOK_LIBRARY_STORAGE_KEY,
+            _unwrapApiResponse,
         };
     }
 })(typeof window !== 'undefined' ? window : globalThis);
