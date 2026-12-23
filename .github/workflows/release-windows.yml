@@ -161,21 +161,8 @@ jobs:
           cloud-client-key: ${{ secrets.VIDEOKIT_CLOUD_CLIENT_KEY }}
 
   build-mac-arm64:
-    name: 🍎 macOS (arm64 · macos-14)
-    runs-on: macos-14
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: ./.github/actions/package-mac
-        with:
-          arch: arm64
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          cloud-client-key: ${{ secrets.VIDEOKIT_CLOUD_CLIENT_KEY }}
-
-  build-mac-arm64-fallback:
-    name: 🍎 macOS (arm64 · macos-15 fallback)
-    needs: [build-mac-arm64]
-    if: ${{ always() && (needs.build-mac-arm64.result == 'failure' || needs.build-mac-arm64.result == 'cancelled') }}
-    runs-on: macos-15
+    name: 🍎 macOS (arm64)
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/package-mac
@@ -245,14 +232,9 @@ jobs:
 
   create-release:
     name: 📢 创建 GitHub Release
-    needs: [build-windows, build-mac-x64, build-mac-arm64, build-mac-arm64-fallback, build-linux]
+    needs: [build-windows, build-mac-x64, build-mac-arm64, build-linux]
     runs-on: ubuntu-latest
-    if: >-
-      ${{ always() && startsWith(github.ref, 'refs/tags/v') &&
-      needs.build-windows.result == 'success' &&
-      needs.build-linux.result == 'success' &&
-      needs.build-mac-x64.result == 'success' &&
-      (needs.build-mac-arm64.result == 'success' || needs.build-mac-arm64-fallback.result == 'success') }}
+    if: startsWith(github.ref, 'refs/tags/v')
 
     permissions:
       id-token: write
