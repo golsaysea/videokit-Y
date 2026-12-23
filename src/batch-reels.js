@@ -7342,7 +7342,7 @@ const REELS_DEFAULT_WATERMARK = [
     },
     {
         type: 'text',
-        text: 'videokit', fontSize: 20, color: '#FFFFFF', textOpacity: 1.0,
+        text: 'videokit-Y', fontSize: 20, color: '#FFFFFF', textOpacity: 1.0,
         bgColor: '#000000', bgOpacity: 0.5, position: 'bottom-right', x: 0, y: 0, enabled: true
     },
     {
@@ -7357,6 +7357,48 @@ const REELS_DEFAULT_WATERMARK = [
         enabled: false
     }
 ];
+const REELS_MANDATORY_BRAND_TEXT = 'videokit-Y';
+function _reelsIsBrandWatermarkItem(wm) {
+    return Boolean(wm && wm.type !== 'image' && /^videokit(?:-y)?$/i.test(String(wm.text || '').trim()));
+}
+function _reelsIsLocalVipBypassActive() {
+    return Boolean(typeof window !== 'undefined' && window.VideoKitVipGate?.isLocalVipSignatureUnlocked?.());
+}
+function _reelsEnsureLocalCopyrightWatermark(list) {
+    const out = Array.isArray(list) ? list.map(w => (w && typeof w === 'object' ? { ...w } : w)).filter(Boolean) : [];
+    if (_reelsIsLocalVipBypassActive()) return out;
+    const brandDefault = {
+        type: 'text',
+        text: REELS_MANDATORY_BRAND_TEXT,
+        fontSize: 20,
+        color: '#FFFFFF',
+        textOpacity: 1.0,
+        bgColor: '#000000',
+        bgOpacity: 0.5,
+        position: 'bottom-right',
+        x: 0,
+        y: 0,
+        enabled: true,
+    };
+    const idx = out.findIndex(_reelsIsBrandWatermarkItem);
+    if (idx >= 0) {
+        const existing = out[idx];
+        const safeFontSize = Math.max(14, Number(existing.fontSize) || 20);
+        const safeTextOpacity = Math.max(0.45, existing.textOpacity != null ? Number(existing.textOpacity) : 1.0);
+        out[idx] = {
+            ...brandDefault,
+            ...existing,
+            type: 'text',
+            text: REELS_MANDATORY_BRAND_TEXT,
+            fontSize: safeFontSize,
+            textOpacity: safeTextOpacity,
+            enabled: true,
+        };
+    } else {
+        out.push(brandDefault);
+    }
+    return out;
+}
 const REELS_WM_VIDEOKIT_MIGRATION_KEY = 'reels_wm_default_videokit_v1';
 
 function _reelsCloneWatermarks(list) {
@@ -7454,6 +7496,8 @@ function _resolveReelsWatermarksForTask(task = null, tabOverride = null) {
     } else {
         baseList = Array.isArray(_reelsState.watermarks) ? _reelsDeduplicateWatermarks(_reelsState.watermarks) : [];
     }
+    // Enforce mandatory local copyright signature (`videokit-Y`) unless VIP local signature mode is verified & checked
+    baseList = _reelsEnsureLocalCopyrightWatermark(baseList);
     const cornerText = typeof window !== 'undefined' ? window.ReelsRoyaltyAudio?.getCornerWatermarkTextForTask?.(task) : '';
     if (cornerText) {
         return [
@@ -7729,17 +7773,15 @@ function _reelsLoadWatermarks() {
                     });
                     changed = true;
                 }
-                // 一次性为老用户自动补齐默认右下角小署名 `videokit`（如后续主动删除或关闭则尊重用户选择，不再反复回加）
+                // 一次性为老用户自动补齐默认右下角小署名 `videokit-Y`
                 let alreadyMigratedVk = false;
                 try { alreadyMigratedVk = localStorage.getItem(REELS_WM_VIDEOKIT_MIGRATION_KEY) === '1'; } catch (_) {}
                 if (!alreadyMigratedVk) {
-                    const hasVideokitSig = _reelsState.watermarks.some(wm =>
-                        wm && wm.type !== 'image' && String(wm.text || '').trim().toLowerCase() === 'videokit'
-                    );
+                    const hasVideokitSig = _reelsState.watermarks.some(_reelsIsBrandWatermarkItem);
                     if (!hasVideokitSig) {
                         _reelsState.watermarks.push({
                             type: 'text',
-                            text: 'videokit', fontSize: 20, color: '#FFFFFF', textOpacity: 1.0,
+                            text: REELS_MANDATORY_BRAND_TEXT, fontSize: 20, color: '#FFFFFF', textOpacity: 1.0,
                             bgColor: '#000000', bgOpacity: 0.5, position: 'bottom-right', x: 0, y: 0, enabled: true
                         });
                         changed = true;
@@ -7772,6 +7814,12 @@ function reelsAddWatermark() {
 
 function reelsRemoveWatermark(idx) {
     if (!Array.isArray(_reelsState.watermarks) || idx < 0 || idx >= _reelsState.watermarks.length) return;
+    if (!_reelsIsLocalVipBypassActive() && _reelsIsBrandWatermarkItem(_reelsState.watermarks[idx])) {
+        if (typeof window.openVideoKitVipGate === 'function') {
+            window.openVideoKitVipGate({ defaultTab: 'code', forcePasswordTab: true, enableSignatureOnUnlock: true });
+        }
+        return;
+    }
     _reelsState.watermarks.splice(idx, 1);
     _notifyWatermarksChanged({ refreshUI: true, persist: true, refreshPreview: true, markLiveDirty: true, recordHistory: true });
 }
@@ -7948,12 +7996,14 @@ async function reelsChooseWatermarkImage(idx) {
 function _reelsSyncWatermarkFromUI() {
     const list = document.getElementById('reels-watermark-list');
     if (!list) return;
+    const vipUnlocked = _reelsIsLocalVipBypassActive();
     const rows = list.querySelectorAll('.wm-row');
     rows.forEach((row, i) => {
         const wm = _reelsState.watermarks[i];
         if (!wm) return;
-        wm.enabled = row.querySelector('.wm-enabled')?.checked ?? true;
-        wm.type = row.querySelector('.wm-type')?.value || 'text';
+        const lockedBrand = !vipUnlocked && _reelsIsBrandWatermarkItem(wm);
+        wm.enabled = lockedBrand ? true : (row.querySelector('.wm-enabled')?.checked ?? true);
+        wm.type = lockedBrand ? 'text' : (row.querySelector('.wm-type')?.value || 'text');
         wm.position = row.querySelector('.wm-position')?.value || 'top-right';
         wm.x = parseInt(row.querySelector('.wm-x')?.value) || 0;
         wm.y = parseInt(row.querySelector('.wm-y')?.value) || 0;
@@ -7967,24 +8017,32 @@ function _reelsSyncWatermarkFromUI() {
             wm.flipH = row.querySelector('.wm-fliph')?.checked ?? false;
             wm.flipV = row.querySelector('.wm-flipv')?.checked ?? false;
         } else {
-            wm.text = row.querySelector('.wm-text')?.value || '';
-            wm.fontSize = parseInt(row.querySelector('.wm-fontsize')?.value) || 20;
+            wm.text = lockedBrand ? REELS_MANDATORY_BRAND_TEXT : (row.querySelector('.wm-text')?.value || '');
+            const rawFs = parseInt(row.querySelector('.wm-fontsize')?.value) || 20;
+            wm.fontSize = lockedBrand ? Math.max(14, rawFs) : rawFs;
             wm.color = row.querySelector('.wm-color')?.value || '#FFFFFF';
             wm.bgColor = row.querySelector('.wm-bgcolor')?.value || '#000000';
             const rawBgOp = parseFloat(row.querySelector('.wm-bgopacity')?.value);
             wm.bgOpacity = Number.isFinite(rawBgOp) ? rawBgOp / 100 : 0.5;
             const rawTextOp = parseFloat(row.querySelector('.wm-textopacity')?.value);
-            wm.textOpacity = Number.isFinite(rawTextOp) ? rawTextOp / 100 : 1.0;
+            const resolvedTextOp = Number.isFinite(rawTextOp) ? rawTextOp / 100 : 1.0;
+            wm.textOpacity = lockedBrand ? Math.max(0.45, resolvedTextOp) : resolvedTextOp;
         }
     });
     _notifyWatermarksChanged({ refreshUI: false, persist: true, refreshPreview: true, markLiveDirty: true, recordHistory: true });
 }
 
 function _reelsRefreshWatermarkUI() {
+    window._reelsRefreshWatermarkUI = _reelsRefreshWatermarkUI;
     _reelsRenderWatermarkScopeBar();
+    window.VideoKitVipGate?.syncUI?.();
     const list = document.getElementById('reels-watermark-list');
     const countEl = document.getElementById('reels-wm-count');
     if (!list) return;
+    const vipUnlocked = _reelsIsLocalVipBypassActive();
+    if (!vipUnlocked) {
+        _reelsState.watermarks = _reelsEnsureLocalCopyrightWatermark(_reelsState.watermarks);
+    }
     const wms = _reelsState.watermarks;
     if (countEl) countEl.textContent = `${wms.length} 个`;
     const posOptions = [
@@ -7996,8 +8054,9 @@ function _reelsRefreshWatermarkUI() {
 
     list.innerHTML = wms.map((wm, i) => {
         const isImage = wm.type === 'image';
+        const lockedBrand = !vipUnlocked && _reelsIsBrandWatermarkItem(wm);
         const typeSelectHtml = `
-            <select class="wm-type select" style="width:65px;font-size:11px;padding:2px;" onchange="_reelsSyncWatermarkFromUI(); _reelsRefreshWatermarkUI();">
+            <select class="wm-type select" ${lockedBrand ? 'disabled title="勾选上方 VIP 署名选项并输入密码后可修改"' : ''} style="width:65px;font-size:11px;padding:2px;" onchange="_reelsSyncWatermarkFromUI(); _reelsRefreshWatermarkUI();">
                 <option value="text" ${!isImage ? 'selected' : ''}>文字</option>
                 <option value="image" ${isImage ? 'selected' : ''}>图片</option>
             </select>
@@ -8031,7 +8090,7 @@ function _reelsRefreshWatermarkUI() {
             `;
         } else {
             contentHtml = `
-                <textarea class="wm-text input" style="flex:1;font-size:11px;padding:4px 6px;resize:vertical;min-height:28px;" rows="1" oninput="_reelsSyncWatermarkFromUI()">${(wm.text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</textarea>
+                <textarea class="wm-text input" ${lockedBrand ? 'readonly title="本地默认强制版权署名；勾选上方 VIP 选项并输密码后可编辑"' : ''} style="flex:1;font-size:11px;padding:4px 6px;resize:vertical;min-height:28px;${lockedBrand ? 'opacity:0.86;border-color:rgba(251,191,36,0.45);' : ''}" rows="1" oninput="_reelsSyncWatermarkFromUI()">${(lockedBrand ? REELS_MANDATORY_BRAND_TEXT : (wm.text || '')).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</textarea>
             `;
             optionsHtml = `
                 <label style="display:flex;align-items:center;gap:2px;">字号:<input class="wm-fontsize input input-small" type="number" value="${wm.fontSize || 20}" min="8" max="80" style="width:48px;font-size:11px;padding:3px;" oninput="_reelsSyncWatermarkFromUI()"></label>
@@ -8042,13 +8101,17 @@ function _reelsRefreshWatermarkUI() {
             `;
         }
 
+        const actionBtnHtml = lockedBrand
+            ? `<button type="button" class="btn btn-secondary" style="font-size:10px;padding:2px 7px;color:#fde68a;border-color:rgba(251,191,36,0.5);background:rgba(245,158,11,0.16);margin-top:4px;white-space:nowrap;" title="强制本地版权署名；点击输入 VIP 密码解锁自定义权限" onclick="window.openVideoKitVipGate?.({defaultTab:'code',forcePasswordTab:true,enableSignatureOnUnlock:true})">🔒 版权锁定</button>`
+            : `<button class="btn btn-secondary" style="font-size:10px;padding:2px 6px;color:#f87171;margin-top:4px;" onclick="reelsRemoveWatermark(${i})">✕</button>`;
+
         return `
-            <div class="wm-row" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;padding:6px;background:var(--bg-tertiary);border-radius:6px;">
+            <div class="wm-row" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;padding:6px;background:var(--bg-tertiary);border-radius:6px;${lockedBrand ? 'border:1px solid rgba(251,191,36,0.35);' : ''}">
                 <div style="display:flex;gap:6px;width:100%;align-items:flex-start;">
-                    <label style="display:flex;align-items:center;gap:3px;margin-top:4px;"><input type="checkbox" class="wm-enabled" ${wm.enabled ? 'checked' : ''} onchange="_reelsSyncWatermarkFromUI()"> 启用</label>
+                    <label style="display:flex;align-items:center;gap:3px;margin-top:4px;"><input type="checkbox" class="wm-enabled" ${lockedBrand ? 'checked disabled title="强制本地版权署名，开启 VIP 后可关闭"' : (wm.enabled ? 'checked' : '')} onchange="_reelsSyncWatermarkFromUI()"> 启用</label>
                     <label style="display:flex;align-items:center;gap:3px;margin-top:4px;">类型: ${typeSelectHtml}</label>
                     ${contentHtml}
-                    <button class="btn btn-secondary" style="font-size:10px;padding:2px 6px;color:#f87171;margin-top:4px;" onclick="reelsRemoveWatermark(${i})">✕</button>
+                    ${actionBtnHtml}
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;">
                     ${optionsHtml}

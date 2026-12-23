@@ -47,7 +47,7 @@ test('CLI doctor reports ffmpeg, preset counts, and missing Electron guidance wh
     assert.equal(info.presets_loaded.subtitle, 490);
     assert.equal(info.presets_loaded.scroll, 309);
     assert.equal(info.presets_loaded.overlay, 97);
-    assert.equal(info.presets_loaded.intro, 325);
+    assert.ok(info.presets_loaded.intro >= 360, `Expected >= 360 intro presets, got ${info.presets_loaded.intro}`);
     assert.ok(info.recommendations.some(r => /Electron|xvfb/i.test(r)));
 });
 

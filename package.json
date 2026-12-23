@@ -1,7 +1,8 @@
 {
   "name": "videokit",
-  "version": "4.9.1-beta",
+  "version": "4.9.2",
   "description": "视频工具包-批量：音频生成-reels视频制作-多媒体转换",
+  "copyright": "Copyright © 2025-2026 VideoKit-Y (TimCode). All rights reserved.",
   "author": {
     "name": "TimCode",
     "email": "videokit@example.com"
@@ -264,6 +265,10 @@
       {
         "from": "docs/DEPENDENCY_LICENSE_AUDIT.md",
         "to": "DEPENDENCY_LICENSE_AUDIT.md"
+      },
+      {
+        "from": "docs/COPYRIGHT_AND_ATTRIBUTION.md",
+        "to": "COPYRIGHT_AND_ATTRIBUTION.md"
       },
       {
         "from": "resources/export-cpu-budget.js",

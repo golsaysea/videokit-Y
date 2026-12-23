@@ -28935,13 +28935,13 @@ test('Default videokit small signature (desktop + AI deploy), AI-Generated (Audi
     const mcpSrc = fs.readFileSync(path.join(ROOT, 'bin/videokit-mcp-server.cjs'), 'utf8');
     const aiDirUiSrc = fs.readFileSync(path.join(ROOT, 'src/reels-ai-director.js'), 'utf8');
 
-    // 1. Desktop REELS_DEFAULT_WATERMARK includes bottom-right `videokit` (fontSize 20, #FFFFFF 100%, #000000 50%)
+    // 1. Desktop REELS_DEFAULT_WATERMARK includes bottom-right `videokit-Y` (fontSize 20, #FFFFFF 100%, #000000 50%)
     const defMatch = batchSrc.match(/const REELS_DEFAULT_WATERMARK = \[[\s\S]*?\];/);
     assert.ok(defMatch, 'REELS_DEFAULT_WATERMARK must exist in batch-reels.js');
     const defCtx = { window: {} };
     vm.runInNewContext(`${defMatch[0]}; this.W = REELS_DEFAULT_WATERMARK;`, defCtx);
-    const vkWm = defCtx.W.find(w => w.type === 'text' && w.text === 'videokit');
-    assert.ok(vkWm, 'REELS_DEFAULT_WATERMARK must include videokit small signature');
+    const vkWm = defCtx.W.find(w => w.type === 'text' && w.text === 'videokit-Y');
+    assert.ok(vkWm, 'REELS_DEFAULT_WATERMARK must include videokit-Y small signature');
     assert.equal(vkWm.enabled, true);
     assert.equal(vkWm.position, 'bottom-right');
     assert.equal(vkWm.fontSize, 20);

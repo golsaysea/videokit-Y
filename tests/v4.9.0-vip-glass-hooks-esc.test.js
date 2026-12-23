@@ -169,3 +169,69 @@ test('Dual Frosted Glass themes (aurora-glass & porcelain-glass) and anti-stutte
     assert.ok(btSrc.includes('_scheduleDeferredCloseWork'), 'Batch table close must hide immediately and defer heavy autosave');
     assert.ok(htmlSrc.includes('<script src="vip-gate.js"></script>') && htmlSrc.includes('id="reels-vip-status-btn"'));
 });
+
+test('v4.9.2 non-blocking VIP signature checkbox, mandatory local+cloud videokit-Y copyright lock & full attribution notices', () => {
+    const vm = require('node:vm');
+    const vipGateSrc = fs.readFileSync(path.join(ROOT, 'src', 'vip-gate.js'), 'utf8');
+    const batchSrc = fs.readFileSync(path.join(ROOT, 'src', 'batch-reels.js'), 'utf8');
+    const htmlSrc = fs.readFileSync(path.join(ROOT, 'src', 'index.html'), 'utf8');
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    const copyrightDocPath = path.join(ROOT, 'docs', 'COPYRIGHT_AND_ATTRIBUTION.md');
+
+    // 1. vip-gate.js must NEVER pop up on boot and must default to password-input tab when VIP checkbox is clicked
+    assert.ok(!vipGateSrc.includes('_renderGateModal(st, { dismissible: false })'), 'Startup must never render a blocking VIP modal');
+    assert.ok(vipGateSrc.includes('function requestVipSignatureToggle('), 'vip-gate.js must expose requestVipSignatureToggle');
+    assert.ok(vipGateSrc.includes("defaultTab: 'code'") && vipGateSrc.includes('forcePasswordTab: true'), 'Clicking VIP checkbox unverified must prompt password tab directly');
+    assert.ok(vipGateSrc.includes('window.reelsOnVipSignatureCheckboxChange ='), 'Watermark checkbox handler must be wired');
+
+    // 2. batch-reels.js mandatory local `videokit-Y` copyright signature enforcement when VIP checkbox is unchecked
+    const helperMatch = batchSrc.match(/const REELS_MANDATORY_BRAND_TEXT[\s\S]*?function _reelsEnsureLocalCopyrightWatermark\(list\) \{[\s\S]*?\n\}/);
+    assert.ok(helperMatch, '_reelsEnsureLocalCopyrightWatermark helper must exist in batch-reels.js');
+
+    let vipUnlockedFlag = false;
+    const ctx = {
+        window: {
+            VideoKitVipGate: {
+                isLocalVipSignatureUnlocked: () => vipUnlockedFlag,
+            },
+        },
+    };
+    vm.runInNewContext(`${helperMatch[0]}; this.ensure = _reelsEnsureLocalCopyrightWatermark;`, ctx);
+
+    // 2a. Unchecked (default): empty list, disabled legacy `videokit`, or opacity=0 all get forced to enabled `videokit-Y` with safe fontSize & opacity
+    const fromEmpty = ctx.ensure([]);
+    assert.equal(fromEmpty.length, 1);
+    assert.equal(fromEmpty[0].text, 'videokit-Y');
+    assert.equal(fromEmpty[0].enabled, true);
+    assert.equal(fromEmpty[0].position, 'bottom-right');
+
+    const fromTamperedLegacy = ctx.ensure([
+        { type: 'text', text: 'videokit', enabled: false, fontSize: 6, textOpacity: 0, position: 'bottom-right' },
+    ]);
+    assert.equal(fromTamperedLegacy.length, 1, 'Legacy videokit must be upgraded in-place without duplicating');
+    assert.equal(fromTamperedLegacy[0].text, 'videokit-Y');
+    assert.equal(fromTamperedLegacy[0].enabled, true);
+    assert.ok(fromTamperedLegacy[0].fontSize >= 14, 'Mandatory signature fontSize must stay legible');
+    assert.ok(fromTamperedLegacy[0].textOpacity >= 0.45, 'Mandatory signature opacity cannot be zeroed out');
+
+    // 2b. Checked & password-verified VIP: user can customize or disable local copyright signature
+    vipUnlockedFlag = true;
+    const vipCustom = ctx.ensure([{ type: 'text', text: 'My Studio © 2026', enabled: true }]);
+    assert.equal(vipCustom.length, 1);
+    assert.equal(vipCustom[0].text, 'My Studio © 2026');
+    assert.deepEqual(ctx.ensure([]), []);
+
+    // 2c. UI row locking & resolution hook in batch-reels.js
+    assert.ok(batchSrc.includes('baseList = _reelsEnsureLocalCopyrightWatermark(baseList);'), '_resolveReelsWatermarksForTask must enforce local copyright signature');
+    assert.ok(batchSrc.includes('🔒 版权锁定'), 'Locked videokit-Y row must display copyright lock badge triggering password prompt');
+
+    // 3. HTML UI & About copyright notice & packaged COPYRIGHT_AND_ATTRIBUTION.md
+    assert.ok(htmlSrc.includes('id="reels-vip-signature-toggle"') && htmlSrc.includes('reelsOnVipSignatureCheckboxChange'), 'Watermark panel must include VIP signature opt-in checkbox');
+    assert.ok(htmlSrc.includes('id="about-copyright-notice"') && htmlSrc.includes('关于与版权声明'), 'Settings About section must contain full copyright & attribution notice');
+    assert.ok(fs.existsSync(copyrightDocPath), 'docs/COPYRIGHT_AND_ATTRIBUTION.md must exist');
+    const docTxt = fs.readFileSync(copyrightDocPath, 'utf8');
+    assert.ok(docTxt.includes('videokit-Y') && docTxt.includes('AI-Generated (Audio & Visuals)') && docTxt.includes('elevenlabs.io') && docTxt.includes('LGPL-3.0') && docTxt.includes('FFmpeg'), 'COPYRIGHT_AND_ATTRIBUTION.md must cover brand, AI disclosure, and third-party OSS/media licenses');
+    assert.ok(String(pkg.copyright || '').includes('VideoKit-Y'), 'package.json must declare copyright');
+    assert.ok((pkg.build?.extraResources || []).some(r => r.from === 'docs/COPYRIGHT_AND_ATTRIBUTION.md'), 'COPYRIGHT_AND_ATTRIBUTION.md must be packaged in extraResources');
+    assert.equal(pkg.version, '4.9.2', 'package.json version must be stable 4.9.2');
+});

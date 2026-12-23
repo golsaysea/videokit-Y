@@ -7479,7 +7479,23 @@
 
                 <!-- Tab: 水印 -->
                 <div id="inspector-tab-watermark" style="display:none; flex:1; overflow-y:scroll; scrollbar-gutter: stable; padding:10px;">
-                  <h3 class="section-title">🔒 AI 水印</h3>
+                  <h3 class="section-title">🔒 AI 水印与版权署名</h3>
+                  <!-- 👑 VIP 本地版权署名选项（启动不弹窗，点击勾选时验证官方密码） -->
+                  <div id="reels-vip-signature-card" style="margin-bottom:9px; padding:9px 10px; border-radius:9px; border:1px solid rgba(251,191,36,0.42); background:linear-gradient(135deg, rgba(245,158,11,0.12), rgba(14,165,233,0.08));">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                      <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:800; color:var(--text-primary); cursor:pointer;">
+                        <input type="checkbox" id="reels-vip-signature-toggle" onchange="window.reelsOnVipSignatureCheckboxChange?.(this)" style="accent-color:#f59e0b; width:14px; height:14px; cursor:pointer;">
+                        <span>👑 VIP 署名选项（自定义本地版权署名）</span>
+                      </label>
+                      <span id="reels-vip-signature-badge" style="font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:999px; border:1px solid rgba(251,191,36,0.45); background:rgba(245,158,11,0.16); color:#fde68a;">🔒 需密码解锁</span>
+                    </div>
+                    <div id="reels-vip-signature-hint" style="margin-top:6px; font-size:11px; line-height:1.5; color:var(--text-secondary);">
+                      🔒 未勾选 VIP 时，本地导出与云端 AI 部署均<b>强制附带右下角 <code>videokit-Y</code> 版权署名</b>；勾选上方 VIP 选项并输入官方密码后，可自定义本地版权署名。
+                    </div>
+                    <div style="margin-top:6px; padding-top:6px; border-top:1px dashed rgba(148,163,184,0.22); font-size:10.5px; line-height:1.5; color:var(--text-muted);">
+                      📜 <b>版权署名规范</b>：本地默认带 <code>videokit-Y</code>；云端部署与 AI 助手（MCP / CLI / ChatGPT）始终强制 <code>videokit-Y</code> + 默认右上 <code>AI-Generated (Audio &amp; Visuals)</code>（含 ElevenLabs 自动附带 <code>elevenlabs.io</code>）；CC-BY 配乐自动生成合规署名。
+                    </div>
+                  </div>
                   <div id="reels-watermark-scope-bar" style="display:none; margin-bottom:8px; padding:7px 9px; border:1px solid rgba(16,185,129,0.32); border-radius:7px; background:rgba(16,185,129,0.08); font-size:11px; line-height:1.45;"></div>
                   <div style="margin-bottom: 10px; padding: 8px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-secondary);">
                     <div class="param-row" style="flex-wrap: wrap; gap: 8px;">
@@ -9580,10 +9596,11 @@
           </script>
 
           <div class="form-section">
-            <h3 class="section-title">关于</h3>
+            <h3 class="section-title">关于与版权声明</h3>
             <div class="about-info">
-              <p><strong>VideoKit</strong> <span id="app-version-display">v4.7.19-beta</span></p>
-              <p>视频工具包-批量：音频生成-reels视频制作-多媒体转换</p>
+              <p><strong>VideoKit-Y</strong> <span id="app-version-display">v4.9.2</span></p>
+              <p>视频工具包-批量：音频生成 · Reels 批量制作 · AI 制片协同 · 多媒体转换</p>
+              <p style="margin-top: 4px; font-size: 12px; color: var(--text-secondary);">© 2025–2026 VideoKit-Y (TimCode). All Rights Reserved.</p>
               <div style="margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <button id="check-update-btn" class="btn btn-secondary" onclick="checkAppUpdate()"
                   style="font-size: 12px; padding: 6px 14px;">🔄 检查更新</button>
@@ -9623,8 +9640,17 @@
                 <div id="update-progress-inner" class="progress-bar-inner" style="width: 0%;"></div>
               </div>
               <p style="margin-top: 8px; color: var(--text-secondary);">
-                技术栈: Electron + Vite
+                技术栈: Electron + Vite + FFmpeg
               </p>
+              <!-- 完整版权声明与开源/素材合规署名 -->
+              <div id="about-copyright-notice" style="margin-top: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-card); font-size: 11.5px; line-height: 1.65; color: var(--text-secondary);">
+                <div style="font-size: 12.5px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">📜 版权归属、视频署名规范与第三方开源/素材声明</div>
+                <div>• <b>软件本体版权</b>：VideoKit-Y 软件界面设计、原创字幕/滚动卡片/开场动画/贴纸特效引擎、批量制片与云端协同模块版权归 <b>VideoKit-Y (TimCode)</b> 所有，未经书面授权禁止二次转售或去版权分发。</div>
+                <div>• <b>本地与云端成片版权署名</b>：本地导出默认强制附带右下角 <code>videokit-Y</code> 版权署名（勾选「水印 → 👑 VIP 署名选项」并输入官方内部密码后可自定义本地版权署名）；所有云端无头部署与外部 AI 调用（MCP / CLI / ChatGPT / Python 云端 Worker）<b>始终强制附带 <code>videokit-Y</code></b>，默认同步附带右上角 <code>AI-Generated (Audio &amp; Visuals)</code>，使用 ElevenLabs 语音时自动附带左下角 <code>elevenlabs.io</code>。</div>
+                <div>• <b>AI 内容合规披露</b>：使用 AI 生成配音、字幕或画面并发布至 YouTube / TikTok / Instagram / Facebook 时，请遵守各平台 AI 内容标识政策。</div>
+                <div>• <b>第三方开源组件署名</b>：Electron / Chromium / Node.js / Vite（MIT / BSD）；FFmpeg（LGPL / GPL，许可证随包附带于 <code>third-party/ffmpeg</code>）；edge-tts（LGPL-3.0，见 <code>third-party/edge-tts/LICENSE</code> 与 <code>docs/DEPENDENCY_LICENSE_AUDIT.md</code>）；Faster-Whisper / CTranslate2（MIT）。</div>
+                <div>• <b>字体与免版权音乐署名</b>：内置及按需加载的 Google Fonts 遵循 SIL Open Font License 1.1 / Apache 2.0；内置氛围音效为 CC0 公共领域免署名；选用 CC-BY 3.0/4.0 免版权配乐时软件自动生成合规作者署名。完整清单见安装包内 <code>COPYRIGHT_AND_ATTRIBUTION.md</code> 与 <code>DEPENDENCY_LICENSE_AUDIT.md</code>。</div>
+              </div>
             </div>
           </div>
         </div>
