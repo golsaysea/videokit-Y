@@ -28,11 +28,19 @@ let _dragSrcIdx = null; // 拖拽排序：源行索引（模块级，供 panel d
 window.openBatchOverlayPresetEditor = function(name, preset) {
     if (!window.ReelsOverlayPanel || !window.ReelsOverlay?.OverlayManager) return alert('覆层编辑器尚未加载');
     const layers = JSON.parse(JSON.stringify(Array.isArray(preset) ? preset : (preset.layers || [])));
+    const initW = Number(window._reelsState?.targetWidth) || 1080;
+    const initH = Number(window._reelsState?.targetHeight) || 1920;
+    let edW = initW, edH = initH;
     const modal = document.createElement('div');
     modal.style.cssText = 'position:fixed;inset:0;z-index:450000;background:#000d;display:flex;align-items:center;justify-content:center;';
     modal.innerHTML = `<div style="background:#181822;padding:16px;border-radius:10px;display:flex;gap:16px;max-width:96vw;height:92vh;overflow:hidden;color:#ddd;box-sizing:border-box;">
-      <div style="display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden;">
-        <div data-viewport style="width:min(38vw,360px);aspect-ratio:9/16;position:relative;background:#080810;border-radius:8px;overflow:hidden;cursor:grab;user-select:none;border:1px solid rgba(255,255,255,0.15);box-shadow:0 6px 20px rgba(0,0,0,0.5);">
+      <div style="display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden;justify-content:center;">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+          <span style="font-size:11px;color:#94a3b8;">预览画幅:</span>
+          <button type="button" data-ed-aspect="1080x1920" style="padding:2px 7px;font-size:10.5px;border-radius:4px;border:1px solid ${edW <= edH ? '#fbbf24' : '#334155'};background:${edW <= edH ? 'rgba(245,158,11,0.22)' : 'transparent'};color:${edW <= edH ? '#fde68a' : '#94a3b8'};cursor:pointer;">📱 9:16</button>
+          <button type="button" data-ed-aspect="1920x1080" style="padding:2px 7px;font-size:10.5px;border-radius:4px;border:1px solid ${edW > edH ? '#38bdf8' : '#334155'};background:${edW > edH ? 'rgba(14,165,233,0.25)' : 'transparent'};color:${edW > edH ? '#e0f2fe' : '#94a3b8'};cursor:pointer;">🖥️ 16:9</button>
+        </div>
+        <div data-viewport style="width:${edW > edH ? 'min(48vw,600px)' : 'min(38vw,360px)'};aspect-ratio:${edW}/${edH};position:relative;background:#080810;border-radius:8px;overflow:hidden;cursor:grab;user-select:none;border:1px solid rgba(255,255,255,0.15);box-shadow:0 6px 20px rgba(0,0,0,0.5);">
           <div style="position:absolute;top:6px;right:6px;z-index:20;display:flex;gap:4px;background:rgba(0,0,0,0.75);backdrop-filter:blur(6px);padding:3px 6px;border-radius:5px;border:1px solid rgba(255,255,255,0.15);">
             <span data-zoom-label style="font-size:11px;color:#eee;align-self:center;min-width:36px;text-align:center;font-family:monospace;">100%</span>
             <button data-zoom-in style="padding:1px 6px;font-size:11px;background:rgba(255,255,255,0.15);color:#fff;border:0;border-radius:3px;cursor:pointer;" title="放大">➕</button>
@@ -42,7 +50,7 @@ window.openBatchOverlayPresetEditor = function(name, preset) {
           <div data-stage style="position:absolute;top:0;left:0;width:100%;height:100%;transform-origin:0 0;will-change:transform;">
             <video data-video muted loop playsinline style="width:100%;height:100%;object-fit:cover;position:absolute;"></video>
             <img data-image style="width:100%;height:100%;object-fit:cover;position:absolute;display:none;">
-            <canvas data-canvas width="1080" height="1920" style="width:100%;height:100%;position:absolute;pointer-events:none;"></canvas>
+            <canvas data-canvas width="${edW}" height="${edH}" style="width:100%;height:100%;position:absolute;pointer-events:none;"></canvas>
           </div>
         </div>
         <div style="font-size:11px;color:#94a3b8;margin-top:6px">💡 滚轮缩放画面，按住拖拽平移，双击复位。</div>
@@ -83,8 +91,25 @@ window.openBatchOverlayPresetEditor = function(name, preset) {
     }
 
     let bgPath = '';
-    const draw = () => { const c = get('[data-canvas]'), ctx = c.getContext('2d'); ctx.clearRect(0,0,1080,1920); for (const ov of mgr.overlays) window.ReelsOverlay.drawOverlay(ctx, { ...ov, _exporting:true, _staticPreview:true }, 0, 1080, 1920); };
-    const proxy = { overlayMgr:mgr, getCanvasSize:()=>({w:1080,h:1920,cx:540,cy:960}), getDuration:()=>9999, previewEnd:()=>{}, addOverlay:o=>{mgr.addOverlay(o);draw();panel._refreshList();}, removeOverlay:id=>{mgr.removeOverlay(id);draw();panel._refreshList();}, render:draw, getOverlayAboveSubtitle:()=>true, setOverlayAboveSubtitle:()=>{} };
+    const draw = () => { const c = get('[data-canvas]'), ctx = c.getContext('2d'); if (c.width !== edW || c.height !== edH) { c.width = edW; c.height = edH; } ctx.clearRect(0,0,edW,edH); for (const ov of mgr.overlays) window.ReelsOverlay.drawOverlay(ctx, { ...ov, _exporting:true, _staticPreview:true }, 0, edW, edH); };
+    const proxy = { overlayMgr:mgr, getCanvasSize:()=>({w:edW,h:edH,cx:edW/2,cy:edH/2}), getDuration:()=>9999, previewEnd:()=>{}, addOverlay:o=>{mgr.addOverlay(o);draw();panel._refreshList();}, removeOverlay:id=>{mgr.removeOverlay(id);draw();panel._refreshList();}, render:draw, getOverlayAboveSubtitle:()=>true, setOverlayAboveSubtitle:()=>{} };
+    modal.querySelectorAll('[data-ed-aspect]').forEach(btn => {
+        btn.onclick = () => {
+            const [nw, nh] = String(btn.getAttribute('data-ed-aspect') || '1080x1920').split('x').map(Number);
+            edW = nw || 1080; edH = nh || 1920;
+            if (vp) {
+                vp.style.aspectRatio = `${edW}/${edH}`;
+                vp.style.width = edW > edH ? 'min(48vw,600px)' : 'min(38vw,360px)';
+            }
+            modal.querySelectorAll('[data-ed-aspect]').forEach(b => {
+                const act = b.getAttribute('data-ed-aspect') === `${edW}x${edH}`;
+                b.style.borderColor = act ? (edW > edH ? '#38bdf8' : '#fbbf24') : '#334155';
+                b.style.background = act ? (edW > edH ? 'rgba(14,165,233,0.25)' : 'rgba(245,158,11,0.22)') : 'transparent';
+                b.style.color = act ? (edW > edH ? '#e0f2fe' : '#fde68a') : '#94a3b8';
+            });
+            draw();
+        };
+    });
     const panel = new window.ReelsOverlayPanel(get('[data-panel]'), proxy); get('[data-panel]').querySelector('.rop-section')?.remove(); panel._refreshList(); if(mgr.overlays[0]) panel.selectOverlay(mgr.overlays[0]); draw();
     get('[data-bg]').onclick = async () => { const p = await window.electronAPI?.selectFiles?.({title:'选择临时预览背景',filters:[{name:'图片或视频',extensions:['mp4','mov','mkv','webm','jpg','jpeg','png','webp','gif']}]}); bgPath=p?.[0]||''; if(!bgPath)return; const isImg=/\.(jpg|jpeg|png|webp|gif)$/i.test(bgPath), el=isImg?get('[data-image]'):get('[data-video]'); get('[data-image]').style.display=isImg?'':'none';get('[data-video]').style.display=isImg?'none':'';el.src=window.electronAPI?.toFileUrl?window.electronAPI.toFileUrl(bgPath):bgPath;if(!isImg)el.play().catch(()=>{});get('[data-label]').textContent=bgPath.split(/[\\/]/).pop(); };
     get('[data-clear]').onclick=()=>{get('[data-video]').removeAttribute('src');get('[data-image]').removeAttribute('src');get('[data-image]').style.display='none';get('[data-video]').style.display='';get('[data-label]').textContent='未设置（深色底）';};
@@ -4779,8 +4804,29 @@ function _renderBatchTable() {
             <!-- ═══ RIGHT: Main Task Content ═══ -->
             <div class="rbt-main-col">
 
-            <div class="rbt-header" style="display:flex; align-items:center; padding:4px 12px; gap:8px; height:auto; min-height:auto; max-height:none; flex-direction:row;">
+            <div class="rbt-header" style="display:flex; align-items:center; padding:4px 12px; gap:8px; height:auto; min-height:auto; max-height:none; flex-direction:row; flex-wrap:wrap;">
                 <button id="rbt-toggle-actions-btn" class="rbt-btn" style="padding:2px 8px;font-size:11px;" title="隐藏/显示操作面板">${_batchTableState.actionsCollapsed ? '🔽 展开操作面板' : '🔼 收起操作面板'}</button>
+                ${(() => {
+                    const cw = Number(window._reelsState?.targetWidth) || 1080;
+                    const ch = Number(window._reelsState?.targetHeight) || 1920;
+                    const curKey = `${cw}x${ch}`;
+                    const mkPill = (res, lbl, title) => {
+                        const act = curKey === res;
+                        const isLand = res === '1920x1080';
+                        const sty = act
+                            ? `border:1px solid ${isLand ? 'rgba(56,189,248,0.68)' : 'rgba(251,191,36,0.55)'};background:${isLand ? 'rgba(14,165,233,0.28)' : 'rgba(245,158,11,0.22)'};color:${isLand ? '#e0f2fe' : '#fde68a'};`
+                            : 'border:1px solid transparent;background:transparent;color:#94a3b8;';
+                        return `<button type="button" class="reels-aspect-pill ${act ? 'is-active' : ''}" data-res="${res}" onclick="window.reelsQuickSelectResolution?.('${res}')" title="${title}" style="padding:2px 7px;font-size:10.5px;font-weight:700;border-radius:4px;cursor:pointer;white-space:nowrap;${sty}">${lbl}</button>`;
+                    };
+                    return `<div id="rbt-aspect-quickbar" style="display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:6px;background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.26);">
+                        <span style="font-size:10px;color:#94a3b8;padding:0 4px;">画幅:</span>
+                        ${mkPill('1080x1920', '📱 9:16', '9:16 竖屏 (1080×1920)')}
+                        ${mkPill('1920x1080', '🖥️ 16:9', '16:9 横屏 (1920×1080)')}
+                        ${mkPill('1080x1080', '1:1', '1:1 正方 (1080×1080)')}
+                        ${mkPill('1080x1350', '4:5', '4:5 竖方 (1080×1350)')}
+                        <button type="button" onclick="window.reelsAutoReflowCurrentTab?.()" title="一键将当前标签全部任务的字幕、卡片、小图标居中适配当前画幅" style="padding:2px 6px;font-size:10px;font-weight:700;border-radius:4px;border:1px solid rgba(56,189,248,0.42);background:rgba(14,165,233,0.16);color:#bae6fd;cursor:pointer;margin-left:2px;">📐 重排</button>
+                    </div>`;
+                })()}
                 <span style="flex:1;"></span>
                 ${!_batchTableState.mediaPoolOpen && matDir ? `<span style="font-size:10px; color:var(--text-muted);">📁 ${_escHtml(matDirShort)}</span>` : ''}
                 <div style="display:flex; align-items:center; gap:6px; min-width:0;">
@@ -16976,14 +17022,16 @@ async function _rbtConcatClipsViaLegacyIpc(clipPaths, outputPath) {
         const isLast = i === clipPaths.length - 1;
         const nextOutput = isLast ? outputPath : _rbtDeriveConcatTempPath(outputPath, i);
         if (!isLast) tempPaths.push(nextOutput);
+        const clipW = Number(window._reelsState?.targetWidth) || 1080;
+        const clipH = Number(window._reelsState?.targetHeight) || 1920;
         await window.electronAPI.concatVideo({
             introPath: currentPath,
             mainPath: clipPaths[i],
             outputPath: nextOutput,
             transition: 'none',
             transDuration: 0,
-            targetWidth: 1080,
-            targetHeight: 1920,
+            targetWidth: clipW,
+            targetHeight: clipH,
             fps: 30,
         });
         currentPath = nextOutput;
@@ -17059,11 +17107,13 @@ async function _rbtConcatTaskClipPool(idx) {
         const outputPath = await _rbtGetClipConcatOutputPath(task, idx);
         const clipPaths = task.clipPool.map(c => c.path);
         let outPath = outputPath;
+        const clipTargetW = Number(task?.targetWidth || window._reelsState?.targetWidth) || 1080;
+        const clipTargetH = Number(task?.targetHeight || window._reelsState?.targetHeight) || 1920;
         const result = await window.electronAPI.apiCall('media/concat-clips', {
             clips: clipPaths,
             output_path: outputPath,
-            target_width: 1080,
-            target_height: 1920,
+            target_width: clipTargetW,
+            target_height: clipTargetH,
             fps: 30,
             crf: 18,
             preset: 'fast',

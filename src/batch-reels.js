@@ -21199,6 +21199,31 @@ function reelsMarkStyleDirty(e) {
 // ═══════════════════════════════════════════════════════
 // Resolution Customization
 // ═══════════════════════════════════════════════════════
+window.reelsQuickSelectResolution = function(resStr, options = {}) {
+    const val = String(resStr || '1080x1920').trim();
+    const sel = document.getElementById('reels-resolution-select');
+    if (sel) {
+        const hasOpt = Array.from(sel.options || []).some(o => o.value === val);
+        if (hasOpt) sel.value = val;
+    }
+    const prevW = Number(_reelsState.targetWidth) || 1080;
+    const prevH = Number(_reelsState.targetHeight) || 1920;
+    window.reelsHandleResolutionChange(val, { ...options, silent: true });
+    const nextW = Number(_reelsState.targetWidth) || 1080;
+    const nextH = Number(_reelsState.targetHeight) || 1920;
+    const aspectChanged = Math.abs((prevW / Math.max(1, prevH)) - (nextW / Math.max(1, nextH))) > 0.12;
+    if (aspectChanged && options.autoReflow !== false && Array.isArray(_reelsState.tasks) && _reelsState.tasks.length > 0) {
+        window.reelsAutoReflowCurrentTab({ silent: true, fromW: prevW, fromH: prevH });
+    }
+    if (!options.silent && typeof showToast === 'function') {
+        const label = nextW > nextH ? `🖥️ 16:9 横屏 (${nextW}×${nextH})` : (nextW === nextH ? `⬜ 1:1 方形 (${nextW}×${nextH})` : `📱 竖屏 (${nextW}×${nextH})`);
+        const reflowNote = (aspectChanged && Array.isArray(_reelsState.tasks) && _reelsState.tasks.length > 0)
+            ? '，已自动智能重排当前标签字幕与卡片位置！'
+            : '（当前标签独立记忆）';
+        showToast(`📐 已切换至 ${label}${reflowNote}`, 'success', 4200);
+    }
+};
+
 window.reelsHandleResolutionChange = function(val, options = {}) {
     const customDiv = document.getElementById('reels-custom-res-inputs');
     const prevW = Number(_reelsState.targetWidth) || 1080;
@@ -21296,7 +21321,13 @@ function reelsReflowTasksToResolution(tasks = [], fromW = 1080, fromH = 1920, to
                 ov.y = Math.round(toH * 0.12);
                 ov.h = Math.round(toH * 0.76);
                 touched++;
-            } else if (['sticker', 'holiday_sticker', 'image', 'text', 'video'].includes(ov.type)) {
+            } else if (ov.type === 'decor' || ov.type === 'intro_countdown') {
+                ov.x = 0;
+                ov.y = 0;
+                ov.w = toW;
+                ov.h = toH;
+                touched++;
+            } else if (['sticker', 'holiday_sticker', 'image', 'text', 'video', 'phone_cta'].includes(ov.type)) {
                 const oldW = Number(ov.w) || 260;
                 const oldH = Number(ov.h) || 260;
                 const relCx = ((Number(ov.x) || 0) + oldW / 2) / Math.max(1, fromW);
@@ -21332,23 +21363,37 @@ function reelsReflowTasksToResolution(tasks = [], fromW = 1080, fromH = 1920, to
 
 window.reelsReflowTasksToResolution = reelsReflowTasksToResolution;
 
-window.reelsAutoReflowCurrentTab = function() {
+window.reelsAutoReflowCurrentTab = function(opts = {}) {
     const tasks = Array.isArray(_reelsState.tasks) ? _reelsState.tasks : [];
     const toW = Number(_reelsState.targetWidth) || 1080;
     const toH = Number(_reelsState.targetHeight) || 1920;
     if (tasks.length === 0) {
-        if (typeof showToast === 'function') showToast('当前标签暂无任务需要重排', 'info');
+        if (!opts.silent && typeof showToast === 'function') showToast('当前标签暂无任务需要重排', 'info');
         return 0;
     }
-    const fromW = Number(tasks[0]?._lastReflowWidth) || (toW > toH ? 1080 : 1920);
-    const fromH = Number(tasks[0]?._lastReflowHeight) || (toW > toH ? 1920 : 1080);
+    const fromW = Number(opts.fromW || tasks[0]?._lastReflowWidth) || (toW > toH ? 1080 : 1920);
+    const fromH = Number(opts.fromH || tasks[0]?._lastReflowHeight) || (toW > toH ? 1920 : 1080);
     const res = reelsReflowTasksToResolution(tasks, fromW, fromH, toW, toH);
     tasks.forEach(t => { t._lastReflowWidth = toW; t._lastReflowHeight = toH; });
+
+    // Also sync live selected task's overlayMgr & subtitle UI controls immediately
+    const selTask = (typeof _getSelectedTask === 'function') ? _getSelectedTask() : (_reelsState.tasks[_reelsState.selectedIdx] || null);
+    if (selTask) {
+        if (_reelsState.overlayProxy?.overlayMgr && Array.isArray(selTask.overlays)) {
+            _reelsState.overlayProxy.overlayMgr.overlays = JSON.parse(JSON.stringify(selTask.overlays));
+            try { _reelsState.overlayPanel?.refresh?.(); } catch (_) {}
+        }
+        if (selTask.subtitleStyle && typeof _writeStyleToUI === 'function') {
+            try { _writeStyleToUI(selTask.subtitleStyle); } catch (_) {}
+        }
+    }
+
     if (typeof window._syncTasksToActiveTab === 'function') window._syncTasksToActiveTab();
     if (typeof window._batchAutoSave === 'function') window._batchAutoSave();
     if (typeof reelsUpdatePreview === 'function') reelsUpdatePreview();
     if (typeof window.ReelsPreviewV2?.renderFrame === 'function') window.ReelsPreviewV2.renderFrame();
-    if (typeof showToast === 'function') {
+    if (typeof window.ReelsPreviewV2?.render === 'function') window.ReelsPreviewV2.render();
+    if (!opts.silent && typeof showToast === 'function') {
         showToast(`📐 已将当前 ${tasks.length} 条任务一键重排居中适配 ${toW}×${toH} 画幅！`, 'success', 4000);
     }
     return res.touched;
@@ -21416,11 +21461,34 @@ function _reelsUpdateResolutionUI(w, h) {
     if (container) {
         container.style.aspectRatio = `${w}/${h}`;
         container.style.height = '';
-        if (w >= h) {
-            container.style.width = '380px';
+        if (w > h) {
+            container.style.width = '640px';
+        } else if (w === h) {
+            container.style.width = '420px';
         } else {
             container.style.width = '270px';
         }
+    }
+    const activeKey = `${w}x${h}`;
+    const pillBars = [
+        document.getElementById('reels-aspect-quickbar'),
+        document.getElementById('rbt-aspect-quickbar'),
+    ].filter(Boolean);
+    for (const bar of pillBars) {
+        bar.querySelectorAll('.reels-aspect-pill[data-res]').forEach(btn => {
+            const isAct = btn.dataset.res === activeKey;
+            btn.classList.toggle('is-active', isAct);
+            if (isAct) {
+                const isLand = activeKey === '1920x1080';
+                btn.style.borderColor = isLand ? 'rgba(56,189,248,0.68)' : 'rgba(251,191,36,0.55)';
+                btn.style.background = isLand ? 'rgba(14,165,233,0.28)' : 'rgba(245,158,11,0.22)';
+                btn.style.color = isLand ? '#e0f2fe' : '#fde68a';
+            } else {
+                btn.style.borderColor = 'transparent';
+                btn.style.background = 'transparent';
+                btn.style.color = '#94a3b8';
+            }
+        });
     }
 }
 

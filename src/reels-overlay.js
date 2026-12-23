@@ -78,19 +78,26 @@ function createTextOverlay(opts = {}) {
     };
 }
 
+function _getActiveReelsCanvasDims() {
+    const w = (typeof window !== 'undefined' && Number(window._reelsState?.targetWidth)) || 1080;
+    const h = (typeof window !== 'undefined' && Number(window._reelsState?.targetHeight)) || 1920;
+    return { w, h, isLandscape: w > h * 1.15 };
+}
+
 /**
  * 创建图片覆层对象。
  */
 function createImageOverlay(opts = {}) {
+    const dims = _getActiveReelsCanvasDims();
     return {
         id: _overlayId(),
         type: 'image',
         content: opts.content || '',   // 图片路径
-        // 新建图片覆层默认铺满 9:16 画布；需要小贴纸时仍可在属性面板调整。
+        // 新建图片覆层默认铺满当前画布（9:16 或 16:9）；需要小贴纸时仍可在属性面板调整。
         x: opts.x ?? 0,
         y: opts.y ?? 0,
-        w: opts.w ?? 1080,
-        h: opts.h ?? 1920,
+        w: opts.w ?? dims.w,
+        h: opts.h ?? dims.h,
         rotation: opts.rotation ?? 0,
         opacity: opts.opacity ?? 255,
         scale: opts.scale ?? 1.0,
@@ -115,15 +122,19 @@ function createImageOverlay(opts = {}) {
  * 包含：纯色半透明背景 + 四角独立圆角 + 标题 + 内容（不同字体样式）
  */
 function createTextCardOverlay(opts = {}) {
+    const dims = _getActiveReelsCanvasDims();
+    const defW = dims.isLandscape ? Math.round(dims.w * 0.76) : (dims.w === dims.h ? Math.round(dims.w * 0.84) : 910);
+    const defH = dims.isLandscape ? Math.round(dims.h * 0.76) : (dims.w === dims.h ? Math.round(dims.h * 0.78) : 1300);
+    const defX = dims.isLandscape || dims.w === dims.h ? Math.round((dims.w - defW) / 2) : 85;
+    const defY = dims.isLandscape || dims.w === dims.h ? Math.round((dims.h - defH) / 2) : 310;
     return {
         id: _overlayId(),
         type: 'textcard',
         // ── 卡片位置/尺寸 ──
-        // Top-left defaults corresponding to center position (0,0) for 1080x1920 with 910x1300 card
-        x: opts.x ?? 85,
-        y: opts.y ?? 310,
-        w: opts.w ?? 910,
-        h: opts.h ?? 1300,        // 默认1300；手动设为0时表示自动计算高度
+        x: opts.x ?? defX,
+        y: opts.y ?? defY,
+        w: opts.w ?? defW,
+        h: opts.h ?? defH,        // 默认适配当前画幅；手动设为0时表示自动计算高度
         rotation: opts.rotation ?? 0,
         opacity: opts.opacity ?? 255,
         start: opts.start ?? 0,
@@ -1281,6 +1292,11 @@ const AE_SCROLL_MODES = [
  * x/y/w/h 用作裁切区域（可见窗口），文本在其中滚动。
  */
 function createScrollOverlay(opts = {}) {
+    const dims = _getActiveReelsCanvasDims();
+    const defW = dims.isLandscape ? Math.round(dims.w * 0.80) : (dims.w === dims.h ? Math.round(dims.w * 0.88) : 1000);
+    const defH = dims.isLandscape ? Math.round(dims.h * 0.78) : (dims.w === dims.h ? Math.round(dims.h * 0.76) : 1120);
+    const defX = dims.isLandscape || dims.w === dims.h ? Math.round((dims.w - defW) / 2) : 40;
+    const defY = dims.isLandscape ? Math.round(dims.h * 0.11) : (dims.w === dims.h ? Math.round(dims.h * 0.12) : 400);
     return {
         id: _overlayId(),
         type: 'scroll',
@@ -1288,10 +1304,10 @@ function createScrollOverlay(opts = {}) {
         scroll_title_styled_ranges: opts.scroll_title_styled_ranges || null,
         scroll_styled_ranges: opts.scroll_styled_ranges || null,
         // x/y/w/h = 裁切区域
-        x: opts.x ?? 40,
-        y: opts.y ?? 400,
-        w: opts.w ?? 1000,
-        h: opts.h ?? 1120,
+        x: opts.x ?? defX,
+        y: opts.y ?? defY,
+        w: opts.w ?? defW,
+        h: opts.h ?? defH,
         rotation: opts.rotation ?? 0,
         opacity: opts.opacity ?? 255,
         start: opts.start ?? 0,
@@ -1547,6 +1563,7 @@ function createDecorOverlay(opts = {}) {
     const preset = (typeof DECOR_OVERLAY_STYLES !== 'undefined' && DECOR_OVERLAY_STYLES[styleId])
         ? DECOR_OVERLAY_STYLES[styleId]
         : null;
+    const dims = _getActiveReelsCanvasDims();
     return {
         id: opts.id || _overlayId(),
         name: opts.name || '',
@@ -1554,8 +1571,8 @@ function createDecorOverlay(opts = {}) {
         type: 'decor',
         x: opts.x ?? 0,
         y: opts.y ?? 0,
-        w: opts.w ?? 1080,
-        h: opts.h ?? 1920,
+        w: opts.w ?? dims.w,
+        h: opts.h ?? dims.h,
         rotation: opts.rotation ?? 0,
         opacity: opts.opacity ?? 255,
         start: opts.start ?? 0,
@@ -3832,6 +3849,7 @@ function createIntroCountdownOverlay(opts = {}) {
     const ringThemeId = opts.intro_ring_theme || preset.intro_ring_theme || 'xmas_rainbow';
     const ringTheme = INTRO_RING_THEMES[ringThemeId] || INTRO_RING_THEMES.xmas_rainbow;
     const dur = Math.max(0.4, Number(opts.end ?? preset.duration ?? 3.0) || 3.0);
+    const dims = _getActiveReelsCanvasDims();
     return {
         id: opts.id || _overlayId(),
         name: opts.name || preset.name || '🎬 视频开场效果',
@@ -3840,8 +3858,8 @@ function createIntroCountdownOverlay(opts = {}) {
         disabled: opts.disabled ?? false,
         x: opts.x ?? 0,
         y: opts.y ?? 0,
-        w: opts.w ?? 1080,
-        h: opts.h ?? 1920,
+        w: opts.w ?? dims.w,
+        h: opts.h ?? dims.h,
         rotation: opts.rotation ?? 0,
         opacity: opts.opacity ?? 255,
         start: Math.max(0, Number(opts.start ?? 0) || 0),
@@ -24527,8 +24545,8 @@ const ReelsBrushEngine = {
         }
 
         const margin = Math.ceil(maxFs * 0.72 + Math.max(0, padX, padTop, padBottom) + (cfg.rimWidth || 2) + 20);
-        const canvasW = Math.max(1080, ctx.canvas ? ctx.canvas.width : 1080);
-        const canvasH = Math.max(1920, ctx.canvas ? ctx.canvas.height : 1920);
+        const canvasW = (ctx.canvas && ctx.canvas.width > 0) ? ctx.canvas.width : 1080;
+        const canvasH = (ctx.canvas && ctx.canvas.height > 0) ? ctx.canvas.height : 1920;
         const boxX = Math.max(-80, Math.floor(minX - margin));
         const boxY = Math.max(-80, Math.floor(minY - margin));
         const boxRight = Math.min(canvasW + 80, Math.ceil(maxX + margin));

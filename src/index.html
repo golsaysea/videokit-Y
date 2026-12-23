@@ -8216,6 +8216,25 @@
                       <button id="reels-nle-pool-toggle-btn" type="button" class="btn btn-secondary"
                         style="padding:2px 8px;font-size:10px;background:rgba(148,163,184,0.12);border:1px solid rgba(148,163,184,0.28);color:#cbd5e1;border-radius:4px;cursor:pointer;"
                         onclick="window.ReelsNLEEditor&&window.ReelsNLEEditor.toggleMediaPool()" title="打开/收起素材预览池（可拖入文件夹预览并拖拽至时间线）">🎞️ 素材池</button>
+                      <!-- 显眼画幅快切胶囊：支持一键 9:16 竖屏 / 16:9 横屏 / 1:1 / 4:5 + 智能重排 -->
+                      <div id="reels-aspect-quickbar" role="group" aria-label="画幅比例快切"
+                        style="display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:6px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.26);margin-left:2px;">
+                        <button type="button" class="reels-aspect-pill is-active" data-res="1080x1920" onclick="window.reelsQuickSelectResolution?.('1080x1920')"
+                          title="切换为 9:16 竖屏 (1080×1920 · Reels/Shorts/TikTok)"
+                          style="padding:2px 6px;font-size:10px;font-weight:700;border-radius:4px;border:1px solid rgba(251,191,36,0.55);background:rgba(245,158,11,0.22);color:#fde68a;cursor:pointer;white-space:nowrap;">📱 9:16</button>
+                        <button type="button" class="reels-aspect-pill" data-res="1920x1080" onclick="window.reelsQuickSelectResolution?.('1920x1080')"
+                          title="切换为 16:9 横屏 (1920×1080 · YouTube/Facebook横屏)"
+                          style="padding:2px 6px;font-size:10px;font-weight:700;border-radius:4px;border:1px solid transparent;background:transparent;color:#cbd5e1;cursor:pointer;white-space:nowrap;">🖥️ 16:9</button>
+                        <button type="button" class="reels-aspect-pill" data-res="1080x1080" onclick="window.reelsQuickSelectResolution?.('1080x1080')"
+                          title="切换为 1:1 方形 (1080×1080)"
+                          style="padding:2px 5px;font-size:10px;font-weight:600;border-radius:4px;border:1px solid transparent;background:transparent;color:#94a3b8;cursor:pointer;white-space:nowrap;">1:1</button>
+                        <button type="button" class="reels-aspect-pill" data-res="1080x1350" onclick="window.reelsQuickSelectResolution?.('1080x1350')"
+                          title="切换为 4:5 竖方 (1080×1350 · IG信息流)"
+                          style="padding:2px 5px;font-size:10px;font-weight:600;border-radius:4px;border:1px solid transparent;background:transparent;color:#94a3b8;cursor:pointer;white-space:nowrap;">4:5</button>
+                        <button type="button" id="reels-preview-reflow-btn" onclick="typeof window.reelsAutoReflowCurrentTab === 'function' && window.reelsAutoReflowCurrentTab()"
+                          title="一键将当前标签全部任务的字幕、滚动卡片、贴纸与装饰居中适配当前画幅"
+                          style="padding:2px 6px;font-size:10px;font-weight:700;border-radius:4px;border:1px solid rgba(56,189,248,0.42);background:rgba(14,165,233,0.16);color:#bae6fd;cursor:pointer;white-space:nowrap;margin-left:2px;">📐 重排</button>
+                      </div>
                       <span style="flex:1;"></span>
                       <button class="btn btn-secondary"
                         style="padding:2px 6px;font-size:10px; background:transparent; border:none;"
@@ -9598,7 +9617,7 @@
           <div class="form-section">
             <h3 class="section-title">关于与版权声明</h3>
             <div class="about-info">
-              <p><strong>VideoKit-Y</strong> <span id="app-version-display">v4.9.3</span></p>
+              <p><strong>VideoKit-Y</strong> <span id="app-version-display">v4.9.4</span></p>
               <p>视频工具包-批量：音频生成 · Reels 批量制作 · AI 制片协同 · 多媒体转换</p>
               <p style="margin-top: 4px; font-size: 12px; color: var(--text-secondary);">© 2025–2026 VideoKit-Y (TimCode). All Rights Reserved.</p>
               <div style="margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
