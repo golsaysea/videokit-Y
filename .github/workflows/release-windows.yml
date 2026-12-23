@@ -161,8 +161,8 @@ jobs:
           cloud-client-key: ${{ secrets.VIDEOKIT_CLOUD_CLIENT_KEY }}
 
   build-mac-arm64:
-    name: 🍎 macOS (arm64 · macos-26)
-    runs-on: macos-26
+    name: 🍎 macOS (arm64 · macos-14)
+    runs-on: macos-14
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/package-mac
@@ -172,10 +172,10 @@ jobs:
           cloud-client-key: ${{ secrets.VIDEOKIT_CLOUD_CLIENT_KEY }}
 
   build-mac-arm64-fallback:
-    name: 🍎 macOS (arm64 · macos-14 fallback)
+    name: 🍎 macOS (arm64 · macos-15 fallback)
     needs: [build-mac-arm64]
     if: ${{ always() && (needs.build-mac-arm64.result == 'failure' || needs.build-mac-arm64.result == 'cancelled') }}
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/package-mac
