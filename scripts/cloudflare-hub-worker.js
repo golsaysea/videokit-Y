@@ -64,13 +64,14 @@ async function resolveVipAccessHash(env, data) {
 }
 
 function checkAuth(request, env) {
-  const requiredToken = String(env?.HUB_TOKEN || '').trim();
+  const requiredToken = String(env?.HUB_TOKEN || env?.CLIENT_APP_SECRET || '').trim();
   if (!requiredToken) return true;
   const url = new URL(request.url);
   const queryToken = (url.searchParams.get('token') || '').trim();
   const headerToken = (request.headers.get('x-hub-token') || '').trim();
+  const clientToken = (request.headers.get('x-videokit-client') || '').trim();
   const authHeader = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
-  return queryToken === requiredToken || headerToken === requiredToken || authHeader === requiredToken;
+  return queryToken === requiredToken || headerToken === requiredToken || clientToken === requiredToken || authHeader === requiredToken;
 }
 
 async function loadData(env) {
@@ -470,7 +471,7 @@ export default {
     const corsHeaders = {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Hub-Token',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Hub-Token, X-VideoKit-Client',
       'Cache-Control': 'no-store',
     };
     if (request.method === 'OPTIONS') {

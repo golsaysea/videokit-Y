@@ -128,3 +128,4 @@ backend/ai_agent_settings.json
 backend/cloud_hub_settings.json
 .env.*
 !.env.example
+electron/generated/

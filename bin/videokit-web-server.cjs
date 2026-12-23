@@ -99,6 +99,7 @@ const BLOCKED_SENSITIVE_BASENAMES = new Set([
     'mcp_bridge_settings.json',
     'mcp_bridge_runtime.json',
     'vip_license.json',
+    'runtime-seal.json',
     '.videokit-cache-config.json',
     'settings.json',
     '.env',

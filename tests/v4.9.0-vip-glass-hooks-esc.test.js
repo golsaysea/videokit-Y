@@ -233,5 +233,163 @@ test('v4.9.2 non-blocking VIP signature checkbox, mandatory local+cloud videokit
     assert.ok(docTxt.includes('videokit-Y') && docTxt.includes('AI-Generated (Audio & Visuals)') && docTxt.includes('elevenlabs.io') && docTxt.includes('LGPL-3.0') && docTxt.includes('FFmpeg'), 'COPYRIGHT_AND_ATTRIBUTION.md must cover brand, AI disclosure, and third-party OSS/media licenses');
     assert.ok(String(pkg.copyright || '').includes('VideoKit-Y'), 'package.json must declare copyright');
     assert.ok((pkg.build?.extraResources || []).some(r => r.from === 'docs/COPYRIGHT_AND_ATTRIBUTION.md'), 'COPYRIGHT_AND_ATTRIBUTION.md must be packaged in extraResources');
-    assert.equal(pkg.version, '4.9.2', 'package.json version must be stable 4.9.2');
+    assert.ok(/^4\.9\.\d+$/.test(pkg.version), `package.json version must be stable 4.9.x, got ${pkg.version}`);
+});
+
+test('v4.9.3 sealed client secret auth & dual-envelope AES-256-GCM encrypted hook vault roundtrip', async () => {
+    const crypto = require('node:crypto');
+    const runtimeSeal = require(path.join(ROOT, 'electron', 'services', 'runtime-seal.js'));
+    const sealGen = require(path.join(ROOT, 'scripts', 'generate-runtime-seal.cjs'));
+    const vaultBuilder = require(path.join(ROOT, 'scripts', 'build-encrypted-hook-vault.cjs'));
+    const hookVault = require(path.join(ROOT, 'electron', 'services', 'hook-vault.js'));
+    const vip = require(path.join(ROOT, 'electron', 'services', 'vip-license.js'));
+
+    // 1. Runtime seal mask/unmask + Cloudflare client header injection
+    const testClientKey = 'TestClientSecret_2026_XYZ987654321';
+    const blob = sealGen.sealString(testClientKey);
+    assert.ok(!JSON.stringify(blob).includes(testClientKey), 'Sealed blob must not contain plaintext client key');
+    assert.equal(runtimeSeal.unsealBlob(blob), testClientKey, 'unsealBlob must recover exact client secret');
+
+    runtimeSeal.setTestClientSecretOverride(testClientKey);
+    try {
+        const autoHeaders = runtimeSeal.applyOfficialClientHeaders({ Accept: 'application/json' }, '');
+        assert.equal(autoHeaders['X-VideoKit-Client'], testClientKey);
+        assert.equal(autoHeaders['X-Hub-Token'], testClientKey);
+        assert.equal(autoHeaders['Authorization'], `Bearer ${testClientKey}`);
+
+        const customHeaders = runtimeSeal.applyOfficialClientHeaders({ Accept: 'application/json' }, 'UserCustomToken');
+        assert.equal(customHeaders['X-VideoKit-Client'], testClientKey);
+        assert.equal(customHeaders['X-Hub-Token'], 'UserCustomToken');
+        assert.equal(customHeaders['Authorization'], 'Bearer UserCustomToken');
+    } finally {
+        runtimeSeal.setTestClientSecretOverride(null);
+    }
+
+    // 2. Cloud-hub strips X-VideoKit-Client on Google hosts; workers accept X-VideoKit-Client; blocklists protect runtime-seal.json
+    const cloudHubSrc = fs.readFileSync(path.join(ROOT, 'electron', 'services', 'cloud-hub.js'), 'utf8');
+    const simpleWorkerSrc = fs.readFileSync(path.join(ROOT, 'scripts', 'cloudflare-hub-simple-worker.js'), 'utf8');
+    const fullWorkerSrc = fs.readFileSync(path.join(ROOT, 'scripts', 'cloudflare-hub-worker.js'), 'utf8');
+    const mainSrc = fs.readFileSync(path.join(ROOT, 'electron', 'main.js'), 'utf8');
+    const webSrc = fs.readFileSync(path.join(ROOT, 'bin', 'videokit-web-server.cjs'), 'utf8');
+    assert.ok(cloudHubSrc.includes("lk === 'x-videokit-client'"), 'Google hosts must never receive X-VideoKit-Client header');
+    assert.ok(simpleWorkerSrc.includes("x-videokit-client") && simpleWorkerSrc.includes('delete safeOut.client_access_token;'));
+    assert.ok(fullWorkerSrc.includes("x-videokit-client"));
+    assert.ok(mainSrc.includes("'runtime-seal.json'") && webSrc.includes("'runtime-seal.json'"));
+
+    // 3. Real dual-envelope AES-256-GCM encrypted vault build + local HTTP serve + unlock/download/sync roundtrip
+    const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'vk-vault-e2e-'));
+    const vaultDist = path.join(tmpBase, 'dist');
+    const clientCache = path.join(tmpBase, 'client-cache');
+    const vipDir = path.join(tmpBase, 'vip-data');
+    fs.mkdirSync(vaultDist, { recursive: true });
+    fs.mkdirSync(clientCache, { recursive: true });
+    fs.mkdirSync(vipDir, { recursive: true });
+
+    const testVipCode = 'UnitTest_VIP_Pass_#2026!\\"`';
+    const testVipHash = vip.computeSaltedVipHash(testVipCode);
+    const fakeMp4 = Buffer.concat([Buffer.from('00000018667479706d703432', 'hex'), crypto.randomBytes(24 * 1024)]);
+    const fakeMp4Sha = crypto.createHash('sha256').update(fakeMp4).digest('hex');
+    const fakeThumb = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(1024, 0x55)]);
+
+    const mvk = crypto.randomBytes(32);
+    const encVideo = vaultBuilder.encryptBufferContainer(vaultBuilder.MAGIC_VIDEO, mvk, fakeMp4);
+    fs.writeFileSync(path.join(vaultDist, 'hk_001_test.vkh'), encVideo);
+
+    const zlib = require('node:zlib');
+    const catalogJson = {
+        version: 1,
+        tag: 'assets-hooks-v1',
+        totalCount: 1,
+        totalBytes: fakeMp4.length,
+        seriesList: ['01_测试系列'],
+        items: [{
+            id: 'vk_vault_001_test',
+            assetName: 'hk_001_test.vkh',
+            series: '01_测试系列',
+            name: 'demo_hook_01.mp4',
+            displayName: 'demo_hook_01',
+            sizeBytes: fakeMp4.length,
+            durationSec: 3.5,
+            sha256: fakeMp4Sha,
+            thumbB64: fakeThumb.toString('base64'),
+        }],
+    };
+    const encCatalog = vaultBuilder.encryptBufferContainer(vaultBuilder.MAGIC_CATALOG, mvk, zlib.gzipSync(Buffer.from(JSON.stringify(catalogJson))));
+    fs.writeFileSync(path.join(vaultDist, 'vault-catalog.vkh'), encCatalog);
+    const headerObj = {
+        version: 1,
+        tag: 'assets-hooks-v1',
+        totalCount: 1,
+        seriesCount: 1,
+        totalBytes: fakeMp4.length,
+        catalogAsset: 'vault-catalog.vkh',
+        catalogSha256: crypto.createHash('sha256').update(encCatalog).digest('hex'),
+        slots: {
+            vip_code: vaultBuilder.wrapKeySlot(mvk, testVipCode),
+            cloudflare_vip: vaultBuilder.wrapKeySlot(mvk, `${testClientKey}:${testVipHash}`),
+        },
+    };
+    fs.writeFileSync(path.join(vaultDist, 'vault-header.json'), JSON.stringify(headerObj));
+
+    const srv = http.createServer((req, res) => {
+        const cleanName = path.basename(decodeURIComponent(req.url.split('?')[0]));
+        const fp = path.join(vaultDist, cleanName);
+        if (!fs.existsSync(fp)) { res.writeHead(404); res.end('not found'); return; }
+        res.writeHead(200, { 'Content-Type': cleanName.endsWith('.json') ? 'application/json' : 'application/octet-stream' });
+        fs.createReadStream(fp).pipe(res);
+    });
+
+    try {
+        await new Promise(resolve => srv.listen(0, '127.0.0.1', resolve));
+        const baseUrl = `http://127.0.0.1:${srv.address().port}`;
+        vip.setCustomDataDir(vipDir);
+        hookVault.clearCachedVaultKey(clientCache);
+
+        // 3a. Locked state exposes count only, zero items/filenames
+        const lockedRes = await hookVault.getVaultCatalog({ baseUrl, customCacheDir: clientCache, expectedHashOverride: testVipHash, forceRefresh: true });
+        assert.equal(lockedRes.ok, true);
+        assert.equal(lockedRes.unlocked, false);
+        assert.equal(lockedRes.totalCount, 1);
+        assert.equal(lockedRes.items.length, 0);
+
+        // 3b. Path 1: Unlock via direct VIP password -> decrypts catalog + extracts thumbnail + downloads exact MP4
+        const unlockRes = vip.unlockWithCode(testVipCode, { expectedHashOverride: testVipHash });
+        assert.equal(unlockRes.unlocked, true);
+        const cat1 = await hookVault.getVaultCatalog({ baseUrl, customCacheDir: clientCache, expectedHashOverride: testVipHash, rawVipCode: testVipCode, forceRefresh: true });
+        assert.equal(cat1.ok, true);
+        assert.equal(cat1.unlocked, true);
+        assert.equal(cat1.items.length, 1);
+        assert.equal(cat1.items[0].name, 'demo_hook_01.mp4');
+        assert.ok(fs.existsSync(cat1.items[0].thumbPath), 'Catalog hydration must extract local cover thumbnail');
+
+        const dl1 = await hookVault.downloadVaultHook('vk_vault_001_test', { baseUrl, customCacheDir: clientCache, expectedHashOverride: testVipHash, rawVipCode: testVipCode });
+        assert.equal(dl1.ok, true);
+        assert.equal(dl1.skipped, false);
+        assert.equal(crypto.createHash('sha256').update(fs.readFileSync(dl1.localPath)).digest('hex'), fakeMp4Sha, 'Decrypted MP4 must match original SHA-256 byte-for-byte');
+
+        // 3c. Path 2: Clear memory key + re-unlock using sealed cloud client secret (simulating Cloudflare VIP machine!)
+        hookVault.clearCachedVaultKey(clientCache);
+        const syncRes = await hookVault.syncVaultHooks({
+            baseUrl,
+            customCacheDir: clientCache,
+            expectedHashOverride: testVipHash,
+            cloudClientSecret: testClientKey,
+            background: false,
+        });
+        assert.equal(syncRes.ok, true);
+        assert.equal(syncRes.progress.total, 1);
+        assert.equal(syncRes.progress.skipped, 1, 'Already cached hook must be reused via breakpoint resume');
+
+        // 3d. Re-locking VIP immediately locks vault again
+        vip.lockLicense();
+        hookVault.clearCachedVaultKey(clientCache);
+        const relocked = await hookVault.getVaultCatalog({ baseUrl, customCacheDir: clientCache, expectedHashOverride: testVipHash, forceRefresh: true });
+        assert.equal(relocked.unlocked, false);
+        assert.equal(relocked.items.length, 0);
+    } finally {
+        try { srv.close(); } catch (_) {}
+        vip.setCustomDataDir('');
+        hookVault.clearCachedVaultKey(clientCache);
+        fs.rmSync(tmpBase, { recursive: true, force: true });
+    }
 });

@@ -77,22 +77,24 @@ export default {
       'Content-Type': 'application/json; charset=utf-8',
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Hub-Token',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Hub-Token, X-VideoKit-Client',
       'Cache-Control': 'no-store',
     };
     if (request.method === 'OPTIONS') {
       return new Response(null, { headers: corsHeaders });
     }
 
-    // 可选访问密码：只有在 Cloudflare 环境变量里主动设置了 HUB_TOKEN 时才会校验，默认无需任何设置
-    const requiredToken = String(env?.HUB_TOKEN || '').trim();
+    // 可选访问密码 / 官方客户端小密码：在 Cloudflare 环境变量里设置 HUB_TOKEN（或 CLIENT_APP_SECRET）或下方 HUB_CONFIG.client_access_token 后开启校验
+    // 浏览器陌生人访问会被 401 拦截，仅官方 VideoKit 客户端（自动携带 X-VideoKit-Client / X-Hub-Token）可连接！
+    const requiredToken = String(env?.HUB_TOKEN || env?.CLIENT_APP_SECRET || HUB_CONFIG.client_access_token || '').trim();
     if (requiredToken) {
       const url = new URL(request.url);
       const qToken = (url.searchParams.get('token') || '').trim();
       const hToken = (request.headers.get('x-hub-token') || '').trim();
+      const cToken = (request.headers.get('x-videokit-client') || '').trim();
       const aToken = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
-      if (qToken !== requiredToken && hToken !== requiredToken && aToken !== requiredToken) {
-        return new Response(JSON.stringify({ ok: false, error: '访问密钥 (HUB_TOKEN) 不正确或未提供' }), {
+      if (qToken !== requiredToken && hToken !== requiredToken && cToken !== requiredToken && aToken !== requiredToken) {
+        return new Response(JSON.stringify({ ok: false, error: '访问密钥 (HUB_TOKEN / 官方客户端校验码) 不正确或未提供，仅限官方 VideoKit 客户端访问' }), {
           status: 401,
           headers: corsHeaders,
         });
@@ -104,6 +106,7 @@ export default {
     const vipHash = rawVipCode ? await sha256Hex(`vk_vip_official_2026_v1:${rawVipCode}`) : '';
     const safeOut = { ...HUB_CONFIG };
     delete safeOut.vip_access_code;
+    delete safeOut.client_access_token;
     if (vipHash) safeOut.vip_access_hash = vipHash;
 
     return new Response(JSON.stringify(safeOut, null, 2), { headers: corsHeaders });

@@ -110,7 +110,7 @@ function _getSavedCloudHubPreview() {
             ? cloudHub.loadCloudHubSettings()
             : {};
         return {
-            hubUrl: String(cfg?.url || '').trim(),
+            hubUrl: String(cfg?.hub_url || cfg?.url || '').trim(),
             hasToken: Boolean(cfg?.access_token),
         };
     } catch (_) {
@@ -166,6 +166,12 @@ function unlockWithCode(rawCode, options = {}) {
         codeHash: expected,
         unlockedAt: new Date().toISOString(),
     });
+    try {
+        const hookVault = require('./hook-vault');
+        if (typeof hookVault.noteVerifiedRawVipCode === 'function') {
+            hookVault.noteVerifiedRawVipCode(rawCode);
+        }
+    } catch (_) {}
     return {
         ok: true,
         ...getLicenseStatus(options),
@@ -208,13 +214,18 @@ async function unlockWithCloudflareHub(options = {}) {
         }
     })();
 
-    const headers = {
+    let headers = {
         Accept: 'application/json',
         'User-Agent': 'VideoKit-VIP-Client/1.0',
     };
-    if (accessToken) {
-        headers['X-Hub-Token'] = accessToken;
-        headers.Authorization = `Bearer ${accessToken}`;
+    try {
+        const runtimeSeal = require('./runtime-seal');
+        headers = runtimeSeal.applyOfficialClientHeaders(headers, accessToken);
+    } catch (_) {
+        if (accessToken) {
+            headers['X-Hub-Token'] = accessToken;
+            headers.Authorization = `Bearer ${accessToken}`;
+        }
     }
 
     let payload = null;
@@ -267,13 +278,12 @@ async function unlockWithCloudflareHub(options = {}) {
         try {
             if (typeof cloudHub.saveCloudHubSettings === 'function') {
                 cloudHub.saveCloudHubSettings({
-                    url: rawUrl,
+                    hub_url: rawUrl,
                     ...(accessToken ? { access_token: accessToken } : {}),
-                    enabled: true,
                 });
             }
             if (typeof cloudHub.syncFromCloudHub === 'function') {
-                syncSummary = await cloudHub.syncFromCloudHub({ url: rawUrl, access_token: accessToken }).catch(() => null);
+                syncSummary = await cloudHub.syncFromCloudHub({ hub_url: rawUrl, access_token: accessToken }).catch(() => null);
             }
         } catch (_) {}
     }
@@ -298,9 +308,10 @@ async function tryAutoUnlockFromSavedHub(options = {}) {
         const cfg = typeof cloudHub.loadCloudHubSettings === 'function'
             ? cloudHub.loadCloudHubSettings()
             : {};
-        if (cfg?.url && /^https?:\/\//i.test(cfg.url)) {
+        const savedHubUrl = String(cfg?.hub_url || cfg?.url || '').trim();
+        if (savedHubUrl && /^https?:\/\//i.test(savedHubUrl)) {
             const res = await unlockWithCloudflareHub({
-                url: cfg.url,
+                url: savedHubUrl,
                 accessToken: cfg.access_token || '',
                 skipCloudHubSync: true,
                 ...options,
@@ -315,6 +326,12 @@ function lockLicense() {
     try {
         const p = getLicensePath();
         if (fs.existsSync(p)) fs.unlinkSync(p);
+    } catch (_) {}
+    try {
+        const hookVault = require('./hook-vault');
+        if (typeof hookVault.clearCachedVaultKey === 'function') {
+            hookVault.clearCachedVaultKey();
+        }
     } catch (_) {}
     return getLicenseStatus();
 }

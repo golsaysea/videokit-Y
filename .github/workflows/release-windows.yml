@@ -125,6 +125,10 @@ jobs:
       - name: 🏗️ 构建前端
         run: npm run build
       
+      - name: 🔐 注入官方客户端运行校验密钥
+        run: node scripts/generate-runtime-seal.cjs
+        env:
+          VIDEOKIT_CLOUD_CLIENT_KEY: ${{ secrets.VIDEOKIT_CLOUD_CLIENT_KEY }}
       - name: 📦 打包 Windows x64
         run: npx electron-builder --win --x64 --publish never
         env:
@@ -154,6 +158,7 @@ jobs:
         with:
           arch: x64
           github-token: ${{ secrets.GITHUB_TOKEN }}
+          cloud-client-key: ${{ secrets.VIDEOKIT_CLOUD_CLIENT_KEY }}
 
   build-mac-arm64:
     name: 🍎 macOS (arm64 · macos-26)
@@ -164,6 +169,7 @@ jobs:
         with:
           arch: arm64
           github-token: ${{ secrets.GITHUB_TOKEN }}
+          cloud-client-key: ${{ secrets.VIDEOKIT_CLOUD_CLIENT_KEY }}
 
   build-mac-arm64-fallback:
     name: 🍎 macOS (arm64 · macos-14 fallback)
@@ -176,6 +182,7 @@ jobs:
         with:
           arch: arm64
           github-token: ${{ secrets.GITHUB_TOKEN }}
+          cloud-client-key: ${{ secrets.VIDEOKIT_CLOUD_CLIENT_KEY }}
 
   build-linux:
     name: 🐧 Linux (x64)
@@ -216,6 +223,10 @@ jobs:
           node scripts/check-edge-tts.cjs
       - name: 🏗️ 构建前端
         run: npm run build
+      - name: 🔐 注入官方客户端运行校验密钥
+        run: node scripts/generate-runtime-seal.cjs
+        env:
+          VIDEOKIT_CLOUD_CLIENT_KEY: ${{ secrets.VIDEOKIT_CLOUD_CLIENT_KEY }}
       - name: 📦 打包 Linux x64
         run: npx electron-builder --linux --x64 --publish never
         env:

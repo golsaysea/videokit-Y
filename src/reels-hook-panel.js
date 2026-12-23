@@ -335,20 +335,184 @@
             this._activeSeries = 'all';
             this._scope = 'folder';
             this._renderingIds = new Set();
+            this._vaultDownloadingIds = new Set();
+            this._vaultState = {
+                loaded: false,
+                unlocked: false,
+                locked: true,
+                totalCount: 151,
+                cachedCount: 0,
+                seriesCount: 6,
+                items: [],
+                syncing: false,
+                progress: null,
+                error: '',
+            };
+            this._vaultPollTimer = null;
             this._lastSyncAt = 0;
             this._renderUI();
             this._bindEvents();
             this.refresh();
             this.syncCachedFromBackend();
+            this.syncVaultFromBackend();
         }
 
-        getAllHookItems() {
+        getVaultState() {
+            return { ...this._vaultState };
+        }
+
+        openVaultUnlockPrompt(defaultTab = 'code') {
+            if (typeof window.openVideoKitVipGate === 'function') {
+                window.openVideoKitVipGate({
+                    defaultTab,
+                    forcePasswordTab: defaultTab === 'code',
+                    enableSignatureOnUnlock: false,
+                    onVerified: () => {
+                        this.syncVaultFromBackend({ forceRefresh: true });
+                    },
+                });
+            } else {
+                this._setStatus('⚠️ VIP 密码验证窗口未就绪，请刷新重试', 'error');
+            }
+        }
+
+        async syncVaultFromBackend({ forceRefresh = false } = {}) {
+            if (typeof window === 'undefined' || typeof window.electronAPI?.apiCall !== 'function') return this._vaultState;
+            try {
+                const res = await _invokeHookApi('hook-library/vault-catalog', { forceRefresh });
+                if (res && typeof res === 'object') {
+                    this._vaultState = {
+                        loaded: true,
+                        unlocked: Boolean(res.unlocked),
+                        locked: !res.unlocked,
+                        needsPasswordReenter: Boolean(res.needsPasswordReenter),
+                        totalCount: Number(res.totalCount) || 151,
+                        cachedCount: Number(res.cachedCount) || 0,
+                        seriesCount: Number(res.seriesCount) || 6,
+                        totalBytes: Number(res.totalBytes) || 0,
+                        items: Array.isArray(res.items) ? res.items : [],
+                        syncing: Boolean(res.syncProgress?.running),
+                        progress: res.syncProgress || null,
+                        error: res.ok === false ? (res.reason || '') : '',
+                    };
+                    if (this._vaultState.syncing) {
+                        this._startVaultProgressPolling();
+                    }
+                    this.refresh();
+                    window.ReelsEffectDrawer?.refreshHookLibrary?.();
+                }
+            } catch (err) {
+                this._vaultState = { ...this._vaultState, loaded: true, error: err?.message || String(err) };
+                this.refresh();
+            }
+            return this._vaultState;
+        }
+
+        async downloadAndApplyVaultHook(vaultItemOrId, { autoApply = true } = {}) {
+            const id = typeof vaultItemOrId === 'string' ? vaultItemOrId : (vaultItemOrId?.id || vaultItemOrId?.assetName || '');
+            if (!id) return null;
+            if (this._vaultDownloadingIds.has(id)) return null;
+            this._vaultDownloadingIds.add(id);
+            const label = (typeof vaultItemOrId === 'object' && vaultItemOrId?.displayName) || id;
+            this._setStatus(`⏳ 正在从官方加密库下载并解密「${label}」...`, 'info');
+            this.refresh();
+            window.ReelsEffectDrawer?.refreshHookLibrary?.();
+            try {
+                const res = await _invokeHookApi('hook-library/vault-download', { id });
+                if (!res?.ok || !res.localPath) {
+                    if (res?.locked) {
+                        this.openVaultUnlockPrompt('code');
+                    }
+                    throw new Error(res?.reason || '下载解密失败');
+                }
+                await this.syncCachedFromBackend({ force: true });
+                await this.syncVaultFromBackend({ forceRefresh: false });
+                this._setStatus(`✅ 已解密缓存到本地并就绪：${label}`, 'success');
+                if (autoApply) {
+                    this.applyHookVideo(res.localPath);
+                }
+                return res.localPath;
+            } catch (err) {
+                this._setStatus(`❌ 钩子下载失败：${err?.message || err}`, 'error');
+                window.showToast?.(`钩子下载失败：${err?.message || err}`, 'error');
+                return null;
+            } finally {
+                this._vaultDownloadingIds.delete(id);
+                this.refresh();
+                window.ReelsEffectDrawer?.refreshHookLibrary?.();
+            }
+        }
+
+        _startVaultProgressPolling() {
+            if (this._vaultPollTimer) return;
+            let lastCompleted = -1;
+            this._vaultPollTimer = setInterval(async () => {
+                try {
+                    const res = await _invokeHookApi('hook-library/vault-sync-status', {});
+                    const prog = res?.progress || null;
+                    if (!prog) return;
+                    this._vaultState.progress = prog;
+                    this._vaultState.syncing = Boolean(prog.running);
+                    if (prog.completed !== lastCompleted && (prog.completed % 6 === 0 || !prog.running)) {
+                        lastCompleted = prog.completed;
+                        await this.syncCachedFromBackend({ force: true });
+                        await this.syncVaultFromBackend({ forceRefresh: false });
+                    } else {
+                        this._renderVaultBanner();
+                    }
+                    if (!prog.running) {
+                        clearInterval(this._vaultPollTimer);
+                        this._vaultPollTimer = null;
+                        this._vaultState.syncing = false;
+                        await this.syncCachedFromBackend({ force: true });
+                        await this.syncVaultFromBackend({ forceRefresh: false });
+                        const msg = prog.cancelled
+                            ? `⏹ 已暂停同步（已完成 ${prog.downloaded + prog.skipped}/${prog.total} 条，下次点击自动续传）`
+                            : `✅ 官方钩子库同步完成：新增 ${prog.downloaded} 条，复用 ${prog.skipped} 条${prog.failed ? `，失败 ${prog.failed} 条` : ''}`;
+                        this._setStatus(msg, prog.failed ? 'error' : 'success');
+                        window.showToast?.(msg, prog.failed ? 'warning' : 'success', 4500);
+                    }
+                } catch (_) {}
+            }, 750);
+        }
+
+        async startVaultBatchSync(series = '') {
+            if (!this._vaultState.unlocked) {
+                this.openVaultUnlockPrompt('code');
+                return;
+            }
+            const targetSeries = (series && series !== 'all') ? series : '';
+            this._setStatus(`⏳ 正在启动并发同步${targetSeries ? `「${targetSeries}」` : '全部官方钩子'}...`, 'info');
+            const res = await _invokeHookApi('hook-library/vault-sync', {
+                series: targetSeries,
+                concurrency: 4,
+                background: true,
+            });
+            if (!res?.ok) {
+                if (res?.locked) this.openVaultUnlockPrompt('code');
+                this._setStatus(`❌ 无法启动同步：${res?.reason || '未知错误'}`, 'error');
+                return;
+            }
+            this._vaultState.syncing = true;
+            this._vaultState.progress = res.progress || null;
+            this._renderVaultBanner();
+            this._startVaultProgressPolling();
+        }
+
+        async cancelVaultBatchSync() {
+            await _invokeHookApi('hook-library/vault-sync-cancel', {});
+            this._setStatus('⏹ 正在停止同步（已完成项已安全缓存）...', 'info');
+        }
+
+        getAllHookItems({ includeUncachedVault = true } = {}) {
             const byKey = new Map();
+            const bySeriesFile = new Map();
             const add = (it) => {
                 if (!it || !it.path) return;
                 const key = _normalizePathKey(it.path);
+                const sfKey = `${String(it.series || '').toLowerCase()}|${String(it.name || String(it.path).split(/[/\\]/).pop() || '').toLowerCase()}`;
                 if (!byKey.has(key)) {
-                    byKey.set(key, {
+                    const entry = {
                         id: it.id || `hk_${key.slice(-12)}`,
                         name: it.name || String(it.path).split(/[/\\]/).pop() || 'hook.mp4',
                         displayName: it.displayName || String(it.name || it.path).split(/[/\\]/).pop().replace(/\.[^.]+$/, ''),
@@ -357,15 +521,55 @@
                         series: it.series || '本地钩子',
                         source: it.source || 'local',
                         sizeBytes: Number(it.sizeBytes) || 0,
+                        durationSec: Number(it.durationSec) || 0,
+                        cached: true,
                         templateId: it.templateId || '',
-                    });
+                    };
+                    byKey.set(key, entry);
+                    if (!bySeriesFile.has(sfKey)) bySeriesFile.set(sfKey, entry);
                 } else if (it.thumbPath && !byKey.get(key).thumbPath) {
                     byKey.get(key).thumbPath = it.thumbPath;
                 }
             };
             for (const c of this._cachedItems) add(c);
             for (const u of this._items) add(u);
-            return Array.from(byKey.values());
+
+            const out = Array.from(byKey.values());
+            if (includeUncachedVault && this._vaultState?.unlocked && Array.isArray(this._vaultState.items)) {
+                for (const vit of this._vaultState.items) {
+                    if (!vit) continue;
+                    if (vit.cached && vit.localPath) {
+                        const existing = byKey.get(_normalizePathKey(vit.localPath));
+                        if (existing) {
+                            if (vit.thumbPath && !existing.thumbPath) existing.thumbPath = vit.thumbPath;
+                            if (vit.durationSec && !existing.durationSec) existing.durationSec = vit.durationSec;
+                            continue;
+                        }
+                    }
+                    const sfKey = `${String(vit.series || '').toLowerCase()}|${String(vit.name || '').toLowerCase()}`;
+                    if (bySeriesFile.has(sfKey)) {
+                        const hit = bySeriesFile.get(sfKey);
+                        if (vit.thumbPath && !hit.thumbPath) hit.thumbPath = vit.thumbPath;
+                        if (vit.durationSec && !hit.durationSec) hit.durationSec = vit.durationSec;
+                        continue;
+                    }
+                    out.push({
+                        id: vit.id,
+                        name: vit.name,
+                        displayName: vit.displayName || String(vit.name || '').replace(/\.[^.]+$/, ''),
+                        path: vit.localPath || '',
+                        thumbPath: vit.thumbPath || '',
+                        series: vit.series || '官方精选钩子',
+                        source: 'vault',
+                        sizeBytes: Number(vit.sizeBytes) || 0,
+                        durationSec: Number(vit.durationSec) || 0,
+                        cached: Boolean(vit.cached && vit.localPath),
+                        downloading: this._vaultDownloadingIds.has(vit.id),
+                        vaultItem: vit,
+                    });
+                }
+            }
+            return out;
         }
 
         getBuiltinTemplates({ includeLegacyTemplates = false } = {}) {
@@ -585,20 +789,43 @@
             return tasks.length;
         }
 
-        assignRandomHooksFromSeries(seriesName = null) {
+        async assignRandomHooksFromSeries(seriesName = null) {
             const targetSeries = seriesName || this._activeSeries || 'all';
-            const pool = this.getAllHookItems().filter((it) => targetSeries === 'all' || it.series === targetSeries);
-            if (!pool.length) {
-                this._setStatus('⚠️ 当前系列还没有可用的本地/已生成 MP4 钩子视频，请先导入文件夹或点击生成内置模板', 'error');
-                if (typeof window.showToast === 'function') {
-                    window.showToast('当前系列暂无可用 MP4 钩子，请先导入视频或生成内置钩子', 'warning');
-                }
-                return 0;
-            }
+            const allInSeries = this.getAllHookItems({ includeUncachedVault: true }).filter((it) => targetSeries === 'all' || it.series === targetSeries);
+            let pool = allInSeries.filter((it) => it.path);
             const scope = this._getEffectiveScope();
             const tasks = _collectHookScopeTasks(scope);
             if (!tasks.length) {
                 if (typeof window.showToast === 'function') window.showToast('请先导入视频任务', 'warning');
+                return 0;
+            }
+            if (!pool.length) {
+                const uncachedVault = allInSeries.filter((it) => it.source === 'vault' && it.vaultItem);
+                if (uncachedVault.length) {
+                    const needCount = Math.min(tasks.length, uncachedVault.length, 12);
+                    const pickedVault = uncachedVault.slice().sort(() => Math.random() - 0.5).slice(0, needCount);
+                    this._setStatus(`⏳ 正在从官方加密钩子库自动下载 ${pickedVault.length} 条钩子并随机分配...`, 'info');
+                    window.showToast?.(`⏳ 正在自动拉取 ${pickedVault.length} 条官方钩子，马上分配...`, 'info', 3500);
+                    const downloadedPaths = [];
+                    for (const v of pickedVault) {
+                        const res = await _invokeHookApi('hook-library/vault-download', { id: v.id });
+                        if (res?.ok && res.localPath) {
+                            downloadedPaths.push({ ...v, path: res.localPath, cached: true });
+                        }
+                    }
+                    await this.syncCachedFromBackend({ force: true });
+                    await this.syncVaultFromBackend({ forceRefresh: false });
+                    pool = downloadedPaths;
+                }
+            }
+            if (!pool.length) {
+                if (!this._vaultState?.unlocked) {
+                    this.openVaultUnlockPrompt('code');
+                }
+                this._setStatus('⚠️ 当前系列还没有可用的本地 MP4 钩子视频，请先输入 VIP 密码解锁官方钩子库或导入本地视频', 'error');
+                if (typeof window.showToast === 'function') {
+                    window.showToast('当前系列暂无可用 MP4 钩子，请先输入密码解锁官方钩子库或导入本地视频', 'warning');
+                }
                 return 0;
             }
             const shuffled = pool.slice();
@@ -899,6 +1126,8 @@
                         </div>
                     </div>
 
+                    <div id="rhp-vault-banner" class="rdp-card" style="padding:8px 9px;border:1px solid rgba(251,191,36,0.45);background:linear-gradient(135deg,rgba(245,158,11,0.13),rgba(14,165,233,0.10));border-radius:8px;margin-bottom:8px;"></div>
+
                     <div class="rdp-card" style="padding:8px 9px;border:1px solid var(--border-color);border-radius:8px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px;">
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
                             <span style="font-size:11px;font-weight:700;">📌 当前任务钩子</span>
@@ -1009,6 +1238,7 @@
             q('#rhp-refresh-lib-btn')?.addEventListener('click', async (e) => {
                 e.preventDefault();
                 await this.syncCachedFromBackend({ force: true });
+                await this.syncVaultFromBackend({ forceRefresh: true });
                 this._setStatus(`✅ 已刷新钩子视频库（共 ${this.getAllHookItems().length} 条可用）`, 'success');
             });
             q('#rhp-open-drawer-btn')?.addEventListener('click', (e) => {
@@ -1129,8 +1359,77 @@
             }
         }
 
+        _renderVaultBanner() {
+            const box = this.container?.querySelector('#rhp-vault-banner');
+            if (!box) return;
+            const vs = this._vaultState || {};
+            const total = Number(vs.totalCount) || 151;
+            if (!vs.unlocked) {
+                box.style.borderColor = 'rgba(251,191,36,0.50)';
+                box.style.background = 'linear-gradient(135deg,rgba(245,158,11,0.14),rgba(14,165,233,0.10))';
+                box.innerHTML = `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+                        <span style="font-size:11.5px;font-weight:800;color:#fde68a;">🔒 官方加密云端钩子库（${total} 条 1080p）</span>
+                        <span style="font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(245,158,11,0.22);color:#fef3c7;border:1px solid rgba(251,191,36,0.45);">需密码解锁</span>
+                    </div>
+                    <div style="font-size:10.5px;color:var(--text-secondary);line-height:1.45;margin-bottom:7px;">
+                        ${vs.needsPasswordReenter
+                            ? '🔑 检测到本机已验证 VIP，但尚需输入一次官方密码以激活加密钩子解密密钥。'
+                            : '其他电脑安装后无需手动传文件：输入官方 VIP 密码或连接您的 Cloudflare VIP 中控，2 秒刷出全部封面，点选即下、一键同步全套！'}
+                    </div>
+                    <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                        <button type="button" id="rhp-vault-unlock-code-btn" class="rop-btn" style="flex:1;padding:6px 8px;font-size:11px;font-weight:800;border-radius:6px;background:linear-gradient(135deg,#059669,#0284c7);color:#fff;border:1px solid rgba(110,231,183,0.65);cursor:pointer;">🔑 输入密码解锁 ${total} 条钩子</button>
+                        <button type="button" id="rhp-vault-unlock-cloud-btn" class="rop-btn" style="padding:6px 8px;font-size:10.5px;font-weight:700;border-radius:6px;background:rgba(14,165,233,0.18);color:#bae6fd;border:1px solid rgba(56,189,248,0.45);cursor:pointer;">☁️ Cloudflare 解锁</button>
+                    </div>
+                `;
+                box.querySelector('#rhp-vault-unlock-code-btn')?.addEventListener('click', () => this.openVaultUnlockPrompt('code'));
+                box.querySelector('#rhp-vault-unlock-cloud-btn')?.addEventListener('click', () => this.openVaultUnlockPrompt('cloud'));
+                return;
+            }
+
+            const cached = Number(vs.cachedCount) || 0;
+            const remaining = Math.max(0, total - cached);
+            const prog = vs.progress;
+            box.style.borderColor = 'rgba(52,211,153,0.48)';
+            box.style.background = 'linear-gradient(135deg,rgba(16,185,129,0.12),rgba(14,165,233,0.09))';
+
+            if (vs.syncing && prog) {
+                const pct = prog.total > 0 ? Math.min(100, Math.round((prog.completed / prog.total) * 100)) : 0;
+                box.innerHTML = `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;">
+                        <span style="font-size:11.5px;font-weight:800;color:#6ee7b7;">⏳ 正在同步官方钩子（${prog.completed} / ${prog.total} · ${pct}%）</span>
+                        <button type="button" id="rhp-vault-cancel-sync-btn" class="rop-btn" style="padding:2px 7px;font-size:10px;border-radius:5px;background:rgba(239,68,68,0.2);color:#fecaca;border:1px solid rgba(248,113,113,0.5);cursor:pointer;">⏹ 暂停</button>
+                    </div>
+                    <div style="height:6px;border-radius:999px;background:rgba(15,23,42,0.7);overflow:hidden;margin-bottom:5px;">
+                        <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#10b981,#38bdf8);transition:width 0.25s ease;"></div>
+                    </div>
+                    <div style="font-size:10px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">当前：${_esc(prog.currentName || '准备中...')}（新增 ${prog.downloaded} · 已有 ${prog.skipped}）</div>
+                `;
+                box.querySelector('#rhp-vault-cancel-sync-btn')?.addEventListener('click', () => this.cancelVaultBatchSync());
+                return;
+            }
+
+            box.innerHTML = `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;">
+                    <span style="font-size:11.5px;font-weight:800;color:#6ee7b7;">👑 官方云端钩子库已解锁</span>
+                    <span style="font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(16,185,129,0.2);color:#a7f3d0;border:1px solid rgba(52,211,153,0.45);">已缓存 ${cached} / ${total} 条</span>
+                </div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                    ${remaining > 0
+                        ? `<button type="button" id="rhp-vault-sync-all-btn" class="rop-btn" style="flex:1;padding:5px 7px;font-size:10.5px;font-weight:700;border-radius:6px;background:linear-gradient(135deg,#059669,#0284c7);color:#fff;border:1px solid rgba(110,231,183,0.55);cursor:pointer;">📥 一键同步全部未下载 (${remaining} 条)</button>`
+                        : `<span style="flex:1;font-size:10.5px;color:#a7f3d0;align-self:center;">✅ 全部 ${total} 条官方钩子已缓存在本机，离线秒切！</span>`}
+                    ${(remaining > 0 && this._activeSeries && this._activeSeries !== 'all')
+                        ? `<button type="button" id="rhp-vault-sync-series-btn" class="rop-btn" style="padding:5px 7px;font-size:10.5px;font-weight:700;border-radius:6px;background:rgba(14,165,233,0.18);color:#bae6fd;border:1px solid rgba(56,189,248,0.45);cursor:pointer;">📂 同步本系列</button>`
+                        : ''}
+                </div>
+            `;
+            box.querySelector('#rhp-vault-sync-all-btn')?.addEventListener('click', () => this.startVaultBatchSync(''));
+            box.querySelector('#rhp-vault-sync-series-btn')?.addEventListener('click', () => this.startVaultBatchSync(this._activeSeries));
+        }
+
         refresh() {
             if (!this.container) return;
+            this._renderVaultBanner();
             const task = _getSelectedTaskSafe();
             const activePath = _resolveEffectiveTaskHookPath(task);
             const activeNorm = _normalizePathKey(activePath);
@@ -1258,29 +1557,36 @@
                 const rows = [];
 
                 for (const it of filteredItems) {
-                    const isSel = Boolean(activeNorm && _normalizePathKey(it.path) === activeNorm);
+                    const isVaultCloudOnly = it.source === 'vault' && !it.path;
+                    const isDownloading = Boolean(it.downloading || (it.id && this._vaultDownloadingIds.has(it.id)));
+                    const isSel = Boolean(!isVaultCloudOnly && activeNorm && _normalizePathKey(it.path) === activeNorm);
                     const thumbSrc = it.thumbPath ? _toLocalMediaUrl(it.thumbPath) : '';
-                    const srcLabel = it.source === 'cloud' ? '云端钩子' : (it.source === 'rendered' ? '已缓存MP4' : '本地视频');
+                    const durTag = it.durationSec ? ` · ${it.durationSec}s` : '';
+                    const srcLabel = isVaultCloudOnly
+                        ? `👑 官方云端${durTag}`
+                        : (it.source === 'cloud' ? `云端钩子${durTag}` : (it.source === 'rendered' ? `已缓存MP4${durTag}` : `本地视频${durTag}`));
                     rows.push(`
-                        <div class="rhp-item-row" data-hook-path="${_esc(it.path)}" style="display:flex;align-items:center;justify-content:space-between;gap:7px;padding:4px 7px;border-radius:7px;border:1px solid ${isSel ? 'var(--vk-amber-border)' : 'var(--vk-neutral-pill-border)'};background:${isSel ? 'var(--vk-amber-bg)' : 'var(--vk-neutral-pill-bg)'};cursor:pointer;">
-                            <div class="rhp-item-thumb-box" data-hook-path="${_esc(it.path)}" style="width:28px;height:48px;border-radius:4px;overflow:hidden;flex-shrink:0;background:#0b1120;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.1);">
+                        <div class="rhp-item-row" data-hook-path="${_esc(it.path || '')}" data-vault-id="${_esc(isVaultCloudOnly ? it.id : '')}" style="display:flex;align-items:center;justify-content:space-between;gap:7px;padding:4px 7px;border-radius:7px;border:1px solid ${isSel ? 'var(--vk-amber-border)' : (isVaultCloudOnly ? 'rgba(56,189,248,0.34)' : 'var(--vk-neutral-pill-border)')};background:${isSel ? 'var(--vk-amber-bg)' : 'var(--vk-neutral-pill-bg)'};cursor:pointer;">
+                            <div class="rhp-item-thumb-box" data-hook-path="${_esc(it.path || '')}" style="width:28px;height:48px;border-radius:4px;overflow:hidden;flex-shrink:0;background:#0b1120;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.1);">
                                 ${thumbSrc
                                     ? `<img src="${_esc(thumbSrc)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;">`
                                     : '<span class="rhp-item-thumb-fallback" style="font-size:13px;">🎞️</span>'}
                             </div>
                             <div style="min-width:0;flex:1;">
-                                <div style="font-size:11px;font-weight:700;color:${isSel ? 'var(--vk-amber-fg)' : 'var(--text-primary)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${_esc(it.path)}">${_esc(it.displayName)}</div>
+                                <div style="font-size:11px;font-weight:700;color:${isSel ? 'var(--vk-amber-fg)' : 'var(--text-primary)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${_esc(it.path || it.displayName)}">${_esc(it.displayName)}</div>
                                 <div style="font-size:9.5px;color:var(--text-secondary);">📂 ${_esc(it.series)} · ${srcLabel}</div>
                             </div>
-                            <button type="button" class="rhp-apply-btn rop-btn" data-hook-path="${_esc(it.path)}" style="padding:3px 8px;font-size:10px;font-weight:700;border-radius:5px;background:var(--vk-emerald-bg);color:var(--vk-emerald-fg);border:1px solid var(--vk-emerald-border);cursor:pointer;white-space:nowrap;">${isSel ? '✓ 已置前' : '放片头'}</button>
-                            <button type="button" class="rhp-del-btn" data-hook-path="${_esc(it.path)}" data-hook-source="${_esc(it.source)}" style="padding:2px 5px;font-size:10px;border:none;background:var(--vk-rose-bg);color:var(--vk-rose-fg);border-radius:4px;cursor:pointer;" title="从列表移除">✕</button>
+                            ${isVaultCloudOnly
+                                ? `<button type="button" class="rhp-vault-dl-btn rop-btn" data-vault-id="${_esc(it.id)}" ${isDownloading ? 'disabled' : ''} style="padding:3px 8px;font-size:10px;font-weight:700;border-radius:5px;background:rgba(14,165,233,0.22);color:#7dd3fc;border:1px solid rgba(56,189,248,0.52);cursor:pointer;white-space:nowrap;">${isDownloading ? '⏳ 解密中' : '⚡ 秒下套用'}</button>`
+                                : `<button type="button" class="rhp-apply-btn rop-btn" data-hook-path="${_esc(it.path)}" style="padding:3px 8px;font-size:10px;font-weight:700;border-radius:5px;background:var(--vk-emerald-bg);color:var(--vk-emerald-fg);border:1px solid var(--vk-emerald-border);cursor:pointer;white-space:nowrap;">${isSel ? '✓ 已置前' : '放片头'}</button>
+                                   <button type="button" class="rhp-del-btn" data-hook-path="${_esc(it.path)}" data-hook-source="${_esc(it.source)}" style="padding:2px 5px;font-size:10px;border:none;background:var(--vk-rose-bg);color:var(--vk-rose-fg);border-radius:4px;cursor:pointer;" title="从列表移除">✕</button>`}
                         </div>
                     `);
                 }
 
                 listEl.innerHTML = rows.length
                     ? rows.join('')
-                    : '<div style="font-size:11px;color:var(--text-secondary);padding:12px 8px;text-align:center;">暂无本地钩子视频，请点击上方「📂 本地文件夹」或「☁️ 连接云端钩子库」导入</div>';
+                    : '<div style="font-size:11px;color:var(--text-secondary);padding:12px 8px;text-align:center;">暂无本地钩子视频，请点击上方「🔑 输入密码解锁 151 条钩子」或导入本地文件夹</div>';
 
                 // Lazily hydrate missing thumbnails for newly imported local hooks (capped concurrency)
                 const missingThumbBoxes = Array.from(listEl.querySelectorAll('.rhp-item-thumb-box'))
@@ -1316,6 +1622,12 @@
                 listEl.querySelectorAll('.rhp-item-row').forEach((row) => {
                     row.addEventListener('click', (e) => {
                         if (e.target.closest('.rhp-del-btn')) return;
+                        const vid = row.dataset.vaultId || '';
+                        if (vid) {
+                            const hit = (this._vaultState?.items || []).find(v => v.id === vid);
+                            this.downloadAndApplyVaultHook(hit || vid, { autoApply: true });
+                            return;
+                        }
                         this.applyHookVideo(row.dataset.hookPath || '');
                     });
                 });

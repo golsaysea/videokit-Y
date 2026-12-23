@@ -242,8 +242,8 @@
                         <div style="display:flex;align-items:center;gap:11px;">
                             <div style="width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px;background:linear-gradient(135deg,rgba(251,191,36,0.28),rgba(56,189,248,0.28));border:1px solid rgba(255,255,255,0.22);box-shadow:inset 0 1px 0 rgba(255,255,255,0.28);">👑</div>
                             <div>
-                                <div style="font-size:15.5px;font-weight:800;letter-spacing:0.2px;color:#f8fafc;">VIP 版权署名权限验证</div>
-                                <div style="font-size:11.5px;color:#94a3b8;margin-top:2px;">勾选 VIP 署名选项需验证官方密码 · 强化版权归属意识</div>
+                                <div style="font-size:15.5px;font-weight:800;letter-spacing:0.2px;color:#f8fafc;">VIP 官方权限验证（版权署名 &amp; 151条云端钩子）</div>
+                                <div style="font-size:11.5px;color:#94a3b8;margin-top:2px;">验证官方内部密码或 Cloudflare 中控 · 一键解锁 VIP 本地署名与全部官方加密钩子</div>
                             </div>
                         </div>
                         <button type="button" id="vkvip-close-btn" title="取消并返回" style="width:30px;height:30px;border-radius:9px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);color:#cbd5e1;cursor:pointer;font-size:15px;">✕</button>
@@ -278,7 +278,8 @@
                 _cachedStatus = res || { unlocked: false, mode: 'locked' };
                 _writeSavedVipSigPref(false);
                 _notifyWatermarkUIAndPreview();
-                if (typeof window.showToast === 'function') window.showToast('🔒 已退出 VIP 授权，本地导出已恢复强制署名 videokit-Y', 'info', 3600);
+                try { window._reelsState?.hookPanel?.syncVaultFromBackend?.({ forceRefresh: true }); } catch (_) {}
+                if (typeof window.showToast === 'function') window.showToast('🔒 已退出 VIP 授权，本地导出已恢复强制署名 videokit-Y，云端钩子已重新锁定', 'info', 3600);
                 closeModal(false);
             });
             overlay.querySelector('#vkvip-hub-url')?.addEventListener('input', (e) => { hubUrlDraft = e.target.value; });
@@ -302,6 +303,7 @@
                 setTimeout(() => {
                     closeModal(true);
                     if (onVerified) onVerified(res);
+                    try { window._reelsState?.hookPanel?.syncVaultFromBackend?.({ forceRefresh: true }); } catch (_) {}
                     try { window._reelsState?.hookPanel?.refresh?.(); } catch (_) {}
                 }, 420);
             };

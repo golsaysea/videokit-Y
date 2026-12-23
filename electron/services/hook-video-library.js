@@ -491,10 +491,15 @@ async function fetchCloudHookSourcesFromHub(options = {}, customCacheDir = '') {
             reqUrl = u.toString();
         } catch (_) {}
 
-        const headers = { ...CLOUD_HOOK_HTTP_HEADERS, Accept: 'application/json' };
-        if (token) {
-            headers['X-Hub-Token'] = token;
-            headers.Authorization = `Bearer ${token}`;
+        let headers = { ...CLOUD_HOOK_HTTP_HEADERS, Accept: 'application/json' };
+        try {
+            const runtimeSeal = require('./runtime-seal');
+            headers = runtimeSeal.applyOfficialClientHeaders(headers, token);
+        } catch (_) {
+            if (token) {
+                headers['X-Hub-Token'] = token;
+                headers.Authorization = `Bearer ${token}`;
+            }
         }
 
         try {
@@ -704,11 +709,23 @@ async function listCloudHookVideos(rawUrl, options = {}) {
         }
 
         // 3. Cloudflare Worker JSON / R2 XML bucket / HTML index listing
-        const headers = { ...CLOUD_HOOK_HTTP_HEADERS };
+        let headers = { ...CLOUD_HOOK_HTTP_HEADERS };
         const token = String(options.accessToken || '').trim();
-        if (token) {
-            headers['X-Hub-Token'] = token;
-            headers.Authorization = `Bearer ${token}`;
+        let isGoogleHost = false;
+        try {
+            const host = new URL(url).hostname.toLowerCase();
+            isGoogleHost = host === 'google.com' || host.endsWith('.google.com') || host.endsWith('.googleusercontent.com');
+        } catch (_) {}
+        if (!isGoogleHost) {
+            try {
+                const runtimeSeal = require('./runtime-seal');
+                headers = runtimeSeal.applyOfficialClientHeaders(headers, token);
+            } catch (_) {
+                if (token) {
+                    headers['X-Hub-Token'] = token;
+                    headers.Authorization = `Bearer ${token}`;
+                }
+            }
         }
         const resp = await axios.get(url, { headers, timeout: 15000, responseType: 'text', validateStatus: () => true });
         if (resp.status >= 400) {
@@ -986,6 +1003,7 @@ module.exports = {
     HOOK_VIDEO_EXTS,
     getHookCacheDir,
     sanitizeHookFileName,
+    buildHookEntry,
     findExistingHookThumbPath,
     ensureHookThumbnail,
     scanHookVideoFolder,

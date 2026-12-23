@@ -7,6 +7,10 @@ inputs:
   github-token:
     description: 'GitHub token passed to electron-builder'
     required: true
+  cloud-client-key:
+    description: 'Optional sealed official VideoKit client handshake key'
+    required: false
+    default: ''
 
 runs:
   using: 'composite'
@@ -29,6 +33,11 @@ runs:
         node scripts/check-batch-preview-follow.cjs
         node scripts/check-scroll-preset-duration.cjs
         npm run build
+    - name: Seal official runtime client config
+      shell: bash
+      run: node scripts/generate-runtime-seal.cjs
+      env:
+        VIDEOKIT_CLOUD_CLIENT_KEY: ${{ inputs.cloud-client-key }}
     - name: Package macOS
       shell: bash
       run: npx electron-builder --mac --${{ inputs.arch }} --publish never

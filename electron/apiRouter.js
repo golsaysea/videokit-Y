@@ -1597,6 +1597,35 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
         case 'hook-library/ensure-thumb':
             return await hookVideoLibrary.ensureHookThumbnail(data?.filePath || '');
 
+        case 'hook-library/vault-catalog': {
+            const hookVault = require('./services/hook-vault');
+            return await hookVault.getVaultCatalog({ forceRefresh: Boolean(data?.forceRefresh) });
+        }
+
+        case 'hook-library/vault-download': {
+            const hookVault = require('./services/hook-vault');
+            return await hookVault.downloadVaultHook(data?.item || data?.id || data?.assetName || '', { force: Boolean(data?.force) });
+        }
+
+        case 'hook-library/vault-sync': {
+            const hookVault = require('./services/hook-vault');
+            return await hookVault.syncVaultHooks({
+                series: data?.series || '',
+                concurrency: data?.concurrency || 4,
+                background: data?.background !== false,
+            });
+        }
+
+        case 'hook-library/vault-sync-status': {
+            const hookVault = require('./services/hook-vault');
+            return { ok: true, progress: hookVault.getVaultSyncProgress() };
+        }
+
+        case 'hook-library/vault-sync-cancel': {
+            const hookVault = require('./services/hook-vault');
+            return { ok: true, progress: hookVault.cancelVaultSync() };
+        }
+
         case 'royalty-audio/audition':
             return await royaltyAudioService.auditionTrack(data || {});
 

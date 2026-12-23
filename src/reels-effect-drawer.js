@@ -1018,6 +1018,8 @@
 
             if (this._mode === 'hook') {
                 const { localItems, unrenderedTpls, seriesList } = this._getHookEntries();
+                const hp = window._reelsState?.hookPanel;
+                const vs = hp?.getVaultState?.() || { unlocked: false, totalCount: 151, cachedCount: 0 };
                 const seriesCounts = { all: localItems.length + unrenderedTpls.length };
                 for (const it of localItems) {
                     const s = it.series || '本地钩子';
@@ -1031,8 +1033,15 @@
                     this._hookSeries = 'all';
                 }
 
+                const vaultBtnHtml = !vs.unlocked
+                    ? `<button type="button" id="red-hook-vault-unlock-btn" class="red-mini-btn" style="background:linear-gradient(135deg,#059669,#0284c7);color:#fff;border-color:rgba(110,231,183,0.65);font-weight:700;" title="输入官方 VIP 密码解锁全部 ${vs.totalCount || 151} 条官方加密云端钩子视频">🔑 解锁${vs.totalCount || 151}条官方钩子</button>`
+                    : (vs.cachedCount < vs.totalCount
+                        ? `<button type="button" id="red-hook-vault-sync-btn" class="red-mini-btn" style="background:rgba(16,185,129,0.22);color:#6ee7b7;border-color:rgba(52,211,153,0.5);font-weight:700;" title="一键同步全部未下载的官方钩子到本地缓存">📥 同步官方库(${vs.cachedCount}/${vs.totalCount})</button>`
+                        : '');
+
                 toolbar.innerHTML = `
                     <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                        ${vaultBtnHtml}
                         <button type="button" id="red-hook-cloud-btn" class="red-mini-btn red-mini-accent" title="连接谷歌网盘文件夹、Cloudflare 中控或 R2 链接，按需下载云端钩子视频">☁️ 云端钩子</button>
                         <button type="button" id="red-hook-import-files-btn" class="red-mini-btn" title="导入本地钩子视频文件 (MP4/MOV)">📁 视频</button>
                         <button type="button" id="red-hook-import-folder-btn" class="red-mini-btn" title="扫描本地文件夹，按子文件夹自动分组为不同钩子系列">📂 系列</button>
@@ -1040,6 +1049,12 @@
                     </div>
                     <button type="button" id="red-hook-clear-btn" class="red-mini-btn red-mini-danger" title="移除当前作用范围任务的开场拼接钩子">🗑️ 移除</button>
                 `;
+                toolbar.querySelector('#red-hook-vault-unlock-btn')?.addEventListener('click', () => {
+                    window._reelsState?.hookPanel?.openVaultUnlockPrompt?.('code');
+                });
+                toolbar.querySelector('#red-hook-vault-sync-btn')?.addEventListener('click', () => {
+                    window._reelsState?.hookPanel?.startVaultBatchSync?.(this._hookSeries === 'all' ? '' : this._hookSeries);
+                });
                 toolbar.querySelector('#red-hook-cloud-btn')?.addEventListener('click', () => {
                     window._reelsState?.hookPanel?.openCloudHookModal?.();
                 });
@@ -1705,12 +1720,17 @@
                         if (!tokens.every(tok => hay.includes(tok))) continue;
                     }
                     shownCount++;
-                    const normKey = String(it.path || '').trim().replace(/\\/g, '/').toLowerCase();
+                    const isVaultCloudOnly = it.source === 'vault' && !it.path;
+                    const normKey = isVaultCloudOnly
+                        ? `vault:${it.id}`
+                        : String(it.path || '').trim().replace(/\\/g, '/').toLowerCase();
                     const card = document.createElement('button');
                     card.type = 'button';
-                    card.className = `red-card red-card-hook${activeId === normKey ? ' is-active' : ''}`;
+                    card.className = `red-card red-card-hook${!isVaultCloudOnly && activeId === normKey ? ' is-active' : ''}`;
                     card.dataset.itemId = normKey;
-                    card.title = `${it.displayName} [${it.series}]（悬停播放预览，点击直接拼在当前素材开头）`;
+                    card.title = isVaultCloudOnly
+                        ? `${it.displayName} [${it.series}]（官方加密云端钩子，点击 1 秒下载解密并套用到开头）`
+                        : `${it.displayName} [${it.series}]（悬停播放预览，点击直接拼在当前素材开头）`;
 
                     const thumbWrap = document.createElement('div');
                     thumbWrap.className = 'red-thumb-wrap red-thumb-916 red-hook-video-wrap';
@@ -1722,7 +1742,7 @@
                     posterImg.decoding = 'async';
                     posterImg.addEventListener('error', () => {
                         posterImg.style.display = 'none';
-                        if (!it._thumbRetried) {
+                        if (!isVaultCloudOnly && !it._thumbRetried) {
                             it._thumbRetried = true;
                             it._thumbRequested = false;
                             enqueueThumbExtract(it, posterImg);
@@ -1734,13 +1754,15 @@
                         posterImg.src = toMediaUrl(it.thumbPath);
                     } else {
                         posterImg.style.display = 'none';
-                        enqueueThumbExtract(it, posterImg);
+                        if (!isVaultCloudOnly) enqueueThumbExtract(it, posterImg);
                     }
                     thumbWrap.appendChild(posterImg);
 
                     const badge = document.createElement('span');
                     badge.className = 'red-card-badge red-badge-hook';
-                    badge.textContent = it.source === 'cloud' ? '🎬 精选钩子' : '📁 本地钩子';
+                    badge.textContent = isVaultCloudOnly
+                        ? (it.downloading ? '⏳ 解密中' : `⚡ 秒下${it.durationSec ? ` ${it.durationSec}s` : ''}`)
+                        : (it.source === 'cloud' ? '🎬 精选钩子' : '📁 本地钩子');
                     thumbWrap.appendChild(badge);
 
                     const seriesTag = document.createElement('span');
@@ -1755,45 +1777,51 @@
                     card.appendChild(thumbWrap);
                     card.appendChild(title);
 
-                    // Zero-lag lazy hover preview: keep crisp poster underneath until real video frames are ready
+                    // Zero-lag lazy hover preview (only for locally cached videos)
                     let hoverVid = null;
-                    card.addEventListener('mouseenter', () => {
-                        try {
-                            if (!hoverVid) {
-                                hoverVid = document.createElement('video');
-                                hoverVid.className = 'red-hook-video';
-                                hoverVid.muted = true;
-                                hoverVid.loop = true;
-                                hoverVid.playsInline = true;
-                                hoverVid.preload = 'auto';
-                                const reveal = () => {
-                                    if (hoverVid && hoverVid.videoWidth > 0) {
-                                        hoverVid.classList.add('is-ready');
-                                    }
-                                };
-                                hoverVid.addEventListener('loadeddata', reveal, { once: true });
-                                hoverVid.addEventListener('playing', reveal, { once: true });
-                                hoverVid.src = toMediaUrl(it.path);
-                                thumbWrap.insertBefore(hoverVid, badge);
-                            }
-                            hoverVid.currentTime = 0;
-                            hoverVid.play()?.catch?.(() => {});
-                        } catch (_) {}
-                    });
-                    card.addEventListener('mouseleave', () => {
-                        try {
-                            if (hoverVid) {
-                                hoverVid.pause();
-                                hoverVid.removeAttribute('src');
-                                hoverVid.load();
-                                hoverVid.remove();
-                                hoverVid = null;
-                            }
-                        } catch (_) {}
-                    });
+                    if (!isVaultCloudOnly) {
+                        card.addEventListener('mouseenter', () => {
+                            try {
+                                if (!hoverVid) {
+                                    hoverVid = document.createElement('video');
+                                    hoverVid.className = 'red-hook-video';
+                                    hoverVid.muted = true;
+                                    hoverVid.loop = true;
+                                    hoverVid.playsInline = true;
+                                    hoverVid.preload = 'auto';
+                                    const reveal = () => {
+                                        if (hoverVid && hoverVid.videoWidth > 0) {
+                                            hoverVid.classList.add('is-ready');
+                                        }
+                                    };
+                                    hoverVid.addEventListener('loadeddata', reveal, { once: true });
+                                    hoverVid.addEventListener('playing', reveal, { once: true });
+                                    hoverVid.src = toMediaUrl(it.path);
+                                    thumbWrap.insertBefore(hoverVid, badge);
+                                }
+                                hoverVid.currentTime = 0;
+                                hoverVid.play()?.catch?.(() => {});
+                            } catch (_) {}
+                        });
+                        card.addEventListener('mouseleave', () => {
+                            try {
+                                if (hoverVid) {
+                                    hoverVid.pause();
+                                    hoverVid.removeAttribute('src');
+                                    hoverVid.load();
+                                    hoverVid.remove();
+                                    hoverVid = null;
+                                }
+                            } catch (_) {}
+                        });
+                    }
                     card.addEventListener('click', (e) => {
                         e.preventDefault();
                         const hp = window._reelsState?.hookPanel;
+                        if (isVaultCloudOnly) {
+                            hp?.downloadAndApplyVaultHook?.(it.vaultItem || it.id, { autoApply: true });
+                            return;
+                        }
                         if (hp && typeof hp.applyHookVideo === 'function') {
                             hp.applyHookVideo(it.path);
                             if (window._reelsInspectorActiveTab !== 'hook' && typeof window.reelsInspectorSwitch === 'function') {
@@ -1803,6 +1831,23 @@
                         }
                     });
                     frag.appendChild(card);
+                }
+                if (shownCount === 0) {
+                    const hp = window._reelsState?.hookPanel;
+                    const vs = hp?.getVaultState?.() || {};
+                    if (!vs.unlocked) {
+                        const lockCard = document.createElement('div');
+                        lockCard.style.cssText = 'grid-column:1 / -1;padding:22px 14px;border-radius:12px;border:1px solid rgba(251,191,36,0.45);background:linear-gradient(145deg,rgba(245,158,11,0.14),rgba(14,165,233,0.12));text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;';
+                        lockCard.innerHTML = `
+                            <div style="font-size:28px;">🔐</div>
+                            <div style="font-size:13.5px;font-weight:800;color:#fde68a;">官方云端加密钩子库（${vs.totalCount || 151} 条 1080p 精选）</div>
+                            <div style="font-size:11.5px;color:#cbd5e1;line-height:1.55;max-width:300px;">输入官方 VIP 密码（或连接您的 Cloudflare VIP 中控），即可立即解锁全部 ${vs.totalCount || 151} 条钩子视频封面预览、点选秒下与一键同步。</div>
+                            <button type="button" id="red-vault-grid-unlock-btn" style="padding:8px 16px;border-radius:8px;border:1px solid rgba(110,231,183,0.65);background:linear-gradient(135deg,#059669,#0284c7);color:#fff;font-size:12px;font-weight:800;cursor:pointer;">🔑 输入密码解锁全部钩子</button>
+                        `;
+                        lockCard.querySelector('#red-vault-grid-unlock-btn')?.addEventListener('click', () => hp?.openVaultUnlockPrompt?.('code'));
+                        frag.appendChild(lockCard);
+                        shownCount = 1;
+                    }
                 }
                 grid.appendChild(frag);
                 pumpThumbQueue();

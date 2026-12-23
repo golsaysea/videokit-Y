@@ -1400,16 +1400,22 @@ function buildHubRequestUrl(hubUrl, token = '') {
 }
 
 function buildHubHeaders(token = '') {
-    const headers = {
+    const base = {
         'Accept': 'application/json',
-        'User-Agent': 'VideoKit-CloudHub/4.7.10',
+        'User-Agent': 'VideoKit-CloudHub/4.9.3',
     };
     const cleanToken = String(token || '').trim();
+    try {
+        const runtimeSeal = require('./runtime-seal');
+        if (typeof runtimeSeal.applyOfficialClientHeaders === 'function') {
+            return runtimeSeal.applyOfficialClientHeaders(base, cleanToken);
+        }
+    } catch (_) {}
     if (cleanToken) {
-        headers['X-Hub-Token'] = cleanToken;
-        headers['Authorization'] = `Bearer ${cleanToken}`;
+        base['X-Hub-Token'] = cleanToken;
+        base['Authorization'] = `Bearer ${cleanToken}`;
     }
-    return headers;
+    return base;
 }
 
 async function _readResponseBuffer(res) {
@@ -1433,7 +1439,7 @@ function _sanitizeHeadersForUrl(targetUrl, customHeaders = {}) {
         if (v == null) continue;
         const lk = k.toLowerCase();
         if (isGoogleHost) {
-            if (lk === 'authorization' || lk === 'x-hub-token') continue;
+            if (lk === 'authorization' || lk === 'x-hub-token' || lk === 'x-videokit-client') continue;
             if (lk === 'accept' && String(v).toLowerCase().includes('application/json')) continue;
         }
         out[k] = v;
