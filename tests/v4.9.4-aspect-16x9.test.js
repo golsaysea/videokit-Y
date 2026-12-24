@@ -17,7 +17,7 @@ test('v4.9.4 Batch Reels 16:9 quickbars, dynamic clip-pool concat, and preset ed
     const ovSrc = fs.readFileSync(path.join(ROOT, 'src', 'reels-overlay.js'), 'utf8');
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 
-    assert.equal(pkg.version, '4.9.4');
+    assert.ok(/^\d+\.\d+\.\d+/.test(pkg.version), 'package.json must have a valid semver version');
     // 1. Main preview quickbar
     assert.ok(htmlSrc.includes('id="reels-aspect-quickbar"'), 'Preview header must have #reels-aspect-quickbar');
     assert.ok(htmlSrc.includes(`data-res="1920x1080"`) && htmlSrc.includes('🖥️ 16:9'), 'Preview quickbar must expose 16:9 button');

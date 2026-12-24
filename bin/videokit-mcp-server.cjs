@@ -30,6 +30,7 @@ if (require.main === module) {
 
 const settingsService = require('../electron/services/settings');
 const sharedProfile = require('../electron/services/sharedProfile');
+const cloudMediaEngine = require('../electron/services/cloud-media-engine');
 
 // Ensure standalone userData & temp paths are configured outside Electron
 const defaultUserDataDir = process.env.VIDEOKIT_DATA_DIR
@@ -415,6 +416,36 @@ const MCP_TOOLS = [
         inputSchema: {
             type: 'object',
             properties: {},
+        },
+    },
+    {
+        name: 'videokit_import_cloud_materials',
+        description: '导入 Google Drive 文件夹/单文件链接、Cloudflare R2/直链或 TXT/CSV/JSON 链接清单到 VideoKit 云端素材索引（零本地下载、不占硬盘）。可选直接按文件名/顺序/随机匹配写入到指定工程（工程 JSON 仅保存轻量 gdrive:// 云端引用，支持联网预览与导出时边下边渲染）。',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                url: { type: 'string', description: '单个 Google Drive 文件夹/文件链接或直链' },
+                urls: { type: 'array', items: { type: 'string' }, description: '批量云端链接数组' },
+                text: { type: 'string', description: '多行链接文本、CSV 或 JSON 清单内容' },
+                filePath: { type: 'string', description: '本地 .txt / .csv / .json 链接清单文件路径' },
+                category: { type: 'string', description: '归类标签/系列名（默认：云端素材）' },
+                matchLiveProjectId: { type: 'string', description: '可选：立即把导入的云端链接分配给指定的本地工程 ID（不下载文件）' },
+                targetField: { type: 'string', enum: ['bgPath', 'audioPath', 'bgmPath', 'hookPath', 'bgClipPool'], description: '写入任务的字段（默认 bgPath）' },
+                mode: { type: 'string', enum: ['by-name', 'sequential', 'random'], description: '匹配方式：by-name(按文件名)、sequential(按顺序)、random(随机)' },
+            },
+        },
+    },
+    {
+        name: 'videokit_list_cloud_materials',
+        description: '查询 VideoKit 已索引的云端谷歌/直链素材目录与本地 LRU 临时缓存统计，返回每个素材的轻量 canonicalRef（gdrive://... 或直链）以便直接用于零占用云端批量工程。',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                query: { type: 'string', description: '文件名/分类搜索关键词' },
+                mediaKind: { type: 'string', enum: ['all', 'video', 'audio', 'image', 'subtitle'], description: '按媒体类型筛选' },
+                category: { type: 'string', description: '按分类筛选' },
+                limit: { type: 'number', description: '最大返回条数（默认 100）' },
+            },
         },
     },
 ];
@@ -963,8 +994,99 @@ async function executeMcpTool(name, args = {}) {
                     cacheDir: hooksInfo?.cacheDir || '',
                     seriesList: Array.from(new Set((hooksInfo?.items || []).map(i => i.series).filter(Boolean))),
                 },
+                cloudMaterials: cloudMediaEngine.listCloudMaterials({}).total,
                 pendingHandoffCount: (handoff?.items || []).length,
                 recentProjects: (handoff?.items || []).slice(0, 8).map(p => ({ id: p.id, name: p.name, updatedAt: p.updatedAt })),
+            };
+        }
+
+        case 'videokit_import_cloud_materials': {
+            const importRes = await cloudMediaEngine.importCloudMaterials({
+                url: args.url,
+                urls: args.urls,
+                text: args.text,
+                filePath: args.filePath,
+                category: args.category || '云端素材',
+            }, {
+                allowLoopback: Boolean(process.env.VIDEOKIT_ALLOW_LOOPBACK_CLOUD_MEDIA === '1'),
+            });
+            let matchResult = null;
+            if (args.matchLiveProjectId && importRes.importedItems.length > 0) {
+                const proj = templateService.getLiveProject(String(args.matchLiveProjectId));
+                if (!proj || !proj.projectData) {
+                    throw new Error(`未找到工程 ID: ${args.matchLiveProjectId}`);
+                }
+                const tabs = Array.isArray(proj.projectData.tabs) && proj.projectData.tabs.length > 0
+                    ? proj.projectData.tabs
+                    : [{ name: 'default', tasks: Array.isArray(proj.projectData.tasks) ? proj.projectData.tasks : [] }];
+                let totalMatched = 0;
+                for (const tab of tabs) {
+                    if (!Array.isArray(tab.tasks)) continue;
+                    const r = cloudMediaEngine.matchCloudMaterialsToTasks(tab.tasks, importRes.importedItems, {
+                        targetField: args.targetField || 'bgPath',
+                        mode: args.mode || 'by-name',
+                        fallbackSequential: true,
+                    });
+                    totalMatched += r.matchedCount || 0;
+                }
+                if (Array.isArray(proj.projectData.tasks) && tabs.length === 1) {
+                    proj.projectData.tasks = tabs[0].tasks;
+                }
+                templateService.saveLiveProject({
+                    id: proj.id,
+                    name: proj.name,
+                    description: proj.description,
+                    thumbnail: proj.thumbnail,
+                    tags: proj.tags,
+                    projectData: proj.projectData,
+                });
+                matchResult = { liveProjectId: proj.id, totalMatched, targetField: args.targetField || 'bgPath', mode: args.mode || 'by-name' };
+            }
+            return {
+                ok: importRes.ok,
+                addedCount: importRes.addedCount,
+                updatedCount: importRes.updatedCount,
+                folderScannedCount: importRes.folderScannedCount,
+                catalogTotal: importRes.total,
+                sampleItems: importRes.importedItems.slice(0, 25).map(i => ({
+                    name: i.name,
+                    category: i.category,
+                    mediaKind: i.mediaKind,
+                    canonicalRef: i.canonicalRef,
+                })),
+                matchResult,
+                errors: importRes.errors,
+            };
+        }
+
+        case 'videokit_list_cloud_materials': {
+            const listed = cloudMediaEngine.listCloudMaterials({
+                query: args.query || '',
+                mediaKind: args.mediaKind || 'all',
+                category: args.category || '',
+            });
+            const limit = Math.max(1, Math.min(500, Number(args.limit) || 100));
+            return {
+                ok: true,
+                total: listed.total,
+                filteredCount: listed.filteredCount,
+                categories: listed.categories,
+                items: listed.items.slice(0, limit).map(i => ({
+                    id: i.id,
+                    name: i.name,
+                    category: i.category,
+                    mediaKind: i.mediaKind,
+                    canonicalRef: i.canonicalRef,
+                    sourceUrl: i.sourceUrl,
+                    cached: i.cached,
+                })),
+                cacheStats: {
+                    dir: listed.cacheStats.dir,
+                    fileCount: listed.cacheStats.fileCount,
+                    totalMB: Number((listed.cacheStats.totalBytes / (1024 * 1024)).toFixed(2)),
+                    maxGB: Number((listed.cacheStats.maxCacheBytes / (1024 * 1024 * 1024)).toFixed(2)),
+                    autoCleanAfterExport: listed.cacheStats.autoCleanAfterExport,
+                },
             };
         }
 

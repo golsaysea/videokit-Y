@@ -425,6 +425,15 @@ function parseArgs(argv) {
         title: null,
         date: null,
         downloadAll: false,
+        input: null,
+        category: null,
+        target: null,
+        mode: null,
+        matchProject: null,
+        outProject: null,
+        keepCloudCache: false,
+        cleanCloudCache: true,
+        prefetchAhead: 2,
         version: false,
         help: false,
     };
@@ -517,6 +526,16 @@ function parseArgs(argv) {
         }
         if (token === '--download-all') {
             args.downloadAll = true;
+            continue;
+        }
+        if (token === '--keep-cloud-cache') {
+            args.keepCloudCache = true;
+            args.cleanCloudCache = false;
+            continue;
+        }
+        if (token === '--clean-cloud-cache') {
+            args.cleanCloudCache = true;
+            args.keepCloudCache = false;
             continue;
         }
 
@@ -711,6 +730,34 @@ function parseArgs(argv) {
             args.date = readValue('--date');
         } else if (token.startsWith('--date=')) {
             args.date = token.slice('--date='.length);
+        } else if (token === '--input' || token === '-i') {
+            args.input = readValue(token);
+        } else if (token.startsWith('--input=')) {
+            args.input = token.slice('--input='.length);
+        } else if (token === '--category') {
+            args.category = readValue('--category');
+        } else if (token.startsWith('--category=')) {
+            args.category = token.slice('--category='.length);
+        } else if (token === '--target') {
+            args.target = readValue('--target');
+        } else if (token.startsWith('--target=')) {
+            args.target = token.slice('--target='.length);
+        } else if (token === '--mode') {
+            args.mode = readValue('--mode');
+        } else if (token.startsWith('--mode=')) {
+            args.mode = token.slice('--mode='.length);
+        } else if (token === '--match-project') {
+            args.matchProject = readValue('--match-project');
+        } else if (token.startsWith('--match-project=')) {
+            args.matchProject = token.slice('--match-project='.length);
+        } else if (token === '--out-project') {
+            args.outProject = readValue('--out-project');
+        } else if (token.startsWith('--out-project=')) {
+            args.outProject = token.slice('--out-project='.length);
+        } else if (token === '--prefetch-ahead') {
+            args.prefetchAhead = Math.max(0, Math.min(5, parseInt(readValue('--prefetch-ahead'), 10) || 0));
+        } else if (token.startsWith('--prefetch-ahead=')) {
+            args.prefetchAhead = Math.max(0, Math.min(5, parseInt(token.slice('--prefetch-ahead='.length), 10) || 0));
         } else if (token.startsWith('-')) {
             throw new CLIError('INVALID_ARGS', `Unknown option: ${token}`, EXIT_CODES.VALIDATION_ERROR);
         } else {
@@ -2595,7 +2642,70 @@ async function applyHookToRenderedOutput(plan, outputPath, tempDir) {
     return false;
 }
 
+async function materializeCliTaskFileIfCloud(taskFilePath, cliArgs = {}) {
+    const noop = { effectiveTaskFilePath: taskFilePath, materializedPaths: [], cleanup: () => {} };
+    if (!taskFilePath || !fs.existsSync(taskFilePath)) return noop;
+    let rawTask;
+    try {
+        rawTask = JSON.parse(fs.readFileSync(taskFilePath, 'utf-8').replace(/^\uFEFF/, ''));
+    } catch (_) {
+        return noop;
+    }
+    const cloudMediaEngine = require('../electron/services/cloud-media-engine');
+    const refs = cloudMediaEngine.collectTaskCloudMediaRefs(rawTask, {
+        allowLoopback: Boolean(process.env.VIDEOKIT_ALLOW_LOOPBACK_CLOUD_MEDIA === '1'),
+    });
+    if (refs.length === 0) return noop;
+
+    if (!cliArgs.quiet) {
+        logStderr(`[CloudMedia] Downloading ${refs.length} cloud asset(s) on-demand for ${path.basename(taskFilePath)}...`);
+    }
+    const mat = await cloudMediaEngine.materializeTaskCloudMedia(rawTask, {
+        pin: true,
+        allowLoopback: Boolean(process.env.VIDEOKIT_ALLOW_LOOPBACK_CLOUD_MEDIA === '1'),
+    });
+    if (!mat.ok && mat.errors?.length) {
+        cloudMediaEngine.releaseCloudMediaCacheFiles(mat.materializedPaths, { unpin: true, force: false });
+        throw new CLIError(
+            'CLOUD_MEDIA_FAILED',
+            `Cloud asset download failed: ${mat.errors.map(e => `${e.field}: ${e.reason}`).join('; ')}`,
+            EXIT_CODES.RESOURCE_NOT_FOUND,
+            rawTask.id || path.basename(taskFilePath, path.extname(taskFilePath))
+        );
+    }
+
+    const tmpTaskPath = path.join(
+        os.tmpdir(),
+        `vk-cloud-task-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.json`
+    );
+    fs.writeFileSync(tmpTaskPath, JSON.stringify(mat.task, null, 2), 'utf-8');
+    const shouldAutoClean = cliArgs.cleanCloudCache !== false && !cliArgs.keepCloudCache && !cliArgs._deferCloudRelease;
+    return {
+        effectiveTaskFilePath: tmpTaskPath,
+        materializedPaths: mat.materializedPaths || [],
+        cleanup: () => {
+            try { if (fs.existsSync(tmpTaskPath)) fs.unlinkSync(tmpTaskPath); } catch (_) {}
+            if (mat.materializedPaths?.length) {
+                if (shouldAutoClean) {
+                    cloudMediaEngine.releaseCloudMediaCacheFiles(mat.materializedPaths, { unpin: true });
+                } else {
+                    for (const p of mat.materializedPaths) cloudMediaEngine.unpinCloudMediaCachePath(p);
+                }
+            }
+        },
+    };
+}
+
 async function renderReelsTask(taskFilePath, cliArgs = {}, isBatch = false) {
+    const cloudMat = await materializeCliTaskFileIfCloud(taskFilePath, cliArgs);
+    try {
+        return await _renderReelsTaskResolved(cloudMat.effectiveTaskFilePath, cliArgs, isBatch, cloudMat.materializedPaths);
+    } finally {
+        cloudMat.cleanup();
+    }
+}
+
+async function _renderReelsTaskResolved(taskFilePath, cliArgs = {}, isBatch = false, cloudMaterializedPaths = []) {
     const plan = validateTaskFile(taskFilePath, cliArgs);
     const { taskId, width, height, targetDuration, outputPath, binaries, fontInfo, engine, engineReason } = plan;
 
@@ -3054,6 +3164,55 @@ async function runBatchReels(batchInput, cliArgs = {}) {
     let aborted = false;
     let nextIdx = 0;
     const concurrency = Math.max(1, Math.min(cliArgs.jobs || 1, taskFiles.length));
+    const cloudMediaEngine = require('../electron/services/cloud-media-engine');
+    const allowLoopback = Boolean(process.env.VIDEOKIT_ALLOW_LOOPBACK_CLOUD_MEDIA === '1');
+    const prefetchAhead = Number.isFinite(Number(cliArgs.prefetchAhead)) ? Math.max(0, Number(cliArgs.prefetchAhead)) : 2;
+    const prefetchedTaskIndices = new Set();
+
+    // Count how many batch tasks share each cloud cache key so auto-cleanup only deletes
+    // a temporary cloud file after the LAST task referencing it has finished rendering!
+    const batchParsedTasks = taskFiles.map(tf => {
+        try { return JSON.parse(fs.readFileSync(tf, 'utf-8').replace(/^\uFEFF/, '')); } catch (_) { return null; }
+    });
+    const remainingCloudKeyUses = new Map();
+    for (const tObj of batchParsedTasks) {
+        if (!tObj) continue;
+        const perTaskKeys = new Set(cloudMediaEngine.collectTaskCloudMediaRefs(tObj, { allowLoopback }).map(r => r.parsed.cacheKey));
+        for (const k of perTaskKeys) remainingCloudKeyUses.set(k, (remainingCloudKeyUses.get(k) || 0) + 1);
+    }
+
+    const triggerCloudPrefetch = (fromIdx) => {
+        if (prefetchAhead <= 0) return;
+        const slice = [];
+        for (let k = fromIdx; k < Math.min(taskFiles.length, fromIdx + prefetchAhead); k++) {
+            if (prefetchedTaskIndices.has(k)) continue;
+            prefetchedTaskIndices.add(k);
+            if (batchParsedTasks[k]) slice.push(batchParsedTasks[k]);
+        }
+        if (slice.length > 0) {
+            cloudMediaEngine.prefetchTasksCloudMedia(slice, { concurrency: 2, allowLoopback }).catch(() => {});
+        }
+    };
+
+    const releaseBatchTaskCloudRefs = (taskObj) => {
+        if (!taskObj || cliArgs.keepCloudCache || cliArgs.cleanCloudCache === false) return;
+        const refs = cloudMediaEngine.collectTaskCloudMediaRefs(taskObj, { allowLoopback });
+        const seen = new Set();
+        const releasable = [];
+        for (const r of refs) {
+            if (seen.has(r.parsed.cacheKey)) continue;
+            seen.add(r.parsed.cacheKey);
+            const left = (remainingCloudKeyUses.get(r.parsed.cacheKey) || 1) - 1;
+            remainingCloudKeyUses.set(r.parsed.cacheKey, Math.max(0, left));
+            if (left <= 0) {
+                const hit = cloudMediaEngine.findCachedCloudMedia(r.parsed);
+                if (hit && !hit.fromPermanentLibrary) releasable.push(hit.localPath);
+            }
+        }
+        if (releasable.length > 0) {
+            cloudMediaEngine.releaseCloudMediaCacheFiles(releasable, { unpin: false });
+        }
+    };
 
     async function worker() {
         while (!aborted) {
@@ -3061,10 +3220,12 @@ async function runBatchReels(batchInput, cliArgs = {}) {
             if (idx >= taskFiles.length) break;
             const taskFile = taskFiles[idx];
             const fallbackId = path.basename(taskFile, path.extname(taskFile));
+            // Download next N tasks' cloud assets concurrently WHILE rendering current task!
+            triggerCloudPrefetch(idx + 1);
             try {
                 const res = await renderReelsTask(
                     taskFile,
-                    { ...cliArgs, outputDir: outDir, output: null },
+                    { ...cliArgs, outputDir: outDir, output: null, _deferCloudRelease: true },
                     true
                 );
                 succeeded++;
@@ -3102,6 +3263,8 @@ async function runBatchReels(batchInput, cliArgs = {}) {
                     aborted = true;
                     break;
                 }
+            } finally {
+                releaseBatchTaskCloudRefs(batchParsedTasks[idx]);
             }
         }
     }
@@ -3772,6 +3935,76 @@ async function runCli(argv = process.argv.slice(2)) {
                 downloadAll: Boolean(args.downloadAll),
             });
             emitStdoutJson(pullResult);
+            return EXIT_CODES.OK;
+        }
+
+        if (args.subcommand === 'cloud-manifest') {
+            const cloudMediaEngine = require('../electron/services/cloud-media-engine');
+            const inputSrc = args.input || args.url;
+            if (!inputSrc) {
+                throw new CLIError('INVALID_ARGS', 'cloud-manifest requires --input <links.txt|csv|json|drive-folder-url> or --url <url>', EXIT_CODES.VALIDATION_ERROR);
+            }
+            const allowLoopback = Boolean(process.env.VIDEOKIT_ALLOW_LOOPBACK_CLOUD_MEDIA === '1');
+            const importRes = await cloudMediaEngine.importCloudMaterials(inputSrc, {
+                defaultCategory: args.category || '云端素材',
+                allowLoopback,
+            });
+            const outManifestPath = args.out || args.output || '';
+            if (outManifestPath) {
+                const absOut = path.resolve(outManifestPath);
+                fs.mkdirSync(path.dirname(absOut), { recursive: true });
+                fs.writeFileSync(absOut, JSON.stringify({
+                    version: 1,
+                    generatedAt: new Date().toISOString(),
+                    total: importRes.importedItems.length,
+                    items: importRes.importedItems,
+                }, null, 2), 'utf-8');
+            }
+            let matchSummary = null;
+            if (args.matchProject) {
+                const absProj = path.resolve(args.matchProject);
+                if (!fs.existsSync(absProj)) {
+                    throw new CLIError('FILE_NOT_FOUND', `Project JSON not found: ${absProj}`, EXIT_CODES.RESOURCE_NOT_FOUND);
+                }
+                const projData = JSON.parse(fs.readFileSync(absProj, 'utf-8').replace(/^\uFEFF/, ''));
+                const taskLists = [];
+                if (Array.isArray(projData.tabs) && projData.tabs.length > 0) {
+                    for (const tab of projData.tabs) {
+                        if (Array.isArray(tab.tasks)) taskLists.push(tab.tasks);
+                    }
+                } else if (Array.isArray(projData.tasks)) {
+                    taskLists.push(projData.tasks);
+                }
+                let matchedTotal = 0;
+                for (const tList of taskLists) {
+                    const m = cloudMediaEngine.matchCloudMaterialsToTasks(tList, importRes.importedItems, {
+                        targetField: args.target || 'bgPath',
+                        mode: args.mode || 'by-name',
+                        fallbackSequential: true,
+                    });
+                    matchedTotal += m.matchedCount || 0;
+                }
+                const outProjPath = path.resolve(args.outProject || absProj);
+                fs.mkdirSync(path.dirname(outProjPath), { recursive: true });
+                fs.writeFileSync(outProjPath, JSON.stringify(projData, null, 2), 'utf-8');
+                matchSummary = {
+                    projectOut: outProjPath,
+                    targetField: args.target || 'bgPath',
+                    mode: args.mode || 'by-name',
+                    matchedTasks: matchedTotal,
+                };
+            }
+            emitStdoutJson({
+                status: 'ok',
+                added: importRes.addedCount,
+                updated: importRes.updatedCount,
+                folders_scanned: importRes.folderScannedCount,
+                imported_count: importRes.importedItems.length,
+                catalog_total: importRes.total,
+                manifest_out: outManifestPath ? path.resolve(outManifestPath) : null,
+                match: matchSummary,
+                errors: importRes.errors,
+            });
             return EXIT_CODES.OK;
         }
 

@@ -37,6 +37,7 @@ const templateService = require('./services/templates');
 const autoEditService = require('./services/autoEdit');
 const cloudHubService = require('./services/cloud-hub');
 const cloudAssetLibrary = require('./services/cloud-asset-library');
+const cloudMediaEngine = require('./services/cloud-media-engine');
 const hookVideoLibrary = require('./services/hook-video-library');
 const royaltyAudioService = require('./services/royaltyAudio');
 const aiDirectorService = require('./services/ai-director');
@@ -1556,6 +1557,48 @@ async function routeAPI(endpoint, data, progressSender = null, sender = null) {
 
         case 'cloud-assets/cache-dir':
             return { ok: true, dir: cloudAssetLibrary.getCloudAssetCacheDir() };
+
+        case 'cloud-media/list':
+            return cloudMediaEngine.listCloudMaterials(data || {});
+
+        case 'cloud-media/import':
+            return await cloudMediaEngine.importCloudMaterials(data || {});
+
+        case 'cloud-media/remove':
+            return cloudMediaEngine.removeCloudMaterials(data || {});
+
+        case 'cloud-media/cache-stats':
+            return cloudMediaEngine.getCloudMediaCacheStats();
+
+        case 'cloud-media/settings-get':
+            return { ok: true, settings: cloudMediaEngine.getCloudMediaSettings() };
+
+        case 'cloud-media/settings-save':
+            return { ok: true, settings: cloudMediaEngine.saveCloudMediaSettings(data || {}) };
+
+        case 'cloud-media/prune-cache':
+            return cloudMediaEngine.pruneCloudMediaCache(data || {});
+
+        case 'cloud-media/release-files':
+            return cloudMediaEngine.releaseCloudMediaCacheFiles(data?.paths || [], data || {});
+
+        case 'cloud-media/ensure-cached':
+            return await cloudMediaEngine.ensureCloudMediaCached(data?.ref || data?.url || '', data || {});
+
+        case 'cloud-media/materialize-task':
+            return await cloudMediaEngine.materializeTaskCloudMedia(data?.task, data || {});
+
+        case 'cloud-media/prefetch-tasks':
+            return await cloudMediaEngine.prefetchTasksCloudMedia(data?.tasks || [], data || {});
+
+        case 'cloud-media/match-tasks': {
+            const listRes = cloudMediaEngine.listCloudMaterials({
+                mediaKind: data?.mediaKind || '',
+                category: data?.category || '',
+                query: data?.query || '',
+            });
+            return cloudMediaEngine.matchCloudMaterialsToTasks(data?.tasks || [], listRes.items || [], data || {});
+        }
 
         case 'hook-library/info':
             return hookVideoLibrary.listCachedHookVideos();

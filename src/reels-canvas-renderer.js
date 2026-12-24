@@ -9575,12 +9575,13 @@ class ReelsCanvasRenderer {
     }
 
     /**
-     * 物理限幅统一光学大辉光渲染（防止多词叠加 + lighter 线性相加导致画面过曝死白）
+     * 经典透亮光学大辉光渲染（还原饱满明亮的圣光/聚光光照感，同时防止多词叠加硬切过曝死白）
      * 原理：
-     * 1. 所有已朗读词的辉光发射点先汇入同一张离屏缓冲，使用自限幅 screen 融合并按词数做能量归一化
-     *    (1 / N^0.55) + 大半径柔化衰减，避免 6~12 个词的 650px 光斑线性叠加出 600%+ 死白曝光；
-     * 2. 合成到主视频画布时，对默认 lighter/linear-dodge 启用电影级高光滚降（screen 主辉光 +
-     *    微弱 soft-light 暖色渗透），暗部通透明亮、亮部自然柔和绝不裁剪过曝。
+     * 1. 所有已朗读词的辉光发射点先汇入同一张离屏缓冲，使用自限幅 screen 融合并做轻柔词数平衡
+     *    (1 / N^0.24)，确保单字与整句都保持明亮饱满的广域彩色泛光，不会随词数增加线性炸穿；
+     * 2. 默认 `lighter`（线性减淡·强光）采用「全强度 screen 提亮 + 限幅 unified lighter 曝光冲光
+     *    + soft-light 色彩饱满度锁定」三段光学合成，还原经典太阳圣光/舞台聚光的透亮光芒；
+     *    切换到 `screen`（屏幕·柔和）时则使用单层高光安全柔和滤色。
      */
     _renderAmbientGlowUnified(ctx, s, orbs, videoW, videoH) {
         if (!Array.isArray(orbs) || orbs.length === 0) return;
@@ -9589,42 +9590,59 @@ class ReelsCanvasRenderer {
         const baseRadius = Math.max(60, Math.min(900, rawRadius));
         const configuredOpacity = Math.max(0.05, Math.min(1.0, Number(s.ambient_glow_opacity ?? 0.55)));
         const blendOperation = getAmbientGlowCompositeOperation(s);
+        const isRadiantClassic = blendOperation === 'lighter';
 
         const [rVal, gVal, bVal] = this._parseColor(ambColor);
-        const coreR = Math.round(rVal + (255 - rVal) * 0.24);
-        const coreG = Math.round(gVal + (255 - gVal) * 0.24);
-        const coreB = Math.round(bVal + (255 - bVal) * 0.24);
+        const coreLift = isRadiantClassic ? 0.22 : 0.16;
+        const coreR = Math.round(rVal + (255 - rVal) * coreLift);
+        const coreG = Math.round(gVal + (255 - gVal) * coreLift);
+        const coreB = Math.round(bVal + (255 - bVal) * coreLift);
 
         const orbCount = orbs.length;
-        // 多词重叠能量归一化 + 大半径高光保护（避免 400~800px 大半径铺满全屏发白）
-        const countAtten = 1 / Math.pow(orbCount, 0.56);
-        const radiusTaper = baseRadius > 280
-            ? Math.max(0.62, 1 - (baseRadius - 280) / 1350)
-            : 1.0;
+        // 轻柔多词平衡：既保证单词/少词饱满明亮，也避免 8~12 词叠成死白硬块
+        const countAtten = isRadiantClassic
+            ? 1 / Math.pow(orbCount, 0.24)
+            : 1 / Math.pow(orbCount, 0.42);
+        const radiusTaper = isRadiantClassic
+            ? (baseRadius > 750 ? Math.max(0.90, 1 - (baseRadius - 750) / 1800) : 1.0)
+            : (baseRadius > 360 ? Math.max(0.76, 1 - (baseRadius - 360) / 1600) : 1.0);
 
         const paintOrbsToTarget = (targetCtx, compositeOp, strengthScale) => {
             targetCtx.save();
             targetCtx.globalCompositeOperation = compositeOp;
-            const outerR = baseRadius * 1.18;
-            const coreRpx = baseRadius * 0.42;
+            const outerR = baseRadius * (isRadiantClassic ? 1.24 : 1.18);
+            const coreRpx = baseRadius * (isRadiantClassic ? 0.58 : 0.46);
             for (const orb of orbs) {
                 const orbBase = Math.max(0, Math.min(1, orb.alpha)) * configuredOpacity * countAtten * radiusTaper * strengthScale;
                 if (orbBase <= 0.002) continue;
 
-                // 广域彩色氛围光晕（高色相保真，杜绝发白洗色）
+                // 广域彩色氛围光晕（高色相保真 + 饱满明度平台，还原强圣光/舞台聚光光照感）
                 const outerGrad = targetCtx.createRadialGradient(orb.x, orb.y, 0, orb.x, orb.y, outerR);
-                outerGrad.addColorStop(0, `rgba(${rVal}, ${gVal}, ${bVal}, ${Math.min(0.62, orbBase * 0.60).toFixed(3)})`);
-                outerGrad.addColorStop(0.28, `rgba(${rVal}, ${gVal}, ${bVal}, ${Math.min(0.38, orbBase * 0.34).toFixed(3)})`);
-                outerGrad.addColorStop(0.62, `rgba(${rVal}, ${gVal}, ${bVal}, ${Math.min(0.14, orbBase * 0.11).toFixed(3)})`);
-                outerGrad.addColorStop(1, `rgba(${rVal}, ${gVal}, ${bVal}, 0)`);
+                if (isRadiantClassic) {
+                    outerGrad.addColorStop(0, `rgba(${rVal}, ${gVal}, ${bVal}, ${Math.min(0.96, orbBase * 1.18).toFixed(3)})`);
+                    outerGrad.addColorStop(0.36, `rgba(${rVal}, ${gVal}, ${bVal}, ${Math.min(0.84, orbBase * 0.88).toFixed(3)})`);
+                    outerGrad.addColorStop(0.68, `rgba(${rVal}, ${gVal}, ${bVal}, ${Math.min(0.42, orbBase * 0.38).toFixed(3)})`);
+                    outerGrad.addColorStop(1, `rgba(${rVal}, ${gVal}, ${bVal}, 0)`);
+                } else {
+                    outerGrad.addColorStop(0, `rgba(${rVal}, ${gVal}, ${bVal}, ${Math.min(0.78, orbBase * 0.82).toFixed(3)})`);
+                    outerGrad.addColorStop(0.32, `rgba(${rVal}, ${gVal}, ${bVal}, ${Math.min(0.50, orbBase * 0.50).toFixed(3)})`);
+                    outerGrad.addColorStop(0.65, `rgba(${rVal}, ${gVal}, ${bVal}, ${Math.min(0.20, orbBase * 0.18).toFixed(3)})`);
+                    outerGrad.addColorStop(1, `rgba(${rVal}, ${gVal}, ${bVal}, 0)`);
+                }
                 targetCtx.fillStyle = outerGrad;
                 targetCtx.fillRect(orb.x - outerR, orb.y - outerR, outerR * 2, outerR * 2);
 
-                // 贴近文字的柔美光学内核（低峰值高光滚降，不烧穿底图）
+                // 中心日光/圣光高光核（明亮通透且保留暖金/冷蓝色温，绝不发灰变脏）
                 const innerGrad = targetCtx.createRadialGradient(orb.x, orb.y, 0, orb.x, orb.y, coreRpx);
-                innerGrad.addColorStop(0, `rgba(${coreR}, ${coreG}, ${coreB}, ${Math.min(0.30, orbBase * 0.28).toFixed(3)})`);
-                innerGrad.addColorStop(0.50, `rgba(${rVal}, ${gVal}, ${bVal}, ${Math.min(0.12, orbBase * 0.10).toFixed(3)})`);
-                innerGrad.addColorStop(1, `rgba(${rVal}, ${gVal}, ${bVal}, 0)`);
+                if (isRadiantClassic) {
+                    innerGrad.addColorStop(0, `rgba(${coreR}, ${coreG}, ${coreB}, ${Math.min(0.88, orbBase * 0.92).toFixed(3)})`);
+                    innerGrad.addColorStop(0.48, `rgba(${coreR}, ${coreG}, ${coreB}, ${Math.min(0.50, orbBase * 0.46).toFixed(3)})`);
+                    innerGrad.addColorStop(1, `rgba(${rVal}, ${gVal}, ${bVal}, 0)`);
+                } else {
+                    innerGrad.addColorStop(0, `rgba(${coreR}, ${coreG}, ${coreB}, ${Math.min(0.45, orbBase * 0.42).toFixed(3)})`);
+                    innerGrad.addColorStop(0.50, `rgba(${rVal}, ${gVal}, ${bVal}, ${Math.min(0.20, orbBase * 0.18).toFixed(3)})`);
+                    innerGrad.addColorStop(1, `rgba(${rVal}, ${gVal}, ${bVal}, 0)`);
+                }
                 targetCtx.fillStyle = innerGrad;
                 targetCtx.fillRect(orb.x - coreRpx, orb.y - coreRpx, coreRpx * 2, coreRpx * 2);
             }
@@ -9642,32 +9660,41 @@ class ReelsCanvasRenderer {
 
         if (canUseOffscreen) {
             layerCtx.clearRect(0, 0, videoW, videoH);
-            // 离屏缓冲使用 screen 自限幅累积，无论多少个词重叠都绝不会线性溢出超过 1.0
+            // 离屏缓冲使用 screen 自限幅累积，无论多少个词重叠都不会线性溢出成死白硬块
             paintOrbsToTarget(layerCtx, 'screen', 1.0);
 
             ctx.save();
-            if (blendOperation === 'lighter') {
-                // 电影级高光安全滤色：暗部如 linear-dodge 般通透明亮，亮部平滑滚降绝不过曝死白
+            if (isRadiantClassic) {
+                // Pass 1：主透亮光层（screen 提亮暗部与中间调，完整还原宽广光晕）
                 ctx.globalCompositeOperation = 'screen';
-                ctx.globalAlpha = Math.min(0.86, 0.36 + configuredOpacity * 0.50);
+                ctx.globalAlpha = Math.min(1.0, 0.62 + configuredOpacity * 0.48);
                 ctx.drawImage(layer, 0, 0, videoW, videoH);
 
-                // 轻柔色彩渗透层，增强氛围饱和度且不抬爆高光
+                // Pass 2：经典线性减淡曝光冲光（限幅保留饱和色温，亮堂通透且中心呈阳光暖黄而非死白）
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.globalAlpha = Math.min(0.28, configuredOpacity * 0.30);
+                ctx.drawImage(layer, 0, 0, videoW, videoH);
+
+                // Pass 3：色彩饱和度锁定层，保证黄金/天蓝等氛围色鲜活浓郁不发灰
                 ctx.globalCompositeOperation = 'soft-light';
-                ctx.globalAlpha = Math.min(0.24, configuredOpacity * 0.24);
+                ctx.globalAlpha = Math.min(0.32, configuredOpacity * 0.32);
+                ctx.drawImage(layer, 0, 0, videoW, videoH);
+            } else if (blendOperation === 'screen') {
+                ctx.globalCompositeOperation = 'screen';
+                ctx.globalAlpha = Math.min(0.92, 0.44 + configuredOpacity * 0.52);
                 ctx.drawImage(layer, 0, 0, videoW, videoH);
             } else {
                 ctx.globalCompositeOperation = blendOperation;
-                ctx.globalAlpha = Math.min(0.88, 0.32 + configuredOpacity * 0.56);
+                ctx.globalAlpha = Math.min(0.96, 0.44 + configuredOpacity * 0.56);
                 ctx.drawImage(layer, 0, 0, videoW, videoH);
             }
             ctx.restore();
             return;
         }
 
-        // 无离屏画布环境回退：同样采用高光安全 screen 与词数归一化
+        // 无离屏画布环境回退：保持饱满光感并避免 N× 线性过曝
         const safeOp = blendOperation === 'lighter' ? 'screen' : blendOperation;
-        paintOrbsToTarget(ctx, safeOp, 0.85);
+        paintOrbsToTarget(ctx, safeOp, isRadiantClassic ? 1.0 : 0.88);
     }
 
     dispose() {
@@ -12094,15 +12121,15 @@ class ReelsCanvasRenderer {
                     const glowColor = s.holy_glow_color || '#FFFFCC';
                     const clampedRadius = Math.max(1, Math.min(90, Number(holyGlowRadius) || 10));
                     const steps = Math.max(3, Math.min(12, Math.round(clampedRadius)));
-                    const energyBudget = Math.min(0.68, 0.34 + Math.min(1, clampedRadius / 36) * 0.24) * holyGlowAlpha;
+                    const energyBudget = Math.min(0.92, 0.52 + Math.min(1, clampedRadius / 30) * 0.32) * holyGlowAlpha;
                     ctx.globalCompositeOperation = 'screen';
                     ctx.strokeStyle = glowColor;
                     ctx.lineJoin = 'round';
                     for (let si = steps; si >= 1; si--) {
                         const frac = si / steps; // 1.0 = outer edge, 1/steps = inner halo
                         const ringR = clampedRadius * frac;
-                        const weight = Math.exp(-2.2 * frac * frac);
-                        const perStepAlpha = Math.min(0.22, (energyBudget * weight) / Math.max(1, steps * 0.42));
+                        const weight = Math.exp(-2.0 * frac * frac);
+                        const perStepAlpha = Math.min(0.24, (energyBudget * weight) / Math.max(1, steps * 0.36));
                         if (perStepAlpha <= 0.003) continue;
                         ctx.globalAlpha = globalAlpha * wordOpacity * perStepAlpha;
                         ctx.lineWidth = ringR * 2;

@@ -4988,6 +4988,9 @@
                 <button class="btn btn-secondary" id="reels-cloud-hub-btn"
                   style="font-size:11px;padding:4px 8px;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-weight:600;border:none;display:inline-flex;align-items:center;gap:4px;"
                   onclick="typeof window.openCloudHubDialog === 'function' ? window.openCloudHubDialog() : alert('云端中控模块加载中...')" title="云端中控中心：Cloudflare API Key 池同步 + Google Drive 每日日期贴/长文案分类管理（按需缓存 · 仅打开单标签 · 独立云端预设库）"><span>☁️ 云端中控 · 日期贴</span><span id="reels-cloud-mgr-update-badge" style="display:none;padding:0 5px;min-width:16px;height:16px;line-height:16px;text-align:center;border-radius:999px;background:#ef4444;color:#fff;font-size:10px;font-weight:800;box-shadow:0 0 8px rgba(239,68,68,0.9);">0</span></button>
+                <button class="btn btn-secondary" id="reels-cloud-media-direct-btn"
+                  style="font-size:11px;padding:4px 8px;background:linear-gradient(135deg,#06b6d4,#0284c7);color:#fff;font-weight:600;border:none;display:inline-flex;align-items:center;gap:4px;"
+                  onclick="typeof window.openCloudMediaDirectModal === 'function' ? window.openCloudMediaDirectModal() : alert('云端素材直连模块加载中...')" title="云端素材直连：导入 Google Drive 文件夹/链接清单/R2直链（0本地占位）→ 联网流式预览 → 导出边下边渲染并自动清理临时缓存">☁️ 云端素材直连</button>
                 <button class="btn btn-secondary" id="reels-project-manager-btn"
                   style="font-size:11px;padding:4px 8px;background:rgba(139,92,246,0.22);color:#ddd6fe;font-weight:600;border:1px solid rgba(167,139,250,0.45);"
                   onclick="typeof window.openBatchProjectManager === 'function' ? window.openBatchProjectManager() : alert('工程管理模块加载中...')" title="当前标签显隐管理：勾选哪些已载入标签在前台打开，不用的留在后台保存">📑 当前标签</button>
@@ -7270,8 +7273,8 @@
                         </div>
                         <div style="display: flex; align-items: center; gap: 6px; margin-left: auto;">
                           <label style="font-size: 12px;">叠加:</label>
-                          <select id="reels-ambient-glow-blend-mode" class="select" style="width:78px; height: 26px; padding: 2px 4px; font-size: 11px;" onchange="reelsUpdatePreview()" title="环境光与背景的混合方式">
-                            <option value="lighter" selected>线性减淡</option><option value="screen">屏幕</option><option value="soft-light">柔光</option><option value="overlay">叠加</option><option value="source-over">正常</option>
+                          <select id="reels-ambient-glow-blend-mode" class="select" style="width:94px; height: 26px; padding: 2px 4px; font-size: 11px;" onchange="reelsUpdatePreview()" title="环境光与背景的混合方式（线性减淡=经典亮堂圣光，屏幕=柔和防爆）">
+                            <option value="lighter" selected>线性减淡(亮光)</option><option value="screen">屏幕(柔和)</option><option value="soft-light">柔光</option><option value="overlay">叠加</option><option value="source-over">正常</option>
                           </select>
                         </div>
                       </div>
@@ -9617,7 +9620,7 @@
           <div class="form-section">
             <h3 class="section-title">关于与版权声明</h3>
             <div class="about-info">
-              <p><strong>VideoKit-Y</strong> <span id="app-version-display">v4.9.4</span></p>
+              <p><strong>VideoKit-Y</strong> <span id="app-version-display">v4.9.5</span></p>
               <p>视频工具包-批量：音频生成 · Reels 批量制作 · AI 制片协同 · 多媒体转换</p>
               <p style="margin-top: 4px; font-size: 12px; color: var(--text-secondary);">© 2025–2026 VideoKit-Y (TimCode). All Rights Reserved.</p>
               <div style="margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">

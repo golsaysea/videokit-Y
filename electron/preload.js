@@ -125,6 +125,22 @@ try {
 } catch (error) { console.error('[Recovery] Failed:', error); }
 
 const { pathToFileURL, fileURLToPath } = require('url');
+const cloudMediaEngine = require('./services/cloud-media-engine');
+
+function _shouldRouteHttpThroughCloudMedia(rawUrl) {
+    if (!/^https?:\/\//i.test(rawUrl)) return false;
+    // Keep Google Drive thumbnails direct so card grids load instantaneously without touching cache
+    if (/^https?:\/\/lh\d+\.googleusercontent\.com\//i.test(rawUrl)) return false;
+    if (cloudMediaEngine.extractDriveFileIdFromUrl(rawUrl)) return true;
+    try {
+        const u = new URL(rawUrl);
+        const ext = path.extname(u.pathname || '').toLowerCase();
+        if (cloudMediaEngine.ALL_ALLOWED_EXTS.has(ext) && cloudMediaEngine.isSafeRemoteMediaUrl(rawUrl)) {
+            return true;
+        }
+    } catch (_) {}
+    return false;
+}
 
 function resolveAssetUrl(fileName) {
     if (!fileName) return '';
@@ -148,7 +164,18 @@ function resolveAssetUrl(fileName) {
 
 function toFileUrl(filePath) {
     if (!filePath || typeof filePath !== 'string') return '';
-    if (/^(https?|data|blob):/i.test(filePath)) return filePath;
+    const trimmed = filePath.trim();
+    if (!trimmed) return '';
+    if (/^(data|blob|cloud-media):/i.test(trimmed)) return trimmed;
+    if (/^gdrive:\/\//i.test(trimmed)) {
+        return cloudMediaEngine.toCloudStreamUrl(trimmed) || trimmed;
+    }
+    if (/^https?:/i.test(trimmed)) {
+        if (_shouldRouteHttpThroughCloudMedia(trimmed)) {
+            return cloudMediaEngine.toCloudStreamUrl(trimmed) || trimmed;
+        }
+        return trimmed;
+    }
     try {
         let nativePath = filePath;
         let suffix = '';
@@ -192,7 +219,7 @@ function localMediaUrlToPath(value) {
 function fileExists(filePath) {
     if (!filePath || typeof filePath !== 'string') return false;
     let p = filePath.trim();
-    if (!p || /^blob:|^data:|^https?:/i.test(p)) return true;
+    if (!p || /^blob:|^data:|^https?:|^gdrive:|^cloud-media:/i.test(p)) return true;
     p = localMediaUrlToPath(p);
     try {
         const resolved = sharedProfile.resolveSharedProfileFilePath(path.resolve(p));

@@ -716,9 +716,17 @@ try {
             stream: true,
             corsEnabled: true,
         },
+    }, {
+        scheme: 'cloud-media',
+        privileges: {
+            secure: true,
+            supportFetchAPI: true,
+            stream: true,
+            corsEnabled: true,
+        },
     }]);
 } catch (e) {
-    console.warn('[Protocol] local-media privilege registration skipped:', e.message);
+    console.warn('[Protocol] local-media/cloud-media privilege registration skipped:', e.message);
 }
 
 // Portable profile lives beside the executable.
@@ -778,19 +786,31 @@ if (process.argv.includes('--headless-wysiwyg-worker')) {
 
             setupFFmpegPath();
             registerLocalMediaProtocol();
+            registerCloudMediaProtocol();
             registerAPIHandlers(ipcMain);
 
             ipcMain.handle('check-files-exist', async (_ev, filePaths = []) => {
+                const cloudMediaEngine = require('./services/cloud-media-engine');
                 const results = {};
                 for (const p of filePaths) {
-                    try { results[p] = fs.existsSync(p); } catch (_) { results[p] = false; }
+                    try {
+                        results[p] = cloudMediaEngine.isCloudMediaRef(p) ? true : fs.existsSync(p);
+                    } catch (_) { results[p] = false; }
                 }
                 return results;
             });
             ipcMain.handle('search-files-recursive', async () => ({}));
-            ipcMain.handle('get-media-duration', async (_ev, filePath) => ffmpegService.getDuration(filePath));
-            ipcMain.handle('get-media-duration-detail', async (_ev, filePath) => ffmpegService.getDurationDetailed(filePath));
+            const _resolveWorkerCloudPath = async (rawP) => {
+                if (!rawP || typeof rawP !== 'string') return rawP;
+                const cloudMediaEngine = require('./services/cloud-media-engine');
+                if (!cloudMediaEngine.isCloudMediaRef(rawP)) return rawP;
+                const res = await cloudMediaEngine.ensureCloudMediaCached(rawP);
+                return (res?.ok && res.localPath) ? res.localPath : rawP;
+            };
+            ipcMain.handle('get-media-duration', async (_ev, filePath) => ffmpegService.getDuration(await _resolveWorkerCloudPath(filePath)));
+            ipcMain.handle('get-media-duration-detail', async (_ev, filePath) => ffmpegService.getDurationDetailed(await _resolveWorkerCloudPath(filePath)));
             ipcMain.handle('read-file-buffer', async (_ev, filePath) => {
+                filePath = await _resolveWorkerCloudPath(filePath);
                 if (!filePath || !fs.existsSync(filePath)) throw new Error(`文件不存在: ${filePath}`);
                 const settingsService = require('./services/settings');
                 const ffmpeg = ffmpegService.resolveCommand('ffmpeg');
@@ -2088,6 +2108,66 @@ function registerLocalMediaProtocol() {
     });
 }
 
+function registerCloudMediaProtocol() {
+    protocol.handle('cloud-media', async (request) => {
+        const corsBase = {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'GET, OPTIONS, HEAD',
+            'Access-Control-Allow-Headers': '*',
+            'Accept-Ranges': 'bytes',
+        };
+        if (request.method === 'OPTIONS') {
+            return new Response(null, { status: 204, headers: corsBase });
+        }
+        try {
+            const cloudMediaEngine = require('./services/cloud-media-engine');
+            const localMediaStream = require('./services/local-media-stream');
+            const parsed = cloudMediaEngine.parseCloudMediaRef(request.url);
+            if (!parsed) {
+                return new Response('Invalid or forbidden cloud media URL', { status: 403, headers: corsBase });
+            }
+            const ensured = await cloudMediaEngine.ensureCloudMediaCached(parsed);
+            if (!ensured?.ok || !ensured.localPath) {
+                return new Response(ensured?.reason || 'Cloud media fetch failed', { status: 502, headers: corsBase });
+            }
+            const resolved = ensured.localPath;
+            const ext = path.extname(resolved).toLowerCase();
+            const stat = await localMediaStream.statMediaFileAsync(resolved);
+            if (!stat.exists || !stat.isFile) {
+                return new Response('Cloud media cache missing', { status: 404, headers: corsBase });
+            }
+            const size = stat.size;
+            const baseHeaders = {
+                ...corsBase,
+                'Content-Type': cloudMediaEngine.EXT_TO_MIME[ext] || 'application/octet-stream',
+                'Cache-Control': 'private, max-age=3600',
+                'ETag': localMediaStream.buildWeakEtag(stat),
+            };
+            const rangeResult = localMediaStream.resolveMediaByteRange(request.headers.get('range'), size, { ext });
+            if (!rangeResult.ok) {
+                return new Response(null, {
+                    status: 416,
+                    headers: { ...baseHeaders, 'Content-Range': `bytes */${size}` },
+                });
+            }
+            const { status, start, end, contentLength } = rangeResult;
+            const headers = { ...baseHeaders, 'Content-Length': String(contentLength) };
+            if (status === 206) headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
+            if (request.method === 'HEAD') return new Response(null, { status, headers });
+            const webStream = localMediaStream.createSafeFileWebStream(resolved, {
+                start,
+                end,
+                contentLength,
+                signal: request.signal,
+            });
+            return new Response(webStream, { status, headers });
+        } catch (err) {
+            console.error('[cloud-media] Error:', err?.message || err, 'URL:', request.url);
+            return new Response('Cloud media stream error: ' + (err?.message || err), { status: 500, headers: corsBase });
+        }
+    });
+}
+
 // 应用启动
 app.whenReady().then(async () => {
     if(!_workspaceInstanceOwner)return;
@@ -2099,6 +2179,7 @@ app.whenReady().then(async () => {
     updateSplashProgress(18, '正在启动核心服务...');
 
     registerLocalMediaProtocol();
+    registerCloudMediaProtocol();
 
     // 仅允许受信任的应用窗口申请麦克风等媒体权限，用于 AI Agent 语音直接输入
     try {
@@ -2432,11 +2513,14 @@ app.whenReady().then(async () => {
         return obj;
     });
 
-    // IPC: 批量检查文件是否存在
+    // IPC: 批量检查文件是否存在（云端素材链接视为在线可用，导出前按需拉取）
     handleTrusted('check-files-exist', async (event, filePaths) => {
+        const cloudMediaEngine = require('./services/cloud-media-engine');
         const results = {};
         for (const p of filePaths) {
-            try { results[p] = fs.existsSync(p); } catch (_) { results[p] = false; }
+            try {
+                results[p] = cloudMediaEngine.isCloudMediaRef(p) ? true : fs.existsSync(p);
+            } catch (_) { results[p] = false; }
         }
         return results;
     });
@@ -3101,16 +3185,28 @@ app.whenReady().then(async () => {
         return packageReelsProject(payload);
     });
 
-    // IPC: 获取媒体时长
+    const _resolveMainIpcCloudPath = async (rawPath) => {
+        if (!rawPath || typeof rawPath !== 'string') return rawPath;
+        const cloudMediaEngine = require('./services/cloud-media-engine');
+        if (!cloudMediaEngine.isCloudMediaRef(rawPath)) return rawPath;
+        const ensured = await cloudMediaEngine.ensureCloudMediaCached(rawPath);
+        if (ensured?.ok && ensured.localPath) return ensured.localPath;
+        throw new Error(ensured?.reason || `云端素材加载失败: ${rawPath}`);
+    };
+
+    // IPC: 获取媒体时长（自动支持 gdrive:// / cloud-media:// / 云端直链按需缓存读取）
     handleTrusted('get-media-duration', async (event, filePath) => {
-        return ffmpegService.getDuration(filePath);
+        const resolved = await _resolveMainIpcCloudPath(filePath);
+        return ffmpegService.getDuration(resolved);
     });
     handleTrusted('get-media-duration-detail', async (event, filePath) => {
-        return ffmpegService.getDurationDetailed(filePath);
+        const resolved = await _resolveMainIpcCloudPath(filePath);
+        return ffmpegService.getDurationDetailed(resolved);
     });
     handleTrusted('prepare-compatible-video-preview', async (event, filePath) => {
+        const resolved = await _resolveMainIpcCloudPath(filePath);
         const videoCompatProxy = require('./services/video-compat-proxy');
-        return videoCompatProxy.prepareCompatibleVideoPreview(filePath, {
+        return videoCompatProxy.prepareCompatibleVideoPreview(resolved, {
             ffmpegPath: ffmpegService.resolveCommand('ffmpeg'),
             ffprobePath: ffmpegService.resolveCommand('ffprobe'),
             onProgress: (info) => {
@@ -3142,6 +3238,10 @@ app.whenReady().then(async () => {
     // 先用 FFmpeg 转成 WAV（支持 mp4/mp3 等任何格式）
     handleTrusted('read-file-buffer', async (event, filePath) => {
         let resolvedInput = String(filePath || '').trim();
+        const cloudMediaEngine = require('./services/cloud-media-engine');
+        if (cloudMediaEngine.isCloudMediaRef(resolvedInput)) {
+            resolvedInput = await _resolveMainIpcCloudPath(resolvedInput);
+        }
         if (/^(local-media|file):\/\//i.test(resolvedInput)) {
             try {
                 resolvedInput = require('url').fileURLToPath(resolvedInput.split('?')[0].split('#')[0].replace(/^local-media:/i, 'file:'));

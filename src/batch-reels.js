@@ -17482,8 +17482,42 @@ function _cloneReelsTaskForExport(task) {
     return snapshot;
 }
 
+function _isCloudMediaRefValue(filePath) {
+    const value = String(filePath || '').trim();
+    if (!value) return false;
+    return /^(?:gdrive|cloud-media):\/\//i.test(value) || /^https?:\/\//i.test(value);
+}
+
+function _collectTaskCloudRefStrings(task) {
+    if (!task || typeof task !== 'object') return [];
+    const out = [];
+    const push = (v) => { if (typeof v === 'string' && _isCloudMediaRefValue(v)) out.push(v.trim()); };
+    for (const f of ['bgPath', 'bg_path', 'videoPath', 'bgVideoPath', 'audioPath', 'audio_path', 'voicePath', 'bgmPath', 'bgm_path', 'hookPath', 'hookVideoPath', 'hook_path', 'contentVideoPath']) {
+        push(task[f]);
+    }
+    if (task.cover && typeof task.cover === 'object') { push(task.cover.imagePath); push(task.cover.bgPath); }
+    if (task.ambientAudio && typeof task.ambientAudio === 'object') push(task.ambientAudio.fsPath);
+    if (Array.isArray(task.bgClipPool)) {
+        task.bgClipPool.forEach(c => push(typeof c === 'string' ? c : (c?.path || c?.src || c?.url)));
+    }
+    if (Array.isArray(task.overlays)) {
+        task.overlays.forEach(ov => {
+            if (!ov || typeof ov !== 'object') return;
+            push(ov.src); push(ov.imagePath); push(ov.videoPath); push(ov.mediaPath);
+        });
+    }
+    if (Array.isArray(task.insertAudioClips)) {
+        task.insertAudioClips.forEach(c => push(c?.path || c?.audioPath));
+    }
+    if (Array.isArray(task.watermarks)) {
+        task.watermarks.forEach(w => push(w?.imagePath || w?.src));
+    }
+    return [...new Set(out)];
+}
+
 function _isAbsoluteReelsMediaPath(filePath) {
-    const value = String(filePath || '');
+    const value = String(filePath || '').trim();
+    if (_isCloudMediaRefValue(value)) return true;
     return value.startsWith('/') || /^[A-Za-z]:[\\/]/.test(value) || /^\\\\[^\\]+\\[^\\]+/.test(value);
 }
 
@@ -17492,6 +17526,7 @@ function _resolveTaskExportBackgroundPath(task) {
     if (_isAbsoluteReelsMediaPath(configured)) return configured;
     const sourceUrl = task?.bgSrcUrl || task?.srcUrl || '';
     if (sourceUrl && !String(sourceUrl).startsWith('blob:')) {
+        if (_isCloudMediaRefValue(sourceUrl)) return sourceUrl;
         const decoded = _normalizeLocalMediaPath(sourceUrl);
         if (_isAbsoluteReelsMediaPath(decoded)) return decoded;
     }
@@ -18843,6 +18878,38 @@ async function _reelsStartExportImpl(options = {}) {
     failCount = resumeManifest.failCount;
     okCount = resumeManifest.okCount;
     failDetails.splice(0, failDetails.length, ...resumeManifest.failDetails);
+
+    // ── 云端素材直连：预取流水线 + 导出后自动清理本地临时缓存（夜间批量导出 0 爆盘）──
+    let _cloudExportSettings = { autoCleanAfterExport: true, prefetchAhead: 2 };
+    if (window.electronAPI?.apiCall) {
+        try {
+            const rawCfg = await window.electronAPI.apiCall('cloud-media/settings-get', {});
+            const cfg = (rawCfg && rawCfg.success === true && rawCfg.data) ? rawCfg.data : rawCfg;
+            if (cfg?.settings) _cloudExportSettings = { ..._cloudExportSettings, ...cfg.settings };
+        } catch (_) {}
+    }
+    const _cloudPrefetchedQueueIdx = new Set();
+    const _cloudRefRemainingUses = new Map();
+    for (const qIdx of activeQueue) {
+        const refs = _collectTaskCloudRefStrings(exportJobs[qIdx]?.task);
+        for (const r of refs) _cloudRefRemainingUses.set(r, (_cloudRefRemainingUses.get(r) || 0) + 1);
+    }
+    const _triggerCloudPrefetchAhead = (startQueuePos) => {
+        const ahead = Number(_cloudExportSettings.prefetchAhead) || 0;
+        if (ahead <= 0 || !window.electronAPI?.apiCall) return;
+        const upcoming = [];
+        for (let k = startQueuePos; k < Math.min(activeQueue.length, startQueuePos + ahead); k++) {
+            const targetIdx = activeQueue[k];
+            if (_cloudPrefetchedQueueIdx.has(targetIdx)) continue;
+            _cloudPrefetchedQueueIdx.add(targetIdx);
+            const t = exportJobs[targetIdx]?.task;
+            if (t && _collectTaskCloudRefStrings(t).length > 0) upcoming.push(t);
+        }
+        if (upcoming.length > 0) {
+            window.electronAPI.apiCall('cloud-media/prefetch-tasks', { tasks: upcoming, concurrency: 2 }).catch(() => {});
+        }
+    };
+
     let queueCursor = 0;
     let contiguousCompletedIndex = startIdx;
     const completedOutOfOrder = new Set();
@@ -18852,12 +18919,37 @@ async function _reelsStartExportImpl(options = {}) {
                 canceled = true;
                 break;
             }
-            const i = activeQueue[queueCursor++];
+            const currentQueuePos = queueCursor++;
+            const i = activeQueue[currentQueuePos];
             const job = exportJobs[i];
+            // 边渲染当前条、边后台预取后续云端素材
+            _triggerCloudPrefetchAhead(currentQueuePos + 1);
             // 每个导出 job 都必须拥有独立的任务快照。多模板矩阵会为同一
             // 原任务同时创建多个 job；若直接临时改写 task.overlays，并发导出
             // 时不同模板会互相覆盖，导致成片的字幕/覆层与预览不一致。
             let task = job.task;
+            const _taskCloudRefsOriginal = _collectTaskCloudRefStrings(task);
+            let _taskCloudMatPaths = [];
+            let _taskCloudRefMap = {};
+            if (_taskCloudRefsOriginal.length > 0 && window.electronAPI?.apiCall) {
+                _reelsUpdateJobProgressUI(i, 1, '☁️ 拉取云端素材', 'running');
+                if (statusEl) statusEl.textContent = `☁️ 下载云端素材 ${i + 1}/${totalJobs}: ${task.fileName || ''}`;
+                _reelsAppendExportLogUI(`${job.taskListRowNo ? `任务列表第 ${job.taskListRowNo} 项` : '任务'}：按需拉取 ${_taskCloudRefsOriginal.length} 个云端素材…`);
+                const rawMat = await window.electronAPI.apiCall('cloud-media/materialize-task', { task, pin: true });
+                const matRes = (rawMat && rawMat.success === true && rawMat.data) ? rawMat.data : rawMat;
+                if (!matRes?.ok && matRes?.errors?.length) {
+                    const errSummary = matRes.errors.map(e => `${e.field}: ${e.reason}`).join('; ');
+                    if (matRes.materializedPaths?.length) {
+                        window.electronAPI.apiCall('cloud-media/release-files', { paths: matRes.materializedPaths, unpin: true }).catch(() => {});
+                    }
+                    throw new Error(`云端素材拉取失败：${errSummary}`);
+                }
+                if (matRes?.task) {
+                    task = matRes.task;
+                    _taskCloudMatPaths = Array.isArray(matRes.materializedPaths) ? matRes.materializedPaths : [];
+                    _taskCloudRefMap = matRes.cloudRefMap || {};
+                }
+            }
             // 与 V2 预览使用同一个渲染计划入口。导出不读取时间线编辑器的
             // 临时显示数据，避免“预览一套、导出另一套”。
             const [jobTw, jobTh] = _sanitizeReelsResolution(task?.targetWidth || _reelsState.targetWidth, task?.targetHeight || _reelsState.targetHeight);
@@ -19821,6 +19913,26 @@ async function _reelsStartExportImpl(options = {}) {
             _reelsUpdateJobProgressUI(i, jobProgress[i], '失败', 'failed');
             if (statusEl) statusEl.textContent = `❌ 导出失败: ${taskListLabel}${presetLabel} - ${displayErr}`;
             _reelsUpdateLastErrorUI(`${taskListLabel}${presetLabel}: ${displayErr}`);
+        } finally {
+            // 导出完成（或失败）后释放该任务云端临时缓存：若已启用自动清理且队列中无后续任务复用该文件，立即删除省硬盘
+            if (_taskCloudMatPaths.length > 0 && window.electronAPI?.apiCall) {
+                const toDeletePaths = [];
+                const toUnpinOnly = [];
+                for (const origRef of _taskCloudRefsOriginal) {
+                    const left = (_cloudRefRemainingUses.get(origRef) || 1) - 1;
+                    _cloudRefRemainingUses.set(origRef, Math.max(0, left));
+                    const localP = _taskCloudRefMap[origRef];
+                    if (!localP) continue;
+                    if (_cloudExportSettings.autoCleanAfterExport && left <= 0) toDeletePaths.push(localP);
+                    else toUnpinOnly.push(localP);
+                }
+                if (toDeletePaths.length > 0) {
+                    window.electronAPI.apiCall('cloud-media/release-files', { paths: toDeletePaths, unpin: true }).catch(() => {});
+                }
+                if (toUnpinOnly.length > 0) {
+                    window.electronAPI.apiCall('cloud-media/prune-cache', {}).catch(() => {});
+                }
+            }
         }
         updateConcurrentOverallProgress(i, 100);
         completedOutOfOrder.add(i);
@@ -24149,4 +24261,329 @@ window.reelsRefreshSpeechWritingPreview=function(...args){
     reelsRefreshSpeechWritingImageUI();
     return _refreshWritingBeforeCustomImage?.apply(this,args);
 };
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ☁️ 云端素材直连中心（Google Drive 文件夹/链接清单/R2直链 · 联网流式预览 · 边下边渲染边清缓存）
+// ═══════════════════════════════════════════════════════════════════════════════
+(function initCloudMediaDirectUI() {
+    const MODAL_ID = 'vk-cloud-media-direct-modal';
+    const _unwrap = (raw) => (raw && raw.success === true && raw.data && typeof raw.data === 'object') ? raw.data : raw;
+    const _esc = (s) => String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const _fmtBytes = (b) => {
+        const n = Number(b) || 0;
+        if (n >= 1024 * 1024 * 1024) return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+        if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+        if (n >= 1024) return `${(n / 1024).toFixed(0)} KB`;
+        return `${n} B`;
+    };
+
+    let _cachedList = { items: [], categories: [], cacheStats: {} };
+
+    function _applyCloudRefToTask(task, item, targetField) {
+        if (!task || !item) return;
+        const ref = item.canonicalRef || item.sourceUrl;
+        if (!ref) return;
+        if (targetField === 'bgClipPool') {
+            if (!Array.isArray(task.bgClipPool)) task.bgClipPool = [];
+            if (!task.bgClipPool.includes(ref)) task.bgClipPool.push(ref);
+            task.bgMode = 'multi';
+        } else {
+            task[targetField] = ref;
+            if (targetField === 'bgPath') {
+                task.bgName = item.name || ref;
+                task.bgSrcUrl = item.streamUrl || (window.electronAPI?.toFileUrl?.(ref) || ref);
+                task.bgMode = 'single';
+            }
+        }
+    }
+
+    async function _refreshModalData(modal) {
+        if (!modal || !window.electronAPI?.apiCall) return;
+        const q = modal.querySelector('#vk-cmd-search')?.value || '';
+        const kind = modal.querySelector('#vk-cmd-kind')?.value || 'all';
+        const cat = modal.querySelector('#vk-cmd-cat')?.value || 'all';
+        const raw = await window.electronAPI.apiCall('cloud-media/list', { query: q, mediaKind: kind, category: cat });
+        const res = _unwrap(raw) || {};
+        _cachedList = res;
+
+        const statsEl = modal.querySelector('#vk-cmd-cache-summary');
+        const cs = res.cacheStats || {};
+        if (statsEl) {
+            const maxGB = Math.round((Number(cs.maxCacheBytes) || 5368709120) / (1024 * 1024 * 1024));
+            statsEl.textContent = `已索引 ${res.total || 0} 条云端素材 · 本地临时缓存 ${cs.fileCount || 0} 个文件 (${_fmtBytes(cs.totalBytes || 0)} / 上限 ${maxGB} GB)`;
+        }
+        const autoCleanCb = modal.querySelector('#vk-cmd-autoclean');
+        if (autoCleanCb) autoCleanCb.checked = cs.autoCleanAfterExport !== false;
+        const maxGbSel = modal.querySelector('#vk-cmd-maxgb');
+        if (maxGbSel) {
+            const curGb = String(Math.max(1, Math.round((Number(cs.maxCacheBytes) || 5368709120) / (1024 * 1024 * 1024))));
+            if ([...maxGbSel.options].some(o => o.value === curGb)) maxGbSel.value = curGb;
+        }
+        const prefetchSel = modal.querySelector('#vk-cmd-prefetch');
+        if (prefetchSel && cs.prefetchAhead != null) prefetchSel.value = String(cs.prefetchAhead);
+
+        const catSel = modal.querySelector('#vk-cmd-cat');
+        if (catSel) {
+            const prev = catSel.value || 'all';
+            const cats = Array.isArray(res.categories) ? res.categories : [];
+            catSel.innerHTML = `<option value="all">全部分类 (${res.total || 0})</option>` +
+                cats.map(c => `<option value="${_esc(c)}">${_esc(c)}</option>`).join('');
+            catSel.value = cats.includes(prev) ? prev : 'all';
+        }
+
+        const listEl = modal.querySelector('#vk-cmd-list');
+        if (!listEl) return;
+        const items = Array.isArray(res.items) ? res.items : [];
+        if (items.length === 0) {
+            listEl.innerHTML = `<div style="padding:28px;text-align:center;color:var(--text-secondary,#94a3b8);font-size:12px;">暂无云端素材索引。请在上方粘贴 Google Drive 文件夹/文件链接、R2 直链，或导入 TXT/CSV/JSON 链接清单（不会立刻下载占硬盘）。</div>`;
+            return;
+        }
+
+        listEl.innerHTML = items.slice(0, 300).map((it, idx) => {
+            const icon = it.mediaKind === 'audio' ? '🎵' : (it.mediaKind === 'image' ? '🖼️' : '🎬');
+            const badge = it.cached
+                ? `<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(16,185,129,0.2);color:#34d399;border:1px solid rgba(16,185,129,0.4);">⚡ 已缓存 ${_fmtBytes(it.cachedSize)}</span>`
+                : `<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,0.16);color:#38bdf8;border:1px solid rgba(56,189,248,0.35);">☁️ 云端按需 (0B)</span>`;
+            const thumb = it.thumbUrl
+                ? `<img src="${_esc(it.thumbUrl)}" alt="" loading="lazy" style="width:44px;height:32px;object-fit:cover;border-radius:5px;background:#0f172a;flex-shrink:0;" onerror="this.style.display='none'">`
+                : `<div style="width:44px;height:32px;border-radius:5px;background:rgba(148,163,184,0.12);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">${icon}</div>`;
+            return `<div class="vk-cmd-row" data-idx="${idx}" style="display:flex;align-items:center;gap:10px;padding:7px 10px;border-bottom:1px solid rgba(255,255,255,0.06);">
+                ${thumb}
+                <div style="flex:1;min-width:0;">
+                    <div style="font-size:12px;font-weight:600;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${_esc(it.name)}">${icon} ${_esc(it.name)}</div>
+                    <div style="font-size:10px;color:#94a3b8;display:flex;align-items:center;gap:6px;margin-top:2px;">
+                        <span>📁 ${_esc(it.category || '云端素材')}</span>
+                        ${badge}
+                        <span style="opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px;" title="${_esc(it.canonicalRef)}">${_esc(it.canonicalRef)}</span>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-secondary vk-cmd-apply-one" data-idx="${idx}" style="font-size:11px;padding:3px 8px;">▶ 套用当前任务</button>
+                <button type="button" class="btn btn-secondary vk-cmd-rm-one" data-id="${_esc(it.id)}" style="font-size:11px;padding:3px 7px;color:#fda4af;" title="移除此云端索引">✕</button>
+            </div>`;
+        }).join('');
+
+        listEl.querySelectorAll('.vk-cmd-apply-one').forEach(btn => {
+            btn.onclick = () => {
+                const it = items[Number(btn.dataset.idx)];
+                const targetField = modal.querySelector('#vk-cmd-target-field')?.value || 'bgPath';
+                const rs = window._reelsState;
+                const task = rs?.tasks?.[rs.selectedIdx];
+                if (!task) {
+                    if (typeof showToast === 'function') showToast('请先在左侧任务列表选中一条任务', 'warning');
+                    return;
+                }
+                _applyCloudRefToTask(task, it, targetField);
+                if (typeof reelsSelectTask === 'function') reelsSelectTask(rs.selectedIdx, { skipAutoplay: false });
+                if (typeof _batchAutoSave === 'function') _batchAutoSave();
+                if (typeof showToast === 'function') showToast(`☁️ 已将「${it.name}」设为当前任务 ${targetField}（正在联网流式预览）`, 'success');
+            };
+        });
+        listEl.querySelectorAll('.vk-cmd-rm-one').forEach(btn => {
+            btn.onclick = async () => {
+                await window.electronAPI.apiCall('cloud-media/remove', { id: btn.dataset.id });
+                await _refreshModalData(modal);
+            };
+        });
+    }
+
+    window.openCloudMediaDirectModal = async function() {
+        let modal = document.getElementById(MODAL_ID);
+        if (modal) modal.remove();
+
+        modal = document.createElement('div');
+        modal.id = MODAL_ID;
+        modal.style.cssText = 'position:fixed;inset:0;z-index:10060;background:rgba(4,8,18,0.72);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:18px;';
+        modal.innerHTML = `
+        <div style="width:min(940px,96vw);max-height:90vh;display:flex;flex-direction:column;background:rgba(15,23,42,0.95);border:1px solid rgba(56,189,248,0.35);border-radius:14px;box-shadow:0 24px 64px rgba(0,0,0,0.65);overflow:hidden;color:#e2e8f0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:linear-gradient(135deg,rgba(6,182,212,0.22),rgba(37,99,235,0.2));border-bottom:1px solid rgba(255,255,255,0.08);">
+                <div>
+                    <div style="font-size:15px;font-weight:700;color:#fff;">☁️ 云端素材直连中心（0 硬盘占用 · 联网流式预览 · 导出边下边渲染）</div>
+                    <div id="vk-cmd-cache-summary" style="font-size:11px;color:#94a3b8;margin-top:2px;">正在加载云端素材索引与临时缓存状态...</div>
+                </div>
+                <button type="button" id="vk-cmd-close" class="btn btn-secondary" style="padding:4px 10px;font-size:12px;">✕ 关闭</button>
+            </div>
+
+            <div style="padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    <input id="vk-cmd-cat-input" class="input" placeholder="分类名（如：圣诞背景 / 祷告配音）" value="云端素材" style="width:200px;font-size:12px;padding:5px 8px;">
+                    <button type="button" id="vk-cmd-pick-file" class="btn btn-secondary" style="font-size:12px;padding:5px 10px;">📄 导入清单文件 (.txt/.csv/.json)</button>
+                    <button type="button" id="vk-cmd-import-btn" class="btn btn-primary" style="font-size:12px;padding:5px 12px;background:linear-gradient(135deg,#06b6d4,#2563eb);border:none;">🔗 识别并入库（不下载原片）</button>
+                    <span id="vk-cmd-status" style="font-size:11px;color:#38bdf8;"></span>
+                </div>
+                <textarea id="vk-cmd-textarea" class="input" rows="3" placeholder="在此粘贴多行 Google Drive 文件夹链接、单文件链接、Cloudflare R2 直链，或 CSV/JSON 内容（每行一条，支持 名称 | 链接）..." style="width:100%;font-size:11px;padding:7px 9px;resize:vertical;font-family:Consolas,monospace;"></textarea>
+            </div>
+
+            <div style="padding:9px 16px;background:rgba(30,41,59,0.6);border-bottom:1px solid rgba(255,255,255,0.08);display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <input id="vk-cmd-search" class="input" placeholder="🔍 搜索云端素材文件名..." style="width:170px;font-size:12px;padding:4px 8px;">
+                <select id="vk-cmd-kind" class="select" style="width:92px;font-size:11px;height:28px;">
+                    <option value="all">全部类型</option>
+                    <option value="video">🎬 视频</option>
+                    <option value="audio">🎵 音频</option>
+                    <option value="image">🖼️ 图片</option>
+                </select>
+                <select id="vk-cmd-cat" class="select" style="width:130px;font-size:11px;height:28px;"><option value="all">全部分类</option></select>
+                <span style="margin-left:auto;font-size:11px;color:#94a3b8;">匹配到:</span>
+                <select id="vk-cmd-target-field" class="select" style="width:118px;font-size:11px;height:28px;">
+                    <option value="bgPath">🎬 背景视频/图</option>
+                    <option value="audioPath">🎙️ 配音音频</option>
+                    <option value="bgmPath">🎵 BGM 配乐</option>
+                    <option value="hookPath">🪝 开场钩子</option>
+                    <option value="bgClipPool">🎞️ 多片素材池</option>
+                </select>
+                <select id="vk-cmd-match-mode" class="select" style="width:112px;font-size:11px;height:28px;">
+                    <option value="by-name">按文件名匹配</option>
+                    <option value="sequential">按顺序分配</option>
+                    <option value="random">随机轮换分配</option>
+                </select>
+                <button type="button" id="vk-cmd-match-all" class="btn btn-primary" style="font-size:11px;padding:5px 10px;background:linear-gradient(135deg,#10b981,#059669);border:none;">⚡ 一键匹配当前标签</button>
+            </div>
+
+            <div id="vk-cmd-list" style="flex:1;overflow-y:auto;min-height:200px;max-height:360px;"></div>
+
+            <div style="padding:10px 16px;background:rgba(15,23,42,0.95);border-top:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:11px;">
+                <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:#cbd5e1;">
+                    <input type="checkbox" id="vk-cmd-autoclean" checked>
+                    <span>导出单条完成后自动清理该条云端临时缓存（夜间挂机省硬盘）</span>
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:4px;color:#94a3b8;">
+                    <span>缓存上限:</span>
+                    <select id="vk-cmd-maxgb" class="select" style="width:86px;font-size:11px;height:28px;padding:2px 6px;">
+                        <option value="1">1 GB</option><option value="3">3 GB</option><option value="5" selected>5 GB</option><option value="10">10 GB</option><option value="20">20 GB</option>
+                    </select>
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:4px;color:#94a3b8;">
+                    <span>导出预取:</span>
+                    <select id="vk-cmd-prefetch" class="select" style="width:98px;font-size:11px;height:28px;padding:2px 6px;">
+                        <option value="0">关闭</option><option value="1">提前 1 条</option><option value="2" selected>提前 2 条</option><option value="3">提前 3 条</option>
+                    </select>
+                </label>
+                <button type="button" id="vk-cmd-clear-cache" class="btn btn-secondary" style="margin-left:auto;font-size:11px;padding:4px 9px;color:#fca5a5;">🧹 清空临时缓存</button>
+            </div>
+        </div>`;
+
+        document.body.appendChild(modal);
+        const close = () => modal.remove();
+        modal.querySelector('#vk-cmd-close').onclick = close;
+        modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+
+        const setStatus = (msg, isErr = false) => {
+            const el = modal.querySelector('#vk-cmd-status');
+            if (!el) return;
+            el.textContent = msg;
+            el.style.color = isErr ? '#fca5a5' : '#34d399';
+        };
+
+        const savePolicy = async () => {
+            if (!window.electronAPI?.apiCall) return;
+            const autoCleanAfterExport = Boolean(modal.querySelector('#vk-cmd-autoclean')?.checked);
+            const maxGb = Number(modal.querySelector('#vk-cmd-maxgb')?.value) || 5;
+            const prefetchAhead = Number(modal.querySelector('#vk-cmd-prefetch')?.value) || 2;
+            await window.electronAPI.apiCall('cloud-media/settings-save', {
+                autoCleanAfterExport,
+                maxCacheBytes: maxGb * 1024 * 1024 * 1024,
+                prefetchAhead,
+            });
+            await _refreshModalData(modal);
+        };
+        modal.querySelector('#vk-cmd-autoclean').onchange = savePolicy;
+        modal.querySelector('#vk-cmd-maxgb').onchange = savePolicy;
+        modal.querySelector('#vk-cmd-prefetch').onchange = savePolicy;
+
+        modal.querySelector('#vk-cmd-clear-cache').onclick = async () => {
+            const raw = await window.electronAPI.apiCall('cloud-media/prune-cache', { forceClearAll: true });
+            const res = _unwrap(raw) || {};
+            setStatus(`🧹 已清理 ${res.removedCount || 0} 个缓存文件，释放 ${_fmtBytes(res.freedBytes || 0)}`);
+            await _refreshModalData(modal);
+        };
+
+        modal.querySelector('#vk-cmd-pick-file').onclick = async () => {
+            if (!window.electronAPI?.selectFiles) return;
+            const files = await window.electronAPI.selectFiles({
+                title: '选择云端素材链接清单 (.txt / .csv / .json)',
+                multiple: false,
+                filters: [{ name: '链接清单', extensions: ['txt', 'csv', 'tsv', 'json'] }],
+            });
+            if (!files?.[0]) return;
+            setStatus('⏳ 正在解析云端清单文件...');
+            const cat = modal.querySelector('#vk-cmd-cat-input')?.value || '云端素材';
+            const raw = await window.electronAPI.apiCall('cloud-media/import', { filePath: files[0], category: cat });
+            const res = _unwrap(raw) || {};
+            if (res.ok) {
+                setStatus(`✅ 导入成功：新增 ${res.addedCount || 0} 条、更新 ${res.updatedCount || 0} 条（扫描文件夹 ${res.folderScannedCount || 0} 个）`);
+            } else {
+                setStatus(`❌ 导入失败：${res.errors?.[0]?.reason || '请检查链接格式'}`, true);
+            }
+            await _refreshModalData(modal);
+        };
+
+        modal.querySelector('#vk-cmd-import-btn').onclick = async () => {
+            const text = (modal.querySelector('#vk-cmd-textarea')?.value || '').trim();
+            if (!text) { setStatus('⚠️ 请先粘贴 Google Drive / R2 链接或选择清单文件', true); return; }
+            const cat = modal.querySelector('#vk-cmd-cat-input')?.value || '云端素材';
+            const btn = modal.querySelector('#vk-cmd-import-btn');
+            btn.disabled = true;
+            setStatus('☁️ 正在识别云端目录与链接（不下载原片）...');
+            try {
+                const raw = await window.electronAPI.apiCall('cloud-media/import', { text, category: cat });
+                const res = _unwrap(raw) || {};
+                if (res.ok) {
+                    modal.querySelector('#vk-cmd-textarea').value = '';
+                    setStatus(`✅ 入库完成：新增 ${res.addedCount || 0} 条、更新 ${res.updatedCount || 0} 条（扫描目录 ${res.folderScannedCount || 0} 个）`);
+                } else {
+                    setStatus(`❌ 识别失败：${res.errors?.[0]?.reason || '请确认链接已公开可访问'}`, true);
+                }
+                await _refreshModalData(modal);
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        modal.querySelector('#vk-cmd-match-all').onclick = () => {
+            const rs = window._reelsState;
+            const tasks = Array.isArray(rs?.tasks) ? rs.tasks : [];
+            const pool = Array.isArray(_cachedList.items) ? _cachedList.items : [];
+            if (tasks.length === 0) { setStatus('⚠️ 当前标签页还没有任务，请先新建或导入任务', true); return; }
+            if (pool.length === 0) { setStatus('⚠️ 当前筛选条件下没有可匹配的云端素材', true); return; }
+            const targetField = modal.querySelector('#vk-cmd-target-field')?.value || 'bgPath';
+            const mode = modal.querySelector('#vk-cmd-match-mode')?.value || 'by-name';
+            const normStem = (s) => String(s || '').replace(/\.[^.]+$/, '').toLowerCase().replace(/[\s_\-()（）【】[\]]+/g, '');
+            const byStem = new Map();
+            pool.forEach(it => { const k = normStem(it.name); if (k && !byStem.has(k)) byStem.set(k, it); });
+            let matched = 0;
+            tasks.forEach((task, idx) => {
+                let chosen = null;
+                if (mode === 'by-name') {
+                    const tk = normStem(task.baseName || task.fileName || task.id);
+                    chosen = byStem.get(tk) || pool.find(it => { const s = normStem(it.name); return s && tk && (s.includes(tk) || tk.includes(s)); }) || pool[idx % pool.length];
+                } else if (mode === 'random') {
+                    chosen = pool[Math.floor(Math.random() * pool.length)];
+                } else {
+                    chosen = pool[idx % pool.length];
+                }
+                if (chosen) {
+                    _applyCloudRefToTask(task, chosen, targetField);
+                    matched++;
+                }
+            });
+            if (typeof reelsRenderTaskList === 'function') reelsRenderTaskList();
+            if (rs.selectedIdx >= 0 && typeof reelsSelectTask === 'function') reelsSelectTask(rs.selectedIdx, { skipAutoplay: true });
+            if (typeof _batchAutoSave === 'function') _batchAutoSave();
+            setStatus(`⚡ 已为当前标签 ${matched}/${tasks.length} 条任务写入轻量云端链接（0 占用 · 工程体积仅几 KB）`);
+            if (typeof showToast === 'function') showToast(`☁️ 已将 ${matched} 条云端链接匹配到当前标签任务！`, 'success');
+        };
+
+        modal.querySelector('#vk-cmd-search').oninput = () => _refreshModalData(modal);
+        modal.querySelector('#vk-cmd-kind').onchange = () => _refreshModalData(modal);
+        modal.querySelector('#vk-cmd-cat').onchange = () => _refreshModalData(modal);
+
+        await _refreshModalData(modal);
+    };
+
+    window._cloudMediaDirect = {
+        isCloudMediaRefValue: _isCloudMediaRefValue,
+        collectTaskCloudRefStrings: _collectTaskCloudRefStrings,
+        openModal: window.openCloudMediaDirectModal,
+    };
+})();
 
