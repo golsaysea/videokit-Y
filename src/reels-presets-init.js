@@ -8835,6 +8835,34 @@ const REELS_VIRAL_100_CODES = {};
             pos_x: 0.5, pos_y: 0.54, wrap_width_percent: 82, max_words_per_segment: 6,
             anim_in_type: 'none', anim_out_type: 'fade',
         })],
+        // ── 🌹 雨晴 1225 同款：圣婴暖金 + 深酒红粗描边圆润字幕 (sub-458 ~ sub-459) ──
+        ['sub-458', '🌹 圣婴暖金_酒红粗描边 (雨晴1225同款)', mk({
+            font_family: 'Nunito', font_weight: 900, fontsize: 76, bold: true, italic: false,
+            color_text: '#FFF01F', color_high: '#FFF566',
+            text_gradient_enabled: true, text_gradient_colors: '#FFF438,#FFC800', text_gradient_direction: 'vertical',
+            highlight_enabled: false, karaoke_highlight: false,
+            use_stroke: true, color_outline: '#5A0A1B', border_width: 9, opacity_outline: 255,
+            shadow: true, shadow_blur: 10, shadow_offset_x: 0, shadow_offset_y: 5, color_shadow: '#24030B', opacity_shadow: 205,
+            use_box: false, dynamic_box: false,
+            pos_x: 0.5, pos_y: 0.62, wrap_width_percent: 84, wrap_lines: 2, line_spacing: 12,
+            max_words_per_segment: 7, max_words_per_line: 4, balanced_two_line_wrap: true,
+            anim_in_type: 'fade', anim_in_duration: 0.14, anim_in_easing: 'ease_out',
+            anim_out_type: 'fade', anim_out_duration: 0.12,
+        })],
+        ['sub-459', '🌹 圣婴暖金_逐词点亮版 (雨晴1225同款)', mk({
+            font_family: 'Nunito', font_weight: 900, fontsize: 76, bold: true, italic: false,
+            color_text: '#FACC15', color_high: '#FFFDF0',
+            text_gradient_enabled: true, text_gradient_colors: '#FFE838,#F0A800', text_gradient_direction: 'vertical',
+            high_gradient_enabled: true, high_gradient_colors: '#FFFFFF,#FFF57A', high_gradient_direction: 'vertical',
+            highlight_enabled: true, karaoke_highlight: true,
+            use_stroke: true, color_outline: '#5A0A1B', border_width: 9, opacity_outline: 255,
+            shadow: true, shadow_blur: 12, shadow_offset_x: 0, shadow_offset_y: 5, color_shadow: '#24030B', opacity_shadow: 215,
+            use_box: false, dynamic_box: false,
+            pos_x: 0.5, pos_y: 0.62, wrap_width_percent: 84, wrap_lines: 2, line_spacing: 12,
+            max_words_per_segment: 7, max_words_per_line: 4, balanced_two_line_wrap: true,
+            anim_in_type: 'fade', anim_in_duration: 0.14, anim_in_easing: 'ease_out',
+            anim_out_type: 'fade', anim_out_duration: 0.12,
+        })],
     ];
     for (const [code, name, styleObj] of entries) {
         REELS_BUILTIN_PRESETS[name] = styleObj;

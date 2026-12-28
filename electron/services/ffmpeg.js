@@ -2493,8 +2493,9 @@ async function concatClips(opts = {}) {
                     return NaN;
                 }
             };
-            const [outVDur, outFormatDur, outProbedDur, clipDurs] = await Promise.all([
+            const [outVDur, outADur, outFormatDur, outProbedDur, clipDurs] = await Promise.all([
                 getPrimaryStreamDuration(outputPath, 'v:0'),
+                getPrimaryStreamDuration(outputPath, 'a:0'),
                 getRawFormatDuration(outputPath),
                 getDuration(outputPath),
                 Promise.all(validClips.map(c => _getEffectiveClipDuration(c))),
@@ -2504,9 +2505,10 @@ async function concatClips(opts = {}) {
                 ? Math.min(outVDur, outProbedDur)
                 : (Number.isFinite(outVDur) ? outVDur : outProbedDur);
             const formatMismatch = Number.isFinite(outFormatDur) && outFormatDur > 1 && (!Number.isFinite(effectiveOutVDur) || (outFormatDur - effectiveOutVDur) > 0.45);
+            const avDriftMismatch = Number.isFinite(outVDur) && Number.isFinite(outADur) && Math.abs(outVDur - outADur) > 0.30;
             const expectedMismatch = expectedTotalDur > 1 && (!Number.isFinite(effectiveOutVDur) || effectiveOutVDur < expectedTotalDur - Math.max(0.8, validClips.length * 0.25));
-            if (formatMismatch || expectedMismatch) {
-                console.warn(`[ConcatClips] 检测到直拼视频轨时长 (${effectiveOutVDur}s) 短于总时长 (容器=${outFormatDur}s, 预期=${expectedTotalDur.toFixed(2)}s)，自动执行音画对齐归一化重拼...`);
+            if (formatMismatch || avDriftMismatch || expectedMismatch) {
+                console.warn(`[ConcatClips] 检测到直拼时长/音画偏移异常 (V=${outVDur}s, A=${outADur}s, 容器=${outFormatDur}s, 预期=${expectedTotalDur.toFixed(2)}s)，自动执行音画对齐归一化重拼...`);
                 normalized = await normalizeAllClips();
                 const normListContent = normalized.map(p => `file '${_escapeConcatListPath(p)}'`).join('\n');
                 fs.writeFileSync(listPath, normListContent, 'utf-8');
@@ -2524,13 +2526,37 @@ async function concatClips(opts = {}) {
             }
         }
 
-        const duration = await getDuration(outputPath);
+        // 计算每段在最终成片中的精确视频轨起点，供文案自动剪辑精确对齐长口播后半段字幕（消除累计漂移）
+        const [duration, outVDurFinal, finalClipDurs] = await Promise.all([
+            getDuration(outputPath),
+            getPrimaryStreamDuration(outputPath, 'v:0'),
+            Promise.all(normalized.map(async (p) => {
+                const v = await getPrimaryStreamDuration(p, 'v:0');
+                return (Number.isFinite(v) && v > 0) ? v : (await _getEffectiveClipDuration(p) || 0);
+            })),
+        ]);
+        const sumFinalDurs = finalClipDurs.reduce((s, d) => s + (Number.isFinite(d) && d > 0 ? d : 0), 0);
+        const refOutDur = (Number.isFinite(outVDurFinal) && outVDurFinal > 0) ? outVDurFinal : duration;
+        const driftScale = (sumFinalDurs > 0 && refOutDur > 0 && Math.abs(refOutDur - sumFinalDurs) <= Math.max(1.5, validClips.length * 0.08))
+            ? (refOutDur / sumFinalDurs)
+            : 1;
+        const clipTimelineOffsetsSec = [];
+        const clipDurationsSec = [];
+        let accOffset = 0;
+        for (const d of finalClipDurs) {
+            clipTimelineOffsetsSec.push(Math.round(accOffset * 10000) / 10000);
+            const scaledD = Math.max(0.01, (Number(d) || 0) * driftScale);
+            clipDurationsSec.push(Math.round(scaledD * 10000) / 10000);
+            accOffset += scaledD;
+        }
         return {
             success: true,
             outputPath,
             output_path: outputPath,
             clip_count: validClips.length,
             duration,
+            clipTimelineOffsetsSec,
+            clipDurationsSec,
         };
     } finally {
         try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) { }
@@ -2624,6 +2650,7 @@ async function concatClipsWithTransitions(opts = {}) {
 
         const safeFps = Math.max(1, parseFloat(fps) || 30);
         const frameStep = 1 / safeFps;
+        const snapToFrame = (sec) => Math.max(frameStep * 2, Math.floor((Number(sec) || 0.1) * safeFps) / safeFps);
         const xfadeName = _mapXfadeTransition(transition);
         const MAX_TRANSITION_BATCH = 8;
 
@@ -2632,30 +2659,45 @@ async function concatClipsWithTransitions(opts = {}) {
             batchNodes.forEach(n => args.push('-reinit_filter', '0', '-i', n.path));
 
             const filters = [];
+            const snappedDurs = batchNodes.map(n => snapToFrame(Math.max(0.1, n.duration || 0.1)));
             for (let i = 0; i < batchNodes.length; i++) {
-                const clipDur = Math.max(0.1, batchNodes[i].duration || 0.1);
-                filters.push(`[${i}:v]setpts=PTS-STARTPTS,fps=${safeFps},settb=AVTB,setsar=1,trim=0:${clipDur.toFixed(3)},setpts=PTS-STARTPTS[v${i}]`);
-                filters.push(`[${i}:a]aresample=async=1:first_pts=0,asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo,apad,atrim=0:${clipDur.toFixed(3)},asetpts=PTS-STARTPTS[a${i}]`);
+                const clipDur = snappedDurs[i];
+                filters.push(`[${i}:v]setpts=PTS-STARTPTS,fps=${safeFps},settb=AVTB,setsar=1,trim=0:${clipDur.toFixed(4)},setpts=PTS-STARTPTS[v${i}]`);
+                filters.push(`[${i}:a]aresample=async=1:first_pts=0,asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo,apad,atrim=0:${clipDur.toFixed(4)},asetpts=PTS-STARTPTS[a${i}]`);
             }
 
             let videoLabel = 'v0';
             let audioLabel = 'a0';
-            let timelineDur = Math.max(0.1, batchNodes[0].duration || 0.1);
+            let timelineDur = snappedDurs[0];
+            const mergedLeaves = (batchNodes[0].leaves || []).map(lf => ({ ...lf }));
 
             for (let i = 1; i < batchNodes.length; i++) {
-                const clipDur = Math.max(0.1, batchNodes[i].duration || 0.1);
-                const tDur = batchTransitions[i - 1] || 0;
+                const clipDur = snappedDurs[i];
+                const rawTDur = batchTransitions[i - 1] || 0;
+                const tDur = rawTDur > 0 ? Math.min(rawTDur, timelineDur * 0.45, clipDur * 0.45) : 0;
                 const outV = `vx${i}`;
                 const outA = `ax${i}`;
-                if (tDur > 0) {
-                    // 预留半帧安全余量，防止 xfade 因浮点舍入在第一路流 EOF 后才到达 offset 导致后续画面永久冻结为静态图
-                    const offset = Math.max(0.01, timelineDur - tDur - frameStep * 0.5);
-                    filters.push(`[${videoLabel}][v${i}]xfade=transition=${xfadeName}:duration=${tDur.toFixed(3)}:offset=${offset.toFixed(3)},settb=AVTB[${outV}]`);
-                    filters.push(`[${audioLabel}][a${i}]acrossfade=d=${tDur.toFixed(3)}[${outA}]`);
+                let childStartOffset;
+                if (tDur > 0.04) {
+                    // 预留半帧防 xfade EOF 定格，同时令音频 acrossfade 使用与视频完全一致的重叠时长
+                    // (timelineDur - offset)，根除长口播 30~60 段拼接后音画越往后越错开、字幕漂移的顽疾！
+                    const offset = Math.max(frameStep, timelineDur - tDur - frameStep * 0.5);
+                    const exactAudioOverlap = Math.max(0.02, timelineDur - offset);
+                    filters.push(`[${videoLabel}][v${i}]xfade=transition=${xfadeName}:duration=${tDur.toFixed(4)}:offset=${offset.toFixed(4)},settb=AVTB[${outV}]`);
+                    filters.push(`[${audioLabel}][a${i}]acrossfade=d=${exactAudioOverlap.toFixed(4)}[${outA}]`);
+                    childStartOffset = offset;
                     timelineDur = offset + clipDur;
                 } else {
                     filters.push(`[${videoLabel}][${audioLabel}][v${i}][a${i}]concat=n=2:v=1:a=1[${outV}][${outA}]`);
+                    childStartOffset = timelineDur;
                     timelineDur += clipDur;
+                }
+                for (const lf of (batchNodes[i].leaves || [])) {
+                    mergedLeaves.push({
+                        clipIdx: lf.clipIdx,
+                        offsetSec: childStartOffset + lf.offsetSec,
+                        durationSec: lf.durationSec,
+                    });
                 }
                 videoLabel = outV;
                 audioLabel = outA;
@@ -2675,11 +2717,19 @@ async function concatClipsWithTransitions(opts = {}) {
             if (isFinalPass) args.push('-movflags', '+faststart');
             args.push(batchOutPath);
             await runCommand('ffmpeg', args, { timeout: Math.max(DEFAULT_TIMEOUT, 1800000) });
+            return { expectedDur: timelineDur, leaves: mergedLeaves };
         }
 
         // 多片段场景按每批最多 MAX_TRANSITION_BATCH 个输入分治树状合并，
-        // 避免单进程打开数十路解码器和 xfade/acrossfade 节点导致内存暴涨或崩溃。
-        let nodes = normalized.map((p, idx) => ({ path: p, duration: durations[idx] || 0.1 }));
+        // 避免单进程打开数十路解码器和 xfade/acrossfade 节点导致内存暴涨或崩溃，同时全程追踪每段原始精确偏移。
+        let nodes = normalized.map((p, idx) => {
+            const d = snapToFrame(Math.max(0.1, durations[idx] || 0.1));
+            return {
+                path: p,
+                duration: d,
+                leaves: [{ clipIdx: idx, offsetSec: 0, durationSec: d }],
+            };
+        });
         let seams = [...transitionDurations];
         let stageIdx = 0;
 
@@ -2704,14 +2754,14 @@ async function concatClipsWithTransitions(opts = {}) {
                     stageIdx++;
                     const stageOut = path.join(tmpDir, `xfade_stage_${stageIdx}.mp4`);
                     console.log(`[ConcatXfade] 分治合并批次 ${stageIdx} (${sliceNodes.length} 个片段)...`);
-                    await _runTransitionBatch({
+                    const batchInfo = await _runTransitionBatch({
                         batchNodes: sliceNodes,
                         batchTransitions: sliceSeams,
                         batchOutPath: stageOut,
                         isFinalPass: false,
                     });
-                    const stageDur = await _getEffectiveClipDuration(stageOut) || sliceNodes.reduce((a, b) => a + b.duration, 0);
-                    nextNodes.push({ path: stageOut, duration: stageDur });
+                    const stageDur = await _getEffectiveClipDuration(stageOut) || batchInfo.expectedDur;
+                    nextNodes.push({ path: stageOut, duration: stageDur, leaves: batchInfo.leaves });
                 }
                 if (rIdx < ranges.length - 1) {
                     nextSeams.push(seams[eIdx]);
@@ -2721,7 +2771,7 @@ async function concatClipsWithTransitions(opts = {}) {
             seams = nextSeams;
         }
 
-        await _runTransitionBatch({
+        const finalBatch = await _runTransitionBatch({
             batchNodes: nodes,
             batchTransitions: seams,
             batchOutPath: outputPath,
@@ -2729,6 +2779,14 @@ async function concatClipsWithTransitions(opts = {}) {
         });
 
         const duration = await getDuration(outputPath);
+        const clipTimelineOffsetsSec = new Array(validClips.length).fill(0);
+        const clipDurationsSec = new Array(validClips.length).fill(0);
+        for (const lf of (finalBatch.leaves || [])) {
+            if (lf.clipIdx >= 0 && lf.clipIdx < validClips.length) {
+                clipTimelineOffsetsSec[lf.clipIdx] = Math.round(lf.offsetSec * 10000) / 10000;
+                clipDurationsSec[lf.clipIdx] = Math.round(lf.durationSec * 10000) / 10000;
+            }
+        }
         return {
             success: true,
             outputPath,
@@ -2737,6 +2795,8 @@ async function concatClipsWithTransitions(opts = {}) {
             duration,
             transition,
             transition_duration: baseTransDur,
+            clipTimelineOffsetsSec,
+            clipDurationsSec,
         };
     } finally {
         try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) { }

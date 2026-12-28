@@ -7713,7 +7713,13 @@
   async function batchPaste() {
     try {
       saveBatchEditsInPlace();
-      const text = await navigator.clipboard.readText();
+      let text = '';
+      if (window.electronAPI && typeof window.electronAPI.readClipboardText === 'function') {
+        try { text = String(window.electronAPI.readClipboardText() || ''); } catch (_) {}
+      }
+      if (!text && navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+        text = await navigator.clipboard.readText();
+      }
       if (!text || !text.trim()) return;
       const rows = text.split('\n').filter(r => r.trim());
       if (!rows.length) return;

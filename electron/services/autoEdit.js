@@ -1703,9 +1703,25 @@ async function autoEditByScript(opts = {}) {
                 const fallbackEndSec = (totalDuration / lines.length) * (i + 1);
 
                 const scopedWords = words.slice(wordCursor);
-                const match = scopedWords.length
-                    ? findBestWordWindow(scopedWords, line, Math.max(0.1, minScore * 0.55))
+                const expectedLineWords = Math.max(3, Math.ceil(words.length / Math.max(1, lines.length)));
+                const localWindowSize = Math.max(60, expectedLineWords * 8);
+                const localScopedWords = scopedWords.slice(0, localWindowSize);
+                const localMatch = localScopedWords.length
+                    ? findBestWordWindow(localScopedWords, line, Math.max(0.1, minScore * 0.55))
                     : null;
+                let match = localMatch;
+                if (!match || match.score < 0.62) {
+                    const wideMatch = scopedWords.length
+                        ? findBestWordWindow(scopedWords, line, Math.max(0.1, minScore * 0.55))
+                        : null;
+                    if (wideMatch && (!match || wideMatch.score > match.score + 0.08)) {
+                        // 长口播防游标异常跳尾：若远跳超过局部窗口且跳过超过剩余 35% 词数，仅当高置信度才采纳
+                        const maxSafeSkip = Math.max(localWindowSize, Math.floor(scopedWords.length * 0.35));
+                        if (wideMatch.startIdx <= maxSafeSkip || wideMatch.score >= 0.80) {
+                            match = wideMatch;
+                        }
+                    }
+                }
 
                 let matchedWords = [];
                 let s_i = 0;
@@ -2140,17 +2156,29 @@ async function autoEditByScript(opts = {}) {
                         // 把 25%～28% 的候选也放进比较；结果会让诸如 37% 的片段占用
                         // 完全无关的文案，并把真正的精确句子反标成遗漏。低于可靠阈值
                         // 的片段宁可留作未匹配，交给审核，不得分配到任何文案行。
+                        // 长口播顺序防错位修复：
+                        // 1. 统一使用 findBestWordWindowAvoidingRanges，对已分配区间强惩罚 (-0.75)，
+                        //    防止后半段高频句（如 "Amen" / "Thank you Jesus"）被强行匹配回前半段并打乱整片顺序；
+                        // 2. 优先匹配当前游标附近的局部顺位窗口 (+0.055)，再比较游标后全文 (+0.025) 与全局未占区间；
+                        // 3. 防止单条误跳把 scriptCursor 瞬间拽到文末毒害后续所有片段。
                         const reliableMatchScore = Math.max(0.60, minScore * 0.95);
-                        const globalMatch = filteredScriptWords.length
-                            ? findBestWordWindow(filteredScriptWords, clipText, reliableMatchScore)
+                        const localSpan = Math.max(90, words.length * 6, Math.round(filteredScriptWords.length * 0.22));
+                        const localSlice = filteredScriptWords.slice(scriptCursor, scriptCursor + localSpan);
+                        const localMatch = localSlice.length
+                            ? findBestWordWindowAvoidingRanges(localSlice, clipText, reliableMatchScore, usedScriptRanges, scriptCursor)
                             : null;
-                        pushCandidate(globalMatch, 0, 'global', reliableMatchScore, 0);
+                        pushCandidate(localMatch, scriptCursor, 'local_cursor', reliableMatchScore, 0.055);
 
                         const searchSlice = filteredScriptWords.slice(scriptCursor);
                         const cursorMatch = searchSlice.length
-                            ? findBestWordWindow(searchSlice, clipText, reliableMatchScore)
+                            ? findBestWordWindowAvoidingRanges(searchSlice, clipText, reliableMatchScore, usedScriptRanges, scriptCursor)
                             : null;
                         pushCandidate(cursorMatch, scriptCursor, 'cursor', reliableMatchScore, 0.025);
+
+                        const globalMatch = filteredScriptWords.length
+                            ? findBestWordWindowAvoidingRanges(filteredScriptWords, clipText, reliableMatchScore, usedScriptRanges, 0)
+                            : null;
+                        pushCandidate(globalMatch, 0, 'global', reliableMatchScore, 0);
 
                         if (candidates.length > 0) {
                             candidates.sort((a, b) => {
@@ -2168,7 +2196,24 @@ async function autoEditByScript(opts = {}) {
                             globalEnd = best.globalEnd;
                             usedScriptRanges.push({ start: globalStart, end: globalEnd });
                             if (globalEnd >= scriptCursor) {
-                                scriptCursor = globalEnd + 1;
+                                const maxJump = Math.max(120, Math.round(filteredScriptWords.length * 0.25));
+                                const gapLen = Math.max(0, globalStart - scriptCursor);
+                                const gapCovered = gapLen > 0 ? overlapWithUsedRanges(scriptCursor, globalStart - 1) : 0;
+                                if (gapLen <= maxJump || (gapLen > 0 && gapCovered / gapLen >= 0.5)) {
+                                    scriptCursor = globalEnd + 1;
+                                } else {
+                                    // 单条远跳不把主游标直接拖到文末；仅推进到当前连续已覆盖前缀末尾
+                                    let advanced = true;
+                                    while (advanced) {
+                                        advanced = false;
+                                        for (const r of usedScriptRanges) {
+                                            if (r.start <= scriptCursor && r.end >= scriptCursor) {
+                                                scriptCursor = r.end + 1;
+                                                advanced = true;
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
 
@@ -3474,15 +3519,22 @@ async function autoEditByScript(opts = {}) {
                 writeAutoEditCutCache(cutCacheDir, cutCacheEntries);
             }
 
-            const cutDuration = await ffmpegService.getDuration(cutPath) || (plan.end - plan.start);
+            const primaryVDur = await ffmpegService.getPrimaryStreamDuration(cutPath, 'v:0');
+            const containerDur = await ffmpegService.getDuration(cutPath);
+            const cutDuration = (Number.isFinite(primaryVDur) && primaryVDur > 0 && Number.isFinite(containerDur) && containerDur > 0)
+                ? Math.min(primaryVDur, containerDur)
+                : ((Number.isFinite(primaryVDur) && primaryVDur > 0) ? primaryVDur : (containerDur || (plan.end - plan.start)));
+            const tempClipIndex = tempClips.length;
             tempClips.push(cutPath);
 
-            const boundaryTransitionSec = i > 0
+            const boundaryTransitionSec = tempClipIndex > 0
                 ? computeAutoEditTransitionSec(previousCutDuration, cutDuration, transitionType, transitionDuration)
                 : 0;
             const cutDurationMs = Math.max(1, Math.round(cutDuration * 1000));
             const srtStart = Math.max(0, timelineCursorMs - Math.round(boundaryTransitionSec * 1000));
             const srtEnd = srtStart + cutDurationMs;
+            if (!Array.isArray(opts._clipEstimateStartsMs)) opts._clipEstimateStartsMs = [];
+            opts._clipEstimateStartsMs[tempClipIndex] = srtStart;
             const removedRangeFor = (sourceStart, sourceEnd) => visualRemoveRanges.find(range => sourceStart < range.end - 0.01 && sourceEnd > range.start + 0.01);
             const removedBefore = sourceTime => visualRemoveRanges.reduce((total, range) => total + Math.max(0, Math.min(sourceTime, range.end) - range.start), 0);
             const mergeIntoPreviousSubtitle = text => {
@@ -3533,6 +3585,7 @@ async function autoEditByScript(opts = {}) {
                                 text: line,
                                 start: Math.max(srtStart, lineStartMs),
                                 end: Math.min(srtEnd, lineEndMs),
+                                _clipIndex: tempClipIndex,
                             });
                         }
                     }
@@ -3551,7 +3604,7 @@ async function autoEditByScript(opts = {}) {
                         const lineEnd = isLast
                             ? srtEnd
                             : Math.min(srtEnd, cursorMs + Math.round((cutDurationMs * weights[lineIndex]) / totalWeight));
-                        srtItems.push({ start: cursorMs, end: Math.max(cursorMs + 50, lineEnd), text: line });
+                        srtItems.push({ start: cursorMs, end: Math.max(cursorMs + 50, lineEnd), text: line, _clipIndex: tempClipIndex });
                         cursorMs = lineEnd;
                     });
                 }
@@ -3565,7 +3618,7 @@ async function autoEditByScript(opts = {}) {
                 const cueStart = srtStart + Math.round(((sourceStart - plan.start) / speed) * 1000);
                 const cueEnd = srtStart + Math.round(((sourceEnd - plan.start) / speed) * 1000);
                 if (cueEnd > cueStart + 50) {
-                    srtItems.push({ start: Math.max(srtStart, cueStart), end: Math.min(srtEnd, cueEnd), text: String(cue.text).trim() });
+                    srtItems.push({ start: Math.max(srtStart, cueStart), end: Math.min(srtEnd, cueEnd), text: String(cue.text).trim(), _clipIndex: tempClipIndex });
                 }
             }
 
@@ -3577,6 +3630,7 @@ async function autoEditByScript(opts = {}) {
                         start: Math.max(0, subStartMs),
                         end: Math.min(srtStart + Math.round(cutDuration * 1000), subEndMs),
                         text: plan.scriptText,
+                        _clipIndex: tempClipIndex,
                     });
                 } else {
                     // 1. Calculate times for originally matched words
@@ -3589,7 +3643,8 @@ async function autoEditByScript(opts = {}) {
                                 const endMs = srtStart + Math.round(((clipWord.end - plan.start) / speed) * 1000);
                                 wordTimelineTimes[scriptWordIdx] = {
                                     start: Math.max(srtStart, Math.min(srtEnd, startMs)),
-                                    end: Math.max(srtStart, Math.min(srtEnd, endMs))
+                                    end: Math.max(srtStart, Math.min(srtEnd, endMs)),
+                                    _clipIndex: tempClipIndex,
                                 };
                             }
                         }
@@ -3631,7 +3686,8 @@ async function autoEditByScript(opts = {}) {
                                 const offset = k - nullStart;
                                 wordTimelineTimes[k] = {
                                     start: Math.round(prevTime + step * (offset + 0.1)),
-                                    end: Math.round(prevTime + step * (offset + 0.9))
+                                    end: Math.round(prevTime + step * (offset + 0.9)),
+                                    _clipIndex: tempClipIndex,
                                 };
                             }
                         } else {
@@ -3715,10 +3771,12 @@ async function autoEditByScript(opts = {}) {
                 }
                 
                 if (lineStartMs !== null && lineEndMs !== null) {
+                    const clipIndices = lineWords.map(w => wordTimelineTimes[w.wordIndex]?._clipIndex).filter(Number.isFinite);
                     srtItems.push({
                         start: lineStartMs,
                         end: lineEndMs,
-                        text: lines[l]
+                        text: lines[l],
+                        ...(clipIndices.length > 0 ? { _clipIndex: clipIndices[0] } : {}),
                     });
                 } else {
                     console.log(`[自动剪辑] 字幕行 #${l + 1} (${lines[l]}) 在视频中未匹配到对应的读音，跳过字幕生成`);
@@ -3756,7 +3814,7 @@ async function autoEditByScript(opts = {}) {
                 total: tempClips.length,
                 message: useTransitions ? '正在拼接视频并添加转场' : '正在拼接视频',
             });
-            await concatFn({
+            const concatResult = await concatFn({
                 clips: tempClips,
                 outputPath,
                 targetWidth,
@@ -3768,6 +3826,32 @@ async function autoEditByScript(opts = {}) {
                 transitionDuration,
                 skipNormalization: true,
             });
+            // 用最终成片每段真实起点回校 SRT 字幕时间轴，彻底消除长口播 20~80 段拼接后的累计字幕漂移！
+            const realOffsets = Array.isArray(concatResult?.clipTimelineOffsetsSec) ? concatResult.clipTimelineOffsetsSec : null;
+            const estStarts = Array.isArray(opts._clipEstimateStartsMs) ? opts._clipEstimateStartsMs : null;
+            if (realOffsets && estStarts && realOffsets.length === tempClips.length) {
+                let maxAbsShiftMs = 0;
+                for (const item of srtItems) {
+                    const cIdx = Number(item?._clipIndex);
+                    if (!Number.isInteger(cIdx) || cIdx < 0 || cIdx >= realOffsets.length) continue;
+                    const estMs = Number(estStarts[cIdx]);
+                    const realMs = Math.round(Number(realOffsets[cIdx]) * 1000);
+                    if (!Number.isFinite(estMs) || !Number.isFinite(realMs)) continue;
+                    const deltaMs = realMs - estMs;
+                    if (Math.abs(deltaMs) > maxAbsShiftMs) maxAbsShiftMs = Math.abs(deltaMs);
+                    const durMs = Math.max(50, (Number(item.end) || 0) - (Number(item.start) || 0));
+                    item.start = Math.max(0, (Number(item.start) || 0) + deltaMs);
+                    item.end = Math.max(item.start + 50, item.start + durMs);
+                }
+                const lastIdx = realOffsets.length - 1;
+                const lastDurSec = Array.isArray(concatResult?.clipDurationsSec) ? (Number(concatResult.clipDurationsSec[lastIdx]) || 0) : 0;
+                if (lastDurSec > 0) {
+                    timelineCursorMs = Math.round((Number(realOffsets[lastIdx]) + lastDurSec) * 1000);
+                }
+                if (maxAbsShiftMs > 15) {
+                    console.log(`[自动剪辑] 已按成片真实分段偏移回校字幕时间轴（最大消除漂移 ${maxAbsShiftMs}ms，共 ${realOffsets.length} 段）`);
+                }
+            }
         }
 
         let srtPath = '';
@@ -4056,5 +4140,5 @@ module.exports = {
     findBestWordWindow,
     findBestScriptWindowForClip,
     computeAutoEditTransitionSec,
-    _test: { getWordLineIndex, scoreCandidate, scoreWordCandidate, isLikelyDuplicateTranscription, transcribeClip, recoverSmallBoundaryGaps, trimOverlappingBoundaryReadings, hasSentenceEndingPunctuation, findRepeatedScriptBlockStarts, findFuzzyBoundaryOverlap, normalizeAutoEditSpeed },
+    _test: { getWordLineIndex, scoreCandidate, scoreWordCandidate, isLikelyDuplicateTranscription, transcribeClip, recoverSmallBoundaryGaps, trimOverlappingBoundaryReadings, hasSentenceEndingPunctuation, findRepeatedScriptBlockStarts, findFuzzyBoundaryOverlap, normalizeAutoEditSpeed, findBestWordWindowAvoidingRanges },
 };

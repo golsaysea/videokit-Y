@@ -11514,10 +11514,6 @@ class ReelsOverlayPanel {
 
     _syncTextcardAutoFitModeUI() {
         if (!this._selectedOv || this._selectedOv.type !== 'textcard') return;
-        const autoFit = this._get('rop-auto-fit') === true;
-        const autoCenter = this._get('rop-auto-center') === true;
-        const disableOffsets = autoFit || autoCenter;
-        
         const toggleControl = (id, disabled) => {
             const el = this.container.querySelector('#' + id);
             if (!el) return;
@@ -11531,15 +11527,15 @@ class ReelsOverlayPanel {
             const resetBtn = this.container.querySelector(`.rop-reset-btn[data-target="${id}"]`);
             if (resetBtn) resetBtn.disabled = !!disabled;
         };
-        // 自动适配或居中开：禁用单独X/Y
-        toggleControl('rop-offset-x', disableOffsets);
-        toggleControl('rop-offset-y', disableOffsets);
-        toggleControl('rop-title-offset-x', disableOffsets);
-        toggleControl('rop-title-offset-y', disableOffsets);
-        toggleControl('rop-body-offset-x', disableOffsets);
-        toggleControl('rop-body-offset-y', disableOffsets);
-        toggleControl('rop-footer-offset-x', disableOffsets);
-        toggleControl('rop-footer-offset-y', disableOffsets);
+        // 自动适配/垂直居中模式下同样保留 X/Y 相对微调能力（默认 0 即保持严格自动居中，拖动即可自由微调位置）
+        toggleControl('rop-offset-x', false);
+        toggleControl('rop-offset-y', false);
+        toggleControl('rop-title-offset-x', false);
+        toggleControl('rop-title-offset-y', false);
+        toggleControl('rop-body-offset-x', false);
+        toggleControl('rop-body-offset-y', false);
+        toggleControl('rop-footer-offset-x', false);
+        toggleControl('rop-footer-offset-y', false);
         // 边距在自动适配下也生效（由于 autoH 依赖 padT 且 contentW 依赖 padL）
         toggleControl('rop-pad-top', false);
         toggleControl('rop-pad-bottom', false);

@@ -7543,7 +7543,7 @@ function _drawTextCardOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime
     // flow 布局保留原有“内容居中”行为。
     const textY = isAbsoluteLayout
         ? (cardY + (ov.offset_y || 0))
-        : (useAutoFit ? cardY : cardY + (h - autoH) / 2 + (ov.offset_y || 0));
+        : (useAutoFit ? (cardY + (ov.offset_y || 0)) : cardY + (h - autoH) / 2 + (ov.offset_y || 0));
 
     const _sectionX = (secW, customX = 0) => (
         x + padL + offsetX + customX + (contentW - secW) / 2
@@ -7820,9 +7820,8 @@ function _drawTextCardOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime
     // ── 绘制标题文字 ──
     if (hasTitle) {
         const _myTitleSecOrd = _activeSecOrd++;
-        const disableOffsets = useAutoFit || useAutoCenterV;
-        const customX = disableOffsets ? 0 : (ov.title_offset_x || 0);
-        const customY = disableOffsets ? 0 : (ov.title_offset_y || 0);
+        const customX = Number(ov.title_offset_x) || 0;
+        const customY = Number(ov.title_offset_y) || 0;
 
         const secBaseY = (ov.layout_mode === 'absolute') ? (textY + padT + customY) : (currentY + customY);
         if (drawTitleLines.length > 0) {
@@ -7939,8 +7938,7 @@ function _drawTextCardOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime
 
     // ── 标题装饰线 ──
     if (drawTitleLines.length > 0 && ov.title_deco_enabled) {
-        const disableOffsets = useAutoFit || useAutoCenterV;
-        const customX = disableOffsets ? 0 : (ov.title_offset_x || 0);
+        const customX = Number(ov.title_offset_x) || 0;
         const decoThickness = parseFloat(ov.title_deco_thickness ?? 3);
         const decoGap = parseFloat(ov.title_deco_gap ?? 12);
         const decoOp = (ov.title_deco_opacity ?? 100) / 100;
@@ -8023,9 +8021,8 @@ function _drawTextCardOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime
     // ── 绘制内容文字 ──
     if (hasBody) {
         const _myBodySecOrd = _activeSecOrd++;
-        const disableOffsets = useAutoFit || useAutoCenterV;
-        const customX = disableOffsets ? 0 : (ov.body_offset_x || 0);
-        const customY = disableOffsets ? 0 : (ov.body_offset_y || 0);
+        const customX = Number(ov.body_offset_x) || 0;
+        const customY = Number(ov.body_offset_y) || 0;
 
         let secBaseY;
         if (ov.layout_mode === 'absolute') {
@@ -8112,9 +8109,8 @@ function _drawTextCardOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime
 
     // ── 绘制结尾文字 ──
     if (hasFooter) {
-        const disableOffsets = useAutoFit || useAutoCenterV;
-        const customX = disableOffsets ? 0 : (ov.footer_offset_x || 0);
-        const customY = disableOffsets ? 0 : (ov.footer_offset_y || 0);
+        const customX = Number(ov.footer_offset_x) || 0;
+        const customY = Number(ov.footer_offset_y) || 0;
 
         let secBaseY;
         if (ov.layout_mode === 'absolute') {
@@ -25509,6 +25505,12 @@ const DECOR_OVERLAY_STYLES = {
             ? (() => { try { return require('./reels-xmas-viral-pack.js').XMAS_VIRAL_DECOR_STYLES || {}; } catch (_) { return {}; } })()
             : {})),
 
+    // ── D5. 🌹 雨晴1225同款 · 圣婴红玫鎏金珠宝底饰合集 (6款 · 实拍珠宝质感+星芒流光) ──
+    ...((typeof window !== 'undefined' && window.YUQING_AMEN_BORDER_STYLES)
+        || ((typeof module !== 'undefined' && typeof require === 'function')
+            ? (() => { try { return require('./reels-yuqing-amen-pack.js').YUQING_AMEN_BORDER_STYLES || {}; } catch (_) { return {}; } })()
+            : {})),
+
     // ── E. ⚜️ 复古画框 & 边缘装饰 (5款) ──
     vintage_gold_filigree: {
         name: '⚜️ 古典烫金巴洛克雕花角框',
@@ -27940,6 +27942,20 @@ function _drawDecorOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH) {
                     : null);
             if (typeof drawViralDecorFn === 'function') {
                 drawViralDecorFn(ctx, styleId, { x, y, w, h, t, sizeMul, color1, color2 });
+            }
+        } else if (styleId.startsWith('yuqing_')) {
+            const drawYuqingFn = (typeof window !== 'undefined' && typeof window.drawYuqingAmenBorderStyle === 'function')
+                ? window.drawYuqingAmenBorderStyle
+                : ((typeof module !== 'undefined' && typeof require === 'function')
+                    ? (() => { try { return require('./reels-yuqing-amen-pack.js').drawYuqingAmenBorderStyle; } catch (_) { return null; } })()
+                    : null);
+            if (typeof drawYuqingFn === 'function') {
+                drawYuqingFn(ctx, styleId, {
+                    x, y, w, h, t, sizeMul, color1, color2,
+                    glowIntensity: glowMul,
+                    speed: speedMul,
+                    density: density / 100,
+                });
             }
         }
 
@@ -35455,8 +35471,11 @@ function primeIntroAssets() {
     const clayPromise = (typeof window !== 'undefined' && typeof window.primeXmasClaySprites === 'function')
         ? Promise.resolve(window.primeXmasClaySprites()).catch(() => [])
         : Promise.resolve([]);
+    const yuqingPromise = (typeof window !== 'undefined' && typeof window.primeYuqingAmenSprites === 'function')
+        ? Promise.resolve(window.primeYuqingAmenSprites()).catch(() => [])
+        : Promise.resolve([]);
     const map = _getIntroAssetDataMap();
-    if (!map || typeof Image === 'undefined') return clayPromise;
+    if (!map || typeof Image === 'undefined') return Promise.all([clayPromise, yuqingPromise]);
     const keys = Object.keys(map);
     const promises = keys.map(key => {
         const existing = _introAssetImgCache[key];
@@ -35475,7 +35494,7 @@ function primeIntroAssets() {
             }
         });
     });
-    return Promise.all([...promises, clayPromise]).then((res) => {
+    return Promise.all([...promises, clayPromise, yuqingPromise]).then((res) => {
         _scheduleIntroAssetsReadyEmit();
         return res;
     });

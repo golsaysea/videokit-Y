@@ -710,6 +710,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
         clipboard.writeText(String(text || ''));
         return true;
     },
+    readClipboardText: () => {
+        try { return clipboard.readText() || ''; } catch (_) { return ''; }
+    },
+    readClipboardHtml: () => {
+        try { return clipboard.readHTML() || ''; } catch (_) { return ''; }
+    },
     writeClipboardImage: (filePath) => {
         try {
             const { nativeImage } = require('electron');

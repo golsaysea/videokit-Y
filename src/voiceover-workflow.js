@@ -204,7 +204,47 @@ function _setupVWVoiceTip(select) {
 // 从剪贴板粘贴数据
 async function vwPasteFromClipboard() {
     try {
-        const clipboardItems = await navigator.clipboard.read();
+        let htmlPayloads = [];
+        let textPayloads = [];
+
+        // 优先走 Electron 原生剪贴板读取，绕过 Chromium 剪贴板权限拒绝问题，完整保留 Excel / Google 表格的 HTML 多列与单元格换行
+        if (window.electronAPI && (typeof window.electronAPI.readClipboardHtml === 'function' || typeof window.electronAPI.readClipboardText === 'function')) {
+            try {
+                const nativeHtml = typeof window.electronAPI.readClipboardHtml === 'function' ? String(window.electronAPI.readClipboardHtml() || '') : '';
+                const nativeText = typeof window.electronAPI.readClipboardText === 'function' ? String(window.electronAPI.readClipboardText() || '') : '';
+                if (nativeHtml.trim()) htmlPayloads.push(nativeHtml);
+                if (nativeText.trim()) textPayloads.push(nativeText);
+            } catch (_) {}
+        }
+
+        // 回退浏览器标准 Clipboard API（Web 模式或原生为空时）
+        if (htmlPayloads.length === 0 && textPayloads.length === 0 && navigator.clipboard) {
+            try {
+                if (typeof navigator.clipboard.read === 'function') {
+                    const clipboardItems = await navigator.clipboard.read();
+                    for (const item of clipboardItems) {
+                        if (item.types.includes('text/html')) {
+                            const blob = await item.getType('text/html');
+                            const html = await blob.text();
+                            if (html && html.trim()) htmlPayloads.push(html);
+                        }
+                        if (item.types.includes('text/plain')) {
+                            const blob = await item.getType('text/plain');
+                            const text = await blob.text();
+                            if (text && text.trim()) textPayloads.push(text);
+                        }
+                    }
+                }
+            } catch (readErr) {
+                if (typeof navigator.clipboard.readText === 'function') {
+                    const fallbackText = await navigator.clipboard.readText();
+                    if (fallbackText && fallbackText.trim()) textPayloads.push(fallbackText);
+                } else {
+                    throw readErr;
+                }
+            }
+        }
+
         let rows = [];
 
         // 读取当前全选复选框状态作为新任务默认值
@@ -212,64 +252,53 @@ async function vwPasteFromClipboard() {
         const defaultSplit = audioSubtitleOnly ? false : (document.getElementById('vw-select-all-split')?.checked ?? true);
         const defaultMp4 = audioSubtitleOnly ? false : (document.getElementById('vw-select-all-mp4')?.checked ?? false);
 
-        for (const item of clipboardItems) {
-            // 优先解析 HTML
-            if (item.types.includes('text/html')) {
-                const blob = await item.getType('text/html');
-                const html = await blob.text();
-                const parser = new DOMParser();
-                const doc = parser.parseFromString(html, 'text/html');
-                const tableRows = doc.querySelectorAll('tr');
+        // 优先解析 HTML 表格
+        for (const html of htmlPayloads) {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            const tableRows = doc.querySelectorAll('tr');
 
-                // 辅助函数：获取单元格文本，保留换行
-                const getCellTextWithBreaks = (cell) => {
-                    if (!cell) return '';
-                    // 把 <br> 标签替换成换行符
-                    let clone = cell.cloneNode(true);
-                    clone.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
-                    // 把 <p> 和 <div> 也替换成换行
-                    clone.querySelectorAll('p, div').forEach(el => {
-                        el.insertAdjacentText('beforebegin', '\n');
-                    });
-                    return clone.textContent.trim();
-                };
-
-                tableRows.forEach(tr => {
-                    const cells = tr.querySelectorAll('td, th');
-                    if (cells.length >= 1) {
-                        const ttsText = getCellTextWithBreaks(cells[0]);
-                        let subtitleText = cells.length >= 2 ? getCellTextWithBreaks(cells[1]) : ttsText;
-                        if (!subtitleText) subtitleText = ttsText; // 如果第二列为空白，直接使用第一列文案
-
-                        const voiceId = cells[2]?.textContent.trim() || '';
-                        let bgmPath = cells[3]?.textContent.trim() || '';
-                        let folderName = cells[4]?.textContent.trim() || '';
-                        // 没有配乐列时，允许第4列直接作为文件夹名。
-                        if (!folderName && bgmPath && !vwLooksLikeBgmPath(bgmPath)) {
-                            folderName = bgmPath;
-                            bgmPath = '';
-                        }
-                        if (ttsText) {
-                            rows.push({ ttsText, subtitleText, voiceId, bgmPath, folderName, audioSubtitleOnly, split: defaultSplit, exportMp4: defaultMp4 });
-                        }
-                    }
+            const getCellTextWithBreaks = (cell) => {
+                if (!cell) return '';
+                let clone = cell.cloneNode(true);
+                clone.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+                clone.querySelectorAll('p, div').forEach(el => {
+                    el.insertAdjacentText('beforebegin', '\n');
                 });
-            }
+                return clone.textContent.trim();
+            };
 
-            // 如果 HTML 没数据，尝试纯文本
-            if (rows.length === 0 && item.types.includes('text/plain')) {
-                const blob = await item.getType('text/plain');
-                const text = await blob.text();
+            tableRows.forEach(tr => {
+                const cells = tr.querySelectorAll('td, th');
+                if (cells.length >= 1) {
+                    const ttsText = getCellTextWithBreaks(cells[0]);
+                    let subtitleText = cells.length >= 2 ? getCellTextWithBreaks(cells[1]) : ttsText;
+                    if (!subtitleText) subtitleText = ttsText;
+
+                    const voiceId = cells[2]?.textContent.trim() || '';
+                    let bgmPath = cells[3]?.textContent.trim() || '';
+                    let folderName = cells[4]?.textContent.trim() || '';
+                    if (!folderName && bgmPath && !vwLooksLikeBgmPath(bgmPath)) {
+                        folderName = bgmPath;
+                        bgmPath = '';
+                    }
+                    if (ttsText) {
+                        rows.push({ ttsText, subtitleText, voiceId, bgmPath, folderName, audioSubtitleOnly, split: defaultSplit, exportMp4: defaultMp4 });
+                    }
+                }
+            });
+        }
+
+        // 如果 HTML 没数据，尝试纯文本
+        if (rows.length === 0) {
+            for (const text of textPayloads) {
                 const lines = text.split('\n').filter(l => l.trim());
-
                 lines.forEach(line => {
                     const parts = line.split('\t');
                     if (parts.length >= 1) {
                         const ttsText = parts[0]?.trim() || '';
                         let subtitleText = parts.length >= 2 ? (parts[1]?.trim() || '') : ttsText;
-                        if (!subtitleText) subtitleText = ttsText; // 如果第二列为空白，直接使用第一列文案
-                        
-                        // 只在有真实内容时压入
+                        if (!subtitleText) subtitleText = ttsText;
                         if (ttsText) {
                             let bgmPath = parts[3]?.trim() || '';
                             let folderName = parts[4]?.trim() || '';

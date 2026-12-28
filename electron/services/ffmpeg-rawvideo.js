@@ -3404,6 +3404,7 @@ async function parallelExport(opts, mainWindow) {
         introAudio: path.join(scriptBase, 'reels-intro-audio.js'),
         xmasAeIntros: path.join(scriptBase, 'reels-xmas-ae-intros.js'),
         xmasViralPack: path.join(scriptBase, 'reels-xmas-viral-pack.js'),
+        yuqingAmenPack: path.join(scriptBase, 'reels-yuqing-amen-pack.js'),
         capcutProIntros: path.join(scriptBase, 'reels-capcut-pro-intros.js'),
         overlay: path.join(scriptBase, 'reels-overlay.js'),
         compositeMask: path.join(scriptBase, 'reels-composite-mask.js'),

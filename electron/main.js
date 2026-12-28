@@ -46,6 +46,7 @@ function getWysiwygWorkerScriptPaths() {
         'reels-intro-audio.js',
         'reels-xmas-ae-intros.js',
         'reels-xmas-viral-pack.js',
+        'reels-yuqing-amen-pack.js',
         'reels-capcut-pro-intros.js',
         'reels-overlay.js',
         'reels-composite-mask.js',
@@ -2189,14 +2190,17 @@ app.whenReady().then(async () => {
             port: Number(process.env.VITE_PORT) || DEV_SERVER_PORT || 5173,
         });
         session.defaultSession.setPermissionCheckHandler((webContents, permission, requestingOrigin) => {
-            if (permission === 'media' || permission === 'audioCapture') {
+            if (permission === 'media' || permission === 'audioCapture' || permission === 'clipboard-read' || permission === 'clipboard-sanitized-write') {
                 return isAllowedMediaOrigin(requestingOrigin || webContents?.getURL?.() || '');
             }
             return true;
         });
         session.defaultSession.setPermissionRequestHandler(async (webContents, permission, callback, details) => {
+            const candidateUrl = details?.requestingUrl || webContents?.getURL?.() || '';
+            if (permission === 'clipboard-read' || permission === 'clipboard-sanitized-write') {
+                return callback(isAllowedMediaOrigin(candidateUrl));
+            }
             if (permission === 'media' || permission === 'audioCapture') {
-                const candidateUrl = details?.requestingUrl || webContents?.getURL?.() || '';
                 if (!isAllowedMediaOrigin(candidateUrl)) return callback(false);
                 if (process.platform === 'darwin' && typeof systemPreferences?.askForMediaAccess === 'function') {
                     try {
@@ -2872,6 +2876,7 @@ app.whenReady().then(async () => {
             'reels-intro-audio.js',
             'reels-xmas-ae-intros.js',
             'reels-xmas-viral-pack.js',
+            'reels-yuqing-amen-pack.js',
             'reels-capcut-pro-intros.js',
             'reels-overlay.js',
             'reels-composite-mask.js',
