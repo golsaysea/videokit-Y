@@ -418,9 +418,9 @@ test('v4.9.6 Feature: Yuqing 1225 subtitle presets (sub-458/459), 6 photorealist
     const rawvideoJs = fs.readFileSync(path.join(ROOT, 'electron/services/ffmpeg-rawvideo.js'), 'utf8');
     const shadowHtml = fs.readFileSync(path.join(ROOT, 'electron/shadow-renderer.html'), 'utf8');
 
-    assert.equal(pkg.version, '4.9.6');
+    assert.match(pkg.version, /^4\.9\.\d+/);
     assert.ok(pkg.build.files.includes('src/reels-yuqing-amen-pack.js'));
-    assert.ok(html.includes('v4.9.6') && html.includes('src="reels-yuqing-amen-pack.js"'));
+    assert.ok(html.includes(`v${pkg.version}`) && html.includes('src="reels-yuqing-amen-pack.js"'));
     assert.ok(html.indexOf('src="reels-yuqing-amen-pack.js"') < html.indexOf('src="reels-overlay.js"'), 'reels-yuqing-amen-pack.js must load before reels-overlay.js');
     assert.equal((mainJs.match(/['"]reels-yuqing-amen-pack\.js['"]/g) || []).length, 2, 'electron/main.js must wire reels-yuqing-amen-pack.js in both WYSIWYG worker script arrays');
     assert.ok(rawvideoJs.includes('reels-yuqing-amen-pack.js'), 'ffmpeg-rawvideo.js must pass yuqingAmenPack');

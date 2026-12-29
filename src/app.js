@@ -27553,7 +27553,8 @@ async function loadBatchCutVideoInfo(filePath) {
         if (data.duration) {
             const fpsText = data.frame_rate ? ` | 帧率: <strong>${data.frame_rate} fps</strong>` : '';
             const resText = data.resolution ? ` | 分辨率: <strong>${data.resolution}</strong>` : '';
-            infoEl.innerHTML = `📹 时长: <strong>${formatBatchCutTime(data.duration)}</strong> (${data.duration.toFixed(3)}s)${fpsText}${resText}`;
+            const audioText = data.has_audio === false ? ' | <strong style="color:#fbbf24;">🔇 无音轨</strong>' : '';
+            infoEl.innerHTML = `📹 时长: <strong>${formatBatchCutTime(data.duration)}</strong> (${data.duration.toFixed(3)}s)${fpsText}${resText}${audioText}`;
 
             // 自动设置帧率选择器
             if (data.frame_rate) {
@@ -27577,12 +27578,230 @@ async function loadBatchCutVideoInfo(filePath) {
                     fpsSelect.appendChild(newOpt);
                 }
             }
+            batchCutEvaluateAssetHealth(data, filePath, { trigger: 'load' });
         } else {
             infoEl.innerHTML = '⚠️ 无法获取视频信息';
+            batchCutRecordError('load_info', '无法读取该视频时长或封装头（可能为损坏/未下载完整的 AI 视频）', { filePath, forcePrompt: true });
         }
     } catch (e) {
         infoEl.innerHTML = `❌ ${escapeHtml(e.message)}`;
+        batchCutRecordError('load_info', e.message || '读取视频信息失败', { filePath, forcePrompt: true });
     }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 🛡️ 批量剪辑静默异常检测与高频报错智能提示助手（平时零打扰，仅遇问题素材或报错 ≥ 2 次弹窗给一键修复）
+// ═══════════════════════════════════════════════════════════════════════════
+const batchCutSmartGuardState = {
+    videoInfo: null,
+    filePath: '',
+    errorCount: 0,
+    recentErrors: [],
+    mutedForSession: false,
+    lastShownKey: '',
+};
+
+function batchCutInspectVideoRisk(info, filePath, opts = {}) {
+    const issues = [];
+    const name = String(filePath || '').split(/[/\\]/).pop() || '';
+    const precise = opts.precise !== undefined
+        ? Boolean(opts.precise)
+        : (document.getElementById('batchcut-precise-mode')?.checked ?? true);
+    const dur = Number(info?.duration || 0);
+    const resStr = String(info?.resolution || '');
+    const m = resStr.match(/(\d+)\s*[x×]\s*(\d+)/i);
+    const w = m ? parseInt(m[1], 10) : 0;
+    const h = m ? parseInt(m[2], 10) : 0;
+    const isLikelyAiVideo = /(veo|sora|kling|runway|hailuo|pika|luma|jimeng|vidu|minimax|grok|wan2|ai[_-]|gen[_-]|generated)/i.test(name);
+
+    if (!dur || dur <= 0.1) {
+        issues.push({
+            code: 'invalid_duration',
+            severity: 'high',
+            title: '视频封装异常或时长不可读',
+            detail: '未能读到有效视频时长，常见于下载未完成或封装损坏的 AI 原始视频，直接剪辑大概率报错。',
+        });
+    }
+    if ((w > 0 && w % 2 !== 0) || (h > 0 && h % 2 !== 0)) {
+        issues.push({
+            code: 'odd_dimensions',
+            severity: 'high',
+            title: `检测到奇数分辨率 (${w}×${h})`,
+            detail: '部分 AI 视频导出的宽高不是偶数，快速直拷/H.264 拼接极易触发报错或花屏，建议开启「精确模式」（内置偶像素安全修复）。',
+        });
+    }
+    if (info && info.has_audio === false) {
+        issues.push({
+            code: 'no_audio',
+            severity: opts.forAsr ? 'high' : 'medium',
+            title: '当前 AI 视频没有音轨（纯画面无声）',
+            detail: '使用「语音识别生成片段」会直接报错；如需裁切画面，建议直接添加入出点或一键裁去头尾废帧。',
+        });
+    }
+    if (!precise && (isLikelyAiVideo || (dur > 0 && dur <= 20))) {
+        issues.push({
+            code: 'fast_mode_ai_risk',
+            severity: 'high',
+            title: 'AI 生成视频正处于「快速模式 (直拷)」',
+            detail: 'AI 原始视频关键帧间隔极大，用快速模式切割极易出现开头黑屏、画面卡死、口型漂移或报错，强烈建议切换「精确模式」。',
+        });
+    }
+    if (isLikelyAiVideo && dur >= 1.5 && opts.segmentCount === 0 && opts.trigger === 'start_cut') {
+        issues.push({
+            code: 'untrimmed_ai_raw',
+            severity: 'medium',
+            title: '检测到尚未裁切入出点的 AI 原始视频',
+            detail: 'AI 生成视频首尾常带崩坏/静止废帧，可一键生成「首尾各去 0.25s」的安全剪辑入出点。',
+        });
+    }
+    return { issues, isLikelyAiVideo, duration: dur, width: w, height: h };
+}
+
+function batchCutEvaluateAssetHealth(info, filePath, opts = {}) {
+    batchCutSmartGuardState.videoInfo = info || null;
+    batchCutSmartGuardState.filePath = filePath || '';
+    const check = batchCutInspectVideoRisk(info, filePath, {
+        ...opts,
+        segmentCount: Array.isArray(batchCutSegments) ? batchCutSegments.length : 0,
+    });
+    const highIssues = check.issues.filter(it => it.severity === 'high');
+    if (highIssues.length > 0 && !batchCutSmartGuardState.mutedForSession) {
+        const key = `${filePath}::${highIssues.map(i => i.code).join(',')}`;
+        if (batchCutSmartGuardState.lastShownKey !== key) {
+            batchCutSmartGuardState.lastShownKey = key;
+            batchCutShowGuardModal({
+                reason: '检测到易导致剪辑报错的异常素材',
+                issues: check.issues,
+                allowRetry: opts.trigger === 'start_cut',
+            });
+        }
+    }
+    return check;
+}
+
+function batchCutRecordError(source, errorMsg, opts = {}) {
+    const cleanMsg = String(errorMsg || '未知错误').trim();
+    batchCutSmartGuardState.errorCount += 1;
+    batchCutSmartGuardState.recentErrors.push({
+        source: String(source || 'batchcut'),
+        message: cleanMsg,
+        time: new Date().toLocaleTimeString(),
+    });
+    if (batchCutSmartGuardState.recentErrors.length > 6) {
+        batchCutSmartGuardState.recentErrors.shift();
+    }
+    const shouldPrompt = Boolean(opts.forcePrompt || batchCutSmartGuardState.errorCount >= 2);
+    if (shouldPrompt && !batchCutSmartGuardState.mutedForSession) {
+        const check = batchCutInspectVideoRisk(
+            batchCutSmartGuardState.videoInfo,
+            opts.filePath || batchCutFilePath,
+            { trigger: source, forAsr: source === 'asr' }
+        );
+        batchCutShowGuardModal({
+            reason: batchCutSmartGuardState.errorCount >= 2
+                ? `批量剪辑已连续出现 ${batchCutSmartGuardState.errorCount} 次异常/报错`
+                : '检测到可能导致批量剪辑失败的素材异常',
+            issues: check.issues,
+            errorMessage: cleanMsg,
+            allowRetry: source === 'start_cut',
+        });
+    }
+}
+
+function batchCutApplySafeTrimPreset() {
+    const dur = Number(batchCutSmartGuardState.videoInfo?.duration || 0);
+    if (!(dur > 0.8)) {
+        showToast('当前视频未读取到有效时长，请先重新选择视频文件', 'warning');
+        return false;
+    }
+    const trimPad = dur >= 2.0 ? 0.25 : 0.10;
+    const safeStart = formatBatchCutTime(trimPad);
+    const safeEnd = formatBatchCutTime(Math.max(trimPad + 0.3, dur - trimPad));
+    const baseName = (String(batchCutFilePath || '').split(/[/\\]/).pop() || 'AI精剪片段').replace(/\.[^.]+$/, '');
+    batchCutAddRow(`${baseName}_安全精剪`, safeStart, safeEnd);
+    const preciseEl = document.getElementById('batchcut-precise-mode');
+    if (preciseEl && !preciseEl.checked) {
+        preciseEl.checked = true;
+        toggleBatchCutPaddingUI();
+    }
+    batchCutCloseGuardModal();
+    showToast(`✂️ 已自动生成去头尾废帧安全片段 (${safeStart} → ${safeEnd}) 并开启精确模式`, 'success');
+    return true;
+}
+
+function batchCutSwitchPreciseAndRetry(runRetry = false) {
+    const preciseEl = document.getElementById('batchcut-precise-mode');
+    if (preciseEl) {
+        preciseEl.checked = true;
+        toggleBatchCutPaddingUI();
+    }
+    batchCutCloseGuardModal();
+    showToast('🎯 已切换为「精确重编码 + 偶像素安全修复」模式', 'success');
+    if (runRetry && batchCutFilePath && Array.isArray(batchCutSegments) && batchCutSegments.some(s => s.checked)) {
+        setTimeout(() => { try { startBatchCut(); } catch (_) {} }, 120);
+    }
+}
+
+function batchCutCloseGuardModal() {
+    const modal = document.getElementById('batchcut-smart-guard-modal');
+    if (modal) modal.remove();
+}
+
+function batchCutShowGuardModal({ reason = '', issues = [], errorMessage = '', allowRetry = false } = {}) {
+    if (typeof document === 'undefined' || !document.body) return;
+    batchCutCloseGuardModal();
+    const dur = Number(batchCutSmartGuardState.videoInfo?.duration || 0);
+    const preciseChecked = document.getElementById('batchcut-precise-mode')?.checked ?? true;
+    const issuesHtml = (issues || []).map((it) => `
+        <div style="padding:8px 10px;border-radius:7px;background:rgba(245,158,11,0.10);border:1px solid rgba(251,191,36,0.35);margin-bottom:6px;">
+            <div style="font-size:12.5px;font-weight:700;color:#fde68a;">⚠️ ${escapeHtml(it.title)}</div>
+            <div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;line-height:1.45;">${escapeHtml(it.detail)}</div>
+        </div>
+    `).join('');
+    const errHtml = errorMessage ? `
+        <div style="padding:8px 10px;border-radius:7px;background:rgba(239,68,68,0.12);border:1px solid rgba(248,113,113,0.40);margin-bottom:8px;">
+            <div style="font-size:12px;font-weight:700;color:#fca5a5;">❌ 最近报错信息</div>
+            <div style="font-size:11.5px;color:#fecaca;margin-top:2px;word-break:break-all;">${escapeHtml(errorMessage)}</div>
+        </div>
+    ` : '';
+    const defaultTipsHtml = (!issuesHtml) ? `
+        <div style="padding:8px 10px;border-radius:7px;background:rgba(56,189,248,0.10);border:1px solid rgba(56,189,248,0.32);margin-bottom:8px;font-size:12px;color:#e0f2fe;line-height:1.5;">
+            💡 <strong>AI 视频防报错建议：</strong><br>
+            1. 优先勾选「<strong>精确模式</strong>」（自动修复 AI 视频奇数分辨率与关键帧卡死）；<br>
+            2. AI 原始视频建议先裁去首尾 0.25 秒废帧再批量套用；<br>
+            3. 无声 AI 视频请跳过语音识别，直接设定入出点或一键生成安全精剪片段。
+        </div>
+    ` : '';
+
+    const overlay = document.createElement('div');
+    overlay.id = 'batchcut-smart-guard-modal';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(2,6,23,0.68);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;';
+    overlay.innerHTML = `
+        <div style="width:100%;max-width:480px;background:var(--bg-secondary,#111827);border:1px solid rgba(250,204,21,0.45);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,0.65);overflow:hidden;color:var(--text-primary,#f8fafc);">
+            <div style="padding:14px 16px;background:linear-gradient(135deg,rgba(180,83,9,0.28),rgba(15,23,42,0.9));border-bottom:1px solid rgba(250,204,21,0.25);display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <div style="font-size:14px;font-weight:800;color:#fef08a;">🛡️ 批量剪辑 · AI 素材防报错提示</div>
+                <button type="button" onclick="batchCutCloseGuardModal()" style="border:none;background:transparent;color:#94a3b8;font-size:16px;cursor:pointer;padding:2px 6px;">✕</button>
+            </div>
+            <div style="padding:14px 16px;max-height:60vh;overflow-y:auto;">
+                <div style="font-size:12.5px;color:#e2e8f0;margin-bottom:10px;line-height:1.5;">
+                    ${escapeHtml(reason || '检测到可能导致剪辑失败的素材或参数设置')}（平时不打扰，仅遇异常或多次报错时提醒）：
+                </div>
+                ${errHtml}
+                ${issuesHtml}
+                ${defaultTipsHtml}
+            </div>
+            <div style="padding:12px 16px;background:rgba(15,23,42,0.65);border-top:1px solid rgba(255,255,255,0.08);display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center;">
+                <button type="button" class="btn btn-secondary" onclick="batchCutSmartGuardState.mutedForSession=true;batchCutCloseGuardModal();showToast('本次会话已静音批量剪辑异常弹窗','info');" style="margin-right:auto;font-size:11.5px;padding:5px 9px;">本次不再提示</button>
+                ${dur > 0.8 ? `<button type="button" class="btn btn-secondary" onclick="batchCutApplySafeTrimPreset()" style="font-size:12px;padding:6px 11px;border-color:rgba(52,211,153,0.5);color:#a7f3d0;">✂️ 一键去头尾废帧</button>` : ''}
+                ${(!preciseChecked || allowRetry) ? `<button type="button" class="btn btn-primary" onclick="batchCutSwitchPreciseAndRetry(${allowRetry ? 'true' : 'false'})" style="font-size:12px;padding:6px 12px;">🎯 ${allowRetry ? '精确模式一键重试' : '切换精确安全模式'}</button>` : ''}
+                <button type="button" class="btn btn-secondary" onclick="batchCutCloseGuardModal()" style="font-size:12px;padding:6px 11px;">知道了</button>
+            </div>
+        </div>
+    `;
+    overlay.addEventListener('click', (ev) => {
+        if (ev.target === overlay) batchCutCloseGuardModal();
+    });
+    document.body.appendChild(overlay);
 }
 
 // ---- 剪辑点预览 ----
@@ -28808,6 +29027,9 @@ async function batchCutRunSpeechRecognition() {
                 statusEl.style.color = _batchCutAsrCancelled ? '#f59e0b' : 'var(--error)';
             }
             showToast(msg, _batchCutAsrCancelled ? 'info' : 'error');
+            if (!_batchCutAsrCancelled) {
+                batchCutRecordError('asr', msg, { filePath: batchCutFilePath });
+            }
         } finally {
             _batchCutAsrRunning = false;
             if (runBtn) { runBtn.disabled = false; runBtn.textContent = '🎙️ 语音识别生成片段'; }
@@ -29851,12 +30073,14 @@ function toggleBatchCutPaddingUI() {
 async function startBatchCut() {
     if (!batchCutFilePath) {
         showToast('请先选择视频文件', 'error');
+        batchCutRecordError('start_cut', '尚未选择需要剪辑的视频文件');
         return;
     }
 
     const selectedSegments = batchCutSegments.filter(s => s.checked);
     if (selectedSegments.length === 0) {
         showToast('请至少选中一个片段', 'error');
+        batchCutRecordError('start_cut', '尚未添加或勾选任何剪辑片段（可点击一键去头尾废帧快速创建安全片段）');
         return;
     }
 
@@ -29873,15 +30097,18 @@ async function startBatchCut() {
         let start = parseBatchCutTime(seg.start);
         if (start === null) {
             showToast(`片段 "${seg.name}" 的开始时间无效: ${seg.start}`, 'error');
+            batchCutRecordError('start_cut', `片段 "${seg.name}" 的开始时间无效: ${seg.start}`);
             return;
         }
         let end = seg.end ? parseBatchCutTime(seg.end) : null;
         if (seg.end && end === null) {
             showToast(`片段 "${seg.name}" 的结束时间无效: ${seg.end}`, 'error');
+            batchCutRecordError('start_cut', `片段 "${seg.name}" 的结束时间无效: ${seg.end}`);
             return;
         }
         if (end !== null && end <= start) {
             showToast(`片段 "${seg.name}" 的结束时间必须大于开始时间`, 'error');
+            batchCutRecordError('start_cut', `片段 "${seg.name}" 的结束时间必须大于开始时间`);
             return;
         }
 
@@ -29935,6 +30162,7 @@ async function startBatchCut() {
         if (!resp.ok) throw new Error(data.error || '批量剪辑失败');
 
         // 成功
+        batchCutSmartGuardState.errorCount = 0;
         progressBar.style.width = '100%';
         progressText.textContent = '✅ 剪辑完成!';
         statusEl.textContent = `✅ ${data.message}`;
@@ -29969,6 +30197,7 @@ async function startBatchCut() {
         statusEl.style.color = 'var(--error)';
         progressText.textContent = `❌ 失败: ${escapeHtml(error.message)}`;
         showToast(`批量剪辑失败: ${escapeHtml(error.message)}`, 'error');
+        batchCutRecordError('start_cut', error.message || '批量剪辑执行失败', { filePath: batchCutFilePath });
     } finally {
         startBtn.disabled = false;
         startBtn.textContent = '🎞️ 开始批量剪辑';
@@ -30138,12 +30367,14 @@ async function openBatchCutOutputDir() {
 async function sendBatchCutToDaVinci() {
     if (!batchCutFilePath) {
         showToast('请先选择视频文件', 'error');
+        batchCutRecordError('start_cut', '尚未选择需要剪辑的视频文件');
         return;
     }
 
     const selectedSegments = batchCutSegments.filter(s => s.checked);
     if (selectedSegments.length === 0) {
         showToast('请至少选中一个片段', 'error');
+        batchCutRecordError('start_cut', '尚未添加或勾选任何剪辑片段（可点击一键去头尾废帧快速创建安全片段）');
         return;
     }
 

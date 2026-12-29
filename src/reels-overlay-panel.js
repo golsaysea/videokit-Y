@@ -936,6 +936,8 @@ class ReelsOverlayPanel {
                         <div style="display:flex;align-items:center;gap:12px;">
                             <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;margin:0;"><input type="checkbox" id="rop-sticker-shadow" checked>开启立体投影</label>
                             <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;margin:0;"><input type="checkbox" id="rop-sticker-sparkles">闪烁金星芒</label>
+                            <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;margin:0;"><input type="checkbox" id="rop-sticker-flip-x">↔️ 水平翻转</label>
+                            <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;margin:0;"><input type="checkbox" id="rop-sticker-flip-y">↕️ 垂直翻转</label>
                         </div>
                     </div>
 
@@ -6279,6 +6281,8 @@ class ReelsOverlayPanel {
         this._val('rop-sticker-size-num', sz);
         this._val('rop-sticker-shadow', ov.sticker_shadow !== false);
         this._val('rop-sticker-sparkles', Boolean(ov.sticker_sparkles));
+        this._val('rop-sticker-flip-x', Boolean(ov.flip_x));
+        this._val('rop-sticker-flip-y', Boolean(ov.flip_y));
         const mediaRow = this.container.querySelector('#rop-sticker-custom-media-row');
         const mediaNameEl = this.container.querySelector('#rop-sticker-media-name');
         const keyModeEl = this.container.querySelector('#rop-sticker-key-mode');
@@ -6425,6 +6429,18 @@ class ReelsOverlayPanel {
             const ov = this._selectedOv;
             if (!ov || ov.type !== 'sticker') return;
             ov.sticker_sparkles = Boolean(e.target.checked);
+            commitSticker(ov);
+        });
+        panel.querySelector('#rop-sticker-flip-x')?.addEventListener('change', (e) => {
+            const ov = this._selectedOv;
+            if (!ov || ov.type !== 'sticker') return;
+            ov.flip_x = Boolean(e.target.checked);
+            commitSticker(ov);
+        });
+        panel.querySelector('#rop-sticker-flip-y')?.addEventListener('change', (e) => {
+            const ov = this._selectedOv;
+            if (!ov || ov.type !== 'sticker') return;
+            ov.flip_y = Boolean(e.target.checked);
             commitSticker(ov);
         });
 
@@ -21599,6 +21615,7 @@ class ReelsStickerPanel {
             : [];
         const visibleCatalog = rawCatalog.filter(item => item && !item.hiddenFromStickerPicker);
         const catalog = [
+            ...visibleCatalog.filter(item => item.isNye2026MasterIcon || item.category === '跨年2027实拍精品'),
             ...visibleCatalog.filter(item => item.isXmasClayAnimIcon || item.category === '圣诞3D粘土动图'),
             ...visibleCatalog.filter(item => item.isStoryAnimIcon || item.category === '创意动画'),
             ...visibleCatalog.filter(item => item.category === '圣诞静态贴纸'),
@@ -21609,7 +21626,7 @@ class ReelsStickerPanel {
             ...visibleCatalog.filter(item => item.category === '灾难启示'),
             ...visibleCatalog.filter(item => item.category === '节日霓虹字'),
             ...visibleCatalog.filter(item => item.category === '高奢光影'),
-            ...visibleCatalog.filter(item => !item.isXmasClayAnimIcon && item.category !== '圣诞3D粘土动图' && !item.isStoryAnimIcon && item.category !== '创意动画' && item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
+            ...visibleCatalog.filter(item => !item.isNye2026MasterIcon && item.category !== '跨年2027实拍精品' && !item.isXmasClayAnimIcon && item.category !== '圣诞3D粘土动图' && !item.isStoryAnimIcon && item.category !== '创意动画' && item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
         ];
         if (!catalog.length) {
             grid.innerHTML = '<div style="grid-column:1/-1;font-size:11px;color:#94a3b8;padding:8px;">正在加载圣诞/节日小图标库...</div>';
@@ -21815,6 +21832,7 @@ class ReelsStickerPanel {
             setVal('rsp-anim-in', target?.anim_in_type || 'elastic_pop');
             setVal('rsp-shadow', target ? target.sticker_shadow !== false : true);
             setVal('rsp-sparkles', Boolean(target?.sticker_sparkles));
+            this._syncFlipButtonsUI(Boolean(target?.flip_x), Boolean(target?.flip_y));
 
             const kindStr = String(target?.sticker_kind || '');
             const meta = target ? (window.HOLIDAY_ICON_MAP?.[kindStr] || null) : null;
@@ -22085,6 +22103,11 @@ class ReelsStickerPanel {
                             <input type="range" id="rsp-angle" class="rop-range" min="-180" max="180" step="1" value="0">
                             <input type="number" class="rop-num-readout rop-num-short" data-sticker-link="rsp-angle" min="-180" max="180" step="1" value="0">
                             <span style="font-size:10px;color:var(--text-muted);">°</span>
+                        </div>
+                        <div class="rop-row" style="gap:6px;align-items:center;">
+                            <label style="white-space:nowrap;">镜像翻转</label>
+                            <button type="button" id="rsp-flip-x" class="rop-btn" aria-pressed="false" title="左右水平镜像翻转当前 GIF / 小图标（如切换白鸽/人物朝向）" style="flex:1;padding:4px 8px;font-size:11px;font-weight:700;border-radius:6px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;white-space:nowrap;">↔️ 水平翻转</button>
+                            <button type="button" id="rsp-flip-y" class="rop-btn" aria-pressed="false" title="上下垂直镜像翻转当前 GIF / 小图标" style="flex:1;padding:4px 8px;font-size:11px;font-weight:700;border-radius:6px;border:1px solid var(--vk-neutral-pill-border);background:var(--vk-neutral-pill-bg);color:var(--vk-neutral-pill-fg);cursor:pointer;white-space:nowrap;">↕️ 垂直翻转</button>
                         </div>
                         <div class="rop-row" style="gap:6px;">
                             <label style="white-space:nowrap;">持续动效</label>
@@ -22573,6 +22596,28 @@ class ReelsStickerPanel {
         q('#rsp-sparkles')?.addEventListener('change', (e) => {
             this._syncToStickerOverlay((ov) => { ov.sticker_sparkles = Boolean(e.target.checked); });
         });
+        q('#rsp-flip-x')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            let nextFlipX = false;
+            let curFlipY = false;
+            this._syncToStickerOverlay((ov) => {
+                ov.flip_x = !ov.flip_x;
+                nextFlipX = Boolean(ov.flip_x);
+                curFlipY = Boolean(ov.flip_y);
+            }, { livePreview: true });
+            this._syncFlipButtonsUI(nextFlipX, curFlipY);
+        });
+        q('#rsp-flip-y')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            let curFlipX = false;
+            let nextFlipY = false;
+            this._syncToStickerOverlay((ov) => {
+                ov.flip_y = !ov.flip_y;
+                curFlipX = Boolean(ov.flip_x);
+                nextFlipY = Boolean(ov.flip_y);
+            }, { livePreview: true });
+            this._syncFlipButtonsUI(curFlipX, nextFlipY);
+        });
         q('#rsp-sticker-text')?.addEventListener('input', (e) => {
             this._syncToStickerOverlay((ov) => { ov.sticker_text = e.target.value; }, { livePreview: true });
         });
@@ -22740,6 +22785,21 @@ class ReelsStickerPanel {
             };
             window.addEventListener('reels-gif-ready', this._onGifReady);
         }
+    }
+
+    _syncFlipButtonsUI(flipX = false, flipY = false) {
+        if (!this.container) return;
+        const applyBtnStyle = (btn, active, baseLabel) => {
+            if (!btn) return;
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            btn.classList.toggle('is-active', active);
+            btn.textContent = active ? `${baseLabel} ✓` : baseLabel;
+            btn.style.borderColor = active ? 'var(--vk-emerald-border, #34d399)' : 'var(--vk-neutral-pill-border)';
+            btn.style.background = active ? 'var(--vk-emerald-bg, rgba(16,185,129,0.22))' : 'var(--vk-neutral-pill-bg)';
+            btn.style.color = active ? 'var(--vk-emerald-fg, #86efac)' : 'var(--vk-neutral-pill-fg)';
+        };
+        applyBtnStyle(this.container.querySelector('#rsp-flip-x'), Boolean(flipX), '↔️ 水平翻转');
+        applyBtnStyle(this.container.querySelector('#rsp-flip-y'), Boolean(flipY), '↕️ 垂直翻转');
     }
 
     _setLocalStatus(text, tone = 'info') {

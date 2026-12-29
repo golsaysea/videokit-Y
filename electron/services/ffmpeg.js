@@ -1833,6 +1833,7 @@ async function batchCut(filePath, segments, outputDir, precise = true) {
         let end = seg.end != null && seg.end !== '' ? parseFloat(seg.end) : null;
         if (end == null && totalDuration) end = totalDuration;
         if (end == null) throw new Error(`片段 #${i + 1}: 无法确定结束时间（无法获取视频总时长）`);
+        if (totalDuration && end > totalDuration + 0.05) end = totalDuration;
         if (end - start <= 0) continue;
         const clipDur = Math.max(0.05, end - start);
 
@@ -1855,12 +1856,12 @@ async function batchCut(filePath, segments, outputDir, precise = true) {
 
         let args;
         if (precise) {
-            // 精确模式：重编码 + 音视频 PTS 归零与时长严格对齐，彻底消除非关键帧跳切与口型偏移
+            // 精确模式：偶像素安全归一化 + 重编码 + 音视频 PTS 归零与时长严格对齐，彻底消除 AI 奇数宽高报错、非关键帧跳切与口型偏移
             args = [
                 '-y',
                 '-ss', start.toFixed(3), '-to', end.toFixed(3),
                 '-i', filePath,
-                '-vf', `setpts=PTS-STARTPTS,trim=0:${clipDur.toFixed(3)},setpts=PTS-STARTPTS`,
+                '-vf', `scale=trunc(iw/2)*2:trunc(ih/2)*2,setpts=PTS-STARTPTS,trim=0:${clipDur.toFixed(3)},setpts=PTS-STARTPTS`,
             ];
             if (hasAudio) {
                 args.push(

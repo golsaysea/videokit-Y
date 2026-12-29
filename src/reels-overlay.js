@@ -3609,6 +3609,20 @@ if (typeof window !== 'undefined' && window.CAPCUT_PRO_INTRO_PRESETS) {
     }
 }
 
+// Merge 11 NYE 2026->2027 Global Photorealistic Masterpiece Intro Presets (Times Square Ball, Sydney, Auckland, Niagara, Coming Home, Cardinal, Deer, Moon, Cross, Candles)
+if (typeof window !== 'undefined' && window.NYE2026_MASTER_INTRO_PRESETS) {
+    Object.assign(INTRO_COUNTDOWN_PRESETS, window.NYE2026_MASTER_INTRO_PRESETS);
+} else if (typeof require === 'function' && typeof module !== 'undefined') {
+    try {
+        const nyeMaster = require('./reels-nye2026-master-pack.js');
+        if (nyeMaster && nyeMaster.NYE2026_MASTER_INTRO_PRESETS) {
+            Object.assign(INTRO_COUNTDOWN_PRESETS, nyeMaster.NYE2026_MASTER_INTRO_PRESETS);
+        }
+    } catch (_) {
+        // Optional bundle when NYE 2026 master pack is not present
+    }
+}
+
 // ── 💌 IG 爆款「圣光信封 S 弯飞来拆封打开贺卡」全屏开场系列 (4 款，支持自定义标题与祝福语 + 透明叠加款) ──
 [
     ['intro_envelope_card_xmas_ig', '💌 圣诞圣光信封拆封贺卡 (IG同款)', '深蓝雪夜教堂光束+金色星尘S弯信封飞入+红火漆金十字爆光拆封+冬青金框圣诞贺卡升起', 'xmas_ig', 'MERRY CHRISTMAS', 'HAPPY NEW YEAR!', 'May the love of Jesus fill your heart', '#B91C1C', '#FACC15', 4.6, 'xmas_wonder_glockenspiel', false],
@@ -4327,6 +4341,8 @@ function createStickerOverlay(opts = {}) {
         w: size,
         h,
         rotation: opts.rotation !== undefined ? Number(opts.rotation) : 0,
+        flip_x: Boolean(opts.flip_x),
+        flip_y: Boolean(opts.flip_y),
         opacity: opts.opacity !== undefined ? Number(opts.opacity) : 255,
         start: opts.start !== undefined ? Number(opts.start) : 0,
         end: opts.end !== undefined ? Number(opts.end) : 9999,
@@ -6119,6 +6135,13 @@ function _drawStickerOverlay(ctx, ov, x, y, w, h, currentTime = 0) {
     const kind = String(ov.sticker_kind || ov.kind || 'jingle_bell').trim() || 'jingle_bell';
 
     ctx.save();
+    const flipX = Boolean(ov.flip_x);
+    const flipY = Boolean(ov.flip_y);
+    if (flipX || flipY) {
+        ctx.translate(cx, cy);
+        ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+        ctx.translate(-cx, -cy);
+    }
     if (ov.sticker_shadow !== false) {
         ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
         ctx.shadowBlur = Math.max(4, drawDiameter * 0.08);
@@ -25511,6 +25534,12 @@ const DECOR_OVERLAY_STYLES = {
             ? (() => { try { return require('./reels-yuqing-amen-pack.js').YUQING_AMEN_BORDER_STYLES || {}; } catch (_) { return {}; } })()
             : {})),
 
+    // ── D6. 🎆 2026→2027 全球跨年实拍护脸边框与底饰合集 (12款 · 美加澳新地标/红雀/小鹿/星月/团圆/圣诞圣光) ──
+    ...((typeof window !== 'undefined' && window.NYE2026_MASTER_BORDER_STYLES)
+        || ((typeof module !== 'undefined' && typeof require === 'function')
+            ? (() => { try { return require('./reels-nye2026-master-pack.js').NYE2026_MASTER_BORDER_STYLES || {}; } catch (_) { return {}; } })()
+            : {})),
+
     // ── E. ⚜️ 复古画框 & 边缘装饰 (5款) ──
     vintage_gold_filigree: {
         name: '⚜️ 古典烫金巴洛克雕花角框',
@@ -27957,6 +27986,20 @@ function _drawDecorOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH) {
                     density: density / 100,
                 });
             }
+        } else if (styleId.startsWith('nye26_border_')) {
+            const drawNyeBorderFn = (typeof window !== 'undefined' && typeof window.drawNye2026MasterBorderStyle === 'function')
+                ? window.drawNye2026MasterBorderStyle
+                : ((typeof module !== 'undefined' && typeof require === 'function')
+                    ? (() => { try { return require('./reels-nye2026-master-pack.js').drawNye2026MasterBorderStyle; } catch (_) { return null; } })()
+                    : null);
+            if (typeof drawNyeBorderFn === 'function') {
+                drawNyeBorderFn(ctx, styleId, {
+                    x, y, w, h, t, sizeMul, color1, color2,
+                    glowIntensity: glowMul,
+                    speed: speedMul,
+                    density: density / 100,
+                });
+            }
         }
 
         if (styleId === 'xmas_garland_candy_lights' || styleId === 'xmas_garland_santa_hats_header') {
@@ -29943,6 +29986,21 @@ function _drawIntroCountdownOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, c
                     : null));
         if (typeof drawCapcutFn === 'function') {
             return drawCapcutFn(
+                ctx, ov, currentTime, start, end, dur, rawElapsed,
+                isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW || 1080, canvasH || 1920
+            );
+        }
+    }
+    if ((ov.intro_layout || 'ring') === 'nye2026_master_motion') {
+        const drawNyeIntroFn = (typeof window !== 'undefined' && typeof window.drawNye2026MasterIntroOverlay === 'function')
+            ? window.drawNye2026MasterIntroOverlay
+            : (typeof drawNye2026MasterIntroOverlay === 'function'
+                ? drawNye2026MasterIntroOverlay
+                : ((typeof module !== 'undefined' && typeof require === 'function')
+                    ? (() => { try { return require('./reels-nye2026-master-pack.js').drawNye2026MasterIntroOverlay; } catch (_) { return null; } })()
+                    : null));
+        if (typeof drawNyeIntroFn === 'function') {
+            return drawNyeIntroFn(
                 ctx, ov, currentTime, start, end, dur, rawElapsed,
                 isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW || 1080, canvasH || 1920
             );
@@ -35474,8 +35532,11 @@ function primeIntroAssets() {
     const yuqingPromise = (typeof window !== 'undefined' && typeof window.primeYuqingAmenSprites === 'function')
         ? Promise.resolve(window.primeYuqingAmenSprites()).catch(() => [])
         : Promise.resolve([]);
+    const nye2026Promise = (typeof window !== 'undefined' && typeof window.primeNye2026MasterSprites === 'function')
+        ? Promise.resolve(window.primeNye2026MasterSprites()).catch(() => [])
+        : Promise.resolve([]);
     const map = _getIntroAssetDataMap();
-    if (!map || typeof Image === 'undefined') return Promise.all([clayPromise, yuqingPromise]);
+    if (!map || typeof Image === 'undefined') return Promise.all([clayPromise, yuqingPromise, nye2026Promise]);
     const keys = Object.keys(map);
     const promises = keys.map(key => {
         const existing = _introAssetImgCache[key];
@@ -35494,7 +35555,7 @@ function primeIntroAssets() {
             }
         });
     });
-    return Promise.all([...promises, clayPromise, yuqingPromise]).then((res) => {
+    return Promise.all([...promises, clayPromise, yuqingPromise, nye2026Promise]).then((res) => {
         _scheduleIntroAssetsReadyEmit();
         return res;
     });

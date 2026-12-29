@@ -3401,6 +3401,7 @@ async function parallelExport(opts, mainWindow) {
         cornerPack: path.join(scriptBase, 'reels-xmas-corner-pack.js'),
         storyStickers: path.join(scriptBase, 'reels-story-stickers.js'),
         xmasClayStickers: path.join(scriptBase, 'reels-xmas-clay-stickers.js'),
+        nye2026MasterPack: path.join(scriptBase, 'reels-nye2026-master-pack.js'),
         introAudio: path.join(scriptBase, 'reels-intro-audio.js'),
         xmasAeIntros: path.join(scriptBase, 'reels-xmas-ae-intros.js'),
         xmasViralPack: path.join(scriptBase, 'reels-xmas-viral-pack.js'),

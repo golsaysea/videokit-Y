@@ -1091,6 +1091,59 @@ const _CLAY_INIT_MOD = (typeof window !== 'undefined' && Array.isArray(window.XM
 if (_CLAY_INIT_MOD) {
     _registerXmasClayStickerExtension(_CLAY_INIT_MOD);
 }
+
+// ── 🎆 10 款 2026→2027 全球跨年实拍精品动态贴纸扩展 ──
+const _NYE2026_STICKER_SPEC_MAP = {};
+let _NYE2026_DRAW_FN = null;
+function _registerNye2026StickerExtension(mod) {
+    if (!mod || !Array.isArray(mod.NYE2026_MASTER_STICKER_SPECS)) return false;
+    if (typeof mod.drawNye2026MasterSticker === 'function') {
+        _NYE2026_DRAW_FN = mod.drawNye2026MasterSticker;
+    }
+    for (const nItem of mod.NYE2026_MASTER_STICKER_SPECS) {
+        if (!nItem || !nItem.id) continue;
+        const entry = {
+            id: nItem.id,
+            emoji: nItem.emoji || '🎆',
+            label: nItem.label || nItem.id,
+            category: nItem.category || '跨年2027实拍精品',
+            subGroup: nItem.subGroup || '2026→2027 跨年实拍精品',
+            accent: nItem.accent || '#FACC15',
+            animKind: nItem.animKind || '',
+            alsoInNye2027: nItem.alsoInNye2027 !== false,
+            alsoInXmas: Boolean(nItem.alsoInXmas),
+            alsoInFaith: Boolean(nItem.alsoInFaith),
+            alsoInCardinal: Boolean(nItem.alsoInCardinal),
+            keywords: nItem.keywords || '',
+            isNye2026MasterIcon: true,
+        };
+        if (!HOLIDAY_ICON_SET.has(entry.id)) {
+            HOLIDAY_ICON_CATALOG.push(entry);
+            HOLIDAY_ICON_SET.add(entry.id);
+        } else {
+            const idx = HOLIDAY_ICON_CATALOG.findIndex((it) => it && it.id === entry.id);
+            if (idx >= 0) HOLIDAY_ICON_CATALOG[idx] = entry;
+        }
+        HOLIDAY_ICON_MAP[entry.id] = entry;
+        BUILTIN_WRITING_TIP_KINDS.add(entry.id);
+        _NYE2026_STICKER_SPEC_MAP[entry.id] = entry;
+    }
+    return true;
+}
+if (typeof window !== 'undefined') {
+    window._registerNye2026StickerExtension = _registerNye2026StickerExtension;
+}
+const _NYE2026_INIT_MOD = (typeof window !== 'undefined' && Array.isArray(window.NYE2026_MASTER_STICKER_SPECS))
+    ? {
+        NYE2026_MASTER_STICKER_SPECS: window.NYE2026_MASTER_STICKER_SPECS,
+        drawNye2026MasterSticker: window.drawNye2026MasterSticker,
+    }
+    : ((typeof window === 'undefined' && typeof module !== 'undefined' && typeof require === 'function')
+        ? (() => { try { return require('./reels-nye2026-master-pack.js'); } catch (_) { return null; } })()
+        : null);
+if (_NYE2026_INIT_MOD) {
+    _registerNye2026StickerExtension(_NYE2026_INIT_MOD);
+}
 function isImageOrVectorWritingTip(kind) {
     return kind === 'image' || BUILTIN_WRITING_TIP_KINDS.has(kind);
 }
@@ -1718,6 +1771,12 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
 
     if (_CLAY_STICKER_SPEC_MAP[kind] && typeof _CLAY_DRAW_FN === 'function') {
         _CLAY_DRAW_FN(ctx, kind, t, opts);
+        ctx.restore();
+        return true;
+    }
+
+    if (_NYE2026_STICKER_SPEC_MAP[kind] && typeof _NYE2026_DRAW_FN === 'function') {
+        _NYE2026_DRAW_FN(ctx, kind, t, opts);
         ctx.restore();
         return true;
     }
