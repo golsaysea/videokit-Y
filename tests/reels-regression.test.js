@@ -7859,8 +7859,8 @@ test('All 256 scroll presets (sc-01..sc-256) + all boards & 78 emblems render cl
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, REELS_SCROLL_PRESET_ID_MAP, resolveBuiltinPreset } = sandbox.window;
 
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 309, 'Expected all 309 built-in scroll style presets');
-    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 618, 'Expected all 618 scroll preset ID mappings (sc-01..309 & scroll-01..309)');
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 312, 'Expected all 312 built-in scroll style presets');
+    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 624, 'Expected all 624 scroll preset ID mappings (sc-01..312 & scroll-01..312)');
 
     const newBoardIds = [
         'kraft_torn_note', 'kraft_stamped_letter', 'kraft_espresso_prayer',
@@ -18370,7 +18370,7 @@ test('Breakthrough 3D-ornamented scroll cards (sc-233..sc-240) & sculpted card s
     loadBrowserScript('src/reels-presets-init.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 309);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 312);
 
     const newShapes = ['cathedral_pointed', 'baroque_cartouche', 'herald_shield', 'scallop_cloud'];
     const ctx = makeCtx();
@@ -18508,7 +18508,7 @@ test('Winter snow scenery ornaments (47 assets), sc-241..sc-248 scroll cards & w
     loadBrowserScript('src/reels-presets-init.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 309);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 312);
 
     const ctx = makeCtx();
     for (let n = 241; n <= 248; n++) {
@@ -18613,7 +18613,7 @@ test('NYE 2026->2027 viral suite: 4 baked ornaments (47 assets), 8 animated icon
     loadBrowserScript('src/reels-canvas-renderer.js', sandbox);
 
     const { ReelsOverlay, ReelsBrushEngine, ReelsCanvasRenderer, REELS_BUILTIN_SCROLL_STYLE_PRESETS, resolveBuiltinPreset, HOLIDAY_ICON_CATALOG, drawHolidayStickerIcon, drawSpeechWritingTip } = sandbox.window;
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 309);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 312);
     assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 293);
 
     // Verify all 8 NYE 2026->2027 icons exist, render as both sticker & cursor, and animate across t=0 vs t=0.42
@@ -18842,7 +18842,7 @@ test('Wave-2 NYE 2026->2027 suite: 6 kinetic openers (145 visible), 4 animated i
     const visibleIntros = Object.entries(ReelsOverlay.INTRO_COUNTDOWN_PRESETS).filter(([, v]) => !v.hiddenFromIntroPicker);
     assert.strictEqual(visibleIntros.length, 325, 'Expected 325 visible intro openers including 12 Christmas story openers and 100 Christmas AE openers');
     assert.strictEqual(HOLIDAY_ICON_CATALOG.length, 293, 'Expected 293 animated icons in catalog including 24 new Christmas icons');
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 309, 'Expected 309 built-in scroll cards');
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 312, 'Expected 312 built-in scroll cards');
 
     // 1. All 6 Wave-2 openers render cleanly, animate across t=0.4 vs t=2.2, map audio & timeline label
     const wave2Openers = [
@@ -22223,7 +22223,7 @@ test('Christmas 2026 Holiday Innovations: 10 animated icons (sticker+cursor), 6 
     }
 
     // 4. All 16 new Christmas 2026->2027 scroll presets sc-267..sc-282 & aliases scroll-267..scroll-282 render cleanly
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 309);
+    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 312);
     const scCtx = makeCtx();
     for (let n = 267; n <= 282; n++) {
         const scId = `sc-${n}`;

@@ -8863,6 +8863,19 @@ const REELS_VIRAL_100_CODES = {};
             anim_in_type: 'fade', anim_in_duration: 0.14, anim_in_easing: 'ease_out',
             anim_out_type: 'fade', anim_out_duration: 0.12,
         })],
+        // ── 🍷 FB 爆款同款：Oswald 窄体纯白 + 深酒红粗描边 (Moments to Treasure Reel 同款 · sub-460) ──
+        ['sub-460', '🍷 FB爆款同款_Oswald窄体白字深酒红粗边', mk({
+            font_family: 'Oswald', font_weight: 600, fontsize: 104, bold: false, italic: false, uppercase: false,
+            color_text: '#FFFFFF', color_high: '#FFE57F',
+            highlight_enabled: false, karaoke_highlight: false,
+            use_stroke: true, color_outline: '#3A0F1A', border_width: 9, opacity_outline: 255,
+            shadow: true, shadow_blur: 10, shadow_offset_x: 0, shadow_offset_y: 4, color_shadow: '#1A040A', opacity_shadow: 195,
+            use_box: false, dynamic_box: false,
+            pos_x: 0.5, pos_y: 0.64, wrap_width_percent: 84, wrap_lines: 3, line_spacing: 18,
+            max_words_per_segment: 10, max_words_per_line: 4, balanced_two_line_wrap: true,
+            anim_in_type: 'fade', anim_in_duration: 0.16, anim_in_easing: 'ease_out',
+            anim_out_type: 'fade', anim_out_duration: 0.14,
+        })],
     ];
     for (const [code, name, styleObj] of entries) {
         REELS_BUILTIN_PRESETS[name] = styleObj;
@@ -12027,6 +12040,62 @@ function _buildScrollPreset(presetId, category, overrides = {}) {
 }
 
 const REELS_BUILTIN_SCROLL_STYLE_PRESETS = {
+    // ── 〇〇、🍷 FB爆款窄体粗边滚屏 · Moments to Treasure 原版同款 (sc-310 ~ sc-312) ──
+    "🍷 FB爆款同款·窄体白字深酒红粗边丝滑滚屏": _buildScrollPreset("sc-310", "🍷 FB爆款窄体粗边滚屏", {
+        x: 70, y: 820, w: 940, h: 860, scroll_from_y: 1470,
+        font_family: "Oswald", fontsize: 108, font_weight: 600, bold: false, italic: false,
+        color: "#FFFFFF",
+        use_stroke: true, stroke_color: "#3A0F1A", stroke_width: 8.5,
+        shadow_enabled: true, shadow_color: "#1A040A", shadow_opacity: 165, shadow_blur: 10,
+        scroll_shadow_x: 0, scroll_shadow_y: 0, shadow_offset_x: 0, shadow_offset_y: 0,
+        text_align: "center", text_width: 850, line_spacing: 24,
+        scroll_letter_spacing: 0.5, scroll_uppercase: false,
+        scroll_body_bg_enabled: false, bg_enabled: false,
+        feather_mode: "clip", feather_top: 145, feather_bottom: 195,
+        scroll_title_font_family: "Oswald", scroll_title_font_weight: 700, scroll_title_fontsize: 108,
+        scroll_title_color: "#FFFFFF", scroll_title_stroke_color: "#3A0F1A", scroll_title_stroke_width: 8.5,
+        scroll_title_uppercase: false,
+    }),
+    "🍷 FB爆款跟读版·窄体白字酒红边+朗读行暖金聚焦": _buildScrollPreset("sc-311", "🍷 FB爆款窄体粗边滚屏", {
+        x: 70, y: 820, w: 940, h: 860, scroll_from_y: 1470,
+        font_family: "Oswald", fontsize: 108, font_weight: 600, bold: false, italic: false,
+        color: "#FFFFFF",
+        use_stroke: true, stroke_color: "#3A0F1A", stroke_width: 8.5,
+        shadow_enabled: true, shadow_color: "#1A040A", shadow_opacity: 165, shadow_blur: 10,
+        scroll_shadow_x: 0, scroll_shadow_y: 0, shadow_offset_x: 0, shadow_offset_y: 0,
+        text_align: "center", text_width: 850, line_spacing: 24,
+        scroll_letter_spacing: 0.5, scroll_uppercase: false,
+        scroll_body_bg_enabled: false, bg_enabled: false,
+        feather_mode: "clip", feather_top: 145, feather_bottom: 195,
+        scroll_focus_flow_enabled: true, scroll_focus_start_pct: 42, scroll_focus_end_pct: 56,
+        scroll_typewriter_enabled: true, scroll_tw_speech_sync: true, scroll_tw_reveal_type: "line",
+        scroll_tw_line_track_mode: "speech_or_progress",
+        scroll_tw_hide_unread: false, scroll_tw_unrevealed_opacity: 100,
+        scroll_tw_active_highlight: true, scroll_tw_active_color: "#FFE57F",
+        scroll_tw_active_stroke_color: "#4A0A1A",
+        scroll_tw_active_glow_color: "rgba(255,214,92,0.55)", scroll_tw_active_glow_blur: 14,
+        scroll_tw_keep_read_color: false,
+        scroll_tw_cursor_enabled: false, scroll_tw_underline_enabled: false,
+        scroll_title_font_family: "Oswald", scroll_title_font_weight: 700, scroll_title_fontsize: 108,
+        scroll_title_color: "#FFFFFF", scroll_title_stroke_color: "#3A0F1A", scroll_title_stroke_width: 8.5,
+        scroll_title_uppercase: false,
+    }),
+    "🖤 FB爆款高对比·窄体白字纯黑粗边丝滑滚屏": _buildScrollPreset("sc-312", "🍷 FB爆款窄体粗边滚屏", {
+        x: 70, y: 820, w: 940, h: 860, scroll_from_y: 1470,
+        font_family: "Oswald", fontsize: 108, font_weight: 600, bold: false, italic: false,
+        color: "#FFFFFF",
+        use_stroke: true, stroke_color: "#09090B", stroke_width: 8.5,
+        shadow_enabled: true, shadow_color: "#000000", shadow_opacity: 180, shadow_blur: 10,
+        scroll_shadow_x: 0, scroll_shadow_y: 0, shadow_offset_x: 0, shadow_offset_y: 0,
+        text_align: "center", text_width: 850, line_spacing: 24,
+        scroll_letter_spacing: 0.5, scroll_uppercase: false,
+        scroll_body_bg_enabled: false, bg_enabled: false,
+        feather_mode: "clip", feather_top: 145, feather_bottom: 195,
+        scroll_title_font_family: "Oswald", scroll_title_font_weight: 700, scroll_title_fontsize: 108,
+        scroll_title_color: "#FFFFFF", scroll_title_stroke_color: "#09090B", scroll_title_stroke_width: 8.5,
+        scroll_title_uppercase: false,
+    }),
+
     // ── 〇、💊 爆款逐行磨砂胶囊条滚动 · Facebook Reel 原版同款 (sc-261 ~ sc-266) ──
     "💊 FB爆款原版·半透雾白胶囊黑字丝滑滚动 (Paul Campbell同款)": _buildScrollPreset("sc-261", "💊 爆款逐行磨砂胶囊条滚动", {
         x: 70, y: 920, w: 940, h: 730, scroll_from_y: 1460,
@@ -13720,6 +13789,9 @@ const REELS_SCROLL_PRESET_ID_MAP = {
     "sc-268": "📮 2026北极圣诞邮票锯齿逐行条·手写祈祷邮戳跟读",
     "sc-269": "🎀 2026香槟芭蕾丝绒缎带逐行条·Coquette斜体圣诞祈福",
     "sc-270": "🌲 2026圣诞冷杉透绿毛玻璃胶囊·静奢金字逐行聚焦",
+    "sc-310": "🍷 FB爆款同款·窄体白字深酒红粗边丝滑滚屏",
+    "sc-311": "🍷 FB爆款跟读版·窄体白字酒红边+朗读行暖金聚焦",
+    "sc-312": "🖤 FB爆款高对比·窄体白字纯黑粗边丝滑滚屏",
 };
 
 for (const [id, cat, name, archKey, emblemId, mode, fontOverride, cursorKind, shapeOverride, cardOverrides] of _NA_PRAYER_STYLE_SPECS) {

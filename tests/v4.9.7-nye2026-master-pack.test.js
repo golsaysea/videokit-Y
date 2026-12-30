@@ -134,9 +134,9 @@ test('v4.9.7 full bundle wiring across package.json, src/index.html, Electron WY
     const rawvideoJs = fs.readFileSync(path.join(ROOT, 'electron/services/ffmpeg-rawvideo.js'), 'utf8');
     const shadowHtml = fs.readFileSync(path.join(ROOT, 'electron/shadow-renderer.html'), 'utf8');
 
-    assert.equal(pkg.version, '4.9.7');
+    assert.ok(/^4\.9\.(?:[7-9]|\d{2,})$|^(?:[5-9]|\d{2,})\./.test(pkg.version), `Expected version >= 4.9.7, got ${pkg.version}`);
     assert.ok(pkg.build.files.includes('src/reels-nye2026-master-pack.js'));
-    assert.ok(html.includes('v4.9.7'));
+    assert.ok(html.includes(`v${pkg.version}`), `src/index.html must include v${pkg.version}`);
     const packIdx = html.indexOf('src="reels-nye2026-master-pack.js"');
     const rendererIdx = html.indexOf('src="reels-canvas-renderer.js"');
     const overlayIdx = html.indexOf('src="reels-overlay.js"');
