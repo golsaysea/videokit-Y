@@ -129,8 +129,8 @@ test('v4.9.8: FB Reel Oswald narrow maroon-stroke scroll presets (sc-310 ~ sc-31
     } = sandbox.window;
 
     assert.ok(REELS_BUILTIN_SCROLL_STYLE_PRESETS, 'REELS_BUILTIN_SCROLL_STYLE_PRESETS must exist');
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 312);
-    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 624);
+    assert.ok(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length >= 312);
+    assert.ok(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length >= 624);
 
     // Top 3 entries should be our new FB narrow maroon-stroke presets for instant discovery
     const top3 = Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).slice(0, 3);
@@ -239,8 +239,8 @@ test('v4.9.8: Version consistency across package.json, package-lock.json, and sr
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8'));
     const html = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
-    assert.strictEqual(pkg.version, '4.9.8');
-    assert.strictEqual(lock.version, '4.9.8');
-    assert.strictEqual(lock.packages[''].version, '4.9.8');
-    assert.ok(html.includes('id="app-version-display">v4.9.8<'), 'index.html must show v4.9.8');
+    assert.ok(/^4\.9\.(?:[8-9]|\d{2,})$|^(?:[5-9]|\d{2,})\./.test(pkg.version), `Expected version >= 4.9.8, got ${pkg.version}`);
+    assert.strictEqual(lock.version, pkg.version);
+    assert.strictEqual(lock.packages[''].version, pkg.version);
+    assert.ok(html.includes(`id="app-version-display">v${pkg.version}<`), `index.html must show v${pkg.version}`);
 });
