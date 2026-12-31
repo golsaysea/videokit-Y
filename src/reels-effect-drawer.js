@@ -602,6 +602,7 @@
             const raw = Array.isArray(window.HOLIDAY_ICON_CATALOG) ? window.HOLIDAY_ICON_CATALOG : [];
             const visible = raw.filter(item => item && !item.hiddenFromStickerPicker);
             return [
+                ...visible.filter(item => item.isSpin3dCrossIcon || item.category === '3D旋转金十字架'),
                 ...visible.filter(item => item.isNye2026MasterIcon || item.category === '跨年2027实拍精品'),
                 ...visible.filter(item => item.isXmasClayAnimIcon || item.category === '圣诞3D粘土动图'),
                 ...visible.filter(item => item.isStoryAnimIcon || item.category === '创意动画'),
@@ -613,7 +614,7 @@
                 ...visible.filter(item => item.category === '灾难启示'),
                 ...visible.filter(item => item.category === '节日霓虹字'),
                 ...visible.filter(item => item.category === '高奢光影'),
-                ...visible.filter(item => !item.isNye2026MasterIcon && item.category !== '跨年2027实拍精品' && !item.isXmasClayAnimIcon && item.category !== '圣诞3D粘土动图' && !item.isStoryAnimIcon && item.category !== '创意动画' && item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
+                ...visible.filter(item => !item.isSpin3dCrossIcon && item.category !== '3D旋转金十字架' && !item.isNye2026MasterIcon && item.category !== '跨年2027实拍精品' && !item.isXmasClayAnimIcon && item.category !== '圣诞3D粘土动图' && !item.isStoryAnimIcon && item.category !== '创意动画' && item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
             ];
         }
 

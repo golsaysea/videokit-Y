@@ -177,8 +177,8 @@ test('v4.9.9: Version consistency across package.json, package-lock.json, and sr
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8'));
     const html = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
-    assert.strictEqual(pkg.version, '4.9.9');
-    assert.strictEqual(lock.version, '4.9.9');
-    assert.strictEqual(lock.packages[''].version, '4.9.9');
-    assert.ok(html.includes('id="app-version-display">v4.9.9<'), 'index.html must show v4.9.9');
+    assert.ok(/^4\.9\.(?:9|\d{2,})$|^(?:[5-9]|\d{2,})\./.test(pkg.version), `Expected version >= 4.9.9, got ${pkg.version}`);
+    assert.strictEqual(lock.version, pkg.version);
+    assert.strictEqual(lock.packages[''].version, pkg.version);
+    assert.ok(html.includes(`id="app-version-display">v${pkg.version}<`), `index.html must show v${pkg.version}`);
 });

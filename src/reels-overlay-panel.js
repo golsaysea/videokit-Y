@@ -21615,6 +21615,7 @@ class ReelsStickerPanel {
             : [];
         const visibleCatalog = rawCatalog.filter(item => item && !item.hiddenFromStickerPicker);
         const catalog = [
+            ...visibleCatalog.filter(item => item.isSpin3dCrossIcon || item.category === '3D旋转金十字架'),
             ...visibleCatalog.filter(item => item.isNye2026MasterIcon || item.category === '跨年2027实拍精品'),
             ...visibleCatalog.filter(item => item.isXmasClayAnimIcon || item.category === '圣诞3D粘土动图'),
             ...visibleCatalog.filter(item => item.isStoryAnimIcon || item.category === '创意动画'),
@@ -21626,7 +21627,7 @@ class ReelsStickerPanel {
             ...visibleCatalog.filter(item => item.category === '灾难启示'),
             ...visibleCatalog.filter(item => item.category === '节日霓虹字'),
             ...visibleCatalog.filter(item => item.category === '高奢光影'),
-            ...visibleCatalog.filter(item => !item.isNye2026MasterIcon && item.category !== '跨年2027实拍精品' && !item.isXmasClayAnimIcon && item.category !== '圣诞3D粘土动图' && !item.isStoryAnimIcon && item.category !== '创意动画' && item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
+            ...visibleCatalog.filter(item => !item.isSpin3dCrossIcon && item.category !== '3D旋转金十字架' && !item.isNye2026MasterIcon && item.category !== '跨年2027实拍精品' && !item.isXmasClayAnimIcon && item.category !== '圣诞3D粘土动图' && !item.isStoryAnimIcon && item.category !== '创意动画' && item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
         ];
         if (!catalog.length) {
             grid.innerHTML = '<div style="grid-column:1/-1;font-size:11px;color:#94a3b8;padding:8px;">正在加载圣诞/节日小图标库...</div>';

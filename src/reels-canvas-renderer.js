@@ -1144,6 +1144,58 @@ const _NYE2026_INIT_MOD = (typeof window !== 'undefined' && Array.isArray(window
 if (_NYE2026_INIT_MOD) {
     _registerNye2026StickerExtension(_NYE2026_INIT_MOD);
 }
+
+// ── ✝️ 6 款真 3D 透视旋转鎏金十字架与圣物动态贴纸扩展 ──
+const _SPIN3D_CROSS_SPEC_MAP = {};
+let _SPIN3D_CROSS_DRAW_FN = null;
+function _registerSpin3dCrossStickerExtension(mod) {
+    if (!mod || !Array.isArray(mod.SPIN3D_CROSS_STICKER_SPECS)) return false;
+    if (typeof mod.drawSpin3dCrossSticker === 'function') {
+        _SPIN3D_CROSS_DRAW_FN = mod.drawSpin3dCrossSticker;
+    }
+    for (const sItem of mod.SPIN3D_CROSS_STICKER_SPECS) {
+        if (!sItem || !sItem.id) continue;
+        const entry = {
+            id: sItem.id,
+            emoji: sItem.emoji || '✝️',
+            label: sItem.label || sItem.id,
+            category: sItem.category || '3D旋转金十字架',
+            subGroup: sItem.subGroup || '3D旋转圣物 · FB爆款同款',
+            accent: sItem.accent || '#FACC15',
+            animKind: sItem.animKind || '',
+            alsoInFaith: sItem.alsoInFaith !== false,
+            alsoInXmas: Boolean(sItem.alsoInXmas),
+            alsoInNye2027: Boolean(sItem.alsoInNye2027),
+            keywords: sItem.keywords || '',
+            isSpin3dCrossIcon: true,
+        };
+        if (!HOLIDAY_ICON_SET.has(entry.id)) {
+            HOLIDAY_ICON_CATALOG.push(entry);
+            HOLIDAY_ICON_SET.add(entry.id);
+        } else {
+            const idx = HOLIDAY_ICON_CATALOG.findIndex((it) => it && it.id === entry.id);
+            if (idx >= 0) HOLIDAY_ICON_CATALOG[idx] = entry;
+        }
+        HOLIDAY_ICON_MAP[entry.id] = entry;
+        BUILTIN_WRITING_TIP_KINDS.add(entry.id);
+        _SPIN3D_CROSS_SPEC_MAP[entry.id] = entry;
+    }
+    return true;
+}
+if (typeof window !== 'undefined') {
+    window._registerSpin3dCrossStickerExtension = _registerSpin3dCrossStickerExtension;
+}
+const _SPIN3D_CROSS_INIT_MOD = (typeof window !== 'undefined' && Array.isArray(window.SPIN3D_CROSS_STICKER_SPECS))
+    ? {
+        SPIN3D_CROSS_STICKER_SPECS: window.SPIN3D_CROSS_STICKER_SPECS,
+        drawSpin3dCrossSticker: window.drawSpin3dCrossSticker,
+    }
+    : ((typeof window === 'undefined' && typeof module !== 'undefined' && typeof require === 'function')
+        ? (() => { try { return require('./reels-3d-spin-cross-pack.js'); } catch (_) { return null; } })()
+        : null);
+if (_SPIN3D_CROSS_INIT_MOD) {
+    _registerSpin3dCrossStickerExtension(_SPIN3D_CROSS_INIT_MOD);
+}
 function isImageOrVectorWritingTip(kind) {
     return kind === 'image' || BUILTIN_WRITING_TIP_KINDS.has(kind);
 }
@@ -1777,6 +1829,12 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
 
     if (_NYE2026_STICKER_SPEC_MAP[kind] && typeof _NYE2026_DRAW_FN === 'function') {
         _NYE2026_DRAW_FN(ctx, kind, t, opts);
+        ctx.restore();
+        return true;
+    }
+
+    if (_SPIN3D_CROSS_SPEC_MAP[kind] && typeof _SPIN3D_CROSS_DRAW_FN === 'function') {
+        _SPIN3D_CROSS_DRAW_FN(ctx, kind, t, opts);
         ctx.restore();
         return true;
     }

@@ -1,6 +1,6 @@
 {
   "name": "videokit",
-  "version": "4.9.9",
+  "version": "4.9.10",
   "description": "视频工具包-批量：音频生成-reels视频制作-多媒体转换",
   "copyright": "Copyright © 2025-2026 VideoKit-Y (TimCode). All rights reserved.",
   "author": {
@@ -85,6 +85,7 @@
       "src/reels-story-stickers.js",
       "src/reels-xmas-clay-stickers.js",
       "src/reels-nye2026-master-pack.js",
+      "src/reels-3d-spin-cross-pack.js",
       "src/reels-intro-audio.js",
       "src/reels-xmas-ae-intros.js",
       "src/reels-xmas-viral-pack.js",
