@@ -730,6 +730,7 @@
             const pushEntry = (key, id, name, category, style, isCustom) => {
                 if (!style || typeof style !== 'object') return;
                 const hay = `${id} ${name} ${category || ''} ${style.bg_style || ''} ${style.bg_bookmark_style || ''}`.toLowerCase();
+                const isInnovative = Boolean(style.scroll_ae_mode && style.scroll_ae_mode !== 'none');
                 const isChristmas = /(?:xmas|christmas|圣诞|冬青|雪橇|伯利恒|将临期)/i.test(hay);
                 const isNewyear = /(?:nye_|2026|2027|跨年|香槟|烟花|彩带)/i.test(hay);
                 const isCapsule = Boolean(style.scroll_body_bg_enabled && style.scroll_body_bg_mode === 'inline' && !style.bg_enabled);
@@ -742,6 +743,7 @@
                     category: category || (isCustom ? '自定义' : '滚动样式'),
                     style,
                     isCustom,
+                    isInnovative,
                     isChristmas,
                     isNewyear,
                     isCapsule,
@@ -1224,6 +1226,7 @@
                 const favs = this._getSubtitleFavorites();
                 const counts = {
                     all: entries.length,
+                    innovative: entries.filter(i => i.isInnovative).length,
                     christmas: entries.filter(i => i.isChristmas).length,
                     philippines: entries.filter(i => i.isPhilippines).length,
                     glow: entries.filter(i => i.isGlow).length,
@@ -1266,6 +1269,7 @@
                 const favs = this._getScrollFavorites();
                 const counts = {
                     all: entries.length,
+                    innovative: entries.filter(i => i.isInnovative).length,
                     christmas: entries.filter(i => i.isChristmas).length,
                     newyear: entries.filter(i => i.isNewyear).length,
                     prayer: entries.filter(i => i.isPrayer).length,
@@ -1285,6 +1289,7 @@
 
                 const scrollCats = [
                     ['all', `全部 (${counts.all})`],
+                    ['innovative', `🚀 创新动效 (${counts.innovative})`],
                     ['christmas', `🎄 圣诞 (${counts.christmas})`],
                     ['newyear', `🎆 跨年2027 (${counts.newyear})`],
                     ['prayer', `🕊️ 祷告画板 (${counts.prayer})`],
@@ -2138,6 +2143,7 @@
                 const favs = this._getScrollFavorites();
                 const frag = document.createDocumentFragment();
                 for (const it of entries) {
+                    if (this._scrollCat === 'innovative' && !it.isInnovative) continue;
                     if (this._scrollCat === 'christmas' && !it.isChristmas) continue;
                     if (this._scrollCat === 'newyear' && !it.isNewyear) continue;
                     if (this._scrollCat === 'prayer' && !it.isPrayer) continue;

@@ -1278,13 +1278,23 @@ function createSolidMaskOverlay(opts = {}) {
 }
 
 const AE_SCROLL_MODES = [
-    { id: 'none',                     name: '经典平滑滚屏 (默认)' },
-    { id: 'ae_dof_karaoke_scroll',    name: '🎯 AE景深变焦卡拉OK滚屏 (焦点放大·背景柔化)' },
-    { id: 'ae_3d_drum_scroll',        name: '🎡 AE 3D滚筒透视聚焦滚屏 (曲面滚轮立体聚焦)' },
-    { id: 'cinema_dual_focus_scroll', name: '✨ AE双金轨聚焦线+雪花火星滚屏 (电影双轨追光)' },
-    { id: 'ae_word_bounce_scroll',    name: '🎵 AE逐词音律弹跳滚屏 (当前朗读词波浪跳动)' },
-    { id: 'ae_spark_quill_scroll',    name: '🪶 AE光刃火花手写引导滚屏 (流金笔锋飞溅星火)' },
-    { id: 'ae_ribbon_track_scroll',   name: '🎗️ AE流光丝带滑块追踪滚屏 (柔光胶囊行间游走)' },
+    { id: 'none',                         name: '经典平滑滚屏 (默认)' },
+    { id: 'ae_apple_lyrics_blur',         name: '🍎 Apple Music液态柔焦歌词滚屏 (流光扫字·渐隐柔焦)' },
+    { id: 'ae_highlighter_marker_sweep',  name: '🖍️ 荧光马克笔手绘涂色滚屏 (真实斜切笔触左→右刷亮)' },
+    { id: 'ae_liquid_glass_lens',         name: '🫧 液态磨砂玻璃聚焦透镜滚屏 (滑入玻璃条放大增亮)' },
+    { id: 'ae_gold_foil_shimmer',         name: '✨ 24K鎏金扫光高奢珠宝滚屏 (金属高光扫字+钻芒)' },
+    { id: 'ae_teleprompter_bracket_hud',  name: '📐 电影提词器动态角标锁框滚屏 (自适应四角取景框)' },
+    { id: 'ae_split_kinetic_slide',       name: '⚡ 电影左右对向滑入锁焦滚屏 (奇偶行两侧汇合居中)' },
+    { id: 'ae_vertical_progress_bar',     name: '📊 左侧圣光竖向节点进度轴滚屏 (亮灯圆点+液态光轴)' },
+    { id: 'ae_chromatic_neon_pulse',      name: '🌈 赛博微色散霓虹脉冲滚屏 (双色光学微偏移电光)' },
+    { id: 'ae_ink_stamp_impact',          name: '🗞️ 复古杂志逐词盖章反白滚屏 (朗读词弹跳落章色块)' },
+    { id: 'ae_starlight_script_arc',      name: '🌟 圣光星轨弧面柔波滚屏 (微弧漂浮+金尘星轨光弧)' },
+    { id: 'ae_dof_karaoke_scroll',        name: '🎯 AE景深变焦卡拉OK滚屏 (焦点放大·背景柔化)' },
+    { id: 'ae_3d_drum_scroll',            name: '🎡 AE 3D滚筒透视聚焦滚屏 (曲面滚轮立体聚焦)' },
+    { id: 'cinema_dual_focus_scroll',     name: '✨ AE双金轨聚焦线+雪花火星滚屏 (电影双轨追光)' },
+    { id: 'ae_word_bounce_scroll',        name: '🎵 AE逐词音律弹跳滚屏 (当前朗读词波浪跳动)' },
+    { id: 'ae_spark_quill_scroll',        name: '🪶 AE光刃火花手写引导滚屏 (流金笔锋飞溅星火)' },
+    { id: 'ae_ribbon_track_scroll',       name: '🎗️ AE流光丝带滑块追踪滚屏 (柔光胶囊行间游走)' },
 ];
 
 /**
@@ -14461,7 +14471,11 @@ function _drawSilkLanternCardAccents(ctx, cx, cy, cw, ch, currentTime = 0) {
 }
 
 /**
- * 6 款 AE 电影级滚屏正文渲染器 (ae_dof_karaoke_scroll / ae_3d_drum_scroll / cinema_dual_focus_scroll / ae_word_bounce_scroll / ae_spark_quill_scroll / ae_ribbon_track_scroll)
+ * 16 款 AE 电影级滚屏正文渲染器
+ * 原有 6 款 + v4.9.12 新增 10 款创新引擎：
+ * ae_apple_lyrics_blur / ae_highlighter_marker_sweep / ae_liquid_glass_lens / ae_gold_foil_shimmer /
+ * ae_teleprompter_bracket_hud / ae_split_kinetic_slide / ae_vertical_progress_bar /
+ * ae_chromatic_neon_pulse / ae_ink_stamp_impact / ae_starlight_script_arc
  */
 function _renderAeScrollModeBody(ctx, ov, lines, textX, drawY, textW, lineHeight, fontSize, align, bLetterSpacing, twContext) {
     const mode = String(ov.scroll_ae_mode || 'none');
@@ -14475,6 +14489,8 @@ function _renderAeScrollModeBody(ctx, ov, lines, textX, drawY, textW, lineHeight
     const worldFocusY = worldClipTop + clipSpan * focusPct;
     // Map worldFocusY into current drawing coordinate space (works identically on feather offscreen canvas & direct ctx)
     const localFocusY = drawY + (worldFocusY - worldCurY);
+    const localClipTop = drawY + (worldClipTop - worldCurY);
+    const localClipBot = drawY + (worldClipBot - worldCurY);
 
     const baseColor = ov.color || '#FFFFFF';
     const activeColor = ov.scroll_tw_active_color || '#FDE047';
@@ -14482,6 +14498,7 @@ function _renderAeScrollModeBody(ctx, ov, lines, textX, drawY, textW, lineHeight
     const useStroke = Boolean(ov.use_stroke && (ov.stroke_width || 0) > 0);
     const strokeW = parseFloat(ov.stroke_width || 2) * 2;
     const strokeCol = ov.stroke_color || '#000000';
+    const activeStrokeCol = ov.scroll_tw_active_stroke_color || strokeCol;
     const gradDir = ov.scroll_body_gradient_direction || ov.scroll_gradient_direction || 'horizontal';
 
     // Determine closest focus line index & smooth fractional line progress
@@ -14498,28 +14515,35 @@ function _renderAeScrollModeBody(ctx, ov, lines, textX, drawY, textW, lineHeight
     });
     // Word progress across the currently focused line [0..1]
     const rawLineFrac = 0.5 - (lineDists[focusIdx] || 0);
-    const lineReadFrac = Math.max(0.05, Math.min(1, ov.scroll_static ? ((progress * lines.length) - Math.floor(progress * lines.length) || 0.65) : rawLineFrac));
+    const lineReadFrac = Math.max(0.08, Math.min(1, ov.scroll_static ? ((progress * lines.length) - Math.floor(progress * lines.length) || 0.65) : rawLineFrac));
     if (ov.scroll_static && lines.length > 0) {
         focusIdx = Math.min(lines.length - 1, Math.max(0, Math.floor(progress * lines.length)));
     }
 
-    // ── Mode-level Background Overlays (Dual Gold Rails / Snow Sparks / Gliding Silk Ribbon) ──
-    if (mode === 'cinema_dual_focus_scroll' || ov.scroll_ae_particle_mode === 'festive_snow_sparks') {
+    // Effective text column (indented neatly for vertical timeline spine mode)
+    const isTimelineSpine = mode === 'ae_vertical_progress_bar';
+    const spineX = textX + 20;
+    const effTextX = isTimelineSpine ? (textX + 58) : textX;
+    const effTextW = isTimelineSpine ? Math.max(120, textW - 64) : textW;
+    const effAlign = isTimelineSpine ? 'left' : align;
+
+    // ── Mode-level Background Overlays (Dual Gold Rails / Snow Sparks / Gliding Silk Ribbon / Glass Lens / Timeline Spine / Starlight Arc) ──
+    if (mode === 'cinema_dual_focus_scroll' || mode === 'ae_starlight_script_arc' || ov.scroll_ae_particle_mode === 'festive_snow_sparks') {
         ctx.save();
-        // Embedded festive snow & warm ember sparks inside scroll viewport
-        const pCount = 26;
+        const isStarArc = mode === 'ae_starlight_script_arc';
+        const pCount = isStarArc ? 20 : 26;
         const winTop = localFocusY - clipSpan * 0.5;
         for (let pi = 0; pi < pCount; pi++) {
             const h1 = _decorHash(pi * 11.3 + 7.1);
             const h2 = _decorHash(pi * 23.7 + 19.9);
             const h3 = _decorHash(pi * 37.1 + 43.3);
-            const isGoldSpark = pi % 2 === 0;
-            const px = textX + ((h1 * textW + Math.sin(now * (1.1 + h2) + pi) * 22) % textW + textW) % textW;
-            const speedY = isGoldSpark ? -(30 + h3 * 38) : (26 + h2 * 34);
+            const isGoldSpark = isStarArc ? (pi % 3 !== 0) : (pi % 2 === 0);
+            const px = textX + ((h1 * textW + Math.sin(now * (0.9 + h2) + pi) * 20) % textW + textW) % textW;
+            const speedY = isGoldSpark ? -(22 + h3 * 28) : (20 + h2 * 26);
             const py = winTop + (((h2 * clipSpan + now * speedY) % clipSpan) + clipSpan) % clipSpan;
-            const pr = (1.6 + h3 * 2.8);
-            ctx.globalAlpha = (0.35 + 0.55 * (0.5 + 0.5 * Math.sin(now * 3.2 + pi)));
-            ctx.fillStyle = isGoldSpark ? (pi % 4 === 0 ? '#F59E0B' : '#FEF08A') : '#E0F2FE';
+            const pr = (1.4 + h3 * 2.5);
+            ctx.globalAlpha = (0.28 + 0.52 * (0.5 + 0.5 * Math.sin(now * 2.8 + pi)));
+            ctx.fillStyle = isGoldSpark ? (pi % 4 === 0 ? ribbonColor : '#FEF08A') : '#E0F2FE';
             ctx.beginPath();
             ctx.arc(px, py, pr, 0, Math.PI * 2);
             ctx.fill();
@@ -14535,7 +14559,6 @@ function _renderAeScrollModeBody(ctx, ov, lines, textX, drawY, textW, lineHeight
         const railW = textW * 0.92;
 
         ctx.save();
-        // Soft spotlight band between dual gold rails
         if (typeof ctx.createLinearGradient === 'function') {
             const bandG = ctx.createLinearGradient(railX, railTopY, railX + railW, railTopY);
             bandG.addColorStop(0, 'rgba(245, 158, 11, 0)');
@@ -14564,7 +14587,6 @@ function _renderAeScrollModeBody(ctx, ov, lines, textX, drawY, textW, lineHeight
             ctx.lineTo(railX + railW, ry);
             ctx.stroke();
 
-            // Center diamond focus tick
             const midX = railX + railW * 0.5;
             ctx.fillStyle = '#FEF08A';
             ctx.beginPath();
@@ -14578,10 +14600,237 @@ function _renderAeScrollModeBody(ctx, ov, lines, textX, drawY, textW, lineHeight
         ctx.restore();
     }
 
+    // ── 🫧 Liquid Frosted Glass Focus Lens Bar (ae_liquid_glass_lens) ──
+    if (mode === 'ae_liquid_glass_lens') {
+        const lensH = lineHeight * 1.28;
+        const lensY = localFocusY + fontSize * 0.14 - lensH * 0.5;
+        const lensX = textX + textW * 0.015;
+        const lensW = textW * 0.97;
+        const rad = Math.min(26, lensH * 0.42);
+        const isDarkGlass = _hexLum(ribbonColor) < 0.35;
+
+        ctx.save();
+        // Soft floating elevation shadow
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 8;
+        if (typeof ctx.createLinearGradient === 'function') {
+            const gBody = ctx.createLinearGradient(lensX, lensY, lensX, lensY + lensH);
+            if (isDarkGlass) {
+                gBody.addColorStop(0, _withAlpha(ribbonColor, 0.78));
+                gBody.addColorStop(0.5, _withAlpha(ribbonColor, 0.64));
+                gBody.addColorStop(1, _withAlpha(ribbonColor, 0.82));
+            } else {
+                gBody.addColorStop(0, _withAlpha(ribbonColor, 0.34));
+                gBody.addColorStop(0.5, _withAlpha(ribbonColor, 0.18));
+                gBody.addColorStop(1, _withAlpha(ribbonColor, 0.28));
+            }
+            ctx.fillStyle = gBody;
+        } else {
+            ctx.fillStyle = _withAlpha(ribbonColor, isDarkGlass ? 0.72 : 0.26);
+        }
+        _roundRect(ctx, lensX, lensY, lensW, lensH, rad);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+
+        // Animated frosted specular sheen sweep clipped inside the glass lens
+        ctx.save();
+        _roundRect(ctx, lensX, lensY, lensW, lensH, rad);
+        ctx.clip();
+        if (typeof ctx.createLinearGradient === 'function') {
+            // Subtle top-half frosted glass reflection
+            const topRef = ctx.createLinearGradient(lensX, lensY, lensX, lensY + lensH * 0.48);
+            topRef.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+            topRef.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = topRef;
+            ctx.fillRect(lensX, lensY, lensW, lensH * 0.48);
+
+            // Moving diagonal optical refraction sweep
+            const sweepX = lensX - 120 + (((now * 0.48) % 1.6) / 1.6) * (lensW + 240);
+            const sg = ctx.createLinearGradient(sweepX - 70, lensY, sweepX + 70, lensY + lensH);
+            sg.addColorStop(0, 'rgba(255,255,255,0)');
+            sg.addColorStop(0.5, isDarkGlass ? 'rgba(254, 240, 138, 0.22)' : 'rgba(255, 255, 255, 0.34)');
+            sg.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = sg;
+            ctx.fillRect(lensX, lensY, lensW, lensH);
+        }
+        ctx.restore();
+
+        // Crisp refractive outer glass rim
+        if (typeof ctx.createLinearGradient === 'function') {
+            const rimG = ctx.createLinearGradient(lensX, lensY, lensX, lensY + lensH);
+            rimG.addColorStop(0, isDarkGlass ? 'rgba(253, 224, 71, 0.85)' : 'rgba(255, 255, 255, 0.88)');
+            rimG.addColorStop(0.5, isDarkGlass ? 'rgba(245, 158, 11, 0.36)' : 'rgba(186, 230, 253, 0.48)');
+            rimG.addColorStop(1, isDarkGlass ? 'rgba(253, 224, 71, 0.65)' : 'rgba(255, 255, 255, 0.62)');
+            ctx.strokeStyle = rimG;
+        } else {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        }
+        ctx.lineWidth = 2.0;
+        _roundRect(ctx, lensX, lensY, lensW, lensH, rad);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // ── 📊 Vertical Glowing Timeline Spine & Line Nodes (ae_vertical_progress_bar) ──
+    if (isTimelineSpine) {
+        ctx.save();
+        const nodeOffY = fontSize * 0.64;
+        const railTop = Math.max(localClipTop + 18, drawY + nodeOffY);
+        const railBot = Math.min(localClipBot - 18, drawY + (lines.length - 1) * lineHeight + nodeOffY);
+        const focusNodeY = drawY + focusIdx * lineHeight + nodeOffY;
+
+        if (railBot > railTop) {
+            // Muted background spine
+            ctx.strokeStyle = _withAlpha(ribbonColor, 0.24);
+            ctx.lineWidth = 3.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(spineX, railTop);
+            ctx.lineTo(spineX, railBot);
+            ctx.stroke();
+
+            // Lit liquid progress spine from railTop down to focusNodeY
+            const litEndY = Math.max(railTop, Math.min(railBot, focusNodeY));
+            ctx.save();
+            ctx.strokeStyle = ribbonColor;
+            ctx.lineWidth = 4.2;
+            ctx.shadowColor = _withAlpha(ribbonColor, 0.75);
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.moveTo(spineX, railTop);
+            ctx.lineTo(spineX, litEndY);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        for (let li = 0; li < lines.length; li++) {
+            if (!String(lines[li] || '').trim()) continue;
+            const ny = drawY + li * lineHeight + nodeOffY;
+            if (ny < localClipTop - lineHeight || ny > localClipBot + lineHeight) continue;
+            if (li === focusIdx) {
+                const pulse = 1 + 0.16 * Math.sin(now * 4.5);
+                ctx.save();
+                ctx.fillStyle = _withAlpha(ribbonColor, 0.30);
+                ctx.beginPath();
+                ctx.arc(spineX, ny, 14 * pulse, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#FFFFFF';
+                ctx.shadowColor = ribbonColor;
+                ctx.shadowBlur = 14;
+                ctx.beginPath();
+                ctx.arc(spineX, ny, 7.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = ribbonColor;
+                ctx.lineWidth = 2.6;
+                ctx.beginPath();
+                ctx.moveTo(spineX + 9, ny);
+                ctx.lineTo(spineX + 26, ny);
+                ctx.stroke();
+                ctx.restore();
+            } else if (li < focusIdx) {
+                ctx.fillStyle = _withAlpha(ribbonColor, 0.85);
+                ctx.beginPath();
+                ctx.arc(spineX, ny, 5.0, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.strokeStyle = _withAlpha(ribbonColor, 0.55);
+                ctx.lineWidth = 2.0;
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+                ctx.beginPath();
+                ctx.arc(spineX, ny, 4.8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+        }
+        ctx.restore();
+    }
+
+    // ── 📐 Teleprompter Dynamic Viewfinder Brackets HUD (ae_teleprompter_bracket_hud) ──
+    if (mode === 'ae_teleprompter_bracket_hud' && lines[focusIdx]) {
+        const focusLine = String(lines[focusIdx] || '');
+        const lw = Math.max(80, ctx.measureText(focusLine).width);
+        const lx = _alignX(ctx, focusLine, effTextX, effTextW, effAlign, bLetterSpacing);
+        const lineCx0 = lx + lw * 0.5;
+        // Account for the focused line's 1.06x visual magnification so brackets always have balanced side padding
+        const visW = lw * 1.08;
+        const visLx = lineCx0 - visW * 0.5;
+        const padX = 32;
+        const padY = Math.max(12, lineHeight * 0.16);
+        const bx = Math.max(textX + 6, visLx - padX);
+        const bw = Math.min(textW - 12, visW + padX * 2);
+        const by = drawY + focusIdx * lineHeight + fontSize * 0.14 - padY;
+        const bh = lineHeight + padY * 1.35;
+        const arm = Math.min(24, bh * 0.34);
+
+        ctx.save();
+        // Subtle dark translucent scrim behind locked line for crisp broadcast legibility
+        ctx.fillStyle = 'rgba(8, 12, 22, 0.36)';
+        _roundRect(ctx, bx, by, bw, bh, 10);
+        ctx.fill();
+
+        // 4 glowing L-brackets
+        ctx.strokeStyle = ribbonColor;
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.shadowColor = _withAlpha(ribbonColor, 0.65);
+        ctx.shadowBlur = 10;
+        const drawCorner = (cx0, cy0, dx, dy) => {
+            ctx.beginPath();
+            ctx.moveTo(cx0 + dx * arm, cy0);
+            ctx.lineTo(cx0, cy0);
+            ctx.lineTo(cx0, cy0 + dy * arm);
+            ctx.stroke();
+        };
+        drawCorner(bx, by, 1, 1);
+        drawCorner(bx + bw, by, -1, 1);
+        drawCorner(bx, by + bh, 1, -1);
+        drawCorner(bx + bw, by + bh, -1, -1);
+
+        // Side chevrons ▸  ◂
+        const midY = by + bh * 0.5;
+        ctx.fillStyle = ribbonColor;
+        ctx.beginPath();
+        ctx.moveTo(bx - 12, midY - 6);
+        ctx.lineTo(bx - 4, midY);
+        ctx.lineTo(bx - 12, midY + 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(bx + bw + 12, midY - 6);
+        ctx.lineTo(bx + bw + 4, midY);
+        ctx.lineTo(bx + bw + 12, midY + 6);
+        ctx.closePath();
+        ctx.fill();
+
+        // Sleek reading progress underline at bottom of bracket
+        const progY = by + bh - 3;
+        const progW = Math.max(12, (bw - 24) * lineReadFrac);
+        ctx.strokeStyle = _withAlpha(ribbonColor, 0.25);
+        ctx.lineWidth = 2;
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.moveTo(bx + 12, progY);
+        ctx.lineTo(bx + bw - 12, progY);
+        ctx.stroke();
+
+        ctx.strokeStyle = activeColor;
+        ctx.lineWidth = 3;
+        ctx.shadowColor = _withAlpha(activeColor, 0.75);
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.moveTo(bx + 12, progY);
+        ctx.lineTo(bx + 12 + progW, progY);
+        ctx.stroke();
+        ctx.restore();
+    }
+
     if (mode === 'ae_ribbon_track_scroll' && lines[focusIdx]) {
         const focusLine = String(lines[focusIdx] || '');
         const lw = Math.max(60, ctx.measureText(focusLine).width);
-        const lx = _alignX(ctx, focusLine, textX, textW, align, bLetterSpacing);
+        const lx = _alignX(ctx, focusLine, effTextX, effTextW, effAlign, bLetterSpacing);
         const padX = 24;
         const pillH = lineHeight * 0.96;
         const targetY = drawY + focusIdx * lineHeight + (lineHeight - pillH) * 0.5 + fontSize * 0.12;
@@ -14615,12 +14864,14 @@ function _renderAeScrollModeBody(ctx, ov, lines, textX, drawY, textW, lineHeight
     }
 
     // Helper to draw a single line or word with optional shadow + stroke + fill
-    const drawTextPiece = (str, x, y, fillVal, pieceW, highlightGlow = false) => {
+    const drawTextPiece = (str, x, y, fillVal, pieceW, highlightGlow = false, strokeOverride = null) => {
         if (!str) return;
+        const useSt = strokeOverride === false ? false : useStroke;
+        const stColor = typeof strokeOverride === 'string' ? strokeOverride : (highlightGlow ? activeStrokeCol : strokeCol);
         if (ov.shadow_enabled || highlightGlow) {
             ctx.save();
             ctx.shadowColor = highlightGlow
-                ? _withAlpha(activeColor, 0.65)
+                ? _withAlpha(activeColor, 0.62)
                 : _withAlpha(ov.shadow_color || '#000000', (ov.shadow_opacity || 120) / 255);
             ctx.shadowBlur = highlightGlow ? Math.max(12, parseFloat(ov.shadow_blur || 4)) : parseFloat(ov.shadow_blur || 4);
             ctx.shadowOffsetX = highlightGlow ? 0 : parseFloat(ov.scroll_shadow_x ?? ov.shadow_offset_x ?? 2);
@@ -14629,9 +14880,9 @@ function _renderAeScrollModeBody(ctx, ov, lines, textX, drawY, textW, lineHeight
             ctx.fillText(str, x, y);
             ctx.restore();
         }
-        if (useStroke) {
+        if (useSt) {
             ctx.save();
-            ctx.strokeStyle = strokeCol;
+            ctx.strokeStyle = stColor;
             ctx.lineWidth = strokeW;
             ctx.lineJoin = 'round';
             ctx.miterLimit = 2;
@@ -14642,7 +14893,28 @@ function _renderAeScrollModeBody(ctx, ov, lines, textX, drawY, textW, lineHeight
         ctx.fillText(str, x, y);
     };
 
-    // ── Per-line AE Transform & Karaoke Word Rendering ──
+    // Organic slanted highlighter stroke helper (ae_highlighter_marker_sweep)
+    const drawHighlighterStroke = (rx, ry, rw, rh, col, alpha) => {
+        if (rw <= 2 || alpha <= 0.01) return;
+        const skew = rh * 0.16;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        // Primary translucent highlighter wash with hand-drawn slanted marker tips
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(rx + skew, ry + 1);
+        ctx.lineTo(rx + rw + skew * 0.6, ry - 1);
+        ctx.lineTo(rx + rw - skew * 0.6, ry + rh + 1);
+        ctx.lineTo(rx - skew * 0.7, ry + rh - 1);
+        ctx.closePath();
+        ctx.fill();
+        // Realistic darker top/bottom pigment pool lines
+        ctx.fillStyle = _withAlpha('#FFFFFF', 0.22);
+        ctx.fillRect(rx + skew * 0.6, ry + 2, Math.max(0, rw - skew * 0.5), Math.max(2, rh * 0.16));
+        ctx.restore();
+    };
+
+    // ── Per-line AE Transform & Innovative Rendering ──
     for (let li = 0; li < lines.length; li++) {
         const line = lines[li] || '';
         if (!line.trim()) continue;
@@ -14652,12 +14924,13 @@ function _renderAeScrollModeBody(ctx, ov, lines, textX, drawY, textW, lineHeight
         const isFocus = li === focusIdx && absDist < 1.15;
         const baseY = drawY + li * lineHeight + fontSize;
         const lineW = Math.max(1, ctx.measureText(line).width);
-        const lx = _alignX(ctx, line, textX, textW, align, bLetterSpacing);
+        const lx = _alignX(ctx, line, effTextX, effTextW, effAlign, bLetterSpacing);
         const lineCx = lx + lineW * 0.5;
         const lineCy = drawY + (li + 0.5) * lineHeight;
 
         let scaleX = 1.0;
         let scaleY = 1.0;
+        let dx = 0;
         let dy = 0;
         let alpha = 1.0;
         let blurPx = 0;
@@ -14669,6 +14942,76 @@ function _renderAeScrollModeBody(ctx, ov, lines, textX, drawY, textW, lineHeight
             scaleY = sc;
             alpha = 0.36 + 0.64 * focusBell;
             blurPx = isFocus ? 0 : Math.min(3.2, absDist * 1.35);
+        } else if (mode === 'ae_apple_lyrics_blur') {
+            const focusBell = Math.max(0, 1 - absDist / 1.10);
+            const sc = 0.90 + 0.22 * focusBell;
+            scaleX = sc;
+            scaleY = sc;
+            alpha = dist < 0 ? Math.max(0.32, 0.42 + 0.58 * focusBell) : Math.max(0.28, 0.34 + 0.66 * focusBell);
+            blurPx = isFocus ? 0 : Math.min(3.0, absDist * 1.25);
+        } else if (mode === 'ae_liquid_glass_lens') {
+            const focusBell = Math.max(0, 1 - absDist / 0.95);
+            const sc = 0.93 + 0.19 * focusBell;
+            scaleX = sc;
+            scaleY = sc;
+            alpha = 0.48 + 0.52 * focusBell;
+        } else if (mode === 'ae_gold_foil_shimmer') {
+            const focusBell = Math.max(0, 1 - absDist / 1.15);
+            const sc = 0.95 + 0.13 * focusBell;
+            scaleX = sc;
+            scaleY = sc;
+            alpha = 0.54 + 0.46 * focusBell;
+        } else if (mode === 'ae_teleprompter_bracket_hud') {
+            const focusBell = Math.max(0, 1 - absDist / 1.0);
+            const sc = 0.94 + 0.12 * focusBell;
+            scaleX = sc;
+            scaleY = sc;
+            alpha = 0.46 + 0.54 * focusBell;
+        } else if (mode === 'ae_split_kinetic_slide') {
+            const dir = (li % 2 === 0) ? -1 : 1;
+            const focusBell = Math.max(0, 1 - absDist / 1.0);
+            if (dist > 0.20) {
+                const tIn = Math.min(1, (dist - 0.20) / 1.7);
+                dx = dir * Math.pow(tIn, 1.65) * Math.min(148, effTextW * 0.18);
+            } else if (dist < -0.30) {
+                const tOut = Math.min(1, (-dist - 0.30) / 1.8);
+                dx = -dir * tOut * 28;
+            }
+            const sc = 0.92 + 0.18 * focusBell;
+            scaleX = sc;
+            scaleY = sc;
+            alpha = 0.42 + 0.58 * focusBell;
+        } else if (mode === 'ae_vertical_progress_bar') {
+            const focusBell = Math.max(0, 1 - absDist / 1.1);
+            const sc = 0.95 + 0.10 * focusBell;
+            scaleX = sc;
+            scaleY = sc;
+            alpha = li < focusIdx ? 0.64 : (isFocus ? 1.0 : 0.46);
+        } else if (mode === 'ae_chromatic_neon_pulse') {
+            const focusBell = Math.max(0, 1 - absDist / 1.05);
+            const sc = 0.93 + 0.17 * focusBell;
+            scaleX = sc;
+            scaleY = sc;
+            alpha = 0.46 + 0.54 * focusBell;
+        } else if (mode === 'ae_ink_stamp_impact') {
+            const focusBell = Math.max(0, 1 - absDist / 1.1);
+            const sc = 0.94 + 0.12 * focusBell;
+            scaleX = sc;
+            scaleY = sc;
+            alpha = 0.52 + 0.48 * focusBell;
+        } else if (mode === 'ae_highlighter_marker_sweep') {
+            const focusBell = Math.max(0, 1 - absDist / 1.15);
+            const sc = 0.96 + 0.08 * focusBell;
+            scaleX = sc;
+            scaleY = sc;
+            alpha = isFocus ? 1.0 : (li < focusIdx ? 0.72 : 0.60);
+        } else if (mode === 'ae_starlight_script_arc') {
+            const focusBell = Math.max(0, 1 - absDist / 1.15);
+            dx = Math.sin(dist * 0.65) * 20;
+            const sc = 0.92 + 0.16 * focusBell;
+            scaleX = sc;
+            scaleY = sc;
+            alpha = 0.44 + 0.56 * focusBell;
         } else if (mode === 'ae_3d_drum_scroll') {
             const theta = Math.max(-1.32, Math.min(1.32, dist * 0.25));
             if (Math.abs(theta) >= 1.30) continue;
@@ -14687,16 +15030,203 @@ function _renderAeScrollModeBody(ctx, ov, lines, textX, drawY, textW, lineHeight
 
         ctx.save();
         ctx.globalAlpha = (ctx.globalAlpha || 1) * alpha;
-        if (blurPx > 0.4 && !ov._exporting && typeof ctx.filter === 'string') {
+        if (blurPx > 0.4 && (!ov._exporting || mode === 'ae_apple_lyrics_blur') && typeof ctx.filter === 'string') {
             ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
         }
-        if (scaleX !== 1 || scaleY !== 1 || dy !== 0) {
-            ctx.translate(lineCx, lineCy + dy);
+        if (scaleX !== 1 || scaleY !== 1 || dx !== 0 || dy !== 0) {
+            const anchorX = isTimelineSpine ? lx : lineCx;
+            ctx.translate(anchorX + dx, lineCy + dy);
             ctx.scale(scaleX, scaleY);
-            ctx.translate(-lineCx, -lineCy);
+            ctx.translate(-anchorX, -lineCy);
         }
 
-        if (isFocus && (mode === 'ae_word_bounce_scroll' || mode === 'ae_dof_karaoke_scroll')) {
+        if (isFocus && mode === 'ae_apple_lyrics_blur') {
+            // Apple Music liquid luminance fill sweep across the focused line
+            ctx.save();
+            ctx.globalAlpha *= 0.56;
+            drawTextPiece(line, lx, baseY, baseColor, lineW, false);
+            ctx.restore();
+
+            const sweepW = lineW * lineReadFrac;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(lx - 10, drawY + li * lineHeight - 16, sweepW + 14, lineHeight + 36);
+            ctx.clip();
+            drawTextPiece(line, lx, baseY, activeColor, lineW, true);
+            ctx.restore();
+        } else if (mode === 'ae_highlighter_marker_sweep') {
+            const mh = fontSize * 1.06;
+            const my = baseY - fontSize * 0.85;
+            if (isFocus) {
+                const sweepW = Math.max(24, (lineW + 24) * Math.max(0.24, lineReadFrac));
+                drawHighlighterStroke(lx - 12, my, sweepW, mh, ribbonColor, 0.90);
+                // Draw unread tail cleanly, then clip active brushed segment in crisp contrast ink
+                drawTextPiece(line, lx, baseY, baseColor, lineW, false);
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(lx - 13, my - 10, sweepW + 6, mh + 22);
+                ctx.clip();
+                const darkOnBright = _hexLum(ribbonColor) > 0.45;
+                drawTextPiece(line, lx, baseY, activeColor, lineW, false, darkOnBright ? false : activeStrokeCol);
+                ctx.restore();
+            } else {
+                if (li < focusIdx) {
+                    drawHighlighterStroke(lx - 8, my, lineW + 16, mh, ribbonColor, 0.24);
+                }
+                drawTextPiece(line, lx, baseY, baseColor, lineW, false);
+            }
+        } else if (isFocus && mode === 'ae_gold_foil_shimmer') {
+            // Rich metallic text + clipped diagonal specular gold-ivory glint sweep + 4-point diamond stars
+            drawTextPiece(line, lx, baseY, activeColor, lineW, true);
+            const beamPos = (((now * 0.72) % 1.45) / 1.45);
+            const beamX = lx - 70 + beamPos * (lineW + 140);
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(beamX - 36, baseY - fontSize * 1.1);
+            ctx.lineTo(beamX + 42, baseY - fontSize * 1.1);
+            ctx.lineTo(beamX + 10, baseY + fontSize * 0.35);
+            ctx.lineTo(beamX - 68, baseY + fontSize * 0.35);
+            ctx.closePath();
+            ctx.clip();
+            drawTextPiece(line, lx, baseY, '#FFFDF5', lineW, true, false);
+            ctx.restore();
+
+            for (let si = 0; si < 3; si++) {
+                const tw = 0.35 + 0.65 * Math.pow(Math.max(0, Math.sin(now * 3.1 + si * 2.05)), 2);
+                const sx = lx + lineW * (0.12 + si * 0.38);
+                const sy = baseY - fontSize * (si % 2 === 0 ? 0.74 : 0.22);
+                _drawGlowingStar(ctx, sx, sy, 9 + 7 * tw, '#FFFFFF', ribbonColor, tw, 4, now * 1.5 + si);
+            }
+        } else if (isFocus && mode === 'ae_chromatic_neon_pulse') {
+            // Crisp chromatic RGB/dual-tone optical micro-split behind pure white razor-sharp text
+            const shift = 2.4 + 1.4 * Math.sin(now * 5.0);
+            ctx.save();
+            ctx.globalAlpha *= 0.68;
+            ctx.shadowColor = _withAlpha(ribbonColor, 0.85);
+            ctx.shadowBlur = 14;
+            ctx.fillStyle = ribbonColor;
+            ctx.fillText(line, lx - shift, baseY - shift * 0.35);
+            ctx.shadowColor = _withAlpha(activeColor, 0.85);
+            ctx.shadowBlur = 14;
+            ctx.fillStyle = activeColor;
+            ctx.fillText(line, lx + shift, baseY + shift * 0.35);
+            ctx.restore();
+
+            drawTextPiece(line, lx, baseY, '#FFFFFF', lineW, false);
+
+            // Subtle electric pulse accent underline
+            const uY = baseY + fontSize * 0.20;
+            if (typeof ctx.createLinearGradient === 'function') {
+                const ug = ctx.createLinearGradient(lx, uY, lx + lineW, uY);
+                ug.addColorStop(0, _withAlpha(ribbonColor, 0));
+                ug.addColorStop(0.25, ribbonColor);
+                ug.addColorStop(0.5, '#FFFFFF');
+                ug.addColorStop(0.75, activeColor);
+                ug.addColorStop(1, _withAlpha(activeColor, 0));
+                ctx.strokeStyle = ug;
+            } else {
+                ctx.strokeStyle = activeColor;
+            }
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(lx, uY);
+            ctx.lineTo(lx + lineW, uY);
+            ctx.stroke();
+        } else if (isFocus && mode === 'ae_ink_stamp_impact') {
+            // Magazine word-by-word solid stamp block impact pop (with subtle air-gap nudge for neighbors!)
+            const words = line.split(/(\s+)/).filter(Boolean);
+            const nonSpaceCount = Math.max(1, words.filter(t => !/^\s+$/.test(t)).length);
+            const activeWordOrd = Math.min(nonSpaceCount - 1, Math.floor(lineReadFrac * nonSpaceCount));
+            const stampExtraGap = 8;
+            let cursorX = lx;
+            let ord = 0;
+            for (const tok of words) {
+                const tw = ctx.measureText(tok).width;
+                if (/^\s+$/.test(tok)) {
+                    cursorX += tw;
+                    continue;
+                }
+                const isActWord = ord === activeWordOrd;
+                if (isActWord) {
+                    const padX = 10;
+                    const padY = Math.max(5, fontSize * 0.12);
+                    const boxX = cursorX - padX;
+                    const boxY = baseY - fontSize * 0.86 - padY * 0.4;
+                    const boxW = tw + padX * 2;
+                    const boxH = fontSize * 1.06 + padY;
+                    const wcx = cursorX + tw * 0.5;
+                    const wcy = baseY - fontSize * 0.34;
+                    const pop = 1.04 + 0.025 * Math.abs(Math.sin(now * 8.0));
+
+                    ctx.save();
+                    ctx.translate(wcx, wcy);
+                    ctx.scale(pop, pop);
+                    ctx.translate(-wcx, -wcy);
+
+                    ctx.shadowColor = 'rgba(0,0,0,0.45)';
+                    ctx.shadowBlur = 12;
+                    ctx.shadowOffsetY = 4;
+                    ctx.fillStyle = ribbonColor;
+                    _roundRect(ctx, boxX, boxY, boxW, boxH, 10);
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                    ctx.shadowOffsetY = 0;
+                    ctx.strokeStyle = _withAlpha(activeColor, 0.78);
+                    ctx.lineWidth = 2.0;
+                    _roundRect(ctx, boxX, boxY, boxW, boxH, 10);
+                    ctx.stroke();
+
+                    drawTextPiece(tok, cursorX, baseY, activeColor, tw, false, false);
+                    ctx.restore();
+                } else {
+                    const nudgeX = ord < activeWordOrd ? -stampExtraGap : stampExtraGap;
+                    drawTextPiece(tok, cursorX + nudgeX, baseY, baseColor, tw, false);
+                }
+                cursorX += tw;
+                ord++;
+            }
+        } else if (isFocus && mode === 'ae_starlight_script_arc') {
+            // Sweeping golden crescent filament beneath the focused poetic line + twinkling center star
+            const arcY = baseY + fontSize * 0.30;
+            const arcSpan = Math.min(effTextW * 0.92, lineW + 76);
+            const aLeft = lineCx - arcSpan * 0.5;
+            const aRight = lineCx + arcSpan * 0.5;
+            ctx.save();
+            if (typeof ctx.createLinearGradient === 'function') {
+                const ag = ctx.createLinearGradient(aLeft, arcY, aRight, arcY);
+                ag.addColorStop(0, _withAlpha(ribbonColor, 0));
+                ag.addColorStop(0.22, _withAlpha(ribbonColor, 0.78));
+                ag.addColorStop(0.5, '#FFFBEB');
+                ag.addColorStop(0.78, _withAlpha(ribbonColor, 0.78));
+                ag.addColorStop(1, _withAlpha(ribbonColor, 0));
+                ctx.strokeStyle = ag;
+            } else {
+                ctx.strokeStyle = ribbonColor;
+            }
+            ctx.lineWidth = 2.6;
+            ctx.shadowColor = _withAlpha(ribbonColor, 0.7);
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.moveTo(aLeft, arcY - 6);
+            ctx.quadraticCurveTo(lineCx, arcY + 14, aRight, arcY - 6);
+            ctx.stroke();
+            _drawGlowingStar(ctx, lineCx, arcY + 4, 11, '#FFFFFF', ribbonColor, 0.92, 4, now * 1.4);
+            ctx.restore();
+
+            drawTextPiece(line, lx, baseY, activeColor, lineW, true);
+        } else if (isFocus && mode === 'ae_split_kinetic_slide') {
+            // Accent slash pips flanking the center-locked kinetic line
+            ctx.save();
+            ctx.fillStyle = ribbonColor;
+            ctx.shadowColor = _withAlpha(ribbonColor, 0.7);
+            ctx.shadowBlur = 10;
+            const barH = fontSize * 0.62;
+            const barY = baseY - fontSize * 0.68;
+            ctx.fillRect(lx - 18, barY, 5, barH);
+            ctx.fillRect(lx + lineW + 13, barY, 5, barH);
+            ctx.restore();
+            drawTextPiece(line, lx, baseY, activeColor, lineW, true);
+        } else if (isFocus && (mode === 'ae_word_bounce_scroll' || mode === 'ae_dof_karaoke_scroll')) {
             // Per-word karaoke / rhythmic bounce on the focused line
             const words = line.split(/(\s+)/).filter(Boolean);
             const nonSpaceCount = Math.max(1, words.filter(t => !/^\s+$/.test(t)).length);
@@ -14938,47 +15468,72 @@ class OverlayManager {
 // 4. Drawing Helpers
 // ═══════════════════════════════════════════════════════
 
-function _resolveOverlayTextFill(ctx, colorVal, x, y, fontSize, textW = 0, direction = 'horizontal') {
-    if (typeof colorVal === 'string' && colorVal.includes(',')) {
-        const colors = colorVal.split(',').map(c => c.trim()).filter(Boolean);
-        if (colors.length >= 2) {
-            const fs = Number(fontSize) || 40;
-            const w = Number(textW) || fs * 3;
-            let grad;
-            if (direction === 'vertical') {
-                grad = ctx.createLinearGradient(x, y - fs * 0.8, x, y + fs * 0.25);
-            } else if (direction === 'diagonal') {
-                grad = ctx.createLinearGradient(x, y - fs * 0.8, x + w, y + fs * 0.25);
-            } else {
-                // 默认水平渐变：从左到右流光
-                grad = ctx.createLinearGradient(x, y, x + w, y);
+function _parseOverlayGradientSpec(colorVal, fallbackDir = 'horizontal') {
+    if (typeof colorVal !== 'string') return null;
+    const trimmed = colorVal.trim();
+    if (!trimmed.includes(',')) return null;
+    // Do not misparse single rgb()/rgba()/hsl()/hsla() colors as gradients
+    if (/^(?:rgba?|hsla?)\s*\(/i.test(trimmed)) return null;
+    let dir = fallbackDir;
+    let colors = [];
+    if (/^linear-gradient\s*\(/i.test(trimmed)) {
+        const inner = trimmed.replace(/^linear-gradient\s*\(/i, '').replace(/\)\s*$/, '');
+        const parts = inner.split(',').map(p => p.trim()).filter(Boolean);
+        for (const p of parts) {
+            if (/deg$/i.test(p) || /^to\s+/i.test(p)) {
+                if (/180deg|0deg|to\s+bottom|to\s+top/i.test(p)) dir = 'vertical';
+                else if (/135deg|45deg/i.test(p)) dir = 'diagonal';
+                else dir = 'horizontal';
+                continue;
             }
-            colors.forEach((c, i) => {
-                grad.addColorStop(i / Math.max(1, colors.length - 1), c);
-            });
-            return grad;
+            const col = p.replace(/\s+\d+(?:\.\d+)?%\s*$/, '').trim();
+            if (col) colors.push(col);
         }
+    } else {
+        colors = trimmed.split(',').map(c => c.trim()).filter(Boolean);
+    }
+    return colors.length >= 2 ? { colors, dir } : null;
+}
+
+function _resolveOverlayTextFill(ctx, colorVal, x, y, fontSize, textW = 0, direction = 'horizontal') {
+    const parsed = _parseOverlayGradientSpec(colorVal, direction);
+    if (parsed && typeof ctx.createLinearGradient === 'function') {
+        const { colors, dir } = parsed;
+        const fs = Number(fontSize) || 40;
+        const w = Number(textW) || fs * 3;
+        let grad;
+        if (dir === 'vertical') {
+            grad = ctx.createLinearGradient(x, y - fs * 0.8, x, y + fs * 0.25);
+        } else if (dir === 'diagonal') {
+            grad = ctx.createLinearGradient(x, y - fs * 0.8, x + w, y + fs * 0.25);
+        } else {
+            // 默认水平渐变：从左到右流光
+            grad = ctx.createLinearGradient(x, y, x + w, y);
+        }
+        colors.forEach((c, i) => {
+            try { grad.addColorStop(i / Math.max(1, colors.length - 1), c); } catch (_) {}
+        });
+        return grad;
     }
     return colorVal;
 }
 
 function _resolveOverlayBgFill(ctx, colorVal, x, y, w, h, direction = 'horizontal') {
-    if (typeof colorVal === 'string' && colorVal.includes(',')) {
-        const colors = colorVal.split(',').map(c => c.trim()).filter(Boolean);
-        if (colors.length >= 2) {
-            let grad;
-            if (direction === 'vertical') {
-                grad = ctx.createLinearGradient(x, y, x, y + h);
-            } else if (direction === 'diagonal') {
-                grad = ctx.createLinearGradient(x, y, x + w, y + h);
-            } else {
-                grad = ctx.createLinearGradient(x, y, x + w, y);
-            }
-            colors.forEach((c, i) => {
-                grad.addColorStop(i / Math.max(1, colors.length - 1), c);
-            });
-            return grad;
+    const parsed = _parseOverlayGradientSpec(colorVal, direction);
+    if (parsed && typeof ctx.createLinearGradient === 'function') {
+        const { colors, dir } = parsed;
+        let grad;
+        if (dir === 'vertical') {
+            grad = ctx.createLinearGradient(x, y, x, y + h);
+        } else if (dir === 'diagonal') {
+            grad = ctx.createLinearGradient(x, y, x + w, y + h);
+        } else {
+            grad = ctx.createLinearGradient(x, y, x + w, y);
         }
+        colors.forEach((c, i) => {
+            try { grad.addColorStop(i / Math.max(1, colors.length - 1), c); } catch (_) {}
+        });
+        return grad;
     }
     return colorVal;
 }

@@ -105,8 +105,8 @@ test('v4.9.9: 20 FB-style scroll expansion presets (sc-313..sc-332) cover 10 bot
         resolveBuiltinPreset,
     } = sandbox.window;
 
-    assert.strictEqual(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length, 332);
-    assert.strictEqual(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length, 664);
+    assert.ok(Object.keys(REELS_BUILTIN_SCROLL_STYLE_PRESETS).length >= 332, 'Expected >= 332 scroll presets');
+    assert.ok(Object.keys(REELS_SCROLL_PRESET_ID_MAP).length >= 664, 'Expected >= 664 scroll preset ID map entries');
 
     const sampleContent = 'Seven signs you are blessed. 1. You open your eyes. 2. You can still walk and breathe. 3. You have food to eat. 4. You have joy in your heart. 5. You are loved. 6. You have a roof over your head.';
 

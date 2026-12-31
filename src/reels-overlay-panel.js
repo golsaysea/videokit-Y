@@ -1780,6 +1780,16 @@ class ReelsOverlayPanel {
                                 <label style="font-weight:700;color:#7dd3fc;">🎬 AE电影滚屏</label>
                                 <select id="rop-scroll-ae-mode" class="rop-select" title="启用 AE 电影级滚屏聚焦与跟读特效（无需开启打字机即可独立生效）">
                                     <option value="none">经典平滑滚屏 (默认)</option>
+                                    <option value="ae_apple_lyrics_blur">🍎 Apple Music液态柔焦歌词滚屏 (流光扫字·渐隐柔焦)</option>
+                                    <option value="ae_highlighter_marker_sweep">🖍️ 荧光马克笔手绘涂色滚屏 (真实斜切笔触左→右刷亮)</option>
+                                    <option value="ae_liquid_glass_lens">🫧 液态磨砂玻璃聚焦透镜滚屏 (滑入玻璃条放大增亮)</option>
+                                    <option value="ae_gold_foil_shimmer">✨ 24K鎏金扫光高奢珠宝滚屏 (金属高光扫字+钻芒)</option>
+                                    <option value="ae_teleprompter_bracket_hud">📐 电影提词器动态角标锁框滚屏 (自适应四角取景框)</option>
+                                    <option value="ae_split_kinetic_slide">⚡ 电影左右对向滑入锁焦滚屏 (奇偶行两侧汇合居中)</option>
+                                    <option value="ae_vertical_progress_bar">📊 左侧圣光竖向节点进度轴滚屏 (亮灯圆点+液态光轴)</option>
+                                    <option value="ae_chromatic_neon_pulse">🌈 赛博微色散霓虹脉冲滚屏 (双色光学微偏移电光)</option>
+                                    <option value="ae_ink_stamp_impact">🗞️ 复古杂志逐词盖章反白滚屏 (朗读词弹跳落章色块)</option>
+                                    <option value="ae_starlight_script_arc">🌟 圣光星轨弧面柔波滚屏 (微弧漂浮+金尘星轨光弧)</option>
                                     <option value="ae_dof_karaoke_scroll">🎯 AE景深变焦卡拉OK滚屏 (焦点放大·背景柔化)</option>
                                     <option value="ae_3d_drum_scroll">🎡 AE 3D滚筒透视聚焦滚屏 (曲面滚轮立体聚焦)</option>
                                     <option value="cinema_dual_focus_scroll">✨ AE双金轨聚焦线+雪花火星滚屏 (电影双轨追光)</option>
