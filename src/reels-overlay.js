@@ -25528,6 +25528,12 @@ const DECOR_OVERLAY_STYLES = {
             ? (() => { try { return require('./reels-xmas-viral-pack.js').XMAS_VIRAL_DECOR_STYLES || {}; } catch (_) { return {}; } })()
             : {})),
 
+    // ── D4.5 ✨ 2027 高奢花艺/珠宝顶部居中悬浮徽章合集 (20款 · FB 9.2w赞爆款同款 · 9:16/16:9自适应) ──
+    ...((typeof window !== 'undefined' && window.EMBLEM2027_TOP_DECOR_STYLES)
+        || ((typeof module !== 'undefined' && typeof require === 'function')
+            ? (() => { try { return require('./reels-2027-emblem-pack.js').EMBLEM2027_TOP_DECOR_STYLES || {}; } catch (_) { return {}; } })()
+            : {})),
+
     // ── D5. 🌹 雨晴1225同款 · 圣婴红玫鎏金珠宝底饰合集 (6款 · 实拍珠宝质感+星芒流光) ──
     ...((typeof window !== 'undefined' && window.YUQING_AMEN_BORDER_STYLES)
         || ((typeof module !== 'undefined' && typeof require === 'function')
@@ -27994,6 +28000,20 @@ function _drawDecorOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, canvasH) {
                     : null);
             if (typeof drawNyeBorderFn === 'function') {
                 drawNyeBorderFn(ctx, styleId, {
+                    x, y, w, h, t, sizeMul, color1, color2,
+                    glowIntensity: glowMul,
+                    speed: speedMul,
+                    density: density / 100,
+                });
+            }
+        } else if (styleId.startsWith('emblem2027_top_')) {
+            const drawEmblemTopFn = (typeof window !== 'undefined' && typeof window.drawEmblem2027TopDecorStyle === 'function')
+                ? window.drawEmblem2027TopDecorStyle
+                : ((typeof module !== 'undefined' && typeof require === 'function')
+                    ? (() => { try { return require('./reels-2027-emblem-pack.js').drawEmblem2027TopDecorStyle; } catch (_) { return null; } })()
+                    : null);
+            if (typeof drawEmblemTopFn === 'function') {
+                drawEmblemTopFn(ctx, styleId, {
                     x, y, w, h, t, sizeMul, color1, color2,
                     glowIntensity: glowMul,
                     speed: speedMul,
@@ -35535,8 +35555,11 @@ function primeIntroAssets() {
     const nye2026Promise = (typeof window !== 'undefined' && typeof window.primeNye2026MasterSprites === 'function')
         ? Promise.resolve(window.primeNye2026MasterSprites()).catch(() => [])
         : Promise.resolve([]);
+    const emblem2027Promise = (typeof window !== 'undefined' && typeof window.primeEmblem2027Sprites === 'function')
+        ? Promise.resolve(window.primeEmblem2027Sprites()).catch(() => [])
+        : Promise.resolve([]);
     const map = _getIntroAssetDataMap();
-    if (!map || typeof Image === 'undefined') return Promise.all([clayPromise, yuqingPromise, nye2026Promise]);
+    if (!map || typeof Image === 'undefined') return Promise.all([clayPromise, yuqingPromise, nye2026Promise, emblem2027Promise]);
     const keys = Object.keys(map);
     const promises = keys.map(key => {
         const existing = _introAssetImgCache[key];
@@ -35555,7 +35578,7 @@ function primeIntroAssets() {
             }
         });
     });
-    return Promise.all([...promises, clayPromise, yuqingPromise, nye2026Promise]).then((res) => {
+    return Promise.all([...promises, clayPromise, yuqingPromise, nye2026Promise, emblem2027Promise]).then((res) => {
         _scheduleIntroAssetsReadyEmit();
         return res;
     });

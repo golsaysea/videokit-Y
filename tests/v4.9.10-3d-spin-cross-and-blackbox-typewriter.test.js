@@ -217,10 +217,14 @@ test('v4.9.10: Full bundle wiring across package.json, src/index.html, Electron 
     const shadowHtml = fs.readFileSync(path.join(ROOT, 'electron/shadow-renderer.html'), 'utf8');
     const drawerJs = fs.readFileSync(path.join(ROOT, 'src/reels-effect-drawer.js'), 'utf8');
 
-    assert.strictEqual(pkg.version, '4.9.10');
-    assert.strictEqual(lock.version, '4.9.10');
-    assert.strictEqual(lock.packages[''].version, '4.9.10');
-    assert.ok(html.includes('id="app-version-display">v4.9.10<'));
+    const verParts = String(pkg.version || '').split('.').map(Number);
+    assert.ok(
+        verParts.length === 3 && (verParts[0] > 4 || (verParts[0] === 4 && (verParts[1] > 9 || (verParts[1] === 9 && verParts[2] >= 10)))),
+        `Expected version >= 4.9.10, got ${pkg.version}`
+    );
+    assert.strictEqual(lock.version, pkg.version);
+    assert.strictEqual(lock.packages[''].version, pkg.version);
+    assert.ok(html.includes(`id="app-version-display">v${pkg.version}<`));
     assert.ok(pkg.build.files.includes('src/reels-3d-spin-cross-pack.js'));
     const packIdx = html.indexOf('src="reels-3d-spin-cross-pack.js"');
     const rendererIdx = html.indexOf('src="reels-canvas-renderer.js"');

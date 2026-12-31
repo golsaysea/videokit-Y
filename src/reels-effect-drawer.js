@@ -594,7 +594,10 @@
             return Object.entries(styles).sort((a, b) => {
                 const ka = DECOR_KIND_META[_getDecorKind(a[0], a[1])]?.order ?? 9;
                 const kb = DECOR_KIND_META[_getDecorKind(b[0], b[1])]?.order ?? 9;
-                return ka - kb;
+                if (ka !== kb) return ka - kb;
+                const ea = a[1]?.isEmblem2027TopDecor ? 0 : 1;
+                const eb = b[1]?.isEmblem2027TopDecor ? 0 : 1;
+                return ea - eb;
             });
         }
 
@@ -602,6 +605,7 @@
             const raw = Array.isArray(window.HOLIDAY_ICON_CATALOG) ? window.HOLIDAY_ICON_CATALOG : [];
             const visible = raw.filter(item => item && !item.hiddenFromStickerPicker);
             return [
+                ...visible.filter(item => item.isEmblem2027Icon || item.category === '2027高奢花艺徽章'),
                 ...visible.filter(item => item.isSpin3dCrossIcon || item.category === '3D旋转金十字架'),
                 ...visible.filter(item => item.isNye2026MasterIcon || item.category === '跨年2027实拍精品'),
                 ...visible.filter(item => item.isXmasClayAnimIcon || item.category === '圣诞3D粘土动图'),
@@ -614,7 +618,7 @@
                 ...visible.filter(item => item.category === '灾难启示'),
                 ...visible.filter(item => item.category === '节日霓虹字'),
                 ...visible.filter(item => item.category === '高奢光影'),
-                ...visible.filter(item => !item.isSpin3dCrossIcon && item.category !== '3D旋转金十字架' && !item.isNye2026MasterIcon && item.category !== '跨年2027实拍精品' && !item.isXmasClayAnimIcon && item.category !== '圣诞3D粘土动图' && !item.isStoryAnimIcon && item.category !== '创意动画' && item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
+                ...visible.filter(item => !item.isEmblem2027Icon && item.category !== '2027高奢花艺徽章' && !item.isSpin3dCrossIcon && item.category !== '3D旋转金十字架' && !item.isNye2026MasterIcon && item.category !== '跨年2027实拍精品' && !item.isXmasClayAnimIcon && item.category !== '圣诞3D粘土动图' && !item.isStoryAnimIcon && item.category !== '创意动画' && item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
             ];
         }
 
@@ -1512,7 +1516,7 @@
                         if (!tokens.every(tok => hay.includes(tok))) continue;
                     }
                     shownCount++;
-                    if (id.startsWith('canva_') || id.startsWith('xmas_corner_')) hasAsyncSvg = true;
+                    if (id.startsWith('canva_') || id.startsWith('xmas_corner_') || id.startsWith('emblem2027_top_')) hasAsyncSvg = true;
 
                     const kMeta = DECOR_KIND_META[kind] || DECOR_KIND_META.static_border;
                     const card = document.createElement('button');
@@ -1569,7 +1573,7 @@
                         if (!tokens.every(tok => hay.includes(tok))) continue;
                     }
                     shownCount++;
-                    if (String(item.id || '').startsWith('canva_xmas_')) hasAsyncSvg = true;
+                    if (String(item.id || '').startsWith('canva_xmas_') || String(item.id || '').startsWith('emblem2027_')) hasAsyncSvg = true;
 
                     const card = document.createElement('button');
                     card.type = 'button';
@@ -2242,7 +2246,7 @@
                     if (this._mode === 'decor') {
                         const cleanOn = this._isCleanBorderEnabled();
                         const styles = window.ReelsOverlay?.DECOR_OVERLAY_STYLES || {};
-                        this._root.querySelectorAll('canvas[data-decor-id^="canva_"]').forEach((cvs) => {
+                        this._root.querySelectorAll('canvas[data-decor-id^="canva_"], canvas[data-decor-id^="emblem2027_top_"]').forEach((cvs) => {
                             const id = cvs.dataset.decorId;
                             if (id && styles[id]) {
                                 this._paintDecorThumb(cvs, id, styles[id], _getDecorKind(id, styles[id]), cleanOn, true);
@@ -2250,7 +2254,7 @@
                         });
                     } else if (this._mode === 'sticker') {
                         const map = window.HOLIDAY_ICON_MAP || {};
-                        this._root.querySelectorAll('canvas[data-sticker-id^="canva_xmas_"]').forEach((cvs) => {
+                        this._root.querySelectorAll('canvas[data-sticker-id^="canva_xmas_"], canvas[data-sticker-id^="emblem2027_"]').forEach((cvs) => {
                             const id = cvs.dataset.stickerId;
                             if (id && map[id]) {
                                 this._paintStickerThumb(cvs, map[id]);
@@ -2269,7 +2273,8 @@
             const W = cvs.width;
             const H = cvs.height;
             const cacheKey = `decor:${id}:${cleanOn ? 1 : 0}`;
-            if (!forceRedraw && this._thumbCache.has(cacheKey) && !id.startsWith('canva_')) {
+            const skipDecorCache = id.startsWith('canva_') || (id.startsWith('emblem2027_top_') && !(typeof window.isEmblem2027SpritesReady === 'function' && window.isEmblem2027SpritesReady()));
+            if (!forceRedraw && this._thumbCache.has(cacheKey) && !skipDecorCache) {
                 try {
                     ctx.clearRect(0, 0, W, H);
                     ctx.drawImage(this._thumbCache.get(cacheKey), 0, 0);
@@ -2315,7 +2320,7 @@
                 ctx.restore();
             }
 
-            if (!id.startsWith('canva_')) {
+            if (!skipDecorCache) {
                 try {
                     const snap = document.createElement('canvas');
                     snap.width = W;

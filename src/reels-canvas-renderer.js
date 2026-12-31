@@ -1196,6 +1196,59 @@ const _SPIN3D_CROSS_INIT_MOD = (typeof window !== 'undefined' && Array.isArray(w
 if (_SPIN3D_CROSS_INIT_MOD) {
     _registerSpin3dCrossStickerExtension(_SPIN3D_CROSS_INIT_MOD);
 }
+
+// ── ✨ 20 款 2027 高奢实拍花艺/珠宝立体徽章动态贴纸扩展 ──
+const _EMBLEM2027_SPEC_MAP = {};
+let _EMBLEM2027_DRAW_FN = null;
+function _registerEmblem2027StickerExtension(mod) {
+    if (!mod || !Array.isArray(mod.EMBLEM2027_STICKER_SPECS)) return false;
+    if (typeof mod.drawEmblem2027Sticker === 'function') {
+        _EMBLEM2027_DRAW_FN = mod.drawEmblem2027Sticker;
+    }
+    for (const sItem of mod.EMBLEM2027_STICKER_SPECS) {
+        if (!sItem || !sItem.id) continue;
+        const entry = {
+            id: sItem.id,
+            emoji: sItem.emoji || '✨',
+            label: sItem.label || sItem.id,
+            category: sItem.category || '2027高奢花艺徽章',
+            subGroup: sItem.subGroup || '✨ 2027高奢花艺徽章 · FB爆款同款',
+            accent: sItem.accent || '#FBCFE8',
+            animKind: sItem.animKind || '',
+            alsoInNye2027: sItem.alsoInNye2027 !== false,
+            alsoInFaith: Boolean(sItem.alsoInFaith),
+            alsoInXmas: Boolean(sItem.alsoInXmas),
+            alsoInCardinal: Boolean(sItem.alsoInCardinal),
+            keywords: sItem.keywords || '',
+            isEmblem2027Icon: true,
+        };
+        if (!HOLIDAY_ICON_SET.has(entry.id)) {
+            HOLIDAY_ICON_CATALOG.push(entry);
+            HOLIDAY_ICON_SET.add(entry.id);
+        } else {
+            const idx = HOLIDAY_ICON_CATALOG.findIndex((it) => it && it.id === entry.id);
+            if (idx >= 0) HOLIDAY_ICON_CATALOG[idx] = entry;
+        }
+        HOLIDAY_ICON_MAP[entry.id] = entry;
+        BUILTIN_WRITING_TIP_KINDS.add(entry.id);
+        _EMBLEM2027_SPEC_MAP[entry.id] = entry;
+    }
+    return true;
+}
+if (typeof window !== 'undefined') {
+    window._registerEmblem2027StickerExtension = _registerEmblem2027StickerExtension;
+}
+const _EMBLEM2027_INIT_MOD = (typeof window !== 'undefined' && Array.isArray(window.EMBLEM2027_STICKER_SPECS))
+    ? {
+        EMBLEM2027_STICKER_SPECS: window.EMBLEM2027_STICKER_SPECS,
+        drawEmblem2027Sticker: window.drawEmblem2027Sticker,
+    }
+    : ((typeof window === 'undefined' && typeof module !== 'undefined' && typeof require === 'function')
+        ? (() => { try { return require('./reels-2027-emblem-pack.js'); } catch (_) { return null; } })()
+        : null);
+if (_EMBLEM2027_INIT_MOD) {
+    _registerEmblem2027StickerExtension(_EMBLEM2027_INIT_MOD);
+}
 function isImageOrVectorWritingTip(kind) {
     return kind === 'image' || BUILTIN_WRITING_TIP_KINDS.has(kind);
 }
@@ -1835,6 +1888,12 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
 
     if (_SPIN3D_CROSS_SPEC_MAP[kind] && typeof _SPIN3D_CROSS_DRAW_FN === 'function') {
         _SPIN3D_CROSS_DRAW_FN(ctx, kind, t, opts);
+        ctx.restore();
+        return true;
+    }
+
+    if (_EMBLEM2027_SPEC_MAP[kind] && typeof _EMBLEM2027_DRAW_FN === 'function') {
+        _EMBLEM2027_DRAW_FN(ctx, kind, t, opts);
         ctx.restore();
         return true;
     }
