@@ -158,6 +158,14 @@
     // ═══════════════════════════════════════════════════════════════════════
     const RAW_CAPCUT_INTROS = [
         [
+            'capcut_15_prayer_cream_flash',
+            '🌅 暖奶油柔光白闪开场 · 祈祷祝福温柔渐入 (FB同款)',
+            'FB 1.2万赞祈祷同款开场：温柔暖奶油柔光轻闪渐散，伴随晨光香槟微芒，衔接左上角花体标题与正片丝滑过渡',
+            'prayer_cream_flash',
+            '#FFFDF5', '#FDE68A', 1.15, 'warm_piano_strings_atonement',
+            '', '', '',
+        ],
+        [
             'capcut_01_focus_zoom_blur',
             '🎥 呼吸对焦 · 模糊渐清推镜',
             '剪映王牌电影开场：柔焦散景缓慢推近并清脆对焦拉清，零卡通感百搭实拍',
@@ -547,6 +555,7 @@
             bw_to_color_rise: 0.52,
             bw_to_color_bloom: 0.42,
             cinema_slit_peel: 0.22,
+            prayer_cream_flash: 0.24,
         };
         const p = isSnapshotPausedAtZero
             ? (heroSnapP[variant] ?? 0.36)
@@ -1642,6 +1651,59 @@
                         ctx.shadowBlur = 12 * u;
                         ctx.fillText(optCenter, W * 0.5, H * 0.49);
                         ctx.restore();
+                    }
+                }
+                break;
+            }
+
+            // ───────────────────────────────────────────────────────────────
+            // 15. 🌅 暖奶油柔光白闪开场 · 祈祷祝福温柔渐入 (FB Reel 2214116722802758 同款)
+            // ───────────────────────────────────────────────────────────────
+            case 'prayer_cream_flash': {
+                // Soft sunlit cream flash peaks gently near p=0.07 then melts away smoothly via easeOutQuart
+                const flashCurve = p < 0.08
+                    ? lerp(0.76, 0.94, seg(p, 0, 0.08))
+                    : (0.94 * Math.pow(1 - seg(p, 0.08, 0.96), 2.35));
+
+                if (flashCurve > 0.005) {
+                    ctx.save();
+                    ctx.globalAlpha = masterAlpha * clamp01(flashCurve);
+                    if (typeof ctx.createRadialGradient === 'function') {
+                        const fg = ctx.createRadialGradient(W * 0.34, H * 0.22, 0, W * 0.48, H * 0.46, Math.max(W, H) * 0.88);
+                        fg.addColorStop(0, c1 || '#FFFDF5');
+                        fg.addColorStop(0.58, '#FAF3E0');
+                        fg.addColorStop(1, '#F1E6CC');
+                        ctx.fillStyle = fg;
+                    } else {
+                        ctx.fillStyle = c1 || '#FFFDF5';
+                    }
+                    ctx.fillRect(0, 0, W, H);
+                    ctx.restore();
+                }
+
+                // Gentle golden-hour upper-left lens bloom + 3 delicate twinkling 4-point champagne sparkles
+                const glowCurve = Math.sin(seg(p, 0.05, 0.98) * Math.PI) * 0.42;
+                if (glowCurve > 0.005 && typeof ctx.createRadialGradient === 'function') {
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'screen';
+                    const lg = ctx.createRadialGradient(W * 0.24, H * 0.16, 0, W * 0.24, H * 0.16, W * 0.68);
+                    lg.addColorStop(0, `rgba(255, 250, 224, ${(glowCurve * masterAlpha).toFixed(3)})`);
+                    lg.addColorStop(0.5, `rgba(253, 230, 138, ${(glowCurve * 0.38 * masterAlpha).toFixed(3)})`);
+                    lg.addColorStop(1, 'rgba(253, 230, 138, 0)');
+                    ctx.fillStyle = lg;
+                    ctx.fillRect(0, 0, W, H);
+                    ctx.restore();
+                }
+
+                const spFade = Math.sin(seg(p, 0.08, 0.95) * Math.PI);
+                if (spFade > 0.04) {
+                    const sPts = [
+                        [W * 0.28, H * 0.15, 20 * u, 0.3],
+                        [W * 0.44, H * 0.19, 14 * u, 1.4],
+                        [W * 0.15, H * 0.21, 12 * u, 2.5],
+                    ];
+                    for (const [sx, sy, sr, rot0] of sPts) {
+                        _drawSpark4(ctx, sx, sy, sr * (0.75 + 0.35 * spFade), c2 || '#FDE68A', spFade * 0.85 * masterAlpha, rot0 + p * 0.9);
                     }
                 }
                 break;

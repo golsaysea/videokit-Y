@@ -313,6 +313,17 @@ function createTextCardOverlay(opts = {}) {
         cta_mask_pad_h: opts.cta_mask_pad_h ?? 22,
         cta_mask_pad_v: opts.cta_mask_pad_v ?? 14,
         cta_phone_color: opts.cta_phone_color || '#E60039',
+        // ── ✨ 杂志花体拉花首字标题叠层 (FB Reel 2214116722802758 同款) ──
+        ph_card_deco: opts.ph_card_deco || 'none',
+        title_swash_cap_enabled: Boolean(opts.title_swash_cap_enabled),
+        title_swash_font: opts.title_swash_font || 'Great Vibes',
+        title_swash_scale: opts.title_swash_scale ?? 1.42,
+        title_swash_flourish: opts.title_swash_flourish !== false,
+        card_wipe_reveal: Boolean(opts.card_wipe_reveal),
+        card_wipe_duration: opts.card_wipe_duration ?? 1.0,
+        card_sparkle_stars: Boolean(opts.card_sparkle_stars),
+        card_sparkle_color: opts.card_sparkle_color || '#FFF7D6',
+        body_indent_x: opts.body_indent_x ?? 0,
         auto_color_rules: Array.isArray(opts.auto_color_rules) ? opts.auto_color_rules : null,
         fixed_text: Boolean(opts.fixed_text),
         // ── 🇵🇭 菲律宾 & 🎄 北美圣诞爆款卡片皮肤装饰与多层立体/彩色荧光扩展 ──
@@ -6702,12 +6713,265 @@ function _drawPhoneCtaImageOverlay(ctx, ov, originalOverlay, x, y, w, h, canvasW
     return true;
 }
 
+function _drawEditorialSparkle4(ctx, cx, cy, r, color, alpha, rot = 0) {
+    if (!(r > 0.5) || alpha <= 0.02) return;
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (rot) ctx.rotate(rot);
+    ctx.globalAlpha = (ctx.globalAlpha ?? 1) * Math.max(0, Math.min(1, alpha));
+    // Tight delicate jewelry pinpoint aura (never puffy)
+    if (typeof ctx.createRadialGradient === 'function') {
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.92);
+        g.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+        g.addColorStop(0.35, _withAlpha(color || '#FFF7D6', 0.32));
+        g.addColorStop(1, 'rgba(255, 247, 214, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    // Razor-slender concave 4-point editorial diamond star (✦)
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.quadraticCurveTo(r * 0.075, -r * 0.075, r * 0.86, 0);
+    ctx.quadraticCurveTo(r * 0.075, r * 0.075, 0, r);
+    ctx.quadraticCurveTo(-r * 0.075, r * 0.075, -r * 0.86, 0);
+    ctx.quadraticCurveTo(-r * 0.075, -r * 0.075, 0, -r);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+}
+
+function _drawEditorialSwashTitleOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime) {
+    const start = parseFloat(ov.start || 0);
+    const end = parseFloat(ov.end || 9999);
+    const elapsed = Math.max(0, (Number(currentTime) || 0) - start);
+    const wipeOn = ov.card_wipe_reveal !== false;
+    const wipeDur = Math.max(0.35, Math.min(4.0, parseFloat(ov.card_wipe_duration ?? 1.0)));
+
+    // At paused t=0 in editor preview (not exporting), show full title so clicking preset previews immediately;
+    // during live playback or FFmpeg export, animate silky left-to-right reveal!
+    const isPausedPreviewAtZero = !ov._exporting && elapsed < 0.015;
+    const easeOutCubic = (v) => {
+        const c = v < 0 ? 0 : (v > 1 ? 1 : v);
+        return 1 - Math.pow(1 - c, 3);
+    };
+    const p1 = (!wipeOn || isPausedPreviewAtZero) ? 1 : easeOutCubic(elapsed / (wipeDur * 0.66));
+    const p2 = (!wipeOn || isPausedPreviewAtZero) ? 1 : easeOutCubic((elapsed - wipeDur * 0.34) / (wipeDur * 0.62));
+    // Gentle fade-out over the last 0.25s if finite end time is set
+    let fadeOut = 1;
+    if (Number.isFinite(end) && end < 9000 && end > start + 0.5) {
+        const rem = end - (Number(currentTime) || 0);
+        if (rem < 0.25) fadeOut = Math.max(0, rem / 0.25);
+    }
+
+    // Parse Line 1 & Line 2 (supports both title_text+body_text AND newline-separated title_text)
+    let line1 = String(ov.title_text || '').trim();
+    let line2 = String(ov.body_text || '').trim();
+    if (!line2 && line1.includes('\n')) {
+        const parts = line1.split('\n').map(s => s.trim()).filter(Boolean);
+        line1 = parts[0] || '';
+        line2 = parts.slice(1).join(' ');
+    }
+    if (!line1 && !line2) return;
+
+    const titleFs = Math.max(24, Number(ov.title_fontsize) || 88);
+    const bodyFs = Math.max(20, Number(ov.body_fontsize) || Math.round(titleFs * 0.90));
+    const titleFam = ov.title_font_family || 'Playfair Display';
+    const bodyFam = ov.body_font_family || titleFam;
+    const swashFam = ov.title_swash_font || 'Great Vibes';
+    const swashScale = Math.max(1.05, Math.min(2.1, Number(ov.title_swash_scale) || 1.42));
+    const swashFs = Math.round(titleFs * swashScale);
+    const titleWgt = _resolveOverlayFontWeight(ov.title_font_weight, 400, ov.title_bold);
+    const bodyWgt = _resolveOverlayFontWeight(ov.body_font_weight, 400, ov.body_bold);
+    const titleColor = ov.title_color || '#FFFDF5,#F4E9BE,#DFCF92';
+    const bodyColor = ov.body_color || '#FFFDF7';
+    const shColor = ov.title_shadow_color || ov.text_shadow_color || 'rgba(12, 16, 10, 0.72)';
+    const shBlur = Math.max(4, Number(ov.title_shadow_blur ?? ov.text_shadow_blur ?? 14));
+    const shX = Number(ov.title_shadow_x ?? ov.text_shadow_x ?? 0);
+    const shY = Number(ov.title_shadow_y ?? ov.text_shadow_y ?? 3);
+    const sparkleColor = ov.card_sparkle_color || '#FFF7D6';
+
+    ctx.save();
+    ctx.globalAlpha = (ctx.globalAlpha ?? 1) * fadeOut;
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+
+    // Optional soft subtle backdrop ONLY if card_enabled explicitly true
+    if (ov.card_enabled === true && (ov.card_opacity ?? 0) > 0) {
+        ctx.save();
+        ctx.globalAlpha *= Math.max(0, Math.min(1, (ov.card_opacity ?? 25) / 100));
+        ctx.fillStyle = ov.card_color || '#0B0F17';
+        _roundRect(ctx, x, y, Math.max(200, w), Math.max(140, h || titleFs * 2.8), ov.radius_tl ?? 24);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    const useLatinSwash = Boolean(ov.title_swash_cap_enabled !== false && /^[A-Za-z]/.test(line1));
+    const firstChar = useLatinSwash ? line1.slice(0, 1) : '';
+    const restLine1 = useLatinSwash ? line1.slice(1) : line1;
+    const flourishPad = (useLatinSwash && ov.title_swash_flourish !== false) ? Math.round(titleFs * 0.62) : 0;
+
+    const baseX = x + Math.max(12, Number(ov.padding_left ?? 18)) + flourishPad;
+    const baseY1 = y + Math.max(12, Number(ov.padding_top ?? 16)) + Math.round(titleFs * 1.04);
+    const lineGap = Math.round(titleFs * 0.88 + Number(ov.title_body_gap ?? 0));
+    const baseY2 = baseY1 + lineGap;
+
+    const serifFont1 = `${ov.title_italic ? 'italic' : 'normal'} ${titleWgt} ${titleFs}px "${titleFam}", Georgia, serif`;
+    const swashFont1 = `italic 400 ${swashFs}px "${swashFam}", "Segoe Script", "Playfair Display", Georgia, cursive`;
+    const serifFont2 = `${ov.body_italic ? 'italic' : 'normal'} ${bodyWgt} ${bodyFs}px "${bodyFam}", Georgia, serif`;
+
+    // Measure Line 1
+    let firstW = 0;
+    if (useLatinSwash) {
+        ctx.font = swashFont1;
+        firstW = ctx.measureText(firstChar).width;
+    }
+    ctx.font = serifFont1;
+    const restW = ctx.measureText(restLine1).width;
+    const kernJoin = useLatinSwash ? Math.round(titleFs * 0.08) : 0;
+    const totalW1 = flourishPad + firstW - kernJoin + restW;
+
+    // Measure Line 2
+    ctx.font = serifFont2;
+    const line2W = ctx.measureText(line2).width;
+    const indent2 = Number(ov.body_indent_x) > 0
+        ? Number(ov.body_indent_x)
+        : (useLatinSwash ? Math.round(firstW * 0.62) : Math.round(titleFs * 0.28));
+
+    // Align horizontally if user switches title_align to 'center' or 'right'
+    let shiftX = 0;
+    const contentSpan = Math.max(totalW1, flourishPad + indent2 + line2W);
+    if (ov.title_align === 'center') {
+        shiftX = Math.max(0, (w - contentSpan) * 0.5 - Math.max(12, Number(ov.padding_left ?? 18)));
+    } else if (ov.title_align === 'right') {
+        shiftX = Math.max(0, w - contentSpan - Math.max(12, Number(ov.padding_right ?? 18)) - Math.max(12, Number(ov.padding_left ?? 18)));
+    }
+    const drawX1 = baseX + shiftX;
+    const drawX2 = drawX1 + indent2;
+
+    // ── Draw Line 1 with feathered left-to-right clip reveal ──
+    if (line1 && p1 > 0.01) {
+        const clipLeft = drawX1 - flourishPad - 24;
+        const fullW1 = totalW1 + 56;
+        const revW1 = fullW1 * p1;
+        ctx.save();
+        if (p1 < 0.995) {
+            ctx.beginPath();
+            ctx.rect(clipLeft, baseY1 - swashFs * 1.18, revW1, swashFs * 1.65);
+            ctx.clip();
+        }
+        ctx.shadowColor = shColor;
+        ctx.shadowBlur = shBlur;
+        ctx.shadowOffsetX = shX;
+        ctx.shadowOffsetY = shY;
+
+        const fill1 = _resolveOverlayTextFill(ctx, titleColor, drawX1 - flourishPad, baseY1, titleFs, totalW1, ov.title_gradient_direction || 'vertical');
+
+        // Delicate custom calligraphic left-sweeping baseline swash curl (matching Anne Siano's iconic `N` flourish!)
+        if (useLatinSwash && ov.title_swash_flourish !== false) {
+            ctx.save();
+            ctx.strokeStyle = fill1;
+            ctx.lineWidth = Math.max(1.8, titleFs * 0.025);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            const sx0 = drawX1 + firstW * 0.14;
+            const sy0 = baseY1 - titleFs * 0.06;
+            ctx.beginPath();
+            ctx.moveTo(sx0, sy0);
+            ctx.bezierCurveTo(
+                drawX1 - flourishPad * 0.25, baseY1 + titleFs * 0.08,
+                drawX1 - flourishPad * 0.98, baseY1 - titleFs * 0.02,
+                drawX1 - flourishPad * 0.85, baseY1 - titleFs * 0.30
+            );
+            ctx.bezierCurveTo(
+                drawX1 - flourishPad * 0.72, baseY1 - titleFs * 0.50,
+                drawX1 - flourishPad * 0.44, baseY1 - titleFs * 0.38,
+                drawX1 - flourishPad * 0.58, baseY1 - titleFs * 0.16
+            );
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        if (useLatinSwash) {
+            ctx.font = swashFont1;
+            ctx.fillStyle = fill1;
+            ctx.fillText(firstChar, drawX1, baseY1 + Math.round(titleFs * 0.03));
+            ctx.font = serifFont1;
+            ctx.fillStyle = fill1;
+            ctx.fillText(restLine1, drawX1 + firstW - kernJoin, baseY1);
+        } else {
+            ctx.font = serifFont1;
+            ctx.fillStyle = fill1;
+            ctx.fillText(line1, drawX1, baseY1);
+        }
+        ctx.restore();
+
+        // Subtle luminous edge shimmer while Line 1 is actively wiping in
+        if (p1 > 0.04 && p1 < 0.96) {
+            const leadX = clipLeft + revW1;
+            _drawEditorialSparkle4(ctx, leadX, baseY1 - titleFs * 0.36, titleFs * 0.22, sparkleColor, Math.sin(p1 * Math.PI) * 0.85, elapsed * 2.5);
+        }
+    }
+
+    // ── Draw Line 2 (e.g. "Prayer") with feathered left-to-right clip reveal ──
+    if (line2 && p2 > 0.01) {
+        const clipLeft2 = drawX2 - 20;
+        const fullW2 = line2W + 44;
+        const revW2 = fullW2 * p2;
+        ctx.save();
+        if (p2 < 0.995) {
+            ctx.beginPath();
+            ctx.rect(clipLeft2, baseY2 - bodyFs * 1.15, revW2, bodyFs * 1.55);
+            ctx.clip();
+        }
+        ctx.shadowColor = shColor;
+        ctx.shadowBlur = shBlur;
+        ctx.shadowOffsetX = shX;
+        ctx.shadowOffsetY = shY;
+        ctx.font = serifFont2;
+        ctx.fillStyle = _resolveOverlayTextFill(ctx, bodyColor, drawX2, baseY2, bodyFs, line2W, ov.body_gradient_direction || 'vertical');
+        ctx.fillText(line2, drawX2, baseY2);
+        ctx.restore();
+
+        if (p2 > 0.04 && p2 < 0.96) {
+            const leadX2 = clipLeft2 + revW2;
+            _drawEditorialSparkle4(ctx, leadX2, baseY2 - bodyFs * 0.34, bodyFs * 0.20, sparkleColor, Math.sin(p2 * Math.PI) * 0.80, -elapsed * 2.4);
+        }
+    }
+
+    // ── Twinkling 4-point Champagne Editorial Sparkles (✦) around title ──
+    if (ov.card_sparkle_stars !== false && p1 > 0.35) {
+        const t = Number(currentTime) || 0;
+        const starGate = Math.min(1, (p1 - 0.35) / 0.45);
+        const stars = [
+            // Signature delicate sparkle to the right of Line 2 ("Prayer   ✦")
+            { sx: (line2 ? (drawX2 + line2W + titleFs * 0.44) : (drawX1 + firstW + restW + titleFs * 0.24)), sy: (line2 ? baseY2 - bodyFs * 0.40 : baseY1 - titleFs * 0.45), r: titleFs * 0.18, ph: 0.4 },
+            // Soft smaller sparkle upper-right near end of Line 1
+            { sx: drawX1 + firstW - kernJoin + restW + titleFs * 0.18, sy: baseY1 - titleFs * 0.76, r: titleFs * 0.125, ph: 2.3 },
+            // Tiny glint near the left swash loop
+            { sx: drawX1 - flourishPad * 0.90, sy: baseY1 - titleFs * 0.54, r: titleFs * 0.105, ph: 4.1 },
+        ];
+        for (const st of stars) {
+            const tw = 0.40 + 0.60 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.8 + st.ph), 2);
+            _drawEditorialSparkle4(ctx, st.sx, st.sy, st.r * (0.84 + 0.24 * tw), sparkleColor, starGate * tw * 0.92, t * 0.28 + st.ph);
+        }
+    }
+
+    ctx.restore();
+}
+
 function _drawTextCardOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime) {
     const originalOverlay = ov;
     if (ov.is_phone_cta && ov.cta_mode === 'image' && ov.cta_image_src) {
         if (_drawPhoneCtaImageOverlay(ctx, ov, originalOverlay, x, y, w, h, canvasW, canvasH, currentTime)) {
             return;
         }
+    }
+    if (ov.ph_card_deco === 'editorial_swash_title' || ov.title_swash_cap_enabled === true) {
+        _drawEditorialSwashTitleOverlay(ctx, ov, x, y, w, h, canvasW, canvasH, currentTime);
+        return;
     }
     const directionSample = [ov.title_text, ov.body_text, ov.footer_text].filter(Boolean).join('\n');
     ctx.direction = (typeof ReelsTextDirection !== 'undefined')
