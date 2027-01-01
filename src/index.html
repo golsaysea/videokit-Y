@@ -5218,21 +5218,20 @@
               <!-- 左栏：Inspector (Tab 切换: 字幕/覆层/水印) -->
               <div id="reels-col-subtitle" class="reels-column" style="width:320px; min-width:200px; overflow:hidden; padding:0; display:flex; flex-direction:column;">
 
-                <!-- Inspector Tab 栏（4 大主分组：T字幕与滚动 / 卡片与小话 / 效果与配乐五合一 / 背景与水印） -->
+                <!-- Inspector Tab 栏（3 大主分组：T字幕与滚动·卡片小话 / 效果与配乐六合一 / 背景与水印） -->
                 <div class="inspector-tabs inspector-tabs-sleek" style="display:flex; flex-wrap:wrap; gap:2px 2px; padding:3px 4px 0; flex-shrink:0; background:var(--bg-titlebar); border-bottom:1px solid var(--border-color);">
-                  <button class="inspector-tab active" data-tab="subtitles_hub" onclick="reelsInspectorSwitch('subtitles_hub',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:var(--text-secondary); font-size:11.5px; font-weight:700; cursor:pointer; border-bottom:2px solid var(--accent); white-space:nowrap;" title="合并管理：T字幕（逐词/标准字幕）↔ 滚动字幕工作台">T 字幕</button>
-                  <button class="inspector-tab" data-tab="overlay" onclick="reelsInspectorSwitch('overlay',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#fbbf24; font-size:11.5px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="独立工作台：祷告词文字卡片、小话卡片、纯色蒙版、文本与媒体覆层（已从滚动字幕分离）">🃏 卡片与小话</button>
+                  <button class="inspector-tab active" data-tab="subtitles_hub" onclick="reelsInspectorSwitch('subtitles_hub',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:var(--text-secondary); font-size:11.5px; font-weight:700; cursor:pointer; border-bottom:2px solid var(--accent); white-space:nowrap;" title="合并管理：T字幕 ↔ 滚动字幕·卡片与小话合一工作台">📝 T字幕与滚动</button>
                   <button class="inspector-tab" data-tab="studio_hub" onclick="reelsInspectorSwitch('studio_hub',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#fde68a; font-size:11.5px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="统一创意预览库：边框 / 贴纸 / 开场 / 钩子视频 / 配乐 / 邀约，点击自动打开侧边预览库">✨ 效果与配乐</button>
                   <button class="inspector-tab" data-tab="bg_watermark_hub" onclick="reelsInspectorSwitch('bg_watermark_hub',this)" style="flex:1 1 auto; padding:6px 4px; border:none; background:transparent; color:#7dd3fc; font-size:11.5px; font-weight:700; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap;" title="合并管理：背景与内容视频 ↔ AI 水印设置">🎞️ 背景与水印</button>
                 </div>
 
-                <!-- 二级双切子栏 ①：T 字幕 ↔ 滚动字幕 + 独立侧边预览库按钮 -->
+                <!-- 二级双切子栏 ①：T 字幕 ↔ 滚动·卡片与小话 + 独立侧边预览库按钮 -->
                 <div id="inspector-subbar-subtitles" class="inspector-subbar" style="display:flex;">
-                  <div class="inspector-seg-group" role="tablist" aria-label="T字幕与滚动字幕切换">
+                  <div class="inspector-seg-group" role="tablist" aria-label="T字幕与滚动·卡片与小话切换">
                     <button type="button" class="inspector-subtab active" data-tab="subtitle" data-subtab="subtitle" onclick="reelsInspectorSwitch('subtitle', this)" title="逐词高亮、动画与标准 SRT 字幕样式调节">📝 T 字幕</button>
-                    <button type="button" class="inspector-subtab" data-tab="scroll" data-subtab="scroll" onclick="reelsInspectorSwitch('scroll', this)" title="滚动字幕、固定显示小话与 300+ 滚动样式库">📜 滚动字幕</button>
+                    <button type="button" class="inspector-subtab" data-tab="scroll" data-subtab="scroll" onclick="reelsInspectorSwitch('scroll', this)" title="滚动字幕、固定小话、祷告词卡片、纯色蒙版与图文覆层合一工作台">📜 滚动·卡片与小话</button>
                   </div>
-                  <button type="button" id="inspector-subbar-subtitles-drawer-btn" class="inspector-drawer-trigger-btn" onclick="window.ReelsEffectDrawer && window.ReelsEffectDrawer.toggle(window._reelsInspectorActiveTab === 'scroll' ? 'scroll' : 'subtitle', { skipTabSwitch: true })" title="打开或收起 T字幕 / 滚动字幕侧边可视化预览库（支持点击右上角「⛶ 窗口预览」）">🎨 预览库</button>
+                  <button type="button" id="inspector-subbar-subtitles-drawer-btn" class="inspector-drawer-trigger-btn" onclick="window.ReelsEffectDrawer && window.ReelsEffectDrawer.toggle(window._reelsInspectorActiveTab === 'scroll' ? 'scroll' : 'subtitle', { skipTabSwitch: true })" title="打开或收起 T字幕 / 滚动·卡片与小话 侧边可视化预览库">🎨 预览库</button>
                 </div>
 
                 <!-- 二级六合一子栏 ②：边框 | 贴纸 | 开场 | 钩子 | 配乐 | 邀约 + 预览库（钩子视频系列与开场独立分栏） -->
@@ -8466,7 +8465,7 @@
             </div>
           </div><!-- 上部可压缩区域结束 -->
 
-          <!-- Inspector Tab 切换函数（4 大分组：T字幕/滚动字幕、卡片与小话、效果与配乐五合一、背景与水印） -->
+          <!-- Inspector Tab 切换函数（3 大分组：T字幕与滚动·卡片小话合一、效果与配乐六合一、背景与水印） -->
           <script>
           window._reelsInspectorLastSub = window._reelsInspectorLastSub || {
             subtitles_hub: 'subtitle',
@@ -8476,13 +8475,15 @@
             intro_bgm: 'intro',
           };
           var _REELS_SUBTITLE_SUBTABS = ['subtitle', 'scroll'];
-          var _REELS_CARD_SUBTABS = ['overlay'];
+          var _REELS_CARD_SUBTABS = [];
           var _REELS_STUDIO_SUBTABS = ['decor', 'sticker', 'intro', 'hook', 'bgm', 'cta'];
           var _REELS_BG_WM_SUBTABS = ['background', 'watermark'];
           function reelsInspectorSwitch(tab, btn, opts) {
             var resolvedTab = tab;
-            if (tab === 'cards_hub' || tab === 'cards') {
-              resolvedTab = 'overlay';
+            var requestedLegacyCard = (tab === 'overlay' || tab === 'cards_hub' || tab === 'cards');
+            if (requestedLegacyCard) {
+              // 卡片与小话已合并至「滚动·卡片与小话」合一工作台，保留旧入口 100% 兼容
+              resolvedTab = 'scroll';
             } else if (tab === 'subtitles_hub') {
               var lastSub = window._reelsInspectorLastSub.subtitles_hub || 'subtitle';
               resolvedTab = _REELS_SUBTITLE_SUBTABS.indexOf(lastSub) !== -1 ? lastSub : 'subtitle';
@@ -8497,7 +8498,6 @@
             }
 
             var isSubtitleSub = _REELS_SUBTITLE_SUBTABS.indexOf(resolvedTab) !== -1;
-            var isCardSub = _REELS_CARD_SUBTABS.indexOf(resolvedTab) !== -1;
             var isStudioSub = _REELS_STUDIO_SUBTABS.indexOf(resolvedTab) !== -1;
             var isBgWmSub = _REELS_BG_WM_SUBTABS.indexOf(resolvedTab) !== -1;
 
@@ -8515,7 +8515,7 @@
             }
             window._reelsInspectorActiveTab = resolvedTab;
 
-            // 切换 Tab 内容可见性（scroll 与 overlay 共用 #inspector-tab-overlay 并通过 setViewMode 严格分栏隔离）
+            // 切换 Tab 内容可见性（滚动字幕、卡片与小话统一在 #inspector-tab-overlay 合一工作台展示）
             var activePaneKey = resolvedTab === 'scroll' ? 'overlay' : resolvedTab;
             var tabs = ['subtitle', 'overlay', 'decor', 'sticker', 'intro', 'hook', 'bgm', 'cta', 'watermark', 'background'];
             for (var i = 0; i < tabs.length; i++) {
@@ -8523,10 +8523,10 @@
               if (el) el.style.display = tabs[i] === activePaneKey ? '' : 'none';
             }
 
-            // 解析对应顶部 4 大主分组按钮
+            // 解析对应顶部 3 大主分组按钮
             var topGroupKey = isSubtitleSub
               ? 'subtitles_hub'
-              : (isCardSub ? 'overlay' : (isStudioSub ? 'studio_hub' : 'bg_watermark_hub'));
+              : (isStudioSub ? 'studio_hub' : 'bg_watermark_hub');
             var topBar = document.querySelector('#reels-col-subtitle .inspector-tabs');
             if (topBar) {
               var buttons = topBar.querySelectorAll('.inspector-tab');
@@ -8537,7 +8537,7 @@
               }
             }
 
-            // 切换对应二级分段子栏可见性与选中态（卡片与小话独享整栏，不占二级栏高度）
+            // 切换对应二级分段子栏可见性与选中态
             var subSubtitlesBar = document.getElementById('inspector-subbar-subtitles');
             if (subSubtitlesBar) {
               subSubtitlesBar.style.display = isSubtitleSub ? 'flex' : 'none';
@@ -8560,14 +8560,16 @@
               });
             }
 
-            if ((resolvedTab === 'scroll' || resolvedTab === 'overlay') && window._reelsState && window._reelsState.overlayPanel && typeof window._reelsState.overlayPanel.setViewMode === 'function') {
-              window._reelsState.overlayPanel.setViewMode(resolvedTab === 'scroll' ? 'scroll' : 'card', opts);
+            if (resolvedTab === 'scroll' && window._reelsState && window._reelsState.overlayPanel && typeof window._reelsState.overlayPanel.setViewMode === 'function') {
+              window._reelsState.overlayPanel.setViewMode('unified', opts);
             }
 
-            // 点击进入卡片与小话或边框/贴纸/开场/配乐/邀约时自动打开对应侧边预览库；
-            // 若用户已展开 T字幕 / 滚动字幕侧边预览库，则在 T字幕 ↔ 滚动字幕之间平滑联动切换；切到背景/水印或从效果区切回时自动收起腾出画布空间
+            // 点击效果与配乐子栏或「滚动·卡片与小话」时自动打开对应侧边预览库；
+            // 若用户已展开 T字幕 / 滚动·卡片侧边预览库，则在两者之间平滑联动切换；切到背景/水印或从效果区切回 T字幕时自动收起腾出画布空间
             if (window.ReelsEffectDrawer) {
-              var autoDrawerMode = isStudioSub ? resolvedTab : (isCardSub ? 'card' : null);
+              var autoDrawerMode = isStudioSub
+                ? resolvedTab
+                : (resolvedTab === 'scroll' ? (requestedLegacyCard ? 'card' : 'scroll') : null);
               var curDrawerMode = typeof window.ReelsEffectDrawer.getMode === 'function' ? window.ReelsEffectDrawer.getMode() : '';
               if (autoDrawerMode) {
                 if (!(opts && opts.skipAutoDrawer) && typeof window.ReelsEffectDrawer.open === 'function') {
@@ -8575,7 +8577,7 @@
                 } else if (typeof window.ReelsEffectDrawer.isOpen === 'function' && window.ReelsEffectDrawer.isOpen() && typeof window.ReelsEffectDrawer.setMode === 'function') {
                   window.ReelsEffectDrawer.setMode(autoDrawerMode, { skipTabSwitch: true });
                 }
-              } else if (isSubtitleSub && typeof window.ReelsEffectDrawer.isOpen === 'function' && window.ReelsEffectDrawer.isOpen() && (curDrawerMode === 'subtitle' || curDrawerMode === 'scroll') && typeof window.ReelsEffectDrawer.setMode === 'function') {
+              } else if (isSubtitleSub && typeof window.ReelsEffectDrawer.isOpen === 'function' && window.ReelsEffectDrawer.isOpen() && (curDrawerMode === 'subtitle' || curDrawerMode === 'scroll' || curDrawerMode === 'card') && typeof window.ReelsEffectDrawer.setMode === 'function') {
                 window.ReelsEffectDrawer.setMode(resolvedTab, { skipTabSwitch: true });
               } else if (typeof window.ReelsEffectDrawer.isOpen === 'function' && window.ReelsEffectDrawer.isOpen() && typeof window.ReelsEffectDrawer.close === 'function') {
                 window.ReelsEffectDrawer.close();
@@ -9620,7 +9622,7 @@
           <div class="form-section">
             <h3 class="section-title">关于与版权声明</h3>
             <div class="about-info">
-              <p><strong>VideoKit-Y</strong> <span id="app-version-display">v4.9.17</span></p>
+              <p><strong>VideoKit-Y</strong> <span id="app-version-display">v4.9.18</span></p>
               <p>视频工具包-批量：音频生成 · Reels 批量制作 · AI 制片协同 · 多媒体转换</p>
               <p style="margin-top: 4px; font-size: 12px; color: var(--text-secondary);">© 2025–2026 VideoKit-Y (TimCode). All Rights Reserved.</p>
               <div style="margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">

@@ -187,7 +187,7 @@ class ReelsOverlayPanel {
         this.videoCanvas = videoCanvas;
         this._selectedOv = null;
         this._renderRaf = null;
-        this._viewMode = (options?.viewMode === 'scroll' || options?.viewMode === 'card') ? options.viewMode : 'all';
+        this._viewMode = (options?.viewMode === 'unified' || options?.viewMode === 'scroll' || options?.viewMode === 'card') ? options.viewMode : 'all';
         this._pendingSelectOnModeSwitch = null;
         this._init();
     }
@@ -255,11 +255,16 @@ class ReelsOverlayPanel {
     _init() {
         this.container.innerHTML = `
         <div class="rop-panel" data-view-mode="${this._viewMode}">
-            <!-- 分栏模式识别条（滚动字幕 ↔ 卡片与小话严格分离；嵌入模态框 all 模式自动隐藏） -->
+            <!-- 合一模式识别条（滚动字幕 · 卡片与小话合一工作台；嵌入模态框 all 模式自动隐藏） -->
             <div id="rop-mode-banner" class="rop-mode-banner" style="display:none;">
                 <div class="rop-mode-banner-text">
-                    <span id="rop-mode-banner-title" class="rop-mode-banner-title">🃏 卡片与小话</span>
-                    <span id="rop-mode-banner-desc" class="rop-mode-banner-desc">专注祷告词卡片、小话卡片、蒙版与媒体覆层</span>
+                    <span id="rop-mode-banner-title" class="rop-mode-banner-title">📜 滚动字幕 · 卡片与小话</span>
+                    <span id="rop-mode-banner-desc" class="rop-mode-banner-desc">滚动字幕、固定小话、祷告词卡片与图文覆层合一工作台</span>
+                </div>
+                <div id="rop-unified-library-actions" class="rop-card-library-actions" style="display:none;">
+                    <button type="button" id="rop-unified-open-drawer-btn" class="rop-card-lib-btn" title="展开/收起侧边「滚动 · 卡片与小话」合一可视化预览库">🎨 预览库</button>
+                    <button type="button" id="rop-unified-open-scroll-gallery-btn" class="rop-card-lib-btn rop-card-lib-btn-accent" title="打开 300+ 滚动字幕独立大窗口（支持实时动画滚动与改字）">📜 滚动大窗</button>
+                    <button type="button" id="rop-unified-open-card-gallery-btn" class="rop-card-lib-btn" title="打开卡片与爆款小话独立大网格图库（支持自定义试看文案与收藏夹）">🃏 卡片大窗</button>
                 </div>
                 <div id="rop-card-library-actions" class="rop-card-library-actions" style="display:none;">
                     <button type="button" id="rop-card-open-drawer-btn" class="rop-card-lib-btn" title="展开/收起侧边卡片与小话可视化预览库">🎨 预览库</button>
@@ -317,14 +322,14 @@ class ReelsOverlayPanel {
                         <span id="rop-layer-list-title">覆层列表</span>
                     </div>
                     <div class="rop-header-actions">
-                        <button class="btn btn-secondary rop-btn" id="rop-add-textcard" title="添加祷告词文字卡片（标题 + 正文 + 结尾）" style="background:#FFD700;color:#000;font-weight:700;">+ 🙏 祷告词卡片</button>
+                        <button class="btn btn-secondary rop-btn" id="rop-add-scroll" title="添加滚动字幕（可在参数中勾选“固定显示”做小话/卡片）" style="background:#FF6B35;color:#fff;font-weight:700;">+ 📜 滚动字幕</button>
+                        <button type="button" class="btn btn-secondary rop-btn" id="rop-scroll-quick-library-btn" title="打开 300+ 滚动字幕样式可视化预览库（若当前无滚动图层将自动新建）" style="display:none;background:linear-gradient(135deg,#ea580c,#f59e0b);color:#fff;font-weight:700;">🎨 滚动样式库</button>
                         <button class="btn btn-secondary rop-btn" id="rop-add-xiaohua-card" title="一键添加爆款小话卡片（单句奶油白连体胶囊 + 重点词自动变色，支持卡片模板与批量表）" style="background:linear-gradient(135deg,#fde68a,#f59e0b);color:#1e1b18;font-weight:700;">+ 💬 小话卡片</button>
+                        <button class="btn btn-secondary rop-btn" id="rop-add-textcard" title="添加祷告词文字卡片（标题 + 正文 + 结尾）" style="background:#FFD700;color:#000;font-weight:700;">+ 🙏 祷告词卡片</button>
                         <button class="btn btn-secondary rop-btn" id="rop-add-text" title="添加普通文本覆层">+ 文本</button>
                         <button class="btn btn-secondary rop-btn" id="rop-add-solidmask" title="添加纯色蒙版" style="background:#4CAF50;color:#fff;">+ 纯色蒙版</button>
                         <button class="btn btn-secondary rop-btn" id="rop-add-image" title="添加图片/视频/动图覆层">+ 媒体</button>
                         <button class="btn btn-secondary rop-btn" id="rop-media-library" title="打开固定覆层素材库" style="padding:2px 6px;">📂 素材</button>
-                        <button class="btn btn-secondary rop-btn" id="rop-add-scroll" title="添加滚动字幕（可在参数中勾选“固定显示”做小话）" style="background:#FF6B35;color:#fff;font-weight:700;">+ 滚动字幕</button>
-                        <button type="button" class="btn btn-secondary rop-btn" id="rop-scroll-quick-library-btn" title="打开 300+ 滚动字幕样式可视化预览库（若当前无滚动图层将自动新建）" style="display:none;background:linear-gradient(135deg,#ea580c,#f59e0b);color:#fff;font-weight:700;">🎨 滚动样式库</button>
                         <button class="btn btn-secondary rop-btn" id="rop-add-decor" title="添加边缘点缀 / 圣诞装饰 / 发光星星 / 复古画框图层" style="display:none;background:linear-gradient(135deg,#dc2626,#d97706);color:#fff;font-weight:700;border:1px solid #fde68a;">+ ✨ 点缀图层</button>
                     </div>
                     <div id="rop-dove-quick-bar" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px;align-items:center;">
@@ -3231,16 +3236,20 @@ class ReelsOverlayPanel {
         const panelEl = this.container?.querySelector('.rop-panel');
         if (panelEl) panelEl.dataset.viewMode = mode;
 
+        const isUnified = mode === 'unified';
         const isScroll = mode === 'scroll';
         const isCard = mode === 'card';
-        const isSplit = isScroll || isCard;
+        const showBanner = isUnified || isScroll || isCard;
 
         const banner = this.container?.querySelector('#rop-mode-banner');
-        if (banner) banner.style.display = isSplit ? 'flex' : 'none';
+        if (banner) banner.style.display = showBanner ? 'flex' : 'none';
         const bannerTitle = this.container?.querySelector('#rop-mode-banner-title');
         const bannerDesc = this.container?.querySelector('#rop-mode-banner-desc');
         if (bannerTitle && bannerDesc) {
-            if (isScroll) {
+            if (isUnified) {
+                bannerTitle.textContent = '📜 滚动字幕 · 卡片与小话';
+                bannerDesc.textContent = '滚动字幕、固定小话、祷告词卡片与图文覆层合一工作台';
+            } else if (isScroll) {
                 bannerTitle.textContent = '📜 滚动字幕';
                 bannerDesc.textContent = '滚动祷告 · 固定显示小话 · 300+ 滚动样式';
             } else if (isCard) {
@@ -3251,15 +3260,19 @@ class ReelsOverlayPanel {
 
         const presetTitle = this.container?.querySelector('#rop-preset-group-title');
         if (presetTitle) {
-            presetTitle.textContent = isScroll ? '滚动字幕组预设' : (isCard ? '卡片与小话组预设' : '覆层组预设');
+            presetTitle.textContent = isUnified
+                ? '滚动字幕 / 卡片小话组预设'
+                : (isScroll ? '滚动字幕组预设' : (isCard ? '卡片与小话组预设' : '覆层组预设'));
         }
         const listTitle = this.container?.querySelector('#rop-layer-list-title');
         if (listTitle) {
-            listTitle.textContent = isScroll ? '滚动字幕列表' : (isCard ? '祷告词卡片 / 小话 / 覆层列表' : '覆层列表');
+            listTitle.textContent = isUnified
+                ? '滚动字幕 / 卡片与小话 / 覆层列表'
+                : (isScroll ? '滚动字幕列表' : (isCard ? '祷告词卡片 / 小话 / 覆层列表' : '覆层列表'));
         }
         const galleryBtn = this.container?.querySelector('#rop-group-preset-gallery');
         if (galleryBtn) {
-            galleryBtn.title = isScroll ? '打开滚动字幕预设库（默认筛选滚动类预设）' : '打开卡片与覆层可视化预设库';
+            galleryBtn.title = isScroll ? '打开滚动字幕预设库（默认筛选滚动类预设）' : '打开滚动字幕与卡片覆层可视化预设库';
         }
 
         const showEl = (sel, visible, displayVal = '') => {
@@ -3276,6 +3289,7 @@ class ReelsOverlayPanel {
         showEl('#rop-add-image', showCardTools);
         showEl('#rop-media-library', showCardTools);
         showEl('#rop-dove-quick-bar', showCardTools, 'flex');
+        showEl('#rop-unified-library-actions', isUnified, 'flex');
         showEl('#rop-card-library-actions', isCard, 'flex');
         showEl('#rop-scroll-library-actions', isScroll, 'flex');
 
@@ -3285,7 +3299,7 @@ class ReelsOverlayPanel {
     }
 
     setViewMode(mode, opts = {}) {
-        const nextMode = (mode === 'scroll' || mode === 'card') ? mode : 'all';
+        const nextMode = (mode === 'unified' || mode === 'scroll' || mode === 'card') ? mode : 'all';
         this._viewMode = nextMode;
         this._applyViewModeUI();
 
@@ -3296,7 +3310,7 @@ class ReelsOverlayPanel {
                 if (matching.length > 0) {
                     const preferred = nextMode === 'card'
                         ? (matching.slice().reverse().find(o => o.type === 'textcard') || matching[matching.length - 1])
-                        : matching[matching.length - 1];
+                        : (matching.slice().reverse().find(o => o.type === 'scroll' || o.type === 'textcard') || matching[matching.length - 1]);
                     this.selectOverlay(preferred, { allowAutoSwitch: false });
                     return;
                 }
@@ -3692,6 +3706,22 @@ class ReelsOverlayPanel {
         this.container.querySelector('#rop-scroll-quick-library-btn')?.addEventListener('click', (e) => {
             e.stopPropagation();
             this.openScrollStyleLibraryWindow('all', e.currentTarget);
+        });
+        this.container.querySelector('#rop-unified-open-drawer-btn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (typeof window.ReelsEffectDrawer?.toggle === 'function') {
+                window.ReelsEffectDrawer.toggle('scroll', { skipTabSwitch: true });
+            }
+        });
+        this.container.querySelector('#rop-unified-open-scroll-gallery-btn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.openScrollStyleLibraryWindow('all', e.currentTarget);
+        });
+        this.container.querySelector('#rop-unified-open-card-gallery-btn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (typeof window.ReelsCardPresetCatalog?.openFullGallery === 'function') {
+                window.ReelsCardPresetCatalog.openFullGallery();
+            }
         });
         this.container.querySelector('#rop-scroll-open-drawer-btn')?.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -7346,11 +7376,13 @@ class ReelsOverlayPanel {
         }
 
         if (overlays.length === 0) {
-            const emptyHint = mode === 'scroll'
-                ? '暂无滚动字幕，点击上方「+ 滚动字幕」或「🎨 滚动样式库」添加'
-                : (mode === 'card'
-                    ? '暂无祷告词卡片或小话，点击上方「+ 🙏 祷告词卡片」或「+ 💬 小话卡片」添加'
-                    : '暂无滚动字幕或覆层，点击上方按钮添加');
+            const emptyHint = mode === 'unified'
+                ? '暂无图层，点击上方「+ 📜 滚动字幕」「+ 💬 小话卡片」或「+ 🙏 祷告词卡片」添加'
+                : (mode === 'scroll'
+                    ? '暂无滚动字幕，点击上方「+ 📜 滚动字幕」或「🎨 滚动样式库」添加'
+                    : (mode === 'card'
+                        ? '暂无祷告词卡片或小话，点击上方「+ 🙏 祷告词卡片」或「+ 💬 小话卡片」添加'
+                        : '暂无滚动字幕或覆层，点击上方按钮添加'));
             list.innerHTML = `<div class="rop-empty">${emptyHint}</div>`;
             return;
         }
@@ -12228,8 +12260,8 @@ class ReelsOverlayPanel {
         this._setCardTemplates(templates);
         this._refreshCardTemplateSelect();
         if (select) select.value = name;
-        if (window.ReelsEffectDrawer?.isOpen?.() && window.ReelsEffectDrawer?.getMode?.() === 'card') {
-            window.ReelsEffectDrawer.setMode('card', { skipTabSwitch: true });
+        if (window.ReelsEffectDrawer?.isOpen?.() && (window.ReelsEffectDrawer?.getMode?.() === 'card' || window.ReelsEffectDrawer?.getMode?.() === 'scroll')) {
+            window.ReelsEffectDrawer.setMode(window.ReelsEffectDrawer.getMode(), { skipTabSwitch: true });
         }
         if (typeof showToast === 'function') showToast(`✅ 卡片模板「${name}」已保存`, 'success', 2600);
         else alert(`✅ 卡片模板 "${name}" 已保存`);
@@ -12324,8 +12356,8 @@ class ReelsOverlayPanel {
         delete templates[name];
         this._setCardTemplates(templates);
         this._refreshCardTemplateSelect();
-        if (window.ReelsEffectDrawer?.isOpen?.() && window.ReelsEffectDrawer?.getMode?.() === 'card') {
-            window.ReelsEffectDrawer.setMode('card', { skipTabSwitch: true });
+        if (window.ReelsEffectDrawer?.isOpen?.() && (window.ReelsEffectDrawer?.getMode?.() === 'card' || window.ReelsEffectDrawer?.getMode?.() === 'scroll')) {
+            window.ReelsEffectDrawer.setMode(window.ReelsEffectDrawer.getMode(), { skipTabSwitch: true });
         }
     }
 
@@ -15427,7 +15459,8 @@ class ReelsOverlayPanel {
         .rop-header { display:flex; flex-direction:column; gap:6px; align-items:stretch;
                       padding: 8px 10px; background: var(--bg-secondary, #1e1e3a);
                       border-radius: 6px 6px 0 0; font-weight: bold; font-size: 13px; box-sizing: border-box; }
-        .rop-header-actions { display:grid; grid-template-columns:repeat(auto-fit, minmax(62px, 1fr)); gap:4px; width:100%; box-sizing: border-box; }
+        .rop-header-actions { display:flex; flex-wrap:wrap; gap:4px; width:100%; box-sizing: border-box; }
+        .rop-header-actions .rop-btn { flex: 1 1 auto; }
         .rop-btn { padding:3px 6px !important; font-size:11px !important; min-width:unset !important; white-space:nowrap; text-align:center; box-sizing: border-box; }
         .rop-btn-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(44px, 1fr)); gap:4px; width:100%; box-sizing: border-box; }
         .rop-btn-full { width:100%; margin-top:4px; }

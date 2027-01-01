@@ -28710,24 +28710,25 @@ test('Unified organization: 3-way border split + clean no-particle mode + sticke
     assert.ok(fmSrc.includes('fp-fav-folders-list') && fmSrc.includes('fp-folder-btn') && fmSrc.includes('__ungrouped__'));
 });
 
-test('4-tab inspector (T字幕/滚动字幕, standalone 卡片与小话, 5-in-1 studio_hub, 背景/水印), auto-open Preview Library, and standalone CTA tier', () => {
+test('3-tab unified inspector (T字幕与滚动·卡片与小话, 5-in-1 studio_hub, 背景/水印), auto-open Preview Library, and standalone CTA tier', () => {
     const indexHtml = fs.readFileSync(path.join(ROOT, 'src/index.html'), 'utf8');
     const panelSrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay-panel.js'), 'utf8');
     const overlaySrc = fs.readFileSync(path.join(ROOT, 'src/reels-overlay.js'), 'utf8');
     const drawerSrc = fs.readFileSync(path.join(ROOT, 'src/reels-effect-drawer.js'), 'utf8');
     const stylesSrc = fs.readFileSync(path.join(ROOT, 'src/styles.css'), 'utf8');
 
-    // 1. 4 top-level tabs + 3 segmented sub-bars (subtitles: subtitle/scroll, standalone overlay card tab, studio: 5-in-1, bg_watermark: background/watermark)
+    // 1. 3 clean top-level tabs + 3 segmented sub-bars (subtitles: subtitle/scroll+card unified, studio: 6-in-1, bg_watermark: background/watermark)
     const topTabsMatch = indexHtml.match(/<div class="inspector-tabs inspector-tabs-sleek"[\s\S]*?<\/div>/);
-    assert.ok(topTabsMatch, 'Must contain sleek 4-tab inspector-tabs bar');
+    assert.ok(topTabsMatch, 'Must contain sleek 3-tab inspector-tabs bar');
     const topTabBtns = topTabsMatch[0].match(/class="inspector-tab(?:\s+active)?"/g) || [];
-    assert.equal(topTabBtns.length, 4, `Top inspector bar must have 4 tabs, got ${topTabBtns.length}`);
-    for (const grp of ['subtitles_hub', 'overlay', 'studio_hub', 'bg_watermark_hub']) {
+    assert.equal(topTabBtns.length, 3, `Top inspector bar must have 3 clean tabs (卡片与小话 merged into 滚动字幕), got ${topTabBtns.length}`);
+    for (const grp of ['subtitles_hub', 'studio_hub', 'bg_watermark_hub']) {
         assert.ok(topTabsMatch[0].includes(`data-tab="${grp}"`), `Top bar must include ${grp}`);
     }
-    assert.ok(topTabsMatch[0].includes('🃏 卡片与小话'), 'Standalone 2nd tab must be labeled 🃏 卡片与小话');
-    assert.ok(indexHtml.includes('id="inspector-subbar-subtitles"'), 'Must include T-subtitle + scroll dual sub-bar');
-    assert.ok(indexHtml.includes('id="inspector-subbar-studio"'), 'Must include unified 5-category studio sub-bar');
+    assert.ok(!topTabsMatch[0].includes('data-tab="overlay"'), 'Standalone redundant overlay top tab must be removed after merging into 滚动字幕');
+    assert.ok(indexHtml.includes('id="inspector-subbar-subtitles"'), 'Must include T-subtitle + scroll/card unified dual sub-bar');
+    assert.ok(indexHtml.includes('📜 滚动·卡片与小话'), 'Subtab must reflect merged 滚动·卡片与小话 workbench');
+    assert.ok(indexHtml.includes('id="inspector-subbar-studio"'), 'Must include unified studio sub-bar');
     assert.ok(indexHtml.includes('id="inspector-subbar-bg-watermark"'), 'Must include background + watermark dual sub-bar');
     for (const sub of ['subtitle', 'scroll', 'decor', 'sticker', 'intro', 'bgm', 'cta', 'background', 'watermark']) {
         assert.ok(indexHtml.includes(`data-subtab="${sub}"`), `Sub-bars must expose ${sub} subtab`);
@@ -28746,15 +28747,15 @@ test('4-tab inspector (T字幕/滚动字幕, standalone 卡片与小话, 5-in-1 
     assert.ok(Object.keys(ctaCtx.P).length >= 15, `PHONE_CTA_STYLES must contain at least 15 CTA card presets, got ${Object.keys(ctaCtx.P).length}`);
     assert.ok(ctaCtx.P.xmas_crimson_gold_card && ctaCtx.P.sacred_ivory_gold_card && ctaCtx.P.whatsapp_chat_bubble, 'Must include new holiday/faith/social animated CTA presets');
 
-    // 3. Layered BGM + deduplicated panels + prominent expand hints + scroll vs card view separation
+    // 3. Layered BGM + deduplicated panels + prominent expand hints + unified scroll/card view
     assert.ok(indexHtml.includes('<details id="bgm-acc-ambient"'), '#inspector-tab-bgm must layer ambient sound into collapsible details');
     assert.ok(indexHtml.includes('<details id="bgm-acc-royalty"'), '#inspector-tab-bgm must layer royalty audio library into collapsible details');
     for (const bgmId of ['reels-bgm-mode-ui', 'reels-bgm-path-ui', 'reels-bgm-task-volume-range', 'reels-ambient-preset-ui', 'reels-bgm-inline-royalty-container']) {
         assert.ok(indexHtml.includes(`id="${bgmId}"`), `BGM control #${bgmId} must be preserved`);
     }
     assert.ok(panelSrc.includes('applyCtaPreset(styleId)'), 'ReelsDecorPanel must expose applyCtaPreset(styleId)');
-    assert.ok(panelSrc.includes('setViewMode(mode, opts = {})') && panelSrc.includes('_isOverlayInView(') && panelSrc.includes('_addXiaohuaCardOverlay()'), 'ReelsOverlayPanel must separate scroll vs card views and support quick xiaohua card creation');
-    assert.ok(panelSrc.includes('id="rop-add-xiaohua-card"') && panelSrc.includes('id="rop-scroll-quick-library-btn"') && panelSrc.includes('id="rop-other-view-pill"'), 'ReelsOverlayPanel must provide xiaohua quick-add, scroll library shortcut, and cross-view jump pill');
+    assert.ok(panelSrc.includes('setViewMode(mode, opts = {})') && panelSrc.includes('_isOverlayInView(') && panelSrc.includes('_addXiaohuaCardOverlay()'), 'ReelsOverlayPanel must support unified/scroll/card views and quick xiaohua card creation');
+    assert.ok(panelSrc.includes('id="rop-add-xiaohua-card"') && panelSrc.includes('id="rop-scroll-quick-library-btn"') && panelSrc.includes('id="rop-unified-open-drawer-btn"'), 'ReelsOverlayPanel must provide xiaohua quick-add, scroll library shortcut, and unified drawer button');
     assert.ok(!panelSrc.includes('id="rdp-studio-launcher"'), 'Decor panel must not repeat bulky launcher box when top subbar already has 预览库');
     assert.ok(!panelSrc.includes('id="rsp-studio-launcher"'), 'Sticker panel must not repeat bulky launcher box');
     assert.ok(!drawerSrc.includes('red-mode-tabs-5'), 'Side Preview Library header must not duplicate the 5 subtabs already in Inspector');
@@ -28766,10 +28767,10 @@ test('4-tab inspector (T字幕/滚动字幕, standalone 卡片与小话, 5-in-1 
     assert.ok(indexHtml.includes('<details id="bg-acc-pip-mask" class="rop-scroll-accordion rdp-accordion"'), 'PIP mask/feather controls must be collapsed by default');
     assert.ok(!indexHtml.includes('2. 内容视频设置'), 'Old confusing split "2. 内容视频设置" expanded wall must be replaced');
     const batchSrc = fs.readFileSync(path.join(ROOT, 'src/batch-reels.js'), 'utf8');
-    assert.ok(batchSrc.includes("new ReelsOverlayPanel(ovPanelRoot, _reelsState.overlayProxy, { viewMode: 'card' })"), 'Main inspector overlayPanel must boot in split card view mode');
+    assert.ok(batchSrc.includes("new ReelsOverlayPanel(ovPanelRoot, _reelsState.overlayProxy, { viewMode: 'unified' })"), 'Main inspector overlayPanel must boot in unified scroll+card view mode');
     assert.ok(batchSrc.includes('window.reelsResetBgTransformUI') && batchSrc.includes('window.reelsSetBgScaleUI') && batchSrc.includes('window.reelsSetBgVolumePresetUI'), 'batch-reels.js must wire sleek background transform quick helpers');
 
-    // 4. Execute reelsInspectorSwitch in isolated VM to verify 4-tab routing, scroll/card setViewMode separation, and auto-open/close drawer
+    // 4. Execute reelsInspectorSwitch in isolated VM to verify 3-tab routing, unified setViewMode, and backward-compatible 'overlay' alias
     const switchFnMatch = indexHtml.match(/window\._reelsInspectorLastSub[\s\S]*?function reelsInspectorSwitch\(tab, btn, opts\)[\s\S]*?\n          \}/);
     assert.ok(switchFnMatch, 'reelsInspectorSwitch function must exist');
 
@@ -28791,17 +28792,17 @@ test('4-tab inspector (T字幕/滚动字幕, standalone 卡片与小话, 5-in-1 
         };
     };
 
-    const topBtns = ['subtitles_hub', 'overlay', 'studio_hub', 'bg_watermark_hub']
+    const topBtns = ['subtitles_hub', 'studio_hub', 'bg_watermark_hub']
         .map(t => makeMockEl(`top-${t}`, { className: 'inspector-tab', dataset: { tab: t } }));
     const topBar = makeMockEl('top-bar', { children: topBtns });
     const subSubtitleBtns = ['subtitle', 'scroll'].map(t => makeMockEl(`sub-${t}`, { className: 'inspector-subtab', dataset: { tab: t, subtab: t } }));
-    const subStudioBtns = ['decor', 'sticker', 'intro', 'bgm', 'cta'].map(t => makeMockEl(`sub-${t}`, { className: 'inspector-subtab', dataset: { tab: t, subtab: t } }));
+    const subStudioBtns = ['decor', 'sticker', 'intro', 'hook', 'bgm', 'cta'].map(t => makeMockEl(`sub-${t}`, { className: 'inspector-subtab', dataset: { tab: t, subtab: t } }));
     const subBgWmBtns = ['background', 'watermark'].map(t => makeMockEl(`sub-${t}`, { className: 'inspector-subtab', dataset: { tab: t, subtab: t } }));
     const subSubtitlesBar = makeMockEl('inspector-subbar-subtitles', { display: 'flex', children: subSubtitleBtns });
     const subStudioBar = makeMockEl('inspector-subbar-studio', { display: 'none', children: subStudioBtns });
     const subBgWmBar = makeMockEl('inspector-subbar-bg-watermark', { display: 'none', children: subBgWmBtns });
     const panes = Object.fromEntries(
-        ['subtitle', 'overlay', 'decor', 'sticker', 'intro', 'bgm', 'cta', 'watermark', 'background']
+        ['subtitle', 'overlay', 'decor', 'sticker', 'intro', 'hook', 'bgm', 'cta', 'watermark', 'background']
             .map(t => [`inspector-tab-${t}`, makeMockEl(`inspector-tab-${t}`, { display: t === 'subtitle' ? '' : 'none' })])
     );
     const byId = {
@@ -28834,25 +28835,27 @@ test('4-tab inspector (T字幕/滚动字幕, standalone 卡片与小话, 5-in-1 
     };
     vm.runInNewContext(switchFnMatch[0], switchCtx);
 
-    // Switching to 'scroll' stays inside subtitles_hub, shows #inspector-tab-overlay, and puts overlayPanel in 'scroll' mode!
+    // Switching to 'scroll' stays inside subtitles_hub, shows #inspector-tab-overlay, and puts overlayPanel in 'unified' mode!
     switchCtx.reelsInspectorSwitch('scroll');
     assert.equal(panes['inspector-tab-overlay'].style.display, '');
     assert.equal(panes['inspector-tab-subtitle'].style.display, 'none');
     assert.equal(subSubtitlesBar.style.display, 'flex');
     assert.ok(topBtns.find(b => b.dataset.tab === 'subtitles_hub').classList.contains('active'));
     assert.ok(subSubtitleBtns.find(b => b.dataset.subtab === 'scroll').classList.contains('active'));
-    assert.equal(viewModeEvents[viewModeEvents.length - 1], 'scroll');
+    assert.equal(viewModeEvents[viewModeEvents.length - 1], 'unified');
+    assert.equal(drawerOpenState, true, 'Switching to scroll must auto-open Side Preview Library in unified scroll mode');
+    assert.equal(drawerEvents[drawerEvents.length - 1].m, 'scroll');
 
-    // Switching to standalone 'overlay' (🃏 卡片与小话) activates top tab 'overlay', hides all sub-bars, puts overlayPanel in 'card' mode, AND auto-opens Side Preview Library in 'card' mode!
+    // Legacy 'overlay' call seamlessly maps into merged subtitles_hub -> scroll (unified mode) and opens Side Preview Library!
     switchCtx.reelsInspectorSwitch('overlay');
     assert.equal(panes['inspector-tab-overlay'].style.display, '');
-    assert.equal(subSubtitlesBar.style.display, 'none');
+    assert.equal(subSubtitlesBar.style.display, 'flex');
     assert.equal(subStudioBar.style.display, 'none');
     assert.equal(subBgWmBar.style.display, 'none');
-    assert.ok(topBtns.find(b => b.dataset.tab === 'overlay').classList.contains('active'));
-    assert.ok(!topBtns.find(b => b.dataset.tab === 'subtitles_hub').classList.contains('active'));
-    assert.equal(viewModeEvents[viewModeEvents.length - 1], 'card');
-    assert.equal(drawerOpenState, true, 'Clicking overlay (卡片与小话) must auto-open Side Preview Library in card mode');
+    assert.ok(topBtns.find(b => b.dataset.tab === 'subtitles_hub').classList.contains('active'));
+    assert.ok(subSubtitleBtns.find(b => b.dataset.subtab === 'scroll').classList.contains('active'));
+    assert.equal(viewModeEvents[viewModeEvents.length - 1], 'unified');
+    assert.equal(drawerOpenState, true);
     assert.equal(drawerEvents[drawerEvents.length - 1].m, 'card');
 
     // Switching to 'bg_watermark_hub' activates background and auto-closes Side Preview Library!
@@ -28880,16 +28883,17 @@ test('4-tab inspector (T字幕/滚动字幕, standalone 卡片与小话, 5-in-1 
     assert.equal(panes['inspector-tab-cta'].style.display, '');
     assert.equal(drawerEvents[drawerEvents.length - 1].m, 'cta');
 
-    // Returning to 'subtitles_hub' remembers 'scroll' AND auto-closes Side Preview Library!
+    // Returning to 'subtitles_hub' remembers 'scroll' in unified mode and opens scroll Side Preview Library!
     switchCtx.reelsInspectorSwitch('subtitles_hub');
     assert.equal(panes['inspector-tab-overlay'].style.display, '');
     assert.equal(subSubtitlesBar.style.display, 'flex');
-    assert.equal(viewModeEvents[viewModeEvents.length - 1], 'scroll');
-    assert.equal(drawerOpenState, false, 'Switching away from studio_hub must auto-close Side Preview Library');
+    assert.equal(viewModeEvents[viewModeEvents.length - 1], 'unified');
+    assert.equal(drawerOpenState, true, 'Returning to subtitles_hub -> scroll must keep unified Side Preview Library open');
+    assert.equal(drawerEvents[drawerEvents.length - 1].m, 'scroll');
 
-    // 4b. Verify ReelsOverlayPanel._isOverlayInView strictly separates scroll vs card/xiaohua/mask/media while keeping 'all' intact
+    // 4b. Verify ReelsOverlayPanel._isOverlayInView supports 'unified' (scroll + card/xiaohua/mask/media together) while keeping legacy 'scroll'/'card'/'all' intact
     const helperCtx = {};
-    const managedMatch = panelSrc.match(/_isManagedOverlay\(ov\)[\s\S]*?\n    \}\n\n    _isOverlayInView\(ov, mode = this\._viewMode\)[\s\S]*?\n    \}/);
+    const managedMatch = panelSrc.match(/_isManagedOverlay\(ov\)[\s\S]*?\r?\n    \}\r?\n\r?\n    _isOverlayInView\(ov, mode = this\._viewMode\)[\s\S]*?\r?\n    \}/);
     assert.ok(managedMatch, 'ReelsOverlayPanel must define _isManagedOverlay and _isOverlayInView');
     vm.runInNewContext(`class MockPanel { ${managedMatch[0]} } this.MockPanel = MockPanel;`, helperCtx);
     const mp = new helperCtx.MockPanel();
@@ -28899,6 +28903,12 @@ test('4-tab inspector (T字幕/滚动字幕, standalone 卡片与小话, 5-in-1 
     const sampleText = { id: '4', type: 'text' };
     const sampleImg = { id: '5', type: 'image' };
     const sampleDecor = { id: '6', type: 'decor' };
+    assert.equal(mp._isOverlayInView(sampleScroll, 'unified'), true);
+    assert.equal(mp._isOverlayInView(sampleCard, 'unified'), true);
+    assert.equal(mp._isOverlayInView(sampleMask, 'unified'), true);
+    assert.equal(mp._isOverlayInView(sampleText, 'unified'), true);
+    assert.equal(mp._isOverlayInView(sampleImg, 'unified'), true);
+    assert.equal(mp._isOverlayInView(sampleDecor, 'unified'), false);
     assert.equal(mp._isOverlayInView(sampleScroll, 'scroll'), true);
     assert.equal(mp._isOverlayInView(sampleCard, 'scroll'), false);
     assert.equal(mp._isOverlayInView(sampleMask, 'scroll'), false);

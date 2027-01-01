@@ -1451,7 +1451,7 @@ function _initReelsModule() {
             }
         };
         _reelsState.overlayPanel = _safeInitPanel('ReelsOverlayPanel', () =>
-            new ReelsOverlayPanel(ovPanelRoot, _reelsState.overlayProxy, { viewMode: 'card' })
+            new ReelsOverlayPanel(ovPanelRoot, _reelsState.overlayProxy, { viewMode: 'unified' })
         );
         const decorPanelRoot = document.getElementById('reels-decor-panel-root');
         if (decorPanelRoot && typeof window.ReelsDecorPanel === 'function') {

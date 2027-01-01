@@ -554,8 +554,8 @@
             curTask._cardPresetKey = item.key;
         }
         if (selectedTarget) {
-            if (typeof panel.setViewMode === 'function' && panel.getViewMode?.() !== 'all') {
-                panel.setViewMode('card', { skipAutoSelect: true });
+            if (typeof panel.setViewMode === 'function' && panel.getViewMode?.() === 'scroll') {
+                panel.setViewMode('unified', { skipAutoSelect: true });
             }
             panel.selectOverlay(selectedTarget, { allowAutoSwitch: false });
             if (selectedTarget.type === 'textcard' && typeof panel._shouldSyncStyleToScope === 'function' && panel._shouldSyncStyleToScope(selectedTarget)) {

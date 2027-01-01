@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// 🎨 VideoKit 统一九合一侧边可视化预览库 (ReelsEffectDrawer)
-// 统一承接「🖼️ 边框点缀 / 🎁 贴纸图标 / 🎬 开场效果 / 🪝 钩子视频 / 🎵 配乐音效 / 📞 邀约卡片 / 🃏 卡片与小话 / 🔤 T字幕预设 / 📜 滚动字幕」
-// 点击顶部或二级标签即自动展开，紧贴参数调节栏右侧/左侧，并支持任意模块一键「⛶ 窗口预览」。
+// 🎨 VideoKit 统一侧边可视化预览库 (ReelsEffectDrawer)
+// 统一承接「🖼️ 边框点缀 / 🎁 贴纸图标 / 🎬 开场效果 / 🪝 钩子视频 / 🎵 配乐音效 / 📞 邀约卡片 / 🔤 T字幕预设 / 📜 滚动·卡片与小话」
+// 卡片与小话已与滚动字幕合二为一，点击顶部或二级标签即自动展开，支持一键「⛶ 窗口预览」。
 // ═══════════════════════════════════════════════════════════════════════════
 (function () {
     'use strict';
@@ -335,10 +335,27 @@
             return this._mode;
         }
 
+        _isCardScrollCat(cat = this._scrollCat) {
+            return String(cat || '').startsWith('card_') || Boolean(this._cardFavFolder);
+        }
+
         open(mode = null, opts = {}) {
             this._ensureDOM();
             if (mode && VALID_MODES.includes(mode)) {
-                this._mode = mode;
+                if (mode === 'card') {
+                    this._mode = 'scroll';
+                    this._scrollCat = opts.cardCat ? `card_${opts.cardCat}` : 'card_all';
+                    this._cardFavFolder = opts.cardFavFolder || '';
+                } else {
+                    this._mode = mode;
+                    if (mode === 'scroll' && opts.cardCat) {
+                        this._scrollCat = `card_${opts.cardCat}`;
+                        this._cardFavFolder = opts.cardFavFolder || '';
+                    } else if (mode === 'scroll' && opts.scrollCat) {
+                        this._scrollCat = opts.scrollCat;
+                        this._cardFavFolder = '';
+                    }
+                }
             }
             const wasOpen = this._isOpen;
             this._isOpen = true;
@@ -362,7 +379,7 @@
                 window.addEventListener('keydown', this._boundKeydown);
             }
             if (!opts.skipTabSwitch && typeof window.reelsInspectorSwitch === 'function') {
-                const targetTab = this._mode === 'card' ? 'overlay' : this._mode;
+                const targetTab = this._mode === 'card' ? 'scroll' : this._mode;
                 if (window._reelsInspectorActiveTab !== targetTab) {
                     window.reelsInspectorSwitch(targetTab, null, { skipAutoDrawer: true });
                 }
@@ -371,7 +388,7 @@
             return true;
         }
 
-        openWindowPreview() {
+        openWindowPreview(forceKind = '') {
             if (this._mode === 'subtitle') {
                 if (typeof window.reelsOpenSubtitlePresetLibrary === 'function') {
                     const grpMap = {
@@ -385,6 +402,16 @@
                     return true;
                 }
             } else if (this._mode === 'scroll') {
+                const wantCardGallery = forceKind === 'card'
+                    || (forceKind !== 'scroll' && this._isCardScrollCat());
+                if (wantCardGallery && typeof window.ReelsCardPresetCatalog?.openFullGallery === 'function') {
+                    const subCat = String(this._scrollCat || 'card_all').replace(/^card_/, '') || 'all';
+                    const initialGroup = this._cardFavFolder
+                        ? `favfolder:${this._cardFavFolder}`
+                        : (subCat === 'favorites' ? '__favorites__' : subCat);
+                    window.ReelsCardPresetCatalog.openFullGallery({ initialGroup });
+                    return true;
+                }
                 const op = window._reelsState?.overlayPanel;
                 const grpMap = {
                     christmas: '__christmas__',
@@ -477,6 +504,12 @@
         }
 
         toggle(mode = 'decor', opts = {}) {
+            if (mode === 'card') {
+                if (this._isOpen && this._mode === 'scroll' && this._isCardScrollCat()) {
+                    return this.close();
+                }
+                return this.open('card', opts);
+            }
             const targetMode = (mode && VALID_MODES.includes(mode)) ? mode : this._mode;
             if (this._isOpen && (!mode || this._mode === targetMode)) {
                 return this.close();
@@ -486,8 +519,14 @@
 
         setMode(mode, opts = {}) {
             if (!VALID_MODES.includes(mode)) return;
-            const changed = this._mode !== mode;
-            this._mode = mode;
+            const isCardAlias = mode === 'card';
+            const nextMode = isCardAlias ? 'scroll' : mode;
+            const changed = this._mode !== nextMode || (isCardAlias && !this._isCardScrollCat());
+            this._mode = nextMode;
+            if (isCardAlias) {
+                this._scrollCat = opts.cardCat ? `card_${opts.cardCat}` : 'card_all';
+                this._cardFavFolder = opts.cardFavFolder || '';
+            }
             if (!this._isOpen) {
                 this.open(mode, opts);
                 return;
@@ -507,7 +546,7 @@
             this._renderToolbarAndFilters();
             this._renderGrid();
             if (!opts.skipTabSwitch && typeof window.reelsInspectorSwitch === 'function') {
-                const targetTab = this._mode === 'card' ? 'overlay' : this._mode;
+                const targetTab = this._mode === 'card' ? 'scroll' : this._mode;
                 if (window._reelsInspectorActiveTab !== targetTab) {
                     window.reelsInspectorSwitch(targetTab, null, { skipAutoDrawer: true });
                 }
@@ -782,6 +821,7 @@
         _updateModeCounts() {
             if (!this._root) return;
             const hookData = this._getHookEntries();
+            const mergedScrollCardCount = this._getScrollPresetEntries().length + this._getCardEntries().length;
             const labelMap = {
                 decor: '🖼️ 边框与点缀',
                 sticker: '🎁 贴纸与小图标',
@@ -789,9 +829,9 @@
                 hook: '🪝 钩子视频系列',
                 bgm: '🎵 配乐与环境音',
                 cta: '📞 邀约动画卡片',
-                card: '🃏 卡片与小话预览库',
+                card: '📜 滚动 · 卡片与小话',
                 subtitle: '🔤 T字幕默认效果库',
-                scroll: '📜 滚动字幕效果库',
+                scroll: '📜 滚动 · 卡片与小话',
             };
             const countMap = {
                 decor: this._getDecorEntries().length,
@@ -800,9 +840,9 @@
                 hook: hookData.localItems.length + hookData.unrenderedTpls.length,
                 bgm: this._getAmbientEntries().length || 12,
                 cta: this._getCtaEntries().length,
-                card: this._getCardEntries().length,
+                card: mergedScrollCardCount,
                 subtitle: this._getSubtitlePresetEntries().length,
-                scroll: this._getScrollPresetEntries().length,
+                scroll: mergedScrollCardCount,
             };
             const lblEl = this._root.querySelector('#red-header-label');
             const cntEl = this._root.querySelector('#red-header-count');
@@ -818,7 +858,9 @@
                     : (this._mode === 'subtitle'
                         ? '打开原来的独立大窗口「🎬 T字幕效果预览窗」（支持实时动画与对比）'
                         : (this._mode === 'scroll'
-                            ? '打开原来的独立大窗口「📜 300+ 滚动字幕样式库」（支持高清实时滚动与改字）'
+                            ? (this._isCardScrollCat()
+                                ? '打开独立大窗口「🃏 卡片与小话大图库」（支持自定义试看文案与收藏夹）'
+                                : '打开独立大窗口「📜 300+ 滚动字幕样式库」（支持高清实时滚动与改字）')
                             : (this._mode === 'card'
                                 ? '打开原来的独立大窗口「🃏 卡片与小话大图库」（支持自定义试看文案与收藏夹）'
                                 : '一键展开居中大窗口多列可视化预览（ESC 或点空白处回到侧边栏）')));
@@ -827,7 +869,7 @@
                 searchEl.placeholder = this._mode === 'subtitle'
                     ? '搜索 T字幕预设：圣诞、菲律宾、辉光、贴字、描边、编号...'
                     : (this._mode === 'scroll'
-                        ? '搜索滚动字幕样式：圣诞、跨年、祷告画板、胶囊、复古、羊皮纸...'
+                        ? '搜索滚动字幕、小话卡片、祷告词、圣诞、跨年、平铺、奶油、羊皮纸...'
                         : (this._mode === 'card'
                             ? '搜索小话、祷告词卡片、团队平铺、圣诞、菲律宾、奶油、羊皮纸...'
                             : (this._mode === 'hook'
@@ -1270,6 +1312,11 @@
             if (this._mode === 'scroll') {
                 const entries = this._getScrollPresetEntries();
                 const favs = this._getScrollFavorites();
+                const cardEntries = this._getCardEntries();
+                const catalog = window.ReelsCardPresetCatalog;
+                const cardFavs = new Set(catalog?.getFavorites?.() || []);
+                const favFolders = catalog?.getFavoriteFolders?.() || [];
+                const isCardCat = this._isCardScrollCat();
                 const counts = {
                     all: entries.length,
                     innovative: entries.filter(i => i.isInnovative).length,
@@ -1281,33 +1328,94 @@
                     favorites: entries.filter(i => favs.has(i.key)).length,
                     custom: entries.filter(i => i.isCustom).length,
                 };
+                const countCard = (catId) => {
+                    if (catId === 'all') return cardEntries.length;
+                    if (catId === 'favorites') return cardEntries.filter(it => cardFavs.has(it.key)).length;
+                    if (catId === 'christmas') return cardEntries.filter(it => it.category === 'christmas' || it.themes?.includes('christmas')).length;
+                    if (catId === 'ph') return cardEntries.filter(it => it.category === 'ph' || it.themes?.includes('ph')).length;
+                    if (catId === 'brush') return cardEntries.filter(it => it.category === 'brush' || it.themes?.includes('brush')).length;
+                    return cardEntries.filter(it => it.category === catId).length;
+                };
                 toolbar.innerHTML = `
-                    <button type="button" id="red-scroll-open-win-btn" class="red-mini-btn red-mini-accent" title="打开原来的 300+ 滚动字幕独立大窗口（支持实时滚动与改字）">⛶ 打开滚动样式大窗</button>
-                    <button type="button" id="red-scroll-add-layer-btn" class="red-mini-btn" title="添加一个滚动字幕图层">+ 滚动图层</button>
+                    <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                        <button type="button" id="red-scroll-open-win-btn" class="red-mini-btn ${!isCardCat ? 'red-mini-accent' : ''}" title="打开 300+ 滚动字幕独立大窗口（支持实时滚动与改字）">⛶ 滚动大窗</button>
+                        <button type="button" id="red-scroll-open-card-win-btn" class="red-mini-btn ${isCardCat ? 'red-mini-accent' : ''}" title="打开卡片与小话全屏大网格图库（支持自定义试看文案与收藏夹管理）">🃏 卡片大窗</button>
+                        <button type="button" id="red-scroll-add-layer-btn" class="red-mini-btn" title="添加一个滚动字幕图层">+ 滚动</button>
+                        <button type="button" id="red-scroll-add-xh-btn" class="red-mini-btn" title="添加一个爆款小话卡片图层">💬 +小话</button>
+                    </div>
+                    <button type="button" id="red-scroll-save-card-tpl-btn" class="red-mini-btn" title="把当前选中的卡片/小话样式存为我的模板" style="${isCardCat ? '' : 'display:none;'}">💾 存模板</button>
                 `;
-                toolbar.querySelector('#red-scroll-open-win-btn')?.addEventListener('click', () => this.openWindowPreview());
+                toolbar.querySelector('#red-scroll-open-win-btn')?.addEventListener('click', () => this.openWindowPreview('scroll'));
+                toolbar.querySelector('#red-scroll-open-card-win-btn')?.addEventListener('click', () => this.openWindowPreview('card'));
                 toolbar.querySelector('#red-scroll-add-layer-btn')?.addEventListener('click', () => {
                     document.getElementById('rop-add-scroll')?.click();
+                    this.refreshActiveHighlight();
+                });
+                toolbar.querySelector('#red-scroll-add-xh-btn')?.addEventListener('click', () => {
+                    document.getElementById('rop-add-xiaohua-card')?.click();
+                    this.refreshActiveHighlight();
+                });
+                toolbar.querySelector('#red-scroll-save-card-tpl-btn')?.addEventListener('click', () => {
+                    document.getElementById('rop-card-save-tpl')?.click();
                 });
 
                 const scrollCats = [
-                    ['all', `全部 (${counts.all})`],
+                    ['all', `📜 滚动 (${counts.all})`],
                     ['innovative', `🚀 创新动效 (${counts.innovative})`],
                     ['christmas', `🎄 圣诞 (${counts.christmas})`],
                     ['newyear', `🎆 跨年2027 (${counts.newyear})`],
                     ['prayer', `🕊️ 祷告画板 (${counts.prayer})`],
                     ['capsule', `💊 逐行胶囊 (${counts.capsule})`],
                     ['vintage', `📜 复古纸张 (${counts.vintage})`],
-                    ['favorites', `⭐ 收藏 (${counts.favorites})`],
+                    ['favorites', `⭐ 滚动收藏 (${counts.favorites})`],
                     ['custom', `💾 自定义 (${counts.custom})`],
                 ];
+                const cardCats = [
+                    ['card_all', `🃏 卡片与小话 (${countCard('all')})`],
+                    ['card_xiaohua', `💬 小话 (${countCard('xiaohua')})`],
+                    ['card_prayer', `🙏 祷告卡 (${countCard('prayer')})`],
+                    ['card_team_flat', `📚 平铺 (${countCard('team_flat')})`],
+                    ['card_christmas', `🎄 圣诞卡 (${countCard('christmas')})`],
+                    ['card_ph', `🇵🇭 菲律宾卡 (${countCard('ph')})`],
+                    ['card_brush', `🎨 笔刷卡 (${countCard('brush')})`],
+                    ['card_favorites', `⭐ 卡片收藏 (${countCard('favorites')})`],
+                    ['card_custom', `💾 我的卡片 (${countCard('custom')})`],
+                ];
+                const scrollRow = scrollCats.map(([k, lbl]) => `
+                    <button type="button" class="red-chip red-chip-primary ${!this._cardFavFolder && this._scrollCat === k ? 'is-active' : ''}" data-scrollcat="${k}">${lbl}</button>
+                `).join('');
+                const cardRow = cardCats.map(([k, lbl]) => `
+                    <button type="button" class="red-chip ${!this._cardFavFolder && this._scrollCat === k ? 'is-active' : ''}" data-scrollcat="${k}">${lbl}</button>
+                `).join('');
+                const folderRow = (isCardCat && favFolders.length)
+                    ? `<div class="red-chip-row red-chip-row-sub">${favFolders.map(f => `
+                        <button type="button" class="red-chip ${this._cardFavFolder === f.id ? 'is-active' : ''}" data-cardfolder="${_escHtml(f.id)}">📁 ${_escHtml(f.name)} (${f.keys.length})</button>
+                    `).join('')}</div>`
+                    : '';
+
                 filters.style.display = '';
-                filters.innerHTML = `<div class="red-chip-row">${scrollCats.map(([k, lbl]) => `
-                    <button type="button" class="red-chip red-chip-primary ${this._scrollCat === k ? 'is-active' : ''}" data-scrollcat="${k}">${lbl}</button>
-                `).join('')}</div>`;
+                filters.innerHTML = `
+                    <div class="red-chip-row">${scrollRow}</div>
+                    <div class="red-chip-row red-chip-row-sub">${cardRow}</div>
+                    ${folderRow}
+                `;
                 filters.querySelectorAll('[data-scrollcat]').forEach((btn) => {
                     btn.addEventListener('click', () => {
                         this._scrollCat = btn.dataset.scrollcat || 'all';
+                        this._cardFavFolder = '';
+                        this._updateModeCounts();
+                        this._renderToolbarAndFilters();
+                        this._renderGrid();
+                    });
+                });
+                filters.querySelectorAll('[data-cardfolder]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const fid = btn.dataset.cardfolder || '';
+                        this._cardFavFolder = (this._cardFavFolder === fid) ? '' : fid;
+                        if (this._cardFavFolder && !String(this._scrollCat || '').startsWith('card_')) {
+                            this._scrollCat = 'card_all';
+                        }
+                        this._updateModeCounts();
                         this._renderToolbarAndFilters();
                         this._renderGrid();
                     });
@@ -1428,6 +1536,12 @@
             }
             if (this._mode === 'scroll') {
                 const selOv = window._reelsState?.overlayPanel?._selectedOv;
+                if (this._isCardScrollCat()) {
+                    if (selOv && selOv._cardPresetKey) return String(selOv._cardPresetKey);
+                    const curTask = window._reelsState?.tasks?.[window._reelsState?.selectedIdx];
+                    return curTask?._cardPresetKey ? String(curTask._cardPresetKey) : '';
+                }
+                if (selOv && selOv.type === 'textcard' && selOv._cardPresetKey) return String(selOv._cardPresetKey);
                 if (selOv && selOv.type === 'scroll' && selOv.scroll_style_preset) return String(selOv.scroll_style_preset);
                 const sel = document.getElementById('rop-scroll-style-preset');
                 return sel?.value ? String(sel.value) : '';
@@ -1472,7 +1586,8 @@
             if (royaltyHost) royaltyHost.style.display = 'none';
             grid.style.display = '';
             grid.innerHTML = '';
-            grid.className = `red-grid red-grid-${this._mode}`;
+            const gridModeClass = (this._mode === 'scroll' && this._isCardScrollCat()) ? 'card' : this._mode;
+            grid.className = `red-grid red-grid-${gridModeClass}`;
 
             const query = String(this._searchQuery || '').trim().toLowerCase();
             const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
@@ -1966,93 +2081,8 @@
                 }
                 grid.appendChild(frag);
             } else if (this._mode === 'card') {
-                const entries = this._getCardEntries();
-                const catalog = window.ReelsCardPresetCatalog;
-                const favs = new Set(catalog?.getFavorites?.() || []);
-                const favFolders = catalog?.getFavoriteFolders?.() || [];
-                const activeFolder = this._cardFavFolder ? favFolders.find(f => f.id === this._cardFavFolder) : null;
                 const frag = document.createDocumentFragment();
-                for (const it of entries) {
-                    if (activeFolder) {
-                        if (!activeFolder.keys.includes(it.key)) continue;
-                    } else if (this._cardCat === 'favorites') {
-                        if (!favs.has(it.key)) continue;
-                    } else if (this._cardCat === 'christmas') {
-                        if (it.category !== 'christmas' && !it.themes?.includes('christmas')) continue;
-                    } else if (this._cardCat === 'ph') {
-                        if (it.category !== 'ph' && !it.themes?.includes('ph')) continue;
-                    } else if (this._cardCat === 'brush') {
-                        if (it.category !== 'brush' && !it.themes?.includes('brush')) continue;
-                    } else if (this._cardCat !== 'all') {
-                        if (it.category !== this._cardCat) continue;
-                    }
-                    if (tokens.length) {
-                        const hay = `${it.code} ${it.title} ${it.categoryLabel} ${it.fontFamily} ${(it.themes || []).join(' ')}`.toLowerCase();
-                        if (!tokens.every(tok => hay.includes(tok))) continue;
-                    }
-                    shownCount++;
-
-                    const isFav = favs.has(it.key);
-                    const card = document.createElement('div');
-                    card.className = `red-card red-card-preset${activeId === it.key ? ' is-active' : ''}`;
-                    card.dataset.itemId = it.key;
-                    card.setAttribute('role', 'button');
-                    card.tabIndex = 0;
-                    card.title = `[${it.code}] ${it.title}（点击立即套用，保留现有文字）`;
-
-                    const thumbWrap = document.createElement('div');
-                    thumbWrap.className = 'red-thumb-wrap red-thumb-916';
-                    const cvs = document.createElement('canvas');
-                    cvs.width = 120;
-                    cvs.height = 212;
-                    cvs.className = 'red-thumb-canvas';
-                    thumbWrap.appendChild(cvs);
-
-                    const badge = document.createElement('span');
-                    badge.className = 'red-card-badge red-badge-card';
-                    badge.textContent = it.categoryLabel || '卡片';
-                    thumbWrap.appendChild(badge);
-
-                    const favBtn = document.createElement('button');
-                    favBtn.type = 'button';
-                    favBtn.className = `red-card-fav-btn${isFav ? ' is-fav' : ''}`;
-                    favBtn.title = isFav ? '取消收藏' : '加入收藏';
-                    favBtn.textContent = isFav ? '★' : '☆';
-                    favBtn.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        const nowFav = catalog?.toggleFavorite?.(it.key);
-                        favBtn.classList.toggle('is-fav', Boolean(nowFav));
-                        favBtn.textContent = nowFav ? '★' : '☆';
-                        this._renderToolbarAndFilters();
-                        if (this._cardCat === 'favorites' && !nowFav) this._renderGrid();
-                    });
-                    thumbWrap.appendChild(favBtn);
-
-                    const title = document.createElement('div');
-                    title.className = 'red-card-title';
-                    title.textContent = it.title || it.code;
-
-                    card.appendChild(thumbWrap);
-                    card.appendChild(title);
-
-                    const applyCard = (e) => {
-                        e.preventDefault();
-                        if (typeof catalog?.applyPresetToWorkspace === 'function') {
-                            catalog.applyPresetToWorkspace(it, { preserveText: true });
-                            if (window._reelsInspectorActiveTab !== 'overlay' && typeof window.reelsInspectorSwitch === 'function') {
-                                window.reelsInspectorSwitch('overlay', null, { skipAutoDrawer: true });
-                            }
-                            this.refreshActiveHighlight();
-                        }
-                    };
-                    card.addEventListener('click', applyCard);
-                    card.addEventListener('keydown', (e) => {
-                        if (e.key === 'Enter' || e.key === ' ') applyCard(e);
-                    });
-                    frag.appendChild(card);
-
-                    registerCanvas(cvs, (c) => this._paintCardPresetThumb(c, it));
-                }
+                shownCount = this._appendCardPresetCards(frag, activeId, tokens, registerCanvas, this._cardCat);
                 grid.appendChild(frag);
             } else if (this._mode === 'subtitle') {
                 const entries = this._getSubtitlePresetEntries();
@@ -2142,93 +2172,102 @@
                 }
                 grid.appendChild(frag);
             } else if (this._mode === 'scroll') {
-                const entries = this._getScrollPresetEntries();
-                const favs = this._getScrollFavorites();
                 const frag = document.createDocumentFragment();
-                for (const it of entries) {
-                    if (this._scrollCat === 'innovative' && !it.isInnovative) continue;
-                    if (this._scrollCat === 'christmas' && !it.isChristmas) continue;
-                    if (this._scrollCat === 'newyear' && !it.isNewyear) continue;
-                    if (this._scrollCat === 'prayer' && !it.isPrayer) continue;
-                    if (this._scrollCat === 'capsule' && !it.isCapsule) continue;
-                    if (this._scrollCat === 'vintage' && !it.isVintage) continue;
-                    if (this._scrollCat === 'favorites' && !favs.has(it.key)) continue;
-                    if (this._scrollCat === 'custom' && !it.isCustom) continue;
-                    if (tokens.length) {
-                        const hay = `${it.id} ${it.name} ${it.category} ${it.style?.bg_style || ''}`.toLowerCase();
-                        if (!tokens.every(tok => hay.includes(tok))) continue;
-                    }
-                    shownCount++;
-                    const isFav = favs.has(it.key);
-                    const card = document.createElement('div');
-                    card.className = `red-card red-card-scroll${activeId === it.key ? ' is-active' : ''}`;
-                    card.dataset.itemId = it.key;
-                    card.setAttribute('role', 'button');
-                    card.tabIndex = 0;
-                    card.title = `[${it.id}] ${it.name}（点击立即套用到滚动字幕）`;
-
-                    const thumbWrap = document.createElement('div');
-                    thumbWrap.className = 'red-thumb-wrap red-thumb-916';
-                    const cvs = document.createElement('canvas');
-                    cvs.width = 114;
-                    cvs.height = 186;
-                    cvs.className = 'red-thumb-canvas';
-                    thumbWrap.appendChild(cvs);
-
-                    const badge = document.createElement('span');
-                    badge.className = 'red-card-badge red-badge-card';
-                    badge.textContent = it.isCustom ? '自定义' : it.id;
-                    thumbWrap.appendChild(badge);
-
-                    const favBtn = document.createElement('button');
-                    favBtn.type = 'button';
-                    favBtn.className = `red-card-fav-btn${isFav ? ' is-fav' : ''}`;
-                    favBtn.title = isFav ? '取消收藏' : '加入收藏';
-                    favBtn.textContent = isFav ? '★' : '☆';
-                    favBtn.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        const nowFav = this._toggleScrollFavorite(it.key);
-                        favBtn.classList.toggle('is-fav', nowFav);
-                        favBtn.textContent = nowFav ? '★' : '☆';
-                        this._renderToolbarAndFilters();
-                        if (this._scrollCat === 'favorites' && !nowFav) this._renderGrid();
-                    });
-                    thumbWrap.appendChild(favBtn);
-
-                    const title = document.createElement('div');
-                    title.className = 'red-card-title';
-                    title.textContent = it.name;
-
-                    card.appendChild(thumbWrap);
-                    card.appendChild(title);
-
-                    const applyScroll = (e) => {
-                        e.preventDefault();
-                        const op = window._reelsState?.overlayPanel;
-                        if (op) {
-                            const raw = op.videoCanvas?.overlayMgr?.overlays || [];
-                            let targetScroll = (op._selectedOv && op._selectedOv.type === 'scroll')
-                                ? op._selectedOv
-                                : raw.find(o => o && o.type === 'scroll');
-                            if (!targetScroll && typeof op._addScrollOverlay === 'function') {
-                                op._addScrollOverlay();
-                                targetScroll = op._selectedOv;
-                            } else if (targetScroll && op._selectedOv?.id !== targetScroll.id && typeof op.selectOverlay === 'function') {
-                                op.selectOverlay(targetScroll, { allowAutoSwitch: false });
-                            }
-                            if (typeof op._applyScrollStylePresetByKey === 'function') {
-                                op._applyScrollStylePresetByKey(it.key);
-                            }
-                            this.refreshActiveHighlight();
+                if (this._isCardScrollCat()) {
+                    const cardSubCat = String(this._scrollCat || 'card_all').replace(/^card_/, '') || 'all';
+                    shownCount = this._appendCardPresetCards(frag, activeId, tokens, registerCanvas, cardSubCat);
+                } else {
+                    const entries = this._getScrollPresetEntries();
+                    const favs = this._getScrollFavorites();
+                    for (const it of entries) {
+                        if (this._scrollCat === 'innovative' && !it.isInnovative) continue;
+                        if (this._scrollCat === 'christmas' && !it.isChristmas) continue;
+                        if (this._scrollCat === 'newyear' && !it.isNewyear) continue;
+                        if (this._scrollCat === 'prayer' && !it.isPrayer) continue;
+                        if (this._scrollCat === 'capsule' && !it.isCapsule) continue;
+                        if (this._scrollCat === 'vintage' && !it.isVintage) continue;
+                        if (this._scrollCat === 'favorites' && !favs.has(it.key)) continue;
+                        if (this._scrollCat === 'custom' && !it.isCustom) continue;
+                        if (tokens.length) {
+                            const hay = `${it.id} ${it.name} ${it.category} ${it.style?.bg_style || ''}`.toLowerCase();
+                            if (!tokens.every(tok => hay.includes(tok))) continue;
                         }
-                    };
-                    card.addEventListener('click', applyScroll);
-                    card.addEventListener('keydown', (e) => {
-                        if (e.key === 'Enter' || e.key === ' ') applyScroll(e);
-                    });
-                    frag.appendChild(card);
+                        shownCount++;
+                        const isFav = favs.has(it.key);
+                        const card = document.createElement('div');
+                        card.className = `red-card red-card-scroll${activeId === it.key ? ' is-active' : ''}`;
+                        card.dataset.itemId = it.key;
+                        card.setAttribute('role', 'button');
+                        card.tabIndex = 0;
+                        card.title = `[${it.id}] ${it.name}（点击立即套用到滚动字幕）`;
 
-                    registerCanvas(cvs, (c) => this._paintScrollPresetThumb(c, it));
+                        const thumbWrap = document.createElement('div');
+                        thumbWrap.className = 'red-thumb-wrap red-thumb-916';
+                        const cvs = document.createElement('canvas');
+                        cvs.width = 114;
+                        cvs.height = 186;
+                        cvs.className = 'red-thumb-canvas';
+                        thumbWrap.appendChild(cvs);
+
+                        const badge = document.createElement('span');
+                        badge.className = 'red-card-badge red-badge-card';
+                        badge.textContent = it.isCustom ? '自定义' : it.id;
+                        thumbWrap.appendChild(badge);
+
+                        const favBtn = document.createElement('button');
+                        favBtn.type = 'button';
+                        favBtn.className = `red-card-fav-btn${isFav ? ' is-fav' : ''}`;
+                        favBtn.title = isFav ? '取消收藏' : '加入收藏';
+                        favBtn.textContent = isFav ? '★' : '☆';
+                        favBtn.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            const nowFav = this._toggleScrollFavorite(it.key);
+                            favBtn.classList.toggle('is-fav', nowFav);
+                            favBtn.textContent = nowFav ? '★' : '☆';
+                            this._renderToolbarAndFilters();
+                            if (this._scrollCat === 'favorites' && !nowFav) this._renderGrid();
+                        });
+                        thumbWrap.appendChild(favBtn);
+
+                        const title = document.createElement('div');
+                        title.className = 'red-card-title';
+                        title.textContent = it.name;
+
+                        card.appendChild(thumbWrap);
+                        card.appendChild(title);
+
+                        const applyScroll = (e) => {
+                            e.preventDefault();
+                            const op = window._reelsState?.overlayPanel;
+                            if (op) {
+                                const raw = op.videoCanvas?.overlayMgr?.overlays || [];
+                                let targetScroll = (op._selectedOv && op._selectedOv.type === 'scroll')
+                                    ? op._selectedOv
+                                    : raw.find(o => o && o.type === 'scroll');
+                                if (!targetScroll && typeof op._addScrollOverlay === 'function') {
+                                    op._addScrollOverlay();
+                                    targetScroll = op._selectedOv;
+                                } else if (targetScroll && op._selectedOv?.id !== targetScroll.id && typeof op.selectOverlay === 'function') {
+                                    op.selectOverlay(targetScroll, { allowAutoSwitch: false });
+                                }
+                                if (typeof op._applyScrollStylePresetByKey === 'function') {
+                                    op._applyScrollStylePresetByKey(it.key);
+                                }
+                                this.refreshActiveHighlight();
+                            }
+                        };
+                        card.addEventListener('click', applyScroll);
+                        card.addEventListener('keydown', (e) => {
+                            if (e.key === 'Enter' || e.key === ' ') applyScroll(e);
+                        });
+                        frag.appendChild(card);
+
+                        registerCanvas(cvs, (c) => this._paintScrollPresetThumb(c, it));
+                    }
+                    // 在「滚动全部」下输入关键词搜索时，一并检索合并后的卡片与小话预设，一步直达！
+                    if (this._scrollCat === 'all' && tokens.length > 0) {
+                        shownCount += this._appendCardPresetCards(frag, activeId, tokens, registerCanvas, 'all');
+                    }
                 }
                 grid.appendChild(frag);
             }
@@ -2244,7 +2283,7 @@
                     cta: '邀约动画卡片',
                     card: '卡片与小话预设',
                     subtitle: 'T字幕默认效果',
-                    scroll: '滚动字幕样式',
+                    scroll: this._isCardScrollCat() ? '卡片与小话预设' : '滚动字幕与卡片样式',
                 };
                 statusEl.textContent = `当前筛选：${labelMap[this._mode] || ''} 共 ${shownCount} 款 · 点击套用 · 点右上「⛶ 窗口预览」展开大窗`;
             }
@@ -2484,6 +2523,97 @@
                 snap.getContext('2d')?.drawImage(cvs, 0, 0);
                 this._thumbCache.set(cacheKey, snap);
             } catch (_) {}
+        }
+
+        _appendCardPresetCards(frag, activeId, tokens, registerCanvas, cardSubCat = 'all') {
+            const entries = this._getCardEntries();
+            const catalog = window.ReelsCardPresetCatalog;
+            const favs = new Set(catalog?.getFavorites?.() || []);
+            const favFolders = catalog?.getFavoriteFolders?.() || [];
+            const activeFolder = this._cardFavFolder ? favFolders.find(f => f.id === this._cardFavFolder) : null;
+            let added = 0;
+            for (const it of entries) {
+                if (activeFolder) {
+                    if (!activeFolder.keys.includes(it.key)) continue;
+                } else if (cardSubCat === 'favorites') {
+                    if (!favs.has(it.key)) continue;
+                } else if (cardSubCat === 'christmas') {
+                    if (it.category !== 'christmas' && !it.themes?.includes('christmas')) continue;
+                } else if (cardSubCat === 'ph') {
+                    if (it.category !== 'ph' && !it.themes?.includes('ph')) continue;
+                } else if (cardSubCat === 'brush') {
+                    if (it.category !== 'brush' && !it.themes?.includes('brush')) continue;
+                } else if (cardSubCat !== 'all') {
+                    if (it.category !== cardSubCat) continue;
+                }
+                if (tokens.length) {
+                    const hay = `${it.code} ${it.title} ${it.categoryLabel} ${it.fontFamily} ${(it.themes || []).join(' ')}`.toLowerCase();
+                    if (!tokens.every(tok => hay.includes(tok))) continue;
+                }
+                added++;
+
+                const isFav = favs.has(it.key);
+                const card = document.createElement('div');
+                card.className = `red-card red-card-preset${activeId === it.key ? ' is-active' : ''}`;
+                card.dataset.itemId = it.key;
+                card.setAttribute('role', 'button');
+                card.tabIndex = 0;
+                card.title = `[${it.code}] ${it.title}（点击立即套用，保留现有文字）`;
+
+                const thumbWrap = document.createElement('div');
+                thumbWrap.className = 'red-thumb-wrap red-thumb-916';
+                const cvs = document.createElement('canvas');
+                cvs.width = 120;
+                cvs.height = 212;
+                cvs.className = 'red-thumb-canvas';
+                thumbWrap.appendChild(cvs);
+
+                const badge = document.createElement('span');
+                badge.className = 'red-card-badge red-badge-card';
+                badge.textContent = it.categoryLabel || '卡片';
+                thumbWrap.appendChild(badge);
+
+                const favBtn = document.createElement('button');
+                favBtn.type = 'button';
+                favBtn.className = `red-card-fav-btn${isFav ? ' is-fav' : ''}`;
+                favBtn.title = isFav ? '取消收藏' : '加入收藏';
+                favBtn.textContent = isFav ? '★' : '☆';
+                favBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const nowFav = catalog?.toggleFavorite?.(it.key);
+                    favBtn.classList.toggle('is-fav', Boolean(nowFav));
+                    favBtn.textContent = nowFav ? '★' : '☆';
+                    this._renderToolbarAndFilters();
+                    if (cardSubCat === 'favorites' && !nowFav) this._renderGrid();
+                });
+                thumbWrap.appendChild(favBtn);
+
+                const title = document.createElement('div');
+                title.className = 'red-card-title';
+                title.textContent = it.title || it.code;
+
+                card.appendChild(thumbWrap);
+                card.appendChild(title);
+
+                const applyCard = (e) => {
+                    e.preventDefault();
+                    if (typeof catalog?.applyPresetToWorkspace === 'function') {
+                        catalog.applyPresetToWorkspace(it, { preserveText: true });
+                        if (window._reelsInspectorActiveTab !== 'scroll' && typeof window.reelsInspectorSwitch === 'function') {
+                            window.reelsInspectorSwitch('scroll', null, { skipAutoDrawer: true });
+                        }
+                        this.refreshActiveHighlight();
+                    }
+                };
+                card.addEventListener('click', applyCard);
+                card.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') applyCard(e);
+                });
+                frag.appendChild(card);
+
+                registerCanvas(cvs, (c) => this._paintCardPresetThumb(c, it));
+            }
+            return added;
         }
 
         _paintCardPresetThumb(cvs, item) {
