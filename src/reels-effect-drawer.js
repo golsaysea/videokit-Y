@@ -605,7 +605,8 @@
             const raw = Array.isArray(window.HOLIDAY_ICON_CATALOG) ? window.HOLIDAY_ICON_CATALOG : [];
             const visible = raw.filter(item => item && !item.hiddenFromStickerPicker);
             return [
-                ...visible.filter(item => item.isNeon2027PackIcon || item.category === '2027跨年霓虹字'),
+                ...visible.filter(item => item.isFireworkNeon2027),
+                ...visible.filter(item => !item.isFireworkNeon2027 && (item.isNeon2027PackIcon || item.category === '2027跨年霓虹字')),
                 ...visible.filter(item => item.isEmblem2027Icon || item.category === '2027高奢花艺徽章'),
                 ...visible.filter(item => item.isSpin3dCrossIcon || item.category === '3D旋转金十字架'),
                 ...visible.filter(item => item.isNye2026MasterIcon || item.category === '跨年2027实拍精品'),

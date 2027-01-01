@@ -21633,7 +21633,8 @@ class ReelsStickerPanel {
             : [];
         const visibleCatalog = rawCatalog.filter(item => item && !item.hiddenFromStickerPicker);
         const catalog = [
-            ...visibleCatalog.filter(item => item.isNeon2027PackIcon || item.category === '2027跨年霓虹字'),
+            ...visibleCatalog.filter(item => item.isFireworkNeon2027),
+            ...visibleCatalog.filter(item => !item.isFireworkNeon2027 && (item.isNeon2027PackIcon || item.category === '2027跨年霓虹字')),
             ...visibleCatalog.filter(item => item.isEmblem2027Icon || item.category === '2027高奢花艺徽章'),
             ...visibleCatalog.filter(item => item.isSpin3dCrossIcon || item.category === '3D旋转金十字架'),
             ...visibleCatalog.filter(item => item.isNye2026MasterIcon || item.category === '跨年2027实拍精品'),

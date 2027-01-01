@@ -1,17 +1,21 @@
 /**
- * VideoKit 40-Style 2027 Neon Word Pack (`src/reels-2027-neon-word-pack.js`)
+ * VideoKit 60-Style 2027 Neon Word & Fireworks Pack (`src/reels-2027-neon-word-pack.js`)
  *
- * Inspired by VideoKit's most-used & highest-rated neon effects (FB448 Marquee Bulb Neon +
- * Vegas Bent Glass Tube + Viral Cursive Script/Serif 2027 Combos + Broadway Bulb Rails):
+ * v4.9.15 (40 classic 2027 neon words) + v4.9.16 (20 festive NYE fireworks-backdrop neon words):
+ *   - 20× Festive Fireworks-Backdrop Neon Word Designs (`neon2027_41_*`..`neon2027_60_*`):
+ *       willow gold rain, crimson-gold peony bursts, 3-salvo rocket launches, warm candlelight bokeh,
+ *       glowing red lanterns + fireworks, silver-gold waterfall cascade, starburst rings & crackles,
+ *       with silky word-by-word neon ignition reveal & zero dark box!
  *   - 14× Dual-Stage Cross-Year Transformations: "Goodbye 2026 → Hello 2027" (+ Bye 2026 / 365→001 / Blessed 2027)
  *   - 10× "Hello 2027" Illuminated Neon Word Designs
  *   - 10× "New Year 2027" & "Happy New Year 2027" Celebration Neon Designs
  *   -  6× "Welcome 2027" / "Blessed 2027" / "Cheers to 2027" / "2026→2027" / "告别2026→你好2027"
  *
  * Exports:
- *   - NEON_2027_WORD_SPECS (40 curated presets)
+ *   - NEON_2027_WORD_SPECS (60 curated presets = 40 classic + 20 fireworks atmosphere)
+ *   - NEON_2027_FIREWORK_SPECS (20 fireworks-backdrop presets)
  *   - NEON_2027_WORD_MAP
- *   - NEON_2027_INTRO_PRESET_SPECS (12 flagship openers for 🎬 开场 → 💡 霓虹数字)
+ *   - NEON_2027_INTRO_PRESET_SPECS (20 flagship openers = 8 fireworks + 12 classic for 🎬 开场 → 💡 霓虹数字)
  *   - NEON_2027_QUICK_PHRASES (one-click phrase presets for both Sticker & Intro panels)
  *   - drawNeon2027WordSticker(ctx, spec, opts, t, drawSize)
  *   - drawNeon2027IntroOverlay(ctx, ov, currentTime, start, end, dur, rawElapsed, isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW, canvasH)
@@ -23,6 +27,7 @@
     }
     if (typeof root !== 'undefined' && root) {
         root.NEON_2027_WORD_SPECS = api.NEON_2027_WORD_SPECS;
+        root.NEON_2027_FIREWORK_SPECS = api.NEON_2027_FIREWORK_SPECS;
         root.NEON_2027_WORD_MAP = api.NEON_2027_WORD_MAP;
         root.NEON_2027_INTRO_PRESET_SPECS = api.NEON_2027_INTRO_PRESET_SPECS;
         root.NEON_2027_QUICK_PHRASES = api.NEON_2027_QUICK_PHRASES;
@@ -830,6 +835,465 @@
         },
     ];
 
+    // ── Group E (v4.9.16): 20 款「2027 跨年烟花氛围霓虹字」（字逐行浮现 + 背景烟花/垂柳/灯笼/烛光氛围）──
+    const NEON_2027_FIREWORK_SPECS = [
+        // 1) Goodbye 2026 → Hello 2027 跨年烟花双幕切字（6 款，41–46）
+        {
+            id: 'neon2027_41_fw_willow_goodbye_hello',
+            emoji: '🎆',
+            label: '垂柳金雨烟花 · Goodbye 2026→Hello 2027',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'willow_gold',
+            fwPrimary: '#FDE047',
+            fwSecondary: '#FB923C',
+            engine: 'marquee_bulb',
+            transMode: 'flip_up',
+            accentMotif: 'none',
+            dualStage: true,
+            stage1Lead: 'Goodbye',
+            stage1Tail: '2026',
+            lead: 'Hello',
+            tail: '2027',
+            stage1Glow: '#60A5FA',
+            stage1TailGlow: '#BAE6FD',
+            glow: '#FDE047',
+            tailGlow: '#F59E0B',
+            bulb: '#FFFBEB',
+            leadFont: 'Playfair Display',
+            font: 'Georgia',
+            keywords: 'firework willow gold goodbye 2026 hello 2027 烟花 垂柳 金雨 跨年 霓虹字',
+        },
+        {
+            id: 'neon2027_42_fw_peony_crimson_goodbye_hello',
+            emoji: '🎇',
+            label: '红金牡丹礼花 · Goodbye 2026→Hello 2027',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'peony_crimson',
+            fwPrimary: '#FF2A5F',
+            fwSecondary: '#FDE047',
+            engine: 'script_glass',
+            transMode: 'wipe_spark',
+            accentMotif: 'none',
+            dualStage: true,
+            stage1Lead: 'Goodbye',
+            stage1Tail: '2026',
+            lead: 'Hello',
+            tail: '2027',
+            stage1Glow: '#FDA4AF',
+            stage1TailGlow: '#FDE68A',
+            glow: '#FB7185',
+            tailGlow: '#FACC15',
+            bulb: '#FFFBEB',
+            leadFont: 'Dancing Script',
+            font: 'Playfair Display',
+            keywords: 'firework peony crimson red gold goodbye 2026 hello 2027 牡丹 礼花 烟花 霓虹',
+        },
+        {
+            id: 'neon2027_43_fw_rocket_salvo_goodbye_hello',
+            emoji: '🚀',
+            label: '三连冲天礼花 · Goodbye 2026→Hello 2027',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'rocket_salvo',
+            fwPrimary: '#F59E0B',
+            fwSecondary: '#EC4899',
+            engine: 'broadway_rail',
+            transMode: 'zoom_burst',
+            accentMotif: 'starburst',
+            dualStage: true,
+            stage1Lead: 'GOODBYE',
+            stage1Tail: '2026',
+            lead: 'HELLO',
+            tail: '2027',
+            stage1Glow: '#38BDF8',
+            stage1TailGlow: '#93C5FD',
+            glow: '#FDE047',
+            tailGlow: '#EF4444',
+            bulb: '#FFFBEB',
+            leadFont: 'Cinzel',
+            font: 'Georgia',
+            keywords: 'firework rocket salvo launch goodbye 2026 hello 2027 冲天 礼花 三连 烟花 霓虹',
+        },
+        {
+            id: 'neon2027_44_fw_candle_bokeh_goodbye_hello',
+            emoji: '🕯️',
+            label: '烛光星雨烟花 · Goodbye 2026→Hello 2027',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'candle_bokeh',
+            fwPrimary: '#FBBF24',
+            fwSecondary: '#FB923C',
+            engine: 'script_glass',
+            transMode: 'wipe_spark',
+            accentMotif: 'none',
+            dualStage: true,
+            stage1Lead: 'Goodbye',
+            stage1Tail: '2026',
+            lead: 'Hello',
+            tail: '2027',
+            stage1Glow: '#FED7AA',
+            stage1TailGlow: '#FDBA74',
+            glow: '#FEF08A',
+            tailGlow: '#F59E0B',
+            bulb: '#FFFDF5',
+            leadFont: 'Dancing Script',
+            font: 'Cinzel',
+            keywords: 'candle bokeh warm spark firework goodbye 2026 hello 2027 烛光 散景 暖金 烟花 霓虹',
+        },
+        {
+            id: 'neon2027_45_fw_aurora_crackle_goodbye_hello',
+            emoji: '🌌',
+            label: '极光爆闪烟花 · Goodbye 2026→Hello 2027',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'aurora_crackle',
+            fwPrimary: '#38BDF8',
+            fwSecondary: '#F472B6',
+            engine: 'aurora_prism',
+            transMode: 'flicker_swap',
+            accentMotif: 'starburst',
+            dualStage: true,
+            stage1Lead: 'Goodbye',
+            stage1Tail: '2026',
+            lead: 'Hello',
+            tail: '2027',
+            stage1Glow: '#38BDF8',
+            stage1TailGlow: '#C084FC',
+            glow: '#22D3EE',
+            tailGlow: '#FDE047',
+            bulb: '#FFFFFF',
+            leadFont: 'Dancing Script',
+            font: 'Montserrat',
+            keywords: 'aurora crackle neon firework goodbye 2026 hello 2027 极光 爆闪 星空 烟花 霓虹',
+        },
+        {
+            id: 'neon2027_46_fw_lantern_cn_goodbye_hello',
+            emoji: '🏮',
+            label: '红灯笼烟花夜 · 告别2026→你好2027',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'lantern_gala',
+            fwPrimary: '#EF4444',
+            fwSecondary: '#FDE047',
+            engine: 'marquee_bulb',
+            transMode: 'flip_up',
+            accentMotif: 'none',
+            dualStage: true,
+            stage1Lead: '告别',
+            stage1Tail: '2026',
+            lead: '你好',
+            tail: '2027',
+            stage1Glow: '#FCA5A5',
+            stage1TailGlow: '#FDE68A',
+            glow: '#FDE047',
+            tailGlow: '#EF4444',
+            bulb: '#FFFBEB',
+            leadFont: 'Microsoft YaHei',
+            font: 'Georgia',
+            keywords: 'red lantern firework chinese 告别 2026 你好 2027 红灯笼 烟花 跨年 中文 霓虹',
+        },
+
+        // 2) Hello 2027 / Hello JANUARY 2027 实拍天空烟花字（5 款，47–51）
+        {
+            id: 'neon2027_47_fw_fb_sky_january_2027',
+            emoji: '🎆',
+            label: 'FB同款实拍天空烟花 · Hello JANUARY 2027',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'fb_real_sky',
+            fwPrimary: '#FDE8B0',
+            fwSecondary: '#8CD3FF',
+            fwTertiary: '#FFB8CE',
+            engine: 'editorial_sky_glow',
+            transMode: 'word_reveal',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'Hello',
+            tail: 'JANUARY 2027',
+            subCaption: 'New Chapter Begins',
+            glow: '#FFFFFF',
+            tailGlow: '#FFEE22',
+            bulb: '#FFFBEB',
+            leadFont: 'Dancing Script',
+            font: 'Playfair Display',
+            keywords: 'fb reel sky fireworks hello january 2027 new chapter begins 同款 实拍 天空 烟花',
+        },
+        {
+            id: 'neon2027_48_fw_gold_chrysanthemum_hello',
+            emoji: '🎇',
+            label: '实拍垂柳金雨烟花 · Hello 2027',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'willow_gold',
+            fwPrimary: '#FDE6A8',
+            fwSecondary: '#F6B868',
+            engine: 'marquee_bulb',
+            transMode: 'word_reveal',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'Hello',
+            tail: '2027',
+            glow: '#FDE047',
+            tailGlow: '#F59E0B',
+            bulb: '#FFFBEB',
+            leadFont: 'Georgia',
+            font: 'Georgia',
+            keywords: 'firework chrysanthemum gold willow hello 2027 鎏金 垂柳 实拍 烟花 霓虹',
+        },
+        {
+            id: 'neon2027_49_fw_rose_champagne_hello',
+            emoji: '🌸',
+            label: '玫瑰香槟烛光烟花 · Hello 2027',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'candle_bokeh',
+            fwPrimary: '#FFC2D4',
+            fwSecondary: '#FDE6B0',
+            engine: 'script_glass',
+            transMode: 'word_reveal',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'Hello',
+            tail: '2027',
+            glow: '#F9A8D4',
+            tailGlow: '#FDE047',
+            bulb: '#FFF1F2',
+            leadFont: 'Dancing Script',
+            font: 'Playfair Display',
+            keywords: 'rose pink champagne bokeh firework hello 2027 玫瑰 香槟 烛光 烟花 霓虹',
+        },
+        {
+            id: 'neon2027_50_fw_waterfall_spark_hello',
+            emoji: '✨',
+            label: '银蓝星雨烟花瀑布 · Hello 2027',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'waterfall_spark',
+            fwPrimary: '#DDF2FF',
+            fwSecondary: '#FDE8B0',
+            engine: 'glass_tube',
+            transMode: 'word_reveal',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'Hello',
+            tail: '2027',
+            glow: '#7DD3FC',
+            tailGlow: '#FDE047',
+            bulb: '#FFFFFF',
+            leadFont: 'Playfair Display',
+            font: 'Cinzel',
+            keywords: 'waterfall cascade spark firework hello 2027 烟花瀑布 银蓝 星雨 霓虹',
+        },
+        {
+            id: 'neon2027_51_fw_lantern_warm_hello',
+            emoji: '🏮',
+            label: '红灯笼暖光烟花 · Hello 2027',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'lantern_gala',
+            fwPrimary: '#F05252',
+            fwSecondary: '#FDE6A8',
+            engine: 'marquee_bulb',
+            transMode: 'word_reveal',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'Hello',
+            tail: '2027',
+            glow: '#FDE68A',
+            tailGlow: '#EF4444',
+            bulb: '#FFFBEB',
+            leadFont: 'Playfair Display',
+            font: 'Georgia',
+            keywords: 'red lantern warm firework hello 2027 红灯笼 暖光 烟花 跑马灯 霓虹',
+        },
+
+        // 3) New Year 2027 & Happy New Year 2027 跨年盛典烟花霓虹（6 款，52–57）
+        {
+            id: 'neon2027_52_fw_grand_gala_newyear',
+            emoji: '🎆',
+            label: '跨年盛典金雨 · New Year 2027',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'peony_crimson',
+            fwPrimary: '#F59E0B',
+            fwSecondary: '#EF4444',
+            engine: 'marquee_bulb',
+            transMode: 'word_reveal',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'New Year',
+            tail: '2027',
+            glow: '#FDE047',
+            tailGlow: '#EF4444',
+            bulb: '#FFFBEB',
+            leadFont: 'Georgia',
+            font: 'Georgia',
+            keywords: 'grand gala firework new year 2027 跨年 盛典 金红 烟花 跑马灯 霓虹',
+        },
+        {
+            id: 'neon2027_53_fw_happy_newyear_willow',
+            emoji: '👑',
+            label: '鎏金瀑布烟花 · Happy New Year 2027',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'willow_gold',
+            fwPrimary: '#FEF08A',
+            fwSecondary: '#F97316',
+            engine: 'sparkler_gold',
+            transMode: 'word_reveal',
+            accentMotif: 'crown',
+            dualStage: false,
+            lead: 'Happy New Year',
+            tail: '2027',
+            glow: '#FDE047',
+            tailGlow: '#FB923C',
+            bulb: '#FFFBEB',
+            leadFont: 'Playfair Display',
+            font: 'Cinzel',
+            keywords: 'willow gold firework happy new year 2027 皇冠 鎏金 垂柳 烟花 新年快乐 霓虹',
+        },
+        {
+            id: 'neon2027_54_fw_times_sq_skyline_newyear',
+            emoji: '🪩',
+            label: '时代广场礼花夜 · New Year 2027',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'rocket_salvo',
+            fwPrimary: '#38BDF8',
+            fwSecondary: '#FDE047',
+            engine: 'cyber_dual',
+            transMode: 'word_reveal',
+            accentMotif: 'times_ball',
+            dualStage: false,
+            lead: 'NEW YEAR',
+            tail: '2027',
+            glow: '#38BDF8',
+            tailGlow: '#FDE047',
+            bulb: '#F0F9FF',
+            leadFont: 'Montserrat',
+            font: 'Cinzel',
+            keywords: 'times square firework crystal ball new year 2027 时代广场 水晶球 礼花 烟花 霓虹',
+        },
+        {
+            id: 'neon2027_55_fw_candle_blessing_newyear',
+            emoji: '🕯️',
+            label: '烛光圣洁礼花 · Happy New Year 2027',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'candle_bokeh',
+            fwPrimary: '#FDE68A',
+            fwSecondary: '#F59E0B',
+            engine: 'script_glass',
+            transMode: 'word_reveal',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'Happy New Year',
+            tail: '2027',
+            glow: '#FDE68A',
+            tailGlow: '#FACC15',
+            bulb: '#FFFFFF',
+            leadFont: 'Playfair Display',
+            font: 'Cinzel',
+            keywords: 'candlelight bokeh warm blessing firework happy new year 2027 烛光 圣洁 香槟 烟花 霓虹',
+        },
+        {
+            id: 'neon2027_56_fw_ruby_lantern_newyear',
+            emoji: '🏮',
+            label: '绯红灯笼礼花 · New Year 2027',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'lantern_gala',
+            fwPrimary: '#E11D48',
+            fwSecondary: '#FDE047',
+            engine: 'glass_tube',
+            transMode: 'word_reveal',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'New Year',
+            tail: '2027',
+            glow: '#FB7185',
+            tailGlow: '#FDE047',
+            bulb: '#FFF1F2',
+            leadFont: 'Playfair Display',
+            font: 'Georgia',
+            keywords: 'ruby red lantern firework new year 2027 绯红 红灯笼 礼花 烟花 霓虹',
+        },
+        {
+            id: 'neon2027_57_fw_emerald_gold_newyear',
+            emoji: '🍀',
+            label: '翠金星雨礼花 · New Year 2027',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'ring_salvo',
+            fwPrimary: '#34D399',
+            fwSecondary: '#FACC15',
+            engine: 'marquee_bulb',
+            transMode: 'word_reveal',
+            accentMotif: 'starburst',
+            dualStage: false,
+            lead: 'New Year',
+            tail: '2027',
+            glow: '#34D399',
+            tailGlow: '#FACC15',
+            bulb: '#ECFDF5',
+            leadFont: 'Playfair Display',
+            font: 'Georgia',
+            keywords: 'emerald green gold firework new year 2027 翡翠 翠金 星雨 礼花 烟花 霓虹',
+        },
+
+        // 4) 跨年祝福 / 信仰蒙福 / 中文灯笼烟花霓虹（3 款，58–60）
+        {
+            id: 'neon2027_58_fw_blessed_2027_gold',
+            emoji: '✝️',
+            label: '恩典圣光烟花 · Blessed 2027',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'candle_bokeh',
+            fwPrimary: '#FEF08A',
+            fwSecondary: '#F59E0B',
+            engine: 'glass_tube',
+            transMode: 'word_reveal',
+            accentMotif: 'cross',
+            dualStage: false,
+            lead: 'Blessed',
+            tail: '2027',
+            glow: '#FEF08A',
+            tailGlow: '#F59E0B',
+            bulb: '#FFFBEB',
+            leadFont: 'Dancing Script',
+            font: 'Cinzel',
+            keywords: 'blessed 2027 cross candle gold firework faith 恩典 蒙福 十字架 烛光 烟花 霓虹',
+        },
+        {
+            id: 'neon2027_59_fw_cheers_2027_champagne',
+            emoji: '🥂',
+            label: '香槟烟花之夜 · Cheers to 2027',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'waterfall_spark',
+            fwPrimary: '#FDE68A',
+            fwSecondary: '#F472B6',
+            engine: 'script_glass',
+            transMode: 'word_reveal',
+            accentMotif: 'champagne',
+            dualStage: false,
+            lead: 'Cheers to',
+            tail: '2027',
+            glow: '#FDE68A',
+            tailGlow: '#F472B6',
+            bulb: '#FFFBEB',
+            leadFont: 'Dancing Script',
+            font: 'Playfair Display',
+            keywords: 'cheers 2027 champagne firework waterfall 干杯 香槟 烟花之夜 霓虹',
+        },
+        {
+            id: 'neon2027_60_fw_happy_2027_cn_lantern',
+            emoji: '🧨',
+            label: '灯火烟花跨年 · 2027 新年快乐',
+            subGroup: '烟花氛围霓虹',
+            fireworkScene: 'lantern_gala',
+            fwPrimary: '#EF4444',
+            fwSecondary: '#FDE047',
+            engine: 'marquee_bulb',
+            transMode: 'word_reveal',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: '2027',
+            tail: '新年快乐',
+            glow: '#FDE047',
+            tailGlow: '#EF4444',
+            bulb: '#FFFBEB',
+            leadFont: 'Georgia',
+            font: 'Microsoft YaHei',
+            keywords: '2027 新年快乐 红灯笼 烟花 跨年 中文 喜庆 灯火 跑马灯 霓虹',
+        },
+    ];
+
+    NEON_2027_WORD_SPECS.push(...NEON_2027_FIREWORK_SPECS);
+
     const NEON_2027_WORD_MAP = Object.fromEntries(NEON_2027_WORD_SPECS.map((s) => [s.id, s]));
 
     // Quick phrase switcher presets (prepended to UNIVERSAL_HOLIDAY_PHRASE_PRESETS)
@@ -842,10 +1306,21 @@
         { id: 'blessed_2027', label: '🙏 蒙福新年：Blessed 2027', lead: 'Blessed', tail: '2027', c1: '#FEF08A', c2: '#F59E0B' },
         { id: 'cheers_2027', label: '🥂 干杯跨年：Cheers to 2027', lead: 'Cheers to', tail: '2027', c1: '#FDE68A', c2: '#F472B6' },
         { id: 'cn_goodbye26_hello27', label: '🧧 中文跨年：告别2026 → 你好2027', lead: '告别 2026', tail: '你好 2027', c1: '#FDE047', c2: '#EF4444' },
+        { id: 'cn_happy_2027', label: '🏮 红灯笼跨年：2027 新年快乐', lead: '2027', tail: '新年快乐', c1: '#FDE047', c2: '#EF4444' },
     ];
 
-    // 12 Flagship Openers registered into 🎬 开场 → 💡 霓虹数字 (`INTRO_COUNTDOWN_PRESETS`)
+    // 20 Flagship Openers (8 NEW Photorealistic Fireworks-Backdrop Openers pinned FIRST + 12 classic 2027 Neon Openers)
     const NEON_2027_INTRO_PRESET_SPECS = [
+        // 8 NEW Photorealistic Fireworks-Backdrop Word-Reveal Openers (pinned at top!)
+        'neon2027_47_fw_fb_sky_january_2027',
+        'neon2027_41_fw_willow_goodbye_hello',
+        'neon2027_42_fw_peony_crimson_goodbye_hello',
+        'neon2027_44_fw_candle_bokeh_goodbye_hello',
+        'neon2027_46_fw_lantern_cn_goodbye_hello',
+        'neon2027_48_fw_gold_chrysanthemum_hello',
+        'neon2027_52_fw_grand_gala_newyear',
+        'neon2027_60_fw_happy_2027_cn_lantern',
+        // 12 Classic 2027 Neon Openers
         'neon2027_01_goodbye_hello_bulb',
         'neon2027_02_goodbye_hello_script',
         'neon2027_03_goodbye_hello_broadway',
@@ -864,9 +1339,13 @@
             id: `intro_${specId}`,
             specId,
             name: `${spec.emoji} ${spec.label}`,
-            tag: spec.dualStage
-                ? `双幕霓虹开场：${spec.stage1Lead} ${spec.stage1Tail} 过渡燃放烟花点亮 ${spec.lead} ${spec.tail}（文字/配色可改）`
-                : `悬浮零底框霓虹开场：${spec.lead} ${spec.tail} 立体灯管与跑马灯珠呼吸闪烁（文字/配色可改）`,
+            tag: spec.fireworkScene
+                ? (spec.dualStage
+                    ? `烟花氛围双幕开场：背景绽放跨年烟花与暖光散景，${spec.stage1Lead} ${spec.stage1Tail} 过渡燃亮 ${spec.lead} ${spec.tail}（文字/配色可改）`
+                    : `烟花氛围字现开场：背景绽放跨年烟花与暖光氛围，${spec.lead} ${spec.tail} 霓虹逐行点亮浮现（文字/配色可改）`)
+                : (spec.dualStage
+                    ? `双幕霓虹开场：${spec.stage1Lead} ${spec.stage1Tail} 过渡燃放烟花点亮 ${spec.lead} ${spec.tail}（文字/配色可改）`
+                    : `悬浮零底框霓虹开场：${spec.lead} ${spec.tail} 立体灯管与跑马灯珠呼吸闪烁（文字/配色可改）`),
             duration: spec.dualStage ? 4.4 : 4.0,
             audioId: spec.dualStage ? 'countdown_321_tension' : 'curtain_grand_fanfare',
             spec,
@@ -1103,6 +1582,578 @@
             ctx.arc(px, py, Math.max(0.9, spanR * (i % 2 === 0 ? 0.042 : 0.028) * fade), 0, Math.PI * 2);
             ctx.fill();
         }
+        ctx.restore();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // 3B. Photorealistic 3D Sky Fireworks, Candlelight Bokeh & Red Lantern FX (v4.9.16)
+    //     Modeled on real CMOS dusk/night pyrotechnic photography:
+    //       - 3D Fibonacci-sphere ray projection (true foreshortening, never flat 2D pinwheels)
+    //       - Exponential air-drag expansion + parabolic gravity droop
+    //       - Hair-thin linearGradient tapering filaments under optical 'screen' blending
+    //       - Milky photographic core flash + subtle smoke haze
+    //       - Late-phase vertical motion-blurred falling ember rain (`|`)
+    //       - Zero dark card on live video (100% transparent optical sky compositing)
+    // ═══════════════════════════════════════════════════════════════════════
+    const _sphereRayCache = new Map();
+    function _get3DSphereRays(count, seed = 1) {
+        const key = `${count}_${seed}`;
+        if (_sphereRayCache.has(key)) return _sphereRayCache.get(key);
+        const rays = [];
+        const golden = Math.PI * (3 - Math.sqrt(5));
+        for (let i = 0; i < count; i++) {
+            const y0 = 1 - ((i + 0.5) / count) * 2;
+            const rSlice = Math.sqrt(Math.max(0, 1 - y0 * y0));
+            const theta = golden * i + seed * 1.73;
+            const h1 = Math.sin((i + 1) * 12.9898 + seed * 78.233) * 43758.5453;
+            const frac1 = h1 - Math.floor(h1);
+            const h2 = Math.sin((i + 7) * 93.9898 + seed * 31.415) * 24634.6345;
+            const frac2 = h2 - Math.floor(h2);
+            const jitter = 0.78 + frac1 * 0.36;
+            const vx = Math.cos(theta) * rSlice * jitter;
+            const vy = y0 * jitter;
+            const vz = Math.sin(theta) * rSlice;
+            const depth = 0.48 + 0.52 * ((vz + 1) * 0.5); // brighter & crisper in front hemisphere
+            rays.push({ vx, vy, depth, frac1, frac2 });
+        }
+        _sphereRayCache.set(key, rays);
+        return rays;
+    }
+
+    function _drawPhotoFirework3D(ctx, cx, cy, spanR, p, opts = {}) {
+        if (!(p > 0.01 && p < 0.995)) return;
+        const {
+            archetype = 'brocade_willow', // 'brocade_willow' | 'chrysanthemum' | 'soft_flash'
+            coreHex = '#FFFDF5',
+            midHex = '#FDE6B0',
+            tipHex = '#D99B4E',
+            raysCount = 68,
+            seed = 1,
+            opacity = 1.0,
+        } = opts;
+
+        const isWillow = archetype === 'brocade_willow';
+        const isFlash = archetype === 'soft_flash';
+        const dragK = isWillow ? 2.6 : (isFlash ? 3.8 : 3.2);
+        const dragNorm = 1 - Math.exp(-dragK);
+        const dragR = (u) => (u <= 0 ? 0 : spanR * (1 - Math.exp(-dragK * u)) / dragNorm);
+        const gravScale = isWillow ? 0.88 : (isFlash ? 0.18 : 0.30);
+
+        // Long-exposure camera shutter persistence: trails stay continuous from near the bright core out to drooping tips!
+        const pTail = isWillow
+            ? Math.max(0.015, p * (p < 0.55 ? 0.18 : (0.18 + (p - 0.55) * 0.95)))
+            : (isFlash ? 0.01 : Math.max(0.015, p * (p < 0.52 ? 0.12 : (0.12 + (p - 0.52) * 1.05))));
+
+        // Natural photographic envelope: explosive ignition flash -> lush sweeping hold -> soft ember fade
+        const envAlpha = (p < 0.07 ? (p / 0.07) : Math.pow(Math.max(0, 1 - (p - 0.07) / 0.93), isWillow ? 1.05 : 1.25)) * opacity;
+        if (envAlpha <= 0.015) return;
+
+        ctx.save();
+        try { ctx.globalCompositeOperation = 'screen'; } catch (_) {}
+
+        // 1. Milky photographic core bloom & atmospheric pyrotechnic smoke haze (real camera sensor halation)
+        if (typeof ctx.createRadialGradient === 'function') {
+            const flashPhase = isFlash ? Math.max(0.15, 1 - p * 0.88) : Math.max(0.08, 1 - p * 1.35);
+            const haloR = spanR * (isFlash ? (0.62 + p * 0.44) : (0.42 + p * 0.45));
+            const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, haloR);
+            g.addColorStop(0, _rgba(coreHex, (isFlash ? 0.78 : 0.46) * flashPhase * opacity));
+            g.addColorStop(0.28, _rgba(midHex, (isFlash ? 0.48 : 0.28) * flashPhase * opacity));
+            g.addColorStop(0.62, _rgba(tipHex, (isFlash ? 0.22 : 0.12) * flashPhase * opacity));
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Wide soft ambient sky illumination around the explosion
+            const skyA = Math.sin(p * Math.PI) * (isFlash ? 0.26 : 0.18) * opacity;
+            if (skyA > 0.01) {
+                const hg = ctx.createRadialGradient(cx, cy, 0, cx, cy, spanR * 1.08);
+                hg.addColorStop(0, _rgba(midHex, skyA));
+                hg.addColorStop(0.50, _rgba(tipHex, skyA * 0.42));
+                hg.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = hg;
+                ctx.beginPath();
+                ctx.arc(cx, cy, spanR * 1.08, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // 2. 3D spherical organic long-exposure filaments with 2-PASS OPTICAL HALATION (soft glow + razor white core)
+        const rays = _get3DSphereRays(raysCount, seed);
+        const rHead = dragR(p);
+        const rTail = dragR(pTail);
+        const pMid = pTail + (p - pTail) * 0.56;
+        const rMid = dragR(pMid);
+        const dropHead = spanR * gravScale * p * p;
+        const dropTail = spanR * gravScale * pTail * pTail;
+        const dropMid = spanR * gravScale * pMid * pMid;
+        const hasLinGrad = typeof ctx.createLinearGradient === 'function';
+
+        ctx.lineCap = 'round';
+        for (let i = 0; i < rays.length; i++) {
+            const ray = rays[i];
+            // Break mathematical symmetry with natural gunpowder radial velocity scatter & subtle breeze curl
+            const radialSpread = 0.56 + ray.frac1 * 0.62;
+            const breezeX = (ray.frac2 - 0.5) * spanR * (isWillow ? 0.18 : 0.08) * p * p;
+            const gravJitter = 0.72 + ray.frac2 * 0.56;
+
+            const ex = cx + ray.vx * rHead * radialSpread + breezeX;
+            const ey = cy + ray.vy * rHead * radialSpread + dropHead * gravJitter;
+            const sx = cx + ray.vx * rTail * radialSpread + breezeX * 0.18;
+            const sy = cy + ray.vy * rTail * radialSpread + dropTail * gravJitter;
+            const mx = cx + ray.vx * rMid * radialSpread + breezeX * 0.42;
+            const my = cy + ray.vy * rMid * radialSpread + dropMid * gravJitter * (isWillow ? 0.58 : 0.72);
+
+            const shimmer = (p > 0.44) ? (0.48 + 0.52 * Math.sin(p * 30 + i * 2.91)) : 1.0;
+            const rayA = Math.min(1, envAlpha * ray.depth * shimmer);
+            if (rayA <= 0.025) continue;
+
+            const trailCol = (i % 5 === 0) ? coreHex : ((i % 2 === 0) ? midHex : tipHex);
+            const coreLw = Math.max(0.24, (isWillow ? 0.54 : (isFlash ? 0.62 : 0.58)) * ray.depth * (1 - p * 0.30));
+
+            // PASS A: Soft photographic lens halation bloom along the entire sweeping arc
+            if (hasLinGrad) {
+                const hg = ctx.createLinearGradient(sx, sy, ex, ey);
+                hg.addColorStop(0, _rgba(midHex, rayA * 0.06));
+                hg.addColorStop(0.45, _rgba(trailCol, rayA * 0.28));
+                hg.addColorStop(0.88, _rgba(midHex, rayA * 0.36));
+                hg.addColorStop(1, _rgba(coreHex, rayA * 0.12));
+                ctx.strokeStyle = hg;
+            } else {
+                ctx.strokeStyle = _rgba(trailCol, rayA * 0.24);
+            }
+            ctx.lineWidth = coreLw * (isFlash ? 4.4 : 3.4);
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.quadraticCurveTo(mx, my, ex, ey);
+            ctx.stroke();
+
+            // PASS B: Razor-thin incandescent filament core (smoothly tapering at ends — NO cartoon balls!)
+            if (hasLinGrad) {
+                const lg = ctx.createLinearGradient(sx, sy, ex, ey);
+                lg.addColorStop(0, _rgba(tipHex, 0));
+                lg.addColorStop(0.32, _rgba(trailCol, rayA * 0.52));
+                lg.addColorStop(0.76, _rgba(midHex, rayA * 0.90));
+                lg.addColorStop(0.95, _rgba(coreHex, rayA * 0.98));
+                lg.addColorStop(1, _rgba(coreHex, rayA * 0.38));
+                ctx.strokeStyle = lg;
+            } else {
+                ctx.strokeStyle = _rgba(coreHex, rayA * 0.78);
+            }
+            ctx.lineWidth = coreLw;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.quadraticCurveTo(mx, my, ex, ey);
+            ctx.stroke();
+
+            // PASS C: Delicate feathered titanium glitter flecks along outer willow plumes
+            if (isWillow && i % 3 === 0 && p > 0.24) {
+                const g1x = mx + (ex - mx) * 0.55;
+                const g1y = my + (ey - my) * 0.55 + 0.5;
+                const twinkle = 0.4 + 0.6 * Math.sin(p * 42 + i * 5.1);
+                ctx.fillStyle = _rgba('#FFFDF5', rayA * 0.85 * twinkle);
+                ctx.beginPath();
+                ctx.arc(g1x, g1y, Math.max(0.26, coreLw * 0.82), 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Late-phase vertical falling motion-blurred ember streaks (authentic shot_8 trailing dissolve!)
+            if (p > 0.46 && i % 2 === 0) {
+                const fallP = (p - 0.46) / 0.54;
+                const fallDy = fallP * spanR * (0.28 + ray.frac1 * 0.32);
+                const streakLen = (2.8 + ray.frac2 * 4.8) * (1 - fallP * 0.30);
+                const fx = ex + Math.sin(i * 1.7 + fallP * 3) * 0.8;
+                const fy = ey + fallDy;
+                const fa = Math.sin(fallP * Math.PI) * ray.depth * 0.80 * opacity;
+                if (fa > 0.03) {
+                    if (hasLinGrad) {
+                        const fg = ctx.createLinearGradient(fx, fy - streakLen, fx, fy);
+                        fg.addColorStop(0, _rgba(midHex, 0));
+                        fg.addColorStop(0.62, _rgba(midHex, fa * 0.62));
+                        fg.addColorStop(1, _rgba('#FFFFFF', fa));
+                        ctx.strokeStyle = fg;
+                    } else {
+                        ctx.strokeStyle = _rgba('#FFFDF5', fa * 0.8);
+                    }
+                    ctx.lineWidth = Math.max(0.30, 0.54 * ray.depth);
+                    ctx.beginPath();
+                    ctx.moveTo(fx, fy - streakLen);
+                    ctx.lineTo(fx, fy);
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // Dense bright feathery inner chrysanthemum burst core (adds photographic fullness)
+        if (archetype === 'chrysanthemum' && p < 0.82) {
+            const pInner = Math.min(1, p * 1.22);
+            const rIn = dragR(pInner) * 0.52;
+            const rInTail = dragR(Math.max(0.01, pInner * 0.16)) * 0.52;
+            const inFade = Math.sin(pInner * Math.PI) * 0.86 * opacity;
+            for (let j = 0; j < Math.min(44, rays.length); j++) {
+                const ray = rays[j];
+                const mul = 0.68 + ray.frac2 * 0.48;
+                const ix = cx + ray.vx * rIn * mul;
+                const iy = cy + ray.vy * rIn * mul + dropHead * 0.40;
+                const itx = cx + ray.vx * rInTail * mul;
+                const ity = cy + ray.vy * rInTail * mul + dropTail * 0.40;
+                ctx.strokeStyle = _rgba(j % 2 === 0 ? coreHex : midHex, inFade * ray.depth * 0.72);
+                ctx.lineWidth = 0.48;
+                ctx.beginPath();
+                ctx.moveTo(itx, ity);
+                ctx.lineTo(ix, iy);
+                ctx.stroke();
+            }
+        }
+
+        ctx.restore();
+    }
+
+    // Persistent real-camera falling vertical ember streaks (`shot_8` / `final_step_6` vibe!)
+    function _drawFallingEmberRain(ctx, t, colA, colB, isThumb, count = 26, spreadX = 56) {
+        ctx.save();
+        try { ctx.globalCompositeOperation = 'screen'; } catch (_) {}
+        ctx.lineCap = 'round';
+        const hasLinGrad = typeof ctx.createLinearGradient === 'function';
+        for (let i = 0; i < count; i++) {
+            const h1 = Math.sin((i + 3) * 19.31) * 43758.5453;
+            const f1 = h1 - Math.floor(h1);
+            const h2 = Math.sin((i + 11) * 47.17) * 24634.6345;
+            const f2 = h2 - Math.floor(h2);
+            const phase = isThumb ? ((i * 0.19 + f1) % 1) : ((t * (0.28 + f2 * 0.18) + f1) % 1);
+            const x = (f1 * 2 - 1) * spreadX + Math.sin(t * 0.8 + i) * 1.4;
+            const y = -48 + phase * 82;
+            const streakLen = 3.2 + f2 * 6.4;
+            const alpha = Math.sin(phase * Math.PI) * (0.34 + f2 * 0.44);
+            if (alpha <= 0.03) continue;
+            const col = i % 3 === 0 ? '#FFFFFF' : (i % 2 === 0 ? colA : colB);
+            if (hasLinGrad) {
+                const g = ctx.createLinearGradient(x, y - streakLen, x, y);
+                g.addColorStop(0, _rgba(col, 0));
+                g.addColorStop(0.55, _rgba(col, alpha * 0.55));
+                g.addColorStop(1, _rgba('#FFFFFF', alpha));
+                ctx.strokeStyle = g;
+            } else {
+                ctx.strokeStyle = _rgba(col, alpha);
+            }
+            ctx.lineWidth = 0.42 + f2 * 0.46;
+            ctx.beginPath();
+            ctx.moveTo(x, y - streakLen);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+
+            ctx.fillStyle = _rgba('#FFFDF5', Math.min(1, alpha * 1.2));
+            ctx.beginPath();
+            ctx.arc(x, y, 0.45 + f2 * 0.42, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function _drawRocketLaunchTrail(ctx, x0, y0, cx, cy, cycleP, primaryHex, secondaryHex, seed = 1) {
+        const launchSplit = 0.22;
+        if (cycleP < launchSplit) {
+            const lp = cycleP / launchSplit;
+            const e = 1 - Math.pow(1 - lp, 2.2);
+            const curX = x0 + (cx - x0) * e;
+            const curY = y0 + (cy - y0) * e;
+            const prevE = Math.max(0, e - 0.30);
+            const tailX = x0 + (cx - x0) * prevE;
+            const tailY = y0 + (cy - y0) * prevE;
+            ctx.save();
+            try { ctx.globalCompositeOperation = 'screen'; } catch (_) {}
+            ctx.lineCap = 'round';
+            if (typeof ctx.createLinearGradient === 'function') {
+                const lg = ctx.createLinearGradient(tailX, tailY, curX, curY);
+                lg.addColorStop(0, 'rgba(255,248,220,0)');
+                lg.addColorStop(0.6, _rgba('#FDE6B0', 0.65));
+                lg.addColorStop(1, '#FFFFFF');
+                ctx.strokeStyle = lg;
+            } else {
+                ctx.strokeStyle = _rgba('#FEF08A', 0.85);
+            }
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.moveTo(tailX, tailY);
+            ctx.lineTo(curX, curY);
+            ctx.stroke();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(curX, curY, 1.1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        } else {
+            const bp = (cycleP - launchSplit) / (1 - launchSplit);
+            _drawPhotoFirework3D(ctx, cx, cy, 32, bp, {
+                archetype: seed % 2 === 0 ? 'brocade_willow' : 'chrysanthemum',
+                coreHex: '#FFFDF5',
+                midHex: primaryHex,
+                tipHex: secondaryHex,
+                raysCount: 64,
+                seed,
+                opacity: 0.94,
+            });
+        }
+    }
+
+    function _drawCandleBokehBackdrop(ctx, t, primaryHex, warmHex, isThumb) {
+        ctx.save();
+        try { ctx.globalCompositeOperation = 'screen'; } catch (_) {}
+        // Soft natural photographic lens bokeh orbs (feathered warm candlelight depth)
+        const orbs = [
+            [-40, -24, 11.5, 0.0], [38, -22, 10.5, 1.3], [-44, 14, 12.0, 2.4],
+            [43, 16, 10.8, 3.7], [-20, -34, 8.8, 0.8], [22, -32, 9.2, 4.5],
+            [-26, 28, 9.8, 1.9], [28, 29, 9.2, 5.1], [0, -37, 8.0, 2.9],
+            [-46, -4, 8.4, 3.3], [46, -3, 8.2, 0.5], [0, 34, 8.5, 4.2],
+        ];
+        for (let i = 0; i < orbs.length; i++) {
+            const [bx0, by0, br, ph] = orbs[i];
+            const drift = isThumb ? 0 : Math.sin(t * 0.85 + ph) * 2.2;
+            const rise = isThumb ? 0 : (((t * 2.2 + ph * 4) % 12) - 6) * 0.42;
+            const bx = bx0 + drift;
+            const by = by0 - rise;
+            const breathe = 0.48 + 0.52 * Math.sin(t * 2.1 + ph * 1.7);
+            const col = i % 3 === 0 ? '#FFFBEB' : (i % 2 === 0 ? primaryHex : warmHex);
+            if (typeof ctx.createRadialGradient === 'function') {
+                const g = ctx.createRadialGradient(bx, by, 0, bx, by, br);
+                g.addColorStop(0, _rgba('#FFFDF0', 0.28 * breathe));
+                g.addColorStop(0.50, _rgba(col, 0.18 * breathe));
+                g.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(bx, by, br, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.fillStyle = _rgba(col, 0.18 * breathe);
+                ctx.beginPath();
+                ctx.arc(bx, by, br * 0.6, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        // Delicate rising candlelight golden motes
+        for (let k = 0; k < 16; k++) {
+            const p = isThumb ? ((k * 0.19) % 1) : ((t * 0.34 + k * 0.17) % 1);
+            const sx = ((k * 21.3) % 94) - 47 + Math.sin(t * 1.5 + k) * 2.0;
+            const sy = 38 - p * 78;
+            const a = Math.sin(p * Math.PI) * 0.72;
+            ctx.fillStyle = _rgba(k % 2 === 0 ? '#FFFBEB' : warmHex, a);
+            ctx.beginPath();
+            ctx.arc(sx, sy, 0.55 + (k % 3) * 0.28, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function _drawFestiveLanternGlow(ctx, t, redHex, goldHex, isThumb) {
+        // Softly backlit glowing red-gold festival lanterns flanking far upper corners (natural warm lens aura)
+        const lanterns = [
+            { x: -41.5, y: -27.5, scale: 0.92, ph: 0.3 },
+            { x: 41.5, y: -26.5, scale: 0.88, ph: 2.1 },
+        ];
+        ctx.save();
+        for (const lt of lanterns) {
+            const sway = isThumb ? 0 : Math.sin(t * 1.6 + lt.ph) * 0.075;
+            const pulse = 0.86 + 0.14 * Math.sin(t * 3.4 + lt.ph);
+            ctx.save();
+            ctx.translate(lt.x, lt.y - 8);
+            ctx.rotate(sway);
+            ctx.scale(lt.scale, lt.scale);
+
+            // Soft additive warm atmospheric crimson-amber lens halo
+            ctx.save();
+            try { ctx.globalCompositeOperation = 'screen'; } catch (_) {}
+            if (typeof ctx.createRadialGradient === 'function') {
+                const halo = ctx.createRadialGradient(0, 8, 1, 0, 8, 22);
+                halo.addColorStop(0, _rgba('#FEF08A', 0.62 * pulse));
+                halo.addColorStop(0.38, _rgba(redHex, 0.38 * pulse));
+                halo.addColorStop(0.75, _rgba('#F97316', 0.12 * pulse));
+                halo.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = halo;
+                ctx.beginPath();
+                ctx.arc(0, 8, 22, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // Hanging gold cord
+            ctx.strokeStyle = _rgba(goldHex, 0.72);
+            ctx.lineWidth = 0.75;
+            ctx.beginPath();
+            ctx.moveTo(0, -8);
+            ctx.lineTo(0, 1.8);
+            ctx.stroke();
+
+            // Backlit silk red lantern body with glowing candle core
+            if (typeof ctx.createRadialGradient === 'function') {
+                const bodyGrad = ctx.createRadialGradient(0, 8.2, 0.5, 0, 8, 7.6);
+                bodyGrad.addColorStop(0, '#FFFBEB');
+                bodyGrad.addColorStop(0.35, '#FDBA74');
+                bodyGrad.addColorStop(0.68, _mixHex(redHex, '#DC2626', 0.35));
+                bodyGrad.addColorStop(1, _shadeHex(redHex, 0.52));
+                ctx.fillStyle = bodyGrad;
+            } else {
+                ctx.fillStyle = redHex;
+            }
+            ctx.beginPath();
+            if (typeof ctx.ellipse === 'function') ctx.ellipse(0, 8, 6.6, 5.7, 0, 0, Math.PI * 2);
+            else ctx.arc(0, 8, 6.0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Subtle silk ribs & top/bottom brass caps
+            ctx.strokeStyle = _rgba(goldHex, 0.42);
+            ctx.lineWidth = 0.45;
+            if (typeof ctx.ellipse === 'function') {
+                ctx.beginPath(); ctx.ellipse(0, 8, 3.0, 5.5, 0, 0, Math.PI * 2); ctx.stroke();
+            }
+            ctx.fillStyle = _rgba(goldHex, 0.92);
+            ctx.fillRect(-3.0, 1.7, 6.0, 1.3);
+            ctx.fillRect(-2.7, 13.0, 5.4, 1.2);
+
+            // Delicate glowing silk tassel
+            ctx.strokeStyle = _rgba(goldHex, 0.80);
+            ctx.lineWidth = 0.72;
+            ctx.beginPath();
+            ctx.moveTo(0, 14.2);
+            ctx.quadraticCurveTo(sway * 10, 18.0, sway * 16, 21.6);
+            ctx.stroke();
+            ctx.strokeStyle = _rgba(redHex, 0.76);
+            ctx.lineWidth = 0.58;
+            ctx.beginPath();
+            ctx.moveTo(-0.9, 15.2); ctx.lineTo(-1.5 + sway * 12, 20.6);
+            ctx.moveTo(0.9, 15.2); ctx.lineTo(1.5 + sway * 12, 20.6);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+        ctx.restore();
+    }
+
+    function _drawFireworkSceneBackdrop(ctx, spec, glowHex, tailHex, t, isThumb, isIntroSpread) {
+        const scene = spec && spec.fireworkScene;
+        if (!scene) return;
+        const fw1 = spec.fwPrimary || glowHex || '#FDE8B0';
+        const fw2 = spec.fwSecondary || tailHex || '#8CD3FF';
+        const fw3 = spec.fwTertiary || '#FFB8CE';
+
+        ctx.save();
+        if (isIntroSpread && !isThumb) {
+            // Wide natural sky canopy spread in opener mode (matching full-sky Reel atmosphere)
+            ctx.scale(1.32, 1.24);
+        } else if (!isThumb) {
+            ctx.scale(1.16, 1.12);
+        }
+
+        // Organic wave pacing: staggered bursts so the sky always carries lush, natural, non-empty celebration!
+        const cyc = (offset, speed = 0.30, thumbP = null) => {
+            if (isThumb) return thumbP !== null ? thumbP : offset;
+            return (t * speed + offset) % 1.0;
+        };
+
+        if (scene === 'fb_real_sky') {
+            // Faithful optical recreation of Facebook Reel 1038144898816165:
+            // Huge sweeping pale champagne-silver willow canopy arching overhead + left lush rose-white chrysanthemum
+            // + right ice-blue starburst + high-corner warm exposure flash + vertical falling ember streaks!
+            _drawFallingEmberRain(ctx, t, '#FDE8B0', '#B8E2FF', isThumb, 28, 60);
+            _drawPhotoFirework3D(ctx, 2, -26, 56, cyc(0.18, 0.25, 0.42), {
+                archetype: 'brocade_willow', coreHex: '#FFFFFF', midHex: fw1, tipHex: '#C7B8A0', raysCount: 92, seed: 7, opacity: 0.94,
+            });
+            _drawPhotoFirework3D(ctx, -40, -6, 38, cyc(0.46, 0.29, 0.38), {
+                archetype: 'chrysanthemum', coreHex: '#FFFFFF', midHex: fw3, tipHex: '#E07A9A', raysCount: 82, seed: 13, opacity: 0.94,
+            });
+            _drawPhotoFirework3D(ctx, 41, -14, 34, cyc(0.76, 0.29, 0.35), {
+                archetype: 'chrysanthemum', coreHex: '#FFFFFF', midHex: fw2, tipHex: '#60A5FA', raysCount: 78, seed: 19, opacity: 0.92,
+            });
+            _drawPhotoFirework3D(ctx, 37, -34, 24, cyc(0.32, 0.34, 0.24), {
+                archetype: 'soft_flash', coreHex: '#FFFDF5', midHex: '#FDE6B0', tipHex: '#F59E0B', raysCount: 82, seed: 23, opacity: 0.88,
+            });
+        } else if (scene === 'willow_gold') {
+            _drawFallingEmberRain(ctx, t, fw1, '#FFFDF5', isThumb, 24, 58);
+            _drawPhotoFirework3D(ctx, -4, -26, 58, cyc(0.22, 0.25, 0.44), {
+                archetype: 'brocade_willow', coreHex: '#FFFDF5', midHex: fw1, tipHex: fw2, raysCount: 94, seed: 3, opacity: 0.96,
+            });
+            _drawPhotoFirework3D(ctx, 40, -12, 38, cyc(0.56, 0.28, 0.38), {
+                archetype: 'brocade_willow', coreHex: '#FFFFFF', midHex: '#FEF3C7', tipHex: fw1, raysCount: 76, seed: 11, opacity: 0.90,
+            });
+            _drawPhotoFirework3D(ctx, -39, -18, 28, cyc(0.84, 0.31, 0.26), {
+                archetype: 'soft_flash', coreHex: '#FFFBEB', midHex: fw1, tipHex: fw2, raysCount: 78, seed: 17, opacity: 0.86,
+            });
+        } else if (scene === 'peony_crimson') {
+            _drawFallingEmberRain(ctx, t, fw2, '#FFE4E6', isThumb, 22, 58);
+            _drawPhotoFirework3D(ctx, -38, -12, 42, cyc(0.24, 0.28, 0.40), {
+                archetype: 'chrysanthemum', coreHex: '#FFFDF8', midHex: '#FF9EB5', tipHex: fw1, raysCount: 86, seed: 5, opacity: 0.95,
+            });
+            _drawPhotoFirework3D(ctx, 8, -28, 54, cyc(0.52, 0.26, 0.45), {
+                archetype: 'brocade_willow', coreHex: '#FFFBEB', midHex: fw2, tipHex: '#E09040', raysCount: 88, seed: 9, opacity: 0.92,
+            });
+            _drawPhotoFirework3D(ctx, 41, -16, 30, cyc(0.80, 0.31, 0.28), {
+                archetype: 'soft_flash', coreHex: '#FFFFFF', midHex: fw2, tipHex: fw1, raysCount: 76, seed: 15, opacity: 0.88,
+            });
+        } else if (scene === 'rocket_salvo') {
+            _drawFallingEmberRain(ctx, t, '#FDE8B0', '#D8EEFF', isThumb, 22, 58);
+            _drawRocketLaunchTrail(ctx, -38, 36, -34, -18, cyc(0.32, 0.32, 0.56), fw1, '#F59E0B', 2);
+            _drawRocketLaunchTrail(ctx, 38, 36, 36, -15, cyc(0.66, 0.32, 0.62), fw2, '#FDE6B0', 3);
+            _drawPhotoFirework3D(ctx, 2, -28, 48, cyc(0.08, 0.27, 0.44), {
+                archetype: 'brocade_willow', coreHex: '#FFFDF5', midHex: fw1, tipHex: fw2, raysCount: 82, seed: 4, opacity: 0.88,
+            });
+        } else if (scene === 'candle_bokeh') {
+            _drawCandleBokehBackdrop(ctx, t, fw1, fw2, isThumb);
+            _drawFallingEmberRain(ctx, t, fw1, '#FFFBEB', isThumb, 22, 56);
+            _drawPhotoFirework3D(ctx, -34, -18, 42, cyc(0.24, 0.26, 0.44), {
+                archetype: 'brocade_willow', coreHex: '#FFFDF5', midHex: fw1, tipHex: fw2, raysCount: 82, seed: 21, opacity: 0.92,
+            });
+            _drawPhotoFirework3D(ctx, 34, -22, 34, cyc(0.60, 0.28, 0.34), {
+                archetype: 'soft_flash', coreHex: '#FFFBEB', midHex: fw2, tipHex: fw1, raysCount: 80, seed: 27, opacity: 0.88,
+            });
+            _drawPhotoFirework3D(ctx, 4, -30, 46, cyc(0.84, 0.25, 0.48), {
+                archetype: 'brocade_willow', coreHex: '#FFFFFF', midHex: '#FEF3C7', tipHex: fw1, raysCount: 74, seed: 29, opacity: 0.82,
+            });
+        } else if (scene === 'aurora_crackle') {
+            _drawFallingEmberRain(ctx, t, '#BAE6FD', '#FBCFE8', isThumb, 28, 58);
+            _drawPhotoFirework3D(ctx, -36, -16, 42, cyc(0.18, 0.28, 0.40), {
+                archetype: 'chrysanthemum', coreHex: '#FFFFFF', midHex: fw1, tipHex: '#3B82F6', raysCount: 84, seed: 31, opacity: 0.94,
+            });
+            _drawPhotoFirework3D(ctx, 38, -14, 38, cyc(0.52, 0.28, 0.42), {
+                archetype: 'chrysanthemum', coreHex: '#FFFFFF', midHex: fw2, tipHex: '#C084FC', raysCount: 80, seed: 35, opacity: 0.92,
+            });
+            _drawPhotoFirework3D(ctx, 0, -29, 50, cyc(0.82, 0.25, 0.46), {
+                archetype: 'brocade_willow', coreHex: '#FFFFFF', midHex: '#E0F2FE', tipHex: fw1, raysCount: 80, seed: 39, opacity: 0.86,
+            });
+        } else if (scene === 'lantern_gala') {
+            _drawCandleBokehBackdrop(ctx, t, '#FDE6A8', fw1, isThumb);
+            _drawFallingEmberRain(ctx, t, '#FDE8B0', '#FCA5A5', isThumb, 22, 56);
+            _drawPhotoFirework3D(ctx, -8, -28, 52, cyc(0.22, 0.26, 0.42), {
+                archetype: 'brocade_willow', coreHex: '#FFFBEB', midHex: '#FDE6A8', tipHex: '#E07030', raysCount: 86, seed: 41, opacity: 0.94,
+            });
+            _drawPhotoFirework3D(ctx, 26, -18, 36, cyc(0.58, 0.29, 0.36), {
+                archetype: 'chrysanthemum', coreHex: '#FFFDF5', midHex: '#FDE047', tipHex: fw1, raysCount: 74, seed: 45, opacity: 0.90,
+            });
+            _drawPhotoFirework3D(ctx, -28, -16, 28, cyc(0.84, 0.31, 0.28), {
+                archetype: 'soft_flash', coreHex: '#FFFBEB', midHex: '#FDE047', tipHex: fw1, raysCount: 72, seed: 47, opacity: 0.84,
+            });
+            _drawFestiveLanternGlow(ctx, t, fw1, '#FDE047', isThumb);
+        } else if (scene === 'waterfall_spark') {
+            // Heavy photographic falling vertical spark rain (`shot_8` signature!) + lush dual overhead willows
+            _drawFallingEmberRain(ctx, t, fw1, fw2, isThumb, 46, 60);
+            _drawPhotoFirework3D(ctx, -30, -24, 48, cyc(0.18, 0.25, 0.46), {
+                archetype: 'brocade_willow', coreHex: '#FFFFFF', midHex: fw1, tipHex: '#7CB8FF', raysCount: 86, seed: 51, opacity: 0.94,
+            });
+            _drawPhotoFirework3D(ctx, 32, -22, 44, cyc(0.54, 0.27, 0.40), {
+                archetype: 'brocade_willow', coreHex: '#FFFDF5', midHex: fw2, tipHex: '#D99B4E', raysCount: 82, seed: 55, opacity: 0.92,
+            });
+        } else if (scene === 'ring_salvo') {
+            _drawFallingEmberRain(ctx, t, fw1, fw2, isThumb, 24, 58);
+            _drawPhotoFirework3D(ctx, -36, -16, 40, cyc(0.22, 0.28, 0.40), {
+                archetype: 'chrysanthemum', coreHex: '#FFFFFF', midHex: fw1, tipHex: fw2, raysCount: 82, seed: 61, opacity: 0.94,
+            });
+            _drawPhotoFirework3D(ctx, 36, -18, 38, cyc(0.54, 0.28, 0.42), {
+                archetype: 'chrysanthemum', coreHex: '#FFFFFF', midHex: fw2, tipHex: fw1, raysCount: 78, seed: 65, opacity: 0.92,
+            });
+            _drawPhotoFirework3D(ctx, 2, -29, 46, cyc(0.82, 0.26, 0.30), {
+                archetype: 'soft_flash', coreHex: '#FFFDF5', midHex: fw2, tipHex: fw1, raysCount: 80, seed: 69, opacity: 0.88,
+            });
+        }
+
         ctx.restore();
     }
 
@@ -1480,6 +2531,25 @@
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
 
+        // Editorial sky typography mode (clean real-camera shadow + subtle luminous glow, matching FB Reel 1038144898816165)
+        if (engine === 'editorial_sky_glow') {
+            ctx.shadowColor = 'rgba(4, 10, 24, 0.72)';
+            ctx.shadowBlur = 4.5;
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = 1.0;
+            ctx.strokeStyle = 'rgba(6, 12, 28, 0.58)';
+            ctx.lineWidth = Math.max(1.1, fPx * 0.052);
+            if (hasStroke) ctx.strokeText(text, 0, 0);
+
+            ctx.shadowColor = _rgba(colorHex, 0.48);
+            ctx.shadowBlur = 7 * pulse;
+            ctx.shadowOffsetY = 0;
+            ctx.fillStyle = colorHex;
+            if (hasFill) ctx.fillText(text, 0, 0);
+            ctx.restore();
+            return fPx;
+        }
+
         if (engine === 'cyber_dual') {
             // Chromatic split dual-tube shadow offset
             const off = Math.max(1.1, fPx * 0.055);
@@ -1728,7 +2798,7 @@
 
         if (isThumb) {
             ctx.save();
-            ctx.fillStyle = 'rgba(7, 10, 22, 0.90)';
+            ctx.fillStyle = spec.fireworkScene ? 'rgba(9, 17, 36, 0.94)' : 'rgba(7, 10, 22, 0.90)';
             ctx.strokeStyle = _rgba(glowHex, 0.56);
             ctx.lineWidth = 2.0;
             ctx.beginPath();
@@ -1739,8 +2809,27 @@
             ctx.restore();
         }
 
-        // Frame & ambient motif
+        // Frame, festive firework sky atmosphere & ambient motif
         const inStage2 = !stages.dualStage || isThumb || u >= 0.44;
+        if (spec.fireworkScene && opts.particles !== false) {
+            ctx.save();
+            if (isThumb && typeof ctx.clip === 'function') {
+                ctx.beginPath();
+                if (typeof ctx.roundRect === 'function') ctx.roundRect(-46, -39, 92, 78, 13);
+                else ctx.rect(-46, -39, 92, 78);
+                ctx.clip();
+            }
+            _drawFireworkSceneBackdrop(
+                ctx,
+                spec,
+                inStage2 ? glowHex : s1Glow,
+                inStage2 ? tailHex : s1TailGlow,
+                timeVal,
+                isThumb,
+                Boolean(opts.introFireworkSpread)
+            );
+            ctx.restore();
+        }
         _drawDecorativeNeonFrame(ctx, engine, inStage2 ? glowHex : s1Glow, inStage2 ? tailHex : s1TailGlow, timeVal, isThumb, spec.accentMotif);
 
         const topOffset = spec.accentMotif && spec.accentMotif !== 'none' ? 3.5 : 0;
@@ -1914,48 +3003,108 @@
                 }
 
                 if (opts.particles !== false && burstP > 0 && burstP < 1) {
-                    _drawFireworkBurst(ctx, 0, 2 + topOffset, 38, burstP, tailHex, '#FEF08A');
+                    if (spec.fireworkScene) {
+                        _drawPhotoFirework3D(ctx, 0, -2 + topOffset, 38, burstP, {
+                            archetype: 'soft_flash',
+                            coreHex: '#FFFDF5',
+                            midHex: spec.fwPrimary || tailHex,
+                            tipHex: spec.fwSecondary || glowHex,
+                            raysCount: 72,
+                            seed: 88,
+                            opacity: 0.92,
+                        });
+                    } else {
+                        _drawFireworkBurst(ctx, 0, 2 + topOffset, 38, burstP, tailHex, '#FEF08A');
+                    }
                 }
             }
         } else {
             // Single-stage illuminated neon sign (Hello 2027 / New Year 2027 / Welcome 2027 / Blessed 2027)
             _drawTopMotif(ctx, spec.accentMotif, motifAnchorY, glowHex, tailHex, timeVal, true, isThumb);
+            const useWordReveal = Boolean(spec.fireworkScene || transMode === 'word_reveal') && !isThumb && !(opts.pausedPreview && timeVal <= 0.005);
             const shiftP = u < 0.34 ? 0 : Math.min(1, (u - 0.34) / 0.18);
             const activeTailCol = glowHex.toUpperCase() === tailHex.toUpperCase()
                 ? _mixHex(glowHex, '#FEF08A', Math.sin(shiftP * Math.PI) * 0.55)
-                : _mixHex(glowHex, tailHex, isThumb ? 1 : shiftP);
-            const popBounce = (!isThumb && u >= 0.36 && u <= 0.58)
-                ? (1 + 0.075 * Math.sin(((u - 0.36) / 0.22) * Math.PI))
-                : 1;
+                : _mixHex(glowHex, tailHex, (isThumb || useWordReveal) ? 1 : shiftP);
 
-            const leadY = stages.s2Lead ? (-12 + topOffset) : (2 + topOffset);
-            const tailY = stages.s2Lead ? (15 + topOffset) : (2 + topOffset);
+            // Silky word-by-word neon appearance synced to fireworks blooms (Lead ignites -> Hero 2027 pops in!)
+            let leadAlpha = 1, leadDy = 0, leadScale = 1;
+            let tailAlpha = 1, tailDy = 0, tailScale = 1;
+            if (useWordReveal) {
+                const loopFade = u > 0.92 ? Math.max(0, 1 - (u - 0.92) / 0.08) : 1;
+                const pLead = Math.max(0, Math.min(1, u / 0.14));
+                leadAlpha = pLead * loopFade;
+                leadDy = (1 - _easeInOutCubic(pLead)) * 9;
+                leadScale = 0.88 + 0.12 * _easeOutBack(pLead);
 
-            if (stages.s2Lead) {
-                const leadMaxPx = stages.s2Lead.length >= 12 ? 18.5 : (stages.s2Lead.length >= 8 ? 21 : 25);
-                _drawStyledNeonLine(ctx, stages.s2Lead, 0, leadY, leadMaxPx, leadSafeW, {
+                const pTail = Math.max(0, Math.min(1, (u - 0.12) / 0.18));
+                tailAlpha = pTail * loopFade;
+                tailDy = (1 - _easeOutBack(pTail)) * 12;
+                tailScale = 0.78 + 0.22 * _easeOutBack(pTail);
+            } else {
+                const popBounce = (!isThumb && u >= 0.36 && u <= 0.58)
+                    ? (1 + 0.075 * Math.sin(((u - 0.36) / 0.22) * Math.PI))
+                    : 1;
+                tailScale = popBounce;
+            }
+
+            const isEditorialSky = engine === 'editorial_sky_glow';
+            const leadY = stages.s2Lead ? (isEditorialSky ? -12 : (-12 + topOffset)) : (2 + topOffset);
+            const tailY = stages.s2Lead ? (isEditorialSky ? 8 : (15 + topOffset)) : (2 + topOffset);
+
+            if (stages.s2Lead && leadAlpha > 0.02) {
+                const leadMaxPx = isEditorialSky
+                    ? 17.5
+                    : (stages.s2Lead.length >= 12 ? 17.0 : (stages.s2Lead.length >= 8 ? 21 : 25));
+                _drawStyledNeonLine(ctx, stages.s2Lead, 0, leadY + leadDy, leadMaxPx, leadSafeW, {
                     engine, colorHex: glowHex, secondHex: tailHex, bulbHex,
-                    fontFamily: spec.leadFont, isLead: true, alpha: 1, t: timeVal, seedOff: 0, isThumb,
+                    fontFamily: spec.leadFont, isLead: true, scaleX: leadScale, scaleY: leadScale,
+                    alpha: leadAlpha, t: timeVal, seedOff: 0, isThumb,
                 });
             }
-            const tailMaxPx = stages.s2Tail.length >= 10 ? 20.5 : (stages.s2Lead ? 33 : 42);
-            _drawStyledNeonLine(ctx, stages.s2Tail, 0, tailY, tailMaxPx, tailSafeW, {
-                engine, colorHex: activeTailCol, secondHex: glowHex, bulbHex,
-                fontFamily: spec.font, isLead: false, scaleX: popBounce, scaleY: popBounce,
-                alpha: 1, t: timeVal, seedOff: 14, isThumb,
-            });
+            if (tailAlpha > 0.02) {
+                const tailMaxPx = isEditorialSky
+                    ? 26.5
+                    : (stages.s2Tail.length >= 10 ? 20.5 : (stages.s2Lead ? 33 : 42));
+                const tailWLimit = isEditorialSky ? 94 : tailSafeW;
+                _drawStyledNeonLine(ctx, stages.s2Tail, 0, tailY + tailDy, tailMaxPx, tailWLimit, {
+                    engine, colorHex: activeTailCol, secondHex: glowHex, bulbHex,
+                    fontFamily: spec.font, isLead: false, scaleX: tailScale, scaleY: tailScale,
+                    alpha: tailAlpha, t: timeVal, seedOff: 14, isThumb,
+                });
+            }
 
-            const burstP = isThumb ? 0.36 : ((u >= 0.38 && u < 0.88) ? (u - 0.38) / 0.50 : 0);
-            if (opts.particles !== false && burstP > 0 && burstP < 1) {
+            // Optional delicate editorial 3rd subtitle whisper (e.g. "New Chapter Begins")
+            if (spec.subCaption && tailAlpha > 0.05) {
+                ctx.save();
+                ctx.globalAlpha *= tailAlpha * 0.94;
+                ctx.font = '600 5.4px "Montserrat", "Segoe UI", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.shadowColor = 'rgba(4, 10, 24, 0.88)';
+                ctx.shadowBlur = 4;
+                ctx.shadowOffsetY = 0.8;
+                ctx.fillStyle = '#FFFFFF';
+                const spaced = String(spec.subCaption).split('').join('\u200A');
+                if (typeof ctx.fillText === 'function') ctx.fillText(spaced, 0, tailY + 13.5 + tailDy * 0.5);
+                ctx.restore();
+            }
+
+            const burstP = isThumb ? 0.36 : (useWordReveal
+                ? ((u >= 0.15 && u < 0.65) ? (u - 0.15) / 0.50 : 0)
+                : ((u >= 0.38 && u < 0.88) ? (u - 0.38) / 0.50 : 0));
+            if (opts.particles !== false && !spec.fireworkScene && burstP > 0 && burstP < 1) {
                 _drawFireworkBurst(ctx, 0, tailY, 31, burstP, activeTailCol, '#FEF08A');
             }
         }
 
-        // Subtle twinkling optical 4-point corner star glints
-        const glintMul = isThumb ? 0.72 : 1.0;
-        for (const [sx, sy, ph] of [[-36, -26, 0.4], [37, -24, 2.3], [34, 26, 4.1], [-34, 24, 5.4]]) {
-            const sr = (2.2 + 1.8 * Math.sin(timeVal * 4.6 + ph)) * glintMul;
-            _drawStarGlint(ctx, sx, sy, sr, '#FFFBEB', 0.65 + 0.3 * Math.sin(timeVal * 4.6 + ph), timeVal * 0.25);
+        // Subtle twinkling optical 4-point corner star glints (skip on photographic sky fireworks so they stay 100% camera-real!)
+        if (!spec.fireworkScene) {
+            const glintMul = isThumb ? 0.72 : 1.0;
+            for (const [sx, sy, ph] of [[-36, -26, 0.4], [37, -24, 2.3], [34, 26, 4.1], [-34, 24, 5.4]]) {
+                const sr = (2.2 + 1.8 * Math.sin(timeVal * 4.6 + ph)) * glintMul;
+                _drawStarGlint(ctx, sx, sy, sr, '#FFFBEB', 0.65 + 0.3 * Math.sin(timeVal * 4.6 + ph), timeVal * 0.25);
+            }
         }
 
         ctx.restore();
@@ -1993,6 +3142,7 @@
                 : ((ov.intro_color2 && ov.intro_color2.startsWith('#')) ? ov.intro_color2 : spec.tailGlow),
             particles: ov.intro_tail_particles !== false,
             pausedPreview: Boolean(isSnapshotPausedAtZero),
+            introFireworkSpread: Boolean(spec.fireworkScene),
         };
         // Honor user-edited intro phrase only when modified from the preset's default
         const rawLead = String(ov.intro_phrase_lead || '').trim();
@@ -2016,6 +3166,7 @@
 
     return {
         NEON_2027_WORD_SPECS,
+        NEON_2027_FIREWORK_SPECS,
         NEON_2027_WORD_MAP,
         NEON_2027_INTRO_PRESET_SPECS,
         NEON_2027_QUICK_PHRASES,

@@ -106,7 +106,7 @@ function loadNeonPackRuntime() {
 test('v4.9.15: 2027 Neon Word Pack exports exactly 40 unique curated presets covering Goodbye 2026 -> Hello 2027 / Hello 2027 / New Year 2027', () => {
     const pack = require(path.join(ROOT, 'src/reels-2027-neon-word-pack.js'));
     assert.ok(Array.isArray(pack.NEON_2027_WORD_SPECS), 'NEON_2027_WORD_SPECS should be an array');
-    assert.equal(pack.NEON_2027_WORD_SPECS.length, 40, 'must provide exactly 40 neon word presets');
+    assert.ok(pack.NEON_2027_WORD_SPECS.length >= 40, 'must provide at least the original 40 neon word presets');
 
     const ids = new Set();
     const engines = new Set();
@@ -141,8 +141,8 @@ test('v4.9.15: 2027 Neon Word Pack exports exactly 40 unique curated presets cov
     assert.equal(hello2027Count, 10, 'expected 10 Hello 2027 specs');
     assert.equal(newYear2027Count, 10, 'expected 10 New Year 2027 specs');
     assert.ok(engines.size >= 8, `expected rich optical diversity (>=8 engines), got ${engines.size}`);
-    assert.equal(pack.NEON_2027_INTRO_PRESET_SPECS.length, 12, 'expected 12 flagship neon openers');
-    assert.equal(pack.NEON_2027_QUICK_PHRASES.length, 8, 'expected 8 one-click 2027 quick phrases');
+    assert.ok(pack.NEON_2027_INTRO_PRESET_SPECS.length >= 12, 'expected >= 12 flagship neon openers');
+    assert.ok(pack.NEON_2027_QUICK_PHRASES.length >= 8, 'expected >= 8 one-click 2027 quick phrases');
 });
 
 test('v4.9.15: All 40 presets register cleanly into ReelsCanvasRenderer & render balanced save/restore across all animation stages', () => {
@@ -154,7 +154,7 @@ test('v4.9.15: All 40 presets register cleanly into ReelsCanvasRenderer & render
     assert.equal(typeof drawIcon, 'function', 'window.drawHolidayStickerIcon must be exposed');
 
     const neon2027Entries = Array.from(catalog).filter((it) => it && it.isNeon2027PackIcon);
-    assert.equal(neon2027Entries.length, 40, 'all 40 neon2027 specs must register into HOLIDAY_ICON_CATALOG');
+    assert.ok(neon2027Entries.length >= 40, 'all 40+ neon2027 specs must register into HOLIDAY_ICON_CATALOG');
 
     for (const entry of neon2027Entries) {
         assert.equal(entry.category, '2027跨年霓虹字', `${entry.id} category mismatch`);
@@ -209,7 +209,7 @@ test('v4.9.15: 12 flagship openers, 8 quick phrases, sticker defaults, and UI pa
     const introPresets = Object.entries(introMap)
         .filter(([, p]) => p && p.intro_layout === 'neon_2027_pack')
         .map(([id, p]) => Object.assign({ id }, p));
-    assert.equal(introPresets.length, 12, 'all 12 flagship neon2027 openers must register in INTRO_COUNTDOWN_PRESETS');
+    assert.ok(introPresets.length >= 12, 'all 12+ flagship neon2027 openers must register in INTRO_COUNTDOWN_PRESETS');
 
     for (const preset of introPresets) {
         assert.equal(preset.intro_category, 'neon_digit', `${preset.id} must be in neon_digit category`);

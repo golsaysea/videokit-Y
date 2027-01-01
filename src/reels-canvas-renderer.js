@@ -1274,6 +1274,7 @@ function _registerNeon2027WordExtension(packMod) {
             alsoInNye2027: true,
             alsoInLux: true,
             isNeon2027PackIcon: true,
+            isFireworkNeon2027: Boolean(sItem.fireworkScene),
             isNeonWordIcon: true,
             dualStage: Boolean(sItem.dualStage),
             defaultLead: defaultLeadVal,
