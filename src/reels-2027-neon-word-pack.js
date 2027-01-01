@@ -28,6 +28,7 @@
     if (typeof root !== 'undefined' && root) {
         root.NEON_2027_WORD_SPECS = api.NEON_2027_WORD_SPECS;
         root.NEON_2027_FIREWORK_SPECS = api.NEON_2027_FIREWORK_SPECS;
+        root.NEON_2027_JAN_DIAMOND_SPECS = api.NEON_2027_JAN_DIAMOND_SPECS;
         root.NEON_2027_WORD_MAP = api.NEON_2027_WORD_MAP;
         root.NEON_2027_INTRO_PRESET_SPECS = api.NEON_2027_INTRO_PRESET_SPECS;
         root.NEON_2027_QUICK_PHRASES = api.NEON_2027_QUICK_PHRASES;
@@ -1294,10 +1295,626 @@
 
     NEON_2027_WORD_SPECS.push(...NEON_2027_FIREWORK_SPECS);
 
+    // ── Group F (v4.9.17): 24 款「2027一月三行排版 + 碎钻星芒字体 + 极简美式倒计时（时代广场/美国农场/红雀鸟）」──
+    const NEON_2027_JAN_DIAMOND_SPECS = [
+        // 1) Hello January 2027 三行高定迎新出字系列（8 款，#61–#68）
+        {
+            id: 'neon2027_61_jan_hello_january_gold',
+            emoji: '✨',
+            label: '一月迎新三行 · Hello JANUARY 2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'editorial_jan',
+            fireworkScene: 'fb_real_sky',
+            fwPrimary: '#FDE8B0',
+            fwSecondary: '#8CD3FF',
+            fwTertiary: '#FFB8CE',
+            engine: 'editorial_sky_glow',
+            transMode: 'jan_shimmer_dissolve',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'Hello',
+            tail: 'JANUARY 2027',
+            subCaption: 'New Chapter Begins',
+            glow: '#FFFFFF',
+            tailGlow: '#FFEE22',
+            bulb: '#FFFBEB',
+            leadFont: 'Dancing Script',
+            font: 'Playfair Display',
+            keywords: 'hello january 2027 new chapter begins 一月 迎新 三行排版 手写出字 烟花',
+        },
+        {
+            id: 'neon2027_62_jan_welcome_january_rose',
+            emoji: '🌸',
+            label: '玫瑰香槟一月 · Welcome JANUARY 2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'editorial_jan',
+            fireworkScene: 'peony_crimson',
+            fwPrimary: '#F9A8D4',
+            fwSecondary: '#FDE6B0',
+            engine: 'editorial_sky_glow',
+            transMode: 'jan_editorial_wipe',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'Welcome',
+            tail: 'JANUARY 2027',
+            subCaption: 'Fresh Start · New Blessings',
+            glow: '#FFF5F7',
+            tailGlow: '#FBCFE8',
+            bulb: '#FFF1F2',
+            leadFont: 'Dancing Script',
+            font: 'Playfair Display',
+            keywords: 'welcome january 2027 fresh start new blessings 玫瑰香槟 一月 迎新 烟花',
+        },
+        {
+            id: 'neon2027_63_jan_hello_january_ice',
+            emoji: '❄️',
+            label: '冰钻银白一月 · Hello JANUARY 2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'editorial_jan',
+            fireworkScene: 'waterfall_spark',
+            fwPrimary: '#E0F2FE',
+            fwSecondary: '#BAE6FD',
+            engine: 'editorial_sky_glow',
+            transMode: 'jan_shimmer_dissolve',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'Hello',
+            tail: 'JANUARY 2027',
+            subCaption: 'Peace, Joy & Grace',
+            glow: '#FFFFFF',
+            tailGlow: '#BAE6FD',
+            bulb: '#FFFFFF',
+            leadFont: 'Dancing Script',
+            font: 'Cinzel',
+            keywords: 'hello january 2027 peace joy grace 冰钻 银白 一月 迎新 烟花',
+        },
+        {
+            id: 'neon2027_64_jan_blessed_january_faith',
+            emoji: '🕯️',
+            label: '蒙福一月祷告 · Blessed JANUARY 2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'editorial_jan',
+            fireworkScene: 'candle_bokeh',
+            fwPrimary: '#FDE68A',
+            fwSecondary: '#F59E0B',
+            engine: 'editorial_sky_glow',
+            transMode: 'jan_editorial_wipe',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'Blessed',
+            tail: 'JANUARY 2027',
+            subCaption: 'New Mercies Every Morning',
+            glow: '#FFFDF5',
+            tailGlow: '#FDE047',
+            bulb: '#FFFBEB',
+            leadFont: 'Dancing Script',
+            font: 'Playfair Display',
+            keywords: 'blessed january 2027 new mercies every morning 蒙福 一月 烛光 祷告 烟花',
+        },
+        {
+            id: 'neon2027_65_jan_dear_january_dawn',
+            emoji: '🌅',
+            label: '晨光序章一月 · Dear JANUARY 2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'editorial_jan',
+            fireworkScene: 'willow_gold',
+            fwPrimary: '#FEF08A',
+            fwSecondary: '#FBBF24',
+            engine: 'editorial_sky_glow',
+            transMode: 'jan_editorial_wipe',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'Dear',
+            tail: 'JANUARY 2027',
+            subCaption: 'May Every Dream Come True',
+            glow: '#FFFBEB',
+            tailGlow: '#FDE68A',
+            bulb: '#FFFBEB',
+            leadFont: 'Dancing Script',
+            font: 'Cinzel',
+            keywords: 'dear january 2027 dreams come true 晨光 序章 一月 迎新 垂柳烟花',
+        },
+        {
+            id: 'neon2027_66_jan_welcome_2027_chapter',
+            emoji: '📖',
+            label: '新年新篇章 · Welcome 2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'editorial_jan',
+            fireworkScene: 'fb_real_sky',
+            fwPrimary: '#FDE8B0',
+            fwSecondary: '#93C5FD',
+            fwTertiary: '#FBCFE8',
+            engine: 'editorial_sky_glow',
+            transMode: 'jan_shimmer_dissolve',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'Welcome',
+            tail: '2027',
+            subCaption: 'A Brand New Chapter Begins',
+            glow: '#FFFFFF',
+            tailGlow: '#FFEE33',
+            bulb: '#FFFBEB',
+            leadFont: 'Dancing Script',
+            font: 'Playfair Display',
+            keywords: 'welcome 2027 brand new chapter begins 新篇章 迎新 三行 烟花',
+        },
+        {
+            id: 'neon2027_67_jan_hello_2027_grace',
+            emoji: '🕊️',
+            label: '恩典迎新三行 · Hello 2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'editorial_jan',
+            fireworkScene: 'candle_bokeh',
+            fwPrimary: '#FEF08A',
+            fwSecondary: '#FDBA74',
+            engine: 'editorial_sky_glow',
+            transMode: 'jan_editorial_wipe',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'Hello',
+            tail: '2027',
+            subCaption: 'Faith · Hope · Love',
+            glow: '#FFFFFF',
+            tailGlow: '#FDE047',
+            bulb: '#FFFBEB',
+            leadFont: 'Dancing Script',
+            font: 'Cinzel',
+            keywords: 'hello 2027 faith hope love 恩典 迎新 烛光 三行排版 烟花',
+        },
+        {
+            id: 'neon2027_68_jan_cn_hello_january',
+            emoji: '🏮',
+            label: '中文一月迎新 · 你好 2027 一月',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'editorial_jan',
+            fireworkScene: 'lantern_gala',
+            fwPrimary: '#EF4444',
+            fwSecondary: '#FDE047',
+            engine: 'editorial_sky_glow',
+            transMode: 'jan_shimmer_dissolve',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: '你好 · 一月',
+            tail: '2027',
+            subCaption: '新篇章由此开启',
+            glow: '#FFFBEB',
+            tailGlow: '#FDE047',
+            bulb: '#FFFBEB',
+            leadFont: 'Microsoft YaHei',
+            font: 'Playfair Display',
+            keywords: '你好 2027 一月 新篇章 红灯笼 中文 迎新 烟花',
+        },
+
+        // 2) 碎钻星芒高奢字体系列（8 款，#69–#76，参考 FB 1163856793183109 碎钻纹理 + 字角十字星芒）
+        {
+            id: 'neon2027_69_dia_rose_blessing_2027',
+            emoji: '💎',
+            label: '粉钻碎钻爆款 · Happy New Year! 2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'diamond_glitter',
+            diamondPalette: 'rose_diamond',
+            fireworkScene: 'peony_crimson',
+            fwPrimary: '#F4A6BA',
+            fwSecondary: '#FFFFFF',
+            engine: 'diamond_glitter',
+            transMode: 'word_reveal',
+            accentMotif: 'none',
+            dualStage: false,
+            preLead: 'Wishing you a',
+            lead: 'Happy New Year!',
+            tail: '2027',
+            subCaption: 'May God fill your year with',
+            subCaption2: 'hope, joy & peace.',
+            glow: '#FFFFFF',
+            tailGlow: '#F2B8C6',
+            bulb: '#FFFFFF',
+            leadFont: 'Playfair Display',
+            font: 'Playfair Display',
+            keywords: 'diamond glitter rose pink 2027 happy new year blessing 粉钻 碎钻 钻石质感 星芒',
+        },
+        {
+            id: 'neon2027_70_dia_platinum_january_2027',
+            emoji: '💍',
+            label: '白金碎钻一月 · Hello JANUARY 2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'diamond_glitter',
+            diamondPalette: 'platinum_silver',
+            fireworkScene: 'fb_real_sky',
+            fwPrimary: '#F1F5F9',
+            fwSecondary: '#BAE6FD',
+            fwTertiary: '#FDE8B0',
+            engine: 'diamond_glitter',
+            transMode: 'word_reveal',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'Hello',
+            tail: 'JANUARY 2027',
+            subCaption: 'New Chapter Begins',
+            glow: '#FFFFFF',
+            tailGlow: '#E2E8F0',
+            bulb: '#FFFFFF',
+            leadFont: 'Dancing Script',
+            font: 'Playfair Display',
+            keywords: 'platinum silver diamond glitter hello january 2027 白金 碎钻 一月 星芒',
+        },
+        {
+            id: 'neon2027_71_dia_champagne_gold_2027',
+            emoji: '👑',
+            label: '香槟金钻尊享 · Happy New Year 2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'diamond_glitter',
+            diamondPalette: 'champagne_gold',
+            fireworkScene: 'willow_gold',
+            fwPrimary: '#FDE6A8',
+            fwSecondary: '#F59E0B',
+            engine: 'diamond_glitter',
+            transMode: 'word_reveal',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'Happy New Year',
+            tail: '2027',
+            subCaption: 'May Your Year Shine Bright',
+            glow: '#FFFDF5',
+            tailGlow: '#F5CE72',
+            bulb: '#FFFBEB',
+            leadFont: 'Playfair Display',
+            font: 'Playfair Display',
+            keywords: 'champagne gold diamond glitter happy new year 2027 香槟金 碎钻 星芒 烟花',
+        },
+        {
+            id: 'neon2027_72_dia_rose_hello_2027',
+            emoji: '🌷',
+            label: '玫瑰粉钻焕新 · Hello 2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'diamond_glitter',
+            diamondPalette: 'rose_diamond',
+            fireworkScene: 'candle_bokeh',
+            fwPrimary: '#F9A8D4',
+            fwSecondary: '#FFFDF5',
+            engine: 'diamond_glitter',
+            transMode: 'word_reveal',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'Hello',
+            tail: '2027',
+            subCaption: 'Welcome New Beginnings',
+            glow: '#FFF5F7',
+            tailGlow: '#F4A6BA',
+            bulb: '#FFFFFF',
+            leadFont: 'Dancing Script',
+            font: 'Playfair Display',
+            keywords: 'rose pink diamond hello 2027 new beginnings 玫瑰粉钻 碎钻 星芒',
+        },
+        {
+            id: 'neon2027_73_dia_ice_blue_2027',
+            emoji: '🧊',
+            label: '冰蓝海钻星芒 · Hello January 2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'diamond_glitter',
+            diamondPalette: 'ice_sapphire',
+            fireworkScene: 'waterfall_spark',
+            fwPrimary: '#BAE6FD',
+            fwSecondary: '#FFFFFF',
+            engine: 'diamond_glitter',
+            transMode: 'word_reveal',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'Hello',
+            tail: 'JANUARY 2027',
+            subCaption: 'Peace · Grace · Wonder',
+            glow: '#FFFFFF',
+            tailGlow: '#93C5FD',
+            bulb: '#FFFFFF',
+            leadFont: 'Dancing Script',
+            font: 'Cinzel',
+            keywords: 'ice blue sapphire diamond hello january 2027 冰蓝 碎钻 星芒 烟花',
+        },
+        {
+            id: 'neon2027_74_dia_blessed_faith_2027',
+            emoji: '✝️',
+            label: '圣光金钻祝福 · Blessed 2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'diamond_glitter',
+            diamondPalette: 'champagne_gold',
+            fireworkScene: 'candle_bokeh',
+            fwPrimary: '#FEF08A',
+            fwSecondary: '#F59E0B',
+            engine: 'diamond_glitter',
+            transMode: 'word_reveal',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'Blessed',
+            tail: '2027',
+            subCaption: 'Walking in God’s Grace',
+            glow: '#FFFDF5',
+            tailGlow: '#F5CE72',
+            bulb: '#FFFBEB',
+            leadFont: 'Dancing Script',
+            font: 'Playfair Display',
+            keywords: 'blessed 2027 gold diamond glitter faith grace 圣光 金钻 碎钻 信仰',
+        },
+        {
+            id: 'neon2027_75_dia_ruby_gold_2027',
+            emoji: '❤️',
+            label: '红宝石金钻夜 · New Year 2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'diamond_glitter',
+            diamondPalette: 'ruby_rose',
+            fireworkScene: 'peony_crimson',
+            fwPrimary: '#FB7185',
+            fwSecondary: '#FDE6B0',
+            engine: 'diamond_glitter',
+            transMode: 'word_reveal',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'New Year',
+            tail: '2027',
+            subCaption: 'Filled With Joy & Abundance',
+            glow: '#FFF5F5',
+            tailGlow: '#F472B6',
+            bulb: '#FFFFFF',
+            leadFont: 'Playfair Display',
+            font: 'Playfair Display',
+            keywords: 'ruby red diamond glitter new year 2027 红宝石 碎钻 星芒 烟花',
+        },
+        {
+            id: 'neon2027_76_dia_emerald_crown_2027',
+            emoji: '💚',
+            label: '祖母绿钻星辉 · Welcome 2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'diamond_glitter',
+            diamondPalette: 'emerald_diamond',
+            fireworkScene: 'willow_gold',
+            fwPrimary: '#6EE7B7',
+            fwSecondary: '#FDE68A',
+            engine: 'diamond_glitter',
+            transMode: 'word_reveal',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'Welcome',
+            tail: '2027',
+            subCaption: 'A Year of Peace & Miracles',
+            glow: '#ECFDF5',
+            tailGlow: '#6EE7B7',
+            bulb: '#FFFFFF',
+            leadFont: 'Dancing Script',
+            font: 'Playfair Display',
+            keywords: 'emerald green diamond glitter welcome 2027 祖母绿 碎钻 星芒 烟花',
+        },
+
+        // 3) 极简美式地标倒计时 5→4→3→2→1→2027 + 出字后烟花绽放（8 款，#77–#84）
+        {
+            id: 'neon2027_77_cd_times_square_gold',
+            emoji: '🗽',
+            label: '极简倒计时 · 时代广场水晶球 5→1→2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'minimal_countdown',
+            countdownLandmark: 'times_square',
+            fireworkScene: 'fb_real_sky',
+            fwPrimary: '#FDE8B0',
+            fwSecondary: '#8CD3FF',
+            fwTertiary: '#FFB8CE',
+            engine: 'editorial_sky_glow',
+            transMode: 'minimal_countdown',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'HAPPY NEW YEAR',
+            tail: '2027',
+            subCaption: 'Times Square · New York',
+            glow: '#FFFDF5',
+            tailGlow: '#FDE047',
+            bulb: '#FFFBEB',
+            leadFont: 'Montserrat',
+            font: 'Playfair Display',
+            keywords: 'countdown 5 4 3 2 1 2027 times square new york ball 时代广场 水晶球 倒计时 简约 烟花',
+        },
+        {
+            id: 'neon2027_78_cd_american_farm_barn',
+            emoji: '🏡',
+            label: '极简倒计时 · 美国农场红谷仓 5→1→2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'minimal_countdown',
+            countdownLandmark: 'american_farm',
+            fireworkScene: 'willow_gold',
+            fwPrimary: '#FDE6A8',
+            fwSecondary: '#F59E0B',
+            engine: 'editorial_sky_glow',
+            transMode: 'minimal_countdown',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'HELLO',
+            tail: '2027',
+            subCaption: 'Peace & Blessings Home',
+            glow: '#FFFBEB',
+            tailGlow: '#FDE047',
+            bulb: '#FFFBEB',
+            leadFont: 'Montserrat',
+            font: 'Playfair Display',
+            keywords: 'countdown 5 4 3 2 1 2027 american farm red barn usa 美国农场 红谷仓 倒计时 简约 烟花',
+        },
+        {
+            id: 'neon2027_79_cd_winter_cardinal_pine',
+            emoji: '🐦',
+            label: '极简倒计时 · 冬日红雀鸟松枝 5→1→2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'minimal_countdown',
+            countdownLandmark: 'winter_cardinal',
+            fireworkScene: 'candle_bokeh',
+            fwPrimary: '#FDE68A',
+            fwSecondary: '#FCA5A5',
+            engine: 'editorial_sky_glow',
+            transMode: 'minimal_countdown',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'BLESSED',
+            tail: '2027',
+            subCaption: 'Hope Arrives With Dawn',
+            glow: '#FFFDF5',
+            tailGlow: '#FDE68A',
+            bulb: '#FFFBEB',
+            leadFont: 'Montserrat',
+            font: 'Playfair Display',
+            keywords: 'countdown 5 4 3 2 1 2027 red cardinal bird winter pine 红雀鸟 松枝 倒计时 简约 烟花',
+        },
+        {
+            id: 'neon2027_80_cd_cardinal_diamond_2027',
+            emoji: '💎',
+            label: '碎钻倒计时 · 红雀鸟碎钻 5→1→2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'minimal_countdown',
+            countdownLandmark: 'winter_cardinal',
+            diamondPalette: 'rose_diamond',
+            fireworkScene: 'peony_crimson',
+            fwPrimary: '#F4A6BA',
+            fwSecondary: '#FFFFFF',
+            engine: 'diamond_glitter',
+            transMode: 'minimal_countdown',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'WELCOME',
+            tail: '2027',
+            subCaption: 'New Chapter Begins',
+            glow: '#FFFFFF',
+            tailGlow: '#F4A6BA',
+            bulb: '#FFFFFF',
+            leadFont: 'Montserrat',
+            font: 'Playfair Display',
+            keywords: 'countdown 5 4 3 2 1 2027 red cardinal diamond glitter 红雀鸟 碎钻 倒计时 烟花',
+        },
+        {
+            id: 'neon2027_81_cd_times_square_diamond',
+            emoji: '🪩',
+            label: '碎钻倒计时 · 时代广场冰钻 5→1→2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'minimal_countdown',
+            countdownLandmark: 'times_square',
+            diamondPalette: 'platinum_silver',
+            fireworkScene: 'waterfall_spark',
+            fwPrimary: '#E0F2FE',
+            fwSecondary: '#FDE8B0',
+            engine: 'diamond_glitter',
+            transMode: 'minimal_countdown',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'HELLO',
+            tail: '2027',
+            subCaption: 'Midnight Crystal Drop',
+            glow: '#FFFFFF',
+            tailGlow: '#E2E8F0',
+            bulb: '#FFFFFF',
+            leadFont: 'Montserrat',
+            font: 'Playfair Display',
+            keywords: 'countdown 5 4 3 2 1 2027 times square platinum diamond 时代广场 冰钻 碎钻 倒计时 烟花',
+        },
+        {
+            id: 'neon2027_82_cd_country_chapel_faith',
+            emoji: '⛪',
+            label: '极简倒计时 · 美国乡村教堂 5→1→2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'minimal_countdown',
+            countdownLandmark: 'country_chapel',
+            fireworkScene: 'candle_bokeh',
+            fwPrimary: '#FEF08A',
+            fwSecondary: '#F59E0B',
+            engine: 'editorial_sky_glow',
+            transMode: 'minimal_countdown',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'GOD BLESS',
+            tail: '2027',
+            subCaption: 'Grace & Peace Always',
+            glow: '#FFFDF5',
+            tailGlow: '#FDE047',
+            bulb: '#FFFBEB',
+            leadFont: 'Montserrat',
+            font: 'Playfair Display',
+            keywords: 'countdown 5 4 3 2 1 2027 country chapel church faith 美国 乡村教堂 十字架 倒计时 烟花',
+        },
+        {
+            id: 'neon2027_83_cd_nyc_skyline_minimal',
+            emoji: '🏙️',
+            label: '极简倒计时 · 曼哈顿金线天际线 5→1→2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'minimal_countdown',
+            countdownLandmark: 'nyc_skyline',
+            fireworkScene: 'fb_real_sky',
+            fwPrimary: '#FDE8B0',
+            fwSecondary: '#8CD3FF',
+            fwTertiary: '#FBCFE8',
+            engine: 'editorial_sky_glow',
+            transMode: 'minimal_countdown',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'NEW YEAR',
+            tail: '2027',
+            subCaption: 'Shine Into 2027',
+            glow: '#FFFDF5',
+            tailGlow: '#FDE68A',
+            bulb: '#FFFBEB',
+            leadFont: 'Montserrat',
+            font: 'Cinzel',
+            keywords: 'countdown 5 4 3 2 1 2027 manhattan nyc skyline minimalist 曼哈顿 极简天际线 倒计时 烟花',
+        },
+        {
+            id: 'neon2027_84_cd_midnight_clock_minimal',
+            emoji: '🕰️',
+            label: '极简倒计时 · 午夜金表 5→1→2027',
+            subGroup: '一月迎新·碎钻·倒计时',
+            packTier: 'jan_diamond_2027',
+            styleFamily: 'minimal_countdown',
+            countdownLandmark: 'minimal_clock',
+            diamondPalette: 'champagne_gold',
+            fireworkScene: 'willow_gold',
+            fwPrimary: '#FDE6A8',
+            fwSecondary: '#F59E0B',
+            engine: 'diamond_glitter',
+            transMode: 'minimal_countdown',
+            accentMotif: 'none',
+            dualStage: false,
+            lead: 'HAPPY NEW YEAR',
+            tail: '2027',
+            subCaption: 'Strike of Midnight',
+            glow: '#FFFDF5',
+            tailGlow: '#F5CE72',
+            bulb: '#FFFBEB',
+            leadFont: 'Montserrat',
+            font: 'Playfair Display',
+            keywords: 'countdown 5 4 3 2 1 2027 midnight clock watch gold 午夜时钟 金表 极简 倒计时 烟花',
+        },
+    ];
+
+    NEON_2027_WORD_SPECS.push(...NEON_2027_JAN_DIAMOND_SPECS);
+
     const NEON_2027_WORD_MAP = Object.fromEntries(NEON_2027_WORD_SPECS.map((s) => [s.id, s]));
 
     // Quick phrase switcher presets (prepended to UNIVERSAL_HOLIDAY_PHRASE_PRESETS)
     const NEON_2027_QUICK_PHRASES = [
+        { id: 'hello_jan_2027', label: '✨ 一月迎新：Hello JANUARY 2027', lead: 'Hello', tail: 'JANUARY 2027', c1: '#FFFFFF', c2: '#FFEE22' },
+        { id: 'welcome_jan_2027', label: '🌸 一月祝福：Welcome JANUARY 2027', lead: 'Welcome', tail: 'JANUARY 2027', c1: '#FFF5F7', c2: '#FBCFE8' },
+        { id: 'diamond_2027', label: '💎 碎钻祝福：Happy New Year! 2027', lead: 'Happy New Year!', tail: '2027', c1: '#FFFFFF', c2: '#F4A6BA' },
         { id: 'goodbye26_hello27', label: '🎆 跨年双幕：Goodbye 2026 → Hello 2027', lead: 'Goodbye 2026', tail: 'Hello 2027', c1: '#38BDF8', c2: '#FDE047' },
         { id: 'hello_2027', label: '✨ 焕新霓虹：Hello 2027', lead: 'Hello', tail: '2027', c1: '#F59E0B', c2: '#FACC15' },
         { id: 'new_year_2027', label: '🎊 新年霓虹：New Year 2027', lead: 'New Year', tail: '2027', c1: '#F59E0B', c2: '#EF4444' },
@@ -1309,9 +1926,20 @@
         { id: 'cn_happy_2027', label: '🏮 红灯笼跨年：2027 新年快乐', lead: '2027', tail: '新年快乐', c1: '#FDE047', c2: '#EF4444' },
     ];
 
-    // 20 Flagship Openers (8 NEW Photorealistic Fireworks-Backdrop Openers pinned FIRST + 12 classic 2027 Neon Openers)
+    // 30 Flagship Openers (10 NEW Jan/Diamond/Minimal Countdown Openers pinned FIRST + 8 Fireworks + 12 Classic)
     const NEON_2027_INTRO_PRESET_SPECS = [
-        // 8 NEW Photorealistic Fireworks-Backdrop Word-Reveal Openers (pinned at top!)
+        // 10 NEW v4.9.17 Flagship Openers (pinned at very top!)
+        'neon2027_61_jan_hello_january_gold',
+        'neon2027_62_jan_welcome_january_rose',
+        'neon2027_69_dia_rose_blessing_2027',
+        'neon2027_70_dia_platinum_january_2027',
+        'neon2027_77_cd_times_square_gold',
+        'neon2027_78_cd_american_farm_barn',
+        'neon2027_79_cd_winter_cardinal_pine',
+        'neon2027_80_cd_cardinal_diamond_2027',
+        'neon2027_82_cd_country_chapel_faith',
+        'neon2027_84_cd_midnight_clock_minimal',
+        // 8 Photorealistic Fireworks-Backdrop Word-Reveal Openers
         'neon2027_47_fw_fb_sky_january_2027',
         'neon2027_41_fw_willow_goodbye_hello',
         'neon2027_42_fw_peony_crimson_goodbye_hello',
@@ -1335,19 +1963,28 @@
         'neon2027_36_blessed_2027_cross',
     ].map((specId) => {
         const spec = NEON_2027_WORD_MAP[specId];
+        const isCountdown = spec.styleFamily === 'minimal_countdown';
+        const isDiamond = spec.styleFamily === 'diamond_glitter';
+        const isJan = spec.styleFamily === 'editorial_jan';
         return {
             id: `intro_${specId}`,
             specId,
             name: `${spec.emoji} ${spec.label}`,
-            tag: spec.fireworkScene
-                ? (spec.dualStage
-                    ? `烟花氛围双幕开场：背景绽放跨年烟花与暖光散景，${spec.stage1Lead} ${spec.stage1Tail} 过渡燃亮 ${spec.lead} ${spec.tail}（文字/配色可改）`
-                    : `烟花氛围字现开场：背景绽放跨年烟花与暖光氛围，${spec.lead} ${spec.tail} 霓虹逐行点亮浮现（文字/配色可改）`)
-                : (spec.dualStage
-                    ? `双幕霓虹开场：${spec.stage1Lead} ${spec.stage1Tail} 过渡燃放烟花点亮 ${spec.lead} ${spec.tail}（文字/配色可改）`
-                    : `悬浮零底框霓虹开场：${spec.lead} ${spec.tail} 立体灯管与跑马灯珠呼吸闪烁（文字/配色可改）`),
-            duration: spec.dualStage ? 4.4 : 4.0,
-            audioId: spec.dualStage ? 'countdown_321_tension' : 'curtain_grand_fanfare',
+            tag: isCountdown
+                ? `极简美式倒计时开场：5→4→3→2→1 干净倒数后定版 ${spec.tail}，出字瞬间绽放实拍天空烟花（文字/配色可改）`
+                : (isDiamond
+                    ? `碎钻星芒高奢开场：锐利高对比衬线内嵌动态碎钻纹理 + 字角十字星芒点缀（文字/配色可改）`
+                    : (isJan
+                        ? `2027 一月三行迎新开场：首行手写体左向右轻拭出字 + 耀金衬线定版 + 实拍天空烟花（文字/配色可改）`
+                        : (spec.fireworkScene
+                            ? (spec.dualStage
+                                ? `烟花氛围双幕开场：背景绽放跨年烟花与暖光散景，${spec.stage1Lead} ${spec.stage1Tail} 过渡燃亮 ${spec.lead} ${spec.tail}（文字/配色可改）`
+                                : `烟花氛围字现开场：背景绽放跨年烟花与暖光氛围，${spec.lead} ${spec.tail} 霓虹逐行点亮浮现（文字/配色可改）`)
+                            : (spec.dualStage
+                                ? `双幕霓虹开场：${spec.stage1Lead} ${spec.stage1Tail} 过渡燃放烟花点亮 ${spec.lead} ${spec.tail}（文字/配色可改）`
+                                : `悬浮零底框霓虹开场：${spec.lead} ${spec.tail} 立体灯管与跑马灯珠呼吸闪烁（文字/配色可改）`)))),
+            duration: isCountdown ? 6.5 : (spec.dualStage ? 4.4 : 4.2),
+            audioId: (isCountdown || spec.dualStage) ? 'countdown_321_tension' : 'curtain_grand_fanfare',
             spec,
         };
     });
@@ -2688,6 +3325,565 @@
         return fPx;
     }
 
+    // ═══════════════════════════════════════════════════════════════════════
+    // 3C. v4.9.17 Engines: Crushed Diamond Glitter Typography, Silky Jan
+    //     Editorial Wipe & Minimalist American Landmark Countdowns (5->1->2027)
+    // ═══════════════════════════════════════════════════════════════════════
+    const _DIAMOND_PALETTES = {
+        rose_diamond:    { dark: '#784653', mid: '#D491A0', light: '#F3C7D1', spark: '#FFFFFF', halo: '#F9B8C8', rim: '#FDE2E8' },
+        platinum_silver: { dark: '#64748B', mid: '#B8C4D4', light: '#E6EEF8', spark: '#FFFFFF', halo: '#E2E8F0', rim: '#F8FAFC' },
+        champagne_gold:  { dark: '#8A601E', mid: '#D8A94E', light: '#FAE3A0', spark: '#FFFFFF', halo: '#FDE68A', rim: '#FEF3C7' },
+        ice_sapphire:    { dark: '#35699C', mid: '#78BEEF', light: '#D4EEFF', spark: '#FFFFFF', halo: '#93C5FD', rim: '#E0F2FE' },
+        ruby_rose:       { dark: '#7A1C3A', mid: '#D64572', light: '#FDA4AF', spark: '#FFFFFF', halo: '#FB7185', rim: '#FFE4E6' },
+        emerald_diamond: { dark: '#0B5A42', mid: '#2EBE8B', light: '#A7F3D0', spark: '#FFFFFF', halo: '#6EE7B7', rim: '#ECFDF5' },
+    };
+
+    const _diamondTileCache = new Map();
+    let _diamondGlyphCanvas = null;
+
+    function _getDiamondGlitterTile(paletteId) {
+        const pid = _DIAMOND_PALETTES[paletteId] ? paletteId : 'rose_diamond';
+        if (_diamondTileCache.has(pid)) return _diamondTileCache.get(pid);
+        if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
+        try {
+            const pal = _DIAMOND_PALETTES[pid];
+            const sz = 160;
+            const c = document.createElement('canvas');
+            c.width = sz;
+            c.height = sz;
+            const g = c.getContext && c.getContext('2d');
+            if (!g) return null;
+
+            // Rich metallic-glitter base coat
+            const bg = g.createLinearGradient(0, 0, sz, sz);
+            bg.addColorStop(0, pal.mid);
+            bg.addColorStop(0.5, pal.light);
+            bg.addColorStop(1, pal.mid);
+            g.fillStyle = bg;
+            g.fillRect(0, 0, sz, sz);
+
+            // 1,800 fine micro-crystalline crushed diamond dust facets
+            const colors = [pal.dark, pal.dark, pal.mid, pal.mid, pal.light, pal.light, pal.light, pal.spark, pal.spark];
+            for (let i = 0; i < 1800; i++) {
+                const h1 = Math.sin((i + 1) * 12.9898 + 4.13) * 43758.5453;
+                const f1 = h1 - Math.floor(h1);
+                const h2 = Math.sin((i + 7) * 78.233 + 1.91) * 24634.6345;
+                const f2 = h2 - Math.floor(h2);
+                const h3 = Math.sin((i + 19) * 39.425 + 7.77) * 19283.1234;
+                const f3 = h3 - Math.floor(h3);
+                const px = f1 * sz;
+                const py = f2 * sz;
+                const r = 0.65 + f3 * 1.55;
+                const col = colors[Math.floor(f3 * colors.length) % colors.length];
+                g.fillStyle = _rgba(col, col === pal.spark ? (0.72 + f1 * 0.28) : (0.55 + f2 * 0.40));
+                if (i % 3 === 0) {
+                    g.fillRect(px, py, r * 1.25, r * 1.25);
+                } else {
+                    g.beginPath();
+                    g.arc(px, py, r * 0.68, 0, Math.PI * 2);
+                    g.fill();
+                }
+            }
+            _diamondTileCache.set(pid, c);
+            return c;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    // Needle-sharp white-core 4-point cross-star lens flare anchored to diamond letter corners (FB 1163856793183109 signature!)
+    function _drawDiamondCrossFlare(ctx, x, y, r, haloHex, alpha = 1, rot = 0) {
+        if (r <= 0.4 || alpha <= 0.02) return;
+        ctx.save();
+        try { ctx.globalCompositeOperation = 'screen'; } catch (_) {}
+        ctx.translate(x, y);
+        if (rot) ctx.rotate(rot);
+
+        // Soft rose/ice/gold radial halo around the corner flare
+        if (typeof ctx.createRadialGradient === 'function') {
+            const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.92);
+            g.addColorStop(0, _rgba('#FFFFFF', 0.92 * alpha));
+            g.addColorStop(0.28, _rgba(haloHex || '#F9B8C8', 0.42 * alpha));
+            g.addColorStop(0.65, _rgba(haloHex || '#F9B8C8', 0.12 * alpha));
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Ultra-sharp 4-point elongated light rays (vertical + horizontal cross)
+        const drawSpike = (len, thick, aMul) => {
+            ctx.fillStyle = _rgba('#FFFFFF', Math.min(1, alpha * aMul));
+            ctx.beginPath();
+            ctx.moveTo(0, -len);
+            ctx.quadraticCurveTo(thick * 0.28, -thick * 0.28, len, 0);
+            ctx.quadraticCurveTo(thick * 0.28, thick * 0.28, 0, len);
+            ctx.quadraticCurveTo(-thick * 0.28, thick * 0.28, -len, 0);
+            ctx.quadraticCurveTo(-thick * 0.28, -thick * 0.28, 0, -len);
+            ctx.closePath();
+            ctx.fill();
+        };
+        drawSpike(r, r * 0.10, 0.98);
+        // Subtle 45-deg secondary micro-cross for real optical diffraction feel
+        ctx.rotate(Math.PI * 0.25);
+        drawSpike(r * 0.42, r * 0.08, 0.52);
+        ctx.restore();
+    }
+
+    // Renders razor-sharp serif text filled with high-DPI crushed-diamond glitter + live subtle shimmer + corner flares
+    function _drawDiamondGlitterWord(ctx, text, cx, cy, targetPx, maxW, opts = {}) {
+        if (!text || (opts.alpha ?? 1) <= 0.02) return 0;
+        const {
+            paletteId = 'rose_diamond',
+            fontFamily = 'Playfair Display',
+            scaleX = 1,
+            scaleY = 1,
+            alpha = 1,
+            t = 0,
+            isThumb = false,
+            cornerFlares = true,
+        } = opts;
+        const pal = _DIAMOND_PALETTES[paletteId] || _DIAMOND_PALETTES.rose_diamond;
+
+        let fPx = targetPx;
+        let fontStr = _fontStackFor(fontFamily, false, 700, fPx);
+        ctx.font = fontStr;
+        let mw = _measureWidth(ctx, text, fPx);
+        if (mw > maxW && mw > 0) {
+            fPx = Math.max(11, fPx * (maxW / mw));
+            fontStr = _fontStackFor(fontFamily, false, 700, fPx);
+            ctx.font = fontStr;
+            mw = _measureWidth(ctx, text, fPx);
+        }
+
+        ctx.save();
+        ctx.globalAlpha *= Math.max(0, Math.min(1, alpha));
+        ctx.translate(cx, cy);
+        if (Math.abs(scaleX - 1) > 0.002 || Math.abs(scaleY - 1) > 0.002) {
+            ctx.scale(scaleX, scaleY);
+        }
+
+        const tile = _getDiamondGlitterTile(paletteId);
+        let drewOffscreen = false;
+        if (tile && typeof document !== 'undefined' && typeof document.createElement === 'function' && typeof ctx.drawImage === 'function') {
+            try {
+                const scale = 4.2;
+                const ow = 520;
+                const oh = 176;
+                if (!_diamondGlyphCanvas || _diamondGlyphCanvas.width !== ow) {
+                    _diamondGlyphCanvas = document.createElement('canvas');
+                    _diamondGlyphCanvas.width = ow;
+                    _diamondGlyphCanvas.height = oh;
+                }
+                const og = _diamondGlyphCanvas.getContext && _diamondGlyphCanvas.getContext('2d');
+                if (og && typeof og.createPattern === 'function') {
+                    og.clearRect(0, 0, ow, oh);
+                    og.save();
+                    og.globalCompositeOperation = 'source-over';
+                    og.translate(ow * 0.5, oh * 0.52);
+                    og.scale(scale, scale);
+                    og.font = fontStr;
+                    og.textAlign = 'center';
+                    og.textBaseline = 'middle';
+                    og.fillStyle = '#FFFFFF';
+                    og.fillText(text, 0, 0);
+                    og.restore();
+
+                    // Clip crushed diamond dust strictly inside the exact sharp serif letterforms
+                    og.save();
+                    og.globalCompositeOperation = 'source-atop';
+                    const pat = og.createPattern(tile, 'repeat');
+                    if (pat) {
+                        og.fillStyle = pat;
+                        og.fillRect(0, 0, ow, oh);
+                    }
+                    // Subtle vertical specular gradient across the faceted diamond surface
+                    const sheen = og.createLinearGradient(0, oh * 0.18, 0, oh * 0.85);
+                    sheen.addColorStop(0, _rgba('#FFFFFF', 0.24));
+                    sheen.addColorStop(0.45, _rgba(pal.light, 0.06));
+                    sheen.addColorStop(0.75, _rgba(pal.dark, 0.20));
+                    sheen.addColorStop(1, _rgba('#FFFFFF', 0.16));
+                    og.fillStyle = sheen;
+                    og.fillRect(0, 0, ow, oh);
+
+                    // Subtle live twinkling micro-facets inside the letters (high-fashion pavé shimmer)
+                    for (let k = 0; k < 42; k++) {
+                        const h1 = Math.sin((k + 3) * 29.13) * 43758.5453;
+                        const fx = (h1 - Math.floor(h1)) * ow;
+                        const h2 = Math.sin((k + 11) * 61.71) * 24634.6345;
+                        const fy = oh * 0.22 + (h2 - Math.floor(h2)) * oh * 0.58;
+                        const blink = isThumb ? (k % 3 === 0 ? 0.92 : 0.35) : Math.pow(Math.max(0, Math.sin(t * 4.4 + k * 1.93)), 4);
+                        if (blink < 0.25) continue;
+                        og.fillStyle = _rgba('#FFFFFF', 0.92 * blink);
+                        og.beginPath();
+                        og.arc(fx, fy, 1.35 + (k % 3) * 0.55, 0, Math.PI * 2);
+                        og.fill();
+                    }
+                    og.restore();
+
+                    // Blit onto main canvas with subtle dark readability shadow + crisp diamond highlight rim
+                    ctx.save();
+                    ctx.shadowColor = 'rgba(4, 6, 14, 0.72)';
+                    ctx.shadowBlur = 4.2;
+                    ctx.shadowOffsetY = 0.8;
+                    const dw = ow / scale;
+                    const dh = oh / scale;
+                    ctx.drawImage(_diamondGlyphCanvas, -dw * 0.5, -dh * 0.52, dw, dh);
+                    ctx.restore();
+
+                    // Razor-thin specular micro-rim so letter edges sparkle cleanly against both dark & bright skies
+                    ctx.font = fontStr;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.strokeStyle = _rgba(pal.rim, 0.52);
+                    ctx.lineWidth = Math.max(0.32, fPx * 0.015);
+                    if (typeof ctx.strokeText === 'function') ctx.strokeText(text, 0, 0);
+                    drewOffscreen = true;
+                }
+            } catch (_) {
+                drewOffscreen = false;
+            }
+        }
+
+        if (!drewOffscreen) {
+            // Node.js / fallback path
+            ctx.font = fontStr;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = pal.light;
+            if (typeof ctx.fillText === 'function') ctx.fillText(text, 0, 0);
+            ctx.strokeStyle = pal.rim;
+            ctx.lineWidth = 0.5;
+            if (typeof ctx.strokeText === 'function') ctx.strokeText(text, 0, 0);
+        }
+
+        // Restrained 3–4 needle-sharp 4-point cross-star flares pinned right on outer letter corners (exact FB 1163856793183109 magic!)
+        if (cornerFlares) {
+            const halfW = Math.min(maxW * 0.5, Math.max(12, mw * 0.5));
+            const halfH = fPx * 0.36;
+            const flareMul = Math.max(0.64, Math.min(1.05, fPx / 28));
+            const flarePts = text.length <= 2
+                ? [
+                    [-halfW * 0.65, -halfH * 0.88, 6.8 * flareMul, 0.4],
+                    [halfW * 0.78, -halfH * 0.85, 8.6 * flareMul, 2.2],
+                    [halfW * 0.52, halfH * 0.82, 5.2 * flareMul, 4.1],
+                ]
+                : [
+                    [-halfW * 0.86, -halfH * 0.82, 7.4 * flareMul, 0.3],
+                    [-halfW * 0.14, -halfH * 0.88, 5.2 * flareMul, 1.9],
+                    [halfW * 0.94, -halfH * 0.88, 9.4 * flareMul, 3.2],
+                    [halfW * 0.38, halfH * 0.84, 4.6 * flareMul, 4.8],
+                ];
+            for (const [fx, fy, fr, ph] of flarePts) {
+                const breathe = isThumb ? 1.0 : (0.70 + 0.30 * Math.sin(t * 3.4 + ph));
+                _drawDiamondCrossFlare(ctx, fx, fy, fr * breathe, pal.halo, 0.92 * breathe, isThumb ? 0 : Math.sin(t * 0.7 + ph) * 0.08);
+            }
+        }
+
+        ctx.restore();
+        return fPx;
+    }
+
+    // Minimalist luxury American & classic landmark silhouettes cleanly placed below countdown digits (ZERO busy noise!)
+    function _drawMinimalLandmarkPedestal(ctx, landmark, baseY, goldHex, accentHex, t, countdownProg, isRevealed, isThumb) {
+        const pulse = 0.88 + 0.12 * Math.sin(t * 3.2);
+        ctx.save();
+        ctx.translate(0, baseY);
+
+        // Clean tapered golden horizon baseline
+        ctx.save();
+        if (typeof ctx.createLinearGradient === 'function') {
+            const hg = ctx.createLinearGradient(-42, 0, 42, 0);
+            hg.addColorStop(0, _rgba(goldHex, 0));
+            hg.addColorStop(0.20, _rgba(goldHex, 0.78));
+            hg.addColorStop(0.50, _rgba('#FFFDF5', 0.94));
+            hg.addColorStop(0.80, _rgba(goldHex, 0.78));
+            hg.addColorStop(1, _rgba(goldHex, 0));
+            ctx.strokeStyle = hg;
+        } else {
+            ctx.strokeStyle = _rgba(goldHex, 0.85);
+        }
+        ctx.lineWidth = 0.95;
+        ctx.beginPath();
+        ctx.moveTo(-42, 0);
+        ctx.lineTo(42, 0);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        if (landmark === 'times_square') {
+            // Ultra-clean One Times Square tower fine-line gold silhouette + glowing descending crystal ball
+            ctx.strokeStyle = _rgba(goldHex, 0.88);
+            ctx.fillStyle = 'rgba(10, 18, 36, 0.42)';
+            ctx.lineWidth = 1.0;
+            ctx.beginPath();
+            ctx.moveTo(-7.5, 0);
+            ctx.lineTo(-6.5, -10.5);
+            ctx.lineTo(-4.8, -10.5);
+            ctx.lineTo(-4.4, -15.5);
+            ctx.lineTo(4.4, -15.5);
+            ctx.lineTo(4.8, -10.5);
+            ctx.lineTo(6.5, -10.5);
+            ctx.lineTo(7.5, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Subtle flanking skyline hints (minimal single lines, zero noisy boxes)
+            ctx.strokeStyle = _rgba(goldHex, 0.45);
+            ctx.lineWidth = 0.75;
+            ctx.beginPath();
+            ctx.moveTo(-26, 0); ctx.lineTo(-26, -5.5); ctx.lineTo(-19, -5.5); ctx.lineTo(-19, -9.0); ctx.lineTo(-12, -9.0); ctx.lineTo(-12, 0);
+            ctx.moveTo(12, 0); ctx.lineTo(12, -8.5); ctx.lineTo(18.5, -8.5); ctx.lineTo(18.5, -5.0); ctx.lineTo(26, -5.0); ctx.lineTo(26, 0);
+            ctx.stroke();
+
+            // Tall needle spire + luminous crystal ball sliding down during 5->1, glowing at bottom on 2027
+            ctx.strokeStyle = _rgba('#FFFDF5', 0.9);
+            ctx.lineWidth = 0.85;
+            ctx.beginPath();
+            ctx.moveTo(0, -14.2);
+            ctx.lineTo(0, -21.8);
+            ctx.stroke();
+
+            const dropU = isThumb || isRevealed ? 1.0 : Math.max(0, Math.min(1, countdownProg));
+            const ballY = -21.2 + dropU * 5.6;
+            _drawDiamondCrossFlare(ctx, 0, ballY, isRevealed ? 6.8 * pulse : 5.0 * pulse, accentHex || '#FDE047', 0.95);
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 0.75;
+            ctx.beginPath();
+            ctx.arc(0, ballY, 2.1, 0, Math.PI * 2);
+            ctx.stroke();
+        } else if (landmark === 'american_farm') {
+            // Minimalist cozy American Red Barn + wooden rail fence + twin evergreen pines
+            ctx.save();
+            // Wooden pasture fence flanking left & right
+            ctx.strokeStyle = _rgba(goldHex, 0.56);
+            ctx.lineWidth = 0.7;
+            ctx.beginPath();
+            ctx.moveTo(-34, -2.2); ctx.lineTo(-13.5, -2.2);
+            ctx.moveTo(-34, -4.4); ctx.lineTo(-13.5, -4.4);
+            ctx.moveTo(13.5, -2.2); ctx.lineTo(34, -2.2);
+            ctx.moveTo(13.5, -4.4); ctx.lineTo(34, -4.4);
+            for (const fx of [-30, -23, -16, 16, 23, 30]) {
+                ctx.moveTo(fx, 0); ctx.lineTo(fx, -5.6);
+            }
+            ctx.stroke();
+
+            // Twin minimalist evergreen pine silhouettes
+            for (const [px, ps] of [[-21, 0.95], [21.5, 0.85]]) {
+                ctx.fillStyle = _rgba('#0F2A22', 0.55);
+                ctx.strokeStyle = _rgba(goldHex, 0.65);
+                ctx.lineWidth = 0.65;
+                ctx.beginPath();
+                ctx.moveTo(px, -13.5 * ps);
+                ctx.lineTo(px + 4.8 * ps, -4.2 * ps);
+                ctx.lineTo(px + 2.2 * ps, -4.2 * ps);
+                ctx.lineTo(px + 5.6 * ps, 0);
+                ctx.lineTo(px - 5.6 * ps, 0);
+                ctx.lineTo(px - 2.2 * ps, -4.2 * ps);
+                ctx.lineTo(px - 4.8 * ps, -4.2 * ps);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            // Classic American gambrel-roof Red Barn silhouette
+            ctx.fillStyle = 'rgba(153, 27, 27, 0.82)';
+            ctx.strokeStyle = _rgba('#FFFBEB', 0.90);
+            ctx.lineWidth = 0.85;
+            ctx.beginPath();
+            ctx.moveTo(-10.5, 0);
+            ctx.lineTo(-10.5, -7.2);
+            ctx.lineTo(-8.2, -11.5);
+            ctx.lineTo(0, -14.8);
+            ctx.lineTo(8.2, -11.5);
+            ctx.lineTo(10.5, -7.2);
+            ctx.lineTo(10.5, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Iconic crisp white X-cross barn door + warm glowing hayloft window
+            ctx.strokeStyle = _rgba('#FFFDF5', 0.92);
+            ctx.lineWidth = 0.72;
+            ctx.strokeRect(-4.2, -5.8, 8.4, 5.8);
+            ctx.beginPath();
+            ctx.moveTo(-4.2, -5.8); ctx.lineTo(4.2, 0);
+            ctx.moveTo(4.2, -5.8); ctx.lineTo(-4.2, 0);
+            ctx.stroke();
+
+            ctx.fillStyle = _rgba('#FEF08A', 0.92 * pulse);
+            ctx.fillRect(-1.7, -10.8, 3.4, 2.7);
+            _drawDiamondCrossFlare(ctx, 0, -16.8, 4.2 * pulse, '#FDE047', 0.88);
+            ctx.restore();
+        } else if (landmark === 'winter_cardinal') {
+            // Painterly minimalist Northern Red Cardinal perched on a snowy pine twig
+            ctx.save();
+            // Graceful arching winter twig
+            ctx.strokeStyle = _rgba(goldHex, 0.82);
+            ctx.lineWidth = 1.05;
+            ctx.beginPath();
+            ctx.moveTo(-28, 0.2);
+            ctx.quadraticCurveTo(-4, -4.6, 28, -0.5);
+            ctx.stroke();
+            // Fine minimalist pine needle tufts
+            ctx.strokeStyle = _rgba('#E2E8F0', 0.65);
+            ctx.lineWidth = 0.65;
+            for (const [nx, ny, dir] of [[-18, -1.8, -1], [-12, -2.5, 1], [13, -2.4, -1], [20, -1.4, 1]]) {
+                ctx.beginPath();
+                ctx.moveTo(nx, ny); ctx.lineTo(nx + dir * 3.8, ny - 3.6);
+                ctx.moveTo(nx, ny); ctx.lineTo(nx + dir * 5.0, ny - 1.2);
+                ctx.stroke();
+            }
+            // Two tiny red holly berries
+            for (const [bx, by] of [[-15.5, -2.4], [16.5, -2.2]]) {
+                ctx.fillStyle = '#EF4444';
+                ctx.beginPath(); ctx.arc(bx, by, 1.05, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // Minimalist Northern Red Cardinal perched gracefully right of center
+            ctx.save();
+            ctx.translate(1, -4.4);
+            // Soft warm halo behind bird
+            if (typeof ctx.createRadialGradient === 'function') {
+                const cg = ctx.createRadialGradient(0, -4, 1, 0, -4, 13);
+                cg.addColorStop(0, _rgba('#FB7185', 0.30));
+                cg.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = cg;
+                ctx.beginPath(); ctx.arc(0, -4, 13, 0, Math.PI * 2); ctx.fill();
+            }
+            // Long sleek cardinal tail dipping down-left
+            ctx.fillStyle = '#B91C1C';
+            ctx.beginPath();
+            ctx.moveTo(-4.0, -2.2);
+            ctx.lineTo(-12.5, 3.6);
+            ctx.lineTo(-10.8, 5.2);
+            ctx.lineTo(-2.5, -0.5);
+            ctx.closePath();
+            ctx.fill();
+            // Crimson breast & back + iconic pointed crest
+            ctx.fillStyle = '#DC2626';
+            ctx.strokeStyle = _rgba('#FFFBEB', 0.72);
+            ctx.lineWidth = 0.55;
+            ctx.beginPath();
+            ctx.moveTo(-5.2, -2.0);
+            ctx.quadraticCurveTo(-2.0, -7.8, 2.2, -9.2);
+            ctx.lineTo(1.2, -13.2); // pointed crest!
+            ctx.lineTo(4.6, -9.6);
+            ctx.quadraticCurveTo(7.4, -7.6, 6.2, -3.4);
+            ctx.quadraticCurveTo(4.0, 0.8, -1.6, 0.2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Wing highlight + black face mask + warm orange beak
+            ctx.strokeStyle = _rgba('#FCA5A5', 0.62);
+            ctx.lineWidth = 0.65;
+            ctx.beginPath();
+            ctx.moveTo(-3.4, -2.8);
+            ctx.quadraticCurveTo(0.8, -5.2, 3.8, -2.6);
+            ctx.stroke();
+            ctx.fillStyle = '#111827';
+            ctx.beginPath(); ctx.arc(4.8, -7.8, 1.35, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#F97316';
+            ctx.beginPath();
+            ctx.moveTo(5.8, -8.6); ctx.lineTo(9.2, -7.5); ctx.lineTo(5.8, -6.5); ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+            ctx.restore();
+        } else if (landmark === 'country_chapel') {
+            // Minimalist American white-steeple country chapel with glowing golden cross & arched sanctuary window
+            ctx.fillStyle = 'rgba(255, 253, 245, 0.14)';
+            ctx.strokeStyle = _rgba('#FFFDF5', 0.88);
+            ctx.lineWidth = 0.9;
+            // Chapel nave & roof
+            ctx.beginPath();
+            ctx.moveTo(-10.5, 0); ctx.lineTo(-10.5, -7.5); ctx.lineTo(0, -13.5); ctx.lineTo(10.5, -7.5); ctx.lineTo(10.5, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Slender bell steeple
+            ctx.beginPath();
+            ctx.moveTo(-3.0, -10.5); ctx.lineTo(-2.4, -15.2); ctx.lineTo(0, -20.0); ctx.lineTo(2.4, -15.2); ctx.lineTo(3.0, -10.5);
+            ctx.stroke();
+            // Glowing cross atop steeple
+            ctx.strokeStyle = '#FEF08A';
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.moveTo(0, -20.0); ctx.lineTo(0, -23.2);
+            ctx.moveTo(-1.6, -21.8); ctx.lineTo(1.6, -21.8);
+            ctx.stroke();
+            // Warm glowing arched sanctuary window
+            ctx.fillStyle = _rgba('#FEF08A', 0.88 * pulse);
+            ctx.beginPath();
+            ctx.arc(0, -5.2, 2.1, Math.PI, 0);
+            ctx.lineTo(2.1, 0);
+            ctx.lineTo(-2.1, 0);
+            ctx.closePath();
+            ctx.fill();
+            _drawDiamondCrossFlare(ctx, 0, -21.8, 4.2 * pulse, '#FDE047', 0.9);
+        } else if (landmark === 'nyc_skyline') {
+            // Ultra-clean single-line minimalist golden Manhattan skyline (ZERO cluttered dots!)
+            ctx.strokeStyle = _rgba(goldHex, 0.90);
+            ctx.lineWidth = 0.95;
+            ctx.beginPath();
+            ctx.moveTo(-36, 0);
+            ctx.lineTo(-30, 0); ctx.lineTo(-30, -5.2); ctx.lineTo(-25, -5.2); ctx.lineTo(-25, -8.8); ctx.lineTo(-19.5, -8.8); ctx.lineTo(-19.5, -3.8);
+            ctx.lineTo(-14, -3.8); ctx.lineTo(-14, -11.5); ctx.lineTo(-11.5, -11.5); ctx.lineTo(-11.5, -13.8); ctx.lineTo(-9, -13.8); ctx.lineTo(-9, -6.5);
+            // Center Empire State sleek peak
+            ctx.lineTo(-4.6, -6.5); ctx.lineTo(-4.6, -13.0); ctx.lineTo(-2.6, -13.0); ctx.lineTo(-2.6, -16.5); ctx.lineTo(0, -21.2);
+            ctx.lineTo(2.6, -16.5); ctx.lineTo(2.6, -13.0); ctx.lineTo(4.6, -13.0); ctx.lineTo(4.6, -6.2);
+            ctx.lineTo(10.5, -6.2); ctx.lineTo(10.5, -12.0); ctx.lineTo(15.5, -12.0); ctx.lineTo(15.5, -7.8);
+            ctx.lineTo(21, -7.8); ctx.lineTo(21, -10.2); ctx.lineTo(26, -10.2); ctx.lineTo(26, -4.8);
+            ctx.lineTo(31, -4.8); ctx.lineTo(31, 0); ctx.lineTo(36, 0);
+            ctx.stroke();
+            _drawDiamondCrossFlare(ctx, 0, -21.2, 4.4 * pulse, '#FDE047', 0.9);
+        } else if (landmark === 'minimal_clock') {
+            // Sleek ultra-clean golden midnight clock dial (ticks 11:55 -> 12:00 cleanly!)
+            const cyClock = -9.5;
+            const rClock = 7.6;
+            ctx.fillStyle = 'rgba(8, 14, 28, 0.48)';
+            ctx.strokeStyle = _rgba(goldHex, 0.92);
+            ctx.lineWidth = 1.05;
+            ctx.beginPath();
+            ctx.arc(0, cyClock, rClock, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // 12 crisp minimalist tick marks
+            ctx.strokeStyle = _rgba('#FFFDF5', 0.78);
+            ctx.lineWidth = 0.65;
+            for (let m = 0; m < 12; m++) {
+                const a = (m / 12) * Math.PI * 2 - Math.PI * 0.5;
+                const r0 = m % 3 === 0 ? rClock * 0.68 : rClock * 0.80;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(a) * r0, cyClock + Math.sin(a) * r0);
+                ctx.lineTo(Math.cos(a) * (rClock - 0.8), cyClock + Math.sin(a) * (rClock - 0.8));
+                ctx.stroke();
+            }
+            // Hour & minute hands approaching 12:00 midnight
+            const prog = isThumb || isRevealed ? 1.0 : Math.max(0, Math.min(1, countdownProg));
+            const minAngle = -Math.PI * 0.5 - (1 - prog) * (Math.PI / 6); // 11:55 -> 12:00
+            const hourAngle = -Math.PI * 0.5 - (1 - prog) * 0.08;
+            ctx.strokeStyle = '#FFFDF5';
+            ctx.lineWidth = 0.95;
+            ctx.beginPath();
+            ctx.moveTo(0, cyClock);
+            ctx.lineTo(Math.cos(hourAngle) * (rClock * 0.46), cyClock + Math.sin(hourAngle) * (rClock * 0.46));
+            ctx.moveTo(0, cyClock);
+            ctx.lineTo(Math.cos(minAngle) * (rClock * 0.72), cyClock + Math.sin(minAngle) * (rClock * 0.72));
+            ctx.stroke();
+            ctx.fillStyle = '#FDE047';
+            ctx.beginPath(); ctx.arc(0, cyClock, 1.0, 0, Math.PI * 2); ctx.fill();
+            if (isRevealed || isThumb) {
+                _drawDiamondCrossFlare(ctx, 0, cyClock - rClock, 5.2 * pulse, '#FDE047', 0.92);
+            }
+        }
+
+        ctx.restore();
+    }
     // Parse user custom overrides cleanly for both dual-stage & single-stage presets
     function _resolveDisplayStages(spec, opts = {}) {
         const rawText = String(opts.text ?? '').trim();
@@ -2807,6 +4003,369 @@
             ctx.fill();
             ctx.stroke();
             ctx.restore();
+        }
+
+        // ── Specialized v4.9.17 Family 1: Minimalist American Landmark Countdown (5->4->3->2->1 -> 2027 + Post-Reveal Fireworks!) ──
+        if (spec.styleFamily === 'minimal_countdown') {
+            const cdCycle = 7.6;
+            const tLocal = (isThumb || (opts.pausedPreview && timeVal <= 0.005)) ? 4.8 : (timeVal % cdCycle);
+            const stepDur = 0.68;
+            const revealAt = stepDur * 5; // 3.40s
+            const isRevealed = isThumb || tLocal >= revealAt;
+            const cdProg = Math.max(0, Math.min(1, tLocal / revealAt));
+
+            // Quiet clean sky during 5..1 countdown; photorealistic 3D fireworks erupt RIGHT AFTER 2027 appears!
+            if (isRevealed && spec.fireworkScene && opts.particles !== false) {
+                const fwTime = isThumb ? 1.65 : Math.max(0.05, tLocal - revealAt);
+                ctx.save();
+                if (isThumb && typeof ctx.clip === 'function') {
+                    ctx.beginPath();
+                    if (typeof ctx.roundRect === 'function') ctx.roundRect(-46, -39, 92, 78, 13);
+                    else ctx.rect(-46, -39, 92, 78);
+                    ctx.clip();
+                }
+                _drawFireworkSceneBackdrop(ctx, spec, glowHex, tailHex, fwTime, isThumb, Boolean(opts.introFireworkSpread));
+                ctx.restore();
+            } else if (!isThumb && opts.particles !== false) {
+                // Only subtle calm starry anticipation dust during 5..1
+                for (let k = 0; k < 8; k++) {
+                    const tw = 0.35 + 0.65 * Math.sin(timeVal * 4.2 + k * 1.9);
+                    const sx = ((k * 23) % 76) - 38;
+                    const sy = -34 + ((k * 17) % 44);
+                    _drawStarGlint(ctx, sx, sy, 1.5 * tw, '#FFFBEB', 0.55 * tw, 0);
+                }
+            }
+
+            // Minimalist landmark/bird silhouette pedestal cleanly positioned beneath the numbers
+            _drawMinimalLandmarkPedestal(ctx, spec.countdownLandmark || 'times_square', 32.5, tailHex, glowHex, timeVal, cdProg, isRevealed, isThumb);
+
+            const useDiamond = spec.engine === 'diamond_glitter';
+            if (!isRevealed) {
+                const stepIdx = Math.min(4, Math.floor(tLocal / stepDur));
+                const digitStr = String(5 - stepIdx);
+                const beatU = (tLocal - stepIdx * stepDur) / stepDur;
+                const dAlpha = beatU < 0.14 ? (beatU / 0.14) : (beatU > 0.86 ? (1 - beatU) / 0.14 : 1);
+                const dScale = beatU < 0.22 ? (1.18 - 0.18 * _easeOutBack(beatU / 0.22)) : 1.0;
+
+                if (useDiamond) {
+                    _drawDiamondGlitterWord(ctx, digitStr, 0, -8.5, 46, 72, {
+                        paletteId: spec.diamondPalette || 'platinum_silver',
+                        fontFamily: spec.font || 'Playfair Display',
+                        scaleX: dScale, scaleY: dScale, alpha: dAlpha, t: timeVal, isThumb: false, cornerFlares: true,
+                    });
+                } else {
+                    _drawStyledNeonLine(ctx, digitStr, 0, -8.5, 46, 72, {
+                        engine: 'editorial_sky_glow', colorHex: tailHex, secondHex: glowHex, bulbHex,
+                        fontFamily: spec.font || 'Playfair Display', isLead: false, scaleX: dScale, scaleY: dScale,
+                        alpha: dAlpha, t: timeVal, seedOff: stepIdx, isThumb: false,
+                    });
+                }
+            } else {
+                const revU = isThumb ? 1.0 : Math.min(1, (tLocal - revealAt) / 0.55);
+                const revScale = isThumb ? 1.0 : (0.82 + 0.18 * _easeOutBack(revU));
+                const revAlpha = isThumb ? 1.0 : Math.min(1, revU * 1.6);
+
+                // Clean subtle header line above 2027 (e.g. HAPPY NEW YEAR / BLESSED / HELLO)
+                if (stages.s2Lead) {
+                    ctx.save();
+                    ctx.globalAlpha *= revAlpha * 0.92;
+                    ctx.font = '700 6.2px "Montserrat", "Segoe UI", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.shadowColor = 'rgba(4, 10, 24, 0.85)';
+                    ctx.shadowBlur = 4;
+                    ctx.fillStyle = '#FFFDF5';
+                    const hdrTxt = String(stages.s2Lead).toUpperCase().split('').join('\u200A');
+                    if (typeof ctx.fillText === 'function') ctx.fillText(hdrTxt, 0, -28.0);
+                    ctx.restore();
+                }
+
+                // Hero 2027 reveal (clean luxury gold serif OR crushed diamond glitter)
+                if (useDiamond) {
+                    _drawDiamondGlitterWord(ctx, stages.s2Tail || '2027', 0, -8.0, 33, 86, {
+                        paletteId: spec.diamondPalette || 'platinum_silver',
+                        fontFamily: spec.font || 'Playfair Display',
+                        scaleX: revScale, scaleY: revScale, alpha: revAlpha, t: timeVal, isThumb, cornerFlares: true,
+                    });
+                } else {
+                    _drawStyledNeonLine(ctx, stages.s2Tail || '2027', 0, -8.0, 34, 86, {
+                        engine: 'editorial_sky_glow', colorHex: tailHex, secondHex: glowHex, bulbHex,
+                        fontFamily: spec.font || 'Playfair Display', isLead: false, scaleX: revScale, scaleY: revScale,
+                        alpha: revAlpha, t: timeVal, seedOff: 12, isThumb,
+                    });
+                }
+
+                // Subtle caption / countdown badge cue
+                const capText = isThumb ? '5 · 4 · 3 · 2 · 1' : (spec.subCaption || '');
+                if (capText) {
+                    ctx.save();
+                    ctx.globalAlpha *= revAlpha * 0.84;
+                    ctx.font = '600 4.9px "Montserrat", "Segoe UI", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.shadowColor = 'rgba(4, 10, 24, 0.85)';
+                    ctx.shadowBlur = 3.5;
+                    ctx.fillStyle = '#FFFFFF';
+                    const spaced = String(capText).split('').join('\u200A');
+                    if (typeof ctx.fillText === 'function') ctx.fillText(spaced, 0, 37.5);
+                    ctx.restore();
+                }
+            }
+            ctx.restore();
+            return true;
+        }
+
+        // ── Specialized v4.9.17 Family 2: Crushed Diamond Glitter Hero Typography (FB 1163856793183109!) ──
+        if (spec.styleFamily === 'diamond_glitter') {
+            if (spec.fireworkScene && opts.particles !== false) {
+                ctx.save();
+                if (isThumb && typeof ctx.clip === 'function') {
+                    ctx.beginPath();
+                    if (typeof ctx.roundRect === 'function') ctx.roundRect(-46, -39, 92, 78, 13);
+                    else ctx.rect(-46, -39, 92, 78);
+                    ctx.clip();
+                }
+                // Position delicate fireworks cleanly in the upper crown above the typography (like final_step_44.png!)
+                ctx.translate(0, -10);
+                _drawFireworkSceneBackdrop(ctx, spec, glowHex, tailHex, timeVal, isThumb, Boolean(opts.introFireworkSpread));
+                ctx.restore();
+            }
+
+            const animateIn = !isThumb && !(opts.pausedPreview && timeVal <= 0.005);
+            const pLead = animateIn ? Math.min(1, u / 0.16) : 1;
+            const pHero = animateIn ? Math.max(0, Math.min(1, (u - 0.10) / 0.20)) : 1;
+            const pSub = animateIn ? Math.max(0, Math.min(1, (u - 0.22) / 0.18)) : 1;
+            const heroScale = animateIn ? (0.86 + 0.14 * _easeOutBack(pHero)) : 1;
+            const hasMultiLineTop = Boolean(spec.preLead);
+
+            // Clean flat white classic serif above (isolating the crushed-diamond 2027 as sole jewel!)
+            if (spec.preLead && pLead > 0.02) {
+                ctx.save();
+                ctx.globalAlpha *= pLead * 0.94;
+                ctx.font = _fontStackFor('Playfair Display', false, 600, 7.6);
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.shadowColor = 'rgba(4, 6, 14, 0.85)';
+                ctx.shadowBlur = 4;
+                ctx.fillStyle = '#FFFFFF';
+                if (typeof ctx.fillText === 'function') ctx.fillText(spec.preLead, 0, -25.5);
+                ctx.restore();
+            }
+            if (stages.s2Lead && pLead > 0.02) {
+                const isCursiveTop = /dancing|script|vibes/i.test(spec.leadFont || '');
+                const isLongHero = String(stages.s2Tail || '').length >= 8;
+                const topPx = isCursiveTop ? 16.5 : (hasMultiLineTop ? 12.2 : 14.5);
+                const topY = hasMultiLineTop ? -14.5 : (isLongHero ? -13.5 : -17.5);
+                ctx.save();
+                ctx.globalAlpha *= pLead;
+                ctx.font = _fontStackFor(spec.leadFont || 'Playfair Display', isCursiveTop, 700, topPx);
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.shadowColor = 'rgba(4, 6, 14, 0.88)';
+                ctx.shadowBlur = 4.5;
+                ctx.shadowOffsetY = 0.8;
+                ctx.fillStyle = '#FFFFFF';
+                if (typeof ctx.fillText === 'function') ctx.fillText(stages.s2Lead, 0, topY + (1 - pLead) * 4);
+                ctx.restore();
+            }
+
+            // Crushed-diamond micro-glitter Hero Word (2027 / JANUARY 2027) with 4-point edge star flares
+            if (pHero > 0.02) {
+                const isLongTail = String(stages.s2Tail || '').length >= 8;
+                const heroPx = isLongTail ? 26.0 : 34.5;
+                const heroY = hasMultiLineTop ? 6.0 : (isLongTail ? 4.5 : 4.5);
+                _drawDiamondGlitterWord(ctx, stages.s2Tail || '2027', 0, heroY, heroPx, isLongTail ? 94 : 92, {
+                    paletteId: spec.diamondPalette || 'rose_diamond',
+                    fontFamily: spec.font || 'Playfair Display',
+                    scaleX: heroScale, scaleY: heroScale, alpha: pHero, t: timeVal, isThumb, cornerFlares: true,
+                });
+            }
+
+            // Clean flat white blessing / chapter caption below
+            if (spec.subCaption && pSub > 0.02) {
+                const isLongHero = String(stages.s2Tail || '').length >= 8;
+                ctx.save();
+                ctx.globalAlpha *= pSub * 0.94;
+                ctx.font = _fontStackFor('Playfair Display', false, 600, hasMultiLineTop ? 6.5 : 6.2);
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.shadowColor = 'rgba(4, 6, 14, 0.88)';
+                ctx.shadowBlur = 4;
+                ctx.fillStyle = '#FFFFFF';
+                const subY = hasMultiLineTop ? 24.5 : (isLongHero ? 19.5 : 23.5);
+                if (typeof ctx.fillText === 'function') ctx.fillText(spec.subCaption, 0, subY + (1 - pSub) * 3);
+                if (spec.subCaption2 && typeof ctx.fillText === 'function') {
+                    ctx.fillText(spec.subCaption2, 0, subY + 8.4 + (1 - pSub) * 3);
+                }
+                ctx.restore();
+            }
+
+            ctx.restore();
+            return true;
+        }
+
+        // ── Specialized v4.9.17 Family 3: Silky Hello January 2027 3-Line Editorial Wipe + Sky Fireworks ──
+        if (spec.styleFamily === 'editorial_jan') {
+            if (spec.fireworkScene && opts.particles !== false) {
+                ctx.save();
+                if (isThumb && typeof ctx.clip === 'function') {
+                    ctx.beginPath();
+                    if (typeof ctx.roundRect === 'function') ctx.roundRect(-46, -39, 92, 78, 13);
+                    else ctx.rect(-46, -39, 92, 78);
+                    ctx.clip();
+                }
+                _drawFireworkSceneBackdrop(ctx, spec, glowHex, tailHex, timeVal, isThumb, Boolean(opts.introFireworkSpread));
+                ctx.restore();
+            }
+
+            const animateIn = !isThumb && !(opts.pausedPreview && timeVal <= 0.005);
+            const loopFade = (animateIn && u > 0.92) ? Math.max(0, 1 - (u - 0.92) / 0.08) : 1;
+            const isPerGlyphDissolve = transMode === 'jan_shimmer_dissolve';
+
+            // Helper: authentic per-glyph organic shimmer dissolve matching FB Reel 1038144898816165
+            const drawDissolveLine = (text, yPos, targetPx, maxW, fontFam, colHex, isLeadLine, prog, seedBase) => {
+                if (!text || prog <= 0.01) return;
+                if (!animateIn || prog >= 0.99) {
+                    _drawStyledNeonLine(ctx, text, 0, yPos, targetPx, maxW, {
+                        engine: 'editorial_sky_glow', colorHex: colHex, secondHex: glowHex, bulbHex,
+                        fontFamily: fontFam, isLead: isLeadLine, alpha: loopFade, t: timeVal, seedOff: seedBase, isThumb,
+                    });
+                    return;
+                }
+                const isScript = /dancing|vibes|script/i.test(fontFam || '');
+                let fPx = targetPx;
+                let fStr = _fontStackFor(fontFam, isScript, isLeadLine ? 700 : 800, fPx);
+                ctx.font = fStr;
+                const fullW = _measureWidth(ctx, text, fPx);
+                if (fullW > maxW && fullW > 0) {
+                    fPx = Math.max(10.5, fPx * (maxW / fullW));
+                    fStr = _fontStackFor(fontFam, isScript, isLeadLine ? 700 : 800, fPx);
+                    ctx.font = fStr;
+                }
+                const chars = Array.from(text);
+                const charWidths = chars.map((ch) => Math.max(2.2, _measureWidth(ctx, ch, fPx)));
+                const totalW = charWidths.reduce((a, b) => a + b, 0);
+                let curX = -totalW * 0.5;
+                for (let ci = 0; ci < chars.length; ci++) {
+                    const cw = charWidths[ci];
+                    const h = Math.sin((ci + 1 + seedBase) * 37.13) * 43758.5453;
+                    const delay = (h - Math.floor(h)) * 0.52;
+                    const cp = Math.max(0, Math.min(1, (prog - delay) / 0.48));
+                    if (cp > 0.02) {
+                        ctx.save();
+                        ctx.globalAlpha *= cp * loopFade;
+                        ctx.font = fStr;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.shadowColor = 'rgba(4, 10, 24, 0.78)';
+                        ctx.shadowBlur = 4.2;
+                        ctx.shadowOffsetY = 0.9;
+                        ctx.strokeStyle = 'rgba(6, 12, 28, 0.62)';
+                        ctx.lineWidth = Math.max(1.0, fPx * 0.052);
+                        if (typeof ctx.strokeText === 'function') ctx.strokeText(chars[ci], curX + cw * 0.5, yPos);
+                        ctx.shadowColor = _rgba(colHex, 0.45);
+                        ctx.shadowBlur = 6;
+                        ctx.fillStyle = colHex;
+                        if (typeof ctx.fillText === 'function') ctx.fillText(chars[ci], curX + cw * 0.5, yPos);
+                        ctx.restore();
+                        if (cp > 0.15 && cp < 0.72 && ci % 3 === 0) {
+                            _drawDiamondCrossFlare(ctx, curX + cw * 0.5, yPos, 3.8 * Math.sin(cp * Math.PI), '#FFFDF5', 0.85);
+                        }
+                    }
+                    curX += cw;
+                }
+            };
+
+            if (isPerGlyphDissolve) {
+                // Exact FB Reel 1038144898816165 choreography:
+                // 1) Hero Line 2 ("JANUARY 2027") shimmers into view FIRST (u: 0.00 -> 0.18)
+                // 2) Line 1 ("Hello") per-glyph organic dissolve + Line 3 ("New Chapter Begins") smooth fade TOGETHER (u: 0.24 -> 0.44)
+                const pTail = animateIn ? Math.min(1, u / 0.18) : 1;
+                const pTopAndSub = animateIn ? Math.max(0, Math.min(1, (u - 0.22) / 0.22)) : 1;
+                const isLongTail = String(stages.s2Tail || '').length >= 8;
+                const leadYPos = isLongTail ? -12.5 : -17.5;
+                const heroYPos = isLongTail ? 6.5 : 5.5;
+                const subYPos = isLongTail ? 21.5 : 25.5;
+
+                drawDissolveLine(stages.s2Tail || 'JANUARY 2027', heroYPos, isLongTail ? 26.5 : 32.5, 94, spec.font || 'Playfair Display', tailHex, false, pTail, 11);
+                if (stages.s2Lead && pTopAndSub > 0.02) {
+                    drawDissolveLine(stages.s2Lead, leadYPos, isLongTail ? 16.5 : 15.5, 84, spec.leadFont || 'Dancing Script', glowHex, true, pTopAndSub, 3);
+                }
+                if (spec.subCaption && pTopAndSub > 0.02) {
+                    ctx.save();
+                    ctx.globalAlpha *= pTopAndSub * loopFade * 0.95;
+                    ctx.font = '600 5.4px "Montserrat", "Segoe UI", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.shadowColor = 'rgba(4, 10, 24, 0.88)';
+                    ctx.shadowBlur = 4;
+                    ctx.shadowOffsetY = 0.8;
+                    ctx.fillStyle = '#FFFFFF';
+                    const spaced = String(spec.subCaption).split('').join('\u200A');
+                    if (typeof ctx.fillText === 'function') ctx.fillText(spaced, 0, subYPos);
+                    ctx.restore();
+                }
+            } else {
+                const wipeP = animateIn ? Math.min(1, u / 0.22) : 1;
+                const pTail = animateIn ? Math.max(0, Math.min(1, (u - 0.14) / 0.20)) : 1;
+                const pSub = animateIn ? Math.max(0, Math.min(1, (u - 0.26) / 0.16)) : 1;
+                const isLongTail = String(stages.s2Tail || '').length >= 8;
+                const leadYPos = isLongTail ? -13.0 : -17.5;
+                const heroYPos = isLongTail ? 7.0 : 5.5;
+                const subYPos = isLongTail ? 22.0 : 25.5;
+
+                // Line 1 ("Welcome" / "Blessed" / "Dear"): silky left-to-right calligraphic light wipe!
+                if (stages.s2Lead && wipeP > 0.02) {
+                    ctx.save();
+                    if (animateIn && wipeP < 0.99 && typeof ctx.clip === 'function') {
+                        const clipRight = -46 + _easeInOutCubic(wipeP) * 92;
+                        ctx.beginPath();
+                        ctx.rect(-50, -34, clipRight + 50, 34);
+                        ctx.clip();
+                    }
+                    _drawStyledNeonLine(ctx, stages.s2Lead, 0, leadYPos, isLongTail ? 17.0 : 15.8, 84, {
+                        engine: 'editorial_sky_glow', colorHex: glowHex, secondHex: tailHex, bulbHex,
+                        fontFamily: spec.leadFont || 'Dancing Script', isLead: true, alpha: loopFade, t: timeVal, seedOff: 0, isThumb,
+                    });
+                    ctx.restore();
+
+                    if (animateIn && wipeP > 0.04 && wipeP < 0.96) {
+                        const tipX = -32 + _easeInOutCubic(wipeP) * 64;
+                        _drawDiamondCrossFlare(ctx, tipX, leadYPos + Math.sin(wipeP * Math.PI * 3) * 2.5, 5.2, '#FFFDF5', Math.sin(wipeP * Math.PI) * 0.9);
+                    }
+                }
+
+                // Line 2 ("JANUARY 2027" / "2027"): bold luminous serif expand & settle
+                if (pTail > 0.02) {
+                    const tailScale = animateIn ? (0.90 + 0.10 * _easeOutBack(pTail)) : 1;
+                    const tailDy = animateIn ? (1 - _easeInOutCubic(pTail)) * 5 : 0;
+                    _drawStyledNeonLine(ctx, stages.s2Tail || 'JANUARY 2027', 0, heroYPos + tailDy, isLongTail ? 26.5 : 32.5, 94, {
+                        engine: 'editorial_sky_glow', colorHex: tailHex, secondHex: glowHex, bulbHex,
+                        fontFamily: spec.font || 'Playfair Display', isLead: false, scaleX: tailScale, scaleY: tailScale,
+                        alpha: pTail * loopFade, t: timeVal, seedOff: 12, isThumb,
+                    });
+                }
+
+                // Line 3 ("New Chapter Begins"): clean wide-tracked editorial whisper
+                if (spec.subCaption && pSub > 0.02) {
+                    const subDy = animateIn ? (1 - _easeInOutCubic(pSub)) * 4 : 0;
+                    ctx.save();
+                    ctx.globalAlpha *= pSub * loopFade * 0.95;
+                    ctx.font = '600 5.4px "Montserrat", "Segoe UI", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.shadowColor = 'rgba(4, 10, 24, 0.88)';
+                    ctx.shadowBlur = 4;
+                    ctx.shadowOffsetY = 0.8;
+                    ctx.fillStyle = '#FFFFFF';
+                    const spaced = String(spec.subCaption).split('').join('\u200A');
+                    if (typeof ctx.fillText === 'function') ctx.fillText(spaced, 0, subYPos + subDy);
+                    ctx.restore();
+                }
+            }
+
+            ctx.restore();
+            return true;
         }
 
         // Frame, festive firework sky atmosphere & ambient motif
@@ -3167,6 +4726,7 @@
     return {
         NEON_2027_WORD_SPECS,
         NEON_2027_FIREWORK_SPECS,
+        NEON_2027_JAN_DIAMOND_SPECS,
         NEON_2027_WORD_MAP,
         NEON_2027_INTRO_PRESET_SPECS,
         NEON_2027_QUICK_PHRASES,

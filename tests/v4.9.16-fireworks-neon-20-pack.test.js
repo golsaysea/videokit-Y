@@ -101,9 +101,9 @@ function loadRuntime() {
 
 test('v4.9.16: 20 photorealistic 3D fireworks neon presets (#41-#60) cover all 9 sky/lantern/candle scenes and append cleanly to 60 total', () => {
     const pack = require(path.join(ROOT, 'src/reels-2027-neon-word-pack.js'));
-    assert.equal(pack.NEON_2027_FIREWORK_SPECS.length, 20, 'must export exactly 20 new fireworks neon presets');
-    assert.equal(pack.NEON_2027_WORD_SPECS.length, 60, 'total 2027 neon word pack must now be 60 (40 + 20)');
-    assert.equal(pack.NEON_2027_INTRO_PRESET_SPECS.length, 20, 'total flagship neon openers must now be 20 (8 fireworks + 12 classic)');
+    assert.equal(pack.NEON_2027_FIREWORK_SPECS.length, 20, 'must export exactly 20 fireworks neon presets');
+    assert.ok(pack.NEON_2027_WORD_SPECS.length >= 60, 'total 2027 neon word pack must be >= 60');
+    assert.ok(pack.NEON_2027_INTRO_PRESET_SPECS.length >= 20, 'total flagship neon openers must be >= 20');
 
     const scenes = new Set();
     let dualFwCount = 0;
@@ -127,9 +127,9 @@ test('v4.9.16: 20 photorealistic 3D fireworks neon presets (#41-#60) cover all 9
     assert.ok(lanternCount >= 3, 'must include >= 3 glowing red lantern + fireworks scenes');
     assert.ok(candleCount >= 3, 'must include >= 3 warm candlelight bokeh + fireworks scenes');
 
-    // First 8 flagship openers must be the new fireworks-backdrop openers
-    const top8 = pack.NEON_2027_INTRO_PRESET_SPECS.slice(0, 8);
-    assert.ok(top8.every((it) => it && it.spec && Boolean(it.spec.fireworkScene)), 'top 8 flagship openers must all be fireworks-backdrop openers');
+    // All 8 v4.9.16 fireworks openers must be present in NEON_2027_INTRO_PRESET_SPECS
+    const fwOpeners = pack.NEON_2027_INTRO_PRESET_SPECS.filter((it) => it && it.spec && Boolean(it.spec.fireworkScene) && it.spec.packTier !== 'jan_diamond_2027');
+    assert.equal(fwOpeners.length, 8, 'must include all 8 v4.9.16 fireworks-backdrop openers');
 });
 
 test('v4.9.16: All 20 fireworks neon presets register with isFireworkNeon2027=true and render balanced optical trails + word-reveal + openers', () => {
