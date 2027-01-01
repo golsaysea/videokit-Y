@@ -436,8 +436,27 @@ async function discoverHookFoldersInDriveRoot(rootFolderUrl) {
     if (!folderId) return [];
     try {
         const embedUrl = `https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(folderId)}#list`;
-        const resp = await axios.get(embedUrl, { headers: CLOUD_HOOK_HTTP_HEADERS, timeout: 15000, responseType: 'text' });
-        const html = String(resp.data || '');
+        let html = '';
+        if (typeof fetch === 'function') {
+            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 8000) : null;
+            if (timer && typeof timer.unref === 'function') timer.unref();
+            try {
+                const resp = await fetch(embedUrl, {
+                    method: 'GET',
+                    headers: CLOUD_HOOK_HTTP_HEADERS,
+                    redirect: 'follow',
+                    ...(ctrl ? { signal: ctrl.signal } : {}),
+                });
+                if (!resp?.ok) return [];
+                html = String(await resp.text() || '');
+            } finally {
+                if (timer) clearTimeout(timer);
+            }
+        } else {
+            const resp = await axios.get(embedUrl, { headers: CLOUD_HOOK_HTTP_HEADERS, timeout: 8000, responseType: 'text' });
+            html = String(resp.data || '');
+        }
         const parsed = cloudHub.parseGoogleDriveEmbeddedFolderHtml(html);
         const found = [];
         for (const sub of (parsed.folders || [])) {

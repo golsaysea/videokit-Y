@@ -33226,9 +33226,9 @@ async function _expandCloudFolderUrlIfNeeded(rawUrl, fallbackCfg = {}, extraOpts
 async function _expandAllConfiguredCloudDriveSources(cfg = {}) {
     const sources = [];
     const seenUrls = new Set();
-    if (cfg.single_google_drive_url) {
-        const u = String(cfg.single_google_drive_url).trim();
-        if (u) {
+    for (const rootCandidate of [cfg.single_google_drive_url, cfg.local_pinned_drive_url]) {
+        const u = String(rootCandidate || '').trim();
+        if (u && !seenUrls.has(u)) {
             seenUrls.add(u);
             sources.push({ url: u, explicitCategory: null });
         }
@@ -33415,10 +33415,17 @@ async function _removeCloudProjectFromLiveLibrary(entry = {}) {
     }
 }
 
-function _sortCloudEntriesNewestFirst(list = []) {
+function _sortCloudEntriesNewestFirst(list = [], nowDate = new Date()) {
     if (!Array.isArray(list)) return [];
+    const resolveSortDate = (it) => {
+        if (typeof _extractCloudEntryCalendarDate === 'function') {
+            const parsed = _extractCloudEntryCalendarDate(it?.remote || it, it?.local || null, nowDate);
+            if (parsed?.iso) return parsed.iso;
+        }
+        return String(it?.date || '');
+    };
     return [...list].sort((a, b) => {
-        const dCmp = String(b?.date || '').localeCompare(String(a?.date || ''));
+        const dCmp = resolveSortDate(b).localeCompare(resolveSortDate(a));
         if (dCmp !== 0) return dCmp;
         const uA = String(a?.updated_at || a?.remote?.updated_at || a?.local?.synced_at || '');
         const uB = String(b?.updated_at || b?.remote?.updated_at || b?.local?.synced_at || '');
@@ -33512,8 +33519,10 @@ function _markCloudEntryAcknowledgedByUser(entry = {}, loc = null) {
 }
 
 const _CLOUD_BANNER_SNOOZE_UNTIL_KEY = 'vk_cloud_banner_snooze_until';
+const _CLOUD_BANNER_SNOOZE_SIG_KEY = 'vk_cloud_banner_snooze_sig';
 const _CLOUD_BANNER_COOLDOWN_MS = 60 * 60 * 1000; // 1 小时免打扰冷却
 let _cloudStartupBannerHandledThisSession = false;
+let _cloudStartupRetryScheduled = false;
 
 function _isCloudBannerSnoozed(nowMs = Date.now()) {
     try {
@@ -33525,11 +33534,23 @@ function _isCloudBannerSnoozed(nowMs = Date.now()) {
     }
 }
 
-function _setCloudBannerSnooze(durationMs = _CLOUD_BANNER_COOLDOWN_MS) {
+function _getCloudBannerSnoozedSig() {
+    try {
+        if (typeof localStorage === 'undefined') return '';
+        return String(localStorage.getItem(_CLOUD_BANNER_SNOOZE_SIG_KEY) || '').trim();
+    } catch (_) {
+        return '';
+    }
+}
+
+function _setCloudBannerSnooze(durationMs = _CLOUD_BANNER_COOLDOWN_MS, sig = '') {
     try {
         if (typeof localStorage === 'undefined') return;
         const until = Date.now() + Math.max(0, Number(durationMs) || 0);
         localStorage.setItem(_CLOUD_BANNER_SNOOZE_UNTIL_KEY, String(until));
+        if (sig) {
+            localStorage.setItem(_CLOUD_BANNER_SNOOZE_SIG_KEY, String(sig));
+        }
     } catch (_) {}
 }
 
@@ -33620,17 +33641,35 @@ function _extractCloudEntryCalendarDate(entry = {}, loc = null, nowDate = new Da
         if (m) return pickClosestYearDate(parseInt(m[1], 10), parseInt(m[2], 10));
         return null;
     };
+    const hintText = [entry?.title, loc?.title, entry?.folder_path, loc?.folder_path].filter(Boolean).join(' ');
+    const hasExplicitYearInHint = /(?:^|[^\d])20\d{2}(?:[-_./年\d]|$)/.test(hintText);
+    const maybeHealCrossYearDate = (hit, isRawDateField) => {
+        if (!hit || !isRawDateField) return hit;
+        // 1. Heal V8 Date.parse("Dec 31") -> 2001-12-30 corruption
+        if (hit.year < 2015) {
+            return pickClosestYearDate(hit.month, hit.day) || hit;
+        }
+        // 2. Heal Dec<->Jan rollover (e.g. "0101 日期贴" stamped 2026-01-01 in late Dec, or "1231" stamped 2027-12-31 on Jan 1)
+        const diffDays = Math.abs(hit.utcMs - todayUtcMs) / 86400000;
+        if (diffDays > 180 && !hasExplicitYearInHint) {
+            const closest = pickClosestYearDate(hit.month, hit.day);
+            if (closest && closest.iso !== hit.iso && Math.abs(closest.utcMs - todayUtcMs) <= 60 * 86400000) {
+                return closest;
+            }
+        }
+        return hit;
+    };
     const sources = [
-        entry?.date,
-        loc?.date,
-        entry?.title,
-        loc?.title,
-        entry?.folder_path,
-        loc?.folder_path,
+        { val: entry?.date, isRawDate: true },
+        { val: loc?.date, isRawDate: true },
+        { val: entry?.title, isRawDate: false },
+        { val: loc?.title, isRawDate: false },
+        { val: entry?.folder_path, isRawDate: false },
+        { val: loc?.folder_path, isRawDate: false },
     ];
     for (const src of sources) {
-        const hit = parseFullOrShort(src);
-        if (hit) return hit;
+        const hit = parseFullOrShort(src.val);
+        if (hit) return maybeHealCrossYearDate(hit, src.isRawDate);
     }
     return null;
 }
@@ -33666,8 +33705,17 @@ window.reelsRefreshCloudUpdateBadgeFromState = async function(cfgOverride = null
         : [];
     const entries = rawEntries.filter(rem => rem && !_isIgnoredCloudPathUi(rem, cfg?.ignore_folder_keywords));
     const safeLocal = Array.isArray(localItems) ? localItems : [];
-    const freshEntries = entries.filter(rem => !_isCloudEntryDateStale(rem, _matchCloudEntryToLocalRegistry(rem, safeLocal), nowDate));
-    const newestDate = String(freshEntries[0]?.date || '').trim();
+    const freshEntries = entries
+        .filter(rem => !_isCloudEntryDateStale(rem, _matchCloudEntryToLocalRegistry(rem, safeLocal), nowDate))
+        .sort((a, b) => {
+            const isoA = _extractCloudEntryCalendarDate(a, _matchCloudEntryToLocalRegistry(a, safeLocal), nowDate)?.iso || String(a?.date || '');
+            const isoB = _extractCloudEntryCalendarDate(b, _matchCloudEntryToLocalRegistry(b, safeLocal), nowDate)?.iso || String(b?.date || '');
+            const dCmp = isoB.localeCompare(isoA);
+            if (dCmp !== 0) return dCmp;
+            const uA = String(a?.updated_at || '');
+            const uB = String(b?.updated_at || '');
+            return uB.localeCompare(uA);
+        });
     const unsyncedEntries = [];
     const updatedEntries = [];
     const unopenedReadyEntries = [];
@@ -33680,12 +33728,8 @@ window.reelsRefreshCloudUpdateBadgeFromState = async function(cfgOverride = null
             }
         } else if (_isCloudEntryUpdatedRemotely(rem, loc)) {
             updatedEntries.push(rem);
-        } else {
-            const isNewestBatch = (newestDate && String(rem.date || '').trim() === newestDate) || rem === freshEntries[0];
-            const isPrefetchedUnopened = loc.last_action === 'auto_prefetched' || isNewestBatch;
-            if (isPrefetchedUnopened && !_hasUserOpenedOrAcknowledgedCloudEntry(rem, loc, safeLocal)) {
-                unopenedReadyEntries.push(rem);
-            }
+        } else if (!_hasUserOpenedOrAcknowledgedCloudEntry(rem, loc, safeLocal)) {
+            unopenedReadyEntries.push(rem);
         }
     }
     const newestEntry = unopenedReadyEntries[0] || unsyncedEntries[0] || updatedEntries[0] || freshEntries[0] || null;
@@ -33810,12 +33854,15 @@ function _showCloudUpdateNotificationBanner({
 
     if (!forceBanner) {
         if (document.getElementById('vk-cloud-update-banner')) return false;
-        // 开机首次启动允许提示 1 次；之后进入 1 小时冷却期，期间轮询/切窗口/切面板不再打扰
-        if (!isStartup && typeof _isCloudBannerSnoozed === 'function' && _isCloudBannerSnoozed()) {
+        // 开机首次启动允许提示 1 次；之后进入 1 小时冷却期，期间轮询/切窗口/切面板对同一批旧提示不再打扰；
+        // 若冷却期内云端新发布了全新日期贴（sig 变化），则立即突破冷却主动提醒！
+        const prevSnoozedSig = typeof _getCloudBannerSnoozedSig === 'function' ? _getCloudBannerSnoozedSig() : '';
+        const isSameSnoozedBatch = !prevSnoozedSig || prevSnoozedSig === sig;
+        if (!isStartup && isSameSnoozedBatch && typeof _isCloudBannerSnoozed === 'function' && _isCloudBannerSnoozed()) {
             return false;
         }
         if (typeof _setCloudBannerSnooze === 'function') {
-            _setCloudBannerSnooze(typeof _CLOUD_BANNER_COOLDOWN_MS === 'number' ? _CLOUD_BANNER_COOLDOWN_MS : 3600000);
+            _setCloudBannerSnooze(typeof _CLOUD_BANNER_COOLDOWN_MS === 'number' ? _CLOUD_BANNER_COOLDOWN_MS : 3600000, sig);
         }
     }
 
@@ -33980,7 +34027,7 @@ function _showCloudUpdateNotificationBanner({
 
     const dismissBanner = (snoozeOneHour = false) => {
         if (snoozeOneHour) {
-            _setCloudBannerSnooze(_CLOUD_BANNER_COOLDOWN_MS);
+            _setCloudBannerSnooze(_CLOUD_BANNER_COOLDOWN_MS, sig);
             try { localStorage.setItem('vk_cloud_update_dismissed_sig', sig); } catch (_) {}
         }
         banner.remove();
@@ -34196,14 +34243,15 @@ window.reelsAutoSyncLatestCloudProjectToLibrary = async function(cfgOverride = n
     if (sorted.length === 0) {
         return { skipped: true, reason: 'only_stale_dates', downloaded: 0 };
     }
-    const newestDate = String(sorted[0]?.date || '').trim();
+    const getEffectiveDate = (it) => (_extractCloudEntryCalendarDate(it, null)?.iso || String(it?.date || '').trim());
+    const newestDate = getEffectiveDate(sorted[0]);
     const uiCategories = _normalizeUiCloudCategories(cfg);
     let newestCandidates;
     if (allowByPrefetch && !allowByStartup) {
         const pickedByCat = [];
         const seenCatIds = new Set();
         for (const item of sorted) {
-            const itemDate = String(item?.date || '').trim();
+            const itemDate = getEffectiveDate(item);
             if (newestDate && itemDate !== newestDate) break;
             const cat = _resolveUiEntryCategory(item, null, uiCategories);
             if (!seenCatIds.has(cat.id)) {
@@ -34214,7 +34262,7 @@ window.reelsAutoSyncLatestCloudProjectToLibrary = async function(cfgOverride = n
         newestCandidates = pickedByCat.length > 0 ? pickedByCat : [sorted[0]];
     } else {
         newestCandidates = newestDate
-            ? sorted.filter(it => String(it?.date || '').trim() === newestDate)
+            ? sorted.filter(it => getEffectiveDate(it) === newestDate)
             : [sorted[0]];
     }
 
@@ -34444,37 +34492,53 @@ window.reelsCheckCloudProjectUpdates = async function(options = {}) {
 
             let hubChanged = false;
             let remoteSingleChanged = false;
+            let remoteRefreshSucceeded = false;
+            const hasDirectDriveSource = Boolean(
+                cfg.single_google_drive_url
+                || cfg.local_pinned_drive_url
+                || (Array.isArray(cfg.cloud_categories) && cfg.cloud_categories.some(c => c && c.drive_url))
+            );
+            const hasAnyRemoteSource = Boolean(cfg.hub_url || hasDirectDriveSource);
 
             if (cfg.hub_url && (options.forceSync || reason !== 'startup' || cfg.auto_sync_on_startup !== false)) {
-                const syncResp = await apiFetch('settings/cloud-hub/sync', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ sync_mode: cfg.sync_mode || 'merge' }),
-                });
-                const syncData = await syncResp?.json?.().catch(() => ({}));
-                if (syncData && syncData.status === 'success') {
-                    if (syncData.settings) {
-                        cfg = { ...cfg, ...syncData.settings };
-                        _syncCloudWatermarkPolicyFromSettings(cfg);
+                try {
+                    const syncResp = await apiFetch('settings/cloud-hub/sync', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ sync_mode: cfg.sync_mode || 'merge' }),
+                    });
+                    const syncData = await syncResp?.json?.().catch(() => ({}));
+                    if (syncData && syncData.status === 'success') {
+                        remoteRefreshSucceeded = true;
+                        if (syncData.settings) {
+                            cfg = { ...cfg, ...syncData.settings };
+                            _syncCloudWatermarkPolicyFromSettings(cfg);
+                        }
+                        hubChanged = Boolean(syncData.hub_changed);
+                        remoteSingleChanged = Boolean(syncData.remote_single_changed);
+                        if (syncData.pruned_archived?.count > 0) {
+                            _handleCloudArchivedPrunedEntries(syncData.pruned_archived, { silentToast: Boolean(options.silentToast && reason === 'interval') });
+                        }
+                        const st = syncData.stats || {};
+                        const totalKeys = (st.groq || 0) + (st.gladia || 0) + (st.deepgram || 0) + (st.gemini || 0) + (st.elevenlabs || 0);
+                        if ((reason === 'startup' || hubChanged) && typeof window.loadSettings === 'function') {
+                            window.loadSettings(false).catch(() => {});
+                        }
+                        if (!options.silentToast && reason === 'startup' && typeof showToast === 'function' && (totalKeys > 0 || st.daily_projects > 0)) {
+                            showToast(`☁️ 云端已同步：${totalKeys} 个 API Key · ${st.daily_projects || 0} 个每日工程`, 'info', 3500);
+                        }
+                    } else if (syncData?.error) {
+                        console.warn('[CloudHub] Hub sync returned non-success:', syncData.error);
                     }
-                    hubChanged = Boolean(syncData.hub_changed);
-                    remoteSingleChanged = Boolean(syncData.remote_single_changed);
-                    if (syncData.pruned_archived?.count > 0) {
-                        _handleCloudArchivedPrunedEntries(syncData.pruned_archived, { silentToast: Boolean(options.silentToast && reason === 'interval') });
-                    }
-                    const st = syncData.stats || {};
-                    const totalKeys = (st.groq || 0) + (st.gladia || 0) + (st.deepgram || 0) + (st.gemini || 0) + (st.elevenlabs || 0);
-                    if ((reason === 'startup' || hubChanged) && typeof window.loadSettings === 'function') {
-                        window.loadSettings(false).catch(() => {});
-                    }
-                    if (!options.silentToast && reason === 'startup' && typeof showToast === 'function' && (totalKeys > 0 || st.daily_projects > 0)) {
-                        showToast(`☁️ 云端已同步：${totalKeys} 个 API Key · ${st.daily_projects || 0} 个每日工程`, 'info', 3500);
-                    }
+                } catch (syncErr) {
+                    console.warn('[CloudHub] Hub sync failed, checking direct Drive fallback:', syncErr?.message || syncErr);
                 }
-            } else if (cfg.single_google_drive_url || (Array.isArray(cfg.cloud_categories) && cfg.cloud_categories.some(c => c && c.drive_url))) {
+            }
+            if (!remoteRefreshSucceeded && hasDirectDriveSource) {
                 const expRes = await _expandAllConfiguredCloudDriveSources(cfg);
                 if (expRes?.updated && expRes.cfg) {
                     cfg = expRes.cfg;
+                    remoteRefreshSucceeded = true;
                 }
                 if (expRes?.pruned_archived?.count > 0) {
                     _handleCloudArchivedPrunedEntries(expRes.pruned_archived, { silentToast: Boolean(options.silentToast && reason === 'interval') });
@@ -34496,13 +34560,11 @@ window.reelsCheckCloudProjectUpdates = async function(options = {}) {
             const badgeState = await window.reelsRefreshCloudUpdateBadgeFromState(cfg);
             const autoDownloaded = Number(autoSyncRes?.downloaded || 0);
             const unopenedReadyCount = Array.isArray(badgeState.unopenedReadyEntries) ? badgeState.unopenedReadyEntries.length : 0;
-            const isFirstStartupPrompt = reason === 'startup' && !_cloudStartupBannerHandledThisSession;
-            if (reason === 'startup') {
-                _cloudStartupBannerHandledThisSession = true;
-            }
+            const isFirstStartupPrompt = (reason === 'startup' || reason === 'startup_retry') && !_cloudStartupBannerHandledThisSession;
             const explicitManualForce = Boolean(options.manualForceBanner || (options.forceBanner && reason === 'manual'));
+            let bannerShown = false;
             if ((cfg.auto_check_updates !== false || explicitManualForce) && badgeState.newestEntry && (badgeState.pendingCount > 0 || explicitManualForce)) {
-                _showCloudUpdateNotificationBanner({
+                bannerShown = Boolean(_showCloudUpdateNotificationBanner({
                     newestEntry: badgeState.newestEntry,
                     newestLoc: badgeState.newestLoc,
                     unsyncedEntries: badgeState.unsyncedEntries,
@@ -34516,7 +34578,18 @@ window.reelsCheckCloudProjectUpdates = async function(options = {}) {
                     cfg,
                     isStartup: isFirstStartupPrompt,
                     forceBanner: explicitManualForce,
-                });
+                }));
+            }
+            if ((reason === 'startup' || reason === 'startup_retry') && (bannerShown || (remoteRefreshSucceeded && badgeState.pendingCount === 0))) {
+                _cloudStartupBannerHandledThisSession = true;
+            }
+            // 开机网络尚未就绪导致首次云端同步失败时，15 秒后静默补检一次，避免错过当天的日期贴弹窗
+            if (reason === 'startup' && hasAnyRemoteSource && !remoteRefreshSucceeded && !_cloudStartupRetryScheduled && typeof setTimeout === 'function') {
+                _cloudStartupRetryScheduled = true;
+                const retryTimer = setTimeout(() => {
+                    window.reelsCheckCloudProjectUpdates?.({ reason: 'startup_retry', silentToast: true }).catch?.(() => {});
+                }, 15000);
+                if (retryTimer && typeof retryTimer.unref === 'function') retryTimer.unref();
             }
 
             return {
@@ -34547,7 +34620,7 @@ window.reelsMaybeSurfaceUnreadCloudBanner = async function() {
         if (!cfg || cfg.auto_check_updates === false) return false;
         const badgeState = await window.reelsRefreshCloudUpdateBadgeFromState(cfg);
         if (badgeState.newestEntry && badgeState.pendingCount > 0) {
-            return _showCloudUpdateNotificationBanner({
+            const shown = _showCloudUpdateNotificationBanner({
                 newestEntry: badgeState.newestEntry,
                 newestLoc: badgeState.newestLoc,
                 unsyncedEntries: badgeState.unsyncedEntries,
@@ -34559,8 +34632,11 @@ window.reelsMaybeSurfaceUnreadCloudBanner = async function() {
                 unopenedReadyCount: Array.isArray(badgeState.unopenedReadyEntries) ? badgeState.unopenedReadyEntries.length : 0,
                 autoCachedNow: 0,
                 cfg,
+                isStartup: !_cloudStartupBannerHandledThisSession,
                 forceBanner: false,
             });
+            if (shown) _cloudStartupBannerHandledThisSession = true;
+            return shown;
         }
     } catch (_) {}
     return false;

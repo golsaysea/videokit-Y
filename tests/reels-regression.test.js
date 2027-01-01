@@ -19296,9 +19296,9 @@ test('Luxury Light Show NYE/Xmas openers, cumulative T-subtitle highlight (sub-3
 
     // 4. Cloud Hub recursive folder sorting, compact MMDD date parsing & update notification wiring
     const cloudHub = require('../electron/services/cloud-hub.js');
-    const curYear = new Date().getFullYear();
-    assert.strictEqual(cloudHub.extractDateFromText('1201-1878.json'), `${curYear}-12-01`);
-    assert.strictEqual(cloudHub.extractDateFromText('1130'), `${curYear}-11-30`);
+    const dec2026Ref = new Date(2026, 11, 2, 10, 0, 0);
+    assert.strictEqual(cloudHub.extractDateFromText('1201-1878.json', '', dec2026Ref), '2026-12-01');
+    assert.strictEqual(cloudHub.extractDateFromText('1130', '', dec2026Ref), '2026-11-30');
 
     const origFetch = global.fetch;
     try {
@@ -20687,13 +20687,13 @@ test('Cloudflare multi-link collaboration (google_drive_urls) + isolated save-co
 
 test('☁️ v4.7.11 总目录多层智能识别 + 卡片标题美化 + 历史归档跳过 + 8角色同名音频零串音/零旧声音回归测试', async () => {
     const cloudHub = require('../electron/services/cloud-hub.js');
-    const curYear = new Date().getFullYear();
+    const dec2026Ref = new Date(2026, 11, 4, 10, 0, 0);
 
     // 1. Smart date & batch time extraction (including underscore after DD and cross-year 2027)
     assert.strictEqual(cloudHub.extractDateFromText('2026-12-03_0509_工程包 批量工程_80个任务.json'), '2026-12-03');
     assert.strictEqual(cloudHub.extractDateFromText('1204 日期贴/2027-01-01_0510_工程包'), '2027-01-01');
     assert.strictEqual(cloudHub.extractDateFromText('2026-12-02_0444_工程包 批量工程_80个任务.json 1201'), '2026-12-02');
-    assert.strictEqual(cloudHub.extractDateFromText('圣诞特辑', '12月3日'), `${curYear}-12-03`);
+    assert.strictEqual(cloudHub.extractDateFromText('圣诞特辑', '12月3日', dec2026Ref), '2026-12-03');
     assert.strictEqual(cloudHub.extractBatchTimeFromText('1203/2026-12-03_0509_工程包'), '05:09');
 
     // 2. Smart card title beautification
@@ -24444,7 +24444,7 @@ test('cloud-hub skips 历史记录 & custom ignore folders, separates 日期贴/
             return { ok: true, status: 200, text: async () => '' };
         };
 
-        const curYear = new Date().getFullYear();
+        const expectedDec07 = cloudHub.extractDateFromText('1207');
         const found = await cloudHub.fetchGoogleDriveFolderProjects('https://drive.google.com/drive/folders/CAT_ROOT_1207?usp=sharing', {
             ignoreKeywords: ['草稿箱'],
         });
@@ -24456,10 +24456,10 @@ test('cloud-hub skips 历史记录 & custom ignore folders, separates 日期贴/
         const longCopy = found.find(x => x.url.includes('JSON_L_1207'));
         const prayer = found.find(x => x.url.includes('JSON_P_1207'));
         assert.strictEqual(daily.category, '日期贴');
-        assert.strictEqual(daily.date, `${curYear}-12-07`);
+        assert.strictEqual(daily.date, expectedDec07);
         assert.strictEqual(daily.title, '日期贴 · 1207 · 43个任务');
         assert.strictEqual(longCopy.category, '长文案');
-        assert.strictEqual(longCopy.date, `${curYear}-12-07`);
+        assert.strictEqual(longCopy.date, expectedDec07);
         assert.strictEqual(longCopy.title, '长文案 · 1207 · 12个任务');
         assert.strictEqual(prayer.category, '祈祷卡片', 'Top-level folder above 1207 should auto-become a category');
         assert.strictEqual(prayer.category_id, 'auto:祈祷卡片');

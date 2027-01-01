@@ -268,8 +268,8 @@ function normalizeDailyProjects(rawProjects) {
             if (typeof item === 'object') {
                 const url = String(item.url || item.link || item.gdrive_url || item.drive_url || '').trim();
                 if (!url) continue;
-                const date = String(item.date || item.day || new Date().toISOString().slice(0, 10)).trim();
-                const title = String(item.title || item.name || item.label || `${date} 云端工程`).trim();
+                const rawDate = String(item.date || item.day || new Date().toISOString().slice(0, 10)).trim();
+                const title = String(item.title || item.name || item.label || `${rawDate} 云端工程`).trim();
                 const note = String(item.note || item.desc || item.description || '').trim();
                 const folderNote = String(item.folder_note || item.folderIntro || '').trim();
                 const parentFolderUrl = String(item.parent_folder_url || '').trim();
@@ -281,6 +281,7 @@ function normalizeDailyProjects(rawProjects) {
                 const categoryIcon = String(item.category_icon || '').trim();
                 const folderPath = String(item.folder_path || '').trim();
                 const discoveryRootId = String(item.discovery_root_id || '').trim();
+                const date = healCrossYearDate(rawDate, `${folderPath} ${materialFolderHint} ${title}`);
                 out.push({
                     id: String(item.id || ('dp_' + date.replace(/[^0-9]/g, '') + '_' + Buffer.from(url).toString('base64').slice(0, 8))),
                     date,
@@ -507,10 +508,121 @@ function extractBatchTimeFromText(text = '') {
     return '';
 }
 
-function extractDateFromText(primaryText = '', fallbackDateText = '') {
+const _ENG_MONTH_MAP = {
+    jan: 1, january: 1,
+    feb: 2, february: 2,
+    mar: 3, march: 3,
+    apr: 4, april: 4,
+    may: 5,
+    jun: 6, june: 6,
+    jul: 7, july: 7,
+    aug: 8, august: 8,
+    sep: 9, sept: 9, september: 9,
+    oct: 10, october: 10,
+    nov: 11, november: 11,
+    dec: 12, december: 12,
+};
+
+function _pickClosestCalendarYearIso(mon, day, anchorUtcMs, { preferNotFuture = false } = {}) {
+    if (mon < 1 || mon > 12 || day < 1 || day > 31) return '';
+    const anchorDate = new Date(anchorUtcMs);
+    const baseYear = anchorDate.getUTCFullYear();
+    const candidates = [];
+    for (const cy of [baseYear - 1, baseYear, baseYear + 1]) {
+        const d = new Date(Date.UTC(cy, mon - 1, day));
+        if (d.getUTCFullYear() !== cy || d.getUTCMonth() !== (mon - 1) || d.getUTCDate() !== day) continue;
+        candidates.push({
+            iso: `${cy}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+            utcMs: d.getTime(),
+        });
+    }
+    if (!candidates.length) return '';
+    if (preferNotFuture) {
+        const notFuture = candidates.filter(c => c.utcMs <= anchorUtcMs + 86400000);
+        if (notFuture.length) {
+            notFuture.sort((a, b) => (anchorUtcMs - a.utcMs) - (anchorUtcMs - b.utcMs));
+            return notFuture[0].iso;
+        }
+    }
+    candidates.sort((a, b) => Math.abs(a.utcMs - anchorUtcMs) - Math.abs(b.utcMs - anchorUtcMs));
+    return candidates[0].iso;
+}
+
+function _parseExplicitFullDateUtcMs(text = '') {
+    const s = String(text || '').trim();
+    if (!s) return NaN;
+    let m = s.match(/(?:^|[^\d])(20\d{2})[-_.年/](\d{1,2})[-_.月/](\d{1,2})日?(?:[^\d]|$)/);
+    if (m) {
+        const cy = parseInt(m[1], 10), mon = parseInt(m[2], 10), day = parseInt(m[3], 10);
+        const d = new Date(Date.UTC(cy, mon - 1, day));
+        if (d.getUTCFullYear() === cy && d.getUTCMonth() === mon - 1 && d.getUTCDate() === day) return d.getTime();
+    }
+    m = s.match(/(?:^|[^\d])(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?:[^\d]|$)/);
+    if (m) {
+        const cy = parseInt(m[1], 10), mon = parseInt(m[2], 10), day = parseInt(m[3], 10);
+        const d = new Date(Date.UTC(cy, mon - 1, day));
+        if (d.getUTCFullYear() === cy && d.getUTCMonth() === mon - 1 && d.getUTCDate() === day) return d.getTime();
+    }
+    // Only allow Date.parse when string explicitly carries a 4-digit year (avoids V8 turning "Dec 31" into 2001-12-30!)
+    if (/(?:^|[^\d])(?:19|20)\d{2}(?:[^\d]|$)/.test(s)) {
+        const parsed = Date.parse(s);
+        if (Number.isFinite(parsed)) {
+            const d = new Date(parsed);
+            return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+        }
+    }
+    return NaN;
+}
+
+/**
+ * Auto-heals dates corrupted by cross-year rollover (e.g. "0101 日期贴" stamped as 2026-01-01 in late Dec 2026,
+ * "1231 日期贴" stamped as 2027-12-31 on Jan 1 2027, or V8 Date.parse("Dec 31") -> 2001-12-30).
+ * Never mutates valid explicit-year dates or recent dates within 180 days.
+ */
+function healCrossYearDate(rawDate = '', hintText = '', refNow = null) {
+    const clean = String(rawDate || '').trim();
+    const m = clean.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return clean;
+    const yr = parseInt(m[1], 10), mon = parseInt(m[2], 10), day = parseInt(m[3], 10);
+    const parsedUtcMs = Date.UTC(yr, mon - 1, day);
+    const now = (refNow instanceof Date && !Number.isNaN(refNow.getTime())) ? refNow : new Date();
+    const todayUtcMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const hint = String(hintText || '').trim();
+
+    // Case 1: Obvious V8 Date.parse("Dec 31") corruption (year 2000/2001)
+    if (yr < 2015) {
+        return _pickClosestCalendarYearIso(mon, day, todayUtcMs, { preferNotFuture: false }) || clean;
+    }
+
+    // Case 2: Stored date is >180 days away from today AND hint text does NOT explicitly specify that 4-digit year,
+    // while moving the same MM-DD to the closest calendar year lands within 60 days of today (Dec<->Jan rollover)
+    const diffDays = Math.abs(parsedUtcMs - todayUtcMs) / 86400000;
+    if (diffDays > 180) {
+        const hasExplicitYearInHint = /(?:^|[^\d])20\d{2}(?:[-_./年\d]|$)/.test(hint);
+        if (!hasExplicitYearInHint) {
+            const closestIso = _pickClosestCalendarYearIso(mon, day, todayUtcMs, { preferNotFuture: false });
+            if (closestIso && closestIso !== clean) {
+                const cm = closestIso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                if (cm) {
+                    const cMs = Date.UTC(parseInt(cm[1], 10), parseInt(cm[2], 10) - 1, parseInt(cm[3], 10));
+                    if (Math.abs(cMs - todayUtcMs) <= 60 * 86400000) {
+                        return closestIso;
+                    }
+                }
+            }
+        }
+    }
+    return clean;
+}
+
+function extractDateFromText(primaryText = '', fallbackDateText = '', refNow = null) {
     const src = String(primaryText || '');
     const fb = String(fallbackDateText || '');
-    let m = src.match(/(?:^|[^\d])(20\d{2})[-_.年](\d{1,2})[-_.月](\d{1,2})日?(?:[^\d]|$)/);
+    const now = (refNow instanceof Date && !Number.isNaN(refNow.getTime())) ? refNow : new Date();
+    const todayUtcMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+    let m = src.match(/(?:^|[^\d])(20\d{2})[-_.年/](\d{1,2})[-_.月/](\d{1,2})日?(?:[^\d]|$)/);
     if (m) {
         const mon = parseInt(m[2], 10);
         const day = parseInt(m[3], 10);
@@ -522,39 +634,51 @@ function extractDateFromText(primaryText = '', fallbackDateText = '') {
     if (m) {
         return `${m[1]}-${m[2]}-${m[3]}`;
     }
+
+    // Anchor year resolution on explicit full date in fallbackDateText (e.g. "Dec 30, 2026") when available, else today
+    const fbExplicitMs = _parseExplicitFullDateUtcMs(fb);
     const fbYearMatch = fb.match(/(?:^|[^\d])(20\d{2})(?:[^\d]|$)/);
-    const curYear = fbYearMatch ? parseInt(fbYearMatch[1], 10) : new Date().getFullYear();
+    const anchorUtcMs = Number.isFinite(fbExplicitMs)
+        ? fbExplicitMs
+        : (fbYearMatch ? Date.UTC(parseInt(fbYearMatch[1], 10), now.getMonth(), now.getDate()) : todayUtcMs);
+
     m = src.match(/(?:^|[^\d])(\d{1,2})[-_.月](\d{1,2})日?(?:[^\d]|$)/);
     if (m) {
         const mon = parseInt(m[1], 10);
         const day = parseInt(m[2], 10);
-        if (mon >= 1 && mon <= 12 && day >= 1 && day <= 31) {
-            return `${curYear}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        }
+        const iso = _pickClosestCalendarYearIso(mon, day, anchorUtcMs);
+        if (iso) return iso;
     }
     m = src.match(/(?:^|[^\d])(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?:[^\d]|$)/);
     if (m) {
-        return `${curYear}-${m[1]}-${m[2]}`;
+        const mon = parseInt(m[1], 10);
+        const day = parseInt(m[2], 10);
+        const iso = _pickClosestCalendarYearIso(mon, day, anchorUtcMs);
+        if (iso) return iso;
     }
     if (fb) {
-        const fbYmd = fb.match(/(?:^|[^\d])(20\d{2})[-_.年](\d{1,2})[-_.月](\d{1,2})日?(?:[^\d]|$)/);
-        if (fbYmd) {
-            return `${fbYmd[1]}-${fbYmd[2].padStart(2, '0')}-${fbYmd[3].padStart(2, '0')}`;
+        if (Number.isFinite(fbExplicitMs)) {
+            return new Date(fbExplicitMs).toISOString().slice(0, 10);
         }
         const fbMd = fb.match(/(?:^|[^\d])(\d{1,2})月(\d{1,2})日/);
         if (fbMd) {
             const mon = parseInt(fbMd[1], 10);
             const day = parseInt(fbMd[2], 10);
-            if (mon >= 1 && mon <= 12 && day >= 1 && day <= 31) {
-                return `${curYear}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-            }
+            const iso = _pickClosestCalendarYearIso(mon, day, todayUtcMs, { preferNotFuture: true });
+            if (iso) return iso;
         }
-        const parsed = Date.parse(fb);
-        if (Number.isFinite(parsed)) {
-            return new Date(parsed).toISOString().slice(0, 10);
+        const fbEngMd = fb.match(/\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/i)
+            || fb.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\b/i);
+        if (fbEngMd) {
+            const isMonthFirst = /^[a-z]/i.test(fbEngMd[1]);
+            const monKey = String(isMonthFirst ? fbEngMd[1] : fbEngMd[2]).toLowerCase();
+            const day = parseInt(isMonthFirst ? fbEngMd[2] : fbEngMd[1], 10);
+            const mon = _ENG_MONTH_MAP[monKey] || 0;
+            const iso = _pickClosestCalendarYearIso(mon, day, todayUtcMs, { preferNotFuture: true });
+            if (iso) return iso;
         }
     }
-    return new Date().toISOString().slice(0, 10);
+    return todayIso;
 }
 
 /**
@@ -837,6 +961,7 @@ function computeCloudHubFingerprint(payload, singleGoogleUrl, projects) {
 const DISCOVERY_SKIP_ASSET_DIRS = new Set([
     '人声音频', '背景素材', '背景视频', '辅助素材', '覆层素材', '字幕', '音频', '视频', '配音', '旁白', '声音',
     '导出成品', '成品视频', 'reels工程', 'srt', 'audio', 'video', 'media', 'voice', 'voices', 'tts', 'dub', 'bgm',
+    '钩子视频', '开场钩子', '云端钩子', 'hook', 'hooks', 'hook_videos', '.thumbs',
 ]);
 
 function shouldSkipDiscoverySubfolder(folderName, extraIgnoreKeywords = []) {
@@ -1106,14 +1231,23 @@ async function fetchGoogleDriveFolderProjects(folderUrl, options = {}) {
         visited.add(folderId);
 
         const embedUrl = `https://drive.google.com/embeddedfolderview?id=${encodeURIComponent(folderId)}#list`;
-        const res = await fetch(embedUrl, {
-            method: 'GET',
-            headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) VideoKit/4.7.11',
-                'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
-            },
-            redirect: 'follow',
-        });
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const fetchTimer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 15000) : null;
+        if (fetchTimer && typeof fetchTimer.unref === 'function') fetchTimer.unref();
+        let res;
+        try {
+            res = await fetch(embedUrl, {
+                method: 'GET',
+                headers: {
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) VideoKit/4.7.11',
+                    'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
+                },
+                redirect: 'follow',
+                ...(ctrl ? { signal: ctrl.signal } : {}),
+            });
+        } finally {
+            if (fetchTimer) clearTimeout(fetchTimer);
+        }
         if (!res.ok) {
             throw new Error(`读取 Google Drive 文件夹失败 (HTTP ${res.status})`);
         }
@@ -2015,15 +2149,44 @@ async function syncFromCloudHub(input = {}) {
             subHooks.forEach(addHookFolder);
         }
         if (byUrl.size > 0) {
+            const prevHookByUrl = new Map(
+                (Array.isArray(saved.cloud_hook_folders) ? saved.cloud_hook_folders : [])
+                    .filter(h => h && h.url)
+                    .map(h => [String(h.url).trim().toLowerCase(), h])
+            );
             const enriched = [];
             for (const hf of byUrl.values()) {
-                try {
-                    const listed = await hookLib.listCloudHookVideos(hf.url, { series: hf.series });
-                    if (listed?.ok && Array.isArray(listed.items)) {
-                        hf.video_count = listed.items.length;
-                        hf.cached_count = listed.items.filter(i => i.cached).length;
+                const prevHook = prevHookByUrl.get(String(hf.url).trim().toLowerCase());
+                const prevFresh = prevHook
+                    && Number(prevHook.video_count) > 0
+                    && prevHook.updated_at
+                    && (nowMs - (Date.parse(prevHook.updated_at) || 0)) < 30 * 60 * 1000;
+                if (prevFresh) {
+                    hf.video_count = Number(prevHook.video_count) || 0;
+                    hf.cached_count = Number(prevHook.cached_count) || 0;
+                    hf.updated_at = prevHook.updated_at;
+                } else {
+                    let hookTimer = null;
+                    try {
+                        const listed = await Promise.race([
+                            hookLib.listCloudHookVideos(hf.url, { series: hf.series }),
+                            new Promise(resolve => {
+                                hookTimer = setTimeout(() => resolve(null), 6000);
+                                if (typeof hookTimer.unref === 'function') hookTimer.unref();
+                            }),
+                        ]);
+                        if (listed?.ok && Array.isArray(listed.items)) {
+                            hf.video_count = listed.items.length;
+                            hf.cached_count = listed.items.filter(i => i.cached).length;
+                        } else if (prevHook && Number(prevHook.video_count) > 0) {
+                            hf.video_count = Number(prevHook.video_count) || 0;
+                            hf.cached_count = Number(prevHook.cached_count) || 0;
+                        }
+                    } catch (_) {}
+                    finally {
+                        if (hookTimer) clearTimeout(hookTimer);
                     }
-                } catch (_) {}
+                }
                 enriched.push(hf);
             }
             discoveredHookFolders = enriched;
@@ -2453,6 +2616,9 @@ function extractProjectLocalMatchProfile(projectData) {
 }
 
 let _cachedUserLiveProjectsCheck = { sig: '', ts: 0, cloudKeys: new Set(), fingerprints: new Set() };
+function _resetUserLiveProjectsIndexCache() {
+    _cachedUserLiveProjectsCheck = { sig: '', ts: 0, cloudKeys: new Set(), fingerprints: new Set() };
+}
 function _getUserOwnedLiveProjectsIndex() {
     const now = Date.now();
     if (_cachedUserLiveProjectsCheck.ts > 0 && (now - _cachedUserLiveProjectsCheck.ts) < 8000) {
@@ -2467,13 +2633,27 @@ function _getUserOwnedLiveProjectsIndex() {
             return { sig: '', ts: now, cloudKeys, fingerprints };
         }
         const foldersData = store.readFolders() || { folders: [], assignments: {} };
+        const allFolders = Array.isArray(foldersData.folders) ? foldersData.folders : [];
         const autoSyncFolderIds = new Set(
-            (foldersData.folders || [])
+            allFolders
                 .filter(f => f && String(f.name || '').trim() === '☁️ 云端同步工程')
                 .map(f => String(f.id))
         );
+        // Include ALL descendant subfolders under「☁️ 云端同步工程」(created since v4.7.28 by auto-prefetch/cloud isolation)
+        // so background-synced mirror projects are NEVER mistaken for user-copied local projects!
+        let expanded = true;
+        while (expanded) {
+            expanded = false;
+            for (const f of allFolders) {
+                if (f && f.id && autoSyncFolderIds.has(String(f.parentId || '')) && !autoSyncFolderIds.has(String(f.id))) {
+                    autoSyncFolderIds.add(String(f.id));
+                    expanded = true;
+                }
+            }
+        }
         const list = store.list() || [];
-        const sig = list.map(it => `${it?.id}:${it?.updatedAt || ''}:${foldersData.assignments?.[it?.id] || ''}`).join('|');
+        const folderSig = allFolders.map(f => `${f?.id}:${f?.parentId || ''}:${f?.name || ''}`).join(',');
+        const sig = `${folderSig}||` + list.map(it => `${it?.id}:${it?.updatedAt || ''}:${foldersData.assignments?.[it?.id] || ''}`).join('|');
         if (sig && sig === _cachedUserLiveProjectsCheck.sig) {
             _cachedUserLiveProjectsCheck.ts = now;
             return _cachedUserLiveProjectsCheck;
@@ -2482,7 +2662,7 @@ function _getUserOwnedLiveProjectsIndex() {
             if (!item || !item.id) continue;
             const folderId = String(foldersData.assignments?.[item.id] || '').trim();
             if (folderId && autoSyncFolderIds.has(folderId)) {
-                // Skip untouched background auto-prefetch mirror folder
+                // Skip untouched background auto-prefetch mirror folder and its isolated date subfolders
                 continue;
             }
             if (item.cloudKey) cloudKeys.add(String(item.cloudKey).trim());
@@ -2566,8 +2746,11 @@ function loadLocalCloudProjectsRegistry(options = {}) {
             userLiveIdx.cloudKeys.has(entryKey)
             || (sampleFingerprints.length > 0 && fpHits >= Math.min(minHitsNeeded, sampleFingerprints.length))
         );
+        const healedDate = healCrossYearDate(entry.date || '', `${entry.folder_path || ''} ${resolvedEntryTitle || entry.title || ''}`);
+        if (healedDate !== String(entry.date || '')) pruned = true;
         const normalized = {
             ...entry,
+            date: healedDate,
             key: entryKey,
             title: resolvedEntryTitle || entry.title || '云端工程',
             json_size_bytes: jsonSize,
@@ -4945,6 +5128,8 @@ module.exports = {
     classifyCloudPresetPayload,
     fetchCloudPresetLibrary,
     extractDateFromText,
+    healCrossYearDate,
+    _resetUserLiveProjectsIndexCache,
     extractBatchTimeFromText,
     formatSmartFolderProjectTitle,
     shouldSkipDiscoverySubfolder,
