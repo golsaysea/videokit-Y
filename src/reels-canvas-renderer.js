@@ -1249,6 +1249,66 @@ const _EMBLEM2027_INIT_MOD = (typeof window !== 'undefined' && Array.isArray(win
 if (_EMBLEM2027_INIT_MOD) {
     _registerEmblem2027StickerExtension(_EMBLEM2027_INIT_MOD);
 }
+const _NEON2027_SPEC_MAP = {};
+let _NEON2027_DRAW_FN = null;
+function _registerNeon2027WordExtension(packMod) {
+    if (!packMod || !Array.isArray(packMod.NEON_2027_WORD_SPECS)) return false;
+    if (typeof packMod.drawNeon2027WordSticker === 'function') {
+        _NEON2027_DRAW_FN = packMod.drawNeon2027WordSticker;
+    }
+    for (const sItem of packMod.NEON_2027_WORD_SPECS) {
+        if (!sItem || !sItem.id) continue;
+        const defaultLeadVal = sItem.dualStage
+            ? `${sItem.stage1Lead || ''} ${sItem.stage1Tail || ''}`.trim()
+            : (sItem.lead || '');
+        const defaultTailVal = sItem.dualStage
+            ? `${sItem.lead || ''} ${sItem.tail || ''}`.trim()
+            : (sItem.tail || '');
+        const entry = {
+            id: sItem.id,
+            emoji: sItem.emoji || '💡',
+            label: sItem.label || sItem.id,
+            category: '2027跨年霓虹字',
+            subGroup: sItem.subGroup || '2027跨年霓虹字',
+            accent: sItem.tailGlow || sItem.glow || '#F59E0B',
+            alsoInNye2027: true,
+            alsoInLux: true,
+            isNeon2027PackIcon: true,
+            isNeonWordIcon: true,
+            dualStage: Boolean(sItem.dualStage),
+            defaultLead: defaultLeadVal,
+            defaultTail: defaultTailVal,
+            defaultGlow: sItem.glow || '#F59E0B',
+            defaultTailGlow: sItem.tailGlow || '#EF4444',
+            keywords: sItem.keywords || 'neon 2027 goodbye 2026 hello 2027 new year 霓虹字',
+        };
+        if (!HOLIDAY_ICON_SET.has(entry.id)) {
+            HOLIDAY_ICON_CATALOG.push(entry);
+            HOLIDAY_ICON_SET.add(entry.id);
+        } else {
+            const idx = HOLIDAY_ICON_CATALOG.findIndex((it) => it && it.id === entry.id);
+            if (idx >= 0) HOLIDAY_ICON_CATALOG[idx] = entry;
+        }
+        HOLIDAY_ICON_MAP[entry.id] = entry;
+        BUILTIN_WRITING_TIP_KINDS.add(entry.id);
+        _NEON2027_SPEC_MAP[entry.id] = sItem;
+    }
+    return true;
+}
+if (typeof window !== 'undefined') {
+    window._registerNeon2027WordExtension = _registerNeon2027WordExtension;
+}
+const _NEON2027_INIT_MOD = (typeof window !== 'undefined' && Array.isArray(window.NEON_2027_WORD_SPECS))
+    ? {
+        NEON_2027_WORD_SPECS: window.NEON_2027_WORD_SPECS,
+        drawNeon2027WordSticker: window.drawNeon2027WordSticker,
+    }
+    : ((typeof window === 'undefined' && typeof module !== 'undefined' && typeof require === 'function')
+        ? (() => { try { return require('./reels-2027-neon-word-pack.js'); } catch (_) { return null; } })()
+        : null);
+if (_NEON2027_INIT_MOD) {
+    _registerNeon2027WordExtension(_NEON2027_INIT_MOD);
+}
 function isImageOrVectorWritingTip(kind) {
     return kind === 'image' || BUILTIN_WRITING_TIP_KINDS.has(kind);
 }
@@ -5826,6 +5886,13 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
             if (luxSpec) {
                 _drawLuxuryLightStickerCanvas(ctx, luxSpec, opts, t, size);
                 break;
+            }
+            const neon2027Spec = _NEON2027_SPEC_MAP[kind];
+            if (neon2027Spec) {
+                const drawFn = _NEON2027_DRAW_FN || (typeof window !== 'undefined' && typeof window.drawNeon2027WordSticker === 'function' ? window.drawNeon2027WordSticker : null);
+                if (drawFn && drawFn(ctx, neon2027Spec, opts, t, size)) {
+                    break;
+                }
             }
             const neonSpec = _NEON_DIGIT_SPEC_MAP[kind];
             if (neonSpec) {

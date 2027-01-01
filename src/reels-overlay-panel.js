@@ -54,7 +54,8 @@ function _classifyStickerCatalogItem(item) {
         typeGroup = 'anim_icon';
     } else if (cat === '书写笔尖') {
         typeGroup = 'writing_tip';
-    } else if (['高奢光影', '节日霓虹字', '爆款蜕变', '霓虹数字', '灾难启示', '萌宠标题卡'].includes(cat)
+    } else if (['2027跨年霓虹字', '高奢光影', '节日霓虹字', '爆款蜕变', '霓虹数字', '灾难启示', '萌宠标题卡'].includes(cat)
+        || item.isNeon2027PackIcon || id.startsWith('neon2027_')
         || item.isLuxuryLightIcon || item.isNeonWordIcon || item.isWarningApocalypseIcon || item.isPetTitleCard) {
         typeGroup = 'neon_fx';
     }
@@ -74,7 +75,7 @@ function _classifyStickerCatalogItem(item) {
     if (['萌物人物', '萌宠标题卡', '飞羽红雀', '冬日美食', '高清写实'].includes(cat) || item.alsoInCardinal || /cardinal|pet|cat|dog|lamb|fox|penguin|bear|owl|cookie|cocoa|cake|pie|红雀|小羊|萌|猫|兔|鹿|企鹅|北极熊|热可可|曲奇|蛋糕/.test(id + lbl)) {
         themes.push('cute_food');
     }
-    if (['高奢光影', '节日霓虹字', '爆款蜕变', '霓虹数字'].includes(cat) || item.alsoInLux || typeGroup === 'neon_fx') {
+    if (['2027跨年霓虹字', '高奢光影', '节日霓虹字', '爆款蜕变', '霓虹数字'].includes(cat) || item.isNeon2027PackIcon || item.alsoInLux || typeGroup === 'neon_fx') {
         themes.push('neon_text');
     }
     return { typeGroup, themes };
@@ -16219,6 +16220,7 @@ const INTRO_BADGE_BY_LAYOUT = {
     cloud_reveal: '☁️穿云而出',
     xmas_story_reveal: '🎄圣诞主题揭幕',
     neon_bulb_digit: '💡霓虹发光数字',
+    neon_2027_pack: '🎆2027霓虹字',
     luxury_light_show: '✨高定光影秀',
     nye_kinetic_reveal: '🎇跨年2027创意',
     xmas_ae_motion: '🎬AE圣诞',
@@ -16657,7 +16659,7 @@ function _syncIntroOverlayFromPanel(panel, options = {}) {
             ov.intro_center_text = String(getVal('rdp-intro-center-text') ?? ov.intro_center_text ?? '37');
             ov.intro_center_color = getVal('rdp-intro-center-color') || '#FACC15';
         }
-        if (ov.intro_layout === 'neon_bulb_digit' || ov.intro_layout === 'luxury_light_show' || ov.intro_layout === 'nye_kinetic_reveal') {
+        if (ov.intro_layout === 'neon_bulb_digit' || ov.intro_layout === 'neon_2027_pack' || ov.intro_layout === 'luxury_light_show' || ov.intro_layout === 'nye_kinetic_reveal') {
             ov.intro_color1 = ov.intro_center_color;
         }
         if (ov.intro_center_mode !== 'today_date') {
@@ -21489,8 +21491,8 @@ class ReelsStickerPanel {
         this._ensureStickerMasterEnabled();
         const existing = (!forceNew && this._clickMode === 'replace') ? this._getSelectedSticker() : null;
         const kindStr = String(kind);
-        const isNeon = kindStr.startsWith('neon_digit_') || kindStr.startsWith('neon_word_');
-        const isLux = kindStr.startsWith('lux_') || kindStr.startsWith('morph_') || kindStr.startsWith('neon_word_') || kindStr.startsWith('warn_');
+        const isNeon = kindStr.startsWith('neon_digit_') || kindStr.startsWith('neon_word_') || kindStr.startsWith('neon2027_');
+        const isLux = kindStr.startsWith('lux_') || kindStr.startsWith('morph_') || kindStr.startsWith('neon_word_') || kindStr.startsWith('neon2027_') || kindStr.startsWith('warn_');
         const isPet = kindStr.startsWith('pet_');
         const targetMeta = (typeof window !== 'undefined' && window.HOLIDAY_ICON_MAP?.[kind]) || null;
         const isStaticCanva = kindStr.startsWith('canva_xmas_') || Boolean(targetMeta?.defaultStatic);
@@ -21505,7 +21507,7 @@ class ReelsStickerPanel {
                     : ((kind === 'jingle_bell' || kind === 'santa_feather' || kind === 'xmas_velvet_bow') ? 'sway_bell' : 'float')));
         if (existing) {
             const prevKind = String(existing.sticker_kind || '');
-            const prevWasLux = prevKind.startsWith('lux_') || prevKind.startsWith('morph_') || prevKind.startsWith('neon_word_') || prevKind.startsWith('warn_');
+            const prevWasLux = prevKind.startsWith('lux_') || prevKind.startsWith('morph_') || prevKind.startsWith('neon_word_') || prevKind.startsWith('neon2027_') || prevKind.startsWith('warn_');
             const prevWasPet = prevKind.startsWith('pet_');
             const prevWasStaticFrame = prevKind.startsWith('canva_xmas_frame_');
             const meta = targetMeta;
@@ -21541,11 +21543,12 @@ class ReelsStickerPanel {
                 }
             } else if (isLux) {
                 existing.sticker_shadow = false;
-                if ((Number(existing.w) || 250) <= 270) {
+                const targetW = kindStr.startsWith('neon2027_') ? 520 : 380;
+                if ((Number(existing.w) || 250) < targetW && (Number(existing.w) || 250) <= 385) {
                     const cx = (Number(existing.x) || 410) + (Number(existing.w) || 250) / 2;
-                    existing.w = 380;
-                    existing.h = 380;
-                    existing.x = Math.round(cx - 190);
+                    existing.w = targetW;
+                    existing.h = targetW;
+                    existing.x = Math.round(cx - targetW / 2);
                 }
             } else if (isPet) {
                 existing.sticker_shadow = false;
@@ -21557,7 +21560,7 @@ class ReelsStickerPanel {
                 }
             } else if (prevWasLux || prevWasPet || prevWasStaticFrame) {
                 existing.sticker_shadow = true;
-                if (Number(existing.w) === 380 || Number(existing.w) === 310 || Number(existing.w) === 460) {
+                if (Number(existing.w) === 520 || Number(existing.w) === 380 || Number(existing.w) === 310 || Number(existing.w) === 460) {
                     const halfOld = Number(existing.w) / 2;
                     const cx = (Number(existing.x) || 350) + halfOld;
                     existing.w = 250;
@@ -21630,6 +21633,7 @@ class ReelsStickerPanel {
             : [];
         const visibleCatalog = rawCatalog.filter(item => item && !item.hiddenFromStickerPicker);
         const catalog = [
+            ...visibleCatalog.filter(item => item.isNeon2027PackIcon || item.category === '2027跨年霓虹字'),
             ...visibleCatalog.filter(item => item.isEmblem2027Icon || item.category === '2027高奢花艺徽章'),
             ...visibleCatalog.filter(item => item.isSpin3dCrossIcon || item.category === '3D旋转金十字架'),
             ...visibleCatalog.filter(item => item.isNye2026MasterIcon || item.category === '跨年2027实拍精品'),
@@ -21643,7 +21647,7 @@ class ReelsStickerPanel {
             ...visibleCatalog.filter(item => item.category === '灾难启示'),
             ...visibleCatalog.filter(item => item.category === '节日霓虹字'),
             ...visibleCatalog.filter(item => item.category === '高奢光影'),
-            ...visibleCatalog.filter(item => !item.isEmblem2027Icon && item.category !== '2027高奢花艺徽章' && !item.isSpin3dCrossIcon && item.category !== '3D旋转金十字架' && !item.isNye2026MasterIcon && item.category !== '跨年2027实拍精品' && !item.isXmasClayAnimIcon && item.category !== '圣诞3D粘土动图' && !item.isStoryAnimIcon && item.category !== '创意动画' && item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
+            ...visibleCatalog.filter(item => !item.isNeon2027PackIcon && item.category !== '2027跨年霓虹字' && !item.isEmblem2027Icon && item.category !== '2027高奢花艺徽章' && !item.isSpin3dCrossIcon && item.category !== '3D旋转金十字架' && !item.isNye2026MasterIcon && item.category !== '跨年2027实拍精品' && !item.isXmasClayAnimIcon && item.category !== '圣诞3D粘土动图' && !item.isStoryAnimIcon && item.category !== '创意动画' && item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
         ];
         if (!catalog.length) {
             grid.innerHTML = '<div style="grid-column:1/-1;font-size:11px;color:#94a3b8;padding:8px;">正在加载圣诞/节日小图标库...</div>';
@@ -21853,8 +21857,8 @@ class ReelsStickerPanel {
 
             const kindStr = String(target?.sticker_kind || '');
             const meta = target ? (window.HOLIDAY_ICON_MAP?.[kindStr] || null) : null;
-            const isNeon = Boolean(target && (kindStr.startsWith('neon_digit_') || kindStr.startsWith('neon_word_')));
-            const isLux = Boolean(target && (kindStr.startsWith('lux_') || kindStr.startsWith('morph_') || kindStr.startsWith('neon_word_')));
+            const isNeon = Boolean(target && (kindStr.startsWith('neon_digit_') || kindStr.startsWith('neon_word_') || kindStr.startsWith('neon2027_')));
+            const isLux = Boolean(target && (kindStr.startsWith('lux_') || kindStr.startsWith('morph_') || kindStr.startsWith('neon_word_') || kindStr.startsWith('neon2027_')));
             const isStorySwap = Boolean(target && (kindStr.startsWith('story_') || meta?.isStoryAnimIcon) && meta?.supportsFromTo);
             const isPet = Boolean(target && kindStr.startsWith('pet_'));
             const hasExplicitFlip = Boolean(target && !isPet && (target.sticker_from || target.sticker_to) && !target.sticker_lead && !target.sticker_tail);

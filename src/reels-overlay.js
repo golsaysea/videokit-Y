@@ -3501,7 +3501,13 @@ const UNIVERSAL_MORPH_PAIRS = [
 ];
 
 // 🎉 全年通用节日与日常祝福词库（开场效果 & 小图标双端互通，一键把任意数字/光影预设变成多节日文案）
+const _NEON2027_PACK_REF = (typeof window !== 'undefined' && window.ReelsNeon2027Pack)
+    ? window.ReelsNeon2027Pack
+    : ((typeof require === 'function' && typeof module !== 'undefined')
+        ? (() => { try { return require('./reels-2027-neon-word-pack.js'); } catch (_) { return null; } })()
+        : null);
 const UNIVERSAL_HOLIDAY_PHRASES = [
+    ...((_NEON2027_PACK_REF && Array.isArray(_NEON2027_PACK_REF.NEON_2027_QUICK_PHRASES)) ? _NEON2027_PACK_REF.NEON_2027_QUICK_PHRASES : []),
     { id: 'xmas_en', label: '🎄 圣诞节英文：Merry Christmas', lead: 'Merry', tail: 'Christmas', c1: '#F59E0B', c2: '#F43F5E' },
     { id: 'xmas_short', label: '🎄 圣诞简写：Merry Xmas', lead: 'Merry', tail: 'Xmas', c1: '#FDE68A', c2: '#10B981' },
     { id: 'holy_night', label: '🌟 平安夜：Holy Night', lead: 'Holy', tail: 'Night', c1: '#38BDF8', c2: '#FACC15' },
@@ -3587,6 +3593,59 @@ const UNIVERSAL_HOLIDAY_PHRASES = [
         intro_audio_preset: audioId,
     };
 });
+
+// Merge 12 flagship 2027 Neon Word openers (Goodbye 2026→Hello 2027 / Hello 2027 / New Year 2027) into 💡 霓虹数字
+if (_NEON2027_PACK_REF && Array.isArray(_NEON2027_PACK_REF.NEON_2027_INTRO_PRESET_SPECS)) {
+    for (const item of _NEON2027_PACK_REF.NEON_2027_INTRO_PRESET_SPECS) {
+        if (!item || !item.id || !item.spec) continue;
+        const sp = item.spec;
+        const defaultLead = sp.dualStage ? `${sp.stage1Lead} ${sp.stage1Tail}`.trim() : sp.lead;
+        const defaultTail = sp.dualStage ? `${sp.lead} ${sp.tail}`.trim() : sp.tail;
+        INTRO_COUNTDOWN_PRESETS[item.id] = {
+            id: item.id,
+            name: item.name,
+            tag: item.tag,
+            intro_style: item.id,
+            intro_name: item.name,
+            intro_desc: item.tag,
+            intro_category: 'neon_digit',
+            intro_layout: 'neon_2027_pack',
+            intro_is_new: true,
+            duration: item.duration || 4.2,
+            intro_duration: item.duration || 4.2,
+            intro_delay_body: true,
+            intro_curtain_theme: 'midnight_star',
+            intro_curtain_style: sp.id,
+            intro_color1: sp.glow || '#F59E0B',
+            intro_color2: sp.tailGlow || '#EF4444',
+            intro_tail_color: sp.tailGlow || '#EF4444',
+            intro_tail_particles: true,
+            intro_phrase_lead: defaultLead,
+            intro_phrase_tail: defaultTail,
+            intro_top_text: '',
+            intro_center_mode: 'holiday_phrase',
+            intro_center_text: `${defaultLead}|${defaultTail}`,
+            intro_date_format: 'mmdd',
+            intro_transition_from: defaultLead,
+            intro_transition_to: defaultTail,
+            intro_target_date: '01-01',
+            intro_day_offset: 0,
+            intro_bottom_text: '',
+            intro_top_font_family: 'Montserrat',
+            intro_center_font_family: sp.font || 'Georgia',
+            intro_bottom_font_family: 'Montserrat',
+            intro_center_fontsize: 215,
+            intro_center_color: sp.glow || '#F59E0B',
+            intro_center_stroke_color: sp.tailGlow || '#EF4444',
+            intro_ring_theme: 'gold_ivory',
+            intro_snow_enabled: false,
+            intro_snow_density: 0,
+            intro_backdrop_scrim: 0,
+            intro_offset_y: -340,
+            intro_audio_preset: item.audioId || 'countdown_321_tension',
+        };
+    }
+}
 
 // Merge 100 After-Effects-grade Christmas intro presets if loaded (browser & Node CLI parity)
 if (typeof window !== 'undefined' && window.XMAS_AE_INTRO_PRESETS) {
@@ -4324,13 +4383,14 @@ function isIntroSuppressingBodySubtitles(overlays, currentTime, options = {}) {
  */
 function createStickerOverlay(opts = {}) {
     const kind = String(opts.sticker_kind || opts.kind || 'jingle_bell').trim() || 'jingle_bell';
-    const isLux = kind.startsWith('lux_') || kind.startsWith('morph_') || kind.startsWith('neon_word_') || kind.startsWith('warn_');
+    const isNeon2027 = kind.startsWith('neon2027_');
+    const isLux = isNeon2027 || kind.startsWith('lux_') || kind.startsWith('morph_') || kind.startsWith('neon_word_') || kind.startsWith('warn_');
     const meta = (typeof window !== 'undefined' && window.HOLIDAY_ICON_MAP && window.HOLIDAY_ICON_MAP[kind]) || null;
     const isStory = kind.startsWith('story_') || Boolean(meta && meta.isStoryAnimIcon);
     const isStaticCanva = kind.startsWith('canva_xmas_') || Boolean(meta && meta.defaultStatic);
     const isCanvaMiniFrame = Boolean(meta && meta.isCanvaMiniFrame) || kind.startsWith('canva_xmas_frame_');
     const defaultLabel = meta ? `${meta.emoji} ${meta.label}` : `🎄 ${kind}`;
-    const defaultSize = isCanvaMiniFrame ? 460 : (isLux ? 380 : (isStory ? 340 : 260));
+    const defaultSize = isNeon2027 ? 520 : (isCanvaMiniFrame ? 460 : (isLux ? 380 : (isStory ? 340 : 260)));
     const size = Math.max(48, Math.min(2400, Number(opts.w ?? opts.size ?? defaultSize) || defaultSize));
     const h = Math.max(48, Math.min(2400, Number(opts.h ?? size) || size));
     return {
@@ -30714,7 +30774,7 @@ function _drawIntroCountdownOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, c
     const layoutMode = ov.intro_layout || 'ring';
     // 纯音效冲击开场 (audio_only): 画面保持 100% 透明纯净，仅在开篇播放冲击音效
     if (layoutMode === 'audio_only') return;
-    const isRevealTransition = layoutMode !== 'ring' && layoutMode !== 'kinetic_stack' && layoutMode !== 'neon_bulb_digit' && layoutMode !== 'luxury_light_show' && layoutMode !== 'nye_kinetic_reveal';
+    const isRevealTransition = layoutMode !== 'ring' && layoutMode !== 'kinetic_stack' && layoutMode !== 'neon_bulb_digit' && layoutMode !== 'neon_2027_pack' && layoutMode !== 'luxury_light_show' && layoutMode !== 'nye_kinetic_reveal';
     const isSnapshotPausedAtZero = !ov._exporting && !ov._previewPlaying && rawElapsed <= 0.001;
     const fadeInDur = isRevealTransition
         ? 0
@@ -30790,6 +30850,17 @@ function _drawIntroCountdownOverlay(ctx, ov, x, y, w, h, currentTime, canvasW, c
             ctx, ov, currentTime, start, end, dur, rawElapsed,
             isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW || 1080, canvasH || 1920
         );
+    }
+    if ((ov.intro_layout || 'ring') === 'neon_2027_pack') {
+        const drawNeon2027Fn = (typeof window !== 'undefined' && typeof window.drawNeon2027IntroOverlay === 'function')
+            ? window.drawNeon2027IntroOverlay
+            : (_NEON2027_PACK_REF && typeof _NEON2027_PACK_REF.drawNeon2027IntroOverlay === 'function' ? _NEON2027_PACK_REF.drawNeon2027IntroOverlay : null);
+        if (drawNeon2027Fn) {
+            return drawNeon2027Fn(
+                ctx, ov, currentTime, start, end, dur, rawElapsed,
+                isSnapshotPausedAtZero, baseOpacity, unitScale, canvasW || 1080, canvasH || 1920
+            );
+        }
     }
     if ((ov.intro_layout || 'ring') === 'neon_bulb_digit') {
         return _drawNeonBulbDigitIntroOverlay(
