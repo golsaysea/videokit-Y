@@ -36448,8 +36448,11 @@ function primeIntroAssets() {
     const emblem2027Promise = (typeof window !== 'undefined' && typeof window.primeEmblem2027Sprites === 'function')
         ? Promise.resolve(window.primeEmblem2027Sprites()).catch(() => [])
         : Promise.resolve([]);
+    const chibiMascotPromise = (typeof window !== 'undefined' && typeof window.primeChibiMascotSprites === 'function')
+        ? Promise.resolve(window.primeChibiMascotSprites()).catch(() => [])
+        : Promise.resolve([]);
     const map = _getIntroAssetDataMap();
-    if (!map || typeof Image === 'undefined') return Promise.all([clayPromise, yuqingPromise, nye2026Promise, emblem2027Promise]);
+    if (!map || typeof Image === 'undefined') return Promise.all([clayPromise, yuqingPromise, nye2026Promise, emblem2027Promise, chibiMascotPromise]);
     const keys = Object.keys(map);
     const promises = keys.map(key => {
         const existing = _introAssetImgCache[key];
@@ -36468,7 +36471,7 @@ function primeIntroAssets() {
             }
         });
     });
-    return Promise.all([...promises, clayPromise, yuqingPromise, nye2026Promise, emblem2027Promise]).then((res) => {
+    return Promise.all([...promises, clayPromise, yuqingPromise, nye2026Promise, emblem2027Promise, chibiMascotPromise]).then((res) => {
         _scheduleIntroAssetsReadyEmit();
         return res;
     });

@@ -148,6 +148,7 @@
         let typeGroup = 'anim_icon';
         if (item?.isCanvaMiniFrame || id.startsWith('canva_xmas_frame_')) typeGroup = 'static_frame';
         else if (item?.isStaticCanvaXmas || cat === '圣诞静态贴纸' || id.startsWith('canva_xmas_')) typeGroup = 'static_sticker';
+        else if (item?.isChibiMascotIcon || cat === '拟人化萌趣动图' || id.startsWith('chibi_')) typeGroup = 'anim_icon';
         else if (item?.isXmasClayAnimIcon || cat === '圣诞3D粘土动图' || id.startsWith('xmas_clay_')) typeGroup = 'anim_icon';
         else if (item?.isStoryAnimIcon || cat === '创意动画' || id.startsWith('story_')) typeGroup = 'anim_icon';
         else if (cat === '书写笔尖') typeGroup = 'writing_tip';
@@ -644,6 +645,7 @@
             const raw = Array.isArray(window.HOLIDAY_ICON_CATALOG) ? window.HOLIDAY_ICON_CATALOG : [];
             const visible = raw.filter(item => item && !item.hiddenFromStickerPicker);
             return [
+                ...visible.filter(item => item.isChibiMascotIcon || item.category === '拟人化萌趣动图'),
                 ...visible.filter(item => item.isJanDiamond2027),
                 ...visible.filter(item => !item.isJanDiamond2027 && item.isFireworkNeon2027),
                 ...visible.filter(item => !item.isJanDiamond2027 && !item.isFireworkNeon2027 && (item.isNeon2027PackIcon || item.category === '2027跨年霓虹字')),
@@ -660,7 +662,7 @@
                 ...visible.filter(item => item.category === '灾难启示'),
                 ...visible.filter(item => item.category === '节日霓虹字'),
                 ...visible.filter(item => item.category === '高奢光影'),
-                ...visible.filter(item => !item.isNeon2027PackIcon && item.category !== '2027跨年霓虹字' && !item.isEmblem2027Icon && item.category !== '2027高奢花艺徽章' && !item.isSpin3dCrossIcon && item.category !== '3D旋转金十字架' && !item.isNye2026MasterIcon && item.category !== '跨年2027实拍精品' && !item.isXmasClayAnimIcon && item.category !== '圣诞3D粘土动图' && !item.isStoryAnimIcon && item.category !== '创意动画' && item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
+                ...visible.filter(item => !item.isChibiMascotIcon && item.category !== '拟人化萌趣动图' && !item.isNeon2027PackIcon && item.category !== '2027跨年霓虹字' && !item.isEmblem2027Icon && item.category !== '2027高奢花艺徽章' && !item.isSpin3dCrossIcon && item.category !== '3D旋转金十字架' && !item.isNye2026MasterIcon && item.category !== '跨年2027实拍精品' && !item.isXmasClayAnimIcon && item.category !== '圣诞3D粘土动图' && !item.isStoryAnimIcon && item.category !== '创意动画' && item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
             ];
         }
 
@@ -1696,7 +1698,7 @@
                         if (!tokens.every(tok => hay.includes(tok))) continue;
                     }
                     shownCount++;
-                    if (String(item.id || '').startsWith('canva_xmas_') || String(item.id || '').startsWith('emblem2027_')) hasAsyncSvg = true;
+                    if (String(item.id || '').startsWith('canva_xmas_') || String(item.id || '').startsWith('emblem2027_') || String(item.id || '').startsWith('chibi_')) hasAsyncSvg = true;
 
                     const card = document.createElement('button');
                     card.type = 'button';
@@ -2302,7 +2304,7 @@
                         });
                     } else if (this._mode === 'sticker') {
                         const map = window.HOLIDAY_ICON_MAP || {};
-                        this._root.querySelectorAll('canvas[data-sticker-id^="canva_xmas_"], canvas[data-sticker-id^="emblem2027_"]').forEach((cvs) => {
+                        this._root.querySelectorAll('canvas[data-sticker-id^="canva_xmas_"], canvas[data-sticker-id^="emblem2027_"], canvas[data-sticker-id^="chibi_"]').forEach((cvs) => {
                             const id = cvs.dataset.stickerId;
                             if (id && map[id]) {
                                 this._paintStickerThumb(cvs, map[id]);

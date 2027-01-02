@@ -3405,6 +3405,7 @@ async function parallelExport(opts, mainWindow) {
         spin3dCrossPack: path.join(scriptBase, 'reels-3d-spin-cross-pack.js'),
         emblem2027Pack: path.join(scriptBase, 'reels-2027-emblem-pack.js'),
         neon2027WordPack: path.join(scriptBase, 'reels-2027-neon-word-pack.js'),
+        chibiMascotPack: path.join(scriptBase, 'reels-chibi-mascot-pack.js'),
         introAudio: path.join(scriptBase, 'reels-intro-audio.js'),
         xmasAeIntros: path.join(scriptBase, 'reels-xmas-ae-intros.js'),
         xmasViralPack: path.join(scriptBase, 'reels-xmas-viral-pack.js'),

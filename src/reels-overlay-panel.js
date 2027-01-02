@@ -46,6 +46,8 @@ function _classifyStickerCatalogItem(item) {
         typeGroup = 'static_frame';
     } else if (item.isStaticCanvaXmas || cat === '圣诞静态贴纸' || id.startsWith('canva_xmas_')) {
         typeGroup = 'static_sticker';
+    } else if (item.isChibiMascotIcon || cat === '拟人化萌趣动图' || id.startsWith('chibi_')) {
+        typeGroup = 'anim_icon';
     } else if (item.isEmblem2027Icon || cat === '2027高奢花艺徽章' || id.startsWith('emblem2027_')) {
         typeGroup = 'anim_icon';
     } else if (item.isXmasClayAnimIcon || cat === '圣诞3D粘土动图' || id.startsWith('xmas_clay_')) {
@@ -69,10 +71,10 @@ function _classifyStickerCatalogItem(item) {
     if (cat === '圣夜信仰' || cat === '菲律宾圣像' || cat === '灾难启示' || item.alsoInFaith || /faith|cross|angel|church|dove|pray|amen|god|bless|bible|nativity|bethlehem|rosary|jesus|圣|十字|天使|教堂|祷告|白鸽|阿门|耶稣|马槽/.test(id + lbl)) {
         themes.push('faith');
     }
-    if (['美加国旗', '美加花卉', '感恩秋日'].includes(cat) || /us_|canada|flag|eagle|thanksgiving|turkey|maple|rose|flower|感恩|国旗|花/.test(id + lbl)) {
+    if (['美加国旗', '美加花卉', '感恩秋日'].includes(cat) || item.alsoInUsa || /us_|canada|flag|eagle|thanksgiving|turkey|maple|rose|flower|感恩|国旗|花|白头鹰/.test(id + lbl)) {
         themes.push('usa_autumn');
     }
-    if (['萌物人物', '萌宠标题卡', '飞羽红雀', '冬日美食', '高清写实'].includes(cat) || item.alsoInCardinal || /cardinal|pet|cat|dog|lamb|fox|penguin|bear|owl|cookie|cocoa|cake|pie|红雀|小羊|萌|猫|兔|鹿|企鹅|北极熊|热可可|曲奇|蛋糕/.test(id + lbl)) {
+    if (['萌物人物', '萌宠标题卡', '飞羽红雀', '冬日美食', '高清写实', '拟人化萌趣动图'].includes(cat) || item.alsoInCardinal || item.isChibiMascotIcon || /cardinal|pet|cat|dog|lamb|fox|penguin|bear|owl|cookie|cocoa|cake|pie|红雀|小羊|萌|猫|兔|鹿|企鹅|北极熊|热可可|曲奇|蛋糕|拟人/.test(id + lbl)) {
         themes.push('cute_food');
     }
     if (['2027跨年霓虹字', '高奢光影', '节日霓虹字', '爆款蜕变', '霓虹数字'].includes(cat) || item.isNeon2027PackIcon || item.alsoInLux || typeGroup === 'neon_fx') {
@@ -21531,7 +21533,8 @@ class ReelsStickerPanel {
         const isStaticCanva = kindStr.startsWith('canva_xmas_') || Boolean(targetMeta?.defaultStatic);
         const isCanvaMiniFrame = Boolean(targetMeta?.isCanvaMiniFrame) || kindStr.startsWith('canva_xmas_frame_');
         const isXmasClay = kindStr.startsWith('xmas_clay_') || Boolean(targetMeta?.isXmasClayAnimIcon);
-        const defaultLoop = (isStaticCanva || isXmasClay)
+        const isChibiMascot = kindStr.startsWith('chibi_') || Boolean(targetMeta?.isChibiMascotIcon);
+        const defaultLoop = (isStaticCanva || isXmasClay || isChibiMascot)
             ? 'none'
             : ((isLux || isPet)
                 ? 'float'
@@ -21601,11 +21604,11 @@ class ReelsStickerPanel {
                     existing.x = Math.round(cx - 125);
                 }
             }
-            if (isXmasClay) {
+            if (isXmasClay || isChibiMascot) {
                 existing.cta_loop_anim = 'none';
                 existing.sticker_shadow = false;
             }
-            if (!isStaticCanva && !isXmasClay && (!existing.cta_loop_anim || existing.cta_loop_anim === 'none' || ((isNeon || isLux || isPet) && existing.cta_loop_anim === 'sway_bell'))) {
+            if (!isStaticCanva && !isXmasClay && !isChibiMascot && (!existing.cta_loop_anim || existing.cta_loop_anim === 'none' || ((isNeon || isLux || isPet) && existing.cta_loop_anim === 'sway_bell'))) {
                 existing.cta_loop_anim = defaultLoop;
             }
             this._selectedStickerId = existing.id;
@@ -21614,7 +21617,7 @@ class ReelsStickerPanel {
             }
             this._renderLayerList();
             this._syncFromStickerOverlay(existing);
-            if ((isStaticCanva || isXmasClay) && window.ReelsOverlay && typeof window.ReelsOverlay.primeIntroAssets === 'function') {
+            if ((isStaticCanva || isXmasClay || isChibiMascot) && window.ReelsOverlay && typeof window.ReelsOverlay.primeIntroAssets === 'function') {
                 try {
                     Promise.resolve(window.ReelsOverlay.primeIntroAssets()).then(() => {
                         if (typeof this.videoCanvas?.render === 'function') this.videoCanvas.render();
@@ -21636,7 +21639,7 @@ class ReelsStickerPanel {
             cta_loop_anim: defaultLoop,
             anim_in_type: isStaticCanva ? 'none' : undefined,
             anim_out_type: isStaticCanva ? 'none' : undefined,
-            sticker_shadow: !(isLux || isPet || isCanvaMiniFrame || isXmasClay),
+            sticker_shadow: !(isLux || isPet || isCanvaMiniFrame || isXmasClay || isChibiMascot),
             x: baseX + (offsetIdx % 3) * 40 - (offsetIdx > 0 ? 40 : 0),
             y: (isCanvaMiniFrame ? 240 : (isLux ? 185 : 230)) + Math.floor(offsetIdx / 3) * 60,
             w: initSize,
@@ -21666,6 +21669,7 @@ class ReelsStickerPanel {
             : [];
         const visibleCatalog = rawCatalog.filter(item => item && !item.hiddenFromStickerPicker);
         const catalog = [
+            ...visibleCatalog.filter(item => item.isChibiMascotIcon || item.category === '拟人化萌趣动图'),
             ...visibleCatalog.filter(item => item.isJanDiamond2027),
             ...visibleCatalog.filter(item => !item.isJanDiamond2027 && item.isFireworkNeon2027),
             ...visibleCatalog.filter(item => !item.isJanDiamond2027 && !item.isFireworkNeon2027 && (item.isNeon2027PackIcon || item.category === '2027跨年霓虹字')),
@@ -21682,7 +21686,7 @@ class ReelsStickerPanel {
             ...visibleCatalog.filter(item => item.category === '灾难启示'),
             ...visibleCatalog.filter(item => item.category === '节日霓虹字'),
             ...visibleCatalog.filter(item => item.category === '高奢光影'),
-            ...visibleCatalog.filter(item => !item.isNeon2027PackIcon && item.category !== '2027跨年霓虹字' && !item.isEmblem2027Icon && item.category !== '2027高奢花艺徽章' && !item.isSpin3dCrossIcon && item.category !== '3D旋转金十字架' && !item.isNye2026MasterIcon && item.category !== '跨年2027实拍精品' && !item.isXmasClayAnimIcon && item.category !== '圣诞3D粘土动图' && !item.isStoryAnimIcon && item.category !== '创意动画' && item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
+            ...visibleCatalog.filter(item => !item.isChibiMascotIcon && item.category !== '拟人化萌趣动图' && !item.isNeon2027PackIcon && item.category !== '2027跨年霓虹字' && !item.isEmblem2027Icon && item.category !== '2027高奢花艺徽章' && !item.isSpin3dCrossIcon && item.category !== '3D旋转金十字架' && !item.isNye2026MasterIcon && item.category !== '跨年2027实拍精品' && !item.isXmasClayAnimIcon && item.category !== '圣诞3D粘土动图' && !item.isStoryAnimIcon && item.category !== '创意动画' && item.category !== '圣诞静态贴纸' && !item.isRealCardinalIcon && item.category !== '菲律宾圣像' && item.category !== '萌宠标题卡' && item.category !== '爆款蜕变' && item.category !== '灾难启示' && item.category !== '节日霓虹字' && item.category !== '高奢光影'),
         ];
         if (!catalog.length) {
             grid.innerHTML = '<div style="grid-column:1/-1;font-size:11px;color:#94a3b8;padding:8px;">正在加载圣诞/节日小图标库...</div>';

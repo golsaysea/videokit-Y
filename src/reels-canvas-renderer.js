@@ -1311,6 +1311,59 @@ const _NEON2027_INIT_MOD = (typeof window !== 'undefined' && Array.isArray(windo
 if (_NEON2027_INIT_MOD) {
     _registerNeon2027WordExtension(_NEON2027_INIT_MOD);
 }
+
+// ── 🦅❤️⭐🐦 60 款爆款拟人化白边模切微动贴纸扩展 (白头鹰 / 爱心 / 星星 / 红雀鸟) ──
+const _CHIBI_MASCOT_SPEC_MAP = {};
+let _CHIBI_MASCOT_DRAW_FN = null;
+function _registerChibiMascotStickerExtension(mod) {
+    if (!mod || !Array.isArray(mod.CHIBI_MASCOT_STICKER_SPECS)) return false;
+    if (typeof mod.drawChibiMascotAnimatedSticker === 'function') {
+        _CHIBI_MASCOT_DRAW_FN = mod.drawChibiMascotAnimatedSticker;
+    }
+    for (const cItem of mod.CHIBI_MASCOT_STICKER_SPECS) {
+        if (!cItem || !cItem.id) continue;
+        const entry = {
+            id: cItem.id,
+            emoji: cItem.emoji || '🦅',
+            label: cItem.label || cItem.id,
+            category: cItem.category || '拟人化萌趣动图',
+            subGroup: cItem.subGroup || '拟人化白边动图',
+            accent: cItem.accent || '#F59E0B',
+            animKind: cItem.animKind || 'goodnight_dream',
+            alsoInFaith: Boolean(cItem.alsoInFaith),
+            alsoInXmas: Boolean(cItem.alsoInXmas),
+            alsoInCardinal: Boolean(cItem.alsoInCardinal),
+            alsoInUsa: Boolean(cItem.alsoInUsa),
+            keywords: cItem.keywords || '',
+            isChibiMascotIcon: true,
+        };
+        if (!HOLIDAY_ICON_SET.has(entry.id)) {
+            HOLIDAY_ICON_CATALOG.push(entry);
+            HOLIDAY_ICON_SET.add(entry.id);
+        } else {
+            const idx = HOLIDAY_ICON_CATALOG.findIndex((it) => it && it.id === entry.id);
+            if (idx >= 0) HOLIDAY_ICON_CATALOG[idx] = entry;
+        }
+        HOLIDAY_ICON_MAP[entry.id] = entry;
+        BUILTIN_WRITING_TIP_KINDS.add(entry.id);
+        _CHIBI_MASCOT_SPEC_MAP[entry.id] = entry;
+    }
+    return true;
+}
+if (typeof window !== 'undefined') {
+    window._registerChibiMascotStickerExtension = _registerChibiMascotStickerExtension;
+}
+const _CHIBI_MASCOT_INIT_MOD = (typeof window !== 'undefined' && Array.isArray(window.CHIBI_MASCOT_STICKER_SPECS))
+    ? {
+        CHIBI_MASCOT_STICKER_SPECS: window.CHIBI_MASCOT_STICKER_SPECS,
+        drawChibiMascotAnimatedSticker: window.drawChibiMascotAnimatedSticker,
+    }
+    : ((typeof window === 'undefined' && typeof module !== 'undefined' && typeof require === 'function')
+        ? (() => { try { return require('./reels-chibi-mascot-pack.js'); } catch (_) { return null; } })()
+        : null);
+if (_CHIBI_MASCOT_INIT_MOD) {
+    _registerChibiMascotStickerExtension(_CHIBI_MASCOT_INIT_MOD);
+}
 function isImageOrVectorWritingTip(kind) {
     return kind === 'image' || BUILTIN_WRITING_TIP_KINDS.has(kind);
 }
@@ -1956,6 +2009,12 @@ function drawHolidayStickerIcon(ctx, rawKind, cx, cy, size = 120, opts = {}) {
 
     if (_EMBLEM2027_SPEC_MAP[kind] && typeof _EMBLEM2027_DRAW_FN === 'function') {
         _EMBLEM2027_DRAW_FN(ctx, kind, t, opts);
+        ctx.restore();
+        return true;
+    }
+
+    if (_CHIBI_MASCOT_SPEC_MAP[kind] && typeof _CHIBI_MASCOT_DRAW_FN === 'function') {
+        _CHIBI_MASCOT_DRAW_FN(ctx, kind, t, opts);
         ctx.restore();
         return true;
     }
